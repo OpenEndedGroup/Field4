@@ -819,6 +819,9 @@ object DemoTranscriptExecSmokeTest {
         // A sender and a receiver that loop until stopped over loopback sACN on a fixed UDP port, and a
         // measuring box whose numbers SceneOnARigTest already pins.
         "chain_scene_to_light",
+        // Two planner boxes that loop until stopped, a training box that takes about a minute and a
+        // benchmark that takes several. PushTPlannerTest pins the sim, the planner and the training.
+        "pusht_planner",
         // Syphon (macOS frame sharing) through the optional native/field-syphon library: two of the
         // three boxes are `loop { }`s that publish and receive frames across Syphon's shared GPU
         // surface. Not evaluated here (a Mac, Metal and `./gradlew buildSyphonNative`);

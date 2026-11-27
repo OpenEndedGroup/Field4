@@ -370,6 +370,7 @@ nav:
     - Growing Neural Cellular Automata: growing_nca.md
     - Particle Lenia: particle_lenia.md
     - Braitenberg Vehicles with Memory: braitenberg_vehicles.md
+    - "Push-T: Planning with a Learned World Model": pusht_planning.md
     - Evolving Creatures: evolving_creatures.md
     - Neighbors & Graphs Examples: graph_connectivity_examples.md
     - Graphs That Change While You Watch: dynamic_graph_systems_examples.md
