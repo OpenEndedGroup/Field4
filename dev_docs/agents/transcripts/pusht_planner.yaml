@@ -20,6 +20,8 @@ operations:
       properties:
         code: |
           import afield.ai.planning.*
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
 
           // The goal pose. Move a slider while it runs and the planner replans from where the T is.
           var gx = 0.62
@@ -51,7 +53,9 @@ operations:
               val done = tolerance.reached(world, goal)
               if (!done) {
                   while (next < waypoints.size - 1 && tolerance.loosened(3.0).reached(world, waypoints[next])) next++
-                  val a = planner.act(world, waypoints[next], keepFan = true)
+                  val target = waypoints[next]
+                  // a decision is tens of thousands of imagined steps: off the runloop
+                  val a = withContext(Dispatchers.Default) { planner.act(world, target, keepFan = true) }
                   world.step(a[0], a[1])
                   trail += world.state.copyOf()
               }
@@ -69,29 +73,39 @@ operations:
   - create:
       box: pusht_train
       name: "2. Train the latent world model (run)"
-      frame: { x: 60.0, y: 150.0, w: 420.0, h: 70.0 }
+      frame: { x: 700.0, y: 60.0, w: 420.0, h: 70.0 }
       properties:
         code: |
           import afield.ai.planning.*
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
 
           // Random play, then encoder + predictor trained on latent prediction with an
-          // anti-collapse regulariser. The model is left in `pushTModel` for box 3.
-          val losses = ArrayList<Double>()
-          val model = trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
-          val check = worldModelDiagnostics(model)
-          showChart(
-              Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
-                  .line("smoothed", losses.indices.toList(), smooth(losses, 100.0))
-          )
-          println(check)
-          pushTModel = model
+          // anti-collapse regulariser, on a worker (about a minute). The model is left in
+          // `pushTModel` for boxes 3 and 4.
+          display("main", "training the world model…")
+          go {
+              val losses = ArrayList<Double>()
+              val model = withContext(Dispatchers.Default) {
+                  trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
+              }
+              val check = withContext(Dispatchers.Default) { worldModelDiagnostics(model) }
+              pushTModel = model
+              showChart(
+                  Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
+                      .line("smoothed", losses.indices.toList(), smooth(losses, 100.0))
+              )
+              display("main", "trained: latent/pose rank correlation %.2f, 10-step rollout error %.0f%%".format(check.distanceCorrelation, 100 * check.relativeRolloutError))
+          }
   - create:
       box: pusht_learned
       name: "3. Push-T, learned-model planner (launch after 2)"
-      frame: { x: 60.0, y: 240.0, w: 420.0, h: 70.0 }
+      frame: { x: 1340.0, y: 60.0, w: 420.0, h: 70.0 }
       properties:
         code: |
           import afield.ai.planning.*
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
 
           var gx = 0.62
           var gy = 0.6
@@ -111,7 +125,7 @@ operations:
               if (changed) { changed = false; planner.reset(); trail.clear() }
               val done = PushTTolerance().reached(world, goal)
               if (!done) {
-                  val a = planner.act(world, goal, keepFan = true)
+                  val a = withContext(Dispatchers.Default) { planner.act(world, goal, keepFan = true) }
                   world.step(a[0], a[1])
                   trail += world.state.copyOf()
               }
@@ -129,18 +143,26 @@ operations:
   - create:
       box: pusht_measure
       name: "4. Measure success rates (run after 2)"
-      frame: { x: 60.0, y: 330.0, w: 420.0, h: 70.0 }
+      frame: { x: 1980.0, y: 60.0, w: 420.0, h: 70.0 }
       properties:
         code: |
           import afield.ai.planning.*
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
 
           val model = pushTModel ?: error("run box 2 first: it trains the world model")
-          val results = pushTBenchmark(
-              mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
-              tasksPerTier = 10,
-          )
-          results.forEach { println("${it.tier} ${it.model} subgoals=${it.subgoals}: ${it.successes}/${it.tasks}") }
-          showChart(
-              Chart(title = "success rate, 10 tasks per tier", yLabel = "solved")
-                  .bars("solved", results.map { "${it.tier} ${it.model}${if (it.subgoals) "+sub" else ""}" }, results.map { it.rate })
-          )
+          // A few minutes of episodes, on a worker.
+          display("main", "running 72 episodes…")
+          go {
+              val results = withContext(Dispatchers.Default) {
+                  pushTBenchmark(
+                      mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
+                      tasksPerTier = 6,
+                  )
+              }
+              display("main", results.joinToString("<br>") { "${it.tier} ${it.model} subgoals=${it.subgoals}: ${it.successes}/${it.tasks}" })
+              showChart(
+                  Chart(title = "success rate, 6 tasks per tier", yLabel = "solved")
+                      .bars("solved", results.map { "${it.tier} ${if (it.model == "exact") "E" else "L"}${if (it.subgoals) "+s" else ""}" }, results.map { it.rate })
+              )
+          }

@@ -96,7 +96,8 @@ encoding of the goal pose: the planner never sees a pose.
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Left, the loss of the latent predictor falling over eight thousand training steps. Right, the same table and goal as the first figure with the learned-model planner part-way through: a fan of blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw."}
 import afield.ai.planning.*
 
-// About a minute: random play, then encoder and predictor trained together.
+watchdog = 600 // training holds the box for a minute or two
+// Random play, then encoder and predictor trained together.
 val losses = ArrayList<Double>()
 val model = trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
 pushTModel = model
@@ -148,6 +149,7 @@ tasks at three distances: near (0.08 and 22°), mid (0.2 and 60°) and far (0.35
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/success.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="1500" name="pusht-success" alt="A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars are high at every distance; the learned-planner bars are low, highest on far tasks with subgoals."}
 import afield.ai.planning.*
 
+watchdog = 1500 // several minutes of episodes
 val model = pushTModel ?: trainLatentWorldModel().also { pushTModel = it }
 val results = pushTBenchmark(
     mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
@@ -192,6 +194,7 @@ the exact planner's horizon on the far tasks:
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/horizon.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-horizon" alt="Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals and one with."}
 import afield.ai.planning.*
 
+watchdog = 900
 val horizons = [5, 10, 20]
 val runs = horizons.map { h ->
     pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tiers = [defaultTiers.last()], tasksPerTier = 10, options = CemOptions(horizon = h))
