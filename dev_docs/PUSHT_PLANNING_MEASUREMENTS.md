@@ -43,6 +43,6 @@ error / true latent change 0.73.
 
 ## Findings
 
-- Straight-line pose subgoals never helped: they hurt the exact planner at every horizon.
+- Straight-line pose subgoals never helped at 20 tasks (at 10 tasks/point the docs capture shows +1 task at horizon 5, within noise).
 - The exact planner's failures are near tasks needing the pusher to go round the T.
 - The learned model pushes in roughly the right direction and stalls near the goal.

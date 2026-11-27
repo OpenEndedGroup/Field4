@@ -90,10 +90,13 @@ regulariser tests the whole distribution against an isotropic Gaussian; this is 
 moments.) Each training sample unrolls the predictor eight steps on recorded moves, so it is trained
 against its own compounding error.
 
+In the figure below the learned planner, given the same task as the first figure, sends the pusher
+along the bottom edge of the table and never reaches the T in twelve decisions.
+
 Planning with it, the score is the distance in latent space between the imagined latent and the
 encoding of the goal pose: the planner never sees a pose.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Left, the loss of the latent predictor falling over eight thousand training steps. Right, the same table and goal as the first figure with the learned-model planner part-way through: a fan of blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Above, the loss of the latent predictor falling over eight thousand training steps. Below it, the same table and goal as the first figure after twelve decisions of the learned-model planner: the pusher has slid along the bottom edge of the table without touching the T, and its fan is blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw."}
 import afield.ai.planning.*
 
 watchdog = 600 // training holds the box for a minute or two
@@ -132,7 +135,7 @@ showPlane(
 )
 ```
 
-![Left, the loss of the latent predictor falling over eight thousand training steps. Right, the same table and goal as the first figure with the learned-model planner part-way through: a fan of blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw.](assets/pusht_planning/learned_fan.png)
+![Above, the loss of the latent predictor falling over eight thousand training steps. Below it, the same table and goal as the first figure after twelve decisions of the learned-model planner: the pusher has slid along the bottom edge of the table without touching the T, and its fan is blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw.](assets/pusht_planning/learned_fan.png)
 
 The predictor gets the pusher and the move in the frame of the T as last observed, held fixed
 through an imagined rollout. Given them in table coordinates, it had to learn the geometry of
@@ -146,7 +149,7 @@ episodes; in the observed T's frame it solved 4 of 36.
 tolerance. `pushTBenchmark` runs both planners, with and without subgoals, on the same random
 tasks at three distances: near (0.08 and 22°), mid (0.2 and 60°) and far (0.35 and 120°).
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/success.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="1500" name="pusht-success" alt="A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars are high at every distance; the learned-planner bars are low, highest on far tasks with subgoals."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/success.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="1500" name="pusht-success" alt="A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars reach 0.5 to 0.83; the learned-planner bars are 0 to 0.33."}
 import afield.ai.planning.*
 
 watchdog = 1500 // several minutes of episodes
@@ -165,7 +168,7 @@ showChart(
 )
 ```
 
-![A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars are high at every distance; the learned-planner bars are low, highest on far tasks with subgoals.](assets/pusht_planning/success.png)
+![A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars reach 0.5 to 0.83; the learned-planner bars are 0 to 0.33.](assets/pusht_planning/success.png)
 
 `E` is the exact planner, `L` the learned one, `+s` with subgoals. Six tasks a bar keeps the figure
 to a few minutes; the same benchmark at 20 tasks per tier (seed 11, so the same first tasks) gave:
@@ -191,7 +194,7 @@ through.
 Subgoals are a fix for a planner that cannot see far enough, so the second measurement shortens
 the exact planner's horizon on the far tasks:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/horizon.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-horizon" alt="Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals and one with."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/horizon.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-horizon" alt="Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals (0.6, 0.9, 0.9) and one with (0.7, 0.7, 0.8)."}
 import afield.ai.planning.*
 
 watchdog = 900
@@ -208,10 +211,12 @@ showChart(
 )
 ```
 
-![Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals and one with.](assets/pusht_planning/horizon.png)
+![Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals (0.6, 0.9, 0.9) and one with (0.7, 0.7, 0.8).](assets/pusht_planning/horizon.png)
 
-Shortening the horizon does hurt — at 20 tasks, 12 of 20 at five steps, 18 at ten, 19 at twenty —
-but the straight-line subgoals hurt more at every horizon (9, 13 and 16 of 20). Waypoints that help
+At ten tasks a point the subgoals come out ahead only at the shortest horizon, by one task. At 20
+tasks a point the crossover goes away: without subgoals 12, 18 and 19 of 20 at five, ten and twenty
+steps; with them 9, 13 and 16. Shortening the horizon hurts, and straight-line subgoals do not make
+up for it. Waypoints that help
 have to be ones the pusher can actually reach in order; interpolated poses are not. Planning the
 subgoals themselves, in the latent, is the next thing to try.
 
