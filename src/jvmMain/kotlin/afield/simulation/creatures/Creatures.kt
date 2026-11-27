@@ -370,13 +370,36 @@ data class CreatureSimulationConfig(
  * What one foot is doing on one physics step: its program's contact strength in `0..1` for the current
  * phase, where it is, how fast it moves, and the genome (for evolved gains such as
  * [CreatureGenome.footStickiness], [CreatureGenome.footDrag] and [CreatureGenome.freeDrag]).
+ *
+ * [mass], [dt] and [damping] are the point's mass, the step length and the integrator's velocity
+ * damping, which is what [drag] needs to stay stable. A drag force written as `velocity * -c` is
+ * explicit: once `c * dt / mass` passes about 2 it reverses the velocity by more than it had each
+ * step, and the foot gains energy instead of losing it. Evolution finds that and rides it.
+ *
+ * @param mass the point's mass, 1 when unknown
+ * @param dt the physics step, 0 when unknown (then [drag] falls back to the explicit form)
+ * @param damping the Verlet velocity damping applied this step
  */
 data class FootStep(
     val contact: Float,
     val position: Float2,
     val velocity: Float2,
-    val genome: CreatureGenome
-)
+    val genome: CreatureGenome,
+    val mass: Float = 1f,
+    val dt: Float = 0f,
+    val damping: Float = 1f
+) {
+    /**
+     * A drag of [coefficient] that cannot overshoot: the force that decays this foot's velocity by
+     * `exp(-coefficient * dt / mass)` over one step, which is what `velocity * -coefficient` means
+     * for a step that is short enough, and stays a decay however large the coefficient gets.
+     */
+    fun drag(coefficient: Float): Float2 {
+        if (dt <= 0f || mass <= 0f) return velocity * -coefficient
+        val decay = 1f - exp(-max(0f, coefficient) * dt / mass)
+        return velocity * (-damping * decay * mass / dt)
+    }
+}
 
 /**
  * The environment a creature moves in, as the force each foot receives. Every point of the body is a foot
@@ -401,6 +424,15 @@ interface ContactModel {
 
         /** The point it is held to, drawn as a cross in playback, or null. */
         val anchor: Float2? get() = null
+
+        /**
+         * Where to hold this foot, as a position constraint rather than a force, or null for no
+         * hold. After each step the foot's position and its previous position are both moved
+         * toward this point by [grip], so at a grip of 1 it sits exactly there with no velocity.
+         * Unlike a stiff spring and drag toward an anchor, a pin has no gain to tune past the
+         * point where the integrator goes unstable. Read after [force] on the same step.
+         */
+        val pin: Float2? get() = null
     }
 
     /** A viscous medium with nothing to push against except [CreatureGenome.freeDrag]: no foot ever grips. */
@@ -2369,6 +2401,7 @@ private class CreatureRuntime(
     }
     private val contactValues = FloatArray(pointCount)
     private val contactAnchors = Array<Float2?>(pointCount) { null }
+    private val contactPins = Array<Float2?>(pointCount) { null }
     private val programmedActuationBudgetPerCycle = genome.programmedActuationBudgetPerCycle()
     private val jointRestAngles = FloatArray(genome.joints.size) { jointIndex ->
         val joint = genome.joints[jointIndex]
@@ -2447,6 +2480,26 @@ private class CreatureRuntime(
 
         installContactForces()
         installJointForces()
+        installFootPins()
+    }
+
+    /**
+     * Holds pinned feet after integration, the slot SimdVerlet keeps for writing positions directly.
+     * Moving both the position and the previous position toward the pin scales the foot's Verlet
+     * velocity by `1 - grip`, so this can only ever take energy out.
+     */
+    private fun installFootPins() {
+        sim.positionProjections["creature-foot-pins"] = { st, _ ->
+            for (i in 0 until pointCount) {
+                val pin = contactPins[i] ?: continue
+                val g = contactValues[i].coerceIn(0f, 1f)
+                if (g <= 0f) continue
+                st.x[i] += (pin.x - st.x[i]) * g
+                st.y[i] += (pin.y - st.y[i]) * g
+                st.px[i] += (pin.x - st.px[i]) * g
+                st.py[i] += (pin.y - st.py[i]) * g
+            }
+        }
     }
 
     fun run(): CreatureEvaluation {
@@ -2592,10 +2645,14 @@ private class CreatureRuntime(
                         (ctx.state.x[index] - ctx.state.px[index]) / dt,
                         (ctx.state.y[index] - ctx.state.py[index]) / dt
                     )
-                    val step = FootStep(footSignal[index][clock.step], position, velocity, genome)
+                    val step = FootStep(
+                        footSignal[index][clock.step], position, velocity, genome,
+                        mass = masses[index], dt = dt, damping = genome.damping
+                    )
                     val force = foot.force(step)
                     contactValues[index] = foot.grip
                     contactAnchors[index] = foot.anchor
+                    contactPins[index] = foot.pin
                     ctx.state.ax[index] += force.x
                     ctx.state.ay[index] += force.y + config.gravity * masses[index]
                 }

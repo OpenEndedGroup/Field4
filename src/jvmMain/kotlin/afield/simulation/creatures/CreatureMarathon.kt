@@ -40,8 +40,14 @@ import kotlin.math.min
  */
 object CreatureWorlds {
     /**
-     * Seen from above with no gravity: a foot that touches down grips the surface film where it landed
-     * and is pulled back toward that spot, and a foot that is up drags through the water.
+     * Seen from above with no gravity: a foot that touches down is pinned to the surface film where it
+     * landed, and a foot that is up drags through the water.
+     *
+     * The hold is a [ContactModel.Foot.pin], a position constraint, not a stiff spring and drag toward
+     * the landing point. With forces, evolution raises [CreatureGenome.footDrag] until the explicit
+     * drag goes unstable and pumps energy into the gait, which then grows every cycle until the body
+     * tears; a pin cannot be tuned into that. The free drag goes through [FootStep.drag] for the same
+     * reason.
      */
     class WaterSurface : ContactModel {
         override fun foot(index: Int) = object : ContactModel.Foot {
@@ -49,25 +55,26 @@ object CreatureWorlds {
             override var grip = 0f
             override val anchor
                 get() = planted
+            override val pin
+                get() = planted
 
             override fun force(step: FootStep): Float2 {
-                val g = step.genome
                 grip = step.contact
                 if (step.contact <= 0.02f) {
                     planted = null
-                    return step.velocity * -g.freeDrag
+                    return step.drag(step.genome.freeDrag)
                 }
-                val at = planted ?: step.position.also { planted = it }
-                val drag = max(g.freeDrag, g.footDrag * step.contact)
-                return (at - step.position) * (g.footStickiness * step.contact) - step.velocity * drag
+                if (planted == null) planted = step.position
+                return Float2(0f, 0f)
             }
         }
     }
 
     /**
      * Seen side-on under gravity: the floor pushes back anything below `y = 0`, a foot grips only when
-     * its program says so and it is on the floor, and a point that is not gripping slides with
-     * [friction]. [place] lifts the body onto the floor before the run starts.
+     * its program says so and it is on the floor (and is then pinned there), and a point that is not
+     * gripping slides with [friction].
+     * [place] lifts the body onto the floor before the run starts.
      *
      * @param stiffness how hard the floor pushes back a point that has sunk into it
      * @param damping how much of a sinking point's speed the floor takes away
@@ -84,6 +91,8 @@ object CreatureWorlds {
             override var grip = 0f
             override val anchor
                 get() = planted
+            override val pin
+                get() = planted
 
             override fun force(step: FootStep): Float2 {
                 val g = step.genome
@@ -95,10 +104,11 @@ object CreatureWorlds {
                 if (grip <= 0.02f) {
                     planted = null
                     val slide = if (onFloor) friction else g.freeDrag * 0.1f
-                    return Float2(-v.x * slide, up - v.y * g.freeDrag * 0.1f)
+                    val drag = step.drag(slide)
+                    return Float2(drag.x, up + step.drag(g.freeDrag * 0.1f).y)
                 }
-                val at = planted ?: Float2(p.x, 0f).also { planted = it }
-                return Float2((at.x - p.x) * g.footStickiness * grip - v.x * g.footDrag * grip, up)
+                if (planted == null) planted = Float2(p.x, 0f)
+                return Float2(0f, up)
             }
         }
     }
@@ -350,6 +360,34 @@ object CreatureMarathon {
         progressEvery: Int = 25,
         log: (String) -> Unit = ::println,
     ): MarathonState {
+        dir.mkdirs()
+        // One runner per folder: a second one would race this one's saves. The OS releases the lock
+        // when the process dies, so a killed run never leaves the folder locked.
+        val lockChannel = java.nio.channels.FileChannel.open(
+            File(dir, "marathon.lock").toPath(),
+            java.nio.file.StandardOpenOption.CREATE,
+            java.nio.file.StandardOpenOption.WRITE,
+        )
+        val folderLock = try { lockChannel.tryLock() } catch (_: java.nio.channels.OverlappingFileLockException) { null }
+        if (folderLock == null) {
+            lockChannel.close()
+            throw IllegalStateException("another marathon is already running in ${dir.absolutePath}; stop it first")
+        }
+        try {
+            return runLocked(dir, plan, threads, progressEvery, log)
+        } finally {
+            folderLock.release()
+            lockChannel.close()
+        }
+    }
+
+    private fun runLocked(
+        dir: File,
+        plan: MarathonPlan?,
+        threads: Int,
+        progressEvery: Int,
+        log: (String) -> Unit,
+    ): MarathonState {
         val previous = loadOrNull(dir)
         val activePlan = plan ?: previous?.plan ?: MarathonPlan()
         var state = MarathonState(activePlan, previous?.creatures ?: emptyList(), Instant.now().toString())
@@ -359,10 +397,10 @@ object CreatureMarathon {
 
         fun record(creature: MarathonCreature) {
             synchronized(lock) {
-                state = state.copy(
-                    creatures = (state.creatures.filter { it.id != creature.id } + creature).sortedBy { it.id },
-                    updated = Instant.now().toString(),
-                )
+                // Merge with what is on disk rather than overwrite it, so nothing already saved is lost.
+                val onDisk = loadOrNull(dir)?.creatures ?: emptyList()
+                val merged = (onDisk + state.creatures).associateBy { it.id } + (creature.id to creature)
+                state = state.copy(creatures = merged.values.sortedBy { it.id }, updated = Instant.now().toString())
                 save(dir, state)
                 val elapsed = (System.nanoTime() - started) / 1e9 / 60
                 log(
