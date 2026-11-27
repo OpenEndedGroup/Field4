@@ -153,7 +153,7 @@ data class LatentTrainingOptions(
     val episodes: Int = 600,
     val episodeLength: Int = 40,
     /** How many predictor steps each sample unrolls; >1 trains against compounding error. */
-    val unroll: Int = 4,
+    val unroll: Int = 8,
     val batch: Int = 64,
     val steps: Int = 8000,
     val learningRate: Double = 2e-3,
@@ -195,13 +195,14 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
     fun encodeGoal(goal: DoubleArray): DoubleArray =
         encode(PushT.at(goal[0], goal[1], goal[2], 0.0, 0.0))
 
-    /** Advances [z] in place by one action from pusher `(px, py)`. */
-    fun predict(z: DoubleArray, px: Double, py: Double, dx: Double, dy: Double) {
+    /**
+     * Advances [z] in place by one action from pusher `(px, py)`. The pusher and the action reach
+     * the predictor in the frame of [anchor], the T pose observed when the imagined rollout began
+     * (see [pusherInputs]).
+     */
+    fun predict(z: DoubleArray, anchor: DoubleArray, px: Double, py: Double, dx: Double, dy: Double) {
         System.arraycopy(z, 0, predIn, 0, latent)
-        predIn[latent] = px * 2 - 1
-        predIn[latent + 1] = py * 2 - 1
-        predIn[latent + 2] = dx / PushT.MAX_STEP
-        predIn[latent + 3] = dy / PushT.MAX_STEP
+        pusherInputs(anchor, px, py, dx, dy, predIn, latent)
         predictor.apply(predIn, delta, predScratch)
         for (i in 0 until latent) z[i] += delta[i]
     }
@@ -218,6 +219,24 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
          * nearly Markov, and a model asked to predict the velocities spends its capacity on a
          * quantity the planner's cost does not care about.
          */
+        /**
+         * The pusher position and action as the predictor sees them: relative to an anchor pose
+         * `[x, y, θ]` and rotated into its frame. The anchor is the T as last *observed*, held
+         * fixed through an imagined rollout, so the network does not have to rediscover contact
+         * geometry at every place and angle on the table; what the T does after that is still the
+         * latent's business.
+         */
+        fun pusherInputs(anchor: DoubleArray, px: Double, py: Double, dx: Double, dy: Double, out: DoubleArray, at: Int) {
+            val c = cos(anchor[2])
+            val sn = sin(anchor[2])
+            val rx = px - anchor[0]
+            val ry = py - anchor[1]
+            out[at] = (c * rx + sn * ry) * 5
+            out[at + 1] = (-sn * rx + c * ry) * 5
+            out[at + 2] = (c * dx + sn * dy) / PushT.MAX_STEP
+            out[at + 3] = (-sn * dx + c * dy) / PushT.MAX_STEP
+        }
+
         fun features(s: DoubleArray, out: DoubleArray) {
             out[0] = s[0] * 2 - 1
             out[1] = s[1] * 2 - 1
@@ -311,12 +330,10 @@ fun trainLatentWorldModel(options: LatentTrainingOptions = LatentTrainingOptions
                 val (e, start) = windows[n]
                 val s = e.first[start + t]
                 val a = e.second[start + t]
+                val anchor = e.first[start]
                 DoubleArray(d + 4).also {
                     System.arraycopy(current[n], 0, it, 0, d)
-                    it[d] = s[6] * 2 - 1
-                    it[d + 1] = s[7] * 2 - 1
-                    it[d + 2] = a[0] / PushT.MAX_STEP
-                    it[d + 3] = a[1] / PushT.MAX_STEP
+                    LatentWorldModel.pusherInputs(anchor, s[6], s[7], a[0], a[1], it, d)
                 }
             }
             val pass = predictor.forward(input)
@@ -430,10 +447,16 @@ fun worldModelDiagnostics(model: LatentWorldModel, samples: Int = 400, horizon: 
         val (states, actions) = randomPlay(random, horizon)
         val z = model.encode(PushT(states[0].copyOf()))
         val z0 = z.copyOf()
-        for (t in 0 until horizon) model.predict(z, states[t][6], states[t][7], actions[t][0], actions[t][1])
+        for (t in 0 until horizon) model.predict(z, states[0], states[t][6], states[t][7], actions[t][0], actions[t][1])
         val truth = model.encode(PushT(states[horizon].copyOf()))
         err += sqrt(z.indices.sumOf { (z[it] - truth[it]).let { d -> d * d } })
         moved += sqrt(z.indices.sumOf { (z0[it] - truth[it]).let { d -> d * d } })
     }
     return WorldModelDiagnostics(corr, err / moved, horizon)
 }
+
+/**
+ * The last world model a box trained, so that another box can plan with it without retraining.
+ * The demo transcript's training box sets it; the learned-planner box reads it.
+ */
+var pushTModel: LatentWorldModel? = null

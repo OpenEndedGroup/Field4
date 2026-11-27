@@ -1,0 +1,146 @@
+name: pusht_planner
+description: >
+  Push-T planned by sampling. Launch box 1: a CEM planner that imagines with the exact simulation
+  pushes a T onto a goal pose, drawing the fan of rollouts it scored at every decision. Move the
+  goal sliders (x, y, angle) and it replans from wherever the T is; tick "subgoals" to chain
+  waypoints. Run box 2 to train the latent world model (encoder and predictor, about a minute), then
+  launch box 3: the same planner imagining with the learned model instead. Run box 4 to measure
+  success rates for both, with and without subgoals.
+
+  Companion to public/docs/pusht_planning.md. Method after LeWorldModel (arXiv 2603.19312) as
+  explained at https://haddyalchaer.com/jepa.
+docs:
+  - page: pusht_planning.md
+    why: "The task, the world model, the planner and the measured success rates."
+operations:
+  - create:
+      box: pusht_exact
+      name: "1. Push-T, exact-physics planner (launch, then move the goal)"
+      frame: { x: 60.0, y: 60.0, w: 420.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.ai.planning.*
+
+          // The goal pose. Move a slider while it runs and the planner replans from where the T is.
+          var gx = 0.62
+          var gy = 0.6
+          var ga = 1.2
+          var useSubgoals = false
+          var changed = true
+          slider("goal x", 0.15, 0.85, initialValue = gx) { gx = it; changed = true }
+          slider("goal y", 0.15, 0.85, initialValue = gy) { gy = it; changed = true }
+          slider("goal angle", -3.14, 3.14, initialValue = ga) { ga = it; changed = true }
+          checkbox("subgoals", useSubgoals) { useSubgoals = it; changed = true }
+
+          val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
+          val planner = CemPlanner(PlanningModel.Exact)
+          val tolerance = PushTTolerance()
+          val trail = ArrayList<DoubleArray>()
+          var waypoints = listOf<DoubleArray>()
+          var next = 0
+
+          loop {
+              val goal = doubleArrayOf(gx, gy, ga)
+              if (changed) {
+                  changed = false
+                  planner.reset()
+                  trail.clear()
+                  waypoints = if (useSubgoals) subgoals(world.pose, goal) else listOf(goal)
+                  next = 0
+              }
+              val done = tolerance.reached(world, goal)
+              if (!done) {
+                  while (next < waypoints.size - 1 && tolerance.loosened(3.0).reached(world, waypoints[next])) next++
+                  val a = planner.act(world, waypoints[next], keepFan = true)
+                  world.step(a[0], a[1])
+                  trail += world.state.copyOf()
+              }
+              showPlane(
+                  pushTScene(world, goal, if (done) null else planner, trail, if (useSubgoals) waypoints else listOf()),
+                  title = if (done) "on target" else "planning with the exact simulation",
+                  width = 520,
+                  height = 520,
+                  window = Rect(0.0, 0.0, 1.0, 1.0),
+                  interactive = false,
+                  yUp = true,
+              )
+              delay(if (done) 200 else 30)
+          }
+  - create:
+      box: pusht_train
+      name: "2. Train the latent world model (run)"
+      frame: { x: 60.0, y: 150.0, w: 420.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.ai.planning.*
+
+          // Random play, then encoder + predictor trained on latent prediction with an
+          // anti-collapse regulariser. The model is left in `pushTModel` for box 3.
+          val losses = ArrayList<Double>()
+          val model = trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
+          val check = worldModelDiagnostics(model)
+          showChart(
+              Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
+                  .line("smoothed", losses.indices.toList(), smooth(losses, 100.0))
+          )
+          println(check)
+          pushTModel = model
+  - create:
+      box: pusht_learned
+      name: "3. Push-T, learned-model planner (launch after 2)"
+      frame: { x: 60.0, y: 240.0, w: 420.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.ai.planning.*
+
+          var gx = 0.62
+          var gy = 0.6
+          var ga = 1.2
+          var changed = true
+          slider("goal x", 0.15, 0.85, initialValue = gx) { gx = it; changed = true }
+          slider("goal y", 0.15, 0.85, initialValue = gy) { gy = it; changed = true }
+          slider("goal angle", -3.14, 3.14, initialValue = ga) { ga = it; changed = true }
+
+          val model = pushTModel ?: error("run box 2 first: it trains the world model")
+          val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
+          val planner = CemPlanner(PlanningModel.Learned(model))
+          val trail = ArrayList<DoubleArray>()
+
+          loop {
+              val goal = doubleArrayOf(gx, gy, ga)
+              if (changed) { changed = false; planner.reset(); trail.clear() }
+              val done = PushTTolerance().reached(world, goal)
+              if (!done) {
+                  val a = planner.act(world, goal, keepFan = true)
+                  world.step(a[0], a[1])
+                  trail += world.state.copyOf()
+              }
+              showPlane(
+                  pushTScene(world, goal, if (done) null else planner, trail),
+                  title = if (done) "on target" else "planning in the learned latent (pusher paths only)",
+                  width = 520,
+                  height = 520,
+                  window = Rect(0.0, 0.0, 1.0, 1.0),
+                  interactive = false,
+                  yUp = true,
+              )
+              delay(if (done) 200 else 30)
+          }
+  - create:
+      box: pusht_measure
+      name: "4. Measure success rates (run after 2)"
+      frame: { x: 60.0, y: 330.0, w: 420.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.ai.planning.*
+
+          val model = pushTModel ?: error("run box 2 first: it trains the world model")
+          val results = pushTBenchmark(
+              mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
+              tasksPerTier = 10,
+          )
+          results.forEach { println("${it.tier} ${it.model} subgoals=${it.subgoals}: ${it.successes}/${it.tasks}") }
+          showChart(
+              Chart(title = "success rate, 10 tasks per tier", yLabel = "solved")
+                  .bars("solved", results.map { "${it.tier} ${it.model}${if (it.subgoals) "+sub" else ""}" }, results.map { it.rate })
+          )

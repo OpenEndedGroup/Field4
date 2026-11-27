@@ -84,6 +84,7 @@ sealed interface PlanningModel {
                 startKey = world.state.copyOf()
             }
             System.arraycopy(z0, 0, z, 0, z.size)
+            val anchor = world.state
             var px = world.pusherX
             var py = world.pusherY
             var cost = 0.0
@@ -92,7 +93,7 @@ sealed interface PlanningModel {
                 var dy = actions[2 * t + 1]
                 val len = hypot(dx, dy)
                 if (len > PushT.MAX_STEP) { dx *= PushT.MAX_STEP / len; dy *= PushT.MAX_STEP / len }
-                model.predict(z, px, py, dx, dy)
+                model.predict(z, anchor, px, py, dx, dy)
                 px = (px + dx).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
                 py = (py + dy).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
                 var e = 0.0

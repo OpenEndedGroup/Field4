@@ -89,6 +89,7 @@ class PushTPlannerTest {
         val n = System.getenv("PUSHT_N")?.toInt() ?: 10
         val res = pushTBenchmark(mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)), tasksPerTier = n)
         for (r in res) println("RESULT $r rate=${r.rate}")
+        for (h in listOf(5, 10, 20)) for (r in pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tiers = listOf(defaultTiers.last()), tasksPerTier = n, options = CemOptions(horizon = h))) println("HORIZON $h $r")
         println("total ${(System.nanoTime() - t0) / 1e9}s")
     }
 }
