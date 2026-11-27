@@ -50,7 +50,7 @@ class PushTPlannerTest {
     fun worldModelLearnsWithoutCollapse() {
         val losses = ArrayList<Double>()
         val model = trainLatentWorldModel(
-            LatentTrainingOptions(episodes = 120, steps = 300, batch = 32, onProgress = { _, p, _ -> losses += p })
+            LatentTrainingOptions(episodes = 120, steps = 300, batch = 32, plannerEpisodes = 6, probeSteps = 200, onProgress = { _, p, _ -> losses += p })
         )
         val early = losses.take(20).average()
         val late = losses.takeLast(20).average()
@@ -97,11 +97,12 @@ class PushTPlannerTest {
         val model = trainLatentWorldModel(LatentTrainingOptions(regularizer = System.getenv("PUSHT_LAMBDA")?.toDouble() ?: 1.0, steps = System.getenv("PUSHT_STEPS")?.toInt() ?: 8000, onProgress = { s, p, r -> if (s % 250 == 0) println("train $s pred=$p reg=$r") }))
         println("trained in ${(System.nanoTime() - t0) / 1e9}s")
         println("DIAG ${worldModelDiagnostics(model)}")
+        println("ROLLOUT ${rolloutPoseError(model).joinToString { "%.3f".format(it) }}")
         if (System.getenv("PUSHT_DIAG_ONLY") == "1") return
         val n = System.getenv("PUSHT_N")?.toInt() ?: 10
-        val res = pushTBenchmark(mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)), tasksPerTier = n)
+        val res = pushTBenchmark(if (System.getenv("PUSHT_SKIP_EXACT") == "1") mapOf("learned" to PlanningModel.Learned(model)) else mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model), "latent" to PlanningModel.Learned(model, useProbe = false)), tasksPerTier = n, graph = MemoryGraph.fromPlannerPlay())
         for (r in res) println("RESULT $r rate=${r.rate}")
-        for (h in listOf(5, 10, 20)) for (r in pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tiers = listOf(defaultTiers.last()), tasksPerTier = n, options = CemOptions(horizon = h))) println("HORIZON $h $r")
+        if (System.getenv("PUSHT_SKIP_EXACT") != "1") for (h in listOf(5, 10, 20)) for (r in pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tiers = listOf(defaultTiers.last()), tasksPerTier = n, options = CemOptions(horizon = h))) println("HORIZON $h $r")
         println("total ${(System.nanoTime() - t0) / 1e9}s")
     }
 }

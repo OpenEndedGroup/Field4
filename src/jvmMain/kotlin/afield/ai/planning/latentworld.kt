@@ -160,6 +160,13 @@ data class LatentTrainingOptions(
     /** Weight of the anti-collapse term (latents pushed towards zero mean, identity covariance). */
     val regularizer: Double = 1.0,
     val seed: Int = 7,
+    /**
+     * Episodes of exact-planner pushing (with noise) mixed into the random play. Random play
+     * rarely makes the sustained contact a plan needs; these are where the T actually moves.
+     */
+    val plannerEpisodes: Int = 240,
+    /** Steps to fit the pose probe on the frozen encoder; 0 for none. */
+    val probeSteps: Int = 3000,
     val onProgress: ((step: Int, prediction: Double, regularizer: Double) -> Unit)? = null,
 )
 
@@ -177,7 +184,23 @@ data class LatentTrainingOptions(
  * the first two moments of that Gaussian (mean 0, covariance I), not the paper's characteristic-
  * function test.
  */
-class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
+class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int, val probe: Mlp? = null) {
+    private val probeOut = DoubleArray(4)
+    private val probeScratch = probe?.scratchFor()
+
+    /**
+     * The pose `[x, y, θ]` a probe reads off a latent. The probe is a small network fitted after
+     * training, on the frozen encoder, to say where the T is; it never shapes the latent.
+     */
+    fun readPose(z: DoubleArray, out: DoubleArray = DoubleArray(3)): DoubleArray {
+        val p = probe ?: error("this model has no pose probe")
+        p.apply(z, probeOut, probeScratch!!)
+        out[0] = (probeOut[0] + 1) / 2
+        out[1] = (probeOut[1] + 1) / 2
+        out[2] = kotlin.math.atan2(probeOut[3], probeOut[2])
+        return out
+    }
+
 
     private val encScratch = encoder.scratchFor()
     private val predScratch = predictor.scratchFor()
@@ -197,8 +220,9 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
 
     /**
      * Advances [z] in place by one action from pusher `(px, py)`. The pusher and the action reach
-     * the predictor in the frame of [anchor], the T pose observed when the imagined rollout began
-     * (see [pusherInputs]).
+     * the predictor in the frame of [anchor]: in training the T's true pose at that step, in
+     * planning the observed pose and then the probe's reading of each imagined latent (see
+     * [pusherInputs]).
      */
     fun predict(z: DoubleArray, anchor: DoubleArray, px: Double, py: Double, dx: Double, dy: Double) {
         System.arraycopy(z, 0, predIn, 0, latent)
@@ -208,17 +232,15 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
     }
 
     /** A copy with its own scratch buffers, for another thread. */
-    fun fork() = LatentWorldModel(encoder, predictor, latent)
+    fun fork() = LatentWorldModel(encoder, predictor, latent, probe)
 
     companion object {
         const val FEATURES = 4
 
         /**
          * The pusher position and action as the predictor sees them: relative to an anchor pose
-         * `[x, y, θ]` and rotated into its frame. The anchor is the T as last *observed*, held
-         * fixed through an imagined rollout, so the network does not have to rediscover contact
-         * geometry at every place and angle on the table; what the T does after that is still the
-         * latent's business.
+         * `[x, y, θ]` and rotated into its frame, so the network does not have to rediscover
+         * contact geometry at every place and angle on the table.
          */
         fun pusherInputs(anchor: DoubleArray, px: Double, py: Double, dx: Double, dy: Double, out: DoubleArray, at: Int) {
             val c = cos(anchor[2])
@@ -291,7 +313,8 @@ internal fun Random.nextGaussian(sigma: Double): Double {
  */
 fun trainLatentWorldModel(options: LatentTrainingOptions = LatentTrainingOptions()): LatentWorldModel {
     val random = Random(options.seed)
-    val episodes = List(options.episodes) { randomPlay(random, options.episodeLength) }
+    val episodes = List(options.episodes) { randomPlay(random, options.episodeLength) } +
+        plannerPlay(options.plannerEpisodes, options.episodeLength, options.seed)
     val d = options.latent
     val k = options.unroll
     val encoder = Mlp(intArrayOf(LatentWorldModel.FEATURES, options.encoderHidden, options.encoderHidden, d), options.seed)
@@ -330,7 +353,8 @@ fun trainLatentWorldModel(options: LatentTrainingOptions = LatentTrainingOptions
                 val (e, start) = windows[n]
                 val s = e.first[start + t]
                 val a = e.second[start + t]
-                val anchor = e.first[start]
+                // the T's true pose at this step; at planning time the probe's reading stands in
+                val anchor = e.first[start + t]
                 DoubleArray(d + 4).also {
                     System.arraycopy(current[n], 0, it, 0, d)
                     LatentWorldModel.pusherInputs(anchor, s[6], s[7], a[0], a[1], it, d)
@@ -392,7 +416,8 @@ fun trainLatentWorldModel(options: LatentTrainingOptions = LatentTrainingOptions
         predAdam.step(predGrad, rate)
         options.onProgress?.invoke(step, predLoss, reg)
     }
-    return LatentWorldModel(encoder, predictor, d)
+    val probe = if (options.probeSteps > 0) fitProbe(encoder, episodes, d, options.probeSteps, random) else null
+    return LatentWorldModel(encoder, predictor, d, probe)
 }
 
 /** Exponential moving average, used to smooth a loss curve before plotting it. */
@@ -455,8 +480,75 @@ fun worldModelDiagnostics(model: LatentWorldModel, samples: Int = 400, horizon: 
     return WorldModelDiagnostics(corr, err / moved, horizon)
 }
 
+
 /**
- * The last world model a box trained, so that another box can plan with it without retraining.
- * The demo transcript's training box sets it; the learned-planner box reads it.
+ * Episodes of the exact planner pushing Ts to random goals, with Gaussian noise on every action:
+ * contact-rich data of the kind a planner will ask the model about. The planner is cheap here
+ * (horizon 10, 64 samples, 3 rounds), which is enough to push with purpose.
  */
-var pushTModel: LatentWorldModel? = null
+fun plannerPlay(episodes: Int, length: Int, seed: Int): List<Pair<List<DoubleArray>, List<DoubleArray>>> =
+    (0 until episodes).toList().parallelStream().map { e ->
+        val random = Random(seed * 1000 + e)
+        val tier = defaultTiers[e % defaultTiers.size]
+        val (w, goal) = randomTask(random, tier.distance, tier.turn)
+        val planner = CemPlanner(PlanningModel.Exact, CemOptions(horizon = 10, population = 64, elites = 8, iterations = 3), seed + e)
+        val states = arrayListOf(w.state.copyOf())
+        val actions = ArrayList<DoubleArray>()
+        repeat(length) {
+            val a = planner.act(w, goal)
+            val dx = a[0] + random.nextGaussian(0.01)
+            val dy = a[1] + random.nextGaussian(0.01)
+            w.step(dx, dy)
+            actions += doubleArrayOf(dx, dy)
+            states += w.state.copyOf()
+        }
+        states as List<DoubleArray> to actions as List<DoubleArray>
+    }.toList()
+
+private fun fitProbe(encoder: Mlp, episodes: List<Pair<List<DoubleArray>, List<DoubleArray>>>, d: Int, steps: Int, random: Random): Mlp {
+    val probe = Mlp(intArrayOf(d, 64, 4), 31)
+    val adam = probe.Adam()
+    val all = episodes.flatMap { it.first }
+    val feat = DoubleArray(LatentWorldModel.FEATURES)
+    val scratch = encoder.scratchFor()
+    for (step in 0 until steps) {
+        val batch = Array(64) { all[random.nextInt(all.size)] }
+        val inputs = Array(64) { n -> LatentWorldModel.features(batch[n], feat); encoder.apply(feat, DoubleArray(d), scratch) }
+        val pass = probe.forward(inputs)
+        val out = probe.output(pass)
+        val grad = Array(64) { n ->
+            LatentWorldModel.features(batch[n], feat)
+            DoubleArray(4) { i -> 2 * (out[n][i] - feat[i]) / 64 }
+        }
+        val g = probe.Gradients()
+        probe.backward(pass, grad, g)
+        adam.step(g, 2e-3 * (1 - 0.9 * step / steps))
+    }
+    return probe
+}
+
+/**
+ * How far an open-loop latent rollout drifts, step by step: for each horizon `0..maxSteps`, the
+ * probe's pose error (translation + 0.1 × turn) between the imagined and the real T, averaged over
+ * planner-play windows. Entry 0 is the probe's own error on the encoded start. Needs a probe.
+ */
+fun rolloutPoseError(model: LatentWorldModel, maxSteps: Int = 20, windows: Int = 200, seed: Int = 5): DoubleArray {
+    val data = plannerPlay(20, maxSteps + 1, seed)
+    val random = Random(seed)
+    val err = DoubleArray(maxSteps + 1)
+    repeat(windows) {
+        val (states, actions) = data[random.nextInt(data.size)]
+        val z = model.encode(PushT(states[0].copyOf()))
+        val p0 = model.readPose(z)
+        err[0] += poseError(p0[0], p0[1], p0[2], doubleArrayOf(states[0][0], states[0][1], states[0][2])) / windows
+        val anchor = states[0].copyOf(3)
+        for (t in 0 until maxSteps) {
+            if (t > 0) model.readPose(z, anchor)
+            model.predict(z, anchor, states[t][6], states[t][7], actions[t][0], actions[t][1])
+            val p = model.readPose(z)
+            val s = states[t + 1]
+            err[t + 1] += poseError(p[0], p[1], p[2], doubleArrayOf(s[0], s[1], s[2])) / windows
+        }
+    }
+    return err
+}

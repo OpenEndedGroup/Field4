@@ -67,7 +67,12 @@ sealed interface PlanningModel {
         override fun fork() = this
     }
 
-    class Learned(val model: LatentWorldModel) : PlanningModel {
+    /**
+     * [useProbe] scores by the pose the model's probe reads off each imagined latent (and lets the
+     * fan draw where the model thinks the T goes); without it the score is raw latent distance.
+     */
+    class Learned(val model: LatentWorldModel, val useProbe: Boolean = model.probe != null) : PlanningModel {
+        private val pose = DoubleArray(3)
         private var goalKey: DoubleArray? = null
         private var goalLatent = DoubleArray(model.latent)
         private val z = DoubleArray(model.latent)
@@ -84,7 +89,9 @@ sealed interface PlanningModel {
                 startKey = world.state.copyOf()
             }
             System.arraycopy(z0, 0, z, 0, z.size)
-            val anchor = world.state
+            // the frame the pusher is given in: the observed T, then the probe's reading of each
+            // imagined latent as the rollout moves it
+            val anchor = world.state.copyOf(3)
             var px = world.pusherX
             var py = world.pusherY
             var cost = 0.0
@@ -93,22 +100,28 @@ sealed interface PlanningModel {
                 var dy = actions[2 * t + 1]
                 val len = hypot(dx, dy)
                 if (len > PushT.MAX_STEP) { dx *= PushT.MAX_STEP / len; dy *= PushT.MAX_STEP / len }
+                if (t > 0 && useProbe) model.readPose(z, anchor)
                 model.predict(z, anchor, px, py, dx, dy)
                 px = (px + dx).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
                 py = (py + dy).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
                 var e = 0.0
-                for (i in z.indices) { val r = z[i] - goalLatent[i]; e += r * r }
-                e = sqrt(e)
+                if (useProbe) {
+                    model.readPose(z, pose)
+                    e = poseError(pose[0], pose[1], pose[2], goal)
+                } else {
+                    for (i in z.indices) { val r = z[i] - goalLatent[i]; e += r * r }
+                    e = sqrt(e)
+                }
                 cost += (if (t == horizon - 1) e else 0.2 * e / horizon) + PlanningModel.reach(world, px, py, horizon)
                 if (trace != null) {
                     // the latent has no position to draw: trace the pusher, which the model is given
-                    trace[4 * t] = Double.NaN; trace[4 * t + 1] = Double.NaN; trace[4 * t + 2] = px; trace[4 * t + 3] = py
+                    trace[4 * t] = if (useProbe) pose[0] else Double.NaN; trace[4 * t + 1] = if (useProbe) pose[1] else Double.NaN; trace[4 * t + 2] = px; trace[4 * t + 3] = py
                 }
             }
             return cost
         }
 
-        override fun fork() = Learned(model.fork())
+        override fun fork() = Learned(model.fork(), useProbe)
     }
 }
 
@@ -227,7 +240,8 @@ data class PushTEpisode(
 /**
  * Runs one closed-loop episode: plan, act in the exact simulation, repeat, until the goal is within
  * [tolerance] or [maxSteps] pass. With [useSubgoals] the planner is aimed at each [subgoals]
- * waypoint in turn, moving on when it is within three times the tolerance.
+ * waypoint in turn, moving on when it is within three times the tolerance. The waypoints come from
+ * [graph] when one is given, and are straight-line [subgoals] otherwise.
  */
 fun runEpisode(
     task: PushTTask,
@@ -237,11 +251,12 @@ fun runEpisode(
     tolerance: PushTTolerance = PushTTolerance(),
     maxSteps: Int = 200,
     seed: Int = 1,
+    graph: MemoryGraph? = null,
     onStep: ((PushT, DoubleArray, CemPlanner) -> Unit)? = null,
 ): PushTEpisode {
     val world = task.start.copy()
     val planner = CemPlanner(model, options, seed)
-    val waypoints = if (useSubgoals) subgoals(world.pose, task.goal) else listOf(task.goal)
+    val waypoints = if (!useSubgoals) listOf(task.goal) else graph?.subgoals(world.pose, task.goal) ?: subgoals(world.pose, task.goal)
     var next = 0
     val path = ArrayList<DoubleArray>()
     path += world.state.copyOf()
@@ -270,7 +285,8 @@ data class PushTResult(val tier: String, val model: String, val subgoals: Boolea
 
 /**
  * Measures success rates: [tasksPerTier] random tasks per tier (the same tasks for every
- * configuration), each planner model with and without subgoals. Episodes run in parallel.
+ * configuration), each planner model with and without subgoals (from [graph] when given).
+ * Episodes run in parallel.
  */
 fun pushTBenchmark(
     models: Map<String, PlanningModel>,
@@ -279,13 +295,14 @@ fun pushTBenchmark(
     options: CemOptions = CemOptions(),
     maxSteps: Int = 200,
     seed: Int = 11,
+    graph: MemoryGraph? = null,
 ): List<PushTResult> {
     val random = Random(seed)
     val tasks = tiers.associateWith { t -> List(tasksPerTier) { randomTask(random, t.distance, t.turn).let { PushTTask(it.first, it.second) } } }
     val out = ArrayList<PushTResult>()
     for (tier in tiers) for ((name, model) in models) for (sub in listOf(false, true)) {
         val episodes = tasks.getValue(tier).withIndex().toList().parallelStream().map { (i, task) ->
-            runEpisode(task, model.fork(), sub, options, maxSteps = maxSteps, seed = 100 + i)
+            runEpisode(task, model.fork(), sub, options, maxSteps = maxSteps, seed = 100 + i, graph = graph)
         }.toList()
         out += PushTResult(tier.name, name, sub, episodes.count { it.success }, episodes.size, episodes.map { it.steps.toDouble() }.average(),
             episodes.map { it.finalPositionError }.sorted()[episodes.size / 2], episodes.map { it.finalAngleError }.sorted()[episodes.size / 2])
