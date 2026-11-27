@@ -29,10 +29,22 @@ operations:
           var ga = 1.2
           var useSubgoals = false
           var changed = true
-          slider("goal x", 0.15, 0.85, initialValue = gx) { gx = it; changed = true }
-          slider("goal y", 0.15, 0.85, initialValue = gy) { gy = it; changed = true }
-          slider("goal angle", -3.14, 3.14, initialValue = ga) { ga = it; changed = true }
-          checkbox("subgoals", useSubgoals) { useSubgoals = it; changed = true }
+          slider("goal x", 0.15, 0.85, initialValue = gx) {
+              gx = it
+              changed = true
+          }
+          slider("goal y", 0.15, 0.85, initialValue = gy) {
+              gy = it
+              changed = true
+          }
+          slider("goal angle", -3.14, 3.14, initialValue = ga) {
+              ga = it
+              changed = true
+          }
+          checkbox("subgoals", useSubgoals) {
+              useSubgoals = it
+              changed = true
+          }
 
           val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
           val planner = CemPlanner(PlanningModel.Exact)
@@ -80,9 +92,11 @@ operations:
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.withContext
 
-          // Random play, then encoder + predictor trained on latent prediction with an
-          // anti-collapse regulariser, on a worker (about a minute). The model is left in
-          // `pushTModel` for boxes 3 and 4.
+          /*
+          Random play, then encoder + predictor trained on latent prediction with an
+          anti-collapse regulariser, on a worker (about a minute). The model is left in
+          `pushTModel` for boxes 3 and 4.
+          */
           display("main", "training the world model…")
           go {
               val losses = ArrayList<Double>()
@@ -93,9 +107,13 @@ operations:
               pushTModel = model
               showChart(
                   Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
-                      .line("smoothed", losses.indices.toList(), smooth(losses, 100.0))
+                      .line("smoothed", losses.indices.toList(), smooth(losses, 100.0)),
               )
-              display("main", "trained: latent/pose rank correlation %.2f, 10-step rollout error %.0f%%".format(check.distanceCorrelation, 100 * check.relativeRolloutError))
+              display(
+                  "main",
+                  "trained: latent/pose rank correlation %.2f, 10-step rollout error %.0f%%"
+                      .format(check.distanceCorrelation, 100 * check.relativeRolloutError),
+              )
           }
   - create:
       box: pusht_learned
@@ -111,9 +129,18 @@ operations:
           var gy = 0.6
           var ga = 1.2
           var changed = true
-          slider("goal x", 0.15, 0.85, initialValue = gx) { gx = it; changed = true }
-          slider("goal y", 0.15, 0.85, initialValue = gy) { gy = it; changed = true }
-          slider("goal angle", -3.14, 3.14, initialValue = ga) { ga = it; changed = true }
+          slider("goal x", 0.15, 0.85, initialValue = gx) {
+              gx = it
+              changed = true
+          }
+          slider("goal y", 0.15, 0.85, initialValue = gy) {
+              gy = it
+              changed = true
+          }
+          slider("goal angle", -3.14, 3.14, initialValue = ga) {
+              ga = it
+              changed = true
+          }
 
           val model = pushTModel ?: error("run box 2 first: it trains the world model")
           val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
@@ -122,7 +149,11 @@ operations:
 
           loop {
               val goal = doubleArrayOf(gx, gy, ga)
-              if (changed) { changed = false; planner.reset(); trail.clear() }
+              if (changed) {
+                  changed = false
+                  planner.reset()
+                  trail.clear()
+              }
               val done = PushTTolerance().reached(world, goal)
               if (!done) {
                   val a = withContext(Dispatchers.Default) { planner.act(world, goal, keepFan = true) }
@@ -160,9 +191,16 @@ operations:
                       tasksPerTier = 6,
                   )
               }
-              display("main", results.joinToString("<br>") { "${it.tier} ${it.model} subgoals=${it.subgoals}: ${it.successes}/${it.tasks}" })
+              display(
+                  "main",
+                  results.joinToString("<br>") { "${it.tier} ${it.model} subgoals=${it.subgoals}: ${it.successes}/${it.tasks}" },
+              )
               showChart(
                   Chart(title = "success rate, 6 tasks per tier", yLabel = "solved")
-                      .bars("solved", results.map { "${it.tier} ${if (it.model == "exact") "E" else "L"}${if (it.subgoals) "+s" else ""}" }, results.map { it.rate })
+                      .bars(
+                          "solved",
+                          results.map { "${it.tier} ${if (it.model == "exact") "E" else "L"}${if (it.subgoals) "+s" else ""}" },
+                          results.map { it.rate },
+                      ),
               )
           }

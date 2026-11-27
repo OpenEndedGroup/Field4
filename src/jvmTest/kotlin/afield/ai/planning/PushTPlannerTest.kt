@@ -36,13 +36,13 @@ class PushTPlannerTest {
         assertTrue(s.last().contentEquals(doubleArrayOf(0.6, 0.3, PI)))
     }
 
-    /** The exact-physics CEM planner solves most near tasks. */
+    /** The exact-physics CEM planner solves most mid-distance tasks (18 of 20 in the benchmark). */
     @Test
-    fun exactPlannerSolvesNearTasks() {
+    fun exactPlannerSolvesMidTasks() {
         val random = Random(3)
-        val tasks = List(6) { randomTask(random, 0.08, PI / 8).let { PushTTask(it.first, it.second) } }
+        val tasks = List(6) { randomTask(random, 0.2, PI / 3).let { PushTTask(it.first, it.second) } }
         val solved = tasks.count { runEpisode(it, PlanningModel.Exact, useSubgoals = false).success }
-        assertTrue(solved >= 4, "exact planner solved $solved of 6 near tasks")
+        assertTrue(solved >= 4, "exact planner solved $solved of 6 mid tasks")
     }
 
     /** Training lowers the latent prediction loss, and the regulariser keeps the latent spread out. */
@@ -59,6 +59,18 @@ class PushTPlannerTest {
         val b = model.encodeGoal(doubleArrayOf(0.7, 0.7, 2.0))
         val gap = a.indices.sumOf { (a[it] - b[it]).let { d -> d * d } }
         assertTrue(gap > 0.1, "distinct poses keep distinct latents: $gap")
+    }
+
+    /** The scene figure draws the table, goal, T, pusher, and one pusher path per sampled plan. */
+    @Test
+    fun sceneDrawsTheFan() {
+        val w = PushT.at(0.4, 0.4, 0.0, 0.4, 0.22)
+        val goal = doubleArrayOf(0.6, 0.6, 1.0)
+        val planner = CemPlanner(PlanningModel.Exact, CemOptions(population = 20, iterations = 2, elites = 4))
+        planner.act(w, goal, keepFan = true)
+        val lines = pushTScene(w, goal, planner, listOf(w.state, w.state))
+        // table + goal + trail + (pusher + body) per sampled plan + T + pusher
+        assertTrue(lines.size == 3 + 2 * 20 + 2, "got ${lines.size} lines")
     }
 
     /** Exploration harness, off by default: `-Dpusht.explore=true`. Prints a benchmark. */

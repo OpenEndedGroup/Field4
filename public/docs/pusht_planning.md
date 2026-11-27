@@ -58,7 +58,7 @@ times per decision.
 
 ```diffstatic {data-lang=kotlin}
 val world = PushT.at(x = 0.4, y = 0.4, angle = 0.0, px = 0.4, py = 0.22)
-world.step(0.0, 0.03)                 // move the pusher 0.03 up over 0.1 s
+world.step(0.0, 0.03) // move the pusher 0.03 up over 0.1 s
 PushTTolerance().reached(world, goal) // within 0.03 and 15 degrees of goal = [x, y, θ]
 ```
 
@@ -125,8 +125,9 @@ showPlane(
     pushTScene(world, goal, planner, trail),
     channel = "plan",
     title = "the learned-model planner, same task",
-    caption = "rank correlation of latent and pose distance %.2f; 10-step rollout error %.0f%% of the true latent change"
-        .format(check.distanceCorrelation, 100 * check.relativeRolloutError),
+    caption =
+        "rank correlation of latent and pose distance %.2f; 10-step rollout error %.0f%% of the true latent change"
+            .format(check.distanceCorrelation, 100 * check.relativeRolloutError),
     width = 560,
     height = 560,
     window = Rect(0.0, 0.0, 1.0, 1.0),
@@ -164,7 +165,7 @@ showChart(
             "solved",
             results.map { "${it.tier} ${if (it.model == "exact") "E" else "L"}${if (it.subgoals) "+s" else ""}" },
             results.map { it.rate },
-        )
+        ),
 )
 ```
 
@@ -200,14 +201,22 @@ import afield.ai.planning.*
 watchdog = 900
 val horizons = [5, 10, 20]
 val runs = horizons.map { h ->
-    pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tiers = [defaultTiers.last()], tasksPerTier = 10, options = CemOptions(horizon = h))
+    pushTBenchmark(
+        mapOf("exact" to PlanningModel.Exact),
+        tiers = [defaultTiers.last()],
+        tasksPerTier = 10,
+        options = CemOptions(horizon = h),
+    )
 }
 showChart(
-    Chart(title = "exact planner on far tasks, 10 per point", xLabel = "horizon (steps of 0.1 s)", yLabel = "success rate")
-        .line("no subgoals", horizons, runs.map { r -> r.first { !it.subgoals }.rate })
+    Chart(
+        title = "exact planner on far tasks, 10 per point",
+        xLabel = "horizon (steps of 0.1 s)",
+        yLabel = "success rate",
+    ).line("no subgoals", horizons, runs.map { r -> r.first { !it.subgoals }.rate })
         .line("subgoals", horizons, runs.map { r -> r.first { it.subgoals }.rate })
         .points("no subgoals", horizons, runs.map { r -> r.first { !it.subgoals }.rate })
-        .points("subgoals", horizons, runs.map { r -> r.first { it.subgoals }.rate })
+        .points("subgoals", horizons, runs.map { r -> r.first { it.subgoals }.rate }),
 )
 ```
 

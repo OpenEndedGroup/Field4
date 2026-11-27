@@ -214,12 +214,6 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
         const val FEATURES = 4
 
         /**
-         * `[x, y, cos θ, sin θ]`, scaled to roughly unit range. The velocities are left out: ground
-         * friction takes 70% of a velocity away within one control step, so the pose alone is
-         * nearly Markov, and a model asked to predict the velocities spends its capacity on a
-         * quantity the planner's cost does not care about.
-         */
-        /**
          * The pusher position and action as the predictor sees them: relative to an anchor pose
          * `[x, y, θ]` and rotated into its frame. The anchor is the T as last *observed*, held
          * fixed through an imagined rollout, so the network does not have to rediscover contact
@@ -237,6 +231,12 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int) {
             out[at + 3] = (-sn * dx + c * dy) / PushT.MAX_STEP
         }
 
+        /**
+         * `[x, y, cos θ, sin θ]`, scaled to roughly unit range. The velocities are left out: ground
+         * friction takes 70% of a velocity away within one control step, so the pose alone is
+         * nearly Markov, and a model asked to predict the velocities spends its capacity on a
+         * quantity the planner's cost does not care about.
+         */
         fun features(s: DoubleArray, out: DoubleArray) {
             out[0] = s[0] * 2 - 1
             out[1] = s[1] * 2 - 1
