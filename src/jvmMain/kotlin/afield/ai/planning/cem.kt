@@ -185,6 +185,14 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
     var lastCosts: DoubleArray = DoubleArray(0)
         private set
 
+    /**
+     * With `keepFan`, the [iterationFanSize] cheapest samples of every cross-entropy round of the
+     * last decision, cheapest first: the fan narrowing onto the plan it settles on.
+     */
+    var lastIterations: List<List<DoubleArray>> = emptyList()
+        private set
+    var iterationFanSize = 60
+
     fun reset() {
         mean.fill(0.0)
         sigma.fill(options.sigma)
@@ -195,6 +203,7 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
         val pop = options.population
         val samples = Array(pop) { DoubleArray(2 * h) }
         val costs = DoubleArray(pop)
+        val rounds = ArrayList<List<DoubleArray>>()
         for (iter in 0 until options.iterations) {
             for (p in 0 until pop) {
                 val a = samples[p]
@@ -203,6 +212,9 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
                 costs[p] = model.cost(world, a, h, goal, null)
             }
             val order = costs.indices.sortedBy { costs[it] }
+            if (keepFan) rounds += order.take(iterationFanSize).map { p ->
+                DoubleArray(4 * h).also { model.cost(world, samples[p], h, goal, it) }
+            }
             val elite = order.take(options.elites)
             for (i in mean.indices) {
                 val m = elite.sumOf { samples[it][i] } / elite.size
@@ -217,6 +229,7 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
                 lastCosts = DoubleArray(pop) { costs[order[it]] }
             }
         }
+        if (keepFan) lastIterations = rounds
         val action = doubleArrayOf(mean[0], mean[1])
         // warm start: shift the plan one step forward
         System.arraycopy(mean, 2, mean, 0, mean.size - 2)

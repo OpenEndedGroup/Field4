@@ -132,3 +132,19 @@ internal fun spread(poses: Array<DoubleArray>): Double {
     val my = poses.sumOf { it[1] } / n
     return sqrt(poses.sumOf { (it[0] - mx).let { d -> d * d } + (it[1] - my).let { d -> d * d } } / n)
 }
+
+/**
+ * The "T never moves" baseline for [ensembleDrift] and [rolloutPoseError]: the pose error of
+ * simply predicting the start pose, at each step `1..steps`, on the same windows.
+ */
+fun staticDrift(steps: Int = 20, windows: Int = 200, seed: Int = 5): DoubleArray {
+    val data = plannerPlay(20, steps + 1, seed)
+    val random = kotlin.random.Random(seed)
+    val err = DoubleArray(steps)
+    repeat(windows) {
+        val (states, _) = data[random.nextInt(data.size)]
+        val s0 = states[0]
+        for (t in 0 until steps) err[t] += poseError(s0[0], s0[1], s0[2], doubleArrayOf(states[t + 1][0], states[t + 1][1], states[t + 1][2])) / windows
+    }
+    return err
+}

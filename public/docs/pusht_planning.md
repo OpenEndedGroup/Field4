@@ -9,45 +9,61 @@ its imagination, keeps the best handful, tries again near them, and executes the
 winner. Then it looks at where the T actually went and does it all again. What the planner imagines
 with is a toggle: the exact simulation, or a world model learned from watching the T being pushed.
 
-The learned planner ends up solving 54 of 60 test tasks, against 50 for the same planner with the
-exact simulation. The first world model built for it solved 11. Most of this page is about the
-difference, which comes down to one measurement: how far the imagined T drifts from the real one.
+```diffstatic_runner {data-lang=kotlin video="assets/pusht_planning/hero.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="10" timeout="900" w="600" embed=true name="pusht-hero-video" alt="The learned ensemble planner on a mid-distance task: a blue pusher disc and a filled orange T on a dark table with a green goal outline. In the planning frames a spray of blue sampled pusher paths around the disc narrows over five rounds; between them the pusher drives into the T's bar and turns it towards the goal, trailing a thin gold path"}
+import afield.ai.planning.*
+
+watchdog = 900
+// Plan three episodes with the learned ensemble first, then play them back.
+val model = PlanningModel.Ensemble(EnsembleDynamics.bundled())
+val random = kotlin.random.Random(4)
+val tiers = [defaultTiers[1], defaultTiers[2], defaultTiers[2]]
+val films = tiers.map { tier ->
+    val task = randomTask(random, tier.distance, tier.turn).let { PushTTask(it.first, it.second) }
+    task to pushTFilm(task, model, fanCount = 24, label = tier.name + " task")
+}
+
+/*
+One frame per decision, at the simulation's own 0.1 s per decision. Every fifteenth decision the
+planner's five cross-entropy rounds are each held for 0.6 s, so the fan can be seen narrowing.
+*/
+// The film's clock is the wall clock, so it plays at real speed however fast the panel redraws.
+val starts = films.runningFold(0) { at, (_, film) -> at + film.size }
+val total = starts.last()
+val t0 = System.nanoTime()
+loop {
+    val frame = ((System.nanoTime() - t0) / 100_000_000L % total).toInt()
+    val f = starts.indexOfLast { it <= frame }.coerceAtMost(films.size - 1)
+    val (task, film) = films[f]
+    val shot = film[frame - starts[f]]
+    showPlane(
+        pushTScene(shot, task.goal),
+        title = shot.caption,
+        width = 560,
+        height = 560,
+        window = Rect(0.0, 0.0, 1.0, 1.0),
+        interactive = false,
+        yUp = true,
+    )
+    delay(20)
+}
+```
+
+The film above is the learned planner at work on three tasks. Each decision is shown for the 0.1 s
+it takes in the simulation, so the pushing plays at real speed; every fifteenth decision is slowed
+down to show the planner's five rounds of sampling, 0.6 s each, the faint discarded samples fading
+as the fan narrows onto the bright elite plans.
+
+The whole story has two halves. A first learned model, trained in Field on tens of thousands of
+transitions, solved 11 of 60 test tasks. A second, trained on 771,127 transitions of contact-rich
+pushing with a model built for contact, solves 54 of 60, against 50 for the same planner with the
+exact simulation. What separates them is one measurement: how far the imagined T drifts from the
+real one.
 
 The method follows LeWorldModel (Maes, Le Lidec, Scieur, LeCun and Balestriero,
 [arXiv 2603.19312](https://arxiv.org/abs/2603.19312)), and in particular Haddy Alchaer's
 explainer of it, [*JEPA world models*](https://haddyalchaer.com/jepa), whose two toggles —
-learned against exact physics, and subgoals for long horizons — are the two measurements below.
+learned against exact physics, and subgoals for long horizons — are the measurements below.
 Everything here is built from the method; the code and numbers are Field's own.
-
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/exact_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="300" name="pusht-exact-fan" alt="A square table seen from above. A filled orange T sits left of centre, a blue disc touching its bar; a green T outline marks the goal up and to the right. From the disc fans out a spray of faint grey-blue paths, a few bright blue ones among them, and from the T's centre a matching fan of faint orange paths: every sequence of moves the planner tried at this decision and where it imagined the T would go."}
-import afield.ai.planning.*
-
-// A T at rest, the pusher below it, and a goal up and to the right, turned 70 degrees.
-val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
-val goal = doubleArrayOf(0.62, 0.62, 1.2)
-val planner = CemPlanner(PlanningModel.Exact)
-
-// Twelve decisions, each executed in the simulation; the last one keeps its rollouts for drawing.
-val trail = arrayListOf(world.state.copyOf())
-repeat(12) { i ->
-    val a = planner.act(world, goal, keepFan = i == 11)
-    world.step(a[0], a[1])
-    trail += world.state.copyOf()
-}
-
-showPlane(
-    pushTScene(world, goal, planner, trail),
-    title = "one decision of the exact-physics planner",
-    caption = "faint: sampled plans; bright: the elites the next round is fitted to",
-    width = 560,
-    height = 560,
-    window = Rect(0.0, 0.0, 1.0, 1.0),
-    interactive = false,
-    yUp = true,
-)
-```
-
-![A square table seen from above. A filled orange T sits left of centre, a blue disc touching its bar; a green T outline marks the goal up and to the right. From the disc fans out a spray of faint grey-blue paths, a few bright blue ones among them, and from the T's centre a matching fan of faint orange paths: every sequence of moves the planner tried at this decision and where it imagined the T would go.](assets/pusht_planning/exact_fan.png)
 
 ## The task
 
@@ -79,7 +95,38 @@ radians), plus a little for being far on the way, plus a reach term that pulls t
 where the T is *now* when it is more than 0.14 away — without it, a pusher that starts out of
 contact sees every plan score the same.
 
-## The first world model: a latent that drifts
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/exact_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="300" name="pusht-exact-fan" alt="A square table seen from above. A filled orange T sits left of centre, a blue disc touching its bar; a green T outline marks the goal up and to the right. From the disc fans out a spray of faint grey-blue paths, a few bright blue ones among them, and from the T's centre a matching fan of faint orange paths: every sequence of moves the planner tried at this decision and where it imagined the T would go."}
+import afield.ai.planning.*
+
+// A T at rest, the pusher below it, and a goal up and to the right, turned 70 degrees.
+val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
+val goal = doubleArrayOf(0.62, 0.62, 1.2)
+val planner = CemPlanner(PlanningModel.Exact)
+
+// Twelve decisions, each executed in the simulation; the last one keeps its rollouts for drawing.
+val trail = arrayListOf(world.state.copyOf())
+repeat(12) { i ->
+    val a = planner.act(world, goal, keepFan = i == 11)
+    world.step(a[0], a[1])
+    trail += world.state.copyOf()
+}
+
+showPlane(
+    pushTScene(world, goal, planner, trail),
+    title = "one decision of the exact-physics planner",
+    caption = "faint: sampled plans; bright: the elites the next round is fitted to",
+    width = 560,
+    height = 560,
+    window = Rect(0.0, 0.0, 1.0, 1.0),
+    interactive = false,
+    yUp = true,
+)
+```
+
+![A square table seen from above. A filled orange T sits left of centre, a blue disc touching its bar; a green T outline marks the goal up and to the right. From the disc fans out a spray of faint grey-blue paths, a few bright blue ones among them, and from the T's centre a matching fan of faint orange paths: every sequence of moves the planner tried at this decision and where it imagined the T would go.](assets/pusht_planning/exact_fan.png)
+
+## A first learned model, and how it failed
 
 `trainLatentWorldModel` learns two networks from 600 episodes of random play (a pusher that keeps
 lunging at the T from wherever it is) and 80 episodes of the exact planner pushing with noise on
@@ -144,82 +191,113 @@ showPlane(
 
 ![Two panels. The open-loop drift of the imagined T grows from 0.017 at step 0 to 0.22 at step 20, crossing the 0.03 success tolerance after one step. On the table, after twelve decisions of the learned planner, the T has not moved and the pusher is far to its right, its fan of sampled paths staying clear of the T, while the orange imagined-T paths all run from the T up onto the green goal outline.](assets/pusht_planning/learned_fan.png)
 
-One step out, the imagined T is already 0.017 from the real one, about half the success
-tolerance; by five steps it is 0.11 and by twenty 0.22, more than half the length of the far
-tasks. The planner figure shows what that does. Every sampled plan keeps the pusher well clear of
-the T, and the probe reads every imagined T sliding up onto the goal regardless: the model
-predicts motion without contact, and the planner, which picks whatever the model scores best,
-picks plans that exploit exactly that error. This is the limit, not the planner's sampling or its
-horizon: with the exact simulation in its place, the same planner solves the same task.
+One step out, the imagined T is already 0.03 from the real one, the whole success tolerance; by
+five steps it is 0.11 and by twenty 0.22, barely better than assuming the T never moves at all
+(the chart further down puts the two side by side). The planner figure shows what that does. Every
+sampled plan keeps the pusher well clear of the T, and the probe reads every imagined T sliding up
+onto the goal regardless: the model predicts motion without contact, and the planner, which picks
+whatever the model scores best, picks plans that exploit exactly that error. With the exact
+simulation in its place the same planner solves the same task.
 
-Planner-generated training data, the probe-scored cost and an observed-frame anchor for the pusher
-each moved this by a few tasks at most: at ten tasks per tier the best of them solved 5 of 30. The
-first model, on random play alone, solved 11 of 60 at twenty per tier.
+Trained on random play alone (24,000 transitions), this model solved 11 of 60 tasks at twenty per
+tier; adding 80 episodes of noisy exact-planner pushing and scoring by the probe's pose, 3 of 18 at
+six per tier. Re-anchoring the pusher's frame on the probe every step made it worse.
 
-## A model in the T's frame
+## What changed
 
-What the drift says is that the model has to get contact right, and contact looks the same from
-the T's point of view wherever the T is on the table. `EnsembleDynamics` is built on that:
+The drift says the model has to get contact right, and contact looks the same from the T's point
+of view wherever the T is on the table. Five things changed at once:
 
-- Each step it rotates the pusher's position, the move and the T's velocity into the frame of the
-  T *as imagined at that step*, and predicts the pose change and the next velocity in that frame.
-- The pose change is multiplied by a learned "does the T move" output between 0 and 1, so a pusher
-  that is nowhere near the T cannot move it.
-- It is trained open loop over 20 steps, the planner's horizon, so compounding error is what the
-  loss measures.
-- Five members are trained on different batches. `PlanningModel.Ensemble` scores a plan by the
-  members' mean pose cost plus their spread at the end, so a plan only one member believes in is not
-  chosen.
+- **Data.** `PushTDatasetExport` writes 771,127 transitions from 36,200 episodes of the same
+  simulation: 30,000 of a pusher that picks a point on the T's outline and pushes through it, 5,000
+  of random play, 1,200 of the exact planner pushing with noise.
+- **The T's frame.** `EnsembleDynamics` rotates the pusher's position, the move and the T's velocity
+  into the frame of the T *as imagined at that step*, and predicts the pose change and the next
+  velocity in that frame. The pose change is multiplied by a learned "does the T move" output
+  between 0 and 1, so a pusher that is nowhere near the T cannot move it.
+- **Multi-step loss.** It is trained open loop over 20 steps, the planner's horizon, so compounding
+  error is what the loss measures.
+- **An ensemble.** Five members are trained on different batches.
+- **A disagreement penalty.** `PlanningModel.Ensemble` scores a plan by the members' mean pose cost
+  plus their spread at the end, so a plan only one member believes in is not chosen.
 
-There is no encoder here: the state the model carries is the T's pose and velocity, which is all a
-plan's cost needs. The training set comes from this page's own simulation: `PushTDatasetExport`
-writes 771,127 transitions from 36,200 episodes, mostly of a pusher that picks a point on the T's
-outline and pushes through it, plus random play and noisy exact-planner episodes.
-`python/pusht_train/train.py` trains the five members together, in about seven minutes on one GPU,
-and writes the 100 kB `pusht_ensemble.bin` that `EnsembleDynamics.bundled()` reads.
+There is no encoder: the state the model carries is the T's pose and velocity, which is all a
+plan's cost needs. [`python/pusht_train/train.py`](https://github.com/OpenEndedGroup/Field4/blob/main/python/pusht_train/train.py)
+trains the five members together, about 400 s on one RTX 4090, and writes the 100 kB
+`pusht_ensemble.bin` that `EnsembleDynamics.bundled()` loads into Field; its docstring has the
+steps to reproduce it.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/ensemble_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-ensemble-fan" alt="Two panels. The open-loop drift of the ensemble's imagined T rises from 0.006 after one step to 0.068 after twenty, crossing the 0.03 success tolerance after eight steps. On the table, after twelve decisions of the ensemble planner, the T has been pushed up and turned partway onto the green goal outline, the pusher is touching its bar, and the fan of sampled pusher paths sweeps round the T's right side while the orange imagined-T paths run onto the goal"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/drift.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-drift" alt="Open-loop pose error of the imagined T against steps of 0.1 s for three predictors on the same windows: the first, latent model, the baseline that assumes the T never moves, and the ensemble in the T's frame, with the 0.03 success tolerance drawn as a rule"}
 import afield.ai.planning.*
 
 watchdog = 900
-val model = EnsembleDynamics.bundled()
-val drift = ensembleDrift(model)
+// Both models, the same 200 windows of exact-planner pushing the models never saw.
+val latent = rolloutPoseError(trainLatentWorldModel()).drop(1) // entry 0 is the probe on the start
+val ensemble = ensembleDrift(EnsembleDynamics.bundled())
+val still = staticDrift()
+val steps = (1..20).toList()
 
 showChart(
     Chart(title = "imagined vs real T, open loop", xLabel = "steps of 0.1 s", yLabel = "pose error")
-        .line("ensemble mean, T's frame", (1..drift.size).toList(), drift.toList())
+        .line("first model (latent)", steps, latent)
+        .line("T never moves", steps, still.toList())
+        .line("ensemble in the T's frame", steps, ensemble.toList())
         .rule(0.03, "success tolerance"),
-    channel = "drift",
-)
-
-val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
-val goal = doubleArrayOf(0.62, 0.62, 1.2)
-val planner = CemPlanner(PlanningModel.Ensemble(model))
-val trail = arrayListOf(world.state.copyOf())
-repeat(12) { i ->
-    val a = planner.act(world, goal, keepFan = i == 11)
-    world.step(a[0], a[1])
-    trail += world.state.copyOf()
-}
-showPlane(
-    pushTScene(world, goal, planner, trail),
-    channel = "plan",
-    title = "the ensemble planner, same task",
-    caption = "orange: the ensemble-mean imagined T, per sampled plan",
-    width = 560,
-    height = 560,
-    window = Rect(0.0, 0.0, 1.0, 1.0),
-    interactive = false,
-    yUp = true,
 )
 ```
 
-![Two panels. The open-loop drift of the ensemble's imagined T rises from 0.006 after one step to 0.068 after twenty, crossing the 0.03 success tolerance after eight steps. On the table, after twelve decisions of the ensemble planner, the T has been pushed up and turned partway onto the green goal outline, the pusher is touching its bar, and the fan of sampled pusher paths sweeps round the T's right side while the orange imagined-T paths run onto the goal](assets/pusht_planning/ensemble_fan.png)
+![Open-loop pose error of the imagined T against steps of 0.1 s for three predictors on the same windows: the first, latent model, the baseline that assumes the T never moves, and the ensemble in the T's frame, with the 0.03 success tolerance drawn as a rule](assets/pusht_planning/drift.png)
 
-On held-out exact-planner pushes the ensemble mean is 0.0056 from the real T after one step, 0.019
-after five and 0.068 after twenty, against 0.030, 0.108 and 0.222 for the latent model. It stays inside the success tolerance for the first
-eight steps, and a planner that replans every step only ever acts on the first. On the same task
-as before, the pusher now stays in contact and the T moves.
+On the same 200 windows the first model is 0.030 from the real T after one step, 0.108 after five
+and 0.222 after twenty; predicting that the T never moves is 0.018, 0.079 and 0.173 (measured by
+`train.py` on its held-out windows; `staticDrift()` draws it here). The ensemble is 0.0056, 0.019
+and 0.068: inside the success tolerance for the first eight steps, and the planner, which replans
+every step, only ever acts on the first.
+
+```diffstatic_runner {data-lang=kotlin video="assets/pusht_planning/side_by_side.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="10" timeout="900" w="900" embed=true name="pusht-side-by-side-video" alt="The same far task planned twice, side by side: on the left with the first, latent model, on the right with the ensemble, each panel showing the pusher, the T, the goal outline and the planner's fan"}
+import afield.ai.planning.*
+
+watchdog = 900
+// One far task, planned with the first model (left) and the ensemble (right).
+val random = kotlin.random.Random(4)
+randomTask(random, defaultTiers[1].distance, defaultTiers[1].turn) // the hero film's first task
+val task = randomTask(random, defaultTiers[2].distance, defaultTiers[2].turn).let { PushTTask(it.first, it.second) }
+val first = pushTFilm(
+    task,
+    PlanningModel.Learned(trainLatentWorldModel()),
+    maxSteps = 60,
+    collapseEvery = 1000,
+    fanCount = 16,
+    label = "first model",
+)
+val second = pushTFilm(
+    task,
+    PlanningModel.Ensemble(EnsembleDynamics.bundled()),
+    maxSteps = 60,
+    collapseEvery = 1000,
+    fanCount = 16,
+    label = "ensemble",
+)
+val length = maxOf(first.size, second.size)
+
+val t0 = System.nanoTime()
+loop {
+    val i = ((System.nanoTime() - t0) / 100_000_000L % (length + 10)).toInt()
+    val a = first[minOf(i, first.size - 1)]
+    val b = second[minOf(i, second.size - 1)]
+    showPlaneGrid(
+        a.caption to pushTScene(a, task.goal),
+        b.caption to pushTScene(b, task.goal),
+        columns = 2,
+        cellWidth = 420,
+        cellHeight = 420,
+        window = Rect(0.0, 0.0, 1.0, 1.0),
+        yUp = true,
+    )
+    delay(20)
+}
+```
+
 
 ## Learned against exact, with and without subgoals
 
@@ -252,25 +330,29 @@ showChart(
 
 ![A bar chart of success rate over twelve configurations at three tasks a bar. Exact planner without and with subgoals: near 0.67 and 0.67, mid 0.67 and 0, far 1 and 1. Ensemble without and with subgoals: near 0.67 and 0.67, mid 0.67 and 0.67, far 1 and 0.67.](assets/pusht_planning/success.png)
 
-`E` is the exact planner, `L` the ensemble, `+s` with memory-graph subgoals. Three tasks a bar keeps
-the figure to a quarter of an hour; it is a picture of the comparison, not the measurement. At twenty tasks per tier (seed 11), the full measurement:
+`E` is the exact planner, `L` the learned ensemble, `+s` with memory-graph subgoals. Three tasks a
+bar keeps the figure to a quarter of an hour; it is a picture of the comparison, not the
+measurement. At twenty tasks per tier (seed 11), the full measurement:
 
-| tasks (20 each) | exact | exact + subgoals | ensemble | ensemble + subgoals | first latent model |
+| tasks (20 each) | exact | exact + subgoals | ensemble | ensemble + subgoals | first model |
 | --- | --- | --- | --- | --- | --- |
 | near: 0.08, 22° | 12 | 12 | 16 | 14 | 6 |
 | mid: 0.2, 60° | 18 | 13 | 18 | 14 | 3 |
 | far: 0.35, 120° | 20 | 17 | 20 | 16 | 2 |
 | total | 50 | 42 | 54 | 44 | 11 |
 
-The ensemble planner solves 54 of 60, the exact planner 50. Both fail mostly on the near tasks,
-where correcting a few centimetres means going round to the other side of the T, which a two-second
-plan that starts by pushing cannot always see. The ensemble does better there (16 against 12);
-this page has not isolated why.
+The ensemble planner solves 54 of 60, the exact planner 50. The difference is all in the near
+tasks (16 against 12), where the T is already almost in place and correcting a few centimetres
+means going round to the other side of it. This page has not isolated why the ensemble does better
+there.
 
-Subgoals did not help either planner. A two-second plan already sees far enough to solve the far
-tasks outright, and every waypoint costs the time it takes to settle the T within three times the
-tolerance on the way. Subgoals are a fix for a planner that cannot see far enough, so the second
-measurement shortens the exact planner's horizon on the far tasks, with straight-line subgoals:
+## Subgoals: the open question
+
+Subgoals hurt both planners: 42 against 50 for the exact planner, 44 against 54 for the ensemble. A
+two-second plan already sees far enough to solve the far tasks outright, and every waypoint costs
+the time it takes to settle the T within three times the tolerance on the way. Subgoals are a fix
+for a planner that cannot see far enough, so the last measurement shortens the exact planner's
+horizon on the far tasks, with straight-line subgoals:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/horizon.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="900" name="pusht-horizon" alt="Success rate of the exact planner on far tasks against planning horizon of 5, 10 and 20 steps, one line without subgoals (0.6, 0.9, 0.9) and one with (0.7, 0.7, 0.8)."}
 import afield.ai.planning.*
@@ -301,9 +383,9 @@ showChart(
 
 At ten tasks a point the subgoals come out ahead only at the shortest horizon, by one task. At 20
 tasks a point the crossover goes away: without subgoals 12, 18 and 19 of 20 at five, ten and twenty
-steps; with them 9, 13 and 16. Shortening the horizon hurts, and straight-line subgoals do not make
-up for it. Memory-graph subgoals at a one-second horizon did no better: near 13 with and 13
-without, mid 14 against 17, far 12 against 16.
+steps; with them 9, 13 and 16. Memory-graph subgoals at a one-second horizon did no better: near 13
+with and 13 without, mid 14 against 17, far 12 against 16. Why the essay's subgoals help and these
+do not is open.
 
 ## Try it
 

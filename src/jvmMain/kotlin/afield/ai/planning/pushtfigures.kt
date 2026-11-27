@@ -52,6 +52,26 @@ fun pushTScene(
     path: List<DoubleArray> = emptyList(),
     subgoals: List<DoubleArray> = emptyList(),
     fanCount: Int = 60,
+): List<FLine> = pushTScene(
+    world, goal, planner?.lastFan.orEmpty(), planner?.options?.horizon ?: 0, planner?.options?.elites ?: 0,
+    path, subgoals, fanCount,
+)
+
+/**
+ * [pushTScene] with the fan given directly: [fan] is a list of rollout traces (cheapest first) of
+ * [horizon] steps, the first [elites] of which are drawn bright. [fade] scales the opacity of the
+ * non-elite samples, so a film can dim the samples the cross-entropy method is discarding.
+ */
+fun pushTScene(
+    world: PushT,
+    goal: DoubleArray,
+    fan: List<DoubleArray>,
+    horizon: Int,
+    elites: Int,
+    path: List<DoubleArray> = emptyList(),
+    subgoals: List<DoubleArray> = emptyList(),
+    fanCount: Int = 60,
+    fade: Double = 1.0,
 ): List<FLine> {
     val out = ArrayList<FLine>()
     out += FLine().apply {
@@ -67,23 +87,22 @@ fun pushTScene(
         color = vec(0.95, 0.75, 0.3, 0.8)
         thickness = 1.4
     }
-    val fan = planner?.lastFan.orEmpty()
-    val h = planner?.options?.horizon ?: 0
+    val h = horizon
     val shown = fan.take(fanCount)
     for ((rank, trace) in shown.withIndex().reversed()) {
         val t = 1.0 - rank.toDouble() / shown.size
-        val elite = rank < (planner?.options?.elites ?: 0)
+        val elite = rank < elites
         val pusher = FLine()
         pusher.moveTo(world.pusherX, world.pusherY)
         for (k in 0 until h) pusher.lineTo(trace[4 * k + 2], trace[4 * k + 3])
-        pusher.color = if (elite) vec(0.35, 0.7, 1.0, 0.9) else vec(0.55, 0.6, 0.8, 0.12 + 0.25 * t)
+        pusher.color = if (elite) vec(0.35, 0.7, 1.0, 0.9) else vec(0.55, 0.6, 0.8, (0.12 + 0.25 * t) * fade)
         pusher.thickness = if (elite) 1.3 else 0.8
         out += pusher
         if (!trace[0].isNaN()) {
             val body = FLine()
             body.moveTo(world.x, world.y)
             for (k in 0 until h) body.lineTo(trace[4 * k], trace[4 * k + 1])
-            body.color = if (elite) vec(1.0, 0.55, 0.35, 0.9) else vec(1.0, 0.6, 0.45, 0.08 + 0.2 * t)
+            body.color = if (elite) vec(1.0, 0.55, 0.35, 0.9) else vec(1.0, 0.6, 0.45, (0.08 + 0.2 * t) * fade)
             body.thickness = if (elite) 1.3 else 0.8
             out += body
         }
