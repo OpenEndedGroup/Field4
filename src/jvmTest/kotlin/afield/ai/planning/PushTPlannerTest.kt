@@ -90,7 +90,8 @@ class PushTPlannerTest {
         }
         if (System.getenv("PUSHT_EXACT_ONLY") == "1") {
             val o = CemOptions(horizon = System.getenv("PUSHT_H")?.toInt() ?: 8, iterations = System.getenv("PUSHT_IT")?.toInt() ?: 4, population = System.getenv("PUSHT_POP")?.toInt() ?: 96, sigma = System.getenv("PUSHT_SIG")?.toDouble() ?: 0.03)
-            for (r in pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tasksPerTier = System.getenv("PUSHT_N")?.toInt() ?: 10, options = o, maxSteps = System.getenv("PUSHT_MAX")?.toInt() ?: 120)) println("RESULT $r")
+            val g = if (System.getenv("PUSHT_GRAPH") == "1") MemoryGraph.fromPlannerPlay() else null
+            for (r in pushTBenchmark(mapOf("exact" to PlanningModel.Exact), tasksPerTier = System.getenv("PUSHT_N")?.toInt() ?: 10, graph = g, options = o, maxSteps = System.getenv("PUSHT_MAX")?.toInt() ?: 120)) println("RESULT $r")
             println("total ${(System.nanoTime() - t0) / 1e9}s")
             return
         }

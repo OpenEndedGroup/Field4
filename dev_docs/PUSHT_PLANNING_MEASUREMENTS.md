@@ -46,3 +46,15 @@ error / true latent change 0.73.
 - Straight-line pose subgoals never helped at 20 tasks (at 10 tasks/point the docs capture shows +1 task at horizon 5, within noise).
 - The exact planner's failures are near tasks needing the pusher to go round the T.
 - The learned model pushes in roughly the right direction and stalls near the goal.
+
+## Second pass (2026-11-27 morning)
+
+- Open-loop drift (`rolloutPoseError`, probe on frozen encoder, planner-play windows): step 0
+  0.017, 1: 0.030, 5: 0.108, 10: 0.151, 20: 0.222 (pose error). The model predicts T motion with
+  no contact; CEM exploits it.
+- Learned planner, 10 tasks/tier: + planner-play data and probe cost 5/30; + per-step probe
+  re-anchoring and 240 planner episodes 4/30 (reverted).
+- Memory-graph subgoals, exact planner horizon 10, 20 tasks/tier (with/without): near 13/13,
+  mid 14/17, far 12/16.
+- Docs capture (6 tasks/tier, memory-graph subgoals): exact 13/18, exact+sub 8/18, learned 3/18,
+  learned+sub 1/18.

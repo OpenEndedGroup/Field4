@@ -164,7 +164,7 @@ data class LatentTrainingOptions(
      * Episodes of exact-planner pushing (with noise) mixed into the random play. Random play
      * rarely makes the sustained contact a plan needs; these are where the T actually moves.
      */
-    val plannerEpisodes: Int = 240,
+    val plannerEpisodes: Int = 80,
     /** Steps to fit the pose probe on the frozen encoder; 0 for none. */
     val probeSteps: Int = 3000,
     val onProgress: ((step: Int, prediction: Double, regularizer: Double) -> Unit)? = null,
@@ -220,9 +220,9 @@ class LatentWorldModel(val encoder: Mlp, val predictor: Mlp, val latent: Int, va
 
     /**
      * Advances [z] in place by one action from pusher `(px, py)`. The pusher and the action reach
-     * the predictor in the frame of [anchor]: in training the T's true pose at that step, in
-     * planning the observed pose and then the probe's reading of each imagined latent (see
-     * [pusherInputs]).
+     * the predictor in the frame of [anchor], the T pose observed when the imagined rollout began
+     * (see [pusherInputs]). Re-anchoring every step on the probe's reading was tried and did
+     * worse (4 of 30 against 5 of 30 at ten tasks per tier).
      */
     fun predict(z: DoubleArray, anchor: DoubleArray, px: Double, py: Double, dx: Double, dy: Double) {
         System.arraycopy(z, 0, predIn, 0, latent)
@@ -353,8 +353,7 @@ fun trainLatentWorldModel(options: LatentTrainingOptions = LatentTrainingOptions
                 val (e, start) = windows[n]
                 val s = e.first[start + t]
                 val a = e.second[start + t]
-                // the T's true pose at this step; at planning time the probe's reading stands in
-                val anchor = e.first[start + t]
+                val anchor = e.first[start]
                 DoubleArray(d + 4).also {
                     System.arraycopy(current[n], 0, it, 0, d)
                     LatentWorldModel.pusherInputs(anchor, s[6], s[7], a[0], a[1], it, d)
@@ -543,7 +542,6 @@ fun rolloutPoseError(model: LatentWorldModel, maxSteps: Int = 20, windows: Int =
         err[0] += poseError(p0[0], p0[1], p0[2], doubleArrayOf(states[0][0], states[0][1], states[0][2])) / windows
         val anchor = states[0].copyOf(3)
         for (t in 0 until maxSteps) {
-            if (t > 0) model.readPose(z, anchor)
             model.predict(z, anchor, states[t][6], states[t][7], actions[t][0], actions[t][1])
             val p = model.readPose(z)
             val s = states[t + 1]
@@ -551,4 +549,14 @@ fun rolloutPoseError(model: LatentWorldModel, maxSteps: Int = 20, windows: Int =
         }
     }
     return err
+}
+
+/**
+ * What a training box hands to the planner boxes connected beneath it: the world model and the
+ * memory graph, filled in when training finishes. Children find it by name with
+ * `fromContextWithNameOrNull<PushTModels>("pushT")`.
+ */
+class PushTModels {
+    var model: LatentWorldModel? = null
+    var memory: MemoryGraph? = null
 }

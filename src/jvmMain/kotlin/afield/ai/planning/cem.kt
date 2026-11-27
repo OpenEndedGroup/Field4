@@ -89,8 +89,7 @@ sealed interface PlanningModel {
                 startKey = world.state.copyOf()
             }
             System.arraycopy(z0, 0, z, 0, z.size)
-            // the frame the pusher is given in: the observed T, then the probe's reading of each
-            // imagined latent as the rollout moves it
+            // the frame the pusher is given in: the observed T, held through the rollout
             val anchor = world.state.copyOf(3)
             var px = world.pusherX
             var py = world.pusherY
@@ -100,7 +99,6 @@ sealed interface PlanningModel {
                 var dy = actions[2 * t + 1]
                 val len = hypot(dx, dy)
                 if (len > PushT.MAX_STEP) { dx *= PushT.MAX_STEP / len; dy *= PushT.MAX_STEP / len }
-                if (t > 0 && useProbe) model.readPose(z, anchor)
                 model.predict(z, anchor, px, py, dx, dy)
                 px = (px + dx).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
                 py = (py + dy).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)

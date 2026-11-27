@@ -95,19 +95,18 @@ operations:
           /*
           Random play, then encoder + predictor trained on latent prediction with an
           anti-collapse regulariser, on a worker (a minute or two). Boxes 3 and 4 are connected
-          beneath this one and find `model` (and the memory graph `memory`) from it.
+          beneath this one and find `pushT` (the model and the memory graph) from it.
           */
-          var model: LatentWorldModel? = null
-          var memory: MemoryGraph? = null
+          val pushT = PushTModels()
           display("main", "training the world model…")
           go {
               val losses = ArrayList<Double>()
-              memory = withContext(Dispatchers.Default) { MemoryGraph.fromPlannerPlay() }
+              pushT.memory = withContext(Dispatchers.Default) { MemoryGraph.fromPlannerPlay() }
               val trained = withContext(Dispatchers.Default) {
                   trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
               }
               val check = withContext(Dispatchers.Default) { worldModelDiagnostics(trained) }
-              model = trained
+              pushT.model = trained
               showChart(
                   Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
                       .line("smoothed", losses.indices.toList(), smooth(losses, 100.0)),
@@ -145,8 +144,9 @@ operations:
               changed = true
           }
 
-          val model = fromContextWithNameOrNull<LatentWorldModel>("model") ?: error("run box 2 first, and connect this box beneath it")
-          val memory = fromContextWithNameOrNull<MemoryGraph>("memory")
+          val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect this box beneath box 2")
+          val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
+          val memory = pushT.memory
           val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
           val planner = CemPlanner(PlanningModel.Learned(model))
           val trail = ArrayList<DoubleArray>()
@@ -185,8 +185,9 @@ operations:
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.withContext
 
-          val model = fromContextWithNameOrNull<LatentWorldModel>("model") ?: error("run box 2 first, and connect this box beneath it")
-          val memory = fromContextWithNameOrNull<MemoryGraph>("memory")
+          val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect this box beneath box 2")
+          val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
+          val memory = pushT.memory
           // A few minutes of episodes, on a worker.
           display("main", "running 72 episodes…")
           go {

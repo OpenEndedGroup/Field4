@@ -2,7 +2,9 @@ import afield.ai.planning.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val model = pushTModel ?: error("run box 2 first: it trains the world model")
+val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect this box beneath box 2")
+val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
+val memory = pushT.memory
 // A few minutes of episodes, on a worker.
 display("main", "running 72 episodes…")
 go {
@@ -10,6 +12,7 @@ go {
         pushTBenchmark(
             mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
             tasksPerTier = 6,
+            graph = memory,
         )
     }
     display(

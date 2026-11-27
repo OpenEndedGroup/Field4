@@ -19,7 +19,9 @@ slider("goal angle", -3.14, 3.14, initialValue = ga) {
     changed = true
 }
 
-val model = pushTModel ?: error("run box 2 first: it trains the world model")
+val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect this box beneath box 2")
+val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
+val memory = pushT.memory
 val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
 val planner = CemPlanner(PlanningModel.Learned(model))
 val trail = ArrayList<DoubleArray>()

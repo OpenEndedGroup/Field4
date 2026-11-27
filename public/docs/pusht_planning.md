@@ -78,7 +78,8 @@ contact sees every plan score the same.
 ## The world model
 
 `trainLatentWorldModel` learns two networks from 600 episodes of random play (a pusher that keeps
-lunging at the T from wherever it is):
+lunging at the T from wherever it is) and 80 episodes of the exact planner pushing with noise on
+every move, which is where most of the contact is:
 
 - an **encoder** from the T's pose to an 8-number latent, and
 - a **predictor** from (latent, pusher, move) to the next latent.
@@ -90,26 +91,29 @@ regulariser tests the whole distribution against an isotropic Gaussian; this is 
 moments.) Each training sample unrolls the predictor eight steps on recorded moves, so it is trained
 against its own compounding error.
 
-In the figure below the learned planner, given the same task as the first figure, sends the pusher
-along the bottom edge of the table and never reaches the T in twelve decisions.
+After training, a small **probe** is fitted on the frozen encoder to read the T's pose back off a
+latent. It never shapes the latent; it lets the planner score an imagined latent by the pose it
+stands for (`PlanningModel.Learned(model)`), and lets the figure draw where the model thinks the T
+goes. `PlanningModel.Learned(model, useProbe = false)` scores raw latent distance to the encoded
+goal instead, as the paper does.
 
-Planning with it, the score is the distance in latent space between the imagined latent and the
-encoding of the goal pose: the planner never sees a pose.
+The second chart below is the number that decides everything else: how far the imagined T drifts
+from the real one, step by step, when the predictor runs open loop on recorded exact-planner
+pushes.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Above, the loss of the latent predictor falling over eight thousand training steps. Below it, the same table and goal as the first figure after twelve decisions of the learned-model planner: the pusher has slid along the bottom edge of the table without touching the T, and its fan is blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/learned_fan.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="600" name="pusht-learned-fan" alt="Two panels. The open-loop drift of the imagined T grows from 0.017 at step 0 to 0.22 at step 20, crossing the 0.03 success tolerance after one step. On the table, after twelve decisions of the learned planner, the T has not moved and the pusher is far to its right, its fan of sampled paths staying clear of the T, while the orange imagined-T paths all run from the T up onto the green goal outline."}
 import afield.ai.planning.*
 
 watchdog = 600 // training holds the box for a minute or two
 // Random play, then encoder and predictor trained together.
-val losses = ArrayList<Double>()
-val model = trainLatentWorldModel(LatentTrainingOptions(onProgress = { _, p, _ -> losses += p }))
-pushTModel = model
-val check = worldModelDiagnostics(model)
+val model = trainLatentWorldModel()
+val drift = rolloutPoseError(model)
 
 showChart(
-    Chart(title = "latent prediction loss", xLabel = "training step", yLabel = "loss")
-        .line("smoothed", losses.indices.toList(), smooth(losses, 100.0)),
-    channel = "loss",
+    Chart(title = "imagined vs real T, open loop", xLabel = "steps of 0.1 s", yLabel = "pose error")
+        .line("probe reading of the imagined latent", drift.indices.toList(), drift.toList())
+        .rule(0.03, "success tolerance"),
+    channel = "drift",
 )
 
 val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
@@ -125,9 +129,7 @@ showPlane(
     pushTScene(world, goal, planner, trail),
     channel = "plan",
     title = "the learned-model planner, same task",
-    caption =
-        "rank correlation of latent and pose distance %.2f; 10-step rollout error %.0f%% of the true latent change"
-            .format(check.distanceCorrelation, 100 * check.relativeRolloutError),
+    caption = "orange: where the probe reads the imagined T going, per sampled plan",
     width = 560,
     height = 560,
     window = Rect(0.0, 0.0, 1.0, 1.0),
@@ -136,28 +138,40 @@ showPlane(
 )
 ```
 
-![Above, the loss of the latent predictor falling over eight thousand training steps. Below it, the same table and goal as the first figure after twelve decisions of the learned-model planner: the pusher has slid along the bottom edge of the table without touching the T, and its fan is blue pusher paths only, because what the learned model imagines is a latent vector with no position to draw.](assets/pusht_planning/learned_fan.png)
+![Two panels. The open-loop drift of the imagined T grows from 0.017 at step 0 to 0.22 at step 20, crossing the 0.03 success tolerance after one step. On the table, after twelve decisions of the learned planner, the T has not moved and the pusher is far to its right, its fan of sampled paths staying clear of the T, while the orange imagined-T paths all run from the T up onto the green goal outline.](assets/pusht_planning/learned_fan.png)
+
+One step out, the imagined T is already 0.017 from the real one, about half the success
+tolerance; by five steps it is 0.11 and by twenty 0.22, more than half the length of the far
+tasks. The planner figure shows what that does. Every sampled plan keeps the pusher well clear of
+the T, and the probe reads every imagined T sliding up onto the goal regardless: the model
+predicts motion without contact, and the planner, which picks whatever the model scores best,
+picks plans that exploit exactly that error. This is the limit, not the planner's sampling or its
+horizon: with the exact simulation in its place, the same planner solves the same task.
 
 The predictor gets the pusher and the move in the frame of the T as last observed, held fixed
 through an imagined rollout. Given them in table coordinates, it had to learn the geometry of
-contact separately at every place and angle on the table, and on six tasks per tier the planner solved 1 of 36
-episodes; in the observed T's frame it solved 4 of 36.
+contact separately at every place and angle on the table, and on six tasks per tier the planner
+solved 1 of 36 episodes; in the observed T's frame it solved 4 of 36.
 
 ## Learned against exact, with and without subgoals
 
-`subgoals(start, goal)` cuts the move into waypoints no more than 0.12 apart and 36° of turn, and
-`runEpisode` aims the planner at each in turn, moving on when it is within three times the
-tolerance. `pushTBenchmark` runs both planners, with and without subgoals, on the same random
+`MemoryGraph` finds subgoals in remembered experience, as the essay does: every recorded
+exact-planner push is a chain of poses joined by edges of cost 1, any two poses closer than 0.05 are
+joined by a jump of cost 3, and the cheapest path from start to goal gives a waypoint every fourth
+node. (`subgoals(start, goal)`, a straight line in pose, is the fallback.) `runEpisode` aims the
+planner at each waypoint in turn, moving on when it is within three times the tolerance. `pushTBenchmark` runs both planners, with and without subgoals, on the same random
 tasks at three distances: near (0.08 and 22°), mid (0.2 and 60°) and far (0.35 and 120°).
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/success.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="1500" name="pusht-success" alt="A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars reach 0.5 to 0.83; the learned-planner bars are 0 to 0.33."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/pusht_planning/success.png" wait="3.0" capture="box" open-outputs="true" padding="12" timeout="1500" name="pusht-success" alt="A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. Exact planner: near 0.5 and 0.5, mid 0.83 and 0.33, far 0.83 and 0.5 (without and with subgoals). Learned planner: near 0.17 and 0.17, mid 0.17 and 0, far 0.17 and 0."}
 import afield.ai.planning.*
 
-watchdog = 1500 // several minutes of episodes
-val model = pushTModel ?: trainLatentWorldModel().also { pushTModel = it }
+watchdog = 1800 // training, then several minutes of episodes
+val model = trainLatentWorldModel()
+val memory = MemoryGraph.fromPlannerPlay()
 val results = pushTBenchmark(
     mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
     tasksPerTier = 6,
+    graph = memory,
 )
 showChart(
     Chart(title = "solved within 20 s, 6 tasks per bar", yLabel = "success rate")
@@ -169,10 +183,15 @@ showChart(
 )
 ```
 
-![A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. The exact-planner bars reach 0.5 to 0.83; the learned-planner bars are 0 to 0.33.](assets/pusht_planning/success.png)
+![A bar chart of success rate for twelve configurations: near, mid and far tasks, each with the exact and learned planners, with and without subgoals. Exact planner: near 0.5 and 0.5, mid 0.83 and 0.33, far 0.83 and 0.5 (without and with subgoals). Learned planner: near 0.17 and 0.17, mid 0.17 and 0, far 0.17 and 0.](assets/pusht_planning/success.png)
 
-`E` is the exact planner, `L` the learned one, `+s` with subgoals. Six tasks a bar keeps the figure
-to a few minutes; the same benchmark at 20 tasks per tier (seed 11, so the same first tasks) gave:
+`E` is the exact planner, `L` the learned one, `+s` with memory-graph subgoals. At six tasks a bar the exact planner solves 13 of 18 without subgoals and 8 of 18 with them; the
+learned planner solves 3 of 18 without and 1 of 18 with. The learned planner is far behind the
+exact one, and the cause is the drift above: it is planning in a model that lets the T move
+without being touched.
+
+The first version of the model (random play only, scored by raw latent distance, straight-line
+subgoals) at 20 tasks per tier (seed 11):
 
 | tasks (20 each) | exact | exact + subgoals | learned | learned + subgoals |
 | --- | --- | --- | --- | --- |
@@ -182,15 +201,13 @@ to a few minutes; the same benchmark at 20 tasks per tier (seed 11, so the same 
 
 The exact planner solves 50 of 60. Its failures are the near tasks: when the T is already almost
 in place, correcting a few centimetres means going round to the other side of it, which no
-two-second plan that starts by pushing can see. The learned planner solves 11 of 60. It pushes the
-T in the right general direction and then stalls: the latent distance ranks poses only roughly
-(rank correlation 0.74 with pose error) and ten imagined steps drift by 73% of the true change in
-latent, so near the goal it cannot tell good plans from bad.
+two-second plan that starts by pushing can see. That version of the learned planner solved 11 of
+60.
 
-Subgoals did not help either planner on these tasks. With a two-second horizon the exact planner
-already sees far enough to solve the far tasks outright (20 of 20), and the waypoints, which
-interpolate the pose in a straight line, ask the T to pass through poses that are awkward to push it
-through.
+Neither kind of subgoal helped on these tasks. Memory-graph subgoals with the exact planner at a
+one-second horizon, 20 tasks per tier: near 13 with and 13 without, mid 14 against 17, far 12
+against 16. A two-second plan already sees far enough to solve the far tasks outright, and every
+waypoint costs the time it takes to settle the T within three times the tolerance on the way.
 
 Subgoals are a fix for a planner that cannot see far enough, so the second measurement shortens
 the exact planner's horizon on the far tasks:
