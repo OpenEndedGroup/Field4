@@ -58,3 +58,26 @@ error / true latent change 0.73.
   mid 14/17, far 12/16.
 - Docs capture (6 tasks/tier, memory-graph subgoals): exact 13/18, exact+sub 8/18, learned 3/18,
   learned+sub 1/18.
+
+## Third pass (2026-11-27 afternoon): T-frame dynamics ensemble, trained on a0's RTX 4090
+
+- Data: `PushTDatasetExport` (jvmTest, `PUSHT_EXPORT=dir`): 771,127 transitions / 36,200 episodes
+  (30,000 contact-play, 5,000 random-play, 1,200 noisy exact-planner), 61.7 MB float32.
+- Model: `python/pusht_train/train.py`, 5 members, 7→64→64→7 tanh, T-frame inputs, gated pose
+  change, 20-step open-loop loss with a length curriculum, 20,000 steps × batch 512 per member,
+  ~400 s on the 4090. Output `public/docs/assets/pusht_planning/pusht_ensemble.bin` (100 kB).
+- Drift (train.py, held-out windows, ensemble mean, steps 1/5/10/20): 0.0053 / 0.0143 / 0.0226 /
+  0.0335; "T never moves" baseline 0.0178 / 0.0785 / 0.1254 / 0.1730.
+- Drift (Kotlin `ensembleDrift`, exact-planner windows, steps 1/5/10/20): 0.0056 / 0.0192 /
+  0.0391 / 0.0683 — against the latent model's 0.030 / 0.108 / 0.151 / 0.222.
+- Success, 20 tasks/tier, seed 11, CEM H=20 pop 160 5 iters, disagreement weight 1.0, memory-graph
+  subgoals:
+
+| tier | exact | exact+sub | ensemble | ensemble+sub |
+| --- | --- | --- | --- | --- |
+| near | 12 | 12 | 16 | 14 |
+| mid | 18 | 13 | 18 | 14 |
+| far | 20 | 17 | 20 | 16 |
+| total | 50 | 42 | 54 | 44 |
+
+Ensemble benchmark wall time 1,237 s on the Mac (12 threads).

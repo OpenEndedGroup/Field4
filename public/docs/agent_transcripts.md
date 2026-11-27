@@ -5451,9 +5451,9 @@ CPU integrator per particle.
 
 **Push-T planned by sampling, with exact physics or a learned world model.** Box 1 launches a
 cross-entropy-method planner that pushes a T onto a goal pose with the exact simulation, drawing
-the fan of rollouts it scored at every decision; move the goal sliders and it replans. Box 2 trains
-the latent world model (about a minute), box 3 launches the same planner imagining with it, and box
-4 measures success rates for both, with and without subgoals. See
+the fan of rollouts it scored at every decision; move the goal sliders and it replans. Box 3 does
+the same imagining with the learned dynamics ensemble. Box 2 trains the first, latent world model,
+and box 4 measures all three planners, with and without memory-graph subgoals. See
 [Push-T: Planning with a Learned World Model](pusht_planning.md).
 
 ```diffstatic {data-lang=text}

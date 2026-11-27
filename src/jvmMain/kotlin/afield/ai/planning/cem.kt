@@ -68,6 +68,50 @@ sealed interface PlanningModel {
     }
 
     /**
+     * Imagines with an [EnsembleDynamics]: every member rolls the plan out, the score is the
+     * members' mean pose cost plus [disagreement] times their spread at the end, so plans that
+     * only one member believes in are not chosen. The fan draws the ensemble-mean T.
+     */
+    class Ensemble(val model: EnsembleDynamics, val disagreement: Double = 1.0) : PlanningModel {
+        private val scratch = model.Scratch()
+        private val poses = Array(model.members.size) { DoubleArray(3) }
+        private val vels = Array(model.members.size) { DoubleArray(3) }
+
+        override fun cost(world: PushT, actions: DoubleArray, horizon: Int, goal: DoubleArray, trace: DoubleArray?): Double {
+            val n = model.members.size
+            for (m in 0 until n) {
+                poses[m][0] = world.x; poses[m][1] = world.y; poses[m][2] = world.angle
+                vels[m][0] = world.state[3]; vels[m][1] = world.state[4]; vels[m][2] = world.state[5]
+            }
+            var px = world.pusherX
+            var py = world.pusherY
+            var cost = 0.0
+            for (t in 0 until horizon) {
+                var dx = actions[2 * t]
+                var dy = actions[2 * t + 1]
+                val len = hypot(dx, dy)
+                if (len > PushT.MAX_STEP) { dx *= PushT.MAX_STEP / len; dy *= PushT.MAX_STEP / len }
+                var e = 0.0
+                for (m in 0 until n) {
+                    model.step(m, poses[m], vels[m], px, py, dx, dy, scratch)
+                    e += poseError(poses[m][0], poses[m][1], poses[m][2], goal) / n
+                }
+                px = (px + dx).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
+                py = (py + dy).coerceIn(PushT.PUSHER_RADIUS, 1 - PushT.PUSHER_RADIUS)
+                cost += (if (t == horizon - 1) e + disagreement * spread(poses) else 0.2 * e / horizon) +
+                    reach(world, px, py, horizon)
+                if (trace != null) {
+                    trace[4 * t] = poses.sumOf { it[0] } / n; trace[4 * t + 1] = poses.sumOf { it[1] } / n
+                    trace[4 * t + 2] = px; trace[4 * t + 3] = py
+                }
+            }
+            return cost
+        }
+
+        override fun fork() = Ensemble(model, disagreement)
+    }
+
+    /**
      * [useProbe] scores by the pose the model's probe reads off each imagined latent (and lets the
      * fan draw where the model thinks the T goes); without it the score is raw latent distance.
      */

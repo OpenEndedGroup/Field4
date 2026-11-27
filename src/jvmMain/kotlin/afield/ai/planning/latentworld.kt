@@ -560,3 +560,42 @@ class PushTModels {
     var model: LatentWorldModel? = null
     var memory: MemoryGraph? = null
 }
+
+/**
+ * A contact-heavy play episode: the pusher repeatedly picks a point on the T's outline, comes in
+ * from outside along that face's normal and pushes through it for a few steps, with noise. Almost
+ * every step either touches the T or is on the way to touching it, which random play is not.
+ */
+fun contactPlay(random: Random, length: Int): Pair<List<DoubleArray>, List<DoubleArray>> {
+    val w = randomTask(random, 0.0, 0.0).first
+    val states = arrayListOf(w.state.copyOf())
+    val actions = ArrayList<DoubleArray>()
+    var tx = 0.0
+    var ty = 0.0
+    var phase = 0
+    while (actions.size < length) {
+        if (phase == 0) {
+            // a point on the outline, and a target pushed through it
+            val o = PushT.outline(w.x, w.y, w.angle)
+            val k = random.nextInt(8)
+            val f = random.nextDouble()
+            val ax = o[2 * k] + (o[(2 * k + 2) % 16] - o[2 * k]) * f
+            val ay = o[2 * k + 1] + (o[(2 * k + 3) % 16] - o[2 * k + 1]) * f
+            val dx = ax - w.x
+            val dy = ay - w.y
+            val d = kotlin.math.hypot(dx, dy).coerceAtLeast(1e-6)
+            tx = ax - dx / d * (0.05 + random.nextDouble() * 0.1)
+            ty = ay - dy / d * (0.05 + random.nextDouble() * 0.1)
+            phase = 1
+        }
+        val dx = (tx - w.pusherX).coerceIn(-PushT.MAX_STEP, PushT.MAX_STEP) + random.nextGaussian(0.008)
+        val dy = (ty - w.pusherY).coerceIn(-PushT.MAX_STEP, PushT.MAX_STEP) + random.nextGaussian(0.008)
+        w.step(dx, dy)
+        actions += doubleArrayOf(dx, dy)
+        states += w.state.copyOf()
+        if (kotlin.math.hypot(tx - w.pusherX, ty - w.pusherY) < 0.01 || random.nextDouble() < 0.08) phase = 0
+        // keep the T on the table
+        if (w.x !in 0.12..0.88 || w.y !in 0.12..0.88) break
+    }
+    return states to actions
+}

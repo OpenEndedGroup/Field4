@@ -78,6 +78,17 @@ class PushTPlannerTest {
     fun explore() {
         if (System.getProperty("pusht.explore") != "true" && System.getenv("PUSHT_EXPLORE") != "1") return
         val t0 = System.nanoTime()
+        System.getenv("PUSHT_ENSEMBLE")?.let { path ->
+            val model = EnsembleDynamics.load(java.io.File(path))
+            println("DRIFT ${ensembleDrift(model).joinToString(" ") { "%.4f".format(it) }}")
+            if (System.getenv("PUSHT_DIAG_ONLY") == "1") return
+            val lambda = System.getenv("PUSHT_LAMBDA_D")?.toDouble() ?: 1.0
+            val n = System.getenv("PUSHT_N")?.toInt() ?: 20
+            for (r in pushTBenchmark(mapOf("ensemble" to PlanningModel.Ensemble(model, lambda)), tasksPerTier = n, graph = MemoryGraph.fromPlannerPlay()))
+                println("RESULT $r")
+            println("total ${(System.nanoTime() - t0) / 1e9}s")
+            return
+        }
         if (System.getenv("PUSHT_DEBUG") == "1") {
             val random = Random(11)
             repeat(6) { k ->
