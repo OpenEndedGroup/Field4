@@ -321,6 +321,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
     - [pen](machine-learning.md#corpora-kt)
 - [memory](machine-learning.md#chathistory-kt)
 - [models](ai4.md#ai4installer-kt)
+- [planning](machine-learning.md#cem-kt)
 - *retrieval* — [Data](data.md#semanticsearchmanager-kt) · [Machine learning](machine-learning.md#markdownchunker-kt)
 - *tools* — [AI4](ai4.md#agentextensions-kt) · [Workspace](workspace.md#toolpool-kt)
     - [program](ai4.md#toolevidence-kt)
@@ -688,7 +689,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**44329 public symbols across 1954 source files**, 26596 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**44436 public symbols across 1958 source files**, 26649 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -718,7 +719,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Languages](languages.md) | 135 | 3412 | 1734 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3722 | 1595 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 104 | 2309 | 866 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 28 | 780 | 486 (62%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [Machine learning](machine-learning.md) | 32 | 887 | 539 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -934,6 +935,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [CaptureOrientation.kt](graphics.md#captureorientation-kt) | Graphics | 0 | 0 | The row order a pixel source hands to an encoder, and the paths that are held to it. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [CaSoundDocs.kt](patterns.md#casounddocs-kt) | Patterns | 14 | 12 | A cellular automaton as a rhythm, by way of the pattern language's own inverse parser. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [CaveDemo.kt](examples.md#cavedemo-kt) | Examples | 1 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [cem.kt](machine-learning.md#cem-kt) | Machine learning | 34 | 18 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresArchitecturalDslSmoke.kt](examples.md#ceresarchitecturaldslsmoke-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresCanonicalVerification.kt](examples.md#cerescanonicalverification-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresCrossThreadCloseSmoke.kt](examples.md#cerescrossthreadclosesmoke-kt) | Examples | 1 | 1 |  |  |
@@ -1600,6 +1602,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>languages/<wbr></small> [LanguageSpecs.kt](workspace.md#languagespecs-kt) | Workspace | 34 | 5 | The text conventions of the languages a box property can hold: each `LanguageSpec` says how to wrap a property's source before it is compiled and how to unwrap it again. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [LastRunNotes.kt](workspace.md#lastrunnotes-kt) | Workspace | 8 | 8 | The record of what each line of a box produced on its last run, read back as line notes for Forth, Clojure and Python. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr></small> [LatencySpans.kt](workspace.md#latencyspans-kt) | Workspace | 8 | 2 | Where a Field server's own time goes during the moments someone is waiting on it. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [latentworld.kt](machine-learning.md#latentworld-kt) | Machine learning | 43 | 22 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [LaunchBundle.kt](synthesis.md#launchbundle-kt) | Synthesis | 3 | 3 | `+` for the audio return values, so one box can launch more than one thing. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>text/<wbr>sentences/<wbr></small> [Layout.kt](graphics.md#layout-kt) | Graphics | 115 | 72 | Lays out both halves of a sentence diagram around a row of words whose positions you choose -- including their heights, which can be as arbitrary as you like. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [LazyValueVisualizer.kt](visualization.md#lazyvaluevisualizer-kt) | Visualization | 10 | 10 | The lazy half of value display: rather than inline a large structure, show one summary line plus links into the server-side browsers. |  |
@@ -2057,6 +2060,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [PuppetBrowserVrInput.kt](imaging.md#puppetbrowservrinput-kt) | Imaging | 22 | 7 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [PuppetBrowserVrPanel.kt](imaging.md#puppetbrowservrpanel-kt) | Imaging | 15 | 3 | Shows a puppet browser page as a clickable, scrollable quad in VR or in the desktop stereo stand-in. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [PuppetBrowserWindowPanel.kt](imaging.md#puppetbrowserwindowpanel-kt) | Imaging | 15 | 3 | Shows a puppet browser page letterboxed inside a Field render window, with mouse hit-testing back into page coordinates. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pusht.kt](machine-learning.md#pusht-kt) | Machine learning | 29 | 12 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pushtfigures.kt](machine-learning.md#pushtfigures-kt) | Machine learning | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>vision/<wbr></small> [PyramidOpticalFlow.kt](imaging.md#pyramidopticalflow-kt) | Imaging | 14 | 4 | The portable optical-flow backend: coarse-to-fine Lucas–Kanade built from ordinary fragment passes, for devices without a hardware motion engine. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonErrors.kt](languages.md#pythonerrors-kt) | Languages | 4 | 3 | Error locations for Python boxes: the cell line that raised, read from the exception's traceback. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonInterface.kt](languages.md#pythoninterface-kt) | Languages | 78 | 14 | Python as a Field main language: a box whose source is Python, executed **in this process** by CPython through JEP. |  |
