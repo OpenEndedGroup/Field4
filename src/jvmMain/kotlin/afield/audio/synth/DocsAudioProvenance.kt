@@ -283,9 +283,17 @@ object DocsAudioProvenance {
          * across platforms, so [audit] compares such a clip only where its profile's platform runs.
          */
         val captureProfile: String? = null,
+        /**
+         * True for a `video="…" video-audio-spec="…"` fence: [assetRef] is the mp4, and its audio
+         * track is [spec] rendered by [renderer], muxed in by the docs runner after the recording.
+         * The audit decodes that track out of the mp4 and correlates it with a fresh render.
+         */
+        val soundtrack: Boolean = false,
+        /** The docs root [assetRef] is relative to; [DOCS_DIR] except for a test's scratch tree. */
+        val docsRoot: File = DOCS_DIR,
     ) {
         /** The asset on disk. */
-        val file: File get() = File(DOCS_DIR, assetRef)
+        val file: File get() = File(docsRoot, assetRef)
 
         /** A stable identifier for reports and for the guard's expected set. */
         val id: String get() = assetRef
@@ -310,6 +318,20 @@ object DocsAudioProvenance {
                     fun attr(vararg names: String): String? = names.firstNotNullOfOrNull {
                         Regex("""\b$it="([^"]*)"""").find(attrs)?.groupValues?.get(1)
                     }
+                    val renderer = attr("audio-renderer", "audio_renderer", "audioRenderer") ?: DEFAULT_RENDERER
+                    val soundtrackSpec = attr("video-audio-spec", "video_audio_spec", "videoAudioSpec")
+                    val video = attr("video")
+                    if (soundtrackSpec != null && video != null) {
+                        return@mapNotNull PublishedAudio(
+                            page = relative,
+                            assetRef = normalise(relative, video),
+                            spec = soundtrackSpec,
+                            renderer = renderer,
+                            captureProfile = attr("capture-profile", "capture_profile"),
+                            soundtrack = true,
+                            docsRoot = docsDir,
+                        )
+                    }
                     val audio = attr("audio") ?: return@mapNotNull null
                     PublishedAudio(
                         page = relative,
@@ -317,6 +339,7 @@ object DocsAudioProvenance {
                         spec = attr("audio-spec", "audio_spec", "audioSpec", "sound", "scene").orEmpty(),
                         renderer = attr("audio-renderer", "audio_renderer", "audioRenderer") ?: DEFAULT_RENDERER,
                         captureProfile = attr("capture-profile", "capture_profile"),
+                        docsRoot = docsDir,
                     )
                 }
             }
@@ -442,15 +465,24 @@ object DocsAudioProvenance {
                 "asset missing on disk",
             )
         }
-        val committed = readWav(committedFile)
+        // A soundtrack is judged on the track the mp4 actually carries, decoded back to PCM.
+        val committedWav = if (published.soundtrack) {
+            runCatching { decodeSoundtrack(committedFile, scratch) }.getOrElse {
+                return Finding(
+                    published, origin, Double.NaN, Double.NaN, 0, 0, PatSoundDocs.SR, 0.0, 0.0,
+                    "could not decode the mp4's audio track: ${it.message?.take(160)}",
+                )
+            }
+        } else committedFile
+        val committed = readWav(committedWav)
         val peak = PatSoundDocs.peak(committed.mono)
         val rms = PatSoundDocs.rms(committed.mono)
-        val channels = channelsOf(committedFile)
+        val channels = channelsOf(committedWav)
 
         if (origin == Origin.SONIC_PI) {
             return Finding(
                 published, origin, Double.NaN, Double.NaN, committed.frames, channels,
-                sampleRateOf(committedFile), peak, rms,
+                sampleRateOf(committedWav), peak, rms,
                 skipped = "a live Sonic Pi recording; a fresh take is not expected to match sample for sample",
             )
         }
@@ -459,7 +491,7 @@ object DocsAudioProvenance {
         if (profilePlatform != null && !System.getProperty("os.name").lowercase().startsWith(profilePlatform)) {
             return Finding(
                 published, origin, Double.NaN, Double.NaN, committed.frames, channels,
-                sampleRateOf(committedFile), peak, rms,
+                sampleRateOf(committedWav), peak, rms,
                 skipped = "captured under capture-profile=\"${published.captureProfile}\" on $profilePlatform; " +
                     "compared only there (Steam Audio's HRTF renders R=1.0 on one platform, 0.35-0.94 across them)",
             )
@@ -468,7 +500,7 @@ object DocsAudioProvenance {
         if ((origin == Origin.STEAM_AUDIO_HRTF || origin == Origin.STEAM_AUDIO_DIRECT) && !SteamAudioNatives.isAvailable) {
             return Finding(
                 published, origin, Double.NaN, Double.NaN, committed.frames, channels,
-                sampleRateOf(committedFile), peak, rms, skipped = SteamAudioNatives.describe(),
+                sampleRateOf(committedWav), peak, rms, skipped = SteamAudioNatives.describe(),
             )
         }
 
@@ -476,7 +508,7 @@ object DocsAudioProvenance {
         if (fresh.isFailure) {
             return Finding(
                 published, origin, Double.NaN, Double.NaN, committed.frames, channels,
-                sampleRateOf(committedFile), peak, rms,
+                sampleRateOf(committedWav), peak, rms,
                 "could not re-render: ${fresh.exceptionOrNull()?.message?.take(160)}",
             )
         }
@@ -500,8 +532,60 @@ object DocsAudioProvenance {
 
         return Finding(
             published, origin, reproducibility, standIn, committed.frames, channels,
-            sampleRateOf(committedFile), peak, rms,
+            sampleRateOf(committedWav), peak, rms,
         )
+    }
+
+    /** Suffixes the video sweep probes for an audio stream. */
+    val VIDEO_EXTENSIONS = setOf("mp4", "mov")
+
+    private val FFPROBE: String by lazy {
+        File(afield.tools.docs.FFMPEG).resolveSibling("ffprobe").takeIf { it.canExecute() }?.path ?: "ffprobe"
+    }
+
+    /** True when ffprobe finds at least one audio stream in [file]. */
+    fun hasAudioStream(file: File): Boolean {
+        val process = ProcessBuilder(
+            FFPROBE, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+            "-of", "csv=p=0", file.path,
+        ).redirectErrorStream(true).start()
+        val out = process.inputStream.bufferedReader().readText()
+        check(process.waitFor() == 0) { "ffprobe failed on $file: ${out.take(200)}" }
+        return out.isNotBlank()
+    }
+
+    /**
+     * Every video under [docsDir] that carries an audio stream, as docs-root-relative paths.
+     *
+     * This is the sweep the [UNDERIVABLE] KDoc describes, done on every run instead of once: a video
+     * with sound must be either a declared soundtrack fence (and then [audit] re-derives it) or a
+     * named [UNDERIVABLE] entry. Anything else is audio somebody muxed in by hand.
+     */
+    fun videosWithAudio(docsDir: File = DOCS_DIR): List<String> =
+        docsDir.walkTopDown()
+            .filter { it.isFile && it.extension.lowercase() in VIDEO_EXTENSIONS }
+            .filter { hasAudioStream(it) }
+            .map { it.relativeTo(docsDir).path.replace("\\", "/") }
+            .sorted()
+            .toList()
+
+    /** Videos with sound that neither a soundtrack fence nor [UNDERIVABLE] accounts for. */
+    fun undeclaredSoundtracks(docsDir: File = DOCS_DIR): List<String> {
+        val declared = scan(docsDir).filter { it.soundtrack }.map { it.assetRef }.toSet() + UNDERIVABLE.keys
+        return videosWithAudio(docsDir).filter { it !in declared }
+    }
+
+    /** Decodes [video]'s first audio stream to a 16-bit PCM WAV in [scratch]. */
+    fun decodeSoundtrack(video: File, scratch: File): File {
+        val out = File(scratch, "soundtrack-${video.nameWithoutExtension}-${System.nanoTime()}.wav")
+        out.parentFile?.mkdirs()
+        val process = ProcessBuilder(
+            afield.tools.docs.FFMPEG, "-nostdin", "-v", "error", "-y", "-i", video.path,
+            "-map", "0:a:0", "-c:a", "pcm_s16le", out.path,
+        ).redirectErrorStream(true).start()
+        val log = process.inputStream.bufferedReader().readText()
+        check(process.waitFor() == 0 && out.isFile) { "ffmpeg could not decode $video: ${log.take(200)}" }
+        return out
     }
 
     /** Calls `<renderer>.renderWav(spec, tmp)` reflectively and reads the result back. */
@@ -584,6 +668,11 @@ object DocsAudioProvenance {
         }
         check(findings.none { it.origin == null }) {
             "unclassified audio: ${findings.filter { it.origin == null }.map { it.published.id }}"
+        }
+
+        val undeclared = undeclaredSoundtracks()
+        check(undeclared.isEmpty()) {
+            "video(s) with an audio track that no video-audio-spec fence or UNDERIVABLE entry accounts for: $undeclared"
         }
 
         println("docs audio provenance audited: ${findings.size} asset(s), ${UNDERIVABLE.size} underivable")
