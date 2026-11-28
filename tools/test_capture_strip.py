@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from capture_strip import collapse_empty_strips, longest_strip, scan  # noqa: E402
+from capture_strip import _pixels, collapse_empty_strips, longest_strip, scan  # noqa: E402
 
 
 def panel_with_strip(empty_rows: int) -> Image.Image:
@@ -22,6 +22,14 @@ def panel_with_strip(empty_rows: int) -> Image.Image:
         draw.line((40, y, 40 + (y * 7) % 400, y), fill=(220, 220, 220))
     draw.line((480, height - 30, 495, height - 25), fill=(200, 200, 200))  # resize handle
     return image
+
+
+def scan_image(image):
+    band = longest_strip(image)
+    from capture_strip import strip_threshold
+    if band and band[1] - band[0] >= strip_threshold(image.height) and band[0] > 0 and band[1] < image.height:
+        return band
+    return None
 
 
 class CaptureStripTest(unittest.TestCase):
@@ -53,6 +61,27 @@ class CaptureStripTest(unittest.TestCase):
         draw.rectangle((20, 20, 780, 880), fill=(6, 6, 6))
         draw.line((60, 60, 740, 840), fill=(230, 230, 230), width=2)
         self.assertEqual(collapse_empty_strips(image)[1], 0)
+
+    def test_pixels_without_get_flattened_data(self):
+        # Pillow 10/11 (pyproject allows >=10.0.0) have only getdata().
+        class OldPillowImage:
+            def getdata(self):
+                return [1, 2, 3]
+
+        self.assertEqual(_pixels(OldPillowImage()), [1, 2, 3])
+        self.assertEqual(len(_pixels(Image.new("L", (4, 3)))), 12)
+
+    def test_collapse_repeats_until_stable(self):
+        # Two empty stretches separated by a line of content: the second only crosses the
+        # height-relative threshold once the first is gone.
+        image = Image.new("RGB", (600, 2000), (28, 28, 28))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((20, 20, 580, 1980), fill=(6, 6, 6))
+        draw.line((40, 60, 500, 60), fill=(220, 220, 220))
+        draw.line((40, 1530, 500, 1530), fill=(220, 220, 220))
+        fitted, removed = collapse_empty_strips(image)
+        self.assertIsNone(scan_image(fitted))
+        self.assertGreater(removed, 1300 + 400)
 
     def test_scan_reports_the_bad_file(self):
         import tempfile

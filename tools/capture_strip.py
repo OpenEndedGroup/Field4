@@ -37,6 +37,16 @@ PANEL_BACKGROUND = (6, 6, 6)
 PANEL_BACKGROUND_TOLERANCE = 6  # rows of the band kept, so the panel still has breathing room
 
 
+def _pixels(image) -> list:
+    """Pixel values as a list, on any Pillow the repo allows (pyproject pins pillow>=10.0.0).
+
+    `get_flattened_data` is the Pillow 12 name and `getdata` is deprecated there; Pillow 10 and
+    11 only have `getdata`. Ambient python3 crashed on the newer name.
+    """
+    flat = getattr(image, "get_flattened_data", None)
+    return list(flat() if flat is not None else image.getdata())
+
+
 def invariant_bands(image, tolerance: float = ROW_TOLERANCE) -> list[tuple[int, int]]:
     """Half-open row ranges [start, end) whose every row matches the row above it."""
     from PIL import Image, ImageChops, ImageStat
@@ -51,7 +61,7 @@ def invariant_bands(image, tolerance: float = ROW_TOLERANCE) -> list[tuple[int, 
     diff = ImageChops.difference(upper, lower).convert("L")
     # Squash each row to one pixel: its mean difference.
     row_means = diff.resize((1, height - 1), Image.BOX)
-    values = list(row_means.get_flattened_data())
+    values = _pixels(row_means)
     bands: list[tuple[int, int]] = []
     start = None
     for y, value in enumerate(values):
@@ -82,7 +92,7 @@ def _empty_rows_inside_panel(rgb, band: tuple[int, int], tolerance: int = 10) ->
 
     start, end = band
     mid = (start + end) // 2
-    row = list(rgb.crop((0, mid, rgb.width, mid + 1)).get_flattened_data())
+    row = _pixels(rgb.crop((0, mid, rgb.width, mid + 1)))
     counts: dict[tuple[int, int, int], int] = {}
     for pixel in row:
         counts[pixel[:3]] = counts.get(pixel[:3], 0) + 1
@@ -103,7 +113,7 @@ def _empty_rows_inside_panel(rgb, band: tuple[int, int], tolerance: int = 10) ->
     diff = ImageChops.difference(region, Image.new("RGB", region.size, background))
     r, g, b = diff.split()
     peak = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > tolerance else 0)
-    inked = list(peak.resize((1, region.height), Image.BOX).get_flattened_data())
+    inked = _pixels(peak.resize((1, region.height), Image.BOX))
     runs: list[tuple[int, int]] = []
     run = None
     for y, value in enumerate(inked + [255]):
@@ -126,7 +136,7 @@ def longest_strip(image) -> tuple[int, int] | None:
     return max(bands, key=lambda band: band[1] - band[0])
 
 
-def collapse_empty_strips(image, keep: int = KEEP_PX):
+def _collapse_once(image, keep: int = KEEP_PX):
     """Return (new_image, removed_rows). Bands longer than the threshold shrink to `keep` rows.
 
     Bands touching the top or bottom edge are left alone: those are trim's business, and an edge
@@ -155,6 +165,22 @@ def collapse_empty_strips(image, keep: int = KEEP_PX):
         out.paste(piece, (0, y))
         y += piece.height
     return out, height - out.height
+
+
+def collapse_empty_strips(image, keep: int = KEEP_PX, max_passes: int = 4):
+    """Return (new_image, removed_rows), collapsing until no band qualifies.
+
+    One pass can leave a qualifying band behind: the threshold is a fraction of the height, so once
+    the first band is gone a second, shorter one can cross it (remote-ar-fline-triangle.png kept a
+    265-row band after its first 486-row collapse).
+    """
+    total = 0
+    for _ in range(max_passes):
+        image, removed = _collapse_once(image, keep)
+        if not removed:
+            break
+        total += removed
+    return image, total
 
 
 def scan(paths: list[Path]) -> list[tuple[Path, int, int]]:
