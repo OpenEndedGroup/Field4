@@ -2614,6 +2614,21 @@ class RunnerState:
             self._ensure_runner_owned_field_server(
                 reason=f"graphics-context video for {page_path.name} -> {video_path}"
             )
+        # source-image= on a video fence: the box renders the film itself (one converged frame per
+        # step, encoded by the box) and the runner waits for that file instead of filming a window
+        # in real time, which cannot keep up with a renderer that converges slowly.
+        source_video_path = (
+            resolve_auxiliary_output_path(page_path, options.source_image) if options.source_image else None
+        )
+        source_video_min_mtime: float | None = None
+        if source_video_path is not None:
+            if path_is_relative_to(source_video_path, self.docs_dir):
+                source_video_min_mtime = time.time()
+            else:
+                try:
+                    source_video_path.unlink()
+                except FileNotFoundError:
+                    pass
         command = build_backdoor_command(
             repo_root=self.repo_root,
             page_path=page_path,
@@ -2621,6 +2636,8 @@ class RunnerState:
             screenshot_path=video_path,
             options=video_options,
             is_video=True,
+            source_image_path=source_video_path,
+            source_image_min_mtime=source_video_min_mtime,
         ).process_command
         LOG.info("Field docs runner recording video %s for %s", page_path.name, video_path)
         try:
@@ -2681,6 +2698,13 @@ class RunnerState:
                 f"Field docs runner output validation failed for {page_path.name} -> {video_path}.\n"
                 f"Command: {shlex.join(command)}\n"
                 f"{output_gap}"
+            )
+        if source_video_path is not None:
+            copy_source_image(
+                source_path=source_video_path,
+                destination_path=video_path,
+                timeout_sec=options.timeout,
+                min_mtime=source_video_min_mtime,
             )
         self.cache[cache_key] = digest
         self.cache_metadata[cache_key] = cache_metadata
@@ -6032,7 +6056,10 @@ def build_backdoor_command(
         backdoor_commands.append(shlex.join(wait_file_parts))
     backdoor_commands.extend(line_heat_painted_commands(options))
 
-    if is_video:
+    if is_video and source_image_path is not None:
+        # The box writes the film itself; the wait-file above is the whole capture.
+        pass
+    elif is_video:
         # Use record-* commands instead of screenshot-*
         if capture_mode == "native-window":
             backdoor_commands.append(shlex.join([

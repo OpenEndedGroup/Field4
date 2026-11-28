@@ -51,8 +51,8 @@ constraints make that opened sheet come from a real cut pattern that closes into
 The solve is [`KirigamiInverseDesign`](reference/math.md#kirigamiinversedesign-kt-kirigamiinversedesign), which the box calls. Choi solves this with MATLAB's interior-point `fmincon`, starting from a conformal map of the
 standard pattern onto the disc (the kind of map the [Teichmüller maps](explainer_teichmuller.md) talk builds). The box skips that map: it squashes the standard pattern onto the circle and runs
 Field's Levenberg–Marquardt solver, [`leastSquaresAD`](reference/math.md#leastsquares-kt--leastsquaresad),
-which differentiates the residuals and drives them down to the residual in the third panel's caption. The box
-then glues the rigid tiles back together, cut side to cut side, to recover the closed cut pattern:
+which differentiates the residuals and drives them down to about 2e-13, as the third panel's caption
+shows. The box then glues the rigid tiles back together, cut side to cut side, to recover the closed cut pattern:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="kirigami_inverse_circle" screenshot="assets/kirigami/inverse_circle.png" transcript="dev_docs/agents/transcripts/kirigami_choi.yaml" padding="8" wait="1" timeout="400" embed=true hidden=true name="kirigami-inverse-circle" alt="Three panels: a square cut pattern of irregular orange and blue quadrilaterals, captioned with how far it opens when held rigid, the same sheet halfway open, and the sheet fully open inside a red circle whose rim its outermost corners touch; below, an open slider and a larger view of the opened sheet in its circle."}
 ui.pause(500)
@@ -247,18 +247,19 @@ thickness decides when the sheet buckles much more than how far it curls once it
 4.5% on the curves have small jumps, where groups of tiles snap over to a different pattern of
 tilts and the stress drops back a little.
 
-The 0.06 sheet at 15% strain, path traced from low down so that the curl reads against the floor.
-The tiles stand up to 63° out of the plane, every ligament is twisted between its two tilted tiles, and the random kinks decide
-which way each tile tips, so the tilts do not form a regular pattern:
+Here is the 0.06 sheet at 15% strain, path traced. Its clamped end columns stay flat. Between
+them the tiles stand up to 63° out of the plane, every ligament is twisted between its two tilted
+tiles, and the random kinks decide which way each tile tips, so the tilts do not form a regular
+pattern:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_traced.png" capture="native-window" max-width="1600" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="popped sheet traced" embed=true hidden=true timeout="600" name="chain-kirigami-popup-traced" alt="A path-traced 8 by 8 kirigami sheet of orange and blue tiles, seen from low down over a grey floor at sunset. The sheet is stretched between its clamped end columns, which stay flat, while the tiles between them stand up at steep angles, some nearly upright, joined at their corners by small pale ligaments, so the middle of the sheet has curled into a jagged relief." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_trace"}
 // Built and launched from dev_docs/agents/transcripts/kirigami_popup.yaml.
 ```
 
-The same box, launched, stretches the sheet from flat to 15% in steps of 0.5% and traces every step:
+And here the same sheet stretches from flat to 15%:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_trace" transcript="dev_docs/agents/transcripts/kirigami_popup.yaml" video="assets/chain_kirigami_solid/popup.mp4" duration="36" wait="0" timeout="600" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles, seen from low down, is stretched step by step. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the middle of the sheet has curled into a relief of steeply standing tiles between the flat clamped ends."}
-// The transcript launches the box, which ramps the strain from 0 to 15%; record the ramp.
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_film" execution="launch" transcript="dev_docs/agents/transcripts/docs_capture/kirigami_popup_film.yaml" video="assets/chain_kirigami_solid/popup.mp4" source-image="/tmp/field-docs-kirigami-popup-film.mp4" wait="0" timeout="1800" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles, seen from low down, is stretched step by step. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the middle of the sheet has curled into a relief of steeply standing tiles between the flat clamped ends."}
+// The box traces each of 181 strains from 0 to 15% to 256 samples and encodes the frames at 30 fps.
 ```
 
 The [kirigami_popup](agent_transcripts.md#kirigami_popup) starting point has the sweep and the
@@ -269,9 +270,8 @@ tracer starts again on the new pose.
 ??? aside "What this model leaves out"
     Tiles are rigid, and each ligament is one beam element, which is rough for a ligament shorter
     than it is wide (0.08 by 0.12 here). Tiles do not touch each other, so nothing stops two
-    neighbours passing through each other at large tilts. The stretch stops at 15% for that reason:
-    a check of every pair of tile mid-planes, every 0.5% along the same path, found no two tiles
-    crossing up to there. Further on the tilts head for 90°, the relaxation stops converging, and
+    neighbours passing through each other at large tilts. Up to 15% no two tiles
+    cross, which is why the page stops there. Further on the tilts head for 90°, the relaxation stops converging, and
     the model is no longer describing a sheet you could cut. A rigid plate with point hinges is the
     smallest model that can show the threshold and its `(t / bridge)²` scaling. It does not
     reproduce the paper's finite-element numbers.
@@ -288,11 +288,12 @@ tracer starts again on the new pose.
 | tiles and bridges to a stretched sheet | `KirigamiPopUp.sheet`, `Sheet.stretch` | tile centres, hinge points and the ligament stiffnesses | the region. The plates are rigid, so only their poses move |
 | sheet to a picture in 3D | `Sheet.mesh`, `importTriMesh` | each tile and ligament as a prism, posed | the hinge forces |
 
-The pop-up sweep runs headless in CI as the `chain.kirigami-popup` test. It checks that each sheet relaxes, stays flat below half its threshold and buckles above it, and that the thresholds divided by `(t / bridge)²` agree to within 35%.
+??? aside "How these numbers are checked"
+    The pop-up sweep runs headless in CI as the `chain.kirigami-popup` test. It checks that each sheet relaxes, stays flat below half its threshold and buckles above it, and that the thresholds divided by `(t / bridge)²` agree to within 35%.
 
-Every check on the solid also runs headless in CI as the `chain.kirigami-solid` test, at 0°, 15°, 30° and
-45° and for both states of the circle sheet: the gap at each hinge (below 4e-15), the genus against `hinges − tiles + 1`, one part, a
-watertight mesh, and Manifold's volume against the region's area times the thickness.
+    Every check on the solid also runs headless in CI as the `chain.kirigami-solid` test, at 0°, 15°, 30° and
+    45° and for both states of the circle sheet: the gap at each hinge (below 4e-15), the genus against `hinges − tiles + 1`, one part, a
+    watertight mesh, and Manifold's volume against the region's area times the thickness.
 
 ## The limits of this route
 
