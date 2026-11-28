@@ -2885,22 +2885,23 @@
     },
     "assets/agent_transcripts/kirigami_solid_chain/metadata.edn": {
       "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-27T12:05:56.926Z",
-      "channels": 5,
+      "capturedAt": "2026-11-28T08:51:13.831Z",
+      "channels": 6,
       "file": "assets/web_publications/kirigami_solid_chain/document/metadata.edn",
       "files": {
-        "assets/web_publications/kirigami_solid_chain/document/metadata.edn": "1cbb008838024f20f60c8ecb6ff45f9c14f2ff39362836276aaa381f166a112d",
-        "assets/web_publications/kirigami_solid_chain/document/outputs.json": "ce8ce3a6eb086daa778bbe25b324eeba551a2b182b2b8d576fdf31badf85a86c",
-        "assets/web_publications/kirigami_solid_chain/outputs/0.html": "d0cfb2f09caea72b2c8e4bbe2f168cdd1e77ba2a12f7be74039d9dfaf0873a00",
-        "assets/web_publications/kirigami_solid_chain/outputs/1.html": "9628f828ba1d44d05b62e427e0984f8c25f5ba586014f30de68690998b24a722",
-        "assets/web_publications/kirigami_solid_chain/outputs/2.html": "f8140361df0fcb73fa2de1bd3da714c41ab1b65cf0c618a8147d5b8c01636c66",
-        "assets/web_publications/kirigami_solid_chain/outputs/3.html": "74c07de6239bcc93fae1075b21fc5a4e520ad248c07f408377b1f979f0457a72",
-        "assets/web_publications/kirigami_solid_chain/outputs/4.html": "a84360cd6e31c06db3eb9ebfc9579f53e8e2a959e89c50db6afc006eaccac1ae"
+        "assets/web_publications/kirigami_solid_chain/document/metadata.edn": "85a1f064e951af6dc9aeadb7bf1da63a235b14880732c92435b19180b29bf489",
+        "assets/web_publications/kirigami_solid_chain/document/outputs.json": "6e0a581013454c0021164e49858ca5b3829753978e2175d70b2f4c61905855da",
+        "assets/web_publications/kirigami_solid_chain/outputs/0.html": "712d5a766e7203c5e157370bee3c1bdf21d7e63efea0caf2839cd7ee1a6ded48",
+        "assets/web_publications/kirigami_solid_chain/outputs/1.html": "56de1ced67f1bed5f421287abd9872366978fe1a9cb55dfa0c98fae6af67bd01",
+        "assets/web_publications/kirigami_solid_chain/outputs/2.html": "5a28b743fe94ea5599aa9141a3b6de43c2df896a189b4838ee4d0a8d20e50908",
+        "assets/web_publications/kirigami_solid_chain/outputs/3.html": "20b7034a7e0d3eddaefd53ff1a7ae773f552f4510e3fd7f63c3a36852bcaa382",
+        "assets/web_publications/kirigami_solid_chain/outputs/4.html": "83d9a6eb93ccb2f5364045ff57206aa94d2633886b945e495e50e312b007b533",
+        "assets/web_publications/kirigami_solid_chain/outputs/5.html": "39ecc838223c16f1d824d2905af0135e8967815150571e74dbc1a60d3bc149b4"
       },
       "kinds": [],
       "outputs": "assets/web_publications/kirigami_solid_chain/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/kirigami_solid_chain.yaml": "6cff93985e0e550ce9c040439ad747a6fb067ca4583f616f8e980f9b62ba10e4",
+        "dev_docs/agents/transcripts/kirigami_solid_chain.yaml": "a15fa1253368885c8d26310a4257dbd5a50ab3f94e42bc272307641b35a96f8e",
         "public/docs/assets/agent_transcripts/kirigami_solid_chain/guides/chain_kirigami_solid.md": "3df059a824072976d2e0c97c23c27f7d1cf010abc002432a731f6a6ee928b413",
         "public/docs/assets/agent_transcripts/kirigami_solid_chain/kirigami_circle_solid_code_.kt": "6b989d27ebb8e356ce1729d8ea07e34349755dbad7fea37e8a7f260ced3b7b27",
         "public/docs/assets/agent_transcripts/kirigami_solid_chain/kirigami_cut_plate_code_.kt": "acc050418216473fe713fd4a6327497826dcfa652229e9563b9b4167cbc43fae",

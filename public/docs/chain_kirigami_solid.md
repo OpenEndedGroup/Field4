@@ -52,10 +52,10 @@ connections between tiles stay the same.
 
 The genus stays at 49 through every opening angle, and the solid is always one part, because opening
 the sheet moves the tiles without changing which tiles are joined. The neighbouring tile centres sit
-`cos θ + sin θ` apart, so the sheet's area grows by `(cos θ + sin θ)²`, which is 2 at 45°. The measured hull ratio in the table falls a little short of that at 45° because the outer edge of the solid
+`cos θ + sin θ` apart, so the sheet's area grows by `(cos θ + sin θ)²`, which is 2 at 45°. The measured hull ratio in the table falls a little short of that (1.987 at 45°) because the outer edge of the solid
 is shrunk by `gap` and has teeth where the tiles turn.
 
-The volume does change: in the table it rises from the closed plate's 5.524 as the sheet opens, because each bridge bar spans a
+The volume does change: in the table it rises from 5.524 closed to 5.621 at 30°, and eases to 5.605 at 45°, because each bridge bar spans a
 wider slit as the sheet opens. A plate printed open has longer, straight bridges. Cut it closed and pull it open instead, and
 those bridges bend.
 

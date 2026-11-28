@@ -1,8 +1,18 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-27T12:05:56.926Z",
+  "capturedAt": "2026-11-28T08:51:13.831Z",
   "documentName": "kirigami_solid_chain",
   "outputs": [
+    {
+      "uid": "kirigami_deployed",
+      "channel": "numbers",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 473,
+      "height": 124,
+      "path": "outputs/0.html"
+    },
     {
       "uid": "kirigami_deployed",
       "channel": "main",
@@ -11,7 +21,7 @@
       "kinds": [],
       "width": 912,
       "height": 254,
-      "path": "outputs/0.html"
+      "path": "outputs/1.html"
     },
     {
       "uid": "kirigami_circle_solid",
@@ -21,7 +31,7 @@
       "kinds": [],
       "width": 480,
       "height": 172,
-      "path": "outputs/1.html"
+      "path": "outputs/2.html"
     },
     {
       "uid": "kirigami_circle_solid",
@@ -31,7 +41,7 @@
       "kinds": [],
       "width": 882,
       "height": 402,
-      "path": "outputs/2.html"
+      "path": "outputs/3.html"
     },
     {
       "uid": "kirigami_cut_plate",
@@ -41,7 +51,7 @@
       "kinds": [],
       "width": 289,
       "height": 87,
-      "path": "outputs/3.html"
+      "path": "outputs/4.html"
     },
     {
       "uid": "kirigami_cut_plate",
@@ -51,7 +61,7 @@
       "kinds": [],
       "width": 632,
       "height": 450,
-      "path": "outputs/4.html"
+      "path": "outputs/5.html"
     }
   ]
 }
