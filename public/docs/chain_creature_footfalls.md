@@ -12,7 +12,7 @@ bodies with three quarters of their points allowed to be feet, then one refineme
 run's champion. It took 13½ minutes. Its file is
 [complex/marathon.json](assets/chain_creature_footfalls/complex/marathon.json).
 
-```diffstatic_runner {data-lang=kotlin video="assets/chain_creature_footfalls/walk.mp4" video-audio-spec="many-feet" audio-renderer="afield.audio.synth.CreatureFootfallSoundDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10.8" fps="20" timeout="300" w="900" padding="0" clip="0,40,900,640" embed=true name="chain-creature-walk" alt="A twelve-point water bug of springs and joints creeping along its trail, a coloured dot appearing under each of its four landing feet as it touches down; the soundtrack plays a kick, a snare, a hat and a clap on those touch-downs"}
+```diffstatic_runner {data-lang=kotlin video="assets/chain_creature_footfalls/walk.mp4" video-audio-spec="many-feet" audio-renderer="afield.audio.synth.CreatureFootfallSoundDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10.8" fps="20" timeout="300" w="900" padding="0" clip="0,34,900,640" embed=true name="chain-creature-walk" alt="A twelve-point water bug of springs and joints creeping along its trail, a coloured dot appearing under each of its four landing feet as it touches down; the soundtrack plays a kick, a snare, a hat and a clap on those touch-downs"}
 import afield.simulation.creatures.*
 
 val state = CreatureMarathon.load("public/docs/assets/chain_creature_footfalls/complex")
@@ -26,8 +26,9 @@ val stepsPerSecond = 120 / run.genome.clockPeriod
 val xs = run.frames.flatMap { f -> f.points.map { it.x } }
 val ys = run.frames.flatMap { f -> f.points.map { it.y } }
 val window = Rect(xs.min() - 0.3, ys.min() - 0.3, xs.max() - xs.min() + 0.6, ys.max() - ys.min() + 0.6)
-val width = 880
-val height = (width * window.h / window.w).toInt().coerceIn(240, 640)
+// The panel takes the window's own aspect, so showPlane has nothing to letterbox.
+val height = 600
+val width = (height * window.w / window.h).toInt().coerceIn(240, 880)
 
 val startedAt = AnimationClock.nowSeconds()
 loop {
@@ -238,7 +239,10 @@ $rows
 )
 ```
 
-For these five it does not: every landing foot keeps its slot at the default recording.
+It does for the many-footed bug's parent, `explore-00`: two of its six landing feet land in a
+different slot when the run is recorded every fourth step. The other four creatures keep every
+slot. Replaying with `recordEvery = 1` costs nothing that matters for a figure, so do it whenever
+the rhythm is the point.
 
 The rhythm also forgets the place. The footprints carry where each foot held and the pattern only
 carries when, so two creatures with the same gait clock and different bodies sound the same. And
