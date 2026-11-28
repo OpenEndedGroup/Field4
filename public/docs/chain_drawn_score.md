@@ -328,7 +328,7 @@ bottom counts the beats, with a tick at every meeting. The box re-runs the seque
 every fortieth of a beat (the notes and meetings are the same) and draws the frame for the
 animation's clock on every Field frame:
 
-```diffstatic_runner {data-lang=kotlin video="assets/chain_drawn_score/playheads-timeline.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16.5" fps="20" timeout="300" w="1000" embed=true name="chain-drawn-score-playheads-timeline" alt="The three strokes, blue wave, red rising line and green arc, with a dot moving along each; the dots pulse as their tracks strike, orange rings flash and spread where two dots pass the same crossing, and a bar along the bottom fills through the 32 beats with ticks at the meetings"}
+```diffstatic_runner {data-lang=kotlin video="assets/chain_drawn_score/playheads-timeline.mp4" video-audio-spec="stroke-playheads" audio-renderer="afield.audio.synth.StrokePlayheadsDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16.5" fps="20" timeout="300" w="1000" embed=true name="chain-drawn-score-playheads-timeline" alt="The three strokes, blue wave, red rising line and green arc, with a dot moving along each; the dots pulse as their tracks strike, orange rings flash and spread where two dots pass the same crossing, and a bar along the bottom fills through the 32 beats with ticks at the meetings"}
 notation { threeStrokes() }
 val strokes = StrokePlayheadsDocs.readStrokes(thisBox)
 val seq = StrokePlayheads(StrokePlayheadsDocs.tracks(strokes), MeetingRule.Crossing(windowBeats = 1.0), seed = 4)
