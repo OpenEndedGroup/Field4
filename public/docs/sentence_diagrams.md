@@ -673,6 +673,46 @@ blur and move the holder as a whole, or animate the text at each end independent
 lines crossfade without drawing themselves in. Examples 10–13 and the document's **Mechanical
 text holders** guide show how to build and animate them.
 
+## Filled and frosted shapes
+
+A path can light the area inside its outline as well as draw the outline. `fill(opacity, feather)`
+lights the inside at a fraction of the path's colour. `feather` softens the edge over that many
+metres, centred on the outline; a few millimetres reads as glass rather than as a cut-out. Fills
+draw under every stroke, marker and word. Where fills overlap, their light adds, like all reading
+light.
+
+```diffstatic {data-lang=kotlin}
+val graph = readingDiagram {
+    val p = point("p", 0, 0, pinned = true)
+    path("square", shape = {
+        FLine().moveTo(-.1, -.1).lineTo(.1, -.1).lineTo(.1, .1).lineTo(-.1, .1).close()
+    }) {
+        width = .0008f
+        fill(opacity = .12f, feather = .004f)
+        frost.enabled = true
+        frost.blurPixels = 6f
+    }
+}
+val score = diagramScore(graph, 8.0) {
+    drawIn(graph.path("square"), at = 0.0, seconds = 2.0)
+    fillIn(graph.path("square"), at = 2.0, seconds = 1.5)
+}
+```
+
+The fill lies in the plane that best fits the path's points; a path that is not flat is filled as
+its projection onto that plane. An open subpath is closed by a straight line from its end back to
+its start. By default an inner contour that turns the other way is a hole (the non-zero winding
+rule). `fill(evenOdd = true)` makes every nested contour a hole, whichever way it turns. The
+score's opacity fades the fill along with the outline. `fillIn` and `fillOut` fade the fill alone,
+so an outline can draw itself and then fill.
+
+`frost` on a path works like a text frame's frost, but inside any closed shape: what lies behind
+the shape is replaced by a blurred copy. Each frost capture re-renders what lies behind one plane.
+Panes in the same plane with the same blur share one capture: within a millimetre, which the
+renderer's `frost.coplanarTolerance` sets. The renderer draws at most `frost.maximumSurfaces`
+captures, eight by default, within `frost.budgetBytes`. When more are needed, it drops the least
+visible panes, judged by opacity times projected area, and names them once on standard output.
+
 ## Morphing one line into another
 
 `textMorph` turns one line of text into another, piece by piece. You give each line as text plus a
