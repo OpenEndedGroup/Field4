@@ -50,6 +50,28 @@ class CreatureMarathonTest {
     }
 
     @Test
+    fun aSecondRunnerOnTheSameFolderIsRefused() {
+        val dir = Files.createTempDirectory("creature-marathon-lock").toFile()
+        try {
+            val channel = java.nio.channels.FileChannel.open(
+                java.io.File(dir, "marathon.lock").toPath(),
+                java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.WRITE,
+            )
+            channel.use {
+                val held = it.lock()
+                // Inside one JVM an overlapping lock throws rather than returning null; either way the run must not start.
+                val refused = runCatching { CreatureMarathon.run(dir, tiny, threads = 1) {} }.isFailure
+                held.release()
+                assertTrue(refused, "a marathon started while another holds the folder")
+            }
+            assertTrue(CreatureMarathon.loadOrNull(dir) == null, "the refused run wrote a state file")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun seededEvolutionStartsFromTheSeed() {
         val seed = CreatureEvolution.randomGenome(Random(5), minPoints = 5, maxPoints = 7)
         val config = EvolutionConfig(
