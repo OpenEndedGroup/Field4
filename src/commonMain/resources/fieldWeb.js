@@ -217,7 +217,8 @@
     let list = bar.querySelector(".field-web-suggestions");
     if (!list) {
       list = document.createElement("div");
-      list.className = "field-web-suggestions";
+      list.className = "field-web-suggestions field-transient";
+      list.hidden = true;
       list.id = `field-web-suggestions-${++nextListId}`;
       list.setAttribute("role", "listbox");
       list.setAttribute("aria-label", "Recent addresses");

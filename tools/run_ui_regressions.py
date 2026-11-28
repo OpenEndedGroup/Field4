@@ -4661,6 +4661,16 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--open-outputs", "--no-pan", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="web-url-suggestion-sizing",
+            description="A narrow web panel keeps its dimensions while address suggestions open, filter, and close, even when the page loads with the dropdown open.",
+            commands=[
+                "new-box --name WebUrlSuggestionSizing --x 40 --y 40",
+                shell_join(["run", "@last", "--value", 'thisBox.web("about:blank", width = 220, height = 300)', "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/web-url-suggestion-sizing.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-box", "@last", "{screenshot}", "--padding", "16", "--open-outputs", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="study-build-failure-view",
             description="A failed StudyBuild card's \"Show where it fails\" opens the closed output panel of the box its failure names, without changing the selection or opening that box's code, and says so beside the link when the box is not in the document.",
             commands=[

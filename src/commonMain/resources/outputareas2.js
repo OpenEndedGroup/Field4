@@ -171,6 +171,11 @@ function disclosureInterface(container) {
                 return clipFor;
         }
 
+        function isTransientContent(node) {
+                const element = node instanceof Element ? node : node.parentElement;
+                return !!element?.closest(".field-transient");
+        }
+
         function rangeContentSize(root, clipFor = () => NO_CLIP, scale = 1) {
                 if (!(root instanceof Element)) return { width: 0, height: 0 };
                 const ownerDocument = root.ownerDocument || document;
@@ -185,7 +190,7 @@ function disclosureInterface(container) {
                                 nodeFilter.SHOW_TEXT,
                                 {
                                         acceptNode(node) {
-                                                return node?.textContent?.trim()
+                                                return node.textContent.trim() && !isTransientContent(node)
                                                         ? nodeFilter.FILTER_ACCEPT
                                                         : nodeFilter.FILTER_REJECT;
                                         }
@@ -531,7 +536,7 @@ function disclosureInterface(container) {
                 }
 
                 Array.from(d.cw.querySelectorAll("*")).forEach((node) => {
-                        if (!(node instanceof Element) || !isElementVisible(node)) return;
+                        if (isTransientContent(node) || !isElementVisible(node)) return;
 
                         // Nothing inside a self-bounded scroller can make the panel larger than
                         // the scroller itself (see `clipsAxis`).
@@ -1177,13 +1182,11 @@ function disclosureInterface(container) {
                 }
 
                 if (!d.contentMutationObserver && typeof MutationObserver !== "undefined") {
-                        // A control's transient UI (the slider's type-in field) is not
-                        // content: re-running auto-size for it shrinks the panel mid-edit.
-                        const isTransient = (n) => n.nodeType === 1 && n.classList.contains("field-transient");
+                        // Editing controls such as the URL suggestions can redraw without remeasuring the panel.
                         d.contentMutationObserver = new MutationObserver((records) => {
-                                if (records.every((r) => r.type === "childList"
-                                        && [...r.addedNodes, ...r.removedNodes].length > 0
-                                        && [...r.addedNodes, ...r.removedNodes].every(isTransient))) return;
+                                if (records.every((r) => isTransientContent(r.target) ||
+                                        (r.type === "childList" &&
+                                                [...r.addedNodes, ...r.removedNodes].every(isTransientContent)))) return;
                                 bindContentLoadEvents(id, d);
                                 observeContentTargets(id, d);
                                 markContentChanged(id, "mutation");

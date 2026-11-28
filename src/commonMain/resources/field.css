@@ -657,7 +657,8 @@ body.canvas-pan-latched .outputArea * {
 .field-web-url:focus {
     border-color: #48c9ff;
 }
-.field-web-suggestions {
+/* Keep the list out of the bar's flex layout despite the .box descendant positioning rule. */
+.field-web-bar > .field-web-suggestions {
     position: absolute;
     top: 100%;
     z-index: 1;
