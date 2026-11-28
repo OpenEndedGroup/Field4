@@ -8,10 +8,9 @@ import afield.geometry.path.FLine
 import afield.geometry.path.samplePoints
 import afield.math.linalg.Vec3
 import org.graalvm.polyglot.Context
-import org.graalvm.polyglot.Engine
-import org.graalvm.polyglot.HostAccess
 import org.graalvm.polyglot.Source
 import org.graalvm.polyglot.Value
+import org.graalvm.polyglot.io.ByteSequence
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -34,77 +33,57 @@ import java.nio.ByteOrder
 object Springrep {
     private val lock = Any()
     private var context: Context? = null
-    private var fnExec: Value? = null
-    private var fnReply: Value? = null
+    private var exports: Value? = null
 
-    private const val HOST = """
-var __sr = null;
-function __srSetup(bytes) {
-  var mod = new WebAssembly.Module(new Uint8Array(Java.from(bytes)).buffer);
-  __sr = new WebAssembly.Instance(mod, {}).exports;
-}
-function __srExec(bytes) {
-  var n = bytes.length;
-  var p = __sr.sr_alloc(n);
-  var m = new Uint8Array(__sr.memory.buffer, p, n);
-  for (var i = 0; i < n; i++) m[i] = bytes[i];
-  var ok = __sr.sr_exec(p, n);
-  __sr.sr_free(p, n);
-  return ok;
-}
-function __srReply() {
-  return { buffer: __sr.memory.buffer, ptr: __sr.sr_reply_ptr(), len: __sr.sr_reply_len() };
-}
-"""
-
-    private fun ensure(): Context {
-        context?.let { return it }
+    // A wasm-only context with the builder's defaults: no host access, no host class lookup, no
+    // polyglot access, no IO, no environment. The module is built for wasm32-wasip1 only because
+    // springrep reads a clock (`Instant::now`, which traps on wasm32-unknown-unknown); GraalWasm's
+    // built-in WASI module supplies it, and with IO denied WASI reaches no file. Bytes cross through
+    // the exported memory's buffer interop, which needs no permission.
+    private fun ensure(): Value {
+        exports?.let { return it }
         val bytes = Springrep::class.java.getResourceAsStream("/springrep/field_springrep.wasm")?.use { it.readBytes() }
             ?: error("springrep: field_springrep.wasm is not on the classpath; run native/field-springrep/build.sh")
-        val ctx = Context.newBuilder("js", "wasm")
-            .engine(Engine.newBuilder().option("engine.WarnInterpreterOnly", "false").build())
-            .allowHostAccess(HostAccess.ALL)
-            .allowExperimentalOptions(true)
-            .option("js.webassembly", "true")
+        val ctx = Context.newBuilder("wasm")
+            .option("engine.WarnInterpreterOnly", "false")
+            .option("wasm.Builtins", "wasi_snapshot_preview1")
             .build()
-        ctx.enter()
-        try {
-            ctx.eval(Source.newBuilder("js", HOST, "springrep-host.js").buildLiteral())
-            val b = ctx.getBindings("js")
-            b.getMember("__srSetup").execute(bytes)
-            fnExec = b.getMember("__srExec")
-            fnReply = b.getMember("__srReply")
-        } finally {
-            ctx.leave()
-        }
+        val module = ctx.eval(Source.newBuilder("wasm", ByteSequence.create(bytes), "field_springrep.wasm").build())
+        val ex = module.newInstance().getMember("exports")
+        // A wasip1 cdylib runs its static constructors from `_initialize`, once, before any export.
+        if (ex.hasMember("_initialize")) ex.getMember("_initialize").execute()
         context = ctx
-        return ctx
+        exports = ex
+        return ex
     }
 
     /** Runs one shim command and returns its reply body, or throws [BrepException] with the kernel's reason. */
     internal fun call(command: String): ByteArray = synchronized(lock) {
-        val ctx = ensure()
-        ctx.enter()
-        try {
-            val ok = try {
-                fnExec!!.execute(command.toByteArray(Charsets.UTF_8)).asInt() == 1
-            } catch (t: org.graalvm.polyglot.PolyglotException) {
-                // A Rust panic aborts the instance; start a fresh one next time (its solids are gone).
-                context = null
-                throw BrepException("springrep stopped on `${command.take(60)}`: ${t.message}")
-            }
-            val r = fnReply!!.execute()
-            val len = r.getMember("len").asInt()
-            val ptr = r.getMember("ptr").asLong()
-            val out = ByteArray(len)
-            r.getMember("buffer").readBuffer(ptr, out, 0, len)
-            if (!ok || out.isEmpty() || out[0] != 'O'.code.toByte()) {
-                throw BrepException(String(out, 1, (len - 1).coerceAtLeast(0), Charsets.UTF_8))
-            }
-            out.copyOfRange(1, len)
-        } finally {
-            ctx.leave()
+        val ex = ensure()
+        val input = command.toByteArray(Charsets.UTF_8)
+        val ok = try {
+            val n = input.size
+            val p = ex.getMember("sr_alloc").execute(n).asInt()
+            val mem = ex.getMember("memory")
+            for (i in 0 until n) mem.writeBufferByte((p + i).toLong(), input[i])
+            val r = ex.getMember("sr_exec").execute(p, n).asInt() == 1
+            ex.getMember("sr_free").execute(p, n)
+            r
+        } catch (t: org.graalvm.polyglot.PolyglotException) {
+            // A Rust panic traps the instance; start a fresh one next time (its solids are gone).
+            context?.close()
+            context = null
+            exports = null
+            throw BrepException("springrep stopped on `${command.take(60)}`: ${t.message}")
         }
+        val len = ex.getMember("sr_reply_len").execute().asInt()
+        val ptr = ex.getMember("sr_reply_ptr").execute().asInt().toLong()
+        val out = ByteArray(len)
+        ex.getMember("memory").readBuffer(ptr, out, 0, len)
+        if (!ok || out.isEmpty() || out[0] != 'O'.code.toByte()) {
+            throw BrepException(String(out, 1, (len - 1).coerceAtLeast(0), Charsets.UTF_8))
+        }
+        out.copyOfRange(1, len)
     }
 
     internal fun text(command: String) = String(call(command), Charsets.UTF_8)
