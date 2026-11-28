@@ -617,6 +617,7 @@ body.canvas-pan-latched .outputArea * {
     height: auto !important;
 }
 .field-web-bar {
+    position: relative;
     flex: none;
     display: flex;
     gap: 8px;
@@ -655,6 +656,29 @@ body.canvas-pan-latched .outputArea * {
 }
 .field-web-url:focus {
     border-color: #48c9ff;
+}
+.field-web-suggestions {
+    position: absolute;
+    top: 100%;
+    z-index: 1;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: #ddd;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 5px;
+}
+.field-web-suggestions [role="option"] {
+    padding: 4px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.field-web-suggestions [role="option"]:hover,
+.field-web-suggestions [aria-selected="true"] {
+    background: #303030;
 }
 /* A page with a web profile is a <webview>, which lays its page out as a flex child. */
 webview.field-web-page {
