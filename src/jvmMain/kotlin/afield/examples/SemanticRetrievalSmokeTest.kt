@@ -121,6 +121,21 @@ object SemanticRetrievalSmokeTest {
             "expected generated linalg KDoc in field-internals, got ${generatedLinalgResult.results.map { it.path }}"
         }
 
+        val frontendResult = SemanticRetrievalService.query(
+            SemanticRetrievalQueryRequest(
+                query = "applyViewportTranslation",
+                limit = 1,
+                corpus = "field-internals",
+                includeSource = true
+            )
+        )
+        require(frontendResult.success) { frontendResult.message }
+        require(frontendResult.results.singleOrNull()?.let {
+            it.path == "src/jsMain/kotlin/afield/app/client/Main.kt" &&
+                it.symbol == "applyViewportTranslation" && it.scale == "declaration" &&
+                it.sourcePreview.startsWith("private fun applyViewportTranslation(")
+        } == true) { "expected the exact frontend declaration, got ${frontendResult.results.map { "${it.path}:${it.symbol}" }}" }
+
         val combinedResult = SemanticRetrievalService.query(
             SemanticRetrievalQueryRequest(
                 query = "random wiggly line browser screenshot smoke",
