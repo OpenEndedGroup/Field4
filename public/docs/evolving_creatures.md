@@ -634,7 +634,7 @@ refinements, each a new evolution seeded with that champion. Every finished crea
 again and it picks up where it stopped. Raise a number in the plan, such as `--refinementsPerChampion 8`,
 and it runs only the creatures that are still missing.
 
-```bash
+```diffstatic {data-lang=bash}
 ./gradlew runCreatureMarathon -Pmarathon="--dir field-user-dir/creature_marathon/run1 --threads 8"
 ```
 
@@ -654,7 +654,7 @@ its refinements. Every creature is turned to walk to the right and held in the m
 so the ticks sliding past beneath it show its speed. `pointScale` shrinks the dots to suit a
 hundred creatures drawn small.
 
-```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_grid.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="30" timeout="900" w="1800" embed=true name="creature-marathon-grid" alt="a grid of 100 evolved water bugs, 20 columns by 5 rows, all walking to the right in place while tick marks slide past beneath each one"}
+```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_grid.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="900" w="800" embed=true name="creature-marathon-grid" alt="a grid of 100 evolved water bugs, 20 columns by 5 rows, all walking to the right in place while tick marks slide past beneath each one"}
 import afield.simulation.creatures.*
 
 val marathon = CreatureMarathon.load("public/docs/assets/evolving_creatures/marathon")
@@ -682,7 +682,7 @@ fun alignedCenter(bug: CreatureEvaluation, i: Int): Float2 {
 var frame = 0
 
 loop {
-    three(width = 1800, height = 560) {
+    three(width = 800, height = 265) {
         runs.forEachIndexed { col, column ->
             column.forEachIndexed { row, bug ->
                 val i = frame % bug.frames.size
@@ -707,7 +707,6 @@ loop {
         }
         camera(yaw = 0.0, pitch = 62.0, padding = 1.02, upAxis = ThreeUpAxis.Z)
     }
-    // A frame is recorded every 4 of the 120 steps in a cycle, so 30 frames a second is a cycle a second.
     frame++
 }
 ```
@@ -717,7 +716,7 @@ in a 10 × 10 grid at a random heading and left to walk. The camera frames the s
 around where they start and holds still, and the fastest walkers leave it before the 12 cycles
 they were scored over are up.
 
-```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_walk.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="30" timeout="900" w="1600" embed=true name="creature-marathon-walk" alt="100 evolved water bugs seen from one fixed camera, starting in a square grid and walking off in every direction across the water"}
+```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_walk.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" timeout="900" w="800" embed=true name="creature-marathon-walk" alt="100 evolved water bugs seen from one fixed camera, starting in a square grid and walking off in every direction across the water"}
 import afield.simulation.creatures.*
 
 val marathon = CreatureMarathon.load("public/docs/assets/evolving_creatures/marathon")
@@ -751,7 +750,7 @@ var frame = 0
 
 loop {
     val i = frame % bugs.first().frames.size
-    three(width = 1600, height = 1000) {
+    three(width = 800, height = 512) {
         bugs.forEachIndexed { k, bug ->
             val walk = bug.frameLines3d(i, alignNetMotionToPositiveX = false, pointScale = 0.6)
             lines(walk.map { line -> line.transform { place(k, it) } })
