@@ -22,8 +22,8 @@ operations:
           val part = (plate - bore).fillet(1.5, "plate.end" to "bore.side")
 
           val m = part.measure()
-          println("volume  ${"%.6f".format(m.volume)} mm³")
-          println("area    ${"%.6f".format(m.area)} mm²")
+          println("volume  ${m.volume.f6} mm³")
+          println("area    ${m.area.f6} mm²")
           val file = part.writeStep("~/Downloads/bracket.step", name = "bracket")
           println("wrote ${file.path}, ${m.faces} faces")
   - execute:

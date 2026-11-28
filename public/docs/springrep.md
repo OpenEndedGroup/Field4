@@ -26,8 +26,8 @@ val bore = Brep.extrudeCircle(12, 10, z = -1, feature = "bore")
 val part = (plate - bore).fillet(1.5, "plate.end" to "bore.side")
 
 val m = part.measure()
-println("volume  ${"%.6f".format(m.volume)} mm³")
-println("area    ${"%.6f".format(m.area)} mm²")
+println("volume  ${m.volume.f6} mm³")
+println("area    ${m.area.f6} mm²")
 val file = part.writeStep("~/Downloads/bracket.step", name = "bracket")
 println("wrote ${file.path}, ${m.faces} faces")
 ```
@@ -49,8 +49,7 @@ val block = Brep.extrudeRect(80, 50, 20, feature = "block")
 val left = Brep.extrudeCircle(16, 30, cx = -22, z = -5, feature = "left")
 val right = Brep.extrudeCircle(16, 30, cx = 22, z = -5, feature = "right")
 val slot = Brep.extrudeRect(10, 60, 12, z = 10, feature = "slot")
-val part = (block - left - right - slot)
-    .fillet(2, "block.end" to "left.side", "block.end" to "right.side")
+val part = (block - left - right - slot).fillet(2, "block.end" to "left.side", "block.end" to "right.side")
 
 println(part)
 showMesh(part.mesh(0.02), view = MeshView(yawDegrees = 35.0, pitchDegrees = 32.0), renderer = MeshRenderer.CPU)
@@ -82,8 +81,107 @@ one. Calls are serialised, so two boxes using springrep at once take turns.
     traps the instance; Field starts a fresh one on the next call, and the solids of the old one
     are gone.
 
+## springrep and SolidCraft
+
+Field has two exact kernels and one mesh kernel for solids. This box builds the bracket in all
+three: springrep, [SolidCraft](solidcraft.md) and [Manifold](manifold.md). Manifold has no edge
+fillet, so it builds only the plain cut, whose volume is exact by hand, at three bore
+resolutions. The box prints each kernel's exact volume, area and wall time, then each B-rep
+kernel's mesh measured as a mesh, and draws the two filleted parts side by side.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/compare.png" capture="box" open-outputs="true" padding="16" wait="4" timeout="300" requires="solidcraft,manifold" name="springrep-compare" alt="A table of volume, area and time for springrep, SolidCraft and Manifold, then two grey plates side by side, each with a bore whose top rim is rounded, labelled springrep and SolidCraft, both watertight genus 1"}
+import afield.geometry.brep.Brep
+import afield.geometry.solid.manifold.Solid
+import afield.geometry.solid.solidcraft.SolidCraftOperation
+import afield.geometry.solid.solidcraft.solidCraft
+
+// The bracket three ways: 60 × 40 × 8 mm plate, a 12 mm bore through it, the bore's top rim
+// rounded 1.5 mm. Without the fillet the volume is exact by hand: 60·40·8 − π·6²·8.
+val plain = 60.0 * 40 * 8 - PI * 36 * 8
+fun ms(t0: Long) = (System.nanoTime() - t0) / 1e6
+
+val rows = mutableListOf<String>()
+fun row(kernel: String, part: String, volume: Double, area: Double, time: Double) =
+    rows.add("| $kernel | $part | ${volume.f6} | ${area.f6} | ${time.f1} |")
+
+// springrep: exact B-rep on GraalWasm. The first call starts the WebAssembly instance, so warm it.
+Brep.block(vec(1, 1, 1)).close()
+var t = System.nanoTime()
+val cut = Brep.extrudeRect(60, 40, 8, feature = "plate") - Brep.extrudeCircle(12, 10, z = -1, feature = "bore")
+val tCut = ms(t)
+t = System.nanoTime()
+val sr = cut.fillet(1.5, "plate.end" to "bore.side")
+val tFillet = ms(t)
+row("springrep", "plate − bore", cut.volume, cut.area, tCut)
+row("springrep", "+ fillet 1.5", sr.volume, sr.area, tFillet)
+
+// SolidCraft: exact B-rep, native Rust bridge.
+t = System.nanoTime()
+val scDesign = solidCraft("bracket") {
+    extrude(sketch { rectangle(-30.0, -20.0, 30.0, 20.0) }, "8")
+    extrude(sketch { circle(0.0, 0.0, 6.0) }, "20", SolidCraftOperation.CUT, symmetric = true)
+    fillet("1.5", doubleArrayOf(6.0, 0.0, 8.0))
+}
+val sc = scDesign.open()
+val scBody = sc.summary().getJSONArray("bodies").getJSONObject(0)
+row("SolidCraft", "plate − bore + fillet 1.5", scBody.getDouble("volume"), scBody.getDouble("area"), ms(t))
+
+// Manifold: mesh solids. No edge fillet, so the plain cut, at three bore resolutions.
+for (segments in [32, 128, 512]) {
+    t = System.nanoTime()
+    val m = Solid.scope {
+        (Solid.cube(60.0, 40.0, 8.0, center = true).translated(0.0, 0.0, 4.0) -
+                Solid.cylinder(10.0, 6.0, segments = segments).translated(0.0, 0.0, -1.0))
+            .copy()
+    }
+    row("Manifold", "plate − bore, $segments segments", m.volume, m.surfaceArea, ms(t))
+}
+
+// Each B-rep kernel's mesh, measured as a mesh, at two tolerances.
+for (tol in [0.1, 0.01]) {
+    val a = sr.mesh(tol)
+    val b = sc.mesh(tolerance = tol).toTriMesh().weld()
+    rows.add("| springrep mesh | tolerance $tol, ${a.indices.size / 3} tris | ${a.signedVolume().f6} | | |")
+    rows.add("| SolidCraft mesh | tolerance $tol, ${b.indices.size / 3} tris | ${b.signedVolume().f6} | | |")
+}
+
+println("plate − bore by hand: ${plain.f6} mm³")
+println("| kernel | part | volume mm³ | area mm² | ms |")
+println("| --- | --- | --- | --- | --- |")
+rows.forEach { println(it) }
+
+val view = MeshView(yawDegrees = 30.0, pitchDegrees = 38.0, wireframe = true)
+showMeshGrid(
+    "springrep, 0.01 mm" to sr.mesh(0.01),
+    "SolidCraft, 0.01 mm" to sc.mesh(tolerance = 0.01).toTriMesh().weld(),
+    columns = 2,
+    cellWidth = 420,
+    view = view,
+    renderer = MeshRenderer.CPU,
+)
+sc.close()
+```
+
+On this build the two exact kernels agree on the filleted bracket to every printed digit:
+18276.001643 mm³ and 6452.128187 mm². springrep gives the plain cut's volume exactly, and
+Manifold comes closer to it as the bore gets more segments (18301.02 at 32, 18295.24 at 512),
+because its bore is a polygon. The mesh rows show how far a drawn mesh is from the exact part.
+In one run on a loaded machine, a warm springrep cut took tens of milliseconds and SolidCraft's
+whole design a few hundred. Treat the times as rough: they move with load.
+
+| | springrep | SolidCraft | Manifold |
+| --- | --- | --- | --- |
+| faces | exact planes, cylinders, cones, spheres, tori, NURBS | exact | triangles |
+| install | none, it ships as WebAssembly | optional native build per OS | `brew install manifold` |
+| fillet or chamfer a chosen edge | yes, by face names | yes, by a point near the edge | no |
+| STEP out | yes, and back in | yes | no, mesh formats |
+| editable feature tree and parameters | no, each call is a new solid | yes | no |
+| level sets, SDFs, Minkowski sums, mesh offsets | no | no | yes |
+| booleans on any closed mesh | no, B-rep only | no | yes, guaranteed closed |
+| speed on large boolean chains | interpreted WebAssembly | native | native, multithreaded |
+
 ## Where to go next
 
-* [SolidCraft](solidcraft.md), a parametric CAD kernel with a feature tree, as an optional native bridge.
+* [SolidCraft](solidcraft.md), the other exact kernel, compared [above](#springrep-and-solidcraft): a parametric CAD kernel with a feature tree, as an optional native bridge.
 * [Manifold](manifold.md) for fast mesh booleans on triangle solids.
 * [Rhino files](rhino_files.md) to read exact geometry someone else made.

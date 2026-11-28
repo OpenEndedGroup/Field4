@@ -1,9 +1,9 @@
-@file:afield.runtime.completion.CompletionCategory("Geometry")
+@file:afield.runtime.completion.CompletionCategory("Graphics")
 
 package afield.geometry.brep
 
 import afield.geometry.mesh.TriMesh
-import afield.geometry.mesh.withVertexNormals
+import afield.geometry.mesh.shadedNormals
 import afield.geometry.path.FLine
 import afield.geometry.path.samplePoints
 import afield.math.linalg.Vec3
@@ -177,7 +177,7 @@ class Brep internal constructor(val handle: Int) : AutoCloseable {
     }
 
     /**
-     * Triangles within [tolerance] of the exact surfaces, with smooth normals per vertex. [faceOf]
+     * Triangles within [tolerance] of the exact surfaces, with normals split at creases sharper than 35°. [faceOf]
      * gets, for each triangle, the index of the face it came from.
      */
     fun mesh(tolerance: Number = 0.05, faceOf: IntArray? = null): TriMesh = meshWithFaces(tolerance).let { (m, faces) ->
@@ -193,7 +193,7 @@ class Brep internal constructor(val handle: Int) : AutoCloseable {
         val pos = FloatArray(nv * 3) { buf.float }
         val idx = IntArray(nt * 3) { buf.int }
         val faces = IntArray(nt) { buf.int }
-        return TriMesh(pos, idx).withVertexNormals() to faces
+        return TriMesh(pos, idx).shadedNormals() to faces
     }
 
     /** Frees the solid inside the kernel; using it afterwards throws. */

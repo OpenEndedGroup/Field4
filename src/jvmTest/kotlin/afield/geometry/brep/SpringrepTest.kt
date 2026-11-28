@@ -26,6 +26,8 @@ class SpringrepTest {
         val step = part.step("bracket")
         assertTrue(step.startsWith("ISO-10303-21;"), step.take(40))
         assertEquals(8, step.lines().count { it.contains("ADVANCED_FACE(") })
+        val file = kotlin.io.path.createTempDirectory("springrep").resolve("bracket.step").toFile()
+        assertEquals(step, part.writeStep(file.path, name = "bracket").readText())
         val back = Brep.readStep(step)
         assertEquals("%.3f".format(m.volume), "%.3f".format(back.volume))
         val mesh = part.mesh(0.05)

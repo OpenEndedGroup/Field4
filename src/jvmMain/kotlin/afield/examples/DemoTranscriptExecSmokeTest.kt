@@ -653,6 +653,10 @@ object DemoTranscriptExecSmokeTest {
         // The optional Rust bridge opens a bundled design and renders both parameter values through
         // Field's CPU mesh preview. With no native artifact the box explains the build command.
         "solidcraft_intro",
+        // springrep runs as vendored WebAssembly on GraalWasm, so there is nothing optional to be
+        // missing: the bracket writes its STEP file and the cut, filleted block draws through the
+        // CPU mesh preview, no Window and no Renderer.
+        "springrep_intro",
         // The same bridge, chamfering every edge of a drilled plate of bosses and then of eleven parts,
         // through SolidCraft's own evaluator and the CPU mesh preview. Without the native artifact
         // both boxes give the build command.
