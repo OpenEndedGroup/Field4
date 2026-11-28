@@ -60,7 +60,14 @@ operations:
               val flatTilt = states.filter { it.strain < critical / 2 }.maxOf { it.maxTilt }
               rows.append(
                   "| t = $t | %.2f%% | %.4f | %.2f° | %.1f° | %.1f° | %.1f° |\n"
-                      .format(100 * critical, critical / ((t / 0.12) * (t / 0.12)), flatTilt, at4.meanTilt, last.meanTilt, last.maxTilt),
+                      .format(
+                          100 * critical,
+                          critical / ((t / 0.12) * (t / 0.12)),
+                          flatTilt,
+                          at4.meanTilt,
+                          last.meanTilt,
+                          last.maxTilt,
+                      ),
               )
               tilt.line("t = $t", percent, states.map { it.meanTilt })
               tilt.vrule(100 * critical, "%.2f%%".format(100 * critical))
