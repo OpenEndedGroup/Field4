@@ -7,6 +7,48 @@ each one a JSON genome, a score and the measurements that earned it. We'll take 
 of that file, replay it in the world that scored it, draw where its feet landed, and then listen to
 its gait: every foot a drum, every touch-down a hit, at the creature's own tempo.
 
+```diffstatic_runner {data-lang=kotlin video="assets/chain_creature_footfalls/walk.mp4" video-audio-spec="champion" audio-renderer="afield.audio.synth.CreatureFootfallSoundDocs" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="9.8" fps="20" timeout="300" w="900" embed=true name="chain-creature-walk" alt="The evolved water bug swimming up the frame on its trail, a coloured dot appearing under each foot as it touches down, two feet in turn; the soundtrack plays a kick and a snare on those touch-downs"}
+import afield.simulation.creatures.*
+
+val state = CreatureMarathon.load("public/docs/assets/chain_creature_footfalls")
+val champion = state.creatures.first()
+// Four cycles, every physics step recorded: the length of the soundtrack.
+val run = CreatureEvolution.simulate(champion.genome, state.plan.simulation(4).copy(recordEvery = 1))
+val falls = run.footfalls()
+val firstStep = run.frames.first().step
+val stepsPerSecond = 120 / run.genome.clockPeriod
+val xs = run.frames.flatMap { f -> f.points.map { it.x } }
+val ys = run.frames.flatMap { f -> f.points.map { it.y } }
+val window = Rect(xs.min() - 0.5, ys.min() - 0.5, xs.max() - xs.min() + 1.0, ys.max() - ys.min() + 1.0)
+
+val startedAt = AnimationClock.nowSeconds()
+loop {
+    val i = ((AnimationClock.nowSeconds() - startedAt) * stepsPerSecond).toInt().coerceIn(0, run.frames.lastIndex)
+    val step = run.frames[i].step
+    // One dot per touch-down so far, in its foot's colour.
+    val prints =
+        falls.filter { it.step <= step }.map { f ->
+            fline { moveTo(f.at.x, f.at.y) }.apply {
+                pointed = true
+                pointSize = if (step - f.step < 12) 3.0 else 1.5
+                color = FOOTPRINT_PALETTE[f.foot % FOOTPRINT_PALETTE.size]
+            }
+        }
+    showPlane(
+        prints + run.frameLines(i, trailLength = i + 1, alignNetMotionToPositiveX = false),
+        channel = "walk",
+        title = "${champion.id}, cycle ${(step - firstStep) / 120 + 1} of 4",
+        window = window,
+        width = 480,
+        height = 560,
+        yUp = true,
+    )
+}
+```
+
+The clip plays the gait at the creature's own clock, and its soundtrack is the drum part built
+further down the page: each touch-down is a hit.
+
 Three parts of Field that were not written with each other in mind meet here. The
 [marathon](reference/simulation.md#creaturemarathon-kt) stores genomes and replays them; `FLine`
 draws the footprints; and [`patCondense`](pattern_language.md) spells each foot's rhythm in
