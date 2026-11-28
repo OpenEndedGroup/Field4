@@ -539,12 +539,14 @@ data class CreatureEvaluation(
      *
      * A planted foot sits on the surface (height 0) and every other point is [lift] above it. Each edge
      * arcs upward by [arc] times its length, so legs bow like a strider's. On the surface: the body's shadow, a drop line from every point, and a ring where each planted foot is holding.
+     * [pointScale] sizes the dots on the body; below 1 suits many creatures drawn small.
      */
     fun frameLines3d(
         index: Int,
         lift: Float = 0.2f,
         arc: Float = 0.06f,
-        alignNetMotionToPositiveX: Boolean = true
+        alignNetMotionToPositiveX: Boolean = true,
+        pointScale: Double = 1.0,
     ): List<FLine> {
         if (frames.isEmpty()) return emptyList()
         val frame = frames[index.coerceIn(0, frames.lastIndex)]
@@ -605,12 +607,12 @@ data class CreatureEvaluation(
 
         val upPoints = FLine().apply {
             pointed = true
-            pointSize = 1.4
+            pointSize = 1.4 * pointScale
             color = vec(0.31, 0.61, 0.93, 1.0)
         }
         val downPoints = FLine().apply {
             pointed = true
-            pointSize = 2.2
+            pointSize = 2.2 * pointScale
             color = vec(0.98, 0.69, 0.22, 1.0)
         }
         ground.forEachIndexed { i, p ->
