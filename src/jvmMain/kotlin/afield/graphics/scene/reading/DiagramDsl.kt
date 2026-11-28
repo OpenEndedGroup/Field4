@@ -329,6 +329,24 @@ internal constructor(id: String, owner: Any, internal val make: DiagramFrame.() 
     /** False keeps this path's arrowheads in the diagram's XY plane. */
     var arrowFacesReader = true
 
+    /**
+     * Light inside the path's closed contours, drawn in its best-fit plane under every stroke; null
+     * (the default) draws the outline only. The score's opacity and its `fill` channel
+     * ([DiagramScore.fillIn]) multiply it.
+     */
+    var fill: DiagramFill? = null
+
+    /** Fill this path: [opacity] of its colour (or [color]), the edge softened over [feather] metres. */
+    fun fill(opacity: Float = .15f, feather: Float = 0f, color: Vector4f? = null, evenOdd: Boolean = false) {
+        fill = DiagramFill(opacity, feather, color?.let { Vector4f(it) }, evenOdd)
+    }
+
+    /**
+     * Frosted glass over the path's closed contours, in its best-fit plane: what lies behind is
+     * replaced by a blurred, brightened copy, as behind a text frame's frost. Off by default.
+     */
+    val frost = ReadingFrostSettings()
+
     fun dashed(period: Float = .03f, duty: Float = .55f, phase: Float = 0f) {
         require(period.isFinite() && period > 0 && duty in 0f..1f && phase.isFinite())
         ink = ink.copy(dashPeriod = period, dashDuty = duty, dashPhase = phase)

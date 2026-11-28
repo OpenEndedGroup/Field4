@@ -14,6 +14,7 @@ data class DiagramPose(
     val offset: Vector3f = Vector3f(),
     var scale: Float = 1f,
     var blur: Float = 0f, // additive Gaussian-radius score channel, in ems
+    var fill: Float = 1f, // a path fill's (and frost's) own multiplier, beneath opacity
     var overstrokeFraction: Float? = null, // null keeps the frame's authored extension fraction
     var overstrokeDistance: Float? = null, // null keeps the authored extension distance in metres
     var morph: Float = 0f, // a text morph's progress, carried on its first layout run: 0 first line, 1 second
@@ -114,6 +115,18 @@ internal constructor(private val diagram: ReadingDiagram, private val duration: 
     fun fadeIn(frame: DiagramTextFrame, at: Double, seconds: Double = .8) = fadeIn(frame.path, at, seconds)
 
     fun fadeOut(frame: DiagramTextFrame, at: Double, seconds: Double = 1.2) = fadeOut(frame.path, at, seconds)
+
+    /** A path's fill (and its frost) pours in while its outline stays as the other cues leave it. */
+    fun fillIn(path: DiagramPath, at: Double, seconds: Double = 1.2) {
+        timing(at, seconds)
+        track(path) { t, p -> p.fill *= phase(t, at, seconds) }
+    }
+
+    /** A path's fill (and its frost) drains away; the outline is untouched. */
+    fun fillOut(path: DiagramPath, at: Double, seconds: Double = 1.2) {
+        timing(at, seconds)
+        track(path) { t, p -> p.fill *= 1f - phase(t, at, seconds) }
+    }
 
     /** Absolute, seekable overrun at each end; scoring never mutates the authored frame settings. */
     fun overstroke(
