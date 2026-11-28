@@ -46,17 +46,16 @@ plate in one piece. An extra connection between tiles can add a cycle.
 Now build the region with its tiles open. The bridges stretch across wider slits, while the
 connections between tiles stay the same.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/deployed.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="45 deg" embed=true force=true timeout="300" padding="18" name="chain-kirigami-deployed" alt="Four grey renders of the bridged sheet at 0, 15, 30 and 45 degrees, each captioned genus 49: closed slits, then squares turning against each other with diamond holes opening between them" macro-file="../../dev_docs/agents/transcripts/kirigami_solid_chain.yaml" capture-box="kirigami_deployed"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/deployed.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="45 deg" embed=true force=true timeout="300" padding="18" name="chain-kirigami-deployed" alt="A table giving, at 0, 15, 30 and 45 degrees, genus 49, one part, the volume, the hull area ratio against (cos θ + sin θ)² and the largest hinge gap, above four grey renders of the bridged sheet at those angles, each captioned genus 49: closed slits, then squares turning against each other with diamond holes opening between them" macro-file="../../dev_docs/agents/transcripts/kirigami_solid_chain.yaml" capture-box="kirigami_deployed"}
 // Built and launched from dev_docs/agents/transcripts/kirigami_solid_chain.yaml.
 ```
 
 The genus stays at 49 through every opening angle, and the solid is always one part, because opening
 the sheet moves the tiles without changing which tiles are joined. The neighbouring tile centres sit
-`cos θ + sin θ` apart, so the sheet's area grows by `(cos θ + sin θ)²`, which is 2 at 45°. The
-measured hull falls a little short of that (1.987 at 45°) because the outer edge of the solid
+`cos θ + sin θ` apart, so the sheet's area grows by `(cos θ + sin θ)²`, which is 2 at 45°. The measured hull ratio in the table falls a little short of that at 45° because the outer edge of the solid
 is shrunk by `gap` and has teeth where the tiles turn.
 
-The volume does change: it rises from 5.524 closed to 5.621 at 30°, because each bridge bar spans a
+The volume does change: in the table it rises from the closed plate's 5.524 as the sheet opens, because each bridge bar spans a
 wider slit as the sheet opens. A plate printed open has longer, straight bridges. Cut it closed and pull it open instead, and
 those bridges bend.
 
@@ -98,7 +97,7 @@ simulated this in
 [A kirigami approach to engineering elasticity in nanocomposites through patterned defects](https://doi.org/10.1038/nmat4327),
 Nature Materials 14, 785–789, 2015.)
 
-`afield.examples.chain.KirigamiPopUp` simulates the cut plate from the first section. Each tile is a
+[`KirigamiPopUp`](reference/examples.md#kirigamipopup-kt-kirigamipopup) simulates the cut plate from the first section. Each tile is a
 rigid plate. Each hinge is that section's bridge: a ligament `2 * gap` long from tile to tile,
 `bridge` wide along its cut and `thickness` thick. Beam theory gives it four stiffnesses:
 
@@ -109,10 +108,10 @@ rigid plate. Each hinge is that section's bridge: a ligament `2 * gap` long from
 
 The left column of tiles is clamped and the right column is pulled along the sheet. Each strain
 step starts from the last pose and relaxes the sheet to the nearest energy minimum. Every hinge is
-cut with a random rest kink of 0.001 rad, the small imperfection that decides which way each tile
+cut with a random rest kink, drawn with a standard deviation of 0.001 rad: the small imperfection that decides which way each tile
 tips.
 
-The solver is `afield.simulation.physics.HingedPlates`, which relaxes rigid plates joined by those
+The solver is [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates), which relaxes rigid plates joined by those
 four-stiffness hinges by Levenberg–Marquardt. Field's particle solver, `SimdVerlet`, is the wrong
 tool here: its particles have no orientation, so a ligament cannot twist, and its constraint
 stiffness is multiplied by the iteration count, so there is no force to read a stress from.
@@ -217,6 +216,9 @@ values.
 
 - [Kirigami: cut patterns that open into a shape](kirigami.md), for the mechanism and Choi's
   inverse problem.
+- [`KirigamiInverseDesign`](reference/math.md#kirigamiinversedesign-kt-kirigamiinversedesign),
+  [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates) and
+  [`KirigamiPopUp`](reference/examples.md#kirigamipopup-kt-kirigamipopup) in the API reference.
 - [Teichmüller maps](explainer_teichmuller.md), the talk on the rest of `afield.geometry.conformal`.
 - [A Word Cut as a Stencil](chain_stencil_bridges.md), for bridges that hold the islands of a stencil in place.
 - [Manifold](manifold.md), for `Section`, offsets and the rest of the 2D-to-3D toolkit.

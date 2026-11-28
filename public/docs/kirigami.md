@@ -46,7 +46,7 @@ constraints make that opened sheet come from a real cut pattern that closes into
 - **No overlap.** No cut closes below 0.15 rad, and no tile corner is sharper than 0.4 rad or
   flatter than π − 0.4.
 
-The solve is `afield.geometry.conformal.KirigamiInverseDesign`, which the box calls. Choi solves this with MATLAB's interior-point `fmincon`, starting from a conformal map of the
+The solve is [`KirigamiInverseDesign`](reference/math.md#kirigamiinversedesign-kt-kirigamiinversedesign), which the box calls. Choi solves this with MATLAB's interior-point `fmincon`, starting from a conformal map of the
 standard pattern onto the disc (the kind of map the [Teichmüller maps](explainer_teichmuller.md) talk builds). The box skips that map: it squashes the standard pattern onto the circle and runs
 Field's Levenberg–Marquardt solver, [`leastSquaresAD`](reference/math.md#leastsquares-kt--leastsquaresad),
 which differentiates the residuals and drives them down to about 1e-13. The box
@@ -92,6 +92,12 @@ on the way: about 17% in one tile's edge length or corner angle, and none at eit
 - [Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y), the
   paper, and Choi's [inverse-kirigami-design](https://github.com/garyptchoi/inverse-kirigami-design),
   which also has triangle, hexagon and 3-D patterns.
+- [Stretched until it pops up](chain_kirigami_solid.md#stretched-until-it-pops-up), where the
+  rotating-squares sheet, pulled past a small strain, tips its tiles out of the plane, simulated by
+  [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates); the
+  [kirigami_popup](agent_transcripts.md#kirigami_popup) transcript has it as boxes.
+- [`KirigamiInverseDesign`](reference/math.md#kirigamiinversedesign-kt-kirigamiinversedesign) in
+  the API reference: the constraints, the solve, the closed pattern and the deployment.
 - [FLine examples](fline_examples.md) for drawing filled shapes with `lines` and `showPlaneGrid`.
 - [A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md), which gives each hinge a width
   and turns both sheets on this page into solids you could cut, with their genus counted. Its last
