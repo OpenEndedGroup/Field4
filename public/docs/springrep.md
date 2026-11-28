@@ -18,7 +18,7 @@ bore's top rim rounded at 1.5 mm. Faces are named `feature.role`, and `fillet` p
 the two faces that meet there: `plate.end` is the top of the plate, `bore.side` the wall of the
 hole.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bracket.png" capture="box" open-outputs="true" padding="16" wait="2" timeout="120" name="springrep-bracket" alt="Box output reading volume 18276.001643 mm³, area 6452.128187 mm², and the STEP file written with 8 faces"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bracket.png" capture="editor" outputs="inline" w="760" h="360" padding="10" wait="3" timeout="120" name="springrep-bracket" alt="The bracket code in Field's editor, with inline output under the println lines reading volume 18276.001643 mm³, area 6452.128187 mm², and the STEP file written with 8 faces"}
 import afield.geometry.brep.Brep
 
 val plate = Brep.extrudeRect(60, 40, 8, feature = "plate")
@@ -149,6 +149,11 @@ println("plate − bore by hand: ${plain.f6} mm³")
 println("| kernel | part | volume mm³ | area mm² | ms |")
 println("| --- | --- | --- | --- | --- |")
 rows.forEach { println(it) }
+display(
+    "numbers",
+    "<pre style='font-family:Iosevka,monospace;padding:12px'>plate − bore by hand: ${plain.f6} mm³\n" +
+        rows.joinToString("\n") + "</pre>",
+)
 
 val view = MeshView(yawDegrees = 30.0, pitchDegrees = 38.0, wireframe = true)
 showMeshGrid(
