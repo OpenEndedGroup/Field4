@@ -67,7 +67,8 @@ operations:
           markdown(
               "thresholds",
               "| Sheet | Flat until strain | Threshold / (t / bridge)² | Largest tilt below half the threshold | Mean tilt at 4% | Largest tilt at 4% |\n" +
-                  "| --- | --- | --- | --- | --- | --- |\n" + rows,
+                  "| --- | --- | --- | --- | --- | --- |\n" +
+                  rows,
           )
           display("tilt", tilt)
           display("stress", stress)
