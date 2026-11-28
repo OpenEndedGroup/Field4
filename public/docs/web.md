@@ -348,14 +348,25 @@ stop it, so it works on GitHub as well as on Wikipedia.
 
 Kotlin works too. Make the `web(...)` box a [Kotlin → head](kotlin_in_the_head.md) root
 instead, and the Kotlin boxes under it are compiled to Javascript and run in the page the same
-way, with the browser's API typed, as `kotlinx.browser` and `org.w3c.dom`:
+way, with the browser's API typed, as `kotlinx.browser` and `org.w3c.dom`. Here is the same
+outlining, in Kotlin, under `web("github.com/OpenEndedGroup")`:
 
-```diffstatic {data-lang=kotlin}
+```diffstatic_runner {data-lang=kotlin capture="box" capture-profile="electron" scale="1" screenshot="assets/web/kotlin_github.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/web_kotlin_github.yaml" run-box="web_kotlin_github_box" capture-box="web_kotlin_github_root" wait="4" timeout="240" padding="10" embed=true name="web-kotlin-github" alt="GitHub's OpenEndedGroup page in the root box's web panel, under Field's address bar, with the organization's header and its popular repositories below. The names on the two repository cards in view, Field and Field2, are outlined in light blue and tinted, as the Kotlin box under the root left them; the organization's other repositories are further down the page."}
 import kotlinx.browser.document
+import org.w3c.dom.HTMLElement
 import org.w3c.dom.asList
 
-println("${document.querySelectorAll("a").asList().size} links on ${document.title}")
+val repos = document.querySelectorAll("span.repo").asList().filterIsInstance<HTMLElement>()
+repos.forEach {
+    it.style.setProperty("outline", "3px solid #48c9ff", "important")
+    it.style.setProperty("background", "#48c9ff44", "important")
+}
+println(repos.mapNotNull { it.textContent?.trim() }.distinct().joinToString(", "))
 ```
+
+`querySelectorAll` gives a `NodeList`; `asList()` makes it a Kotlin list, and `filterIsInstance`
+keeps the elements that have a `style`. `setProperty` with `"important"` wins over the site's own
+styles. The box prints the repository names beside its last line.
 
 The page starts running Javascript the first time a box under it runs, and again after it
 navigates, since each new page starts fresh. Javascript boxes that are not under a page keep
