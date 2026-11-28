@@ -436,19 +436,23 @@ third of the area of its triangles, and
 [`cotangentLaplacianMatrix(weights, mass, massScale, lScale)`](reference/graphics.md#mesh-laplacian-kt--cotangentlaplacianmatrix)
 assembles `massScale·M + lScale·L` as a sparse matrix for your own solves. The whole file is
 [`mesh_laplacian.kt`](reference/graphics.md#mesh-laplacian-kt) in the reference. This box builds all three on a lumpy
-sphere, checks two things that must hold, and runs the smoother that uses the same weights:
+sphere, checks two identities, and smooths a noisier copy. Try changing `noiseAmplitude` or
+`smoothingPasses` to see when smoothing starts to flatten the broad bumps:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/cotangent_laplacian.png" wait="3.0" capture="box" open-outputs="true" padding="20" name="mesh-cotangent-laplacian" alt="Two shaded spheres side by side: a lumpy sphere roughened by fine noise, and the same sphere after twenty cotangent Taubin passes, the fine noise gone and the broad lumps kept; with a readout of the edge weights, the summed mass against the surface area, and the largest row sum of L"}
-// A lumpy icosphere, and fine noise on top of it for the smoother to take away.
+val lumpAmplitude = 0.08f
+val noiseAmplitude = 0.025f
+val smoothingPasses = 20
+
 val sphere = icosphereMesh(4, 1.0)
 val lumpy = sphere.positions.copyOf()
 for (v in 0 until sphere.vertexCount) {
-    val bump = 1f + 0.08f * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
+    val bump = 1f + lumpAmplitude * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
     for (d in 0..2) lumpy[3 * v + d] *= bump
 }
 val ball = TriMesh(lumpy, sphere.indices.copyOf()).withVertexNormals()
 val rough = ball.positions.copyOf()
-for (i in rough.indices) rough[i] += 0.025f * kotlin.math.sin(37f * i)
+for (i in rough.indices) rough[i] += noiseAmplitude * kotlin.math.sin(37f * i)
 val noisy = TriMesh(rough, ball.indices.copyOf()).withVertexNormals()
 
 val topo = ball.topology()
@@ -459,22 +463,26 @@ val laplacian = topo.cotangentLaplacianMatrix(weights)
 // L sends a constant to zero, so every row sums to zero; the mass adds up to the surface area.
 val rowSums = DoubleArray(ball.vertexCount)
 for (col in 0 until laplacian.numCols) {
-    for (k in laplacian.col_idx[col] until laplacian.col_idx[col + 1]) rowSums[laplacian.nz_rows[k]] +=
-        laplacian.nz_values[k]
+    for (entry in laplacian.col_idx[col] until laplacian.col_idx[col + 1]) {
+        val row = laplacian.nz_rows[entry]
+        rowSums[row] += laplacian.nz_values[entry]
+    }
 }
+val totalMass = mass.sum()
+val area = ball.surfaceArea()
+val largestRowSum = rowSums.maxOf { kotlin.math.abs(it) }
 markdown(
     "readout",
     "${topo.edgeCount} edge weights, ${weights.count { it < 0 }} negative (obtuse pairs) · " +
-        "sum of mass %.5f, surface area %.5f · max |L·1| %.2e"
-            .format(mass.sum(), ball.surfaceArea(), rowSums.maxOf { kotlin.math.abs(it) }),
+        "sum of mass ${totalMass.f5}, surface area ${area.f5} · max |L·1| ${"%.2e".format(largestRowSum)}",
 )
 
-val smoothed = noisy.taubinSmooth(20, cotangent = true)
+val smoothed = noisy.taubinSmooth(smoothingPasses, cotangent = true)
 three(height = 340) {
     columns(2)
     panel(title = "lumpy sphere with fine noise")
     mesh(noisy, wireframe = false)
-    panel(title = "taubinSmooth(20, cotangent = true)")
+    panel(title = "taubinSmooth($smoothingPasses, cotangent = true)")
     mesh(smoothed, wireframe = false)
 }
 ```
@@ -483,8 +491,8 @@ three(height = 340) {
 
 All 7680 edges of this sphere get positive weights, because on every edge the two opposite angles
 add up to less than 180°. The barycentric masses add up to 13.43929, the surface area exactly, and every
-row of `L` sums to zero within 1.11e-15. The smoother on the right uses these same weights. It takes
-away the fine noise and keeps the broad lumps.
+row of `L` sums to zero within 1.11e-15. The smoother on the right uses the same weighting rule
+on the noisy mesh. It takes away the fine noise and keeps the broad lumps.
 
 ## Decimate to a budget, and know the price
 

@@ -2566,7 +2566,7 @@ textures are not implemented here; on the GPU, strokes are outlined on the CPU o
 ## A changing list of FLines { #fline-layers }
 
 The tiger's FLines go up once and stay there. A [spatial rules](spatial_rules.md) world makes new
-FLines every frame, and so does most generative drawing. `FLineLayers` is for that: you give it a
+FLines every frame, and so does most generative drawing. [`FLineLayers`](reference/graphics.md#flinelayers-kt-flinelayers) takes a
 list of FLines each frame, and it draws them on the renderer as three layers, strokes, fills and
 points. Each layer is one draw call whose vertex shader reads its vertices straight out of a
 buffer, so the number of draws stays at three however many lines there are.
@@ -2574,7 +2574,7 @@ buffer, so the number of draws stays at three however many lines there are.
 The [FLine layers starting point](agent_transcripts.md#fline_gpu_layers) has a parent box that owns
 the layers, one draw box for each layer, and a spatial rules world as the scene. The parent makes
 the `FLineLayers` and the `Camera` the draw boxes share, publishes both to the boxes beneath it, and
-uploads the list once a frame:
+calls [`upload()`](reference/graphics.md#flinelayers-kt--flinelayers--upload) once a frame:
 
 ```diffstatic {data-lang=kotlin}
 prop<FLineLayers>(flineLayers)

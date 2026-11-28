@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-28T13:59:15.082Z",
+  "capturedAt": "2026-11-28T23:51:01.997Z",
   "documentName": "one_cotangent_laplacian",
   "outputs": [
     {
@@ -29,6 +29,16 @@
     },
     {
       "uid": "cotangent-operator",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 452,
+      "height": 45,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "cotangent-operator",
       "channel": "main",
       "open": true,
       "warnings": [],
@@ -37,7 +47,7 @@
       ],
       "width": 480,
       "height": 340,
-      "path": "outputs/2.html"
+      "path": "outputs/3.html"
     }
   ]
 }
