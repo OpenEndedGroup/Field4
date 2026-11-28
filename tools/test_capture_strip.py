@@ -17,7 +17,7 @@ def panel_with_strip(empty_rows: int) -> Image.Image:
     height = 40 + 200 + empty_rows + 40
     image = Image.new("RGB", (600, height), (28, 28, 28))
     draw = ImageDraw.Draw(image)
-    draw.rectangle((20, 20, 500, height - 20), fill=(8, 8, 8), outline=(60, 60, 60))
+    draw.rectangle((20, 20, 500, height - 20), fill=(6, 6, 6), outline=(60, 60, 60))
     for y in range(40, 240, 10):
         draw.line((40, y, 40 + (y * 7) % 400, y), fill=(220, 220, 220))
     draw.line((480, height - 30, 495, height - 25), fill=(200, 200, 200))  # resize handle
@@ -44,6 +44,14 @@ class CaptureStripTest(unittest.TestCase):
         image = Image.new("RGB", (400, 800))
         for x in range(400):
             ImageDraw.Draw(image).line((x, 100, x, 700), fill=(x % 256, 80, 255 - x % 256))
+        self.assertEqual(collapse_empty_strips(image)[1], 0)
+
+    def test_diagonal_line_is_content(self):
+        # A diagonal splits the interior into two flat runs; neither is empty (moveto_overloads.png).
+        image = Image.new("RGB", (800, 900), (28, 28, 28))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((20, 20, 780, 880), fill=(6, 6, 6))
+        draw.line((60, 60, 740, 840), fill=(230, 230, 230), width=2)
         self.assertEqual(collapse_empty_strips(image)[1], 0)
 
     def test_scan_reports_the_bad_file(self):

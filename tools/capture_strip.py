@@ -28,7 +28,13 @@ ROW_TOLERANCE = 1.5  # mean absolute per-channel difference between neighbouring
 MIN_STRIP_FRACTION = 0.25  # of image height
 ROW_UNIFORM_FRACTION = 0.95  # of a band's row covered by its three commonest colours (panel, canvas, border)
 MIN_STRIP_PX = 160
-KEEP_PX = 40  # rows of the band kept, so the panel still has breathing room
+KEEP_PX = 40
+# The output-area interior as it composites in a capture (outputareas.css stacks translucent blacks
+# over the canvas), measured off cut_plate.png and the numbers panel beside it: (6, 6, 6). A band of
+# any other colour is a render's own empty space -- a 3D view's floor, a plot's margin -- and cutting
+# rows out of it would distort the picture, so it is not a strip.
+PANEL_BACKGROUND = (6, 6, 6)
+PANEL_BACKGROUND_TOLERANCE = 6  # rows of the band kept, so the panel still has breathing room
 
 
 def invariant_bands(image, tolerance: float = ROW_TOLERANCE) -> list[tuple[int, int]]:
@@ -58,17 +64,55 @@ def invariant_bands(image, tolerance: float = ROW_TOLERANCE) -> list[tuple[int, 
     if start is not None:
         bands.append((start, height))
     del ImageStat
-    return [band for band in bands if _row_is_flat(rgb, (band[0] + band[1]) // 2)]
+    refined: list[tuple[int, int]] = []
+    for band in bands:
+        refined.extend(_empty_rows_inside_panel(rgb, band))
+    return refined
 
 
-def _row_is_flat(rgb, y: int, tolerance: int = 12) -> bool:
-    """A panel interior is one colour across most of the row; a sky gradient or a render is not."""
-    row = list(rgb.crop((0, y, rgb.width, y + 1)).get_flattened_data())
+def _empty_rows_inside_panel(rgb, band: tuple[int, int], tolerance: int = 10) -> list[tuple[int, int]]:
+    """Split a candidate band into the runs of rows where the panel interior carries no ink at all.
+
+    The neighbour-row mean is too blunt on its own: a one-pixel curve on a dark panel moves a row's
+    mean by less than the canvas dot grid does. So find the panel interior (first to last pixel of
+    the band's commonest colour across its middle row), and inside that span demand zero pixels off the
+    background colour. The dot grid lives outside the panel and is not looked at.
+    """
+    from PIL import Image, ImageChops
+
+    start, end = band
+    mid = (start + end) // 2
+    row = list(rgb.crop((0, mid, rgb.width, mid + 1)).get_flattened_data())
     counts: dict[tuple[int, int, int], int] = {}
     for pixel in row:
-        key = tuple(v // tolerance for v in pixel[:3])
-        counts[key] = counts.get(key, 0) + 1
-    return sum(sorted(counts.values())[-3:]) >= len(row) * ROW_UNIFORM_FRACTION
+        counts[pixel[:3]] = counts.get(pixel[:3], 0) + 1
+    background = max(counts, key=counts.get)
+    if max(abs(a - b) for a, b in zip(background, PANEL_BACKGROUND)) > PANEL_BACKGROUND_TOLERANCE:
+        return []
+    # The panel spans from the first to the last background-coloured pixel of the row. Not the
+    # longest run: a diagonal line splits the interior into two runs and the longer one misses it.
+    close = [
+        x for x, pixel in enumerate(row)
+        if max(abs(a - b) for a, b in zip(pixel[:3], background)) <= tolerance
+    ]
+    best = (close[0], close[-1] + 1)
+    x0, x1 = best[0] + 4, best[1] - 4
+    if x1 - x0 < rgb.width * 0.25:
+        return []
+    region = rgb.crop((x0, start, x1, end))
+    diff = ImageChops.difference(region, Image.new("RGB", region.size, background))
+    r, g, b = diff.split()
+    peak = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > tolerance else 0)
+    inked = list(peak.resize((1, region.height), Image.BOX).get_flattened_data())
+    runs: list[tuple[int, int]] = []
+    run = None
+    for y, value in enumerate(inked + [255]):
+        if value == 0 and run is None:
+            run = y
+        elif value != 0 and run is not None:
+            runs.append((start + run, start + y))
+            run = None
+    return runs
 
 
 def strip_threshold(height: int) -> int:
