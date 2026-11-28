@@ -152,7 +152,8 @@ rows.forEach { println(it) }
 display(
     "numbers",
     "<pre style='font-family:Iosevka,monospace;padding:12px'>plate − bore by hand: ${plain.f6} mm³\n" +
-        rows.joinToString("\n") + "</pre>",
+        rows.joinToString("\n") +
+        "</pre>",
 )
 
 val view = MeshView(yawDegrees = 30.0, pitchDegrees = 38.0, wireframe = true)
@@ -207,11 +208,14 @@ import kotlinx.coroutines.runInterruptible
 // Median and min of `runs` warm runs after `warm` discarded ones, in ms.
 fun bench(warm: Int = 2, runs: Int = 10, op: () -> Any?): Pair<Double, Double> {
     repeat(warm) { op() }
-    val ms = (1..runs).map {
-        val t = System.nanoTime()
-        op()
-        (System.nanoTime() - t) / 1e6
-    }.sorted()
+    val ms =
+        (1..runs)
+            .map {
+                val t = System.nanoTime()
+                op()
+                (System.nanoTime() - t) / 1e6
+            }
+            .sorted()
     return ms[ms.size / 2] to ms.first()
 }
 
@@ -254,11 +258,19 @@ go {
         // SolidCraft builds a design and evaluates it whole when opened, so each operation is timed as
         // the design that ends in it; mesh, measure and STEP are calls on one opened design.
         fun SolidCraftBuilder.plate() = extrude(sketch { rectangle(-30.0, -20.0, 30.0, 20.0) }, "8")
-        fun SolidCraftBuilder.bore() = extrude(sketch { circle(0.0, 0.0, 6.0) }, "20", SolidCraftOperation.CUT, symmetric = true)
+        fun SolidCraftBuilder.bore() =
+            extrude(sketch { circle(0.0, 0.0, 6.0) }, "20", SolidCraftOperation.CUT, symmetric = true)
         val scBox = solidCraft("box") { plate() }
         val scCyl = solidCraft("cyl") { extrude(sketch { circle(0.0, 0.0, 6.0) }, "10") }
-        val scCut = solidCraft("cut") { plate(); bore() }
-        val scFillet = solidCraft("fillet") { plate(); bore(); fillet("1.5", doubleArrayOf(6.0, 0.0, 8.0)) }
+        val scCut = solidCraft("cut") {
+            plate()
+            bore()
+        }
+        val scFillet = solidCraft("fillet") {
+            plate()
+            bore()
+            fillet("1.5", doubleArrayOf(6.0, 0.0, 8.0))
+        }
         val scCold = once { scBox.open().close() }
         row("box", "SolidCraft", scCold, bench { scBox.open().close() })
         row("cylinder", "SolidCraft", null, bench { scCyl.open().close() })
@@ -274,7 +286,9 @@ go {
         for (segments in [32, 128, 512]) {
             val w = bench {
                 Solid.scope {
-                    val m = Solid.cube(60.0, 40.0, 8.0, center = true) - Solid.cylinder(10.0, 6.0, segments = segments, center = true)
+                    val m =
+                        Solid.cube(60.0, 40.0, 8.0, center = true) -
+                            Solid.cylinder(10.0, 6.0, segments = segments, center = true)
                     m.volume + m.surfaceArea
                 }
             }
@@ -291,33 +305,45 @@ go {
             val d = 24.0 / kotlin.math.sqrt(n.toDouble())
             val sr = bench(warm = 1, runs = 10) {
                 var part = Brep.extrudeRect(60, 60, 8, feature = "plate")
-                holes.forEachIndexed { i, (x, y) -> part = part - Brep.extrudeCircle(d, 10, cx = x, cy = y, z = -1, feature = "h$i") }
+                holes.forEachIndexed { i, (x, y) ->
+                    part = part - Brep.extrudeCircle(d, 10, cx = x, cy = y, z = -1, feature = "h$i")
+                }
                 part.close()
             }
             val design = solidCraft("holes$n") {
                 extrude(sketch { rectangle(-30.0, -30.0, 30.0, 30.0) }, "8")
-                holes.forEach { (x, y) -> extrude(sketch { circle(x, y, d / 2) }, "20", SolidCraftOperation.CUT, symmetric = true) }
+                holes.forEach { (x, y) ->
+                    extrude(sketch { circle(x, y, d / 2) }, "20", SolidCraftOperation.CUT, symmetric = true)
+                }
             }
             val sc = bench(warm = 1, runs = 10) { design.open().close() }
             val mf = bench(warm = 1, runs = 10) {
                 Solid.scope {
                     var m = Solid.cube(60.0, 60.0, 8.0, center = true)
-                    holes.forEach { (x, y) -> m = m - Solid.cylinder(10.0, d / 2, segments = 128, center = true).translated(x, y, 0.0) }
+                    holes.forEach { (x, y) ->
+                        m = m - Solid.cylinder(10.0, d / 2, segments = 128, center = true).translated(x, y, 0.0)
+                    }
                     m.volume
                 }
             }
             curves.getOrPut("springrep") { mutableListOf() }.add(sr.first)
             curves.getOrPut("SolidCraft") { mutableListOf() }.add(sc.first)
             curves.getOrPut("Manifold, 128 seg") { mutableListOf() }.add(mf.first)
-            scale.add("| $n | ${sr.first.f1} | ${sr.second.f1} | ${sc.first.f1} | ${sc.second.f1} | ${mf.first.f2} | ${mf.second.f2} |")
+            scale.add(
+                "| $n | ${sr.first.f1} | ${sr.second.f1} | ${sc.first.f1} | ${sc.second.f1} | ${mf.first.f2} | ${mf.second.f2} |",
+            )
         }
-
     }
-    val head = "GraalWasm runtime: ${Springrep.runtime} · load average ${load.f2} on " +
-        "${Runtime.getRuntime().availableProcessors()} cores · warm = median / min of 10 runs after 2 discarded"
-    val table = "| operation | kernel | cold ms | median ms | min ms |\n| --- | --- | --- | --- | --- |\n" + rows.joinToString("\n")
-    val scaling = "| N holes | springrep median | min | SolidCraft median | min | Manifold median | min |\n" +
-        "| --- | --- | --- | --- | --- | --- | --- |\n" + scale.joinToString("\n")
+    val head =
+        "GraalWasm runtime: ${Springrep.runtime} · load average ${load.f2} on " +
+            "${Runtime.getRuntime().availableProcessors()} cores · warm = median / min of 10 runs after 2 discarded"
+    val table =
+        "| operation | kernel | cold ms | median ms | min ms |\n| --- | --- | --- | --- | --- |\n" +
+            rows.joinToString("\n")
+    val scaling =
+        "| N holes | springrep median | min | SolidCraft median | min | Manifold median | min |\n" +
+            "| --- | --- | --- | --- | --- | --- | --- |\n" +
+            scale.joinToString("\n")
     markdown("$head\n\n$table\n\n$scaling", width = 1000)
 
     val chart = Chart(title = "plate with N holes, cut one at a time", xLabel = "N holes", yLabel = "median ms")
