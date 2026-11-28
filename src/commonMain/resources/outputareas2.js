@@ -623,7 +623,7 @@ function disclosureInterface(container) {
                         requestAnimationFrame(() => {
                                 const current = disclosures.get(id);
                                 const state = ensureState(id);
-                                if (!current || current.borrowed || current.inline || !state.open || state.userSized || state.autoSizeToken !== token) return;
+                                if (!current || !usesContentAutoSize(current) || !state.open || state.userSized || state.autoSizeToken !== token) return;
 
                                 const natural = contentSizeForDisclosure(current);
                                 const currentWidth = Number(state.width) || DEFAULT_W;
@@ -822,12 +822,36 @@ function disclosureInterface(container) {
                 return true;
         }
 
+        function fixedSizeRoot(d) {
+                const root = d?.cw?.firstElementChild;
+                return root?.matches('[data-afield-auto-size-mode="fixed"][data-afield-intrinsic-width][data-afield-intrinsic-height]') ? root : null;
+        }
+
+        // A web panel supplies its outer size up front. Reading it never probes the live page's
+        // viewport, and the same declaration stays in effect across visits and redirects.
+        function rememberDeclaredPanelSize(id, d, root) {
+                const st = ensureState(id);
+                if (st.userSized || d.sizedFrom === root) return false;
+                d.sizedFrom = root;
+                const { width, height } = clampAutoSizeForId(id,
+                        parsePixels(root.dataset.afieldIntrinsicWidth), parsePixels(root.dataset.afieldIntrinsicHeight));
+                const changed = st.width !== width || st.height !== height;
+                Object.assign(st, { width, height });
+                return changed;
+        }
+
         function markContentChanged(id, reason = "content-change") {
                 const st = ensureState(id);
                 st.contentVersion = (st.contentVersion || 0) + 1;
                 states.set(id, st);
                 const d = disclosures.get(id);
-                if (d?.borrowed) return;
+                if (!d || d.borrowed) return;
+                const root = fixedSizeRoot(d);
+                if (root) {
+                        if (rememberDeclaredPanelSize(id, d, root) && st.open) applyOpen(id, d);
+                        return;
+                }
+                d.sizedFrom = null;
                 if (!st.userSized && usesContentAutoSize(d)) {
                         scheduleAutoSize(id, reason);
                 } else if (!st.userSized) {
@@ -989,6 +1013,7 @@ function disclosureInterface(container) {
 
         function autoSizeModeForDisclosure(d) {
                 if (!d || d.inline) return "content";
+                if (fixedSizeRoot(d)) return "fixed";
                 const mode = d.cw?.dataset?.afieldAutoSizeMode;
                 return typeof mode === "string" && mode.trim()
                         ? mode.trim().toLowerCase()
@@ -1090,7 +1115,13 @@ function disclosureInterface(container) {
         }
 
         function primeAutoSizeForOpen(id, d) {
-                if (!d || d.borrowed || d.inline || !usesContentAutoSize(d)) return;
+                if (!d || d.borrowed || d.inline) return;
+                const root = fixedSizeRoot(d);
+                if (root) {
+                        rememberDeclaredPanelSize(id, d, root);
+                        return;
+                }
+                if (!usesContentAutoSize(d)) return;
                 const st = ensureState(id);
                 if (st.userSized || st.lastAutoSizedContentVersion === (st.contentVersion || 0)) return;
 

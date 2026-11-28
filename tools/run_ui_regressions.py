@@ -4662,7 +4662,7 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
         ),
         UiRegression(
             id="web-url-suggestion-sizing",
-            description="A narrow web panel keeps its dimensions while address suggestions open, filter, and close, even when the page loads with the dropdown open.",
+            description="A narrow web panel keeps its viewport while address suggestions change, a page loads, and the user navigates back and forward.",
             commands=[
                 "new-box --name WebUrlSuggestionSizing --x 40 --y 40",
                 shell_join(["run", "@last", "--value", 'thisBox.web("about:blank", width = 220, height = 300)', "--timeout", timeout_text]),

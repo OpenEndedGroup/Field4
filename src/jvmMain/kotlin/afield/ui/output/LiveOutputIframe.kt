@@ -166,8 +166,8 @@ internal fun webAddress(text: String): String {
  * framed site's address soon stops matching `src`, so a name given later would never be found.
  *
  * With a [profile] directory the page is a `<webview>` instead, whose `partition` names that
- * directory; Field's Electron window gives it a session stored there. A webview is not an iframe
- * to the panel sizer, so the panel states the page's size through `data-afield-intrinsic-*`.
+ * directory; Field's Electron window gives it a session stored there. The panel declares its
+ * outer size so that either kind of page keeps its viewport through navigation.
  */
 internal fun webPanel(url: String, width: Int, height: Int, profile: File? = null, boxId: String = ""): String {
     val attribute = escapeAttribute(url)
@@ -182,9 +182,8 @@ internal fun webPanel(url: String, width: Int, height: Int, profile: File? = nul
         """<webview class="field-web-page" data-field-live-name="$name" src="$attribute" partition="$partition" """ +
             """data-field-web-profile="${escapeAttribute(profile.name)}" style="width:${width}px;height:${height}px"></webview>"""
     }
-    val stated = if (profile == null) "" else """ data-afield-intrinsic-width="$width" data-afield-intrinsic-height="${height + WEB_BAR_HEIGHT}""""
-    return """<div class="field-web"$stated>""" +
-        """<div class="field-web-bar">""" +
+    return """<div class="field-web" data-afield-auto-size-mode="fixed" data-afield-intrinsic-width="$width" data-afield-intrinsic-height="${height + WEB_BAR_HEIGHT}">""" +
+        """<div class="field-web-bar" style="height:${WEB_BAR_HEIGHT}px">""" +
         """<button type="button" data-field-web="back" title="Back" disabled>&#8249;</button>""" +
         """<button type="button" data-field-web="forward" title="Forward" disabled>&#8250;</button>""" +
         """<input class="field-web-url" type="text" spellcheck="false" autocomplete="off" value="$attribute" aria-label="Address">""" +
@@ -198,7 +197,7 @@ const val WEB_PAGE_NAME_PREFIX = "field-live-iframe-web-"
 /** The prefix of a webview `partition` that names a profile directory; electron/web-profiles.cjs reads it. */
 internal const val WEB_PROFILE_PARTITION = "field-path:"
 
-/** The bar's height in CSS pixels (`.field-web-bar`: 12px text, 6px padding, a 1px rule). */
+/** The bar's height in CSS pixels, including padding and border. */
 private const val WEB_BAR_HEIGHT = 33
 
 private fun escapeAttribute(text: String) =
