@@ -691,20 +691,20 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**44037 public symbols across 1947 source files**, 26396 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**44075 public symbols across 1950 source files**, 26425 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 243 | 767 | 335 (43%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 244 | 769 | 336 (43%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 61 | 2674 | 2034 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 27 | 1233 | 572 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 472 | 11320 | 7179 (63%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 474 | 11356 | 7207 (63%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 48 | 911 | 515 (56%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1099,12 +1099,13 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramConnection.kt](graphics.md#diagramconnection-kt) | Graphics | 25 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramConnectionPhysics.kt](graphics.md#diagramconnectionphysics-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramDropCap.kt](graphics.md#diagramdropcap-kt) | Graphics | 0 | 0 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramDsl.kt](graphics.md#diagramdsl-kt) | Graphics | 124 | 33 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramGeometry.kt](graphics.md#diagramgeometry-kt) | Graphics | 21 | 6 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramDsl.kt](graphics.md#diagramdsl-kt) | Graphics | 127 | 36 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramFill.kt](graphics.md#diagramfill-kt) | Graphics | 5 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramGeometry.kt](graphics.md#diagramgeometry-kt) | Graphics | 26 | 10 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramModuleFactory.kt](graphics.md#diagrammodulefactory-kt) | Graphics | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramPalette.kt](graphics.md#diagrampalette-kt) | Graphics | 6 | 5 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramPicking.kt](graphics.md#diagrampicking-kt) | Graphics | 37 | 24 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramScore.kt](graphics.md#diagramscore-kt) | Graphics | 60 | 21 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramScore.kt](graphics.md#diagramscore-kt) | Graphics | 63 | 23 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramTextFacing.kt](graphics.md#diagramtextfacing-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramTextFrame.kt](graphics.md#diagramtextframe-kt) | Graphics | 13 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [DiagramTextFrustum.kt](graphics.md#diagramtextfrustum-kt) | Graphics | 13 | 4 |  |  |
@@ -2079,14 +2080,16 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [ReactivePropsSmoke.kt](examples.md#reactivepropssmoke-kt) | Examples | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [ReactiveRuns.kt](workspace.md#reactiveruns-kt) | Workspace | 28 | 19 | Reactive properties: the runs that `propUp` pulls from upstream and `propDown` pushes downstream. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingDiagramPlayer.kt](graphics.md#readingdiagramplayer-kt) | Graphics | 42 | 13 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingFrostRenderer.kt](graphics.md#readingfrostrenderer-kt) | Graphics | 13 | 3 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [ReadingFillSmoke.kt](examples.md#readingfillsmoke-kt) | Examples | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingFrostRenderer.kt](graphics.md#readingfrostrenderer-kt) | Graphics | 16 | 9 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [ReadingFrostSmoke.kt](examples.md#readingfrostsmoke-kt) | Examples | 2 | 1 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingFrostSurface.kt](graphics.md#readingfrostsurface-kt) | Graphics | 10 | 2 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingFrostSurface.kt](graphics.md#readingfrostsurface-kt) | Graphics | 12 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingGallery.kt](graphics.md#readinggallery-kt) | Graphics | 15 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingPassage.kt](graphics.md#readingpassage-kt) | Graphics | 3 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingRectletUnion.kt](graphics.md#readingrectletunion-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingScene.kt](graphics.md#readingscene-kt) | Graphics | 32 | 10 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingTextBlur.kt](graphics.md#readingtextblur-kt) | Graphics | 9 | 3 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingTextBlur.kt](graphics.md#readingtextblur-kt) | Graphics | 17 | 13 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingTextBlurAtlasSmoke.kt](graphics.md#readingtextbluratlassmoke-kt) | Graphics | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingTextBlurCache.kt](graphics.md#readingtextblurcache-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingTextBlurEnergySmoke.kt](graphics.md#readingtextblurenergysmoke-kt) | Graphics | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [ReadingWalk.kt](graphics.md#readingwalk-kt) | Graphics | 1 | 1 |  |  |
@@ -2437,7 +2440,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>spatial/<wbr>steamaudio/<wbr></small> [SteamAudioNatives.kt](audio.md#steamaudionatives-kt) | Audio | 16 | 10 | Locates and loads the Steam Audio shared library, through `SteamAudioNatives`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [SteamAudioScreenStudy.kt](examples.md#steamaudioscreenstudy-kt) | Examples | 9 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [SteamAudioScreenStudySmoke.kt](examples.md#steamaudioscreenstudysmoke-kt) | Examples | 2 | 1 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [StereoDiagramRenderer.kt](graphics.md#stereodiagramrenderer-kt) | Graphics | 42 | 6 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [StereoDiagramRenderer.kt](graphics.md#stereodiagramrenderer-kt) | Graphics | 47 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [StereoEyeCopy.kt](graphics.md#stereoeyecopy-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [StereoPackingSmokeTest.kt](examples.md#stereopackingsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [StereoPoseSource.kt](graphics.md#stereoposesource-kt) | Graphics | 9 | 9 | The interface for a stereo head pose that arrives from somewhere other than OpenXR, such as a remote headset. |  |

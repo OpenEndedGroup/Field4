@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-243 source file(s), 767 public symbol(s), 335 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+244 source file(s), 769 public symbol(s), 336 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -2058,6 +2058,20 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 | Declaration | Summary |
 | --- | --- |
 | <a id="plyloadertest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlyLoaderTest/#L9) | Simple test program to verify PLY loader functionality without requiring full graphics setup |
+
+## ReadingFillSmoke.kt { #readingfillsmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ReadingFillSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ReadingFillSmoke/)
+
+### ReadingFillSmoke { #readingfillsmoke-kt-readingfillsmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReadingFillSmoke</span></code>](source/jvmMain/afield/examples/four/ReadingFillSmoke/#L42)
+
+Production fill and frost shaders on the real GPU: fill level and soft edges, both winding rules, a frosted path over a grating, coplanar panes sharing one capture exactly, and least-visible drops.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="readingfillsmoke-kt--readingfillsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ReadingFillSmoke/#L61) |  |
 
 ## ReadingFrostSmoke.kt { #readingfrostsmoke-kt }
 
