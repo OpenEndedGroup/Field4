@@ -14,7 +14,7 @@ Where the neighbours are. [Solvers](solvers.md) is Ceres, which finds the shape 
 
 The prose, with pictures: [Physics: particles, constraints and cloth](../physics.md) for the real-time stack — read it before touching `stiffness`, because it and `iterations` are not two knobs — and [Filling a solid: tetrahedral meshing with TetGen](../tetgen.md) for the meshing and the route into Kratos. Four loadable Kratos documents (thermal, flow, structural and the parameter study) and the cloth starting point are in the [Agent Transcript Gallery](../agent_transcripts.md); [Frames and the Animation Loop](../animation_time_model.md) explains why an integrator wants a fixed `dt`. `dev_docs/TETGEN.md` carries the mesher comparison that chose this route.
 
-60 source file(s), 2043 public symbol(s), 1217 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+61 source file(s), 2050 public symbol(s), 1224 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -947,6 +947,34 @@ An oblique view of the weight cube `[−limit, limit]³`, for drawing learners' 
 | <a id="alife-weight-cube-kt--cubeview--frame"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">frame</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/agents/alife_weight_cube/#L250) | The cube, its axes, the four named wirings and the axis labels; `title` goes above it. |
 | <a id="alife-weight-cube-kt--cubeview--label"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">label</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">at</span><span class="p">:</span> <span class="nc">CubeWiring</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">Vec4</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">14.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/agents/alife_weight_cube/#L295) | `text` in `color`, placed to the right of `at`. |
 
+## CreatureFootfalls.kt { #creaturefootfalls-kt }
+
+`src/jvmMain/kotlin/afield/simulation/creatures/CreatureFootfalls.kt` — [read the source](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/)
+
+**Used in:** [A Creature's Footfalls, Heard](../chain_creature_footfalls.md)
+
+### Top-level functions { #creaturefootfalls-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="creaturefootfalls-kt--footfalls"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CreatureEvaluation</span><span class="p">.</span><span class="nf">footfalls</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Footfall</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L37) | Every touch-down in the recorded [`CreatureEvaluation.frames`](simulation.md#creatures-kt--creatureevaluation--frames), in frame order. A foot already down in the first recorded frame is not counted, because nothing recorded shows it landing. |
+| <a id="creaturefootfalls-kt--footfallmask"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CreatureEvaluation</span><span class="p">.</span><span class="nf">footfallMask</span><span class="p">(</span><span class="n">foot</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">slots</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Boolean</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L59) | `foot`'s touch-downs folded onto one cycle of `slots` steps: entry `k` is true when the foot landed nearest step `k` in any recorded cycle. A steady gait lands in the same slots every cycle, so this is also each cycle's mask; [`footfallMasksByCycle`](simulation.md#creaturefootfalls-kt--footfallmasksbycycle) keeps the cycles apart to check that. |
+| <a id="creaturefootfalls-kt--footfallmasksbycycle"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CreatureEvaluation</span><span class="p">.</span><span class="nf">footfallMasksByCycle</span><span class="p">(</span><span class="n">foot</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">slots</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">List</span><span class="p">&lt;</span><span class="nc">Boolean</span><span class="p">&gt;</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L71) | `foot`'s touch-downs as one mask of `slots` steps per gait cycle, cycle by cycle. A cycle starts wherever the recorded phase wraps back past zero, so the first and last entries can be partial cycles. |
+| <a id="creaturefootfalls-kt--programmedfootfallmask"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CreatureGenome</span><span class="p">.</span><span class="nf">programmedFootfallMask</span><span class="p">(</span><span class="n">foot</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">slots</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="n">stepsPerCycle</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">120</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nc">Float</span> <span class="o">=</span> <span class="mf">0.35f</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Boolean</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L89) | The mask [`footfallMask`](simulation.md#creaturefootfalls-kt--footfallmask) should measure, computed from the genome alone: the steps of a `stepsPerCycle`-step cycle where `foot`'s [`ContactProgram.sample`](simulation.md#creatures-kt--contactprogram--sample) first passes `threshold`, folded onto `slots`. This is where the program says a foot lands; a contact model that only lets a foot grip on a floor can make the measured mask differ from it. |
+| <a id="creaturefootfalls-kt--footprintlines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">CreatureEvaluation</span><span class="p">.</span><span class="nf">footprintLines</span><span class="p">(</span><span class="n">palette</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vector4f</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nc">FOOTPRINT&#95;PALETTE</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.5</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L111) | One dot per touch-down at the place it held, one [`FLine`](graphics.md#fline-kt-fline) per foot that ever landed, coloured from `palette` by foot index, so the footprints of a whole run can be drawn under `frameLines`. |
+
+### Top-level values { #creaturefootfalls-kt-values }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="creaturefootfalls-kt--footprint-palette"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">FOOTPRINT&#95;PALETTE</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">Vector4f</span><span class="p">&gt;</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L125) | The colours [`footprintLines`](simulation.md#creaturefootfalls-kt--footprintlines) uses by default, one per foot index, repeating. |
+
+### Footfall { #creaturefootfalls-kt-footfall }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Footfall</span><span class="p">(</span><span class="k">val</span> <span class="n">foot</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">step</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">phase</span><span class="p">:</span> <span class="nc">Float</span><span class="p">,</span> <span class="k">val</span> <span class="n">at</span><span class="p">:</span> <span class="nc">Float2</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/creatures/CreatureFootfalls/#L31)
+
+One foot touching down: which point (`foot`), the physics `step` and the `phase` of the gait clock when its grip first passed the planted threshold, and where it held ([`at`](graphics.md#solidexpr-kt--at), the contact model's anchor, or the point's own position when the model reports none).
+
 ## CreatureMarathon.kt { #creaturemarathon-kt }
 
 Long, resumable creature evolutions that leave a file of finished creatures behind.
@@ -968,6 +996,8 @@ The worlds are the two from the evolving creatures page, in [`CreatureWorlds`](s
 surface (the page's 3D example) and crawlers on a floor.
 
 `src/jvmMain/kotlin/afield/simulation/creatures/CreatureMarathon.kt` — [read the source](source/jvmMain/afield/simulation/creatures/CreatureMarathon/)
+
+**Used in:** [A Creature's Footfalls, Heard](../chain_creature_footfalls.md)
 
 ### CreatureWorlds { #creaturemarathon-kt-creatureworlds }
 
@@ -1100,7 +1130,7 @@ from the measured totals instead — [`CreatureEvaluation.sustainedTravel`](simu
 
 `src/jvmMain/kotlin/afield/simulation/creatures/Creatures.kt` — [read the source](source/jvmMain/afield/simulation/creatures/Creatures/)
 
-**Used in:** [Evolving Creatures](../evolving_creatures.md)
+**Used in:** [Evolving Creatures](../evolving_creatures.md), [A Creature's Footfalls, Heard](../chain_creature_footfalls.md)
 
 ### Float2 { #creatures-kt-float2 }
 

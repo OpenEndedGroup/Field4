@@ -152,6 +152,8 @@ Runner attributes, by what they decide. Hyphenated names also answer to an under
 - `video="assets/example.mp4"` — an H.264/MP4 clip, instead of a still or alongside one.
 - `audio="assets/example.wav"` — a rendered scene; needs `audio-spec` as well.
 - `audio-spec="<scene>"` — which scene `audio` renders.
+- `video-audio-spec="<scene>"` — gives a `video` its soundtrack. After the recording the runner renders the scene through `audio-renderer` the way an `audio` fence does, and muxes it into the clip from its first frame, padded or cut to the clip's length. The recording restarts the box at frame zero and steps the animation clock one frame at a time, so a box that times its animation from `AnimationClock.nowSeconds()` stays in step with the sound. A clip with a soundtrack shows a play button instead of autoplaying muted. The docs-audio provenance guard decodes the track and checks it against a fresh render of the scene, and it fails on any docs video carrying audio that no fence declares.
+- `audio-renderer="afield.audio.synth.SomeDocs"` — the object whose `renderWav(scene, path)` renders `audio-spec` or `video-audio-spec`; `DoughDspSoundDocs` when omitted.
 - `duration="5"` — video length in seconds.
 - `fps="30"` — video frame rate.
 - `embed=true` — puts the result below the code block. Without it the capture still runs, but nothing of it reaches the page.
