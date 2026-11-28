@@ -2827,27 +2827,27 @@
     },
     "assets/agent_transcripts/kirigami_choi/metadata.edn": {
       "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-28T09:44:22.718Z",
+      "capturedAt": "2026-11-28T14:48:56.356Z",
       "channels": 8,
       "file": "assets/web_publications/kirigami_choi/document/metadata.edn",
       "files": {
-        "assets/web_publications/kirigami_choi/document/metadata.edn": "0df26ff2ea530d9aa1242ae1f817df29781166fdf8cbb842aff4e7d5765af926",
-        "assets/web_publications/kirigami_choi/document/outputs.json": "701c8b43f891dcd287bb2c69080dbd275d1d2f9de3d6fdf906e499531e5af44b",
-        "assets/web_publications/kirigami_choi/outputs/0.html": "5027c99354e2d31baa2b0f13ce8516dcd20b88d55469477a4b8170901b9f99ed",
-        "assets/web_publications/kirigami_choi/outputs/1.html": "595e3e108a25809137897805fed87b5c4cfb5368ff25e46b46b823db4367e616",
-        "assets/web_publications/kirigami_choi/outputs/2.html": "85a22a990f487b84738ee7fd47715ee322eb63c0220add5c407d150d9e11963d",
-        "assets/web_publications/kirigami_choi/outputs/3.html": "ce10ea220097ec5f68e19addf0fa62056e273e156e3530d6404b6ae8efe16f13",
-        "assets/web_publications/kirigami_choi/outputs/4.html": "79b6cd1a0ab98fbd3deee1d5b05eb330628572cf7d2378c3b5fa4fc27327e9be",
-        "assets/web_publications/kirigami_choi/outputs/5.html": "fb691b9760f96442c9891308602b1353f1f86eb4de5bd67c56d7b18da1561e25",
-        "assets/web_publications/kirigami_choi/outputs/6.html": "c70470bb0fdb646aa899f96e84f9fee029b39c5a323cb27715e83ad1d2f33347",
-        "assets/web_publications/kirigami_choi/outputs/7.html": "96b8e2455393cd2eef61271681df580a9c4bae9b4d62b9599db7ca30d0bddbb5"
+        "assets/web_publications/kirigami_choi/document/metadata.edn": "b65c51eaacbe1c499a22e27cce0cd4841519d4894dfd9cd5884bff0283298b12",
+        "assets/web_publications/kirigami_choi/document/outputs.json": "2220c05c3533ed81eab738caa86e4c31760fec4a979fef30c5ecddcd9e7523cf",
+        "assets/web_publications/kirigami_choi/outputs/0.html": "d90c1c8d6f42231fcb935f98e07f5b5a21bf00be6c1eb175c5c3bfd3aa510688",
+        "assets/web_publications/kirigami_choi/outputs/1.html": "35ed2fb72edf8baff9529f6e350abc83a9ad07c24e2a31223014b1000e220983",
+        "assets/web_publications/kirigami_choi/outputs/2.html": "323a235ab7376cfec3d640abae55bb7bf979d7d30ffad47bc9f5fc419b9c6278",
+        "assets/web_publications/kirigami_choi/outputs/3.html": "e0759cace90bb196b8cc03acc676cdb53ae9c6bf5c8b18c45f03b173fb952eb1",
+        "assets/web_publications/kirigami_choi/outputs/4.html": "237b8a9974ea5d66dbf8e11d13359a1d5e10305161ec8d911c6e9543ed622fff",
+        "assets/web_publications/kirigami_choi/outputs/5.html": "34fd945786b633d13275fedb514992bd19ec13b2e31d1c460c1ccf0f0574d1cc",
+        "assets/web_publications/kirigami_choi/outputs/6.html": "ba4d1392bd41d8c162ca85719b0ef56ad435f03729a10cebdd849884b893f194",
+        "assets/web_publications/kirigami_choi/outputs/7.html": "decb4e9dafedb3b6b83491290fed9de766c1ad3ec9d9326d653c0e73e2d2bc80"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/kirigami_choi/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/kirigami_choi.yaml": "ad45780d2bc0b91ca832727b6904ceab5c681b1908bddf065b4877e794b14747",
+        "dev_docs/agents/transcripts/kirigami_choi.yaml": "12b13a9ab8887d5e06de2c9b664a5d07b3b18c7e8e38c085b37f50463aacb26e",
         "public/docs/assets/agent_transcripts/kirigami_choi/guides/kirigami.md": "673a9e68decf00c9bcfb2bcc26d1f5cbc5c48fe22846911df66ad2d4e589252c",
         "public/docs/assets/agent_transcripts/kirigami_choi/kirigami_inverse_circle_code_.kt": "bfebc8091541b0f8fb95fd04d35ef561653d8a8b663932951f8afc55ef959369",
         "public/docs/assets/agent_transcripts/kirigami_choi/kirigami_rotating_squares_code_.kt": "ced38c35fb79e7b6b518aa13c506dd34a570e281132e7ea22fb8047b2ba8c449",
@@ -2856,27 +2856,27 @@
     },
     "assets/agent_transcripts/kirigami_popup/metadata.edn": {
       "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-28T09:55:25.670Z",
+      "capturedAt": "2026-11-28T14:55:22.224Z",
       "channels": 1,
       "file": "assets/web_publications/kirigami_popup/document/metadata.edn",
       "files": {
         "assets/web_publications/kirigami_popup/document/metadata.edn": "8fad3e407f9bad82d93eeeac64a8cd6039935839fd0319fd132d5f13df759825",
-        "assets/web_publications/kirigami_popup/document/outputs.json": "80148092a4081b898aca5e2157a72d8d2185ea8ad8840aca72af3feb148d0f78",
-        "assets/web_publications/kirigami_popup/outputs/0.html": "7dae5a3021b32b32d599538e016e7c20d08e3b0c8e0dfcdd50c138f0665cbb55"
+        "assets/web_publications/kirigami_popup/document/outputs.json": "92bddb35c67431ae69acb7eb2c3d6b7b1295ff073826bdeb111905dc9502f666",
+        "assets/web_publications/kirigami_popup/outputs/0.html": "ddad30530cfb1571ceef93e94735d4928700d18185348b585fdf3fb26c4f3617"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/kirigami_popup/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/kirigami_popup.yaml": "796d3399dea15c7b44de44a1e21c0df303ec4caa2afb4ec1757a26895e870448",
+        "dev_docs/agents/transcripts/kirigami_popup.yaml": "a43fe185e6a8ebfe6ce196131ee3f085cd3a98b0a1d88851767557f7cc680aaa",
         "public/docs/assets/agent_transcripts/kirigami_popup/guides/chain_kirigami_solid.md": "42c10d2258935ab0db462dafe6d6bcda6e95448461be180cbfae1d2a8597f1e7",
         "public/docs/assets/agent_transcripts/kirigami_popup/kirigami_popup_renderer_code_.kt": "5984f57e373dab8121f2d18cf9a76a30452db2e23cc9ace4820d082b0ae5bb9e",
         "public/docs/assets/agent_transcripts/kirigami_popup/kirigami_popup_sweep_code_.kt": "50cdec6fc1914fb3324f3fc8117327e0ff5160654bc4ea88973bc97b25356bed",
         "public/docs/assets/agent_transcripts/kirigami_popup/kirigami_popup_trace_code_.kt": "2dc9b2eba199c1991b0518637372e0b9a1895661e1d9da989c60016a23acbf52",
         "public/docs/assets/agent_transcripts/kirigami_popup/metadata.edn": "8c36bf4954f98316e73d3faf35cf46ad83f063bbf08a62dafe0fdd69c26bc4a7",
-        "public/docs/assets/chain_kirigami_solid/popup_traced.png": "e8ef00314da8c629aec954efa72af90dfd33c8a0c5679418d674caacab8d26eb",
-        "public/docs/chain_kirigami_solid.md#capture-box=kirigami_popup_trace": "e444929f18f004e14d65dfd0bc44946078aa585aa230bda899cddc44c02b3078"
+        "public/docs/assets/chain_kirigami_solid/popup_traced.png": "531d36655c5319534ccb6d113f6e86f81ad1ce49b720125b03c74938d80fd0bc",
+        "public/docs/chain_kirigami_solid.md#capture-box=kirigami_popup_trace": "df5bad3f5e6549606856555231e94d8d1a3dd3ff20d36d2fbf0475b670694924"
       },
       "supplementalSources": [
         "public/docs/assets/chain_kirigami_solid/popup_traced.png",
