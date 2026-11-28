@@ -38,6 +38,8 @@ import afield.document.graph.Box
 import afield.app.server.documents
 import afield.app.server.sessions
 import afield.app.diagnostics.logging.lprintln
+import afield.runtime.execution.BoxBodyRun
+import afield.runtime.kotlin.KotlinScriptEngine
 import kotlin.script.experimental.api.ResultValue
 
 /**
@@ -133,6 +135,28 @@ class SourceBackedBlock<out T>(
     @Volatile
     private var hydratedBlock: (() -> Any?)? = null
 
+    internal val isPrepared: Boolean get() = block != null || hydratedBlock != null
+
+    /** Build the callable on the Field runloop without invoking its body. A cold box engine can
+     * suspend here until that same runloop has bootstrapped it. */
+    internal suspend fun prepareForBinding() {
+        if (isPrepared) return
+        val box = requireSourceBox()
+        if (BoxBodyRun.isRunning(boxId)) {
+            hydratedBlock = hydrateOnSideEngine(box)
+            return
+        }
+        val engine = box.ki
+        engine.awaitBootstrap()
+        val snippet = engine.compileSnippet(expandLambda(box, engine), implicits = listOf(box),
+            onCompileError = ::reportCompileErrors) ?: throw compileFailure(box)
+        if (isPrepared) return
+        check(box.liveKi === engine) { "Source context changed while preparing a callback in '${box.name}'." }
+        hydratedBlock = guardHydration(box) {
+            delegateFromResult(snippet.eval(implicits = listOf(box)), box)
+        }
+    }
+
     override fun invoke(): T {
         block?.let { return it() }
 
@@ -144,12 +168,18 @@ class SourceBackedBlock<out T>(
         return delegate.invoke() as T
     }
 
-    private fun hydrate(): () -> Any? {
-        val box = sourceBackedBlockBox(boxId)
+    private fun requireSourceBox(): Box =
+        sourceBackedBlockBox(boxId)
             ?: throw IllegalStateException("Cannot hydrate source-backed block; box '$boxId' is not loaded.")
 
+    private fun hydrate(): () -> Any? {
+        val box = requireSourceBox()
         // While this box's body is running, its own engine would run the body again; compile on a side engine instead.
-        if (afield.runtime.execution.BoxBodyRun.isRunning(boxId)) return hydrateOnSideEngine(box)
+        if (BoxBodyRun.isRunning(boxId)) return hydrateOnSideEngine(box)
+        return guardHydration(box) { hydrateInBox(box) }
+    }
+
+    private inline fun <R> guardHydration(box: Box, hydrate: () -> R): R {
         // Refuse the second hydration for this box on this thread — see [SourceBackedBlockSelfBoxReentry].
         // Logged as well as thrown: the throw lands inside a *re-entrant* run of the box body, and
         // whatever instantiates the snippet chain absorbs it without reporting, so the throw alone is
@@ -160,23 +190,28 @@ class SourceBackedBlock<out T>(
             throw reentry
         }
         try {
-            return hydrateInBox(box)
+            return hydrate()
         } finally {
             hydratingBoxes.get().remove(boxId)
         }
     }
 
     private fun hydrateInBox(box: Box): () -> Any? {
-        val snippet = compileLambda(box)
+        val engine = box.ki
+        val snippet = engine.compileSnippetAndWait(expandLambda(box, engine), implicits = listOf(box),
+            onCompileError = ::reportCompileErrors) ?: throw compileFailure(box)
         val result = snippet.evalAndWait(
             implicits = listOf(box),
             onEvalException = { throw it }
         )
+        return delegateFromResult(result, box)
+    }
 
+    private fun delegateFromResult(result: ResultValue?, box: Box): () -> Any? {
         val value = when (result) {
             is ResultValue.Value -> result.value
             is ResultValue.Error -> throw result.error
-            null -> throw IllegalStateException("Source-backed block in box '$boxId' produced no lambda.")
+            null -> throw IllegalStateException("Source-backed block in box '${box.name}' produced no lambda.")
             else -> throw IllegalStateException("Source-backed block in box '$boxId' did not evaluate to a lambda: $result")
         }
 
@@ -213,22 +248,21 @@ class SourceBackedBlock<out T>(
         return { function.invoke() }
     }
 
-    private fun compileLambda(box: Box): afield.runtime.kotlin.PreparedSnippet {
+    private fun expandLambda(box: Box, engine: KotlinScriptEngine): String {
         val lambdaSource = "{\n$source\n}"
-        val expanded = runCatching { box.ki.applyMacros(box, lambdaSource, skipMacros = setOf("sourceBlock")) }
+        return runCatching { engine.applyMacros(box, lambdaSource, skipMacros = setOf("sourceBlock")) }
             .getOrElse {
                 lprintln("warning,source-block", "Macro expansion failed for source-backed block in '${box.name}' (${box.id}): ${it.message}")
                 lambdaSource
             }
-
-        return box.ki.compileSnippetAndWait(
-            expanded,
-            implicits = listOf(box),
-            onCompileError = { diagnostics ->
-                diagnostics.forEach { lprintln("error,source-block", "compile: ${it.message} ${it.location}") }
-            }
-        ) ?: throw IllegalStateException("Could not compile source-backed block in box '${box.name}' (${box.id}).")
     }
+
+    private fun reportCompileErrors(diagnostics: List<kotlin.script.experimental.api.ScriptDiagnostic>) {
+        diagnostics.forEach { lprintln("error,source-block", "compile: ${it.message} ${it.location}") }
+    }
+
+    private fun compileFailure(box: Box) =
+        IllegalStateException("Could not compile source-backed block in box '${box.name}' (${box.id}).")
 
     override fun toString(): String = "SourceBackedBlock(boxId=$boxId, source=${source.take(80).replace('\n', ' ')})"
 }

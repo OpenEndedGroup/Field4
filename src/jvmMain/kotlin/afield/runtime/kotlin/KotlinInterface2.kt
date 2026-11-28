@@ -3095,6 +3095,10 @@ class KotlinInterface2(
         bootstrapReady.complete(Unit)
     }
 
+    override suspend fun awaitBootstrap() {
+        bootstrapReady.await()
+    }
+
     private suspend fun execInternal(
         s: String,
         onCompileError: (List<ScriptDiagnostic>) -> Unit,
