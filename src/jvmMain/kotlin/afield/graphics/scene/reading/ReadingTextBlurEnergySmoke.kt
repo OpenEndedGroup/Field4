@@ -57,7 +57,7 @@ object ReadingTextBlurEnergySmoke {
         player.playback.playing = false
         val drawing = StereoDiagramRenderer(renderer, stereo, player)
         drawing.followReader = false
-        val cache = drawing.localBlurCaches.single()
+        val cache = requireNotNull(drawing.textBlurCache)
         // Queue before the one-time preparation; readPixelsAsync copies the real R16F targets.
         val masks = cache.levels.map { it.readPixelsAsync() }
         fun frame() {
