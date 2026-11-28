@@ -1803,7 +1803,7 @@ middle of the chord and re-run to watch the two columns converge.
 
 ### kirigami_choi
 
-**Kirigami that programs its own shape**, the two boxes of [Kirigami](kirigami.md), after Gary P. T.
+**Kirigami that programs its own shape**, the two boxes that open [Kirigami: a Sheet That Opens Into a Shape](chain_kirigami_solid.md), after Gary P. T.
 Choi, Levi H. Dudte and L. Mahadevan,
 [Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y) (Nature
 Materials, 2019). *Rotating squares* opens the classic cut sheet under a slider, placing every square

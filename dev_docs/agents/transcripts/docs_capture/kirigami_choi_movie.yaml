@@ -1,6 +1,6 @@
 name: kirigami_choi_movie
 description: >
-  The inverse-designed kirigami sheet of kirigami.md, launched so that its loop opens and closes it,
+  The inverse-designed kirigami sheet of chain_kirigami_solid.md, launched so that its loop opens and closes it,
   for the page's deployment movie. The same code as kirigami_inverse_circle in
   ../kirigami_choi.yaml.
 operations:
