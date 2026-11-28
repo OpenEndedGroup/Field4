@@ -21,16 +21,22 @@ object CreatureFootfallSoundDocs {
     /** The marathon file the page reads, relative to a Field checkout; it holds three creatures. */
     const val MARATHON: String = "public/docs/assets/chain_creature_footfalls"
 
+    /**
+     * The one bounded run of a many-footed body (12 to 16 points, a quarter of them body only): an
+     * exploration run and one refinement seeded with its champion.
+     */
+    const val COMPLEX: String = "public/docs/assets/chain_creature_footfalls/complex"
+
     /** Sixteen steps a cycle, the resolution the page's masks use. */
     const val SLOTS: Int = 16
 
     /** The sample each foot plays, by the order its foot first lands in a cycle. */
     val TOKENS: List<String> = listOf("bd:0", "sn:0", "hh:0", "cp:0", "perc:0", "click:0", "sd:0", "arpy:0")
 
-    /** The clips, by `audio-spec`: which creature in the file, and how many cycles of it. */
-    val CLIPS: Map<String, Pair<String, Int>> = mapOf(
-        "champion" to ("explore-30/refine-0" to 4),
-        "six-points" to ("explore-43/refine-0" to 4),
+    /** The clips, by `audio-spec`: which marathon folder, which creature in it, and how many cycles. */
+    val CLIPS: Map<String, Triple<String, String, Int>> = mapOf(
+        "champion" to Triple(MARATHON, "explore-30/refine-0", 4),
+        "many-feet" to Triple(COMPLEX, "explore-00/refine-0", 6),
     )
 
     /** The committed marathon file. */
@@ -63,9 +69,9 @@ object CreatureFootfallSoundDocs {
 
     /** Clip [name] as stereo: [CLIPS]' creature, at one cycle per clock period. */
     fun render(name: String): PatSoundDocs.Stereo {
-        val (id, cycles) = CLIPS[name] ?: error("unknown creature clip '$name'; known: ${CLIPS.keys.sorted()}")
-        val state = state()
-        val creature = state[id] ?: error("no creature '$id' in $MARATHON")
+        val (dir, id, cycles) = CLIPS[name] ?: error("unknown creature clip '$name'; known: ${CLIPS.keys.sorted()}")
+        val state = state(dir)
+        val creature = state[id] ?: error("no creature '$id' in $dir")
         val run = replay(state, creature)
         return patRenderStereoDirt(
             pattern(run), cycles = cycles, cps = 1.0 / run.genome.clockPeriod,

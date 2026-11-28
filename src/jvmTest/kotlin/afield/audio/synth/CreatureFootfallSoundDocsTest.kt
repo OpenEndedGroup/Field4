@@ -14,8 +14,7 @@ import kotlin.test.assertTrue
 class CreatureFootfallSoundDocsTest {
     @Test
     fun replayReproducesTheSavedScore() {
-        val state = CreatureFootfallSoundDocs.state()
-        for (c in state.creatures) {
+        for (state in listOf(CreatureFootfallSoundDocs.state(), CreatureFootfallSoundDocs.state(CreatureFootfallSoundDocs.COMPLEX))) for (c in state.creatures) {
             val again = CreatureEvolution.simulate(c.genome, state.plan.simulation())
             println("${c.id}: saved ${c.fitness}, replayed ${again.fitness}; long saved ${c.longFitness}, replayed ${c.simulate(state.plan).fitness}")
             assertEquals(c.fitness, again.fitness, 1e-4f, c.id)
@@ -24,8 +23,7 @@ class CreatureFootfallSoundDocsTest {
 
     @Test
     fun measuredFootfallsAreTheProgrammedOnes() {
-        val state = CreatureFootfallSoundDocs.state()
-        for (c in state.creatures) {
+        for (state in listOf(CreatureFootfallSoundDocs.state(), CreatureFootfallSoundDocs.state(CreatureFootfallSoundDocs.COMPLEX))) for (c in state.creatures) {
             val run = CreatureFootfallSoundDocs.replay(state, c)
             val falls = run.footfalls()
             println("${c.id}: ${run.genome.points.size} points, ${falls.size} footfalls, clock ${run.genome.clockPeriod}, frames ${run.frames.size}")
