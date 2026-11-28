@@ -90,6 +90,19 @@ object Springrep {
 
     internal fun solid(command: String) = Brep(text(command).trim().toInt())
 
+    /**
+     * How GraalWasm runs the kernel in this JVM: the Truffle runtime's name, `"Interpreted"` when
+     * no optimizing runtime is on the module path and every call is interpreted.
+     */
+    val runtime: String get() = synchronized(lock) { ensure(); context!!.engine.implementationName }
+
+    /** Drops the WebAssembly instance and every solid in it; the next call starts a fresh one. */
+    fun restart() = synchronized(lock) {
+        context?.close()
+        context = null
+        exports = null
+    }
+
     /** The springrep release inside the vendored WebAssembly. */
     val version: String get() = text("version")
 }

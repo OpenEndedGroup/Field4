@@ -171,8 +171,7 @@ On this build the two exact kernels agree on the filleted bracket to every print
 18276.001643 mm³ and 6452.128187 mm². springrep gives the plain cut's volume exactly, and
 Manifold comes closer to it as the bore gets more segments (18301.02 at 32, 18295.24 at 512),
 because its bore is a polygon. The mesh rows show how far a drawn mesh is from the exact part.
-In one run on a loaded machine, a warm springrep cut took tens of milliseconds and SolidCraft's
-whole design a few hundred. Treat the times as rough: they move with load.
+The times in that box are single samples. The benchmark below measures them properly.
 
 | | springrep | SolidCraft | Manifold |
 | --- | --- | --- | --- |
@@ -183,7 +182,160 @@ whole design a few hundred. Treat the times as rough: they move with load.
 | editable feature tree and parameters | no, each call is a new solid | yes | no |
 | level sets, SDFs, Minkowski sums, mesh offsets | no | no | yes |
 | booleans on any closed mesh | no, B-rep only | no | yes, guaranteed closed |
-| speed on large boolean chains | interpreted WebAssembly | native | native, multithreaded |
+| 64 sequential hole cuts, median | 1.9 s | 6.6 s | 0.79 s |
+
+## How fast each kernel is
+
+This box times the same operations on each kernel: a box, a cylinder, a difference, a fillet of
+one edge, volume and area, tessellation at 0.1 and 0.01 mm, and STEP output. Manifold gets the
+operations it has. The cold time is the first call. For springrep that includes starting the
+WebAssembly instance; for SolidCraft it is the first design opened in that run. Each warm time
+is the median and the minimum of 10 runs after 2 discarded ones. The scaling case cuts N holes
+from a plate one after another. The box runs off Field's main loop, so Field stays responsive
+while it measures, and its first line names the GraalWasm runtime and the machine's load.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bench.png" capture="box" open-outputs="true" padding="16" wait="2" wait-output=true wait-output-contains="GraalWasm runtime" timeout="1500" requires="solidcraft,manifold" name="springrep-bench" alt="Two tables of milliseconds, cold, median and minimum, for each operation on springrep, SolidCraft and Manifold, and for a plate with 1, 4, 16 and 64 holes, with a line chart of median milliseconds against the number of holes for the three kernels"}
+import afield.geometry.brep.Brep
+import afield.geometry.brep.Springrep
+import afield.geometry.solid.manifold.Solid
+import afield.geometry.solid.solidcraft.SolidCraftBuilder
+import afield.geometry.solid.solidcraft.SolidCraftOperation
+import afield.geometry.solid.solidcraft.solidCraft
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+
+// Median and min of `runs` warm runs after `warm` discarded ones, in ms.
+fun bench(warm: Int = 2, runs: Int = 10, op: () -> Any?): Pair<Double, Double> {
+    repeat(warm) { op() }
+    val ms = (1..runs).map {
+        val t = System.nanoTime()
+        op()
+        (System.nanoTime() - t) / 1e6
+    }.sorted()
+    return ms[ms.size / 2] to ms.first()
+}
+
+fun once(op: () -> Any?): Double {
+    val t = System.nanoTime()
+    op()
+    return (System.nanoTime() - t) / 1e6
+}
+
+markdown("Measuring … (a few minutes; Field stays responsive)")
+go {
+    val load = java.lang.management.ManagementFactory.getOperatingSystemMXBean().systemLoadAverage
+    val rows = mutableListOf<String>()
+    val curves = mutableMapOf<String, MutableList<Double>>()
+    val scale = mutableListOf<String>()
+    val ns = [1, 4, 16, 64]
+    runInterruptible(Dispatchers.Default) {
+        fun row(op: String, kernel: String, cold: Double?, warm: Pair<Double, Double>) =
+            rows.add("| $op | $kernel | ${cold?.f1 ?: ""} | ${warm.first.f2} | ${warm.second.f2} |")
+
+        // springrep. Cold is the first call after a restart: WebAssembly instantiation included.
+        Springrep.restart()
+        val srCold = once { Brep.block(vec(60, 40, 8)).close() }
+        fun srPlate() = Brep.extrudeRect(60, 40, 8, feature = "plate")
+        fun srBore() = Brep.extrudeCircle(12, 10, z = -1, feature = "bore")
+        fun srCut() = srPlate() - srBore()
+        val srPart = srCut().fillet(1.5, "plate.end" to "bore.side")
+        row("box", "springrep", srCold, bench { srPlate().close() })
+        row("cylinder", "springrep", null, bench { srBore().close() })
+        val p0 = srPlate()
+        val b0 = srBore()
+        row("difference", "springrep", null, bench { (p0 - b0).close() })
+        val c0 = srCut()
+        row("fillet one edge", "springrep", null, bench { c0.fillet(1.5, "plate.end" to "bore.side").close() })
+        row("volume + area", "springrep", null, bench { srPart.measure() })
+        row("mesh 0.1 mm", "springrep", null, bench { srPart.mesh(0.1) })
+        row("mesh 0.01 mm", "springrep", null, bench { srPart.mesh(0.01) })
+        row("STEP write", "springrep", null, bench { srPart.step("bracket") })
+
+        // SolidCraft builds a design and evaluates it whole when opened, so each operation is timed as
+        // the design that ends in it; mesh, measure and STEP are calls on one opened design.
+        fun SolidCraftBuilder.plate() = extrude(sketch { rectangle(-30.0, -20.0, 30.0, 20.0) }, "8")
+        fun SolidCraftBuilder.bore() = extrude(sketch { circle(0.0, 0.0, 6.0) }, "20", SolidCraftOperation.CUT, symmetric = true)
+        val scBox = solidCraft("box") { plate() }
+        val scCyl = solidCraft("cyl") { extrude(sketch { circle(0.0, 0.0, 6.0) }, "10") }
+        val scCut = solidCraft("cut") { plate(); bore() }
+        val scFillet = solidCraft("fillet") { plate(); bore(); fillet("1.5", doubleArrayOf(6.0, 0.0, 8.0)) }
+        val scCold = once { scBox.open().close() }
+        row("box", "SolidCraft", scCold, bench { scBox.open().close() })
+        row("cylinder", "SolidCraft", null, bench { scCyl.open().close() })
+        row("difference", "SolidCraft", null, bench { scCut.open().close() })
+        row("fillet one edge", "SolidCraft", null, bench { scFillet.open().close() })
+        val scPart = scFillet.open()
+        row("volume + area", "SolidCraft", null, bench { scPart.summary() })
+        row("mesh 0.1 mm", "SolidCraft", null, bench { scPart.mesh(tolerance = 0.1) })
+        row("mesh 0.01 mm", "SolidCraft", null, bench { scPart.mesh(tolerance = 0.01) })
+        row("STEP write", "SolidCraft", null, bench { scPart.exportStep() })
+
+        // Manifold: the operations it has, at three bore resolutions.
+        for (segments in [32, 128, 512]) {
+            val w = bench {
+                Solid.scope {
+                    val m = Solid.cube(60.0, 40.0, 8.0, center = true) - Solid.cylinder(10.0, 6.0, segments = segments, center = true)
+                    m.volume + m.surfaceArea
+                }
+            }
+            row("difference + volume/area, $segments seg", "Manifold", null, w)
+        }
+
+        // Scaling: a 60 × 60 plate with N holes, cut one after another.
+        fun centres(n: Int): List<Pair<Double, Double>> {
+            val k = kotlin.math.sqrt(n.toDouble()).toInt()
+            return (0 until n).map { i -> (-30.0 + 60.0 * (i % k + 0.5) / k) to (-30.0 + 60.0 * (i / k + 0.5) / k) }
+        }
+        for (n in ns) {
+            val holes = centres(n)
+            val d = 24.0 / kotlin.math.sqrt(n.toDouble())
+            val sr = bench(warm = 1, runs = 10) {
+                var part = Brep.extrudeRect(60, 60, 8, feature = "plate")
+                holes.forEachIndexed { i, (x, y) -> part = part - Brep.extrudeCircle(d, 10, cx = x, cy = y, z = -1, feature = "h$i") }
+                part.close()
+            }
+            val design = solidCraft("holes$n") {
+                extrude(sketch { rectangle(-30.0, -30.0, 30.0, 30.0) }, "8")
+                holes.forEach { (x, y) -> extrude(sketch { circle(x, y, d / 2) }, "20", SolidCraftOperation.CUT, symmetric = true) }
+            }
+            val sc = bench(warm = 1, runs = 10) { design.open().close() }
+            val mf = bench(warm = 1, runs = 10) {
+                Solid.scope {
+                    var m = Solid.cube(60.0, 60.0, 8.0, center = true)
+                    holes.forEach { (x, y) -> m = m - Solid.cylinder(10.0, d / 2, segments = 128, center = true).translated(x, y, 0.0) }
+                    m.volume
+                }
+            }
+            curves.getOrPut("springrep") { mutableListOf() }.add(sr.first)
+            curves.getOrPut("SolidCraft") { mutableListOf() }.add(sc.first)
+            curves.getOrPut("Manifold, 128 seg") { mutableListOf() }.add(mf.first)
+            scale.add("| $n | ${sr.first.f1} | ${sr.second.f1} | ${sc.first.f1} | ${sc.second.f1} | ${mf.first.f2} | ${mf.second.f2} |")
+        }
+
+    }
+    val head = "GraalWasm runtime: ${Springrep.runtime} · load average ${load.f2} on " +
+        "${Runtime.getRuntime().availableProcessors()} cores · warm = median / min of 10 runs after 2 discarded"
+    val table = "| operation | kernel | cold ms | median ms | min ms |\n| --- | --- | --- | --- | --- |\n" + rows.joinToString("\n")
+    val scaling = "| N holes | springrep median | min | SolidCraft median | min | Manifold median | min |\n" +
+        "| --- | --- | --- | --- | --- | --- | --- |\n" + scale.joinToString("\n")
+    markdown("$head\n\n$table\n\n$scaling", width = 1000)
+
+    val chart = Chart(title = "plate with N holes, cut one at a time", xLabel = "N holes", yLabel = "median ms")
+    curves.forEach { (name, ys) -> chart.line(name, ns, ys).points(name, ns, ys) }
+    showChart(chart, channel = "scaling")
+}
+```
+
+In the capture above (GraalVM CE, so GraalWasm compiles the kernel rather than interpreting it;
+load average about 17 on 10 cores), the two exact kernels are close on single operations, and
+each wins different ones. springrep's first call takes about a second, which is the WebAssembly
+instance starting. After that a box takes 5 ms and a difference 35 ms, against SolidCraft's 4 and
+18. springrep's fillet of one edge takes 21 ms against SolidCraft's 67. SolidCraft meshes and
+writes STEP much faster: 7 ms against 116 for a 0.01 mm mesh. As the number of holes grows,
+springrep pulls ahead. At 64 holes it takes 1.9 s against SolidCraft's 6.6 s, whose design is
+evaluated as a whole each time it opens. Manifold is faster than both, at 0.79 s for 64 holes,
+because it cuts polygons rather than exact surfaces. A run on a quieter machine will be faster
+everywhere; it is the ratios that hold.
 
 ## Where to go next
 
