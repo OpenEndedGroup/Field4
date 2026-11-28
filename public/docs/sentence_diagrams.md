@@ -684,9 +684,12 @@ light.
 ```diffstatic {data-lang=kotlin}
 val graph = readingDiagram {
     val p = point("p", 0, 0, pinned = true)
-    path("square", shape = {
-        FLine().moveTo(-.1, -.1).lineTo(.1, -.1).lineTo(.1, .1).lineTo(-.1, .1).close()
-    }) {
+    path(
+        "square",
+        shape = {
+            FLine().moveTo(-.1, -.1).lineTo(.1, -.1).lineTo(.1, .1).lineTo(-.1, .1).close()
+        },
+    ) {
         width = .0008f
         fill(opacity = .12f, feather = .004f)
         frost.enabled = true
