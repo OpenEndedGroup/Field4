@@ -27,7 +27,9 @@ class WebPanelTest {
         assertTrue("<iframe class=\"field-web-page\"" in html)
         assertTrue("src=\"https://example.com/?a=1&amp;b=2\"" in html)
         assertFalse("webview" in html)
-        assertFalse("data-afield-intrinsic" in html)
+        assertTrue("data-afield-auto-size-mode=\"fixed\"" in html)
+        assertTrue("data-afield-intrinsic-width=\"800\"" in html)
+        assertTrue("data-afield-intrinsic-height=\"533\"" in html)
     }
 
     @Test
