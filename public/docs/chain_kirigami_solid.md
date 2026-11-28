@@ -211,17 +211,18 @@ four-stiffness hinges by Levenberg–Marquardt. Field's particle solver, `SimdVe
 tool here: its particles have no orientation, so a ligament cannot twist, and its constraint
 stiffness is multiplied by the iteration count, so there is no force to read a stress from.
 
-The sweep below stretches three sheets, 0.06, 0.08 and 0.12 thick, to 4% in steps of 0.1%:
+The sweep below stretches three sheets, 0.06, 0.08 and 0.12 thick, to 4% in steps of 0.1%, then on
+to 15% in steps of 0.5%:
 
 ```diffstatic {data-lang=kotlin}
 import afield.examples.chain.KirigamiPopUp
 
-val strains = (0..40).map { it * 0.001 }
+val strains = (0..40).map { it * 0.001 } + (1..22).map { 0.04 + it * 0.005 }
 val runs = [0.06, 0.08, 0.12].map { t -> t to KirigamiPopUp.sheet(thickness = t).sweep(strains) }
 for ((t, states) in runs) println("t = $t: flat until strain ${100 * KirigamiPopUp.threshold(states)}%")
 ```
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="t = 0.12" embed=true force=true timeout="420" padding="18" name="chain-kirigami-popup-sweep" alt="A table of the three sheets' thresholds, the thresholds divided by (t / bridge) squared and their tilts below half the threshold and at 4%, above two Field charts against strain from 0 to 4%. Above, the mean tile tilt of three sheets, 0.06, 0.08 and 0.12 thick: each stays at zero, then rises at its own threshold, marked by a vertical rule, near 0.3%, 0.5% and 1%, and climbs to between 6.9 and 9.2 degrees at 4%. Below, the stress of all three rises along one line until each sheet's threshold, where its curve bends to a shallower slope." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_sweep"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="t = 0.12" embed=true force=true timeout="420" padding="18" name="chain-kirigami-popup-sweep" alt="A table of the three sheets' thresholds, 0.31, 0.51 and 1.04%, the thresholds divided by (t / bridge) squared, their tilts below half the threshold, at 4% and at 15%, above two Field charts against strain from 0 to 15%. Above, the mean tile tilt of the three sheets stays at zero until each threshold, marked by a vertical rule, then climbs to between 28 and 31 degrees at 15%, with small jumps. Below, the stress of all three rises along one line until each threshold, then more slowly, with small drops where the tilts jump." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_sweep"}
 // Built and launched from dev_docs/agents/transcripts/kirigami_popup.yaml.
 ```
 
@@ -240,18 +241,24 @@ above it. Dividing each measured threshold by `(t / bridge)²`, as the table doe
 which are nearly constant while the thickness doubles. Halving the sheet's thickness lowers its
 threshold from 1.04% to 0.31%, about three and a half times.
 
-The 0.06 sheet at 6% strain, path traced from three-quarters above. The tiles stand well out of the plane, every ligament is twisted between its two tilted tiles, and the random kinks decide
+Past the threshold the tilt keeps climbing. By 15% the mean tile of the 0.06 sheet stands at 31°
+and the steepest at 63°, and the three sheets have nearly caught up with each other: the
+thickness decides when the sheet buckles much more than how far it curls once it has. From about
+4.5% on the curves have small jumps, where groups of tiles snap over to a different pattern of
+tilts and the stress drops back a little.
+
+The 0.06 sheet at 15% strain, path traced from low down so that the curl reads against the floor.
+The tiles stand up to 63° out of the plane, every ligament is twisted between its two tilted tiles, and the random kinks decide
 which way each tile tips, so the tilts do not form a regular pattern:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_traced.png" capture="native-window" max-width="1600" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="popped sheet traced" embed=true hidden=true timeout="600" name="chain-kirigami-popup-traced" alt="A path-traced 8 by 8 kirigami sheet of orange and blue tiles, seen from three-quarters above over a grey floor. The tiles have tipped out of the plane at different angles, each joined to its neighbours at the corners by small pale ligaments, and their tilts cast an uneven pattern of shadows on the floor." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_trace"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_traced.png" capture="native-window" max-width="1600" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="popped sheet traced" embed=true hidden=true timeout="600" name="chain-kirigami-popup-traced" alt="A path-traced 8 by 8 kirigami sheet of orange and blue tiles, seen from low down over a grey floor at sunset. The sheet is stretched between its clamped end columns, which stay flat, while the tiles between them stand up at steep angles, some nearly upright, joined at their corners by small pale ligaments, so the middle of the sheet has curled into a jagged relief." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_trace"}
 // Built and launched from dev_docs/agents/transcripts/kirigami_popup.yaml.
 ```
 
-The same box, launched, stretches the sheet from flat to 6% in steps of 0.25% and traces every
-step:
+The same box, launched, stretches the sheet from flat to 15% in steps of 0.5% and traces every step:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_trace" transcript="dev_docs/agents/transcripts/kirigami_popup.yaml" video="assets/chain_kirigami_solid/popup.mp4" duration="24" wait="0" timeout="600" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles is stretched step by step. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the sheet is a field of tilted tiles casting shadows on the floor."}
-// The transcript launches the box, which ramps the strain from 0 to 6%; record the ramp.
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_trace" transcript="dev_docs/agents/transcripts/kirigami_popup.yaml" video="assets/chain_kirigami_solid/popup.mp4" duration="36" wait="0" timeout="600" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles, seen from low down, is stretched step by step. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the middle of the sheet has curled into a relief of steeply standing tiles between the flat clamped ends."}
+// The transcript launches the box, which ramps the strain from 0 to 15%; record the ramp.
 ```
 
 The [kirigami_popup](agent_transcripts.md#kirigami_popup) starting point has the sweep and the
@@ -262,7 +269,10 @@ tracer starts again on the new pose.
 ??? aside "What this model leaves out"
     Tiles are rigid, and each ligament is one beam element, which is rough for a ligament shorter
     than it is wide (0.08 by 0.12 here). Tiles do not touch each other, so nothing stops two
-    neighbours passing through each other at large tilts. A rigid plate with point hinges is the
+    neighbours passing through each other at large tilts. The stretch stops at 15% for that reason:
+    a check of every pair of tile mid-planes, every 0.5% along the same path, found no two tiles
+    crossing up to there. Further on the tilts head for 90°, the relaxation stops converging, and
+    the model is no longer describing a sheet you could cut. A rigid plate with point hinges is the
     smallest model that can show the threshold and its `(t / bridge)²` scaling. It does not
     reproduce the paper's finite-element numbers.
 
