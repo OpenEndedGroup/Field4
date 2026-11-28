@@ -4,6 +4,7 @@ package afield.ai.planning
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -45,6 +46,18 @@ sealed interface PlanningModel {
         /** Within this distance of the T's centre the reach term is zero, so it never shoves a settled T. */
         const val REACH_FREE = 0.14
 
+        /**
+         * The length of a rollout trace for [horizon] steps: per step the imagined T centre and the
+         * pusher (`x, y, px, py`), then the imagined T pose at the end (`x, y, angle`; NaN when
+         * the model imagines no pose).
+         */
+        fun traceSize(horizon: Int) = 4 * horizon + 3
+
+        internal fun endPose(trace: DoubleArray, horizon: Int, x: Double, y: Double, angle: Double) {
+            if (trace.size < traceSize(horizon)) return
+            trace[4 * horizon] = x; trace[4 * horizon + 1] = y; trace[4 * horizon + 2] = angle
+        }
+
         internal fun reach(world: PushT, px: Double, py: Double, horizon: Int) =
             REACH * max(0.0, hypot(px - world.x, py - world.y) - REACH_FREE) / horizon
     }
@@ -59,6 +72,7 @@ sealed interface PlanningModel {
                 cost += (if (t == horizon - 1) e else 0.2 * e / horizon) + PlanningModel.reach(world, w.pusherX, w.pusherY, horizon)
                 if (trace != null) {
                     trace[4 * t] = w.x; trace[4 * t + 1] = w.y; trace[4 * t + 2] = w.pusherX; trace[4 * t + 3] = w.pusherY
+                    if (t == horizon - 1) endPose(trace, horizon, w.x, w.y, w.angle)
                 }
             }
             return cost
@@ -103,6 +117,10 @@ sealed interface PlanningModel {
                 if (trace != null) {
                     trace[4 * t] = poses.sumOf { it[0] } / n; trace[4 * t + 1] = poses.sumOf { it[1] } / n
                     trace[4 * t + 2] = px; trace[4 * t + 3] = py
+                    if (t == horizon - 1) endPose(
+                        trace, horizon, trace[4 * t], trace[4 * t + 1],
+                        atan2(poses.sumOf { sin(it[2]) }, poses.sumOf { cos(it[2]) }),
+                    )
                 }
             }
             return cost
@@ -158,6 +176,7 @@ sealed interface PlanningModel {
                 if (trace != null) {
                     // the latent has no position to draw: trace the pusher, which the model is given
                     trace[4 * t] = if (useProbe) pose[0] else Double.NaN; trace[4 * t + 1] = if (useProbe) pose[1] else Double.NaN; trace[4 * t + 2] = px; trace[4 * t + 3] = py
+                    if (t == horizon - 1) endPose(trace, horizon, trace[4 * t], trace[4 * t + 1], if (useProbe) pose[2] else Double.NaN)
                 }
             }
             return cost
@@ -166,6 +185,13 @@ sealed interface PlanningModel {
         override fun fork() = Learned(model.fork(), useProbe)
     }
 }
+
+/**
+ * One cross-entropy round as recorded for drawing: its population's rollout traces, cheapest first,
+ * the mean spread it was sampled with, and the trace of the mean refitted to its elites (the centre
+ * the next round samples around).
+ */
+class CemRound(val samples: List<DoubleArray>, val sigma: Double, val refit: DoubleArray)
 
 /**
  * Model-predictive control by the cross-entropy method: sample [CemOptions.population] action
@@ -186,12 +212,16 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
         private set
 
     /**
-     * With `keepFan`, the [iterationFanSize] cheapest samples of every cross-entropy round of the
-     * last decision, cheapest first: the fan narrowing onto the plan it settles on.
+     * With `keepFan`, every cross-entropy round of the last decision: the whole population it
+     * sampled as rollout traces (cheapest first, the first [CemOptions.elites] of them the elites),
+     * and the mean spread it sampled with. Round by round, the fan narrowing onto the plan.
      */
-    var lastIterations: List<List<DoubleArray>> = emptyList()
+    var lastRounds: List<CemRound> = emptyList()
         private set
-    var iterationFanSize = 60
+
+    /** The rollout trace of the plan the last decision settled on (the refitted mean), whatever `keepFan` was. */
+    var lastPlan: DoubleArray = DoubleArray(0)
+        private set
 
     fun reset() {
         mean.fill(0.0)
@@ -203,7 +233,7 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
         val pop = options.population
         val samples = Array(pop) { DoubleArray(2 * h) }
         val costs = DoubleArray(pop)
-        val rounds = ArrayList<List<DoubleArray>>()
+        val rounds = ArrayList<CemRound>()
         for (iter in 0 until options.iterations) {
             for (p in 0 until pop) {
                 val a = samples[p]
@@ -212,9 +242,7 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
                 costs[p] = model.cost(world, a, h, goal, null)
             }
             val order = costs.indices.sortedBy { costs[it] }
-            if (keepFan) rounds += order.take(iterationFanSize).map { p ->
-                DoubleArray(4 * h).also { model.cost(world, samples[p], h, goal, it) }
-            }
+            val spread = sigma.average()
             val elite = order.take(options.elites)
             for (i in mean.indices) {
                 val m = elite.sumOf { samples[it][i] } / elite.size
@@ -222,14 +250,18 @@ class CemPlanner(var model: PlanningModel, val options: CemOptions = CemOptions(
                 mean[i] = m
                 sigma[i] = max(options.minSigma, sqrt(v))
             }
+            if (keepFan) rounds += CemRound(
+                order.map { p -> DoubleArray(PlanningModel.traceSize(h)).also { model.cost(world, samples[p], h, goal, it) } },
+                spread,
+                DoubleArray(PlanningModel.traceSize(h)).also { model.cost(world, mean, h, goal, it) },
+            )
             if (keepFan && iter == options.iterations - 1) {
-                lastFan = order.map { p ->
-                    DoubleArray(4 * h).also { model.cost(world, samples[p], h, goal, it) }
-                }
+                lastFan = rounds.last().samples
                 lastCosts = DoubleArray(pop) { costs[order[it]] }
             }
         }
-        if (keepFan) lastIterations = rounds
+        if (keepFan) lastRounds = rounds
+        lastPlan = DoubleArray(PlanningModel.traceSize(h)).also { model.cost(world, mean, h, goal, it) }
         val action = doubleArrayOf(mean[0], mean[1])
         // warm start: shift the plan one step forward
         System.arraycopy(mean, 2, mean, 0, mean.size - 2)

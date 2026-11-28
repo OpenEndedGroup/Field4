@@ -81,3 +81,15 @@ error / true latent change 0.73.
 | total | 50 | 42 | 54 | 44 |
 
 Ensemble benchmark wall time 1,237 s on the Mac (12 threads).
+
+## Hero film (2026-11-28)
+
+- `pushTFilm` records every cross-entropy round of every slowed decision (`CemPlanner.lastRounds`:
+  the whole population, its sampling spread and the refitted mean) and the executed path at every
+  physics substep (replayed from the state before each step; checked exact against the world).
+- Spread, first task (seed 4, mid tier): decision 0 rounds 1–5 0.050 / 0.042 / 0.037 / 0.037 /
+  0.033; decision 15 starts at 0.025, round 5 0.017; decision 30 round 5 0.012.
+- The six hero tasks (seed 4: mid, far, far, near, mid, far) are all solved by the ensemble;
+  frame-synchronous capture, 50 s at 10 fps, 3.4 MB.
+- Drift on the Kotlin exact-planner windows, "T never moves" (`staticDrift`), steps 1/5/10/20:
+  0.0047 / 0.1047 / 0.2138 / 0.2769 (train.py's held-out windows give 0.018 / 0.079 / 0.125 / 0.173).

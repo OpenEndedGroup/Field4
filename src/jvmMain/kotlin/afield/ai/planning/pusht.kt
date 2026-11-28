@@ -47,9 +47,10 @@ class PushT(val state: DoubleArray = DoubleArray(STATE_SIZE)) {
 
     /**
      * One control step: move the pusher by `(dx, dy)` over [CONTROL_DT] seconds (clamped to
-     * [MAX_STEP] and to the table), in [SUBSTEPS] physics substeps.
+     * [MAX_STEP] and to the table), in [SUBSTEPS] physics substeps. [onSubstep], when given, sees
+     * the state after each substep (the live array: copy it to keep it).
      */
-    fun step(dx: Double, dy: Double) {
+    fun step(dx: Double, dy: Double, onSubstep: ((DoubleArray) -> Unit)? = null) {
         var ax = dx
         var ay = dy
         val len = hypot(ax, ay)
@@ -59,7 +60,10 @@ class PushT(val state: DoubleArray = DoubleArray(STATE_SIZE)) {
         }
         val ux = ax / CONTROL_DT
         val uy = ay / CONTROL_DT
-        repeat(SUBSTEPS) { substep(ux, uy) }
+        repeat(SUBSTEPS) {
+            substep(ux, uy)
+            onSubstep?.invoke(state)
+        }
     }
 
     private fun substep(ux: Double, uy: Double) {

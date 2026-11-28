@@ -689,7 +689,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**44473 public symbols across 1961 source files**, 26673 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**44483 public symbols across 1961 source files**, 26679 of them (59%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -719,7 +719,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Languages](languages.md) | 135 | 3412 | 1734 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3722 | 1595 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 104 | 2309 | 866 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 35 | 924 | 563 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [Machine learning](machine-learning.md) | 35 | 934 | 569 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -935,7 +935,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [CaptureOrientation.kt](graphics.md#captureorientation-kt) | Graphics | 0 | 0 | The row order a pixel source hands to an encoder, and the paths that are held to it. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [CaSoundDocs.kt](patterns.md#casounddocs-kt) | Patterns | 14 | 12 | A cellular automaton as a rhythm, by way of the pattern language's own inverse parser. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [CaveDemo.kt](examples.md#cavedemo-kt) | Examples | 1 | 0 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [cem.kt](machine-learning.md#cem-kt) | Machine learning | 37 | 21 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [cem.kt](machine-learning.md#cem-kt) | Machine learning | 39 | 24 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresArchitecturalDslSmoke.kt](examples.md#ceresarchitecturaldslsmoke-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresCanonicalVerification.kt](examples.md#cerescanonicalverification-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ceres/<wbr></small> [CeresCrossThreadCloseSmoke.kt](examples.md#cerescrossthreadclosesmoke-kt) | Examples | 1 | 1 |  |  |
@@ -2064,7 +2064,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>browser/<wbr></small> [PuppetBrowserWindowPanel.kt](imaging.md#puppetbrowserwindowpanel-kt) | Imaging | 15 | 3 | Shows a puppet browser page letterboxed inside a Field render window, with mouse hit-testing back into page coordinates. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pusht.kt](machine-learning.md#pusht-kt) | Machine learning | 29 | 12 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pushtfigures.kt](machine-learning.md#pushtfigures-kt) | Machine learning | 2 | 2 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pushtfilm.kt](machine-learning.md#pushtfilm-kt) | Machine learning | 10 | 3 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pushtfilm.kt](machine-learning.md#pushtfilm-kt) | Machine learning | 18 | 6 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>vision/<wbr></small> [PyramidOpticalFlow.kt](imaging.md#pyramidopticalflow-kt) | Imaging | 14 | 4 | The portable optical-flow backend: coarse-to-fine Lucas–Kanade built from ordinary fragment passes, for devices without a hardware motion engine. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonErrors.kt](languages.md#pythonerrors-kt) | Languages | 4 | 3 | Error locations for Python boxes: the cell line that raised, read from the exception's traceback. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonInterface.kt](languages.md#pythoninterface-kt) | Languages | 78 | 14 | Python as a Field main language: a box whose source is Python, executed **in this process** by CPython through JEP. |  |

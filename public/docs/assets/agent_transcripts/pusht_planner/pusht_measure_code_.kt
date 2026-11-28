@@ -6,11 +6,15 @@ val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect th
 val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
 val memory = pushT.memory
 // A few minutes of episodes, on a worker.
-display("main", "running 72 episodes…")
+display("main", "running 108 episodes…")
 go {
     val results = withContext(Dispatchers.Default) {
         pushTBenchmark(
-            mapOf("exact" to PlanningModel.Exact, "learned" to PlanningModel.Learned(model)),
+            mapOf(
+                "exact" to PlanningModel.Exact,
+                "ensemble" to PlanningModel.Ensemble(EnsembleDynamics.bundled()),
+                "latent" to PlanningModel.Learned(model),
+            ),
             tasksPerTier = 6,
             graph = memory,
         )
@@ -23,7 +27,7 @@ go {
         Chart(title = "success rate, 6 tasks per tier", yLabel = "solved")
             .bars(
                 "solved",
-                results.map { "${it.tier} ${if (it.model == "exact") "E" else "L"}${if (it.subgoals) "+s" else ""}" },
+                results.map { "${it.tier} ${it.model.take(1).uppercase()}${if (it.subgoals) "+s" else ""}" },
                 results.map { it.rate },
             ),
     )

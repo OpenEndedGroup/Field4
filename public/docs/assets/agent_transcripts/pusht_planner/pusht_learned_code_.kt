@@ -19,11 +19,10 @@ slider("goal angle", -3.14, 3.14, initialValue = ga) {
     changed = true
 }
 
-val pushT = fromContextWithNameOrNull<PushTModels>("pushT") ?: error("connect this box beneath box 2")
-val model = pushT.model ?: error("run box 2 first and wait for it to finish training")
-val memory = pushT.memory
+// The five-member dynamics ensemble trained in the T's frame (python/pusht_train/train.py).
+val model = EnsembleDynamics.bundled()
 val world = PushT.at(0.4, 0.38, 0.0, 0.4, 0.2)
-val planner = CemPlanner(PlanningModel.Learned(model))
+val planner = CemPlanner(PlanningModel.Ensemble(model))
 val trail = ArrayList<DoubleArray>()
 
 loop {
@@ -41,7 +40,7 @@ loop {
     }
     showPlane(
         pushTScene(world, goal, if (done) null else planner, trail),
-        title = if (done) "on target" else "planning in the learned latent (pusher paths only)",
+        title = if (done) "on target" else "planning with the learned ensemble",
         width = 520,
         height = 520,
         window = Rect(0.0, 0.0, 1.0, 1.0),
