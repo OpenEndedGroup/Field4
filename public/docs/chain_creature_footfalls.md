@@ -27,13 +27,16 @@ loop {
     val step = run.frames[i].step
     // One dot per touch-down so far, in its foot's colour.
     val prints =
-        falls.filter { it.step <= step }.map { f ->
-            fline { moveTo(f.at.x, f.at.y) }.apply {
-                pointed = true
-                pointSize = if (step - f.step < 12) 3.0 else 1.5
-                color = FOOTPRINT_PALETTE[f.foot % FOOTPRINT_PALETTE.size]
+        falls
+            .filter { it.step <= step }
+            .map { f ->
+                fline { moveTo(f.at.x, f.at.y) }
+                    .apply {
+                        pointed = true
+                        pointSize = if (step - f.step < 12) 3.0 else 1.5
+                        color = FOOTPRINT_PALETTE[f.foot % FOOTPRINT_PALETTE.size]
+                    }
             }
-        }
     showPlane(
         prints + run.frameLines(i, trailLength = i + 1, alignNetMotionToPositiveX = false),
         channel = "walk",
