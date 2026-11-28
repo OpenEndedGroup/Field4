@@ -269,7 +269,7 @@ class Brep internal constructor(val handle: Int) : AutoCloseable {
         fun extrude(profile: FLine, height: Number, z: Number = 0, samples: Int = 96, feature: String = "prism"): Brep {
             val straight = profile.nodes.all { it is FLine.MoveTo || it is FLine.LineTo }
             var pts = if (straight) profile.nodes.map { it.to } else profile.samplePoints(samples)
-            if (pts.size > 2 && (pts.first() - pts.last()).length() < 1e-6) pts = pts.dropLast(1)
+            if (pts.size > 2 && kotlin.math.hypot((pts.first().x - pts.last().x).toDouble(), (pts.first().y - pts.last().y).toDouble()) < 1e-6) pts = pts.dropLast(1)
             require(pts.size >= 3) { "a profile needs at least three points" }
             // springrep wants the outline counter-clockwise.
             val signed = pts.indices.sumOf { i -> val a = pts[i]; val b = pts[(i + 1) % pts.size]; a.x.toDouble() * b.y - b.x.toDouble() * a.y }
