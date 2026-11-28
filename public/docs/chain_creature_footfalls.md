@@ -41,7 +41,8 @@ val champion = state.creatures.first()
 val run = CreatureEvolution.simulate(champion.genome, state.plan.simulation(6).copy(recordEvery = 1))
 
 showPlane(
-    run.footprintLines() + run.frameLines(run.frames.lastIndex, trailLength = run.frames.size),
+    run.footprintLines(size = 1.5) +
+        run.frameLines(run.frames.lastIndex, trailLength = run.frames.size, alignNetMotionToPositiveX = false),
     channel = "champion",
     title = "${champion.id}, six cycles",
     caption = "${run.footfalls().size} touch-downs; one colour per foot",
@@ -135,12 +136,13 @@ And the six-point winner of another family, for comparison:
 
 ## What gets lost on the way
 
-!!! warning "Replay at every step if the rhythm matters"
+!!! note "How fine the frames need to be"
 
     A run records a frame every fourth physics step by default (`recordEvery = 4`), and a touch-down
-    is only seen at the first frame after it happens. At 120 steps a cycle that is up to a thirtieth
-    of a cycle late, which is enough to push a hit into the next slot of a sixteen-step mask. The
-    boxes above replay with `recordEvery = 1`. The box below counts how many feet move.
+    is only seen at the first frame after it happens, up to a thirtieth of a cycle late at 120 steps
+    a cycle. That could push a hit into the next slot of a sixteen-step mask. The boxes above replay
+    with `recordEvery = 1` so the question never arises; the box below asks whether it matters for
+    these three creatures.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_creature_footfalls/thinned.png" wait="10" capture="box" open-outputs="true" w="1180" h="260" padding="18" timeout="180" name="chain-creature-thinned" embed=true alt="A table of the three creatures giving, for each, how many of its landing feet keep their sixteen-step mask when frames are recorded every fourth step instead of every step"}
 import afield.simulation.creatures.*
@@ -164,6 +166,8 @@ $rows
     width = 900,
 )
 ```
+
+For these three it does not: every landing foot keeps its slot at the default recording.
 
 The rhythm also forgets the place. The footprints carry where each foot held and the pattern only
 carries when, so two creatures with the same gait clock and different bodies sound the same. And

@@ -110,7 +110,7 @@ fun CreatureGenome.programmedFootfallMask(
  */
 fun CreatureEvaluation.footprintLines(
     palette: List<Vector4f> = FOOTPRINT_PALETTE,
-    size: Double = 6.0,
+    size: Double = 1.5,
 ): List<FLine> =
     footfalls().groupBy { it.foot }.toSortedMap().map { (foot, falls) ->
         FLine().apply {
