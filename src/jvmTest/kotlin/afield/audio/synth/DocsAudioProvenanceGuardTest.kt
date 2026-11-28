@@ -61,7 +61,7 @@ class DocsAudioProvenanceGuardTest {
         val byOrigin: Map<Origin?, Int> = published.groupingBy { DocsAudioProvenance.originOf(it) }.eachCount()
         val expected: Map<Origin?, Int> = mapOf(
             Origin.STAND_IN_SYNTH to 29,
-            Origin.DIRT_SAMPLES to 41,
+            Origin.DIRT_SAMPLES to 43,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
             Origin.DOUGH_DSP to 39,
             Origin.FAUST to 6,
@@ -363,7 +363,11 @@ class DocsAudioProvenanceGuardTest {
          * `chain_drawn_score.md`'s playheads section added one (counted 2026-11-27 when this guard caught
          * it), [Origin.STAND_IN_SYNTH]: [StrokePlayheadsDocs] plays the notes of playheads run along three
          * drawn strokes through [patTimed] and [patRenderStereo].
+         *
+         * `chain_creature_footfalls.md` added two (2026-11-28), [Origin.DIRT_SAMPLES]:
+         * [CreatureFootfallSoundDocs] plays two marathon creatures' touch-downs, one pinned sample per
+         * foot, through [patRenderStereoDirt] with `strict = true`.
          */
-        const val EXPECTED_FENCE_COUNT = 169
+        const val EXPECTED_FENCE_COUNT = 171
     }
 }
