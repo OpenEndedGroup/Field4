@@ -876,6 +876,9 @@ class RunnerOptions:
     # once shown, and in a small `viewport=` window they stack over the canvas being recorded.
     hide_toasts: bool = False
     clip_at_end: bool = False
+    # `fit-panel=false` opts out of collapsing an empty interior strip (an output panel taller than
+    # what it shows) out of a box/panel capture. See `fit_panel_to_content`.
+    fit_panel: bool = True
     # `line-heat=true` (capture="editor" only): turn on the editor's live line heat once the box's
     # editor is open and before the box runs, so the capture shows which lines ran; the capture
     # fails if no heat was painted. The setting is not left stored in the capture browser.
@@ -3196,6 +3199,7 @@ class RunnerState:
             )
         clip_screenshot(screenshot_path=screenshot_path, options=options, backdoor_stdout=completed.stdout)
         trim_screenshot_border(screenshot_path=screenshot_path, options=options)
+        fit_panel_to_content(screenshot_path=screenshot_path, options=options)
         downscale_screenshot(screenshot_path=screenshot_path, options=options)
         # A child that wrote nothing fails when the capture transaction publishes, as before.
         if wanted_scale is not None and screenshot_path.is_file():
@@ -3642,6 +3646,7 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         fresh_document=parse_bool(first_attr(attrs, "fresh-document", "fresh_document"), default=False),
         hide_toasts=parse_bool(first_attr(attrs, "hide-toasts", "hide_toasts"), default=False),
         clip_at_end=parse_bool(first_attr(attrs, "clip-at-end", "clip_at_end"), default=False),
+        fit_panel=parse_bool(first_attr(attrs, "fit-panel", "fit_panel"), default=True),
         line_heat=line_heat,
         max_width=max_width,
         box_name=first_attr(attrs, "name") or f"{page_path.stem}-{block_index}",
@@ -5165,6 +5170,38 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
         raise RuntimeError(f"clip={options.clip} lies outside the {image.width}x{image.height} capture {screenshot_path}")
     image.crop(box).save(screenshot_path)
     LOG.info("Field docs runner clipped screenshot %s to %s css px (scale %.2f)", screenshot_path, options.clip, scale)
+
+
+def fit_panel_to_content(*, screenshot_path: Path, options: RunnerOptions) -> None:
+    """Collapse an empty strip inside an output panel out of a box/panel capture.
+
+    A panel keeps the height it was given (or grew to while a run was in flight), so a capture of
+    it can carry hundreds of rows of flat panel background under the content: `cut_plate.png` on
+    chain_kirigami_solid.md shipped 41% empty on 2026-11-27. Resizing the panel in the DOM before
+    capture would need every output kind to report its true extent (iframes and canvases do not);
+    the pixels already know. `tools/capture_strip.py` finds interior bands where each row repeats
+    the one above and is flat across, and keeps 40 rows of each, so the panel chrome -- "lines"
+    tab, border, resize handle -- survives. Opt out per fence with `fit-panel=false`.
+    """
+    if not options.fit_panel or options.source_image:
+        return
+    if effective_capture_mode(options) not in ("box", "panel", "output"):
+        return
+    try:
+        from PIL import Image
+        from capture_strip import collapse_empty_strips
+    except Exception as exc:
+        LOG.warning("Field docs runner skipped fit-panel: %s", exc)
+        return
+    try:
+        with Image.open(screenshot_path) as source:
+            image = source.copy()
+        fitted, removed = collapse_empty_strips(image)
+        if removed:
+            fitted.save(screenshot_path)
+            LOG.info("Field docs runner fit panel to content: %s (-%d rows)", screenshot_path, removed)
+    except Exception as exc:
+        LOG.warning("Field docs runner fit-panel failed for %s: %s", screenshot_path, exc)
 
 
 def trim_screenshot_border(*, screenshot_path: Path, options: RunnerOptions) -> None:
