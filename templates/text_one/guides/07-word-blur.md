@@ -117,8 +117,8 @@ Box **12 → text blur quality** stages these settings:
 
 | Control | Effect |
 | --- | --- |
-| Cache width / height | Base Slug coverage resolution; helps small detail and long runs. |
-| Broad level minimum | Minimum dimension of later cache levels. Raise this first for blocks seen up close. The document starts at **512**. |
+| Cache width / height | Density of the shared blur atlas: every blurred run gets texels in proportion to `sqrt(width × height / (2048 × 1024))`. Raise both to sharpen small detail; memory grows with their product. |
+| Broad level minimum | How wide, in texels, a downsampled level's Gaussian must stay (128 is one texel). Raise this first for blocks seen up close. The document starts at **512**. |
 | Levels per size halving | **2** is the original schedule. Higher values retain resolution for more blur levels. |
 | Maximum taps per axis | Maximum Gaussian samples in each separable preparation pass. **513** in the document means a radius cap of 256 samples. Actual short kernels use fewer taps. |
 | Gaussian support (sigma) | Tail extent, normally **4** standard deviations. Padding expands for support above 4. |
