@@ -322,7 +322,7 @@ All three, 32 beats at 120 beats a minute:
 // Offline-rendered by StrokePlayheadsDocs.renderWav("stroke-playheads").
 ```
 
-The same 32 beats as a moving timeline, at the tempo of the clip above. Each dot is a playhead
+The same 32 beats as a moving timeline, with the clip above as its soundtrack. Each dot is a playhead
 and swells when its track strikes; a ring flashes where two playheads meet; the bar along the
 bottom counts the beats, with a tick at every meeting. The box re-runs the sequence with frames
 every fortieth of a beat (the notes and meetings are the same) and draws the frame for the
