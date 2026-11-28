@@ -845,6 +845,7 @@ def notify_health(report: dict) -> bool:
             if result.returncode:
                 print(f"routine notification failed: {result.stderr.strip()}", file=sys.stderr)
                 return False
+            print(f"routine notification submitted to macOS: {message}", file=sys.stderr)
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")

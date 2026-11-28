@@ -755,13 +755,15 @@ cd $FIXTREE
 > `docsGates` is the only run that saw all of them. And grade `check` by *which* tests fail, not
 > only by its exit code: a red `check` must never be allowed to hide a second failure.
 
-Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed):
+Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed). Include the
+optional `manim` group because the captures in `manim.md` import it through Field's embedded Python.
 
 ```
 cd $FIXTREE
 export FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_LOG_LEVEL=INFO   # no pinned port: 10-25 lost an attempt to another session holding 9477
 unset FIELD_DOCS_RUNNER_CONTINUE_ON_ERROR
-FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs python tools/build_zensical_docs.py --clean \
+FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs --group backdoor --group manim \
+  python tools/build_zensical_docs.py --clean \
   > "$LOGDIR/ci-docs.log" 2>&1
 ```
 
