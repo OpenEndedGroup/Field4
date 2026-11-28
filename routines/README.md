@@ -55,8 +55,9 @@ change.
 
 ## Changing a routine
 
-Edit the files here on a branch and land it. A scheduled run reads `main`'s copy the next time it
-starts, so nothing needs re-scheduling. A run never edits its own definition: when it learns
+Edit the files here on a branch and land it. A scheduled run reads `main`'s instructions the next
+time it starts. If the time changes, update the scheduler too. For `launchd`, run the install
+command again to load the new calendar interval. A run never edits its own definition: when it learns
 something the playbook should say, it commits the change on a branch of its own and names it in
 its report.
 
