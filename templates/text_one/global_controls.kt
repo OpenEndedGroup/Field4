@@ -98,7 +98,7 @@ drawingBox.controlGroup("text blur quality", restoreValues = false) {
     button(
         "Apply text blur quality",
         hoverText =
-            "Rebuild just the cached masks. Pose, physics, score and the headset session continue. Higher resolutions use more VRAM and take longer to prepare.",
+            "Rebuild just the shared blur atlas. Pose, physics, score and the headset session continue. Width × height scales the atlas density (2048 × 1024 is the default); the broad minimum keeps downsampled levels sharper. Both use more VRAM.",
     ) { down ->
         if (down) {
             runCatching {
@@ -109,7 +109,7 @@ drawingBox.controlGroup("text blur quality", restoreValues = false) {
                 drawing.requestTextBlurRebuild(quality)
                 markdown(
                     "text blur quality status",
-                    "Queued ${quality.estimatedBytes(poem.blurRequests.size) / (1024 * 1024)} MiB of text masks. Current settings appear in the frame output after preparation.",
+                    "Queued ${quality.estimatedBytes(poem.blurRequests) / (1024 * 1024)} MiB of text masks. Current settings appear in the frame output after preparation.",
                 )
             }
                 .onFailure {
