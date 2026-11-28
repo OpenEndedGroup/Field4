@@ -111,10 +111,10 @@ Javascript box.
 
 ## The browser's own API
 
-A Kotlin → head box can use the browser's API the way any Kotlin/JS program does, typed:
-`kotlinx.browser` gives `document`, `window` and `localStorage`, and `org.w3c.dom` the element
-types. This box counts its runs in the head's `localStorage` and puts a card over the head's view
-saying so; run it again and the card counts up, because the head keeps its storage:
+Use the browser's API from a Kotlin → head box, with the same types as any Kotlin/JS program.
+`kotlinx.browser` gives you `document`, `window` and `localStorage`; `org.w3c.dom` gives you
+the element types. This box counts its runs in the head's `localStorage` and puts a card over
+the head's view saying so; run it again and the card counts up, because the head keeps its storage:
 
 ```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/kotlin_in_the_head/browser_api.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/kith_browser_api.yaml" run-box="kith_browser_box" capture-box="kith_browser_root" open-outputs="true" wait="3" timeout="240" padding="18" embed=true name="kith-browser-api" alt="The browser head's view in the root box's remote-ar panel: the head's status box at the top left reads connected, A-Frame and THREE versions, and one successful execution of the box; at the bottom right a light blue card the box made reads run 1, in a 480 by 270 head."}
 // {{ remoteAR }}
@@ -140,8 +140,7 @@ println("run $runs")
 ```
 
 `document.createElement` returns an `Element`, so the box casts it to the `HTMLDivElement` it is
-before using `style`. Looking the card up by id first means running the box again reuses the card
-rather than adding another.
+before using `style`. Looking up the card by id lets the box reuse it on the next run.
 
 ## A vector type with operators
 
