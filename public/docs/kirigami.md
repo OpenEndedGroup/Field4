@@ -49,14 +49,14 @@ constraints make that opened sheet come from a real cut pattern that closes into
 The solve is [`KirigamiInverseDesign`](reference/math.md#kirigamiinversedesign-kt-kirigamiinversedesign), which the box calls. Choi solves this with MATLAB's interior-point `fmincon`, starting from a conformal map of the
 standard pattern onto the disc (the kind of map the [Teichmüller maps](explainer_teichmuller.md) talk builds). The box skips that map: it squashes the standard pattern onto the circle and runs
 Field's Levenberg–Marquardt solver, [`leastSquaresAD`](reference/math.md#leastsquares-kt--leastsquaresad),
-which differentiates the residuals and drives them down to about 1e-13. The box
+which differentiates the residuals and drives them down to the residual in the third panel's caption. The box
 then glues the rigid tiles back together, cut side to cut side, to recover the closed cut pattern:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="kirigami_inverse_circle" screenshot="assets/kirigami/inverse_circle.png" transcript="dev_docs/agents/transcripts/kirigami_choi.yaml" padding="8" wait="1" timeout="400" embed=true hidden=true name="kirigami-inverse-circle" alt="Three panels: a square cut pattern of irregular orange and blue quadrilaterals, the same sheet halfway open, and the sheet fully open inside a red circle whose rim its outermost corners touch; below, an open slider and a larger view of the opened sheet in its circle."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="kirigami_inverse_circle" screenshot="assets/kirigami/inverse_circle.png" transcript="dev_docs/agents/transcripts/kirigami_choi.yaml" padding="8" wait="1" timeout="400" embed=true hidden=true name="kirigami-inverse-circle" alt="Three panels: a square cut pattern of irregular orange and blue quadrilaterals, captioned with how far it opens when held rigid, the same sheet halfway open, and the sheet fully open inside a red circle whose rim its outermost corners touch; below, an open slider and a larger view of the opened sheet in its circle."}
 ui.pause(500)
 ```
 
-The solve takes about 35 seconds the first time. The box keeps the result with `cached`, so later
+The solve takes a while the first time. The box keeps the result with `cached`, so later
 runs are immediate, and its `progress` panel shows which stage it is on while you wait.
 
 ## Watching it open
@@ -71,12 +71,10 @@ ui.pause(10000)
 
 Every frame of that movie keeps every hinge exact, because a hinge is one shared point. The tiles
 cannot stay exactly rigid on the way, though. The box checks this directly: with every tile and
-every hinge held exactly, asking the closed sheet to open its cuts by 0.05 rad opens them by
-about 1e-7, so the closed pattern is locked. The open and closed states fit together, but no rigid
+every hinge held exactly, asking the closed sheet to open its cuts by 0.05 rad opens them by only about 1e-7, as the first panel's caption above shows, so the closed pattern is locked. The open and closed states fit together, but no rigid
 motion connects them. A real card sheet gets from one to the other by bending a little at the
 hinges and in the tiles. So each frame of the movie opens every cut a step further and holds every
-tile as close to its true shape as it will go. The box prints the largest change it has to allow
-on the way: about 17% in one tile's edge length or corner angle, and none at either end.
+tile as close to its true shape as it will go. The middle panel's caption above gives the largest change it has to allow on the way: about 17% in one tile's edge length or corner angle, and none at either end.
 
 ??? aside "What this port does differently from Choi's code"
     The constraint set (edge pairs, angle rings with π/2 corners, the square-ratio constraint, the

@@ -51,17 +51,24 @@ operations:
           val tilt =
               Chart(title = "tiles tilt once the sheet buckles", xLabel = "strain (%)", yLabel = "mean tile tilt (degrees)")
           val stress = Chart(title = "and the sheet softens", xLabel = "strain (%)", yLabel = "stress / E (x 1000)")
+          val rows = StringBuilder()
           for ((t, states) in runs) {
               val critical = KirigamiPopUp.threshold(states)
               val at4 = states.last()
-              println(
-                  "t = $t: flat until strain %.2f%%, threshold / (t / bridge)^2 = %.4f; at 4%% mean tilt %.1f deg, max %.1f deg"
-                      .format(100 * critical, critical / ((t / 0.12) * (t / 0.12)), at4.meanTilt, at4.maxTilt),
+              val flatTilt = states.filter { it.strain < critical / 2 }.maxOf { it.maxTilt }
+              rows.append(
+                  "| t = $t | %.2f%% | %.4f | %.2f° | %.1f° | %.1f° |\n"
+                      .format(100 * critical, critical / ((t / 0.12) * (t / 0.12)), flatTilt, at4.meanTilt, at4.maxTilt),
               )
               tilt.line("t = $t", percent, states.map { it.meanTilt })
               tilt.vrule(100 * critical, "%.2f%%".format(100 * critical))
               stress.line("t = $t", percent, states.map { 1000 * it.stress })
           }
+          markdown(
+              "thresholds",
+              "| Sheet | Flat until strain | Threshold / (t / bridge)² | Largest tilt below half the threshold | Mean tilt at 4% | Largest tilt at 4% |\n" +
+                  "| --- | --- | --- | --- | --- | --- |\n" + rows,
+          )
           display("tilt", tilt)
           display("stress", stress)
   - create:

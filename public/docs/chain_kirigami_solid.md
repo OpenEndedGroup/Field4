@@ -55,8 +55,14 @@ the sheet moves the tiles without changing which tiles are joined. The neighbour
 `cos θ + sin θ` apart, so the sheet's area grows by `(cos θ + sin θ)²`, which is 2 at 45°. The measured hull ratio in the table falls a little short of that (1.987 at 45°) because the outer edge of the solid
 is shrunk by `gap` and has teeth where the tiles turn.
 
-The volume does change: in the table it rises from 5.524 closed to 5.621 at 30°, and eases to 5.605 at 45°, because each bridge bar spans a
-wider slit as the sheet opens. A plate printed open has longer, straight bridges. Cut it closed and pull it open instead, and
+The volume does change: in the table it rises from 5.524 closed to 5.621 at 30°, then falls back to 5.605
+at 45°. The tiles are rigid, so the whole change is in the bridge bars. Each bar is the convex hull of
+two segments `bridge` long, one along each tile's side of the cut, starting just inside the two
+hinge corners. Closed, the segments are parallel and the bar is a rectangle `bridge` by `2 * gap`.
+Opening the sheet swings the two segments apart by twice the turn angle θ, and the bar's area is
+then roughly `bridge · s · cos θ + ½ bridge² · sin 2θ`, where `s` is the distance between the two
+hinge corners. The first term, the rectangle across the slit, shrinks as the segments turn away from
+parallel. The second, the wedge that opens between them, grows until 45°. Their sum peaks near 30°. A plate printed open has longer, straight bridges. Cut it closed and pull it open instead, and
 those bridges bend.
 
 ## The sheet that opens into a circle
@@ -126,13 +132,12 @@ val runs = [0.06, 0.08, 0.12].map { t -> t to KirigamiPopUp.sheet(thickness = t)
 for ((t, states) in runs) println("t = $t: flat until strain ${100 * KirigamiPopUp.threshold(states)}%")
 ```
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="t = 0.12" embed=true force=true timeout="420" padding="18" name="chain-kirigami-popup-sweep" alt="Two Field charts against strain from 0 to 4%. Above, the mean tile tilt of three sheets, 0.06, 0.08 and 0.12 thick: each stays at zero, then rises at its own threshold, marked by a vertical rule, near 0.3%, 0.5% and 1%, and climbs to between 6.9 and 9.2 degrees at 4%. Below, the stress of all three rises along one line until each sheet's threshold, where its curve bends to a shallower slope." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_sweep"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="t = 0.12" embed=true force=true timeout="420" padding="18" name="chain-kirigami-popup-sweep" alt="A table of the three sheets' thresholds, the thresholds divided by (t / bridge) squared and their tilts below half the threshold and at 4%, above two Field charts against strain from 0 to 4%. Above, the mean tile tilt of three sheets, 0.06, 0.08 and 0.12 thick: each stays at zero, then rises at its own threshold, marked by a vertical rule, near 0.3%, 0.5% and 1%, and climbs to between 6.9 and 9.2 degrees at 4%. Below, the stress of all three rises along one line until each sheet's threshold, where its curve bends to a shallower slope." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_sweep"}
 // Built and launched from dev_docs/agents/transcripts/kirigami_popup.yaml.
 ```
 
-Each sheet stays flat, with tilts below 0.04° where the imperfection alone puts them, until a
-critical strain. Then the tiles tilt, and the tilt keeps growing with the stretch. The thresholds
-the box prints are 0.31%, 0.51% and 1.04% for the three thicknesses. At the threshold the stress
+Each sheet stays flat until a critical strain: below half its threshold, no tile tilts more than the
+tenth of a degree the table shows, which is where the imperfection alone puts them. Then the tiles tilt, and the tilt keeps growing with the stretch. The thresholds in the table are 0.31%, 0.51% and 1.04% for the three thicknesses. At the threshold the stress
 curve bends to a shallower slope: once the tiles can tilt, the sheet extends more easily. Before
 the threshold the three stress curves lie on one line. The sheet is then opening in its plane,
 and the in-plane stiffness per unit cross-section does not depend on the thickness.
@@ -142,12 +147,11 @@ extend. Opening in the plane, by the rotating-squares mechanism, turns each tile
 proportional to the strain `ε`, and so costs about `inPlane · ε²`. Tilting extends the sheet only
 at second order in the tilt, so the tilt goes as `√ε` and the cost is about `fold · ε`. The first
 is cheaper while `ε` is below about `fold / inPlane = (t / bridge)²`, and the second is cheaper
-above it. Dividing each measured threshold by `(t / bridge)²` gives 0.0122, 0.0115 and 0.0104,
+above it. Dividing each measured threshold by `(t / bridge)²`, as the table does, gives 0.0122, 0.0115 and 0.0104,
 which are nearly constant while the thickness doubles. Halving the sheet's thickness lowers its
 threshold from 1.04% to 0.31%, about three and a half times.
 
-The 0.06 sheet at 6% strain, path traced from three-quarters above. The tiles stand at up to 23°
-to the floor, every ligament is twisted between its two tilted tiles, and the random kinks decide
+The 0.06 sheet at 6% strain, path traced from three-quarters above. The tiles stand well out of the plane, every ligament is twisted between its two tilted tiles, and the random kinks decide
 which way each tile tips, so the tilts do not form a regular pattern:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_kirigami_solid/popup_traced.png" capture="native-window" max-width="1600" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="popped sheet traced" embed=true hidden=true timeout="600" name="chain-kirigami-popup-traced" alt="A path-traced 8 by 8 kirigami sheet of orange and blue tiles, seen from three-quarters above over a grey floor. The tiles have tipped out of the plane at different angles, each joined to its neighbours at the corners by small pale ligaments, and their tilts cast an uneven pattern of shadows on the floor." macro-file="../../dev_docs/agents/transcripts/kirigami_popup.yaml" capture-box="kirigami_popup_trace"}
