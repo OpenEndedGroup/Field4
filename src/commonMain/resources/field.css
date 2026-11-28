@@ -5052,7 +5052,38 @@ body::-webkit-scrollbar {
     color: var(--field-hoverable-active)
 }
 
+.markingMenuLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    transform-origin: top left;
+}
+
+.markingMenuLayer > * {
+    pointer-events: auto;
+}
+
+.markingGestureCursor {
+    position: fixed;
+    z-index: 1001;
+    pointer-events: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #000;
+    transform: translate(-50%, -50%);
+}
+
+.overlay-canvas.markingGesture,
+.markingMenuLayer.markingGesture > * {
+    cursor: none;
+}
+
 .markingButton {
+    width: max-content;
+    overflow-wrap: anywhere;
     font-size: 110%;
     font-family: var(--field-font) !important;
     filter: var(--field-drop-shadow-soft);

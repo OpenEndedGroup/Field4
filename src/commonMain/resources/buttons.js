@@ -12,9 +12,13 @@ var masterMousedownCallbackTable = {}
 let activeMarkingMenu = null;
 let submenuHoverTimer = null;
 let liveDivs = [];
+let mouseButtons = 0;
+let lastMousePoint;
+const markingPointerOwner = "marking-menu";
 const handledMarkingMouseups = new WeakSet();
 
 const forceClearMarkingMenu = () => {
+        window.FieldRelativePointer?.end(markingPointerOwner);
         clearTimeout(submenuHoverTimer);
         submenuHoverTimer = null;
         activeMarkingMenu?.releaseWidget?.();
@@ -22,7 +26,7 @@ const forceClearMarkingMenu = () => {
         liveDivs = [];
         missingMouseupHandler = () => {};
         try {
-                document.querySelectorAll(".markingButton, .markingButtonBackground, .markingWidgetPanel").forEach(el => {
+                document.querySelectorAll(".markingMenuLayer, .markingGestureCursor, .markingWidgetPanel").forEach(el => {
                         if (el.parentElement) el.parentElement.removeChild(el);
                 });
         } catch (e) {
@@ -31,7 +35,7 @@ const forceClearMarkingMenu = () => {
         if (ctx && canvas) {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 canvas.style.pointerEvents = "none";
-                canvas.classList.remove("fadeToBlack");
+                canvas.classList.remove("fadeToBlack", "markingGesture");
         }
         contextMenuFinish = null;
         mainFinish = null;
@@ -51,11 +55,14 @@ function initMenuSupport() {
                 canvas.style.height = window.innerHeight + "px";
 
                 canvas.style.position = "absolute";
-                canvas.style.pointerEvents = "none";
+                canvas.style.pointerEvents = live ? "auto" : "none";
 
                 ctx.scale(ratio, ratio);
 
-                if (!first) return
+                if (!first) {
+                        activeMarkingMenu?.fit();
+                        return;
+                }
                 first = false
 
                 canvas.addEventListener("mousedown", (event) => {
@@ -73,6 +80,19 @@ function initMenuSupport() {
                 canvas.addEventListener("mousemove", (event) => {
                         // if (live)
                         //         console.log(" canvas move 1 ", event)
+                });
+
+                const rememberMouse = event => {
+                        mouseButtons = event.buttons;
+                        lastMousePoint = {x: event.clientX, y: event.clientY};
+                };
+                for (const type of ["pointerdown", "mousedown", "mousemove", "mouseup"]) {
+                        window.addEventListener(type, rememberMouse, true);
+                }
+
+                window.addEventListener("blur", () => {
+                        mouseButtons = 0;
+                        activeMarkingMenu?.endGesture();
                 });
 
                 window.addEventListener("mousemove", (event) => {
@@ -163,11 +183,41 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
         const rr = 10, radius = 120;
         const stack = [{menus, x: originx, y: originy}];
         let generation = 0, pointer = {x: originx, y: originy}, level, closed = false;
+        let gestureOffset = null;
+        const layer = document.createElement('div');
+        layer.className = 'markingMenuLayer';
+        const cursor = document.createElement('div');
+        cursor.className = 'markingGestureCursor';
+        cursor.hidden = true;
+        document.body.append(layer, cursor);
+
+        function updateGesture(offset) {
+                gestureOffset = offset;
+                cursor.hidden = !offset;
+                canvas.classList.toggle('markingGesture', !!offset);
+                layer.classList.toggle('markingGesture', !!offset);
+        }
+
+        const relativePointer = window.FieldRelativePointer;
+        const isLocked = () => relativePointer?.locked(markingPointerOwner);
+
+        function moveCursor(point) {
+                pointer = point;
+                if (gestureOffset) {
+                        cursor.style.left = point.x + 'px';
+                        cursor.style.top = point.y + 'px';
+                }
+        }
+
+        function menuPoint(x, y) {
+                return gestureOffset ? {x: x + gestureOffset.x, y: y + gestureOffset.y} : {x, y};
+        }
         const childrenOf = entry => Array.isArray(entry?.children) && entry.children.length ? entry.children : null;
         const opensLevel = entry => childrenOf(entry) || typeof entry?.mount === 'function';
         let widgetPanel = null, releaseWidget = null;
         const clearHover = () => { clearTimeout(submenuHoverTimer); submenuHoverTimer = null; };
         const session = {
+                fit() { if (!widgetPanel) fitRadialMenu(); },
                 releaseWidget() {
                         const release = releaseWidget; releaseWidget = null;
                         try { release?.(); } finally { widgetPanel?.remove(); widgetPanel = null; }
@@ -180,15 +230,30 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
                 },
                 back() {
                         if (stack.length === 1) session.close(true);
-                        else { stack.pop(); show(true); }
+                        else {
+                                session.endGesture();
+                                stack.pop();
+                                show(true);
+                        }
+                },
+                endGesture() {
+                        level.gestureStart = null;
+                        relativePointer?.end(markingPointerOwner);
+                        updateGesture(null);
                 },
                 press(event) {
+                        if (level.gestureStart) return;
                         level.ready = true;
+                        session.endGesture();
                         if (Number.isFinite(event?.clientX)) pointer = {x: event.clientX, y: event.clientY};
                 },
                 move(event) {
                         if (widgetPanel) return;
-                        pointer = {x: event.clientX, y: event.clientY};
+                        if (!event.buttons && gestureOffset) session.endGesture();
+                        moveCursor(isLocked() ? {
+                                x: Math.max(0, Math.min(window.innerWidth, pointer.x + event.movementX)),
+                                y: Math.max(0, Math.min(window.innerHeight, pointer.y + event.movementY)),
+                        } : menuPoint(event.clientX, event.clientY));
                         if (!level.ready && Math.hypot(pointer.x - level.openedAt.x, pointer.y - level.openedAt.y) >= 12) level.ready = true;
                         const best = level.ready ? closestOption(pointer.x, pointer.y) : level.center;
                         for (const div of liveDivs) {
@@ -208,10 +273,15 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
                 choose(event) {
                         if (widgetPanel) return true;
                         if (event && handledMarkingMouseups.has(event)) return true;
-                        if (!level.ready) { if (event) handledMarkingMouseups.add(event); return true; }
-                        const x = Number.isFinite(event?.clientX) ? event.clientX : pointer.x;
-                        const y = Number.isFinite(event?.clientY) ? event.clientY : pointer.y;
-                        const best = closestOption(x, y);
+                        if (!isLocked() && Number.isFinite(event?.clientX)) pointer = menuPoint(event.clientX, event.clientY);
+                        const displacedGesture = !!gestureOffset;
+                        if (event?.type === 'mouseup' || !mouseButtons) session.endGesture();
+                        const best = closestOption(pointer.x, pointer.y);
+                        // A stationary release leaves a displaced menu available for clicking.
+                        if (!level.ready || (displacedGesture && event?.type === 'mouseup' && best === level.center)) {
+                                if (event) handledMarkingMouseups.add(event);
+                                return true;
+                        }
                         if (!best) { session.close(true); return false; }
                         return best.finish(event);
                 }
@@ -219,22 +289,74 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
         function enter(div) {
                 if (!opensLevel(div.markingEntry)) return;
                 const rect = div.getBoundingClientRect();
-                // Leave room for six labels near canvas edges. The new level is disarmed until
-                // the pointer moves, so releasing where its parent was cannot pick a leaf.
-                const mx = Math.min(320, window.innerWidth / 2), my = Math.min(200, window.innerHeight / 2);
                 stack.push({menus: childrenOf(div.markingEntry), widget: div.markingEntry,
-                        x: Math.max(mx, Math.min(window.innerWidth - mx, rect.x + rect.width / 2)),
-                        y: Math.max(my, Math.min(window.innerHeight - my, rect.y + rect.height / 2))});
-                show(true);
+                        x: rect.x + rect.width / 2, y: rect.y + rect.height / 2});
+                show(true, gestureOffset && mouseButtons ? lastMousePoint : null);
         }
-        function show(disarm = false) {
+        function fitRadialMenu() {
+                const frame = stack[stack.length - 1];
+                clearHover();
+                layer.style.transform = '';
+                const bounds = liveDivs.flatMap(div => [div.markingRect, div.subDiv.getBoundingClientRect()]);
+                const left = Math.min(...bounds.map(rect => rect.left));
+                const right = Math.max(...bounds.map(rect => rect.right));
+                const top = Math.min(...bounds.map(rect => rect.top));
+                const bottom = Math.max(...bounds.map(rect => rect.bottom));
+                const width = window.innerWidth, height = window.innerHeight;
+                const margin = Math.min(8, width / 4, height / 4);
+                const scale = Math.min(1, Math.max(1, width - 2 * margin) / (right - left),
+                        Math.max(1, height - 2 * margin) / (bottom - top));
+                // Scale about the requested center, then translate only as far as necessary.
+                const offset = (center, min, max, size) => {
+                        const origin = center * (1 - scale);
+                        return origin + Math.max(margin - (min * scale + origin),
+                                Math.min(0, size - margin - (max * scale + origin)));
+                };
+                const x = offset(frame.x, left, right, width);
+                const y = offset(frame.y, top, bottom, height);
+                layer.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                drawCircle(ctx, frame.x, frame.y, rr, 'rgba(255,255,255,0.5)');
+                for (const div of liveDivs.slice(1)) drawMarkingSpoke(frame.x, frame.y, rr, div.markingRect);
+                ctx.restore();
+
+                const center = {x: x + frame.x * scale, y: y + frame.y * scale};
+                const previousCenter = level.centerPoint;
+                level.centerPoint = center;
+                const gestureStart = level.gestureStart;
+                const shifted = Math.hypot(center.x - frame.x, center.y - frame.y) > 0.5;
+                updateGesture(gestureStart && (shifted || level.continuedGesture || isLocked()) ? {
+                        x: center.x - gestureStart.x, y: center.y - gestureStart.y,
+                } : null);
+                if (gestureOffset) {
+                        const point = lastMousePoint || gestureStart;
+                        if (isLocked()) {
+                                moveCursor(previousCenter ? {
+                                        x: pointer.x + center.x - previousCenter.x,
+                                        y: pointer.y + center.y - previousCenter.y,
+                                } : center);
+                        } else {
+                                moveCursor(menuPoint(point.x, point.y));
+                        }
+                }
+                level.openedAt = gestureOffset ? {...pointer} : {...(lastMousePoint || pointer)};
+        }
+        function show(disarm = false, gestureStart = null) {
                 clearHover(); generation++; session.releaseWidget();
-                for (const div of liveDivs) { div.remove(); div.subDiv?.remove(); }
+                layer.replaceChildren();
+                layer.style.transform = '';
                 liveDivs = [];
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 const frame = stack[stack.length - 1], current = generation;
-                level = {ready: !disarm, openedAt: {...pointer}, hovered: null};
+                level = {ready: !disarm, hovered: null,
+                        gestureStart, continuedGesture: !!gestureOffset};
+                updateGesture(null);
                 if (typeof frame.widget?.mount === 'function') {
+                        session.endGesture();
                         const entry = frame.widget;
                         const panel = document.createElement('section');
                         panel.className = 'markingWidgetPanel outputArea';
@@ -262,24 +384,23 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
                         back.focus({preventScroll: true});
                         return;
                 }
-                const center = makeDivAt('', frame.x, frame.y,
-                        frame.x, frame.y, rr, event => {
+                const center = makeDivAt(layer, '', frame.x, frame.y,
+                        frame.x, frame.y, event => {
                                 if (event) handledMarkingMouseups.add(event);
                                 if (activeMarkingMenu !== session || generation !== current) return false;
                                 if (!level.ready) return true;
                                 session.back(); return !closed;
-                        }, [], 'markingCenter');
+                        }, () => !!gestureOffset, [], 'markingCenter');
                 const centerAction = stack.length > 1 ? 'Back' : 'Cancel';
                 center.title = centerAction + ' (Esc)';
                 center.setAttribute('aria-label', centerAction);
                 center.dataset.markingBack = stack.length > 1 ? 'true' : 'false';
                 level.center = center; liveDivs.push(center);
-                drawCircle(ctx, frame.x, frame.y, rr, 'rgba(255,255,255,0.5)');
                 for (const entry of frame.menus) {
                         const children = opensLevel(entry);
                         const [cx, cy] = polarToRect(frame.x, frame.y, (entry.radius ?? 1) * radius, entry.angle);
                         let div;
-                        div = makeDivAt(entry.text + (children ? ' ›' : ''), cx, cy, frame.x, frame.y, rr, event => {
+                        div = makeDivAt(layer, entry.text + (children ? ' ›' : ''), cx, cy, frame.x, frame.y, event => {
                                 if (event) handledMarkingMouseups.add(event);
                                 if (activeMarkingMenu !== session || generation !== current) return false;
                                 if (!level.ready) return true;
@@ -288,12 +409,13 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
                                 session.close(false);
                                 entry.callback?.(originatingEvent);
                                 return false;
-                        }, liveDivs);
+                        }, () => !!gestureOffset, liveDivs);
                         div.markingEntry = entry;
                         div.dataset.markingDepth = String(stack.length - 1);
                         if (children) { div.dataset.markingSubmenu = 'true'; div.setAttribute('aria-haspopup', 'menu'); }
                         liveDivs.push(div);
                 }
+                fitRadialMenu();
         }
         activeMarkingMenu = session;
         mainFinish = () => session.close(true);
@@ -307,14 +429,18 @@ const goMarkingMenu = (originx, originy, menus, originatingEvent, cancelCallback
                 }, 0);
         };
         canvas.style.pointerEvents = 'auto'; canvas.classList.add('fadeToBlack');
-        live = true; show();
+        live = true;
+        const openingEvent = originatingEvent?.originalEvent ?? originatingEvent;
+        const heldMouse = openingEvent?.buttons && mouseButtons
+                && (!openingEvent.pointerType || openingEvent.pointerType === 'mouse');
+        show(false, heldMouse ? {x: originx, y: originy} : null);
+        if (gestureOffset) relativePointer?.begin(markingPointerOwner, openingEvent, session.endGesture);
 };
 
 const closestOption = (x, y) => {
         let best = 100000;
         let bestOption = null;
-        for (let a of document.getElementsByClassName("markingButton")) {
-                //console.log(" considering ", a, a.optionIs);
+        for (const a of liveDivs) {
                 const r = a.getBoundingClientRect();
                 const lx = r.x + r.width / 2;
                 const ly = r.y + r.height / 2;
@@ -350,7 +476,6 @@ const checkAndResolveColisions = (divs, newDiv, rect, originx, originy) => {
                         newDiv.style.top = `${rect.y}px`;
                 }
         });
-        return [rect.x + rect.width / 2, rect.y + rect.height / 2];
 };
 
 let missingMouseupHandler = () => {
@@ -360,7 +485,7 @@ const provideMissingMouseup = (event) => {
         missingMouseupHandler(event)
 }
 
-const makeDivAt = (text, x, y, originx, originy, r, callbackUp, divs = [], className = '') => {
+const makeDivAt = (layer, text, x, y, originx, originy, callbackUp, usingGestureCursor, divs = [], className = '') => {
         const newDiv = document.createElement("div");
         newDiv.style.position = "absolute";
         newDiv.style.zIndex = 1000;
@@ -368,13 +493,13 @@ const makeDivAt = (text, x, y, originx, originy, r, callbackUp, divs = [], class
         newDiv.style.maxWidth = "400px";
         newDiv.style.visibility = "hidden";
         newDiv.style.transition = "opacity 0.5s";
-        newDiv.style.left = `${x}px`;
+        newDiv.style.left = "0px";
         newDiv.className = "markingButton";
         if (className) newDiv.classList.add(className);
         newDiv.style.top = `${y}px`;
         newDiv.innerHTML = text;
         newDiv.oncontextmenu = "return false;";
-        document.body.appendChild(newDiv);
+        layer.appendChild(newDiv);
 
         let rect = newDiv.getBoundingClientRect();
         newDiv.style.left = `${x - rect.width / 2}px`;
@@ -383,35 +508,21 @@ const makeDivAt = (text, x, y, originx, originy, r, callbackUp, divs = [], class
         newDiv.style.visibility = "visible";
         rect = newDiv.getBoundingClientRect();
 
-        if (divs.length > 0)
-                [x, y] = checkAndResolveColisions(divs, newDiv, rect, originx, originy);
+        if (divs.length > 0) checkAndResolveColisions(divs, newDiv, rect, originx, originy);
 
-        if (true) {
-                const backingDiv = document.createElement("div");
-                backingDiv.style.position = "absolute";
-                backingDiv.style.zIndex = 900;
-                backingDiv.style.opacity = 0;
-                backingDiv.style.maxWidth = "400px";
-                backingDiv.style.visibility = "hidden";
-                backingDiv.style.transition = "opacity 0.25s";
-                let R = 20;
-                backingDiv.style.left = `${x - R}px`;
-                backingDiv.classList = "markingButtonBackground";
-                backingDiv.style.border = "0px";
-
-                backingDiv.style.top = `${y - R}px`;
-                backingDiv.oncontextmenu = "return false;";
-                document.body.appendChild(backingDiv);
-
-                backingDiv.style.opacity = 1.0;
-                backingDiv.style.left = `${rect.x - R/2}px`;
-                backingDiv.style.top = `${rect.y - R/2}px`;
-                backingDiv.style.width = `${rect.width + R}px`;
-                backingDiv.style.height = `${rect.height + R}px`;
-
-                backingDiv.style.visibility = "visible";
-                newDiv.subDiv = backingDiv;
-        }
+        const backingDiv = document.createElement("div");
+        backingDiv.className = "markingButtonBackground";
+        backingDiv.style.position = "absolute";
+        backingDiv.style.zIndex = 900;
+        backingDiv.style.maxWidth = "400px";
+        backingDiv.style.border = "0px";
+        const backingMargin = 10;
+        backingDiv.style.left = `${rect.x - backingMargin}px`;
+        backingDiv.style.top = `${rect.y - backingMargin}px`;
+        backingDiv.style.width = `${rect.width + 2 * backingMargin}px`;
+        backingDiv.style.height = `${rect.height + 2 * backingMargin}px`;
+        layer.appendChild(backingDiv);
+        newDiv.subDiv = backingDiv;
 
         // The button's mouseup and the menu-wide finish path can both reach this option.
         let didFinish = false;
@@ -425,41 +536,29 @@ const makeDivAt = (text, x, y, originx, originy, r, callbackUp, divs = [], class
 
         if (text.indexOf("<") == -1) {
                 newDiv.addEventListener("mouseup", event => {
-                        markLog("got a mouse up")
-                        newDiv.finish(event)
+                        if (!usingGestureCursor()) newDiv.finish(event);
                 });
                 newDiv.subDiv.addEventListener("mouseup", event => {
-                        markLog("got a mouse up")
-                        newDiv.finish(event)
+                        if (!usingGestureCursor()) newDiv.finish(event);
                 });
         }
 
-        var [x1, y1] = [originx, originy];
-        // drawCircle(ctx, x1,y1, r, "rgba(0,0,0,0.5)")
-        var [x1, y1, x2, y2] = trimLineByRectangle(
-            x1,
-            y1,
-            x,
-            y,
-            rect.x,
-            rect.y,
-            rect.width,
-            rect.height,
-        );
-        var [x1, y1] = standOffLine(x1, y1, r, x2, y2);
+        newDiv.markingRect = rect;
+        setTimeout(() => { newDiv.style.opacity = "1"; }, 0);
+        return newDiv;
+};
 
-        markLog("arrow segment", x1, y1, x2, y2);
+function drawMarkingSpoke(originx, originy, r, rect) {
+        const [x1, y1, x2, y2] = trimLineByRectangle(originx, originy,
+                rect.x + rect.width / 2, rect.y + rect.height / 2,
+                rect.x, rect.y, rect.width, rect.height);
+        const [startX, startY] = standOffLine(x1, y1, r, x2, y2);
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
+        ctx.moveTo(startX, startY);
         ctx.lineTo(x2, y2);
         ctx.strokeStyle = "rgba(255,255,255,0.5)";
         ctx.stroke();
-
-        setTimeout(function () {
-                newDiv.style.opacity = "1";
-        }, 0);
-        return newDiv;
-};
+}
 
 // --------------- drawing utils
 

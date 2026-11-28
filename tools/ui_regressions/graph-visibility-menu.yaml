@@ -15,7 +15,14 @@ operations:
             ui.down("Alt")
             ui.mouseDown()
             ui.waitForSelector(".markingButton[data-marking-submenu='true']",10000.0)
-            ui.hoverSelector(".markingButton[data-marking-submenu='true']")
+            val shifted = ui.eval("return document.querySelector('.markingGestureCursor')?.hidden === false;").toString()=="true"
+            if (shifted) {
+                ui.mouseUp()
+                ui.up("Alt")
+                ui.clickSelector(".markingButton[data-marking-submenu='true']")
+            } else {
+                ui.hoverSelector(".markingButton[data-marking-submenu='true']")
+            }
             ui.waitForSelector(".markingButton:has-text('Hide all children')",10000.0)
             check(ui.eval("return document.querySelectorAll('.markingButton[data-marking-depth=\"1\"]').length===6;").toString()=="true") { "Hide / Reveal did not show six graph actions" }
             check(ui.eval("return [...document.querySelectorAll('.markingButton')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;});").toString()=="true") { "A submenu item is outside the window" }
@@ -40,6 +47,8 @@ operations:
                 ui.clickSelector(".markingButton[data-marking-submenu='true']")
                 ui.waitForSelector(".markingButton:has-text('Hide all children')",10000.0)
                 ui.clickSelector(".markingButton:has-text('Hide all children')")
+            } else if (shifted) {
+                ui.clickSelector(".markingButton:has-text('$label')")
             } else {
                 ui.hoverSelector(".markingButton:has-text('$label')")
                 ui.mouseUp()
