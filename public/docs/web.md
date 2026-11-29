@@ -26,7 +26,7 @@ Back and forward step through this panel's history, leaving the rest of Field an
 where they are.
 
 Typing in the address bar lists recent addresses that contain what you have typed; ++arrow-down++
-and ++arrow-up++ move through them (++arrow-down++ in an empty bar lists them all), ++enter++ or a
+and ++arrow-up++ move through them (with the list closed, ++arrow-down++ lists every recent address), ++enter++ or a
 click opens one, and ++escape++ closes the list. Typing inside the quotes of `web("...")` in a
 Kotlin box offers the same addresses in the editor's completion list.
 
