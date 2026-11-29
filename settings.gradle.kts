@@ -92,6 +92,93 @@ run {
     }
 }
 
+// --- Take `.field-backdoor/gradle-build.lock` for the length of the build ------------------------
+// The check above only waits on a Python wrapper; it never takes a lock, so two raw ./gradlew builds
+// in one checkout ran together. On 2026-11-28 that crashed compileKotlinJs (Fir2Ir) while another
+// agent's checkBoxCodeCompiles compiled into the same build/ directory. Every root build now holds an
+// exclusive OS lock (FileChannel.lock: released by the kernel if the daemon dies, so never stale) from
+// settings evaluation until the build finishes.
+//
+// - The same AFIELD_VERIFICATION_LOCK modes apply: wait (default), fail, off; IDE sync never takes it.
+// - `runJvm` releases it when Field starts: Field's lifetime is not a build.
+// - Processes the build forks (Exec/JavaExec/Test) carry AFIELD_GRADLE_BUILD_LOCK_TOKEN; a nested
+//   ./gradlew in this checkout that sees the holder's token goes through instead of deadlocking.
+// - The lock file's text names the holder (pid, tasks, start); `tools/verification_runtime.py`
+//   reports it.
+abstract class CheckoutBuildLock : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>, AutoCloseable {
+    @Volatile var channel: java.nio.channels.FileChannel? = null
+    @Volatile var lock: java.nio.channels.FileLock? = null
+
+    @Synchronized
+    override fun close() {
+        runCatching { channel?.truncate(0) }
+        runCatching { lock?.release() }
+        runCatching { channel?.close() }
+        lock = null
+        channel = null
+    }
+}
+
+run {
+    val mode = providers.environmentVariable("AFIELD_VERIFICATION_LOCK").orNull?.trim()?.lowercase() ?: "wait"
+    val ideSync = System.getProperty("idea.sync.active") == "true"
+    val lockFile = settingsDir.resolve(".field-backdoor/gradle-build.lock")
+    val inheritedToken = providers.environmentVariable("AFIELD_GRADLE_BUILD_LOCK_TOKEN").orNull?.trim()
+    val heldText = runCatching { lockFile.readText() }.getOrNull().orEmpty()
+    val nested = !inheritedToken.isNullOrEmpty() && heldText.contains("\"token\":\"$inheritedToken\"")
+    if (mode != "off" && !ideSync && !nested) {
+        lockFile.parentFile.mkdirs()
+        val maxWaitSec = providers.environmentVariable("AFIELD_VERIFICATION_LOCK_WAIT_SEC").orNull
+            ?.toLongOrNull() ?: 1800L
+        val channel = java.nio.channels.FileChannel.open(
+            lockFile.toPath(),
+            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ,
+            java.nio.file.StandardOpenOption.WRITE,
+        )
+        fun holder(): String = runCatching { lockFile.readText().trim() }.getOrNull()?.ifEmpty { null }
+            ?: "another Gradle build"
+        val startedAt = System.nanoTime()
+        var nextReport = 0L
+        var lock: java.nio.channels.FileLock? = null
+        while (lock == null) {
+            lock = try { channel.tryLock() } catch (_: java.nio.channels.OverlappingFileLockException) { null }
+            if (lock != null) break
+            val waited = (System.nanoTime() - startedAt) / 1_000_000_000L
+            val hint = "Set AFIELD_VERIFICATION_LOCK=off to build anyway (risks corrupting this checkout's Kotlin outputs)."
+            if (mode == "fail") {
+                channel.close()
+                throw GradleException("Another Gradle build in this checkout holds ${lockFile.name}: ${holder()}. $hint")
+            }
+            if (waited >= maxWaitSec) {
+                channel.close()
+                throw GradleException("Gave up after ${waited}s waiting for ${lockFile.name}, held by ${holder()}. $hint")
+            }
+            if (waited >= nextReport) {
+                println("WAIT gradle: another build in this checkout holds ${lockFile.name}: ${holder()}; waited ${waited}s (limit ${maxWaitSec}s).")
+                nextReport = waited + 15
+            }
+            Thread.sleep(500)
+        }
+        if ((System.nanoTime() - startedAt) > 1_000_000_000L) println("gradle: ${lockFile.name} acquired; continuing.")
+        val token = java.util.UUID.randomUUID().toString()
+        val requested = gradle.startParameter.taskNames.joinToString(" ").replace("\\", "/").replace("\"", "'")
+        val stamp = java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxx"))
+        val text = "{\"pid\":${ProcessHandle.current().pid()},\"label\":\"gradle\",\"token\":\"$token\"," +
+            "\"started\":\"$stamp\",\"tasks\":\"$requested\"}"
+        channel.truncate(0)
+        channel.write(java.nio.ByteBuffer.wrap(text.toByteArray()), 0)
+        channel.force(false)
+        val service = gradle.sharedServices.registerIfAbsent("checkoutBuildLock", CheckoutBuildLock::class.java) {}.get()
+        service.channel = channel
+        service.lock = lock
+        gradle.allprojects(Action<Project> {
+            tasks.configureEach(Action<Task> {
+                (this as? org.gradle.process.ProcessForkOptions)?.environment("AFIELD_GRADLE_BUILD_LOCK_TOKEN", token)
+            })
+        })
+    }
+}
+
 // --- Warn when a live Field runs from this checkout's class output -------------------------------
 // A Field started from this checkout loads its classes from build/classes/kotlin/jvm/main lazily; a
 // build here rewrites them, and every class it had not loaded yet then fails for the rest of its life

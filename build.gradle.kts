@@ -2864,6 +2864,11 @@ tasks.register<JavaExec>("runDocsSearchRetrievalHarness") {
 
 tasks.named<JavaExec>("runJvm").configure {
     val requiredJvmArgs = requiredRunJvmArgs()
+    val buildLock = gradle.sharedServices.registrations.findByName("checkoutBuildLock")?.service
+
+    // Field's lifetime is not a build: let other builds in this checkout go once compilation is
+    // done (settings.gradle.kts, "Take .field-backdoor/gradle-build.lock").
+    doFirst { (buildLock?.orNull as? AutoCloseable)?.close() }
 
     doFirst {
         val merged = (jvmArgs ?: emptyList<Any>()).map { it.toString() }.toMutableList()
@@ -3454,6 +3459,10 @@ tasks.register("runDesktop") {
         dependsOn("generateFieldAotCache")
     }
     outputs.upToDateWhen { false }
+
+    val buildLock = gradle.sharedServices.registrations.findByName("checkoutBuildLock")?.service
+    // Like runJvm: the backend and Electron outlive the build, so release the checkout build lock.
+    doFirst { (buildLock?.orNull as? AutoCloseable)?.close() }
 
     doLast {
         val runJvmTask = tasks.named<JavaExec>("runJvm").get()
