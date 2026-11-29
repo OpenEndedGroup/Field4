@@ -1,0 +1,60 @@
+name: stroke_playheads_live
+description: >
+  The live mode of playheads along strokes: the wave's playhead loops on the audio thread and sounds
+  its stroke's height as pitch, and a restroke swaps the geometry under it without a click.
+
+  Run `strokes` first: it draws the three crossing strokes wave, rise and arc. `live` reads the wave
+  back as a track, asks it for a liveVoice and plays it; tick "redrawn" to restroke the wave to one
+  that swings twice as far, untick to go back, and hear the pitch glide across. `measured` renders
+  the same voice offline block by block with a restroke at four seconds and plots the pitch heard
+  against the pitch drawn, with the largest sample step at the swap.
+
+  Companion to public/docs/chain_drawn_score.md. `live` needs an audio device; the others are CPU only.
+docs:
+  - page: chain_drawn_score.md
+    why: "Playing live, and redrawing as it plays: the looping live voice and its restroke."
+operations:
+  - create:
+      box: spl_strokes
+      name: strokes
+      frame: { x: 20.0, y: 40.0, w: 190.0, h: 60.0 }
+      properties:
+        code: |
+          // Three crossing strokes in a frame named "anima": wave, rise and arc.
+          notation { threeStrokes() }
+          println("${notation.strokes.size} strokes drawn")
+  - create:
+      box: spl_live
+      name: live
+      frame: { x: 20.0, y: 500.0, w: 190.0, h: 60.0 }
+      properties:
+        code: |
+          // The wave's playhead, looping on the audio thread; its height is its pitch.
+          val wave = StrokePlayheadsDocs.tracks(StrokePlayheadsDocs.readStrokes(thisBox)).first { it.name == "wave" }
+          val seq = StrokePlayheads(listOf(wave), MeetingRule.Crossing(windowBeats = 1.0))
+          val voice = wave.liveVoice(top = 40.0, bottom = 440.0, bpm = 120.0)
+          controlGroup {
+              checkbox("redrawn") { on ->
+                  seq.restroke("wave", if (on) StrokePlayheadsDocs.redrawnWave() else StrokePlayheadsDocs.strokes().getValue("wave"))
+              }
+          }
+          audio(voice, gain = 0.5f)
+  - create:
+      box: spl_measured
+      name: measured
+      frame: { x: 300.0, y: 500.0, w: 190.0, h: 60.0 }
+      properties:
+        code: |
+          // The same voice rendered block by block, redrawn at 4 s: pitch heard against pitch drawn.
+          val live = StrokePlayheadsDocs.liveRestroke()
+          showSignals(
+              "heard" to live.heard,
+              "drawn" to live.drawn,
+              x = live.seconds,
+              marks = listOf("restroke" to live.restrokeAt),
+              title = "the live wave, redrawn at 4 s",
+              xTitle = "seconds",
+              yTitle = "MIDI pitch",
+              channel = "heard",
+          )
+          println("swaps %d, largest sample step %.4f (a sine's bound %.4f), rms %.3f".format(live.swaps, live.maxJump, live.jumpBound, live.rms))
