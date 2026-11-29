@@ -39,6 +39,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import java.util.UUID
+import java.io.File
+import java.net.URLEncoder
+import afield.document.workspace.files
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -102,16 +105,52 @@ fun Box.outputIframe(boxName: String, channel: String): LiveOutputIframe {
  * web("github.com", channel = "github", height = 800)
  * ```
  *
+ * With a [profile], the page keeps its cookies, logins, local storage and cache in a directory of
+ * its own instead of sharing Field's. The profile is a [files] spec, made if it does not exist: a
+ * bare name such as `"github"` is `web-profiles/github` in the document's `files/` directory, and
+ * `"%project/web-profiles/github"` shares one login across the documents of a project. Two pages
+ * with the same profile share it; a page with another profile, or none, sees none of it. A page
+ * with a profile needs Field's Electron window.
+ *
+ * ```kotlin
+ * web("github.com", profile = "github")
+ * ```
+ *
  * @param url the first page; a bare host such as `github.com` gets `https://`
  * @param channel output-area channel, and its disclosure title
  * @param width page width in CSS pixels
  * @param height page height in CSS pixels, not counting the bar
+ * @param profile where the page keeps its cookies and storage, as a [files] spec; null shares Field's
  */
-fun Box.web(url: String, channel: String = "web", width: Int = 1000, height: Int = 640): LiveOutputIframe {
+fun Box.web(url: String, channel: String = "web", width: Int = 1000, height: Int = 640,
+            profile: String? = null): LiveOutputIframe {
     require(width in 200..4000 && height in 100..4000) { "web: width must be 200..4000 and height 100..4000" }
-    display(channel, webPanel(webAddress(url), width, height))
+    val directory = profile?.let { webProfileDirectory(it) }
+    display(channel, webPanel(webAddress(url), width, height, directory, boxId = id))
+    WebDownloads.tellElectron(inside)
     displayOpen(channel)
     return outputIframe(channel)
+}
+
+/**
+ * The directory a [web] profile called [profile] keeps its cookies and storage in, made if it is
+ * missing. A bare name is `web-profiles/<name>`; anything else is resolved by [files] as written.
+ */
+fun webProfileDirectory(profile: String): File {
+    val directory = files.file(webProfileSpec(profile))
+    if (!directory.isDirectory) {
+        require(!directory.exists()) { "web: profile '$profile' is a file, not a directory: $directory" }
+        directory.mkdirs()
+    }
+    return directory.absoluteFile
+}
+
+/** A bare profile name lives under `web-profiles/`; a path, `%root/` or `~/` spec stands as it is. */
+internal fun webProfileSpec(profile: String): String {
+    val trimmed = profile.trim()
+    require(trimmed.isNotEmpty()) { "web: the profile cannot be empty" }
+    val bare = !trimmed.contains('/') && !trimmed.contains('\\') && !trimmed.startsWith("%") && !trimmed.startsWith("~")
+    return if (bare) "web-profiles/$trimmed" else trimmed
 }
 
 /** What the address bar does to typed text: keep a scheme it has, otherwise add `https://`. */
@@ -125,19 +164,45 @@ internal fun webAddress(text: String): String {
  * The bar and the page as output HTML; `fieldWeb.js` in the Field page runs the bar. The iframe is
  * named from the start: Electron finds a frame by the name it had when it first navigated, and a
  * framed site's address soon stops matching `src`, so a name given later would never be found.
+ *
+ * With a [profile] directory the page is a `<webview>` instead, whose `partition` names that
+ * directory; Field's Electron window gives it a session stored there. A webview is not an iframe
+ * to the panel sizer, so the panel states the page's size through `data-afield-intrinsic-*`.
  */
-internal fun webPanel(url: String, width: Int, height: Int): String {
-    val attribute = url.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
-    val name = "field-live-iframe-web-" + UUID.randomUUID()
-    return """<div class="field-web">""" +
+internal fun webPanel(url: String, width: Int, height: Int, profile: File? = null, boxId: String = ""): String {
+    val attribute = escapeAttribute(url)
+    // The box's uid is in the name, so a RemoteJS head in this page can be routed the Javascript
+    // boxes under this box (afield.lang.remotejs.WebPageHeads), even after Field restarts.
+    val name = WEB_PAGE_NAME_PREFIX + (if (boxId.isEmpty()) "" else "$boxId~") + UUID.randomUUID()
+    val page = if (profile == null) {
+        """<iframe class="field-web-page" name="$name" data-field-live-name="$name" src="$attribute" data-afield-autosize="off" """ +
+            """style="width:${width}px;height:${height}px"></iframe>"""
+    } else {
+        val partition = escapeAttribute(WEB_PROFILE_PARTITION + URLEncoder.encode(profile.absolutePath, Charsets.UTF_8))
+        """<webview class="field-web-page" data-field-live-name="$name" src="$attribute" partition="$partition" """ +
+            """data-field-web-profile="${escapeAttribute(profile.name)}" style="width:${width}px;height:${height}px"></webview>"""
+    }
+    val stated = if (profile == null) "" else """ data-afield-intrinsic-width="$width" data-afield-intrinsic-height="${height + WEB_BAR_HEIGHT}""""
+    return """<div class="field-web"$stated>""" +
         """<div class="field-web-bar">""" +
         """<button type="button" data-field-web="back" title="Back" disabled>&#8249;</button>""" +
         """<button type="button" data-field-web="forward" title="Forward" disabled>&#8250;</button>""" +
         """<input class="field-web-url" type="text" spellcheck="false" autocomplete="off" value="$attribute" aria-label="Address">""" +
-        """</div>""" +
-        """<iframe class="field-web-page" name="$name" data-field-live-name="$name" src="$attribute" data-afield-autosize="off" """ +
-        """style="width:${width}px;height:${height}px"></iframe></div>"""
+        (if (profile == null) "" else """<span class="field-web-profile" title="${escapeAttribute(profile.path)}">${escapeAttribute(profile.name)}</span>""") +
+        """</div>""" + page + """</div>"""
 }
+
+/** How the name of every `web(...)` page starts; electron/user-scripts.cjs and page-heads.cjs read it too. */
+const val WEB_PAGE_NAME_PREFIX = "field-live-iframe-web-"
+
+/** The prefix of a webview `partition` that names a profile directory; electron/web-profiles.cjs reads it. */
+internal const val WEB_PROFILE_PARTITION = "field-path:"
+
+/** The bar's height in CSS pixels (`.field-web-bar`: 12px text, 6px padding, a 1px rule). */
+private const val WEB_BAR_HEIGHT = 33
+
+private fun escapeAttribute(text: String) =
+    text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 
 /** The running [watchIframe] for each box and name, so a box run again replaces its watch. */
 private val iframeWatches = ConcurrentHashMap<Pair<String, String>, Job>()
@@ -230,6 +295,27 @@ class LiveOutputIframe internal constructor(
     fun devTools(timeoutMillis: Long = 10_000): CompletableFuture<String> =
         LiveOutputIframeBridge.send(document, target, "devtools", timeoutMillis = timeoutMillis)
             .thenApply { (it.value as? JsonPrimitive)?.contentOrNull ?: it.frameUrl }
+
+    /**
+     * What Field's ad and tracker blocker has done to this page: how many of its requests were
+     * blocked, the most recent of them, and whether its site is filtered at all.
+     *
+     * The count is for the page now showing in the iframe, ads nested in frames inside it
+     * included; it starts again when the page navigates to another document.
+     */
+    fun blocking(timeoutMillis: Long = 10_000): CompletableFuture<WebBlocking> = blockingAction("status", timeoutMillis)
+
+    /**
+     * Stop (false) or resume (true) blocking on this page's site, then reload the page. The
+     * choice is remembered for the site across pages, documents and restarts of Field.
+     */
+    fun setBlocking(enabled: Boolean, timeoutMillis: Long = 10_000): CompletableFuture<WebBlocking> =
+        blockingAction(if (enabled) "block" else "allow", timeoutMillis)
+
+    private fun blockingAction(action: String, timeoutMillis: Long): CompletableFuture<WebBlocking> =
+        LiveOutputIframeBridge.send(document, target, "blocking",
+            params = JsonObject(mapOf("action" to JsonPrimitive(action))), timeoutMillis = timeoutMillis)
+            .thenApply { WebBlocking.from(it.value) }
 
     /** Current DOM source and document metadata, or matching elements for a CSS selector. */
     fun inspect(selector: String = "", timeoutMillis: Long = 10_000): CompletableFuture<JsonElement> {
@@ -373,5 +459,44 @@ internal object LiveOutputIframeBridge {
             ))
         }.onFailure { future.completeExceptionally(it) }
         return future
+    }
+}
+
+/**
+ * Content blocking for one web page, from [LiveOutputIframe.blocking].
+ *
+ * [mode] is `ads` (ads and trackers), `full` (also annoyances such as cookie banners) or `off`,
+ * chosen with `AFIELD_WEB_BLOCKING` when Field starts. [enabled] is false until the filter lists
+ * have loaded. [allowed] means the user turned blocking off for [site].
+ */
+data class WebBlocking(
+    val mode: String,
+    val enabled: Boolean,
+    val site: String,
+    val allowed: Boolean,
+    val blocked: Int,
+    val recent: List<BlockedRequest>,
+    val totalBlocked: Int,
+) {
+    /** One blocked request: its [url], Chromium's resource [type], and whether it was [redirected] to a stand-in. */
+    data class BlockedRequest(val url: String, val type: String, val redirected: Boolean)
+
+    internal companion object {
+        fun from(value: JsonElement): WebBlocking {
+            val o = value as? JsonObject ?: JsonObject(emptyMap())
+            fun str(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull ?: ""
+            fun bool(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull == "true"
+            fun int(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+            val recent = (o["recent"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { entry ->
+                val r = entry as? JsonObject ?: return@mapNotNull null
+                BlockedRequest(
+                    (r["url"] as? JsonPrimitive)?.contentOrNull ?: "",
+                    (r["type"] as? JsonPrimitive)?.contentOrNull ?: "",
+                    (r["redirected"] as? JsonPrimitive)?.contentOrNull == "true",
+                )
+            }
+            return WebBlocking(str("mode").ifEmpty { "off" }, bool("enabled"), str("site"), bool("allowed"),
+                int("blocked"), recent, int("totalBlocked"))
+        }
     }
 }

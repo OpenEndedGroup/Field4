@@ -6,7 +6,8 @@ How different are two leaves? One answer: bend one onto the other, and measure h
 had to distort it. This talk builds that idea from nothing: maps that keep angles, maps that turn
 small circles into ellipses, the map that distorts least, and the distance between shapes it gives.
 
-After the work of Gary P. T. Choi, L. Mahadevan, Lok Ming Lui and co-authors. Words and figures made in Field.
+The talk follows work by Gary P. T. Choi, L. Mahadevan, Lok Ming Lui and co-authors. Its words
+and figures were made in Field.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_teichmuller/metadata.edn)
 
@@ -14,9 +15,9 @@ Follow the talk figure by figure on this page. Each figure is a box in the docum
 code and what it draws, with the slide that uses it in the margin. **Open →** shows the whole
 document beside the page; **Open in Field·4** imports an editable copy. To give the talk, run its
 `deck` box in Field's desktop app. [Live figures beside prose](presentation_studio.md#live-figures-beside-prose)
-shows how to build a deck like this one. The computation is in
-[`afield.geometry.conformal`](reference/index.md): the Beltrami coefficient of a map on a triangle
-mesh, the linear Beltrami solver, the quasi-conformal iteration, and maps onto rectangles.
+shows how to build a deck like this one. The [conformal geometry reference](reference/math.md#beltrami-kt) covers the
+Beltrami coefficient of a map on a triangle mesh, the linear solver, the quasi-conformal
+iteration, and maps onto rectangles.
 
 ## Maps that keep angles
 
@@ -28,8 +29,8 @@ A map moves every point of the plane somewhere else. The map z + a·z² bends th
 two grid lines cross they still cross at a right angle, and each small circle comes out as a circle,
 grown or shrunk and turned. A map that keeps every angle is **conformal**.
 
-The figure pushes a grid of small circles through one of three maps and colours each by how far it
-is from a circle. Choose the map with **map**, and how strongly it acts with **amount**.
+Push a grid of small circles through one of three maps. Each is coloured by how far it ends up
+from a circle. Choose the map with **map**, and how strongly it acts with **amount**.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_teichmuller/circles.png" execution="launch" wait-output=true wait="2" timeout="300" embed=true name="explainer-teichmuller-circles" alt="A grid of small circles bent by the map z plus a times z squared: the grid lines curve but still cross at right angles, and every circle is still round and blue, with map and amount sliders"}
 :::fold imports
@@ -224,9 +225,9 @@ the map.
 </figure>
 
 On a computer the plane is a mesh of triangles and a map moves each vertex. Given μ on every
-triangle, the **linear Beltrami solver** finds the map: each coordinate solves one sparse linear
-system. In the figure the square's edges are held and one point inside, white, is dragged to the
-orange dot. The left map asks for μ = 0, as conformal as it can be.
+triangle, [`LinearBeltramiSolver.solve`](reference/math.md#beltrami-kt--linearbeltramisolver--solve) finds the map. Each coordinate solves one sparse linear system. In the figure the square's edges are held and one point inside, white, is dragged to the
+orange dot. [`harmonicMap`](reference/math.md#beltrami-kt--harmonicmap) asks for μ = 0 on the left.
+On the right, [`teichmullerMap`](reference/math.md#beltrami-kt--teichmullermap) iterates to spread the distortion evenly.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_teichmuller/landmark.png" execution="launch" wait-output=true wait="3" timeout="300" embed=true name="explainer-teichmuller-landmark" alt="Two squares of triangles: on the left the harmonic map, blue with an orange and white knot of folded triangles round the dragged point; on the right the Teichmüller map, one even orange, with landmark x and y sliders"}
 :::fold imports
@@ -274,6 +275,57 @@ controlGroup {
     }
 }
 ```
+
+
+The solvers work on a [`PlanarMesh`](reference/math.md#beltrami-kt-planarmesh), and a flat
+[`TriMesh`](reference/graphics.md#mesh-kt-trimesh) in the `xy` plane converts to one, as long as it is a disc with a single
+boundary loop: [`toPlanarMesh()`](reference/math.md#beltrami-kt--toplanarmesh) orders that boundary for the solver,
+and [`toTriMesh()`](reference/math.md#beltrami-kt--totrimesh) turns a `PlanarMesh` back into a mesh for the mesh tools. At μ = 0 the matrix
+[`LinearBeltramiSolver`](reference/math.md#beltrami-kt-linearbeltramisolver) assembles is the same cotangent
+Laplacian the mesh tools share ([One cotangent Laplacian](mesh_examples.md#one-cotangent-laplacian)).
+Here a square from `planeMesh` is mapped harmonically onto the unit disc:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_teichmuller/flat_trimesh.png" wait="3" capture="box" open-outputs="true" padding="20" name="explainer-teichmuller-flat-trimesh" alt="Two flat meshes seen from above, coloured by the same checkerboard: a square grid, and the same grid mapped harmonically onto a disc, its checks squeezed where the square's corners were pulled in to the circle"}
+:::fold imports
+import afield.geometry.conformal.harmonicMap
+import afield.geometry.conformal.toPlanarMesh
+:::endfold
+
+// A TriMesh square, handed to the conformal solver with its boundary sent to the unit circle.
+val square = planeMesh(24, 24, 2.0, 2.0)
+val planar = square.toPlanarMesh()
+val disc =
+    planar.boundary.associateWith { i ->
+        val r = kotlin.math.hypot(planar.x[i], planar.y[i])
+        doubleArrayOf(planar.x[i] / r, planar.y[i] / r)
+    }
+val map = harmonicMap(planar, disc)
+markdown("readout", "${planar.vertexCount} vertices · mean |μ| of the harmonic map %.3f".format(map.meanModulus))
+
+// The mapped vertices as a TriMesh again, coloured by a checkerboard on the square's coordinates.
+val positions = FloatArray(square.vertexCount * 3)
+for (i in 0 until square.vertexCount) {
+    positions[3 * i] = map.u[i].toFloat()
+    positions[3 * i + 1] = map.v[i].toFloat()
+}
+val mapped = TriMesh(positions, square.indices.copyOf())
+val checker =
+    DoubleArray(square.vertexCount) { i -> kotlin.math.sin(6.0 * square.x(i)) * kotlin.math.sin(6.0 * square.y(i)) }
+val top = ThreeCameraSpec(yawDegrees = 0.0, pitchDegrees = 0.0)
+three(height = 340) {
+    columns(2)
+    panel(title = "planeMesh(24, 24)", camera = top)
+    mesh(square.colouredBy(checker, bands = 2), wireframe = false)
+    panel(title = "harmonicMap onto the unit disc", camera = top)
+    mesh(mapped.colouredBy(checker, bands = 2), wireframe = false)
+}
+```
+
+![Two flat meshes seen from above, coloured by the same checkerboard: a square grid, and the same grid mapped harmonically onto a disc, its checks squeezed where the square's corners were pulled in to the circle](assets/explainer_teichmuller/flat_trimesh.png)
+
+The square has 625 vertices. A square cannot go onto a disc conformally, because its corners have
+to open out from 90° to 180°, so even the harmonic map has a mean |μ| of 0.109. The checks near the
+corners are the most squeezed.
 
 ## No conformal map exists
 
@@ -353,7 +405,7 @@ Choi and Mahadevan compare planar shapes this way: leaves, insect wings, the out
 Mark matching landmarks, let the outline slide between them, and find the Teichmüller map. Here the
 landmarks are the tip, the base, and the margin a third and two thirds of the way up.
 
-Our leaves are mirror-symmetric, and that makes the map exact. The best map is then symmetric too,
+These leaves are mirror-symmetric, which lets us find the map exactly. The best map is symmetric too,
 so it carries the midrib to the midrib, and each half-leaf, with its base, two margin landmarks and
 tip, is a four-cornered region. Any such region maps conformally onto exactly one shape of
 rectangle, and between two rectangles with their corners matched the least distorting map is a
@@ -517,3 +569,8 @@ See also: [Sound](explainer_sound.md), [Cameras and Lenses](explainer_cameras.md
 
 - [Explainers](chains.md#explainers): all the talks.
 - [Presenting with Field](presentation_studio.md): give this talk, or build your own.
+- [Kirigami: cut patterns that open into a shape](kirigami.md): Choi's inverse kirigami design, the
+  other half of `afield.geometry.conformal`, and [A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md),
+  which turns its sheets into solids.
+- [Spectral geometry](spectral_geometry.md): the cotangent Laplacian, which is the linear Beltrami
+  solver's matrix when μ = 0.

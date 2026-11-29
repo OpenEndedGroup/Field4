@@ -77,6 +77,10 @@ keepAlive() // ask the head to keep ticking frames
 `onStart`/`onFrame`/`onStop`/`keepAlive` are inert during a plain Execute; they come alive on
 **Launch**, and the head runs registered `onStop` callbacks exactly once on relaunch or Stop.
 
+The head can also be someone else's web page: make a box that shows one with `web(...)` a
+Kotlin → head root, and the boxes under it run inside that page, with no profile marker. See
+[A Web Page in a Box](web.md#javascript-boxes-inside-the-page).
+
 ## Printing, errors, display and controls
 
 The browser profiles (`remoteAR`, `tone`, and no marker) give a box the same output a Kotlin box on
@@ -104,6 +108,40 @@ redraw()
 inside an inline standard-library function such as `reduce` is marked on the line that called the
 function it was inlined into. The [Javascript page](remotejs.md) shows the same sketch for a
 Javascript box.
+
+## The browser's own API
+
+A Kotlin → head box can use the browser's API the way any Kotlin/JS program does, typed:
+`kotlinx.browser` gives `document`, `window` and `localStorage`, and `org.w3c.dom` the element
+types. This box counts its runs in the head's `localStorage` and puts a card over the head's view
+saying so; run it again and the card counts up, because the head keeps its storage:
+
+```diffstatic_runner {data-lang=kotlin capture="box" screenshot="assets/kotlin_in_the_head/browser_api.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/kith_browser_api.yaml" run-box="kith_browser_box" capture-box="kith_browser_root" open-outputs="true" wait="3" timeout="240" padding="18" embed=true name="kith-browser-api" alt="The browser head's view in the root box's remote-ar panel: the head's status box at the top left reads connected, A-Frame and THREE versions, and one successful execution of the box; at the bottom right a light blue card the box made reads run 1, in a 480 by 270 head."}
+// {{ remoteAR }}
+import kotlinx.browser.document
+import kotlinx.browser.localStorage
+import kotlinx.browser.window
+import org.w3c.dom.HTMLDivElement
+
+val runs = (localStorage.getItem("runs")?.toIntOrNull() ?: 0) + 1
+localStorage.setItem("runs", runs.toString())
+
+val card =
+    document.getElementById("kotlin-card") as? HTMLDivElement
+        ?: (document.createElement("div") as HTMLDivElement).also {
+            it.id = "kotlin-card"
+            document.body?.appendChild(it)
+        }
+card.style.cssText =
+    "position: fixed; right: 24px; bottom: 24px; z-index: 10; padding: 12px 16px; " +
+        "background: #48c9ff; color: #000; font: 18px 'Iosevka Web', monospace"
+card.textContent = "run $runs, in a ${window.innerWidth} by ${window.innerHeight} head"
+println("run $runs")
+```
+
+`document.createElement` returns an `Element`, so the box casts it to the `HTMLDivElement` it is
+before using `style`. Looking the card up by id first means running the box again reuses the card
+rather than adding another.
 
 ## A vector type with operators
 

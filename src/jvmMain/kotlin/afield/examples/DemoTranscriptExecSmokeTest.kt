@@ -174,6 +174,7 @@ object DemoTranscriptExecSmokeTest {
         // and measure onsets and pitches in the renders. No
         // audio device is opened; the audio is an offline buffer displayed as a data: URI.
         "drawn_score",
+        "stroke_playheads",
         // Two CPU boxes: a recorded mediapipe pose stream into BodyGeometry, drawn with FLine and played
         // through patTimed into an audio player. Offline buffers only; no headset, Window or Renderer.
         "chain_tracked_body",
@@ -433,6 +434,9 @@ object DemoTranscriptExecSmokeTest {
         // Two pure-CPU kirigami boxes (Choi, Dudte & Mahadevan 2019): lines / showPlaneGrid, sliders,
         // L-BFGS + Levenberg-Marquardt. The inverse-design box runs about 30 s. No Window, no Renderer.
         "kirigami_choi",
+        // Two pure-CPU boxes: the rotating-squares sheet as a bridged Manifold Section, extruded and
+        // measured; pictures are TriMesh.renderPng and lines, so no Window and no Renderer.
+        "kirigami_solid_chain",
         // Three pure-CPU colour boxes (colors_examples.md contrastScale): display HTML and lines -> drawToSVG.
         "contrast_scale_demo",
         // Two more of the same shape: the interior-Close demo reverses, subdivides and dashes
@@ -697,6 +701,9 @@ object DemoTranscriptExecSmokeTest {
         // mesh_examples.md#distance-along-the-surface-and-carving-toolpaths: heat geodesics, isolines,
         // a spiral toolpath and roughing passes; pure CPU, three { } output.
         "geodesic_carving",
+        // mesh_examples.md: the shared cotangent Laplacian under smoothing, heat geodesics, mean curvature
+        // and a harmonic map of a flat TriMesh; pure CPU, three { } output.
+        "one_cotangent_laplacian",
         // sorting_networks_examples.md's four fences as boxes, pure CPU. Only the two drawing boxes are
         // launched: the two annealing boxes search for 70 and 90 seconds, and the docs runner executes
         // them for the page's captures.
@@ -907,6 +914,9 @@ object DemoTranscriptExecSmokeTest {
         "polytope_layer_stack_path_trace",
         "photo_mount_path_trace",
         "physics_manifold_path_trace",
+        // chain_kirigami_solid.md#stretched-until-it-pops-up: the HingedPlates sweep is covered by the
+        // FIELD_TEST chain.kirigami-popup and HingedPlatesTest; the trace box needs the window.
+        "kirigami_popup",
         // chain_rhino_render.md: the Save Small .3dm through PathTraceScene.rhino. Its CPU half is
         // RhinoPathTraceTest, which needs the optional openNURBS wrapper as well.
         "rhino_path_trace",
@@ -1024,6 +1034,10 @@ object DemoTranscriptExecSmokeTest {
         "gezira_gpu_winding",
         // The whole tiger through GeziraGpuScene (2026-11-22); needs a native Window and a GPU.
         "gezira_gpu_tiger",
+        // FLineLayers (2026-11-27): a list of FLines as three vertex-pulled layers, with three
+        // stroke modes and a spatial rules scene. Needs a native Window and a GPU; the
+        // fline-layers-* captures in afield_four_graphics.md check the pixels.
+        "fline_gpu_layers",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",

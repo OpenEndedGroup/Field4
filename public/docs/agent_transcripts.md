@@ -576,6 +576,20 @@ audio an offline buffer. See [A Drawn Score, Heard](chain_drawn_score.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/drawn_score/metadata.edn)
 
+### stroke_playheads
+
+Playheads along drawn strokes, after anima, as four boxes. `strokes` draws three crossing strokes
+named wave, rise and arc; `meet` reads them back as tracks with `StrokePlayheads`, runs 32 beats and
+circles every place two playheads met at a crossing; `play` shows a piano roll per track and renders
+the notes into an audio player; `listen back` renders each track alone, finds its onsets and pitches,
+and plots the wave's heard transposition against the meetings. Redraw a stroke with ++alt+d++, keep
+its name, and run the boxes after `strokes` again. See
+[Playheads along strokes](chain_drawn_score.md#playheads-along-strokes).
+
+![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
 ### chain_tracked_body
 
 In [A Tracked Body, Measured and Heard](chain_tracked_body.md), two boxes turn a pose recording
@@ -1310,6 +1324,19 @@ counts, χ, genus, area, volume and bounds. Every box is pure CPU and runs on it
 
 [Open →](offline.html?file=assets/agent_transcripts/mesh_geometry_examples/metadata.edn)
 
+### one_cotangent_laplacian
+
+**One cotangent Laplacian, four uses.** The [mesh worked example](mesh_examples.md)'s shared
+operator in three boxes. *The operator itself* builds `cotangentWeights`, `barycentricVertexAreas`
+and `cotangentLaplacianMatrix` on a lumpy sphere and prints that the mass adds up to the surface
+area and that `L` sends constants to zero, then smooths a noisy copy with cotangent Taubin. *Heat
+geodesics and mean curvature* draws distance rings from the north pole and the signed mean
+curvature, both from the same `L`. *A flat TriMesh through the Beltrami solver* turns `planeMesh`
+into a `PlanarMesh` with `toPlanarMesh()` and maps the square harmonically onto the unit disc.
+Every box is pure CPU and runs on its own.
+
+[Open →](offline.html?file=assets/agent_transcripts/one_cotangent_laplacian/metadata.edn)
+
 ### geometry_from_disk
 
 [Geometry from disk](geometry_from_disk.md) as three boxes, all of them
@@ -1789,6 +1816,23 @@ hinges; launch it to watch the sheet open and close.
 
 [Open →](offline.html?file=assets/agent_transcripts/kirigami_choi/metadata.edn)
 
+### kirigami_solid_chain
+
+**A kirigami sheet you could cut**, the two boxes of
+[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md). The rotating-squares sheet of
+[kirigami_choi](#kirigami_choi) has hinges that are single points; here every tile is shrunk so the
+cuts become slits and every hinge becomes a short bar across its slit, and Manifold extrudes the
+region into a solid. *Cut plate* draws the closed pattern and reports 64 tiles, 112 hinges and a
+genus of 49, the `hinges − tiles + 1` the tile graph predicts, in one watertight part. *Deployed*
+rebuilds it at 0°, 15°, 30° and 45°: the genus does not move, the hull area approaches
+`(cos θ + sin θ)²`, and the volume grows as the bridges stretch. Every picture is
+`TriMesh.renderPng`, so there is no Window and no Renderer.
+
+- Constructing the region and solid:
+  [`KirigamiSolidChain`](reference/examples.md#kirigamisolidchain-kt-kirigamisolidchain).
+
+[Open →](offline.html?file=assets/agent_transcripts/kirigami_solid_chain/metadata.edn)
+
 ### contrast_scale_demo
 
 **Accessible ten-step ramps from one colour**, the companion to
@@ -1952,7 +1996,7 @@ tip growth removed. Every box is pure CPU; no `Window`, no `Renderer`.
 ### spatial_rules_tour
 
 Run **Start here · run the tour** to visit three [spatial rule studies](spatial_rules.md).
-Two tips leave a fading filament. Three moving stations weave cubic stitches, link their knots,
+Two tips leave a fading filament you can click to see what made it. Three moving stations weave cubic stitches, link their knots,
 and fit ellipses connected by a tapered minimum spanning tree. The final box moves 1,000 points in
 a breathing torus whose threads appear and fade as their 3D neighbourhoods change.
 
@@ -4469,7 +4513,21 @@ as four boxes: a renderer, a box that hands the tiger's FLines once to
 native window, and a box that reads one frame back beside the CPU's `GeziraSvg.render` and their
 difference.
 
+![The SVG tiger drawn on the GPU beside the CPU Gezira render, with a near-blank tenfold difference panel and a readout of 304 paths, 13344 curves, largest per-channel difference 0.0185](assets/afield_four_graphics/gezira-gpu-tiger.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/gezira_gpu_tiger/metadata.edn)
+
+### fline_gpu_layers
+
+**A changing list of FLines on the GPU.** [A changing list of FLines](afield_four_graphics.md#fline-layers)
+as boxes: a renderer; "FLine layers", which owns an `FLineLayers` and a `Camera` and uploads the list
+once a frame, re-packing only lines whose content changed; "strokes", "fills" and "points", each a
+`moduleHere` pipeline with its shaders in its own properties, drawing one layer in one draw; two
+alternative stroke boxes, "stroke lines" (hardware lines) and "strokes, joined" (each run
+antialiased as one shape), which replace "strokes" by name when launched; and a spatial rules world
+whose drawing becomes the list every frame.
+
+[Open →](offline.html?file=assets/agent_transcripts/fline_gpu_layers/metadata.edn)
 
 ### gpu_state
 
@@ -5269,6 +5327,23 @@ has to equal the sheet's 169 quads, which the box checks and says in words. See
 
 [Open →](offline.html?file=assets/agent_transcripts/physics_manifold_path_trace/metadata.edn)
 
+### kirigami_popup
+
+**A kirigami sheet stretched until it pops up**, the last section of
+[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md#stretched-until-it-pops-up). The cut
+plate of [kirigami_solid_chain](#kirigami_solid_chain) becomes rigid tiles joined by ligaments that
+fold and twist far more easily than they bend in the plane. *Tilt and stress against stretch* pulls
+sheets 0.06, 0.08 and 0.12 thick to 4% and charts the mean tile tilt, flat until a threshold of
+0.31%, 0.51% and 1.04%, and the stress, which softens at the same strains. *The popped sheet, path
+traced* stretches the 0.06 sheet from flat to 6% under the path tracer; drag its `stretch (%)`
+slider to buckle it to any strain.
+
+- Stretching and measuring the sheet:
+  [`KirigamiPopUp`](reference/examples.md#kirigamipopup-kt-kirigamipopup); the solver:
+  [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates).
+
+[Open →](offline.html?file=assets/agent_transcripts/kirigami_popup/metadata.edn)
+
 ### pattern_particles
 
 Four boxes and the whole chain from a rhythm to a GPU push constant.
@@ -5460,6 +5535,8 @@ and box 4 measures all three planners, with and without memory-graph subgoals. S
 macro write pusht_planner --file dev_docs/agents/transcripts/pusht_planner.yaml
 macro run pusht_planner
 ```
+
+![Box 1's planner at one decision: a blue pusher disc touching an orange T, a green goal outline up and to the right, and fans of faint blue pusher paths and orange imagined-T paths, every move sequence it tried](assets/pusht_planning/exact_fan.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/pusht_planner/metadata.edn)
 

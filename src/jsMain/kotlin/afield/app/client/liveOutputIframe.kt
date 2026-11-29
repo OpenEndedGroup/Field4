@@ -26,12 +26,48 @@ import kotlin.js.jsTypeOf
 fun installLiveOutputIframeClient() {
     if (window.asDynamic().fieldElectron == null) return
     registerOnOpen(Message("live-output-iframe-ready"))
+    // Cookie changes in a watched web profile, passed on to the server as they happen.
+    // Pages a `Box.web` page visits arrive naming the page; add its box, output area and profile.
+    window.asDynamic().fieldElectron.onWebProfileEvent { change: dynamic ->
+        if (change.kind == "download" && change.page != null) {
+            // A download from a profile webview: say which box's page it came from.
+            webPageElement(change.page)?.closest(".box")?.let { change.boxUid = it.asDynamic().uid }
+        }
+        if (change.kind == "visit" || change.kind == "title") {
+            val element = webPageElement(change.page) ?: return@onWebProfileEvent
+            val box = element.closest(".box") ?: return@onWebProfileEvent
+            change.boxUid = box.asDynamic().uid
+            change.channel = element.closest(".disclosure")?.asDynamic()?.__disclosureId ?: ""
+            val partition = element.getAttribute("partition") ?: ""
+            change.directory = if (partition.startsWith("field-path:"))
+                js("decodeURIComponent")(partition.removePrefix("field-path:")) else ""
+        }
+        send(Message("web-profile-event").payload(Json.parseToJsonElement(JSON.stringify(change))))
+    }
     handlers.put("live-output-iframe-command") { message, _ ->
         val command = Json.decodeFromJsonElement<LiveOutputIframeCommand>(message.payload!!)
         fun fail(reason: String) {
             send(Message("live-output-iframe-reply").payload(
                 LiveOutputIframeReply(command.id, false, error = reason)
             ))
+        }
+        // A web profile's cookies belong to no iframe: Electron answers them directly. The
+        // command's `url` names the profile directory ("" for Field's shared session) and its
+        // `method` the action.
+        if (command.operation == "profile") {
+            val request = JSON.parse<dynamic>("{}")
+            request.directory = command.url
+            request.action = command.method
+            request.params = JSON.parse<dynamic>(Json.encodeToString(command.params))
+            val promise = window.asDynamic().fieldElectron.webProfile(request).unsafeCast<Promise<dynamic>>()
+            promise.then({ answer: dynamic ->
+                val value = if (jsTypeOf(answer) == "undefined") JsonNull
+                    else Json.parseToJsonElement(JSON.stringify(answer))
+                send(Message("live-output-iframe-reply").payload(LiveOutputIframeReply(command.id, true, value)))
+            }, { error: dynamic ->
+                fail(error?.message as? String ?: error.toString())
+            })
+            return@put Handled.yes
         }
         val boxes = document.querySelectorAll(".box")
         var box: Element? = null
@@ -65,12 +101,15 @@ fun installLiveOutputIframeClient() {
             fail("Output area '${command.channel}' is not displayed in this Electron view")
             return@put Handled.yes
         }
-        val frames = channel.querySelectorAll(".disclosure-content iframe")
+        // A `Box.web` page with a profile is a <webview>, which Electron reaches by its webContents id.
+        val frames = channel.querySelectorAll(".disclosure-content iframe, .disclosure-content webview")
         if (frames.length != 1) {
             fail("Output area '${command.channel}' must contain exactly one iframe; found ${frames.length}")
             return@put Handled.yes
         }
-        val frame = frames.item(0) as HTMLIFrameElement
+        val element = frames.item(0).asDynamic()
+        val isWebview = (element.tagName as String).lowercase() == "webview"
+        val frame = element.unsafeCast<HTMLIFrameElement>()
         if (command.operation == "navigate") {
             if (command.url.isBlank()) {
                 fail("Iframe URL cannot be empty")
@@ -84,7 +123,7 @@ fun installLiveOutputIframeClient() {
                         kotlinx.serialization.json.JsonPrimitive(frame.src), frame.src)
                 ))
             }
-            frame.asDynamic().addEventListener("load", loaded, js("({once:true})"))
+            frame.asDynamic().addEventListener(if (isWebview) "did-stop-loading" else "load", loaded, js("({once:true})"))
             timer = window.setTimeout({
                 frame.asDynamic().removeEventListener("load", loaded)
                 fail("Iframe navigation timed out after ${command.timeoutMillis}ms")
@@ -104,6 +143,14 @@ fun installLiveOutputIframeClient() {
         request.frameName = frameName
         if (fixedName != null) request.id = fixedName.removePrefix("field-live-iframe-")
         request.frameUrl = frame.src
+        if (isWebview) {
+            val guestId = runCatching { element.getWebContentsId() }.getOrNull()
+            if (guestId == null) {
+                fail("The webview for '${command.channel}' has not attached yet")
+                return@put Handled.yes
+            }
+            request.guestId = guestId
+        }
         if (command.operation == "screenshot" || command.operation == "devtools") {
             // An output area panned off the canvas has no pixels to capture, and DevTools inspects
             // the frame at a point on screen. Bring it into view the way a reader would, by panning
@@ -146,4 +193,25 @@ fun installLiveOutputIframeClient() {
         })
         Handled.yes
     }
+}
+
+/** The iframe or webview a navigation report names: `{frameName}` for an iframe, `{guestId}` for a webview. */
+private fun webPageElement(page: dynamic): Element? {
+    val frameName = page?.frameName as? String
+    if (frameName != null) {
+        val frames = document.querySelectorAll(".disclosure-content iframe")
+        for (i in 0 until frames.length) {
+            val frame = frames.item(i) as? Element ?: continue
+            if (frame.getAttribute("data-field-live-name") == frameName) return frame
+        }
+        return null
+    }
+    val guestId = page?.guestId ?: return null
+    val views = document.querySelectorAll("webview.field-web-page")
+    for (i in 0 until views.length) {
+        val view = views.item(i) as? Element ?: continue
+        val id = runCatching { view.asDynamic().getWebContentsId() }.getOrNull()
+        if (id == guestId) return view
+    }
+    return null
 }
