@@ -708,6 +708,24 @@ Add or update executable docs examples when:
 - the screenshot/video is documentation and regression evidence
 - the example should stay visible on the public docs page
 
+### A JVM test of a program a docs page prints
+
+When a unit test exercises a program that a page also shows (a Datalog program, a Petri net, a
+shader), the test reads it from the page instead of keeping a copy. Give the fence a `name="..."`
+and call `DocsFences.string("<page>.md", "<fence-name>")`
+(`src/jvmTest/kotlin/afield/tools/docs/DocsFences.kt`): it returns the fence's first
+triple-quoted string, `trimIndent`ed, the value the box passes on (`index =` for a later one;
+`DocsFences.body(...)` for the whole fence without its `:::` markers). Now an edit to the page is
+an edit to the test's input, and the test's assertions say whether the page still does what its
+prose claims. A copy cannot do that: it stays green on the old text while the page shows new text.
+When the same program sits in several fences of a page (a `:::before`/`:::after` sequence), assert
+they agree, as `DatalogLinearScanTest` does over the four register-allocation fences.
+
+Keep a copy only when the test deliberately varies the program; then it is a different program and
+should not look like the page's. Current users: `DatalogLinearScanTest` (`datalog.md`),
+`PetriNotationTest` (`petri_nets.md`). `FieldMLSmokeExamplesTest` and `MarfDocsGuardTest` are the
+older, page-wide forms of the same idea (compile every fence; require a snippet verbatim).
+
 Use a one-off backdoor command when:
 - you are diagnosing a bug
 - the scenario's preconditions and assertions have not yet been made deterministic enough for

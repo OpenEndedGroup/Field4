@@ -1,18 +1,24 @@
 package afield.data.query.datalog
 
+import afield.tools.docs.DocsFences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
  * Liveness and linear-scan register allocation in Field's Datalog, after Max Bernstein and Yannis
  * Smaragdakis ("Linear scan register allocation in Datalog", bernsteinbear.com/blog/lsra-datalog).
- * [PROGRAM] is the same text as the "Allocating registers" section of `public/docs/datalog.md`;
- * the tests pin the Wimmer 2010 example's intervals and allocation, and check the declarative scan
+ * [PROGRAM] is read from the "Allocating registers" fences of `public/docs/datalog.md` through
+ * [DocsFences], so editing the page's program is what these tests check; they pin the Wimmer 2010 example's intervals and allocation, and check the declarative scan
  * against a plain imperative linear scan over the same intervals.
  */
 class DatalogLinearScanTest {
 
     private fun solved() = Datalog().apply { add(PROGRAM) }
+
+    @Test
+    fun `every allocation fence on the page runs the same program`() {
+        for (name in FENCES) assertEquals(PROGRAM, DocsFences.string("datalog.md", name), "fence $name drifted from ${FENCES.first()}")
+    }
 
     @Test
     fun `liveness intervals of the Wimmer example`() {
@@ -73,72 +79,10 @@ class DatalogLinearScanTest {
         val EXPECTED_REGS = listOf("r11=1", "r13=1", "r14=0", "r15=1", "r16=0")
         val EXPECTED_SPILLED = listOf("r10", "r12")
 
-        val PROGRAM = """
-            #datalog
-            % the Wimmer 2010 example: uses and defs per instruction, then control flow
-            var_def(0, r10). var_def(1, r11). var_def(3, r12). var_def(4, r13).
-            var_def(9, r14). var_def(11, r15). var_def(15, r16).
-            var_use(2, r11). var_use(5, r13). var_use(8, r12). var_use(8, r13). var_use(10, r13).
-            var_use(12, r14). var_use(12, r15). var_use(14, r10). var_use(14, r12). var_use(16, r16).
-            jump(2, 3). jumpi(6, 7, 13). jump(12, 3). ret(16).
-            last_insn(16).
+        /** The page's four register-allocation fences, which all carry the same program. */
+        val FENCES = listOf("datalog-lsra-intervals", "datalog-lsra-rounds", "datalog-lsra-allocation", "datalog-lsra-why")
 
-            % instructions, the flow between them, and basic blocks
-            insn(0).
-            insn(N) :- insn(M), last_insn(L), M < L, N = M + 1.
-            branch(I) :- jump(I, _).   branch(I) :- jumpi(I, _, _).   branch(I) :- ret(I).
-            flow(I, J) :- jump(I, J).
-            flow(I, J) :- jumpi(I, J, _).
-            flow(I, J) :- jumpi(I, _, J).
-            flow(I, J) :- insn(I), !branch(I), J = I + 1, insn(J).
-            head(0).
-            head(J) :- branch(I), flow(I, J).
-            head(J) :- branch(I), J = I + 1, insn(J).
-            block(H, H) :- head(H).
-            block(H, J) :- block(H, I), !branch(I), flow(I, J), !head(J).
-            block_edge(A, B) :- block(A, I), branch(I), flow(I, B).
-
-            % liveness, backwards over the flow
-            live_in(I, V) :- var_use(I, V).
-            live_in(I, V) :- live_out(I, V), !var_def(I, V).
-            live_out(I, V) :- flow(I, J), live_in(J, V).
-
-            % one interval per variable, once liveness has settled
-            var(V) :- var_def(_, V).
-            interval(V, S, E) :- var(V), S = min I : { live_out(I, V) }, E = max I : { live_in(I, V) }.
-
-            % two registers, each starting with a placeholder that is always the first to go
-            reg(0). reg(1). next_reg(0, 1). last_reg(1).
-            empty(0, none0). empty(1, none1).
-            span(V, S, E) :- interval(V, S, E).
-            span(N, -1, 1000) :- empty(_, N).
-            evict(A, B, A) :- span(A, _, EA), span(B, _, EB), EA > EB.
-            evict(A, B, B) :- span(A, _, EA), span(B, _, EB), EA < EB.
-            evict(A, B, A) :- span(A, SA, E), span(B, SB, E), SA > SB.
-            evict(A, B, B) :- span(A, SA, E), span(B, SB, E), SA < SB.
-            evict(A, B, A) :- span(A, S, E), span(B, S, E), A <= B.
-            evict(A, B, B) :- span(A, S, E), span(B, S, E), A > B.
-
-            % the scan: before(I, R, V) holds R's contents as instruction I starts
-            after(-1, R, N) :- empty(R, N).
-            before(I, R, V) :- insn(I), P = I - 1, after(P, R, V), span(V, _, E), E >= I.
-            before(I, R, N) :- insn(I), P = I - 1, after(P, R, V), interval(V, _, E), E < I, empty(R, N).
-            defines(I, D) :- var_def(I, D), interval(D, _, _).
-            has_def(I) :- defines(I, _).
-            % forall registers: fold the best victim along the register order
-            victim_upto(I, 0, W) :- defines(I, D), before(I, 0, V), evict(D, V, W).
-            victim_upto(I, R, W) :- victim_upto(I, P, B), next_reg(P, R), before(I, R, V), evict(B, V, W).
-            victim(I, W) :- victim_upto(I, R, W), last_reg(R).
-            after(I, R, V) :- before(I, R, V), !has_def(I).
-            after(I, R, V) :- before(I, R, V), victim(I, W), V != W.
-            after(I, R, D) :- before(I, R, W), victim(I, W), defines(I, D).
-
-            % a register belongs to a variable only if it holds it for the whole interval
-            held(V, R, I) :- after(I, R, V), interval(V, _, _).
-            lost(V, R) :- held(V, R, _), interval(V, S, E), insn(I), I >= S, I <= E, !held(V, R, I).
-            reg_of(V, R) :- held(V, R, _), !lost(V, R).
-            allocated(V) :- reg_of(V, _).
-            spilled(V) :- interval(V, _, _), !allocated(V).
-        """.trimIndent()
+        /** The program as `public/docs/datalog.md` prints it: the page is the only copy. */
+        val PROGRAM = DocsFences.string("datalog.md", FENCES.first())
     }
 }
