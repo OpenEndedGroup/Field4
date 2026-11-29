@@ -25,6 +25,11 @@ document shows only the sites that allow framing.
 Back and forward step through this panel's history, leaving the rest of Field and its other pages
 where they are.
 
+Typing in the address bar lists recent addresses that contain what you have typed; ++arrow-down++
+and ++arrow-up++ move through them (with the list closed, ++arrow-down++ lists every recent address), ++enter++ or a
+click opens one, and ++escape++ closes the list. Typing inside the quotes of `web("...")` in a
+Kotlin box offers the same addresses in the editor's completion list.
+
 ## Working with the page from code
 
 `web()` returns the page as a `LiveOutputIframe`, the handle `outputIframe(channel)` also gives
@@ -284,6 +289,11 @@ sharedWebProfile.history.links(host = "wikipedia.org").forEach { (step, count) -
 
 `history.clear()` forgets it all. The file is plain JSON, one visit per line, so other programs can
 read it too.
+
+The address bar's suggestions come from a separate, shorter list: the last 100 `http` and `https`
+addresses any web panel showed, kept in Field's browser storage for this server address (host and
+port) rather than in a document, so every profile and every document served from it shares the list
+and it survives a restart. `history.clear()` does not empty it.
 
 ## User scripts and styles
 
