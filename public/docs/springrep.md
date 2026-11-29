@@ -183,7 +183,7 @@ The times in that box are single samples. The benchmark below measures them prop
 | editable feature tree and parameters | no, each call is a new solid | yes | no |
 | level sets, SDFs, Minkowski sums, mesh offsets | no | no | yes |
 | booleans on any closed mesh | no, B-rep only | no | yes, guaranteed closed |
-| 64 sequential hole cuts, median (load 52) | 4.3 s | 14.6 s | 3.4 s |
+| 64 sequential hole cuts, median (load 23) | 1.4 s | 5.3 s | 0.57 s |
 
 ## How fast each kernel is
 
@@ -195,7 +195,7 @@ is the median and the minimum of 10 runs after 2 discarded ones. The scaling cas
 from a plate one after another. The box runs off Field's main loop, so Field stays responsive
 while it measures, and its first line names the GraalWasm runtime and the machine's load.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bench.png" capture="box" open-outputs="true" padding="16" wait="2" wait-output=true wait-output-contains="GraalWasm runtime" timeout="1500" requires="solidcraft,manifold" name="springrep-bench" alt="Two tables of milliseconds, cold, median and minimum, for each operation on springrep, SolidCraft and Manifold, and for a plate with 1, 4, 16 and 64 holes, with a line chart of median milliseconds against the number of holes for the three kernels"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bench.png" capture="box" scale="1.5" open-outputs="true" padding="16" wait="2" wait-output=true wait-output-contains="GraalWasm runtime" timeout="1500" requires="solidcraft,manifold" name="springrep-bench" alt="Two tables of milliseconds, cold, median and minimum, for each operation on springrep, SolidCraft and Manifold, and for a plate with 1, 4, 16 and 64 holes, with a line chart of median milliseconds against the number of holes for the three kernels"}
 import afield.geometry.brep.Brep
 import afield.geometry.brep.Springrep
 import afield.geometry.solid.manifold.Solid
@@ -353,17 +353,16 @@ go {
 ```
 
 In the capture above, GraalWasm runs on GraalVM CE, so it compiles the kernel rather than
-interpreting it. The machine was heavily loaded: a load average of 51.8 on 10 cores, and 25 to 34
-by `uptime` either side of the run. Under that load the two exact kernels are close on single
-operations, and each wins different ones. springrep's first call took 2.1 s, most of it the
-WebAssembly instance starting. After that a box takes 5.3 ms and a difference 61 ms, against
-SolidCraft's 7.1 and 25. springrep's fillet of one edge takes 24 ms against SolidCraft's 106.
-SolidCraft meshes and writes STEP far faster: 6.6 ms against 243 for a 0.01 mm mesh, and 0.6 ms
-against 17 for STEP. As the number of holes grows, springrep pulls ahead. At 64 holes it takes
-4.3 s against SolidCraft's 14.6 s, because SolidCraft evaluates the whole design each time it
-opens. Manifold is fastest at 3.4 s, because it cuts polygons rather than exact surfaces. An
-earlier run at load 16 put the same three at 2.8, 6.5 and 0.72 s. Medians move with load, so
-read the ratios, not the digits.
+interpreting it. The machine was loaded, with a load average of 22.9 on 10 cores. The two exact
+kernels are close on single operations, and each wins different ones. springrep's first call took
+177 ms, most of it the WebAssembly instance starting. After that a box takes 4.9 ms and a
+difference 23 ms, against SolidCraft's 3.4 and 16. springrep's fillet of one edge takes 15 ms
+against SolidCraft's 60. SolidCraft meshes and writes STEP far faster: 6.0 ms against 228 for a
+0.01 mm mesh, and 0.6 ms against 11 for STEP. As the number of holes grows, springrep pulls ahead.
+At 64 holes it takes 1.4 s against SolidCraft's 5.3 s, because SolidCraft evaluates the whole
+design each time it opens. Manifold is fastest at 0.57 s, because it cuts polygons rather than
+exact surfaces. An earlier run at load 52 put the same three at 4.3, 14.6 and 3.4 s. Medians move
+with load, so read the ratios, not the digits.
 
 ## Where to go next
 
