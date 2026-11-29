@@ -6077,6 +6077,26 @@
         "public/docs/assets/agent_transcripts/spreadsheet_tour/spreadsheet_tour_sheet_code_.kt": "0176c5cef72dbe30da85866c7af2e598522d70e4635061261179e0d1a21a7509"
       }
     },
+    "assets/agent_transcripts/springrep_intro/metadata.edn": {
+      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "capturedAt": "2026-11-29T21:38:46.047Z",
+      "channels": 1,
+      "file": "assets/web_publications/springrep_intro/document/metadata.edn",
+      "files": {
+        "assets/web_publications/springrep_intro/document/metadata.edn": "eceeb1e9edb61b3f9bbf751a8746ffd7c3c77dc3f86e0e29b5a565a0fcfd3291",
+        "assets/web_publications/springrep_intro/document/outputs.json": "2aa561821b29f2109154fbaa4bb85a1013c2139749d045ff0d148cdd50a8fe60",
+        "assets/web_publications/springrep_intro/outputs/0.html": "0ea0d8c105c2b4bb34d6c0020164da271a0ee46594b9051a985251908a21434e"
+      },
+      "kinds": [],
+      "outputs": "assets/web_publications/springrep_intro/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/springrep_intro.yaml": "d955128b9c35b4344a392fc06b0b3c157c8c434341ef2c5c33d0e547f40df3a6",
+        "public/docs/assets/agent_transcripts/springrep_intro/guides/springrep.md": "a77beb5d2067c8405f3188d65ce205ab7d8ddd4cd734b44fd647928315d02756",
+        "public/docs/assets/agent_transcripts/springrep_intro/metadata.edn": "fe01b1df2fde9b614b150bd7edc0b50e78cfd3e99d437b04feffc9533d6541ad",
+        "public/docs/assets/agent_transcripts/springrep_intro/springrep_block_code_.kt": "a994130e29462ecdb7cce49ed1a8588f007a67c12715429d2d30ec5d34cc7217",
+        "public/docs/assets/agent_transcripts/springrep_intro/springrep_bracket_code_.kt": "7b6377c7baffddcd5089b8a2e4aaa8f8b844dce864433531721409d89bfb5ee2"
+      }
+    },
     "assets/agent_transcripts/squircles/metadata.edn": {
       "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
       "capturedAt": "2026-11-26T11:49:05.305Z",
