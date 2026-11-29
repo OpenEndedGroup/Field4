@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:08:10.639Z",
+  "capturedAt": "2026-11-29T23:02:03.414Z",
   "documentName": "gesture_to_keyframes",
   "outputs": [
     {
@@ -11,8 +11,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 576,
-      "height": 240,
+      "width": 560,
+      "height": 232,
       "path": "outputs/0.html"
     },
     {
@@ -23,8 +23,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 576,
-      "height": 240,
+      "width": 560,
+      "height": 232,
       "path": "outputs/1.html"
     },
     {
