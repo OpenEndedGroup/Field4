@@ -231,6 +231,81 @@ object StrokePlayheadsDocs {
         return out
     }
 
+    /** The wave redrawn mid-play: the same span, swinging twice as far and half as often. */
+    fun redrawnWave(): List<Vec2> =
+        (0..80).map { k -> val u = k / 80.0; vec(LEFT + 40 + u * (WIDTH - 80), TOP + HEIGHT / 2 + 180 * sin(2 * PI * 0.75 * u)) }
+
+    /** The live wave heard through a restroke: the samples, its pitch every 20 ms, and the largest step. */
+    class LiveHeard(
+        val samples: FloatArray,
+        val seconds: List<Double>,
+        /** MIDI pitch heard, from zero crossings over each 20 ms window. */
+        val heard: List<Double>,
+        /** MIDI pitch the stroke's height asks for at the window's middle. */
+        val drawn: List<Double>,
+        val restrokeAt: Double,
+        val maxJump: Double,
+        /** The most a sine at the voice's top pitch and gain can move in one sample. */
+        val jumpBound: Double,
+        val rms: Double,
+        val swaps: Int,
+    )
+
+    /**
+     * The wave's [LiveStrokeVoice] rendered block by block for [seconds], as [FieldAudioEngine]
+     * renders it, with the stroke replaced by [redrawn] between two blocks at [restrokeAt] seconds.
+     */
+    fun liveRestroke(
+        strokes: Map<String, List<Vec2>> = strokes(),
+        redrawn: List<Vec2> = redrawnWave(),
+        seconds: Double = 8.0,
+        restrokeAt: Double = 4.0,
+    ): LiveHeard {
+        val track = tracks(strokes).first { it.name == "wave" }
+        val seq = StrokePlayheads(listOf(track), MeetingRule.Crossing(WINDOW), seed = SEED)
+        val voice = track.liveVoice(top = TOP, bottom = TOP + HEIGHT, bpm = 120.0, gain = 0.3)
+        val block = 256
+        val ctx = SynthContext(SR.toFloat(), block)
+        val blocks = Math.round(seconds * SR / block).toInt()
+        val swapBlock = Math.round(restrokeAt * SR / block).toInt()
+        val out = FloatArray(blocks * block)
+        val buf = FloatArray(block)
+        val fractions = DoubleArray(blocks)
+        for (b in 0 until blocks) {
+            if (b == swapBlock) seq.restroke("wave", redrawn)
+            voice.render(buf, block, ctx)
+            System.arraycopy(buf, 0, out, b * block, block)
+            fractions[b] = voice.at
+            ctx.advanceCycle()
+        }
+        val win = SR / 50
+        val t = ArrayList<Double>(); val heard = ArrayList<Double>(); val drawn = ArrayList<Double>()
+        val before = PlayheadTrack("w0", strokes.getValue("wave"))
+        val after = PlayheadTrack("w1", redrawn)
+        var i = 0
+        while (i + win < out.size) {
+            // Upward zero crossings, placed between samples; the pitch is the mean period between them.
+            var first = -1.0; var last = -1.0; var c = 0
+            for (j in i + 1 until i + win) if (out[j - 1] < 0 && out[j] >= 0) {
+                val x = j - 1 + out[j - 1] / (out[j - 1] - out[j]).toDouble()
+                if (first < 0) first = x else c++
+                last = x
+            }
+            val mid = i + win / 2
+            val sec = mid / SR.toDouble()
+            t += sec
+            heard += if (c > 0) 69.0 + 12.0 * kotlin.math.log2(SR * c / (last - first) / 440.0) else Double.NaN
+            val path = if (mid / block >= swapBlock) after else before
+            drawn += voice.midiAt(path.pointAt(fractions[mid / block]).y.toDouble())
+            i += win
+        }
+        val s0 = swapBlock * block
+        val maxJump = (s0 - SR / 20 until s0 + SR / 10).maxOf { abs(out[it] - out[it - 1]).toDouble() }
+        val bound = 2 * PI * 440.0 * Math.pow(2.0, (voice.highMidi - 69.0) / 12.0) * voice.gain / SR
+        val rms = kotlin.math.sqrt(out.sumOf { it.toDouble() * it } / out.size)
+        return LiveHeard(out, t, heard, drawn, restrokeAt, maxJump, bound, rms, voice.swaps)
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         val dir = File(args.getOrNull(0) ?: File(System.getProperty("java.io.tmpdir"), "stroke-playheads").path)
@@ -270,6 +345,14 @@ object StrokePlayheadsDocs {
         val fine = StrokePlayheads(tracks(strokes()), MeetingRule.Crossing(WINDOW), seed = SEED).run(BEATS, frameEvery = 1.0 / 40)
         check(fine.notes == run.notes && fine.meetings == run.meetings) { "recording finer frames changed the music" }
         check(timeline(fine, strokes(), 21.6).size > 8) { "the timeline at a meeting drew no ring" }
+        val live = liveRestroke()
+        val settled = live.seconds.indices.filter { abs(live.seconds[it] - live.restrokeAt) > 0.1 }
+        val pitchErr = settled.filter { !live.heard[it].isNaN() }.maxOf { abs(live.heard[it] - live.drawn[it]) }
+        println("live restroke: swaps %d, max jump %.5f (sine bound %.5f), rms %.4f, heard vs drawn pitch within %.2f semitones"
+            .format(live.swaps, live.maxJump, live.jumpBound, live.rms, pitchErr))
+        check(live.swaps == 1 && live.maxJump <= live.jumpBound * 1.01) { "the restroke clicked" }
+        check(live.rms > 0.15) { "the live voice dropped out" }
+        check(pitchErr < 1.0) { "the live voice did not follow the stroke's height" }
         println("stroke playheads heard")
     }
 }
