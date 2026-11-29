@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/spatial_geometry_examples/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spatial_rules_tour/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spatial_rules_web/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spectral_examples/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/speech/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spinny_algebras/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/splat_shader/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/splat_tiles/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spreadsheet_constraints/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/spreadsheet_tour/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/squircles/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/stacksl_evolve_studio/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/stacksl_fit_demo/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -6039,18 +5967,18 @@
       }
     },
     "assets/agent_transcripts/spatial_geometry_examples/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T16:02:52.207Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:29:17.777Z",
       "channels": 5,
       "file": "assets/web_publications/spatial_geometry_examples/document/metadata.edn",
       "files": {
-        "assets/web_publications/spatial_geometry_examples/document/metadata.edn": "e058230ca8f9c8fff65d922959eab11328f28d4bb257428d6a98260092eb450d",
-        "assets/web_publications/spatial_geometry_examples/document/outputs.json": "8e8bc3b954339d0574a053e293d1ac837b94ba4028d7d5f794d566bf527528bc",
-        "assets/web_publications/spatial_geometry_examples/outputs/0.html": "3e83a470b46d41d81dca9e7f823f19304227b24d80099dbb3723743df184c3f6",
-        "assets/web_publications/spatial_geometry_examples/outputs/1.html": "bc575fde6d89f8c4e6cee703a4284a7183d270f6cc7ef9bd2c23d00be6ae6fc4",
-        "assets/web_publications/spatial_geometry_examples/outputs/2.html": "24220c59919714e1b87c7ca04f02dc406526b64f645b8ce5a4f35fc4526f8488",
-        "assets/web_publications/spatial_geometry_examples/outputs/3.html": "b2b8cf42faf077d88197c988fc17b01722f794d528221bf06aea5db06d573eb4",
-        "assets/web_publications/spatial_geometry_examples/outputs/4.html": "256e663fc53c4c27efc062e09ff68e5e85186a1da3fe82fa1f2ca59d7ad13191"
+        "assets/web_publications/spatial_geometry_examples/document/metadata.edn": "cfc03308d3b6b36435f77edd7611e7386d29804df315799e8ae92a8bc9dd81b5",
+        "assets/web_publications/spatial_geometry_examples/document/outputs.json": "4111786b3ee2127241d11716d808da3e6036ead162472afad065e551f838e196",
+        "assets/web_publications/spatial_geometry_examples/outputs/0.html": "837a27469f06d2ca3fd1ae12f672c07cda29f7451a345b89c23d1668a5793315",
+        "assets/web_publications/spatial_geometry_examples/outputs/1.html": "d327be40f9cf3660ef0191f71cea733753a4010222fd6634175fc2c50b92fce2",
+        "assets/web_publications/spatial_geometry_examples/outputs/2.html": "c2ec68d6a199e54182221fcf62c07b79813747e240e8a4ccf24d6cdf1ba0547d",
+        "assets/web_publications/spatial_geometry_examples/outputs/3.html": "53535d979fc955af0a2a57db1bd5459a865e0bec94d7901ffa1cc183462bf8cf",
+        "assets/web_publications/spatial_geometry_examples/outputs/4.html": "b41913a6878ccd338e6a2dcf4901c7bb32801cbe28d069b044f6e4541c2eb10a"
       },
       "kinds": [
         "svg"
@@ -6070,17 +5998,17 @@
       }
     },
     "assets/agent_transcripts/spatial_rules_tour/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-27T11:45:14.122Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:29:27.594Z",
       "channels": 4,
       "file": "assets/web_publications/spatial_rules_tour/document/metadata.edn",
       "files": {
         "assets/web_publications/spatial_rules_tour/document/metadata.edn": "a7618d839cfbd8a9a37ae3cd778016232603f44b8a10839f7877cc6fb8a288a7",
-        "assets/web_publications/spatial_rules_tour/document/outputs.json": "688756ec3da514f651909809c8be7dd207c4ed0d39f3286896d326f13b2d8615",
-        "assets/web_publications/spatial_rules_tour/outputs/0.html": "0a6b8f175084d04e0fa7df48882573301679eb8f8c1cd59fffee41d3ed74397e",
-        "assets/web_publications/spatial_rules_tour/outputs/1.html": "721ca4180c2fcc1278d306b7d4c62c07fe0520841e49a2e56feaae1bead6a494",
-        "assets/web_publications/spatial_rules_tour/outputs/2.html": "179d393d566376faa37bd52c7bfa6373c053c3952ac2d53e142e7d3df6c751ba",
-        "assets/web_publications/spatial_rules_tour/outputs/3.html": "465969e53dd01dc8559e7b3280e7f1a5b2c5dddd1d35da02fe259418b726c61a"
+        "assets/web_publications/spatial_rules_tour/document/outputs.json": "3baaa59f3d91fce4be0f2ef8aa9e6e592f5a3b04d58c4fa3a47f0d0b4734f28e",
+        "assets/web_publications/spatial_rules_tour/outputs/0.html": "ede6b29bd76e94e122f11c1a7bb39052d3d3f20602704bbfad0a10ee073027fa",
+        "assets/web_publications/spatial_rules_tour/outputs/1.html": "e1c74a49fe261e33c556d2651d0ab5f87642dff202903f4559b42c21e812eb74",
+        "assets/web_publications/spatial_rules_tour/outputs/2.html": "5e9c775b040d583824a0c2ed264e1683af305aca55d0ecadcb6cea678a74c638",
+        "assets/web_publications/spatial_rules_tour/outputs/3.html": "1c0d7d3d85531ae09e476a1edde7e3e9d0d909553c80414629656b141d087c36"
       },
       "kinds": [
         "svg"
@@ -6097,15 +6025,15 @@
       }
     },
     "assets/agent_transcripts/spatial_rules_web/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T16:44:31.153Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:29:36.232Z",
       "channels": 2,
       "file": "assets/web_publications/spatial_rules_web/document/metadata.edn",
       "files": {
         "assets/web_publications/spatial_rules_web/document/metadata.edn": "c9e2ad586fd14278b6c4c8302e05833fc76506ba1e3f0a545fa02f720a313ef7",
-        "assets/web_publications/spatial_rules_web/document/outputs.json": "df272df006198e50815b8da0ed058672575a67ba685449c29680e141192f442f",
-        "assets/web_publications/spatial_rules_web/outputs/0.html": "2fc12d70b11b120545869a385c30aa78a97c54d28daebaa477643a6dc233366e",
-        "assets/web_publications/spatial_rules_web/outputs/1.html": "9a26328e63d7b921543ceb9d46d46011ed230fc64cfbd1f13df13e6984028956"
+        "assets/web_publications/spatial_rules_web/document/outputs.json": "43299e57b2022c2988dd30bed5965fdc045da6c1d207adc2ffe01996c5db194f",
+        "assets/web_publications/spatial_rules_web/outputs/0.html": "2d705b71c2ade8bf284424a385723849abcd5d0cabacb32f765694de264b19a7",
+        "assets/web_publications/spatial_rules_web/outputs/1.html": "3506e790732f073e844a450aac0e75490e3ed17321fa8db9082e80667b9ba424"
       },
       "kinds": [
         "svg"
@@ -6119,23 +6047,23 @@
       }
     },
     "assets/agent_transcripts/spectral_examples/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T16:03:02.836Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:29:41.590Z",
       "channels": 10,
       "file": "assets/web_publications/spectral_examples/document/metadata.edn",
       "files": {
-        "assets/web_publications/spectral_examples/document/metadata.edn": "dd12835d7641c403aa74ea81023f981a7ff17e3338ff694593798480f7d77084",
-        "assets/web_publications/spectral_examples/document/outputs.json": "a84867499ae08bdc0fb850e2240301a0b711c98f4858de43356e0c3c5e04faa0",
-        "assets/web_publications/spectral_examples/outputs/0.html": "39a2006c93352bc46b7b4de052d9883fa529b309f5cd9addb689f442e5964291",
-        "assets/web_publications/spectral_examples/outputs/1.html": "8f791403f1641136062fd37089c9f9e9e9c3b8112d968a1ac9dfa4f2aa995089",
-        "assets/web_publications/spectral_examples/outputs/2.html": "5ce85d50fa4bd14d51d2b084c6d122f23cb941f3f67b27776f424a305c8798d9",
-        "assets/web_publications/spectral_examples/outputs/3.html": "8902b68b5a56d5d19d5a7ae4cbb608b65dad6621b164fa22085e2c08ff677440",
-        "assets/web_publications/spectral_examples/outputs/4.html": "07e4303160b86df401ee8ee5d5536d6fea3269e584ee716d0d2fb9ded32be1d4",
-        "assets/web_publications/spectral_examples/outputs/5.html": "3974ac6b2baf5759b2c521276ba82f24045cdddb3c5b3698c5049e8975613d43",
-        "assets/web_publications/spectral_examples/outputs/6.html": "c324725ed6f1365ebdbdd971974a2d5fb43f4b3b4cba0b22bbd2dff892c5e294",
-        "assets/web_publications/spectral_examples/outputs/7.html": "b405288881315d5b3a8b18582223f6a919b24c706a845849c645fa2bf0659895",
-        "assets/web_publications/spectral_examples/outputs/8.html": "53fe1331aa7bfc99c9524979d789709ea8549aa65b5218e3c3477575f3af24f3",
-        "assets/web_publications/spectral_examples/outputs/9.html": "ab2bccfa1ec3342ff4c3a0f021e95ee8c57e19117144019f46e71882d31b73b6"
+        "assets/web_publications/spectral_examples/document/metadata.edn": "2ca2b5a3a3d989b39dcb497b711576aadf103c5aa3b397cc1e70660133a308c1",
+        "assets/web_publications/spectral_examples/document/outputs.json": "43555e5c14957e7d5a71ac8e6607bdd4f9e14eaae1b028121992b1d82254e350",
+        "assets/web_publications/spectral_examples/outputs/0.html": "5d763a79e47d21aa0916ac3dec7cecd0c6647837fd8150fc6c0fdb86eeb4c3a8",
+        "assets/web_publications/spectral_examples/outputs/1.html": "c1c08cf2a7ac77663ac1475df65c77ffbd136ebc99b649018b20b9ce1b1db4e6",
+        "assets/web_publications/spectral_examples/outputs/2.html": "78d77b2fff5be1a3a7af507688b391f4e991ccfd8f267e977cf82cc3e3511790",
+        "assets/web_publications/spectral_examples/outputs/3.html": "b05e70531c8130814fc8c47846c737ee6a6b8e623ab9701d2c109018474b9780",
+        "assets/web_publications/spectral_examples/outputs/4.html": "902cb20865a1181d737662c51ee7b004900a7587929ef658a1bd2da985a7b85d",
+        "assets/web_publications/spectral_examples/outputs/5.html": "ea1a3016f11c9157800dfc0b81ab0d291f452039dfeb1150f01a3f90edc3e3bc",
+        "assets/web_publications/spectral_examples/outputs/6.html": "1f23261370c0d7b8f06753a55501ce3ae8d3358b797896eeb3286e27e7001001",
+        "assets/web_publications/spectral_examples/outputs/7.html": "c6bb8f5653a053d772f5a71388f2093d5101b4c055d28a01cd9af81f95ff43cc",
+        "assets/web_publications/spectral_examples/outputs/8.html": "0c00c45936fe6e1bf3397629d5d8a9f7d2bdf441214a6d056290fea650b17470",
+        "assets/web_publications/spectral_examples/outputs/9.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130"
       },
       "kinds": [
         "plotly",
@@ -6159,17 +6087,17 @@
       }
     },
     "assets/agent_transcripts/speech/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-19T21:06:42.135Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:29:47.169Z",
       "channels": 4,
       "file": "assets/web_publications/speech/document/metadata.edn",
       "files": {
-        "assets/web_publications/speech/document/metadata.edn": "51419c4df8e16cb70f2b4443effc5fcad951207aa25c7d62f94241122736e828",
-        "assets/web_publications/speech/document/outputs.json": "222b0a53fa527cc49f077ffab5bf4674ff32405c9b04e12547dd21abbd59f6dc",
-        "assets/web_publications/speech/outputs/0.html": "1ed4f6955d5399aeadd7b8af8c6fa4f731e6d02fae8cf9400e9ca79896097160",
-        "assets/web_publications/speech/outputs/1.html": "9527aded4ef24c7d783d5735e2d32f7b95fa0a7975ce4433597a6048b198d3a9",
-        "assets/web_publications/speech/outputs/2.html": "da26910fc53baef488ab9993ef09d4816541f25e94b1068163d3827119bac627",
-        "assets/web_publications/speech/outputs/3.html": "6110621d61e04f2763912e9e22847fae4da0c22cac324e68d3b6ee44c203bde1"
+        "assets/web_publications/speech/document/metadata.edn": "c3e2ffaf7ea2d123cbfb7369a00239b4575cf30c80a8cec1437a7c1c5fb35946",
+        "assets/web_publications/speech/document/outputs.json": "4c872b35b5f8c5d9b8bf7d9af83663dd059360181cd0d8c168671e66d9821e70",
+        "assets/web_publications/speech/outputs/0.html": "d7d01c22b739428cab35fee04b720880e0839e19ac299a94f560c4082476c049",
+        "assets/web_publications/speech/outputs/1.html": "9b8b12ec8e29ce9a9512f091ec244e6a3421b6728f35f676c958cca85ef03787",
+        "assets/web_publications/speech/outputs/2.html": "3a794586929b38dec5024f7c90ac57a02ca9789a0f72ae3b6059dbe5b09ed68a",
+        "assets/web_publications/speech/outputs/3.html": "f39ff2dafb4252a074ff5d49d4f70224159dfcb2354b8bcefc97df8f55e8096c"
       },
       "kinds": [
         "plotly",
@@ -6188,21 +6116,21 @@
       }
     },
     "assets/agent_transcripts/spinny_algebras/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T11:48:46.368Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:01.245Z",
       "channels": 8,
       "file": "assets/web_publications/spinny_algebras/document/metadata.edn",
       "files": {
-        "assets/web_publications/spinny_algebras/document/metadata.edn": "f1b52c4fd29a3a10cdc31130ed1dbcc3c9407e4a0e09925bb8b83ca5837d1f5c",
-        "assets/web_publications/spinny_algebras/document/outputs.json": "3f4d99c1b43796a091d155ad5f9d5486ea8b97e98f9370a48ef1531b6fbaf18f",
-        "assets/web_publications/spinny_algebras/outputs/0.html": "81265854105076613606515f130b4e2b3d26403b8252c994ca45126f77f5b574",
-        "assets/web_publications/spinny_algebras/outputs/1.html": "1ebfc4bc9f9b4032c436dac3863e3f1098acc0739f418f6885a2a8461c70d84f",
-        "assets/web_publications/spinny_algebras/outputs/2.html": "207c8994a5d31bf68f4df9663d870b4206a89696e0fe88d5806d764b54f5597e",
-        "assets/web_publications/spinny_algebras/outputs/3.html": "67b061b00f9b762480d3393cc997fb8251e2018180675b8f67c688efee47c11c",
-        "assets/web_publications/spinny_algebras/outputs/4.html": "44c2359c1e6ac1c78a535b17343bde7fe2559adc9100695b63f07726ddf0940c",
-        "assets/web_publications/spinny_algebras/outputs/5.html": "e23da0b33ce596a97ae460244227479bb24902d84bf7a5f2b69a4689cf6130c6",
-        "assets/web_publications/spinny_algebras/outputs/6.html": "326728b8d14d094521016c64add53343f1b30f00095610ffdc4820d5fe316352",
-        "assets/web_publications/spinny_algebras/outputs/7.html": "1e1b9698f0c4211ef8e1f6db645c5ec025821219de26c08a55677bbd473e8f10"
+        "assets/web_publications/spinny_algebras/document/metadata.edn": "4fd771910ef4d2e591288a2a57fd639e678f68fc03c52ff4739a5de4f0f59f41",
+        "assets/web_publications/spinny_algebras/document/outputs.json": "4f549465a69cbbcea271bd49e4d99de527ba9b1cdb40ccd2c89102f3d4b2a751",
+        "assets/web_publications/spinny_algebras/outputs/0.html": "3133730a7acc373df8a4e391772cfc0555e92052e086ac32281bdcbf9c4117ac",
+        "assets/web_publications/spinny_algebras/outputs/1.html": "708a674b00acc85f2cff3e4f6846ef7b7890095012e6311d9d18d129ac84dc4b",
+        "assets/web_publications/spinny_algebras/outputs/2.html": "477a41d45136b297c60d85d0b0a14a8ce4bb297e50462283878c76f0339c45ee",
+        "assets/web_publications/spinny_algebras/outputs/3.html": "802540262d896ec7c9a9656aac1869ff71df815fdc293b351f90730107b98b96",
+        "assets/web_publications/spinny_algebras/outputs/4.html": "e7b1695257e4c173632c08e2124c7a5f2a4821b37d457f31418a7c9491b4431a",
+        "assets/web_publications/spinny_algebras/outputs/5.html": "3d3b8c5b74e07d8db2c025bce3d08f6344843fefb33094a54c7950328bb2acf7",
+        "assets/web_publications/spinny_algebras/outputs/6.html": "74fb749389fe358ad18a2a136a7ea25609992fdadfcbc1e0e3a9b4275e9b407c",
+        "assets/web_publications/spinny_algebras/outputs/7.html": "be448dfe1db5a30f23642515d2e744fd31151162e719366f38c033dc54c1c34d"
       },
       "kinds": [
         "svg"
@@ -6221,13 +6149,13 @@
       }
     },
     "assets/agent_transcripts/splat_shader/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-22T18:55:46.631Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:03.662Z",
       "channels": 1,
       "file": "assets/web_publications/splat_shader/document/metadata.edn",
       "files": {
-        "assets/web_publications/splat_shader/document/metadata.edn": "a92c5bef21a77ecc2ad43a80da8a7568f71481589abdf141a004a6b4895eb999",
-        "assets/web_publications/splat_shader/document/outputs.json": "5c04ab07fcf9b7de5f1ec98bb5bfc53ceffa5a82c51a761c7552fce3726aa62d",
+        "assets/web_publications/splat_shader/document/metadata.edn": "a46b7cfc165d862a8971b88c1010b2a471ec20fbc80ad305ae4e40932975bca6",
+        "assets/web_publications/splat_shader/document/outputs.json": "dc0f19c309555f477bef4d7b82be772e187417c1d72813249021b2dc5043bbf8",
         "assets/web_publications/splat_shader/outputs/0.html": "d08ab805b208067c84b5519daad20608a8ade9926e0135e92cf506613bc8954e"
       },
       "kinds": [
@@ -6273,15 +6201,15 @@
       ]
     },
     "assets/agent_transcripts/splat_tiles/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T11:47:12.392Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:07.905Z",
       "channels": 2,
       "file": "assets/web_publications/splat_tiles/document/metadata.edn",
       "files": {
-        "assets/web_publications/splat_tiles/document/metadata.edn": "95f58cc540c3723543cf40eeab0ad7be63446d09626462b5b6f2de8c2d2a80d1",
-        "assets/web_publications/splat_tiles/document/outputs.json": "3d629acc4d60c4ae252f3d657282ad037df05ab0c2fa0b8996ffd9025835bf92",
-        "assets/web_publications/splat_tiles/outputs/0.html": "606a38c985436b8fe7dfa8cc94bd0269cf1f332f55fb7ff2a7afdb7eae60c6aa",
-        "assets/web_publications/splat_tiles/outputs/1.html": "0b71df9b90b38b842b71ffab4a180e7a6bc64d9a20bd844edf9c7eade347c275"
+        "assets/web_publications/splat_tiles/document/metadata.edn": "8d1898ce276d2175a672c83e7319ebb98911562b4340a20a97bf2cf93f51f003",
+        "assets/web_publications/splat_tiles/document/outputs.json": "161a4505ec24732fe6aebd24058d3db8d9a8f3cafb1c1a33cbef9c7f1106a51d",
+        "assets/web_publications/splat_tiles/outputs/0.html": "437dd4605c13e8859e535a1de15cbf8d39ce1a49e5dbdaec2b2314385d2f850a",
+        "assets/web_publications/splat_tiles/outputs/1.html": "c1a781c7e7150864048141dccad0765523cd77ca4cf947d2bfa9cac96c64410b"
       },
       "kinds": [],
       "outputs": "assets/web_publications/splat_tiles/document/outputs.json",
@@ -6295,15 +6223,15 @@
       }
     },
     "assets/agent_transcripts/spreadsheet_constraints/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T16:04:55.734Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:10.670Z",
       "channels": 2,
       "file": "assets/web_publications/spreadsheet_constraints/document/metadata.edn",
       "files": {
-        "assets/web_publications/spreadsheet_constraints/document/metadata.edn": "0d4ebe2e262ad4f42e8e3de7c86782bd72225cb21359e9fa190a7076183431f1",
-        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "b75e4f374d14f52533daf512231c0399551b4ef9832fa525332ca440705e2691",
-        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "1404149906d83efbb6e32153f326c2b43d869263c53ca7bcd82da986df87a198",
-        "assets/web_publications/spreadsheet_constraints/outputs/1.html": "a410dfa5f42e6ffda3004c6d8f23aa1fa16799421fb2dcfe35bc4866573fbf69"
+        "assets/web_publications/spreadsheet_constraints/document/metadata.edn": "e347420b220f19ddcb88b54009ff6c6e43e755a1a46a62bdfba424dfa4ac6d0e",
+        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "72b15a00a76ff17eb64d4a5d72892d0c0e6f384797cb5b32af42ec18cb86f4bb",
+        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "e6be2aeda3047ef7ba3d9c2f95a2929b77020a75aadf4d00450f266377cd72ad",
+        "assets/web_publications/spreadsheet_constraints/outputs/1.html": "825043618524952cd530207d7613ee5d5be7eed85378abc5edac24f6efc278e6"
       },
       "kinds": [],
       "outputs": "assets/web_publications/spreadsheet_constraints/document/outputs.json",
@@ -6316,14 +6244,14 @@
       }
     },
     "assets/agent_transcripts/spreadsheet_tour/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T16:05:00.697Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:12.772Z",
       "channels": 1,
       "file": "assets/web_publications/spreadsheet_tour/document/metadata.edn",
       "files": {
-        "assets/web_publications/spreadsheet_tour/document/metadata.edn": "e15ca205513cfdfe9319df1ce778df800d96aa3815283065487feeaffae7984f",
-        "assets/web_publications/spreadsheet_tour/document/outputs.json": "9fb7b811d2323566085e6031359a47ebfe06057429f680e266c2eff9b0bf7f4c",
-        "assets/web_publications/spreadsheet_tour/outputs/0.html": "07ade3717497b5a6caf68fe42fd651d58d64a9632da4441f81ae30304f761446"
+        "assets/web_publications/spreadsheet_tour/document/metadata.edn": "a868cb45b3a4820d93cfa973b8f7fb2527947ec1492cc753c6281f2c28e0ac66",
+        "assets/web_publications/spreadsheet_tour/document/outputs.json": "c9844b5cfca1fd3cd417afbdad565a1cdbcfc0e59b672b14afc44b438e537dac",
+        "assets/web_publications/spreadsheet_tour/outputs/0.html": "459c217e8df51760b1bdb8b606db8ce385216542a052271a666f307727016da9"
       },
       "kinds": [],
       "outputs": "assets/web_publications/spreadsheet_tour/document/outputs.json",
@@ -6356,16 +6284,16 @@
       }
     },
     "assets/agent_transcripts/squircles/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T11:49:05.305Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:14.524Z",
       "channels": 3,
       "file": "assets/web_publications/squircles/document/metadata.edn",
       "files": {
-        "assets/web_publications/squircles/document/metadata.edn": "6cc794d95dfcd3dc4f0d94fbff95cf97c9a8001aa864d7b627aee0b0b3f1f2c5",
-        "assets/web_publications/squircles/document/outputs.json": "6a4e1ab95588a0e52cfcd77250a1f1a6921b9c1cd1f35f41a3a36aaa8c980911",
-        "assets/web_publications/squircles/outputs/0.html": "3d382da6101c1b5fd2a8eccdab5a8ac4f35cc55ccdfd0411eb134fcf6421002d",
-        "assets/web_publications/squircles/outputs/1.html": "dc107f8cff0aa8063631ad7f620660f5c70b45e2a0fa5827f492c9633192c69e",
-        "assets/web_publications/squircles/outputs/2.html": "9ac5aae99f2bd378a633311d3174a41980091c5d94faaaf87d33447d8a7852f2"
+        "assets/web_publications/squircles/document/metadata.edn": "a1da43c9a9032e29d6d6d0bbb70ae5a949c1031215aba8a33794e3fe40c1e757",
+        "assets/web_publications/squircles/document/outputs.json": "391743d9af174bc1f7b19e4ceb1e82d56a00715c2ca6d8aae4ae4c660d3d2a18",
+        "assets/web_publications/squircles/outputs/0.html": "02400bc61fa4e2e569b34c908f9828e0e868eaa1b2fe2323e8172902bde74c62",
+        "assets/web_publications/squircles/outputs/1.html": "e0a6789f714c6e77a204382c96f25f6b297137c7d3e5ae375a7b4a5da72f386f",
+        "assets/web_publications/squircles/outputs/2.html": "56933ee885a31a12c734028c401ec53b84eab86709dfcfb8919fa5f1101f9aa8"
       },
       "kinds": [
         "svg"
@@ -6380,15 +6308,15 @@
       }
     },
     "assets/agent_transcripts/stacksl_evolve_studio/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T16:06:43.605Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:30:16.567Z",
       "channels": 2,
       "file": "assets/web_publications/stacksl_evolve_studio/document/metadata.edn",
       "files": {
-        "assets/web_publications/stacksl_evolve_studio/document/metadata.edn": "e947199e06b3f2beeccf6a502b84c1e8ba0f15a7bc007315af3dc4d6b18edd3d",
-        "assets/web_publications/stacksl_evolve_studio/document/outputs.json": "adba8212fdfde4536d9d461dcf14b19909e253226805ac8cba3fe592f9f57994",
-        "assets/web_publications/stacksl_evolve_studio/outputs/0.html": "ac0c822a640dbe7cac7472dc272f8bc99b704d251231058e71eb648987f9ea6e",
-        "assets/web_publications/stacksl_evolve_studio/outputs/1.html": "9a65b6d170a4bfcf8afe389d639e4a8b3c7ed06a2a637d120bb7a3918f5b1c08"
+        "assets/web_publications/stacksl_evolve_studio/document/metadata.edn": "be48b0bcd1311d8e8688937973397c69434d44d45f0b4c42250ca3980e245256",
+        "assets/web_publications/stacksl_evolve_studio/document/outputs.json": "be528a44783fe196d8c889abea1eef6258456ac750d24736269c6bb67287dd57",
+        "assets/web_publications/stacksl_evolve_studio/outputs/0.html": "5c25387011f8a1b8595e252edd5c05cfbd2fa634ef9e6df787040793ae6c1493",
+        "assets/web_publications/stacksl_evolve_studio/outputs/1.html": "6d0e2e25fe5df6cea784614e0a99a8f914f70dc56486955afe73e6d2f3120e63"
       },
       "kinds": [
         "svg"
