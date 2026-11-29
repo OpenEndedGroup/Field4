@@ -183,7 +183,7 @@ The times in that box are single samples. The benchmark below measures them prop
 | editable feature tree and parameters | no, each call is a new solid | yes | no |
 | level sets, SDFs, Minkowski sums, mesh offsets | no | no | yes |
 | booleans on any closed mesh | no, B-rep only | no | yes, guaranteed closed |
-| 64 sequential hole cuts, median | 1.9 s | 6.6 s | 0.79 s |
+| 64 sequential hole cuts, median (load 52) | 4.3 s | 14.6 s | 3.4 s |
 
 ## How fast each kernel is
 
@@ -344,24 +344,26 @@ go {
         "| N holes | springrep median | min | SolidCraft median | min | Manifold median | min |\n" +
             "| --- | --- | --- | --- | --- | --- | --- |\n" +
             scale.joinToString("\n")
-    markdown("$head\n\n$table\n\n$scaling", width = 1000)
 
     val chart = Chart(title = "plate with N holes, cut one at a time", xLabel = "N holes", yLabel = "median ms")
     curves.forEach { (name, ys) -> chart.line(name, ns, ys).points(name, ns, ys) }
     showChart(chart, channel = "scaling")
+    markdown("$head\n\n$table\n\n$scaling", width = 1000)
 }
 ```
 
-In the capture above (GraalVM CE, so GraalWasm compiles the kernel rather than interpreting it;
-load average about 17 on 10 cores), the two exact kernels are close on single operations, and
-each wins different ones. springrep's first call takes about a second, which is the WebAssembly
-instance starting. After that a box takes 5 ms and a difference 35 ms, against SolidCraft's 4 and
-18. springrep's fillet of one edge takes 21 ms against SolidCraft's 67. SolidCraft meshes and
-writes STEP much faster: 7 ms against 116 for a 0.01 mm mesh. As the number of holes grows,
-springrep pulls ahead. At 64 holes it takes 1.9 s against SolidCraft's 6.6 s, whose design is
-evaluated as a whole each time it opens. Manifold is faster than both, at 0.79 s for 64 holes,
-because it cuts polygons rather than exact surfaces. A run on a quieter machine will be faster
-everywhere; it is the ratios that hold.
+In the capture above, GraalWasm runs on GraalVM CE, so it compiles the kernel rather than
+interpreting it. The machine was heavily loaded: a load average of 51.8 on 10 cores, and 25 to 34
+by `uptime` either side of the run. Under that load the two exact kernels are close on single
+operations, and each wins different ones. springrep's first call took 2.1 s, most of it the
+WebAssembly instance starting. After that a box takes 5.3 ms and a difference 61 ms, against
+SolidCraft's 7.1 and 25. springrep's fillet of one edge takes 24 ms against SolidCraft's 106.
+SolidCraft meshes and writes STEP far faster: 6.6 ms against 243 for a 0.01 mm mesh, and 0.6 ms
+against 17 for STEP. As the number of holes grows, springrep pulls ahead. At 64 holes it takes
+4.3 s against SolidCraft's 14.6 s, because SolidCraft evaluates the whole design each time it
+opens. Manifold is fastest at 3.4 s, because it cuts polygons rather than exact surfaces. An
+earlier run at load 16 put the same three at 2.8, 6.5 and 0.72 s. Medians move with load, so
+read the ratios, not the digits.
 
 ## Where to go next
 
