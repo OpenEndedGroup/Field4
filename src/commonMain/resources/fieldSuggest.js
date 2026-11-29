@@ -263,6 +263,26 @@ const lineNoteImageHtml = (note) => {
   return scale > 1 ? `<img srcset="${note.image} ${scale}x" src="${note.image}" alt="">` : `<img src="${note.image}" alt="">`;
 };
 
+// What a line came to, lightly coloured: `name=` and `name:` italic, types warm, numbers and
+// strings in their own faces, punctuation dim. Lexical only — the value arrives as text.
+const LINE_NOTE_TOKEN = /("(?:[^"\\]|\\.)*")|(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?[fFL]?)|([A-Za-z_][A-Za-z0-9_]*)(\s*[=:](?![=:]))?|([()[\]{}<>,.=:?|\-])/g;
+const lineNoteValueHtml = (text) => {
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(LINE_NOTE_TOKEN)) {
+    out += escapeHtml(text.slice(last, m.index));
+    last = m.index + m[0].length;
+    const [, str, num, word, label, punct] = m;
+    if (str) out += `<span class="afield-ln-string">${escapeHtml(str)}</span>`;
+    else if (num) out += `<span class="afield-ln-number">${escapeHtml(num)}</span>`;
+    else if (word && label) out += `<span class="afield-ln-label">${escapeHtml(word)}</span><span class="afield-ln-punct">${escapeHtml(label)}</span>`;
+    else if (word && /^[A-Z]/.test(word)) out += `<span class="afield-ln-type">${escapeHtml(word)}</span>`;
+    else if (word) out += escapeHtml(word);
+    else out += `<span class="afield-ln-punct">${escapeHtml(punct)}</span>`;
+  }
+  return out + escapeHtml(text.slice(last));
+};
+
 export const lineNoteHtml = (note) => {
   if (!note) return "";
   const line = `line ${Number(note.line) || ""}`;
@@ -273,7 +293,7 @@ export const lineNoteHtml = (note) => {
       `<figcaption>${line} · ${escapeHtml(note.caption || "")}</figcaption></figure>`;
   }
   const value = segments
-    .map((segment) => (segment && segment.strong ? `<strong>${escapeHtml(segment.text || "")}</strong>` : escapeHtml((segment && segment.text) || "")))
+    .map((segment) => (segment && segment.strong ? `<strong>${lineNoteValueHtml(segment.text || "")}</strong>` : lineNoteValueHtml((segment && segment.text) || "")))
     .join("");
   return `<figure class="afield-line-note">${lineNoteImageHtml(note)}` +
     (value ? `<div class="afield-line-note-value">${value}</div>` : "") +
@@ -322,6 +342,7 @@ const titleForCategory = (category) => {
     shader: "Shader",
     shaders: "Shader",
     metadata: "Metadata",
+    "web history": "Web history",
   };
   return (
     known[key] ||
@@ -1284,6 +1305,11 @@ class FieldSuggestController {
       if (this.handleCallTransition(event)) return;
       if (this.isVisible()) this.scheduleOpen({ manual: false });
     });
+    editor.onDidType((text) => {
+      if (text && getLanguageId(editor.getModel()) === "kotlin") {
+        this.open({ urlOnly: true });
+      }
+    });
     editor.onDidChangeCursorPosition(() => {
       if (this.isVisible()) this.scheduleOpen({ manual: false });
     });
@@ -1315,11 +1341,37 @@ class FieldSuggestController {
 
   async open(options = {}) {
     if (!this.isSupported()) return false;
-    if (!options.manual && Date.now() < this.suppressOpenUntil) return false;
     const editor = this.editor;
     const model = editor.getModel();
     const position = editor.getPosition();
     if (!model || !position) return false;
+    const languageId = getLanguageId(model);
+    const history = languageId === "kotlin"
+      ? window.fieldWebHistory?.completions(model, position)
+      : null;
+    if (history) {
+      this.hide({ reason: "web-history" });
+      if (history.urls.length === 0) return false;
+      const range = new this.monaco.Range(position.lineNumber, history.start, position.lineNumber, history.end);
+      this.lastQuery = "";
+      this.lineNote = null;
+      this.baseItemsLoaded = true;
+      this.renderItems(history.urls.map(url => ({
+        label: url,
+        displayText: url,
+        insertText: url.replace(/["\\$]/g, character => "\\" + character),
+        category: "web history",
+        source: "web-history",
+        icon: "↗",
+        range,
+      })), { ordered: true });
+      return true;
+    }
+    if (options.urlOnly || (!options.manual && this.items[0]?.source === "web-history")) {
+      if (this.items[0]?.source === "web-history") this.hide();
+      return false;
+    }
+    if (!options.manual && Date.now() < this.suppressOpenUntil) return false;
 
     try {
       editor.trigger("afield-suggest", "hideSuggestWidget", {});
@@ -1329,7 +1381,6 @@ class FieldSuggestController {
     this.lastQuery = word.word || "";
     this.memberContext = isMemberCompletionPosition(model, position);
     this.openPosition = position;
-    const languageId = getLanguageId(model);
     const target = getCompletionTarget(editor, model);
     if (!target.uid) {
       this.hide({ reason: "missing-target" });
@@ -1523,7 +1574,7 @@ class FieldSuggestController {
   }
 
   renderItems(items, options = {}) {
-    this.items = this.filterAndLimit(items);
+    this.items = options.ordered ? items : this.filterAndLimit(items);
     this.root.style.display = "grid";
     if (this.items.length === 0) {
       this.activeIndex = -1;
@@ -1720,6 +1771,10 @@ class FieldSuggestController {
     const note = lineNoteHtml(this.lineNote);
     if (!item) {
       doc.innerHTML = note || `<div class="afield-suggest-doc-empty">No documentation available</div>`;
+      return;
+    }
+    if (item.source === "web-history") {
+      doc.innerHTML = `<code>${escapeHtml(item.label)}</code>`;
       return;
     }
     doc.innerHTML = note + renderDocumentation(item) + this.renderNavControl();
@@ -2036,9 +2091,10 @@ class FieldSuggestController {
       : null;
     if (importEdit) edits.push(importEdit);
     this.editor.executeEdits("afield-suggest", edits);
-    touchRecency(item);
+    if (item.source !== "web-history") touchRecency(item);
     this.finishInteraction("accepted", "selected", item, this.activeIndex);
     const shouldShowSignature =
+      item.source !== "web-history" &&
       itemLooksCallable(item) &&
       String(item.insertText || item.displayText || "").includes("(");
     // Accepting a directory in a path string goes straight on to its contents.

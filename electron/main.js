@@ -572,6 +572,9 @@ function createTabStripMarkup() {
 
     #remote-open {
       flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     #remote-form {
@@ -597,6 +600,7 @@ function createTabStripMarkup() {
 
     #remote-address {
       flex: 1;
+      outline: none;
     }
 
     #remote-server-picker {
@@ -725,7 +729,6 @@ function createTabStripMarkup() {
   <div id="tabstrip">
     <div id="tabs"></div>
     <button id="tab-add" class="tab-add" type="button" aria-label="Open welcome tab">+</button>
-    <button id="remote-open" class="tool-button" type="button" aria-label="Open remote Field">Remote…</button>
     <form id="remote-form" hidden>
       <div id="remote-server-picker">
         <select id="remote-servers" aria-label="Discovered Fields" disabled></select>
@@ -749,6 +752,7 @@ function createTabStripMarkup() {
         <button id="nav-forward" class="tool-button" type="button" title="${NAV_FORWARD_TITLE}" disabled>&rarr;</button>
       </div>
     </div>
+    <button id="remote-open" class="tool-button" type="button" aria-label="Open remote Field" title="Open remote Field…"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.6" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
   </div>
   <script>
     const tabsNode = document.getElementById('tabs');
@@ -1596,7 +1600,9 @@ function createMainWindow() {
           contextIsolation: true,
           ...(remoteOrigin
             ? { session: remoteSession(remoteOrigin), sandbox: true }
-            : { preload: FIELD_PRELOAD, sandbox: false }),
+            // A Field page may hold <webview>s: `Box.web(url, profile = ...)` pages, each in
+            // its own profile's session (web-profiles.cjs refuses any other webview).
+            : { preload: FIELD_PRELOAD, sandbox: false, webviewTag: true }),
           defaultFontFamily: FIELD_DEFAULT_FONT_FAMILY,
         },
       }),
@@ -1611,6 +1617,19 @@ function createMainWindow() {
     installPageBackgroundGuard(tab);
     installPageShortcuts(tab.view.webContents);
     installEditableContextMenu(tab.view.webContents);
+    if (!remoteOrigin) {
+      require("./web-profiles.cjs").installNavigationReports(tab.view.webContents, { log: diagnosticLog });
+      require("./user-scripts.cjs").setLog(diagnosticLog);
+      require("./user-scripts.cjs").watch(tab.view.webContents);
+      require("./web-profiles.cjs").installProfileWebviews(tab.view.webContents, {
+        session,
+        log: diagnosticLog,
+        onNewSession: profile => {
+        require("./content-blocker.cjs").contentBlocker()?.attach(profile);
+        require("./web-downloads.cjs").watchSession(profile);
+      },
+      });
+    }
 
     const updateTitle = (url = contentsUrl(tab)) => {
       tab.url = url || tab.url;
@@ -2185,9 +2204,17 @@ function createMainWindow() {
         request.frameName !== `field-live-iframe-${request.id}`) {
       throw new Error("Invalid live iframe request");
     }
-    const candidates = contents.mainFrame.framesInSubtree.filter(frame =>
+    // A page with a web profile is a <webview>: its own webContents, which this tab hosts.
+    let guest = null;
+    if (request.guestId != null) {
+      guest = require("electron").webContents.fromId(Number(request.guestId));
+      if (!guest || guest.isDestroyed() || guest.hostWebContents !== contents) {
+        throw new Error(`Could not find the live webview for ${request.frameName}`);
+      }
+    }
+    const candidates = guest ? [guest.mainFrame] : contents.mainFrame.framesInSubtree.filter(frame =>
       !frame.isDestroyed() && frame !== contents.mainFrame);
-    let frames = candidates.filter(frame => frame.name === request.frameName);
+    let frames = guest ? candidates : candidates.filter(frame => frame.name === request.frameName);
     // WebFrameMain.name can retain the navigation-time name after an iframe is renamed. Ask each
     // child in its own context; this also works when that child is on another localhost origin.
     if (frames.length === 0) {
@@ -2253,6 +2280,11 @@ function createMainWindow() {
             rect.width <= 0 || rect.height <= 0) {
           throw new Error("The iframe has no visible area to inspect");
         }
+        if (guest) {
+          // A webview has DevTools of its own, showing its page directly.
+          guest.openDevTools({ mode: "detach", activate: true });
+          return { value: frame.url, frameUrl: frame.url };
+        }
         const zoom = contents.getZoomFactor() || 1;
         const x = Math.round((rect.x + rect.width / 2) * zoom);
         const y = Math.round((rect.y + rect.height / 2) * zoom);
@@ -2261,8 +2293,27 @@ function createMainWindow() {
         contents.devToolsWebContents?.focus();
         return { value: frame.url, frameUrl: frame.url };
       }
+      if (request.operation === "head") {
+        // A RemoteJS head in this page, for the Javascript boxes under its web() box (page-heads.cjs).
+        const value = await require("./page-heads.cjs").injectHead({ frame, contents, guest }, request.frameName,
+          String(request.params?.socketUrl || ""), { log: diagnosticLog });
+        return { value, frameUrl: frame.url };
+      }
+      if (request.operation === "blocking") {
+        // Content blocking for the site this frame shows: its counts, and an allow-list switch.
+        const blocker = require("./content-blocker.cjs").contentBlocker();
+        if (!blocker) return { value: { mode: "off", enabled: false }, frameUrl: frame.url };
+        const action = String(request.params?.action || "status");
+        if (action === "allow" || action === "block") {
+          blocker.setAllowed(blocker.statusFor(frame).site, action === "allow");
+          frame.reload?.();
+        } else if (action !== "status") {
+          throw new Error(`Unknown blocking action '${action}'`);
+        }
+        return { value: blocker.statusFor(frame), frameUrl: frame.url };
+      }
       if (request.operation === "cdp") {
-        const debug = contents.debugger;
+        const debug = (guest || contents).debugger;
         if (!debug.isAttached()) debug.attach("1.3");
         const value = await debug.sendCommand(
           String(request.method || ""), request.params || {}, request.sessionId || undefined);
@@ -2302,6 +2353,24 @@ function createMainWindow() {
   ipcMain.on("field4-canvas-find-result", onCanvasFindResult);
   ipcMain.removeHandler("field4-history-capture-window");
   ipcMain.handle("field4-history-capture-window", onHistoryCaptureWindow);
+  ipcMain.removeHandler("field4-web-profile");
+  ipcMain.handle("field4-web-profile", (event, request) => {
+    // Only a Field page (never a remote tab or a framed site) may reach a profile's cookies.
+    const tab = activeTab();
+    const contents = liveContents(tab);
+    if (!contents || event.sender !== contents || tab.remoteOrigin ||
+        event.senderFrame?.routingId !== contents.mainFrame.routingId) {
+      throw new Error("Web profiles answer only the active Field tab");
+    }
+    return require("./web-profiles.cjs").handleProfileRequest(request, event.sender, {
+      session,
+      log: diagnosticLog,
+      onNewSession: profile => {
+        require("./content-blocker.cjs").contentBlocker()?.attach(profile);
+        require("./web-downloads.cjs").watchSession(profile);
+      },
+    });
+  });
   ipcMain.removeHandler("field4-live-output-iframe");
   ipcMain.handle("field4-live-output-iframe", onLiveOutputIframe);
   ipcMain.removeHandler("field4-microphone-access");
@@ -2462,6 +2531,15 @@ app.whenReady().then(() => {
     process.env.APP_URL || "https://localhost:9092/welcome",
     diagnosticLog,
   );
+  // Downloads from web() pages land in the document's files (web-downloads.cjs).
+  require("./web-downloads.cjs").configure({ fieldUrl: process.env.APP_URL || "https://localhost:9092/welcome", log: diagnosticLog });
+  require("./web-downloads.cjs").watchSession(session.defaultSession);
+  // Ads and trackers in framed and presented sites, on the same webRequest pipeline.
+  require("./content-blocker.cjs").installContentBlocker(
+    session.defaultSession,
+    process.env.APP_URL || "https://localhost:9092/welcome",
+    { app, log: diagnosticLog },
+  ).catch(error => diagnosticLog("content-blocker-install-failed", { error: String(error?.stack || error) }));
   createMainWindow();
   if (process.env.FIELD_PRESENTATION_PROJECT) {
     require("./presentation").openPresentation(process.env.FIELD_PRESENTATION_PROJECT)

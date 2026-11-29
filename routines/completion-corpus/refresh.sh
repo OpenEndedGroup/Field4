@@ -5,8 +5,8 @@
 # Landings stopped running the harvest on 2026-11-11 (it cost 1-3 minutes of most landings, and on
 # a loaded machine up to ten): the fixtures feed only jvmTest, which no landing runs, so a day's lag
 # costs nothing a landing could catch. A landing still regenerates them when the harvester itself or
-# the committed fixtures change. This keeps `docsGates` / `check` green for nightly-ci, which starts
-# at 05:02 and fails `checkCompletionCorpusFixtures` on a corpus that has drifted.
+# the committed fixtures change. The evening refresh gives the lander time to apply the fixtures
+# before nightly CI runs `checkCompletionCorpusFixtures`.
 #
 # Paths: FIELD_REPO (default: the checkout holding this script), FIELD_WORKTREE_BASE (default:
 # <repo>-worktrees beside it). Works in its own worktree, <base>/completion-corpus-nightly, reset to

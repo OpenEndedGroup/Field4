@@ -179,19 +179,31 @@ fun circles(grid: SdfGrid2D, dx: Double) = buildList {
         val d = grid[i, j]
         val miss = nearest[j * grid.nx + i] - abs(d) // > 0 falls short, < 0 swallows surface
         val c = (abs(miss) / grid.h).coerceIn(0.0, 1.0)
-        add(fline { circle((grid.x(i) + dx) * scale, grid.y(j) * scale, abs(d) * scale) }.apply {
-            color = if (d < 0) vec(0.15 + 0.85 * c, 0.3, 0.7 - 0.5 * c, 0.8) else vec(0.6, 0.6, 0.6, 0.15)
-        })
+        add(
+            fline { circle((grid.x(i) + dx) * scale, grid.y(j) * scale, abs(d) * scale) }
+                .apply {
+                    color = if (d < 0) vec(0.15 + 0.85 * c, 0.3, 0.7 - 0.5 * c, 0.8) else vec(0.6, 0.6, 0.6, 0.15)
+                },
+        )
     }
     val s = grid.surfacePoints()
     for (k in 0 until s.size / 2) {
-        add(fline { circle((s[2 * k] + dx) * scale, s[2 * k + 1] * scale, 2.0) }.apply {
-            filled = true
-            color = vec(1.0, 0.67, 0.0, 1.0)
-        })
+        add(
+            fline { circle((s[2 * k] + dx) * scale, s[2 * k + 1] * scale, 2.0) }
+                .apply {
+                    filled = true
+                    color = vec(1.0, 0.67, 0.0, 1.0)
+                },
+        )
     }
 }
-lines(circles(pseudo, 0.0) + circles(fixed, 2.6), channel = "circles", w = 640.0, h = 260.0, fitToSize = true)
+lines(
+    circles(pseudo, 0.0) + circles(fixed, 2.6),
+    channel = "circles",
+    w = 640.0,
+    h = 260.0,
+    fitToSize = true,
+)
 :::endfold
 ```
 
@@ -411,6 +423,68 @@ The steps shrink geometrically and χ never moves off 2.
 Both smoothers take `cotangent = true` for the cotangent-weighted Laplacian, which is the right
 choice on an irregular triangulation because it weights by the geometry rather than by valence, and
 `withVertexNormals()` recomputes the shading normals afterwards.
+
+### One cotangent Laplacian
+
+Smoothing, the heat-method geodesics, mean curvature and the spectral basis all use the same
+cotangent Laplacian, and you can ask for its pieces yourself.
+[`cotangentWeights()`](reference/graphics.md#mesh-laplacian-kt--cotangentweights) on a mesh's
+[`MeshTopology`](reference/graphics.md#mesh-topology-kt-meshtopology) gives one weight per edge, `(cot α + cot β)/2`,
+where a boundary edge keeps its single `cot α / 2`.
+[`barycentricVertexAreas()`](reference/graphics.md#mesh-laplacian-kt--barycentricvertexareas) gives each vertex a
+third of the area of its triangles, and
+[`cotangentLaplacianMatrix(weights, mass, massScale, lScale)`](reference/graphics.md#mesh-laplacian-kt--cotangentlaplacianmatrix)
+assembles `massScale·M + lScale·L` as a sparse matrix for your own solves. The whole file is
+[`mesh_laplacian.kt`](reference/graphics.md#mesh-laplacian-kt) in the reference. This box builds all three on a lumpy
+sphere, checks two things that must hold, and runs the smoother that uses the same weights:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/cotangent_laplacian.png" wait="3.0" capture="box" open-outputs="true" padding="20" name="mesh-cotangent-laplacian" alt="Two shaded spheres side by side: a lumpy sphere roughened by fine noise, and the same sphere after twenty cotangent Taubin passes, the fine noise gone and the broad lumps kept; with a readout of the edge weights, the summed mass against the surface area, and the largest row sum of L"}
+// A lumpy icosphere, and fine noise on top of it for the smoother to take away.
+val sphere = icosphereMesh(4, 1.0)
+val lumpy = sphere.positions.copyOf()
+for (v in 0 until sphere.vertexCount) {
+    val bump = 1f + 0.08f * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
+    for (d in 0..2) lumpy[3 * v + d] *= bump
+}
+val ball = TriMesh(lumpy, sphere.indices.copyOf()).withVertexNormals()
+val rough = ball.positions.copyOf()
+for (i in rough.indices) rough[i] += 0.025f * kotlin.math.sin(37f * i)
+val noisy = TriMesh(rough, ball.indices.copyOf()).withVertexNormals()
+
+val topo = ball.topology()
+val weights = topo.cotangentWeights()
+val mass = ball.barycentricVertexAreas()
+val laplacian = topo.cotangentLaplacianMatrix(weights)
+
+// L sends a constant to zero, so every row sums to zero; the mass adds up to the surface area.
+val rowSums = DoubleArray(ball.vertexCount)
+for (col in 0 until laplacian.numCols) {
+    for (k in laplacian.col_idx[col] until laplacian.col_idx[col + 1]) rowSums[laplacian.nz_rows[k]] +=
+        laplacian.nz_values[k]
+}
+markdown(
+    "readout",
+    "${topo.edgeCount} edge weights, ${weights.count { it < 0 }} negative (obtuse pairs) · " +
+        "sum of mass %.5f, surface area %.5f · max |L·1| %.2e"
+            .format(mass.sum(), ball.surfaceArea(), rowSums.maxOf { kotlin.math.abs(it) }),
+)
+
+val smoothed = noisy.taubinSmooth(20, cotangent = true)
+three(height = 340) {
+    columns(2)
+    panel(title = "lumpy sphere with fine noise")
+    mesh(noisy, wireframe = false)
+    panel(title = "taubinSmooth(20, cotangent = true)")
+    mesh(smoothed, wireframe = false)
+}
+```
+
+![Two shaded spheres side by side: a lumpy sphere roughened by fine noise, and the same sphere after twenty cotangent Taubin passes, the fine noise gone and the broad lumps kept; with a readout of the edge weights, the summed mass against the surface area, and the largest row sum of L](assets/mesh_examples/cotangent_laplacian.png)
+
+All 7680 edges of this sphere get positive weights, because on every edge the two opposite angles
+add up to less than 180°. The barycentric masses add up to 13.43929, the surface area exactly, and every
+row of `L` sums to zero within 1.11e-15. The smoother on the right uses these same weights. It takes
+away the fine noise and keeps the broad lumps.
 
 ## Decimate to a budget, and know the price
 
@@ -648,8 +722,6 @@ the trough walls, and once over the far lip they run parallel to it, because eve
 up out of the same trough.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/geodesic_vs_euclidean.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
-import afield.graphics.three.ThreeCameraSpec
-
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
 val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * kotlin.math.exp(-(x * x) / 0.12f) }
 val source = shell.nearestVertex(-0.9, 0, 0)
@@ -670,8 +742,7 @@ val top = alongSurface.max()
 val view = ThreeCameraSpec(yawDegrees = 20.0, pitchDegrees = 40.0)
 three(height = 360) {
     columns(2)
-    for ((i, panelled) in
-        listOf("straight-line distance" to straight, "geodesic distance" to alongSurface).withIndex()) {
+    for ((i, panelled) in ["straight-line distance" to straight, "geodesic distance" to alongSurface].withIndex()) {
         val (title, d) = panelled
         panel(title = title, camera = view)
         mesh(shell.colouredBy(d, 0.0, top), wireframe = false, cullBackFaces = false)
@@ -697,8 +768,6 @@ ended and walks it once while easing, by arc length, onto the next ring, so the 
 and never retraces. Here it is on a relief, the rings measured from its boundary:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/geodesic_spiral.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
-import afield.graphics.three.ThreeCameraSpec
-
 // A carved boss: a dome with a ripple, on a square tablet.
 val relief =
     heightfieldMesh(80, 80, 2.0, 2.0) { x, z ->
@@ -957,8 +1026,6 @@ time, following the part's outline at each height. `roughingPasses(stepDown)` gi
 contours from the top down, as `(height, rings)` pairs:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/roughing_passes.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
-import afield.graphics.three.ThreeCameraSpec
-
 // A part modelled as a field: a ball fused to a bar, with a fillet.
 val part = marchingCubes(
     sdfSmoothUnion(sdfSphere(0.7), sdfBox(vec(2.0, 0.35, 0.6)), k = 0.25),
@@ -1218,6 +1285,9 @@ Change surface normals, density or smoothness.
 
 | Entry point | Behavior |
 | --- | --- |
+| `fun MeshTopology.cotangentWeights(): DoubleArray` | One cotangent weight per edge, `(cot α + cot β)/2`, indexed like `edges`; a boundary edge keeps its single `cot α / 2`. [API](reference/graphics.md#mesh-laplacian-kt--cotangentweights). |
+| `fun TriMesh.barycentricVertexAreas(): DoubleArray` | The lumped mass: each vertex gets a third of the area of every triangle it touches. [API](reference/graphics.md#mesh-laplacian-kt--barycentricvertexareas). |
+| `fun MeshTopology.cotangentLaplacianMatrix(...)` | `massScale·M + lScale·L` as a sparse matrix, the operator smoothing, geodesics, curvature and the spectral basis share. [API](reference/graphics.md#mesh-laplacian-kt--cotangentlaplacianmatrix). |
 | `fun TriMesh.withVertexNormals(areaWeighted: Boolean = true): TriMesh` | Per-vertex normals from the incident triangles, each weighted by its area. [API](reference/graphics.md#mesh-process-kt). |
 | `fun TriMesh.flatShaded(): TriMesh` | One normal per **triangle**: every triangle gets its own three vertices, so every edge is hard. [API](reference/graphics.md#mesh-process-kt). |
 | `fun TriMesh.shadedNormals(creaseAngleDegrees: Double = 35.0): TriMesh` | Crease-aware normals: smooth across edges where the two faces are within `creaseAngleDegrees` of each other, hard where they are not. [API](reference/graphics.md#mesh-process-kt). |
@@ -1343,3 +1413,5 @@ Build a scene with meshes, lines and points using [`three { … }`](three_output
 For volume meshes, use [TetGen](tetgen.md) to fill a closed surface with tetrahedra.
 [A photograph, closed and mounted](chain_photo_to_solid.md) starts with a depth estimate and
 builds the closed mesh from it.
+[Teichmüller maps](explainer_teichmuller.md) maps planar triangle meshes onto each other with the
+least distortion.

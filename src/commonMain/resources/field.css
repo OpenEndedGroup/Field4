@@ -609,12 +609,15 @@ body.canvas-pan-latched .outputArea * {
     background: #000;
 }
 .field-web-page {
+    /* Keep the page in the flex column below the bar despite the global iframe positioning. */
+    position: static;
     flex: 1 1 0;
     min-height: 0;
     width: 100% !important;
     height: auto !important;
 }
 .field-web-bar {
+    position: relative;
     flex: none;
     display: flex;
     gap: 8px;
@@ -653,6 +656,43 @@ body.canvas-pan-latched .outputArea * {
 }
 .field-web-url:focus {
     border-color: #48c9ff;
+}
+/* Keep the list out of the bar's flex layout despite the .box descendant positioning rule. */
+.field-web-bar > .field-web-suggestions {
+    position: absolute;
+    top: 100%;
+    z-index: 1;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: #ddd;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 5px;
+}
+.field-web-suggestions [role="option"] {
+    padding: 4px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.field-web-suggestions [role="option"]:hover,
+.field-web-suggestions [aria-selected="true"] {
+    background: #303030;
+}
+/* A page with a web profile is a <webview>, which lays its page out as a flex child. */
+webview.field-web-page {
+    display: flex;
+    border: 0;
+}
+/* The profile's name at the end of the bar; its path is the tooltip. */
+.field-web-profile {
+    flex: none;
+    color: #8a8a8a;
+    border: 1px solid #333;
+    border-radius: 5px;
+    padding: 3px 8px;
 }
 
 .disclosure-content.ai-chat-content {
@@ -735,7 +775,7 @@ body.canvas-pan-latched .outputArea * {
    browser's default monospace, and a query result rendered in Courier beside an Iosevka editor is
    the tell. An element selector, so any rule that sets a family deliberately still wins. */
 pre,
-pre code {
+code {
     font-family: var(--field-font-code), var(--field-font-code-fallback);
 }
 
@@ -3355,6 +3395,13 @@ accent so it marks the control without boxing it in.
     opacity: 0.8;
 }
 
+.output_annotation a.output_type_box {
+    color: inherit;
+    text-decoration: underline dotted;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
 .output_annotation i {
     font-weight: 10;
     opacity: 1;
@@ -4595,16 +4642,17 @@ body::-webkit-scrollbar {
     pointer-events: none;
 }
 
-/* A shared Kotlin box: every box in the document can use its classes. The frame is the accent
-   colour (the frame takes `color`, see .box::before), and a line under the title names it. */
+/* A shared Kotlin box: every box in the document can use its classes. The frame is Field
+   yellow, not the accent cyan, which reads as selection (the frame takes `color`, see
+   .box::before); a line under the title names it. */
 .box.shared-kotlin::before {
-    color: rgba(var(--field-accent-rgb), 0.55);
+    color: rgba(var(--field-search-rgb), 0.55);
 }
 
 .shared-kotlin-tag {
     margin-top: -4px;
     padding: 0 5px 5px;
-    color: rgba(var(--field-accent-rgb), 0.95);
+    color: rgba(var(--field-search-rgb), 0.95);
     font-family: var(--field-font-code);
     font-size: 10px;
     line-height: 1.2;
@@ -5029,7 +5077,38 @@ body::-webkit-scrollbar {
     color: var(--field-hoverable-active)
 }
 
+.markingMenuLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+    transform-origin: top left;
+}
+
+.markingMenuLayer > * {
+    pointer-events: auto;
+}
+
+.markingGestureCursor {
+    position: fixed;
+    z-index: 1001;
+    pointer-events: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #000;
+    transform: translate(-50%, -50%);
+}
+
+.overlay-canvas.markingGesture,
+.markingMenuLayer.markingGesture > * {
+    cursor: none;
+}
+
 .markingButton {
+    width: max-content;
+    overflow-wrap: anywhere;
     font-size: 110%;
     font-family: var(--field-font) !important;
     filter: var(--field-drop-shadow-soft);
@@ -7268,6 +7347,28 @@ html.field-theme-transition::view-transition-new(root) {
     overflow: auto !important;
     resize: none !important;
 }
+
+.output-fullscreen.markingWidgetPanel {
+    position: fixed;
+    inset: 12px;
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    background: var(--field-surface);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+.output-fullscreen.markingWidgetPanel > header {
+    padding: var(--fp-pad, 8px);
+    min-height: 28px;
+    font-size: var(--fp-title-size, 11px);
+    font-weight: var(--fp-title-weight, 500);
+}
+.output-fullscreen-body { flex: 1 1 auto; min-height: 0; }
+/* Field's iframes are absolutely positioned, so a 100% one measured itself against the whole
+   overlay and ran past the right and bottom edges; the content area is its box. An iframe panel
+   fills edge to edge here as it does on the canvas. */
+.output-fullscreen-body, .output-fullscreen .marking-output-content { position: relative; }
+.output-fullscreen .marking-output-content:has(iframe) { padding: 0 !important; }
 
 .markingWidgetPanel .control-group { width: 100%; max-width: 100%; --field-slider-label-width: 84px; }
 .markingWidgetPanel .field-text-input { min-width: 0; }

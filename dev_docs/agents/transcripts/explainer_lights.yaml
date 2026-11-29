@@ -436,12 +436,12 @@ operations:
           fun draw(distance: Double) {
               val panel = planeMesh(12, 12, 0.8, 0.8).translated(0.0, 0.0, -distance)
               // Every point of the panel pushed onto the unit sphere, along its line to the eye.
-              val shadow = panel.transformed { p -> p.normalize().mul(1.004f) }
+              val shadow = panel.transformed { p -> p.n * 1.004f }
               var omega = 0.0
               for (t in 0 until shadow.triangleCount) omega += shadow.triangleArea(t)
               // From the eye through each corner of the patch to the panel's corner.
               val corners =
-                  listOf(-0.4 to -0.4, 0.4 to -0.4, 0.4 to 0.4, -0.4 to 0.4).map { (x, y) ->
+                  [-0.4 to -0.4, 0.4 to -0.4, 0.4 to 0.4, -0.4 to 0.4].map { (x, y) ->
                       fline {
                           moveTo(0.0, 0.0, 0.0)
                           lineTo(x, y, -distance)
@@ -494,7 +494,7 @@ operations:
           fun draw(across: Double) {
               val lamp = RectLight(vec(across, 1.2, 0.0), width = side, height = side, power = 20.0)
               val outline = planeMesh(12, 12, side, side).transformed { p -> vec(p.x + across, 1.2, p.y) }
-              val onDome = outline.transformed { p -> p.normalize().mul(1.004f) }
+              val onDome = outline.transformed { p -> p.n * 1.004f }
               val flat = onDome.transformed { p -> vec(p.x, 0.004, p.z) }
               var covered = 0.0
               for (t in 0 until flat.triangleCount) covered += flat.triangleArea(t)
@@ -503,7 +503,7 @@ operations:
               val radiance = lamp.power / (PI * side * side)
               val e = irradianceAt(vec(0.0, 0.0, 0.0), vec(0.0, 1.0, 0.0), lamp).x
               val sight =
-                  listOf(-0.5 to -0.5, 0.5 to -0.5, 0.5 to 0.5, -0.5 to 0.5).map { (x, z) ->
+                  [-0.5 to -0.5, 0.5 to -0.5, 0.5 to 0.5, -0.5 to 0.5].map { (x, z) ->
                       fline {
                           moveTo(0.0, 0.0, 0.0)
                           lineTo(across + x, 1.2, z)

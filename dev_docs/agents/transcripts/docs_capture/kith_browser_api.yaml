@@ -1,0 +1,56 @@
+name: kith_browser_api
+description: >
+  Capture for public/docs/kotlin_in_the_head.md, "The browser's own API": a Kotlin box under a
+  Kotlin-to-head root uses kotlinx.browser (document, window, localStorage) and a typed
+  org.w3c.dom.HTMLDivElement to put a card over the browser head's view; the runner screenshots
+  the head.
+operations:
+  - create:
+      box: kith_browser_root
+      name: "Javascript root"
+      frame: { x: 60.0, y: 40.0, w: 300.0, h: 90.0 }
+      properties:
+        mainLanguage: remotejs
+        isRemoteJSRoot: true
+        code: |
+          remoteAr(width = 480, height = 270)
+  - execute: { box: kith_browser_root, property: code }
+  - wait: { millis: 8000 }
+  - create:
+      box: kith_browser_kroot
+      name: "Kotlin to head root"
+      frame: { x: 420.0, y: 40.0, w: 300.0, h: 90.0 }
+      properties:
+        mainLanguage: kotlinjs
+        isKotlinJsRoot: true
+        code: |
+          // Children of this box are Kotlin compiled to Javascript.
+  - create:
+      box: kith_browser_box
+      name: "Kotlin: the browser's own API"
+      frame: { x: 60.0, y: 700.0, w: 420.0, h: 120.0 }
+      properties:
+        code: |
+          // {{ remoteAR }}
+          import kotlinx.browser.document
+          import kotlinx.browser.localStorage
+          import kotlinx.browser.window
+          import org.w3c.dom.HTMLDivElement
+
+          val runs = (localStorage.getItem("runs")?.toIntOrNull() ?: 0) + 1
+          localStorage.setItem("runs", runs.toString())
+
+          val card =
+              document.getElementById("kotlin-card") as? HTMLDivElement
+                  ?: (document.createElement("div") as HTMLDivElement).also {
+                      it.id = "kotlin-card"
+                      document.body?.appendChild(it)
+                  }
+          card.style.cssText =
+              "position: fixed; right: 24px; bottom: 24px; z-index: 10; padding: 12px 16px; " +
+                  "background: #48c9ff; color: #000; font: 18px 'Iosevka Web', monospace"
+          card.textContent = "run $runs, in a ${window.innerWidth} by ${window.innerHeight} head"
+          println("run $runs")
+  - connect: { parent: kith_browser_root, child: kith_browser_kroot }
+  - connect: { parent: kith_browser_kroot, child: kith_browser_box }
+  - wait: { frames: 2 }

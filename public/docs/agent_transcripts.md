@@ -5,8 +5,8 @@
 These are documents built from a blank canvas by agents working in Field. Open one to see the
 result, try it in Field, or take it apart and make it your own.
 
-Each begins as an **operation transcript**: a YAML macro that makes the boxes, writes the code and
-connects the graph. The transcripts are also examples for agents to copy and adapt when
+Each document begins as an **operation transcript**: a YAML macro that makes the boxes, writes
+the code and connects them. You and your agents can copy and adapt these transcripts when
 [automating Field](automating_field.md).
 
 These are the same scenes offered as **Starting points** on the [welcome screen](history_overview.md):
@@ -18,8 +18,8 @@ graphics-topology rule (a renderer with nothing to draw, and a draw box with no 
 that needs a gesture, a headset or a service is still offered: you click once, or point it at a
 device you own.
 
-Every transcript in `dev_docs/agents/transcripts/` has an entry below. Each entry says what the
-scene builds and which numbers it prints.
+Each entry below describes a transcript in `dev_docs/agents/transcripts/`, what it builds and
+what it prints.
 
 **Open →** shows a document beside its entry. Open another to replace it, or use the viewer's
 arrow to open a separate tab. Documents with captured outputs show their results immediately;
@@ -576,6 +576,20 @@ audio an offline buffer. See [A Drawn Score, Heard](chain_drawn_score.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/drawn_score/metadata.edn)
 
+### stroke_playheads
+
+Playheads along drawn strokes, after anima, as four boxes. `strokes` draws three crossing strokes
+named wave, rise and arc; `meet` reads them back as tracks with `StrokePlayheads`, runs 32 beats and
+circles every place two playheads met at a crossing; `play` shows a piano roll per track and renders
+the notes into an audio player; `listen back` renders each track alone, finds its onsets and pitches,
+and plots the wave's heard transposition against the meetings. Redraw a stroke with ++alt+d++, keep
+its name, and run the boxes after `strokes` again. See
+[Playheads along strokes](chain_drawn_score.md#playheads-along-strokes).
+
+![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
 ### chain_tracked_body
 
 In [A Tracked Body, Measured and Heard](chain_tracked_body.md), two boxes turn a pose recording
@@ -709,6 +723,18 @@ run to completion, so CI launches it, advances 90 runloop frames, and stops it.
   [`addCloth`](reference/simulation.md#cloth-kt--addcloth).
 
 [Open →](offline.html?file=assets/agent_transcripts/cloth_simdverlet_start/metadata.edn)
+
+### slinky_escalator
+
+**A slinky walking down stairs.** A [`SlinkyOnStairs`](reference/simulation.md#slinky-kt-slinkyonstairs)
+in one `loop { }` box: forty rainbow coils that a hand starts over the top step, then walk end
+over end down the flight on their own, shown at a fifth of their speed. Sliders set the tread
+depth, the step rise, the spring constant, an escalator's speed and the slow motion; a button
+starts it again. Set the escalator near 0.09 s per step and the slinky walks down it about as
+fast as it rises.
+[A slinky walking down stairs](physics.md#a-slinky-walking-down-stairs) explains the model.
+
+[Open →](offline.html?file=assets/agent_transcripts/slinky_escalator/metadata.edn)
 
 ### simdverlet_world
 
@@ -1298,6 +1324,19 @@ counts, χ, genus, area, volume and bounds. Every box is pure CPU and runs on it
 
 [Open →](offline.html?file=assets/agent_transcripts/mesh_geometry_examples/metadata.edn)
 
+### one_cotangent_laplacian
+
+**One cotangent Laplacian, four uses.** The [mesh worked example](mesh_examples.md)'s shared
+operator in three boxes. *The operator itself* builds `cotangentWeights`, `barycentricVertexAreas`
+and `cotangentLaplacianMatrix` on a lumpy sphere and prints that the mass adds up to the surface
+area and that `L` sends constants to zero, then smooths a noisy copy with cotangent Taubin. *Heat
+geodesics and mean curvature* draws distance rings from the north pole and the signed mean
+curvature, both from the same `L`. *A flat TriMesh through the Beltrami solver* turns `planeMesh`
+into a `PlanarMesh` with `toPlanarMesh()` and maps the square harmonically onto the unit disc.
+Every box is pure CPU and runs on its own.
+
+[Open →](offline.html?file=assets/agent_transcripts/one_cotangent_laplacian/metadata.edn)
+
 ### geometry_from_disk
 
 [Geometry from disk](geometry_from_disk.md) as three boxes, all of them
@@ -1762,6 +1801,38 @@ middle of the chord and re-run to watch the two columns converge.
 
 [Open →](offline.html?file=assets/agent_transcripts/arclength_spacing_demo/metadata.edn)
 
+### kirigami_choi
+
+**Kirigami that programs its own shape**, the two boxes of [Kirigami](kirigami.md), after Gary P. T.
+Choi, Levi H. Dudte and L. Mahadevan,
+[Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y) (Nature
+Materials, 2019). *Rotating squares* opens the classic cut sheet under a slider, placing every square
+by walking its hinges and reporting the gap the walk leaves (about 1e-15). *Inverse design* solves the
+paper's problem of which cut pattern of a square sheet opens into a circle: edge-pair, angle-sum,
+square-outline, boundary and no-overlap constraints over Field's Levenberg-Marquardt, from
+[Choi's inverse-kirigami-design](https://github.com/garyptchoi/inverse-kirigami-design) (Apache-2.0).
+It glues the tiles back into the closed square cut pattern and solves 40 deployment frames with exact
+hinges; launch it to watch the sheet open and close.
+
+[Open →](offline.html?file=assets/agent_transcripts/kirigami_choi/metadata.edn)
+
+### kirigami_solid_chain
+
+**A kirigami sheet you could cut**, the two boxes of
+[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md). The rotating-squares sheet of
+[kirigami_choi](#kirigami_choi) has hinges that are single points; here every tile is shrunk so the
+cuts become slits and every hinge becomes a short bar across its slit, and Manifold extrudes the
+region into a solid. *Cut plate* draws the closed pattern and reports 64 tiles, 112 hinges and a
+genus of 49, the `hinges − tiles + 1` the tile graph predicts, in one watertight part. *Deployed*
+rebuilds it at 0°, 15°, 30° and 45°: the genus does not move, the hull area approaches
+`(cos θ + sin θ)²`, and the volume grows as the bridges stretch. Every picture is
+`TriMesh.renderPng`, so there is no Window and no Renderer.
+
+- Constructing the region and solid:
+  [`KirigamiSolidChain`](reference/examples.md#kirigamisolidchain-kt-kirigamisolidchain).
+
+[Open →](offline.html?file=assets/agent_transcripts/kirigami_solid_chain/metadata.edn)
+
 ### contrast_scale_demo
 
 **Accessible ten-step ramps from one colour**, the companion to
@@ -1921,6 +1992,32 @@ tip growth removed. Every box is pure CPU; no `Window`, no `Renderer`.
 ![six graphs built over the same 220-point phyllotaxis disc: a bright mutual k-nearest-neighbour mesh, a sparse pinwheel of flowline arcs, a dense fully triangulated tangent fan, a sparse purple proximity mesh, purple routing chains, and a purple alpha-event graph made of small separate triangles](assets/dynamic_graph_systems_examples/six_systems.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/dynamic_graph_systems_examples/metadata.edn)
+
+### spatial_rules_tour
+
+Run **Start here · run the tour** to visit three [spatial rule studies](spatial_rules.md).
+Two tips leave a fading filament you can click to see what made it. Three moving stations weave cubic stitches, link their knots,
+and fit ellipses connected by a tapered minimum spanning tree. The final box moves 1,000 points in
+a breathing torus whose threads appear and fade as their 3D neighbourhoods change.
+
+<video controls muted loop playsinline preload="metadata" src="assets/spatial_rules/loom.mp4" style="max-width:100%;height:auto" aria-label="The live spatial loom, with curved cyan stitches, gold knot links and violet echoes fading as their input tips come and go. Pale fitted ellipses and tree ribbons link the clusters."></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/spatial_rules_tour/metadata.edn)
+
+### spatial_rules_web
+
+**The finished web from the [spatial rules tutorial](spatial_rules.md#build-a-web-one-rule-at-a-time).**
+Thirty seeds drift across the drawing. Seeds that come close bond, each bond grows a row of
+amber beads, and beads on different bonds spin a blue web between them. When a bond breaks, its
+beads fall, trailing zig-zag curtains of web, and every triangle of bonds fills with a membrane.
+Six rule groups make it, each reading only what another publishes. Press near a strand to light up
+the beads, bond and seeds it came from.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/spatial_rules_web.png" capture="box" open-outputs="true" embed=true hidden=true timeout="300" padding="12" name="gallery-spatial-rules-web" alt="The web after six seconds: drifting seeds joined by bonds full of amber beads, blue lace filling the angles where bonds meet, translucent blue triangles, and beads falling from broken bonds; a Counts panel below." macro-file="../../dev_docs/agents/transcripts/spatial_rules_web.yaml" capture-box="srw_web"}
+// The transcript builds the web, runs it for six seconds and stops it; this is what it drew last.
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/spatial_rules_web/metadata.edn)
 
 ### autodiff_worked_example
 
@@ -3465,6 +3562,18 @@ in Field's Electron app; the talk starts each figure when its slide comes up.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_lights/metadata.edn)
 
+### explainer_teichmuller
+
+**A talk on Teichmüller maps, from scratch.** One box, `deck`, is a presentation that goes from
+conformal maps through quasi-conformal maps and the Beltrami coefficient to Teichmüller maps and the
+Teichmüller distance between shapes, after Gary P. T. Choi and L. Mahadevan's planar morphometrics.
+Five figure boxes compute live with `afield.geometry.conformal`: small circles turning into ellipses,
+one ellipse from a chosen μ, a harmonic map beside a Teichmüller map found by the quasi-conformal
+iteration of Lui, Lam, Yau and Gu, and two leaf figures that compare outlines by distance. Run `deck`
+in Field's Electron app.
+
+[Open →](offline.html?file=assets/agent_transcripts/explainer_teichmuller/metadata.edn)
+
 ### audio_ai_underfit_mancini
 
 Import a held-out excerpt, hash the completed Experiment in Terror
@@ -4404,7 +4513,21 @@ as four boxes: a renderer, a box that hands the tiger's FLines once to
 native window, and a box that reads one frame back beside the CPU's `GeziraSvg.render` and their
 difference.
 
+![The SVG tiger drawn on the GPU beside the CPU Gezira render, with a near-blank tenfold difference panel and a readout of 304 paths, 13344 curves, largest per-channel difference 0.0185](assets/afield_four_graphics/gezira-gpu-tiger.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/gezira_gpu_tiger/metadata.edn)
+
+### fline_gpu_layers
+
+**A changing list of FLines on the GPU.** [A changing list of FLines](afield_four_graphics.md#fline-layers)
+as boxes: a renderer; "FLine layers", which owns an `FLineLayers` and a `Camera` and uploads the list
+once a frame, re-packing only lines whose content changed; "strokes", "fills" and "points", each a
+`moduleHere` pipeline with its shaders in its own properties, drawing one layer in one draw; two
+alternative stroke boxes, "stroke lines" (hardware lines) and "strokes, joined" (each run
+antialiased as one shape), which replace "strokes" by name when launched; and a spatial rules world
+whose drawing becomes the list every frame.
+
+[Open →](offline.html?file=assets/agent_transcripts/fline_gpu_layers/metadata.edn)
 
 ### gpu_state
 
@@ -5204,6 +5327,23 @@ has to equal the sheet's 169 quads, which the box checks and says in words. See
 
 [Open →](offline.html?file=assets/agent_transcripts/physics_manifold_path_trace/metadata.edn)
 
+### kirigami_popup
+
+**A kirigami sheet stretched until it pops up**, the last section of
+[A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md#stretched-until-it-pops-up). The cut
+plate of [kirigami_solid_chain](#kirigami_solid_chain) becomes rigid tiles joined by ligaments that
+fold and twist far more easily than they bend in the plane. *Tilt and stress against stretch* pulls
+sheets 0.06, 0.08 and 0.12 thick to 4% and charts the mean tile tilt, flat until a threshold of
+0.31%, 0.51% and 1.04%, and the stress, which softens at the same strains. *The popped sheet, path
+traced* stretches the 0.06 sheet from flat to 6% under the path tracer; drag its `stretch (%)`
+slider to buckle it to any strain.
+
+- Stretching and measuring the sheet:
+  [`KirigamiPopUp`](reference/examples.md#kirigamipopup-kt-kirigamipopup); the solver:
+  [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates).
+
+[Open →](offline.html?file=assets/agent_transcripts/kirigami_popup/metadata.edn)
+
 ### pattern_particles
 
 Four boxes and the whole chain from a rhythm to a GPU push constant.
@@ -5329,6 +5469,17 @@ that changes between passes is the medium. `dev_docs/PARTICIPATING_MEDIA.md` is 
 ![A slatted ceiling light casts visible shafts through haze over a sphere](assets/path_tracing/medium_shafts.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_medium/metadata.edn)
+
+### path_tracing_subsurface
+
+**One skin colour through four albedo remaps.** A renderer, a row of spheres path traced with
+random-walk subsurface scattering, and a box of sliders. Every sphere asks for the same colour and
+radius and differs only in how the colour becomes a single-scattering albedo; a diffuse ball of the
+requested colour sits on the left. Drag `radius` to send the light further under the surface, and
+`remap` to re-render the right-hand sphere through another fit. The page section is
+[Subsurface scattering from a colour and a radius](path_tracing.md#subsurface-scattering-from-a-colour-and-a-radius).
+
+[Open →](offline.html?file=assets/agent_transcripts/path_tracing_subsurface/metadata.edn)
 
 ### neural_clouds
 

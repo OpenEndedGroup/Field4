@@ -1897,7 +1897,7 @@ object SemanticRetrievalService {
         val definitions = if (indexedDefinitions.isEmpty()) {
             scanDefinitions(root)
         } else {
-            (indexedDefinitions + scanDefinitions(root, listOf("src/generatedLinalg/kotlin")))
+            (indexedDefinitions + scanDefinitions(root, listOf("src/generatedLinalg/kotlin", "src/jsMain/kotlin")))
                 .distinctBy { Triple(it.filePath, it.line, it.name) }
         }
         val linesCache = HashMap<String, List<String>>()
@@ -2073,6 +2073,7 @@ object SemanticRetrievalService {
         roots: List<String> = listOf(
             "src/jvmMain/kotlin",
             "src/commonMain/kotlin",
+            "src/jsMain/kotlin",
             "src/personal/kotlin",
             "src/generatedLinalg/kotlin",
         ),
@@ -2087,13 +2088,13 @@ object SemanticRetrievalService {
                     val rel = root.relativize(file).toString().replace("\\", "/")
                     val text = runCatching { Files.readString(file, StandardCharsets.UTF_8) }.getOrDefault("")
                     val hash = text.sha256Id()
-                    Regex("""(?m)^(\s*)(?:[\w\s@().<>"]+\s+)?(fun|val|var|class|interface|object)\s+([A-Za-z_][A-Za-z0-9_]*)""")
+                    Regex("""(?m)^[ \t]*(?:[\w \t@().<>"]+[ \t]+)?(fun|val|var|class|interface|object)[ \t]+([A-Za-z_][A-Za-z0-9_]*)""")
                         .findAll(text)
                         .forEach { match ->
                             val line = text.substring(0, match.range.first).count { it == '\n' } + 1
                             out += KotlinDefinitionRecord(
-                                name = match.groupValues[3],
-                                kind = match.groupValues[2],
+                                name = match.groupValues[2],
+                                kind = match.groupValues[1],
                                 filePath = rel,
                                 line = line,
                                 fileId = null,
@@ -2208,7 +2209,7 @@ object SemanticRetrievalService {
         val vectorByDoc = vector.associateBy { it.docId }
         val bm25ByDoc = bm25.associateBy { it.docId }
         val symbolByDoc = symbol.associateBy { it.docId }
-        return ids.map { docId ->
+        val hits = ids.map { docId ->
             val vectorHit = vectorByDoc[docId]
             val bm25Hit = bm25ByDoc[docId]
             val symbolHit = symbolByDoc[docId]
@@ -2224,7 +2225,40 @@ object SemanticRetrievalService {
                 includeSource = request.includeSource
             )
         }.sortedByDescending { it.score }
-            .take(limit)
+        return selectHits(hits, request.query, limit)
+    }
+
+    private val identifierQuery = Regex("""[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*""")
+
+    /** Keep RRF order within each pass. Sibling passages can fill slots when there are few sources. */
+    internal fun selectHits(hits: List<SemanticRetrievalHit>, query: String, limit: Int): List<SemanticRetrievalHit> {
+        val identifier = query.trim().removeSurrounding("`").takeIf(identifierQuery::matches)
+        val ordered = if (identifier == null) hits else hits.sortedByDescending { hit ->
+            hit.scale == "declaration" &&
+                (hit.symbol == identifier || '.' !in identifier && hit.symbol.substringAfterLast('.') == identifier)
+        }
+        val selected = ArrayList<SemanticRetrievalHit>(limit)
+        val siblings = ArrayList<SemanticRetrievalHit>()
+        val hitsPerSource = HashMap<Triple<String, String, String>, Int>()
+        val seenSections = HashSet<Pair<String, String>>()
+        for (hit in ordered) {
+            val source = if (hit.documentName.isNotBlank() && hit.boxId.isNotBlank()) {
+                Triple(hit.corpus, hit.documentName, hit.boxId)
+            } else {
+                Triple(hit.corpus, hit.path.ifBlank { hit.id }, "")
+            }
+            val hitsFromSource = hitsPerSource.getOrDefault(source, 0)
+            val repeatedSection = (hit.kind == "docs-section" || hit.kind == "docs-reference") &&
+                hit.symbol.isNotBlank() && !seenSections.add(hit.path to hit.symbol)
+            if (hitsFromSource >= 2 || repeatedSection) {
+                siblings += hit
+                continue
+            }
+            selected += hit
+            if (selected.size == limit) return selected
+            hitsPerSource[source] = hitsFromSource + 1
+        }
+        return selected + siblings.take(limit - selected.size)
     }
 
     private fun hitFromDoc(

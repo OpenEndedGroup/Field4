@@ -513,6 +513,24 @@ class KotlinInterface2(
         )
     }
 
+    // The REPL compiler can succeed on a snippet whose parse tree has error elements (see
+    // FieldKtParser.firstSyntaxError); report the first one where it starts.
+    private fun syntaxErrorDiagnostic(s: String): ScriptDiagnostic? {
+        val error = try {
+            FieldKtParser.firstSyntaxError(s)
+        } catch (t: Throwable) {
+            lprintln("warning,kotlin", "syntax check could not parse snippet: $t")
+            null
+        } ?: return null
+        return ScriptDiagnostic(
+            ScriptDiagnostic.unspecifiedError,
+            "Syntax error: ${error.message}",
+            ScriptDiagnostic.Severity.ERROR,
+            null,
+            SourceCode.Location(SourceCode.Position(error.line, error.column))
+        )
+    }
+
     suspend fun compile(s: String): ResultWithDiagnostics<LinkedSnippet<CompiledScript>> {
         return compileMutex.withLock {
             usingCompilationState(onDisposed = { compileAfterDisposal(s) }) { compileLocked(s) }
@@ -565,6 +583,9 @@ class KotlinInterface2(
         compileNanos += ns
         LatencySpans.record("kotlin.compile", compileStart, compileStart + ns, box = (associatedBox as? Box)?.id, detail = "$snippetKind length=${s.length}")
         lprintln("info,kotlin,compile", "compile=${formatMillis(ns)}")
+        if (r is ResultWithDiagnostics.Success) {
+            syntaxErrorDiagnostic(s)?.let { r = ResultWithDiagnostics.Failure(listOf(it) + r.reports) }
+        }
         if (r is ResultWithDiagnostics.Failure) {
             context.debugScripts.discard(snapshot)
         }
@@ -814,8 +835,16 @@ class KotlinInterface2(
                 // `introImports` is the scope every box gets for free. The sidecar analyses the snippet
                 // in another process and cannot see it, so it must be told; before this it fell back to
                 // its own hand-written copy, which had drifted. See the KDoc on `introImports`.
+                // The document's shared Kotlin boxes add to that scope: their class folders and an import
+                // per class, the same view every compile in the document gets (DocumentTypes.compileView),
+                // so `by Inheritance<Flower>()` completes against the Flower a shared box declared.
+                val types = box?.takeIf { it.isInsideInitialized() }?.inside?.documentTypes
+                val shared = types?.let { runCatching { it.compileView(box, it.isShared(box)) }.getOrNull() }
                 AaCompletionClient.complete(
-                    s, cursor, completionPreamble, receiverTypes, replImports = introImports,
+                    s, cursor, completionPreamble, receiverTypes,
+                    classpathRootsOverride = shared?.roots?.takeIf { it.isNotEmpty() }
+                        ?.let { roots -> AaCompletionClient.classpathRoots + roots.map { it.path } },
+                    replImports = introImports + shared?.imports.orEmpty(),
                 )
             }
             val ms = (System.nanoTime() - startNs) / 1_000_000

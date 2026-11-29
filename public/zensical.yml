@@ -112,12 +112,14 @@ nav:
     - A Tracked Body, Measured and Heard: chain_tracked_body.md
     - A Drawn Outline, Repaired and Offset: chain_squircle_offsets.md
     - A Rhino File, Path Traced: chain_rhino_render.md
+    - A Kirigami Sheet, Cut and Counted: chain_kirigami_solid.md
     # Last in Long Way Round, after the chain pages and grouped: the explainer talks, which chains.md
     # introduces as their own section after the MADP tools. More are expected to join them.
     - Explainers:
       - Sound: explainer_sound.md
       - Cameras and Lenses: explainer_cameras.md
       - Lights and Shadows: explainer_lights.md
+      - Teichmüller Maps: explainer_teichmuller.md
   - Working in a Document:
     # First in the section: panning, zooming, Cmd Cmd-and-hold between boxes and the nine bookmark
     # slots, i.e. how you get around a document before you do anything in it. It absorbed the old
@@ -372,6 +374,7 @@ nav:
     - Evolving Creatures: evolving_creatures.md
     - Neighbors & Graphs Examples: graph_connectivity_examples.md
     - Graphs That Change While You Watch: dynamic_graph_systems_examples.md
+    - Spatial Rules: spatial_rules.md
   - Small Languages:
     # Out of Reference, which is generated and this page is not. First here, ahead of Datalog,
     # because the two are a pair read in this order: this page addresses slots of a live object

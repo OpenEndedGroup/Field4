@@ -377,7 +377,7 @@ while the sheet is still falling, so they are not the sag at rest. Measure the s
 scene rather than interpolating these.
 
 The second half of each caption adds the curvature force, and it does not give you strain headroom.
-At 100 it tightens the floppiest rung a little and makes every other rung worse. The curvature pass
+At 100 it makes every rung a little worse, a few percent at the stiff end. The curvature pass
 adds into the same `ax/ay/az` the springs do, so at these strengths it is one more load on the sheet
 rather than a stiffener.
 
@@ -667,6 +667,240 @@ showPlaneGrid(
 
 ---
 
+## `Strand`
+
+A rope is a cloth with one dimension. `sim.addStrand(count, spacing, stiffness)` appends a chain
+of `count` particles to a simulation, which may already hold a cloth or anything else, and returns
+a handle that speaks node indices: `rope[node]` is a particle index, and `position`, `pin`,
+`teleport` and `lines()` all take a node. The rope shares the simulation's one constraint set, and
+`rope.step(...)` steps the whole simulation, just as `cloth.step(...)` does.
+
+Here are three ropes of 24 nodes, each pinned at its left end, held level and let go, played at a
+quarter of real speed. They are identical except for `bendStiffness`:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/strand_swing.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="24" timeout="300" w="1140" h="420" embed=true name="physics-strand-swing" alt="Three ropes side by side, each pinned at its left end, held level and then released in slow motion. Each falls as a bend running down its length, swings under the pin and up the far side, and whips back into a U; the rope with bendStiffness 0 comes back kinked at its tip, the ropes at 0.5 and 1 keep a smooth curve."}
+:::static
+import afield.simulation.physics.*
+
+// Three ropes, the same but for bendStiffness, each pinned at its left end and held level.
+val bends = [0f, 0.5f, 1f]
+val ropes = bends.map { bend ->
+    SimdVerlet(SimdVerlet.State3.empty())
+        .addStrand(count = 24, spacing = 0.1f, stiffness = 150f, bendStiffness = bend)
+        .also { it.pin(0) }
+}
+
+// Hold them level for a moment, then let go and play the fall at a quarter of real speed:
+// fixed 1/60 s steps, as many as the slowed clock asks for.
+val hold = 1.5
+val slowMotion = 4.0
+val clock = AnimationClock.nowSeconds()
+var simulated = 0.0
+loop {
+    val now = (AnimationClock.nowSeconds() - clock - hold).coerceAtLeast(0.0) / slowMotion
+    var catchUp = 0
+    while (simulated < now && catchUp++ < 4) {
+        ropes.forEach { it.step(dt = 1f / 60f, damping = 0.998f, gravity = 9.8f, iterations = 16) }
+        simulated += 1.0 / 60.0
+    }
+    simulated = maxOf(simulated, now - 0.1)
+
+    showPlaneGrid(
+        *ropes
+            .mapIndexed { n, rope ->
+                "bendStiffness = ${bends[n]}\nt = ${simulated.f2} s · mean joint angle ${rope.meanKinkDegrees().f1}°" to
+                    rope.lines().onEach { it.thickness = 2.5 }
+            }
+            .toTypedArray(),
+        columns = 3,
+        cellWidth = 340,
+        cellHeight = 230,
+        window = Rect(-2.6, -0.9, 5.2, 3.5),
+    )
+}
+```
+
+For most of the fall the three are hard to tell apart: a falling rope is barely bent, and a bend
+that is not there has nothing to resist. The difference comes when the swing carries the rope up
+past the pin and its free end whips back on itself. The limp rope comes back kinked, its mean joint
+over 25°, while the stiffer two keep one smooth curve, under 10°.
+
+### How tightly a rope folds
+
+`bendStiffness`, from `0` to `1`, straightens the rope by moving each interior node toward the
+midpoint of its two neighbours. It is the one-dimensional case of the cloth's
+[curvature](#curvature), but it is a position projection rather than a force: a force strong enough
+to hold a rope straight would sit past the `stiffness × iterations` ceiling and make the rope
+thrash. A projection has no stiffness, so it has no ceiling. It moves positions only, so each
+correction takes out the motion that went into the fold and never gives it back: a stiff rope
+resists bending, but it does not spring back from a bend the way a steel wire would.
+
+What it controls is how tightly the rope can fold. A rope hanging under its own weight is already
+straight, so to see it the rope has to be in compression. Here are four ropes 7.9 long, identical
+but for `bendStiffness`, dropped end-first onto a floor and seen from above once they have landed.
+Each has to fold to find room on the floor:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/strand_fold.png" wait="5.0" capture="box" open-outputs="true" w="900" h="980" padding="14" name="physics-strand-fold"}
+:::static
+import afield.simulation.physics.*
+import kotlin.math.*
+
+// The same 80-node rope at four bend stiffnesses, hung straight up above a floor and let fall.
+val bends = [0f, 0.2f, 0.5f, 1f]
+val ropes = bends.map { bend ->
+    val sim = SimdVerlet(SimdVerlet.State3.empty())
+    val rope = sim.addStrand(
+        count = 80,
+        spacing = 0.1f,
+        stiffness = 150f,
+        bendStiffness = bend,
+        // A rope that is very nearly straight: the floor finds the small kinks and folds them.
+        position = { n -> vec(0.01f * sin(n * 1.7f), 1f - 0.1f * n, 0.01f * cos(n * 2.3f)) },
+    )
+    // The floor is at y = 1 (y grows down). Colliders added after the rope run after its bending
+    // pass, so the floor has the last word.
+    sim.addColliders(PlaneCollider(0f, -1f, 0f, offset = -1f).also { it.friction = 0.6f })
+    rope
+}
+
+repeat(600) { ropes.forEach { it.step(dt = 1f / 60f, damping = 0.99f, gravity = 9.8f, iterations = 16) } }
+
+:::fold the sharpest joint, and the view from above
+fun sharpest(rope: Strand): Double = (1 until rope.count - 1).maxOf { n ->
+    val a = rope.position(n - 1)
+    val b = rope.position(n)
+    val c = rope.position(n + 1)
+    val u = vec(b.x - a.x, b.y - a.y, b.z - a.z)
+    val v = vec(c.x - b.x, c.y - b.y, c.z - b.z)
+    Math.toDegrees(acos(((u dot v) / (u.length() * v.length())).coerceIn(-1f, 1f)).toDouble())
+}
+
+// Looking down on the floor: x across, z up the page.
+fun fromAbove(rope: Strand) = FLine().also {
+    for (n in 0 until rope.count) {
+        val p = rope.position(n)
+        if (n == 0) it.moveTo(p.x, p.z) else it.lineTo(p.x, p.z)
+    }
+    it.thickness = 2.0
+}
+:::endfold
+showPlaneGrid(
+    *ropes
+        .mapIndexed { n, rope ->
+            "bendStiffness = ${bends[n]}\nmean joint angle ${rope.meanKinkDegrees().f1}° · sharpest ${sharpest(rope).f1}°" to
+                listOf(fromAbove(rope))
+        }
+        .toTypedArray(),
+    columns = 2,
+    cellWidth = 400,
+    cellHeight = 400,
+    window = Rect(-1.0, -1.0, 2.0, 2.0),
+)
+```
+
+![Four ropes seen from above after falling onto a floor. With bendStiffness 0 the rope lies in a starburst of straight segments folded back on themselves; at 0.2 it is a tight ball, at 0.5 a cluster of small loops, and at 1 a few wide coils.](assets/physics/strand_fold.png)
+
+With no bending at all, nothing stops a joint folding flat, and the limp rope lands as a starburst
+of segments laid back along each other, its mean joint near 143°. A little `bendStiffness` is
+enough to stop that: at `0.2` the rope gathers into a tight ball, and from there each step up opens
+the loops wider and lowers both the mean joint and the sharpest one.
+
+For the same reason, `bendStiffness` does almost nothing to a rope held out level from one end, a
+cantilever: the three-node stencil cannot supply the moment at the root that holding it out needs.
+For a rod, add distance constraints across the gaps, from each node to the node two along.
+
+### Tying a rope to things
+
+A rope node spends constraint slot 0 on the node after it and slot 1 on the node before, so slots 2
+and 3 are free on every node of every rope. `rope.attachTo(particle, node)` spends one of them, and
+one on the other side, on an ordinary distance constraint. The other side can be a cloth corner,
+which has two slots free, or a cloth edge, which has one, or another rope, or any particle with a
+slot to spare. A cloth's interior nodes have all four slots spent on their neighbours, and
+`attachTo` throws there and names the particle rather than leaving the rope quietly untied. The
+rest length defaults to the distance at the moment of tying, so tying does not yank.
+
+Because the knot is an ordinary constraint, everything else in the simulation already understands
+it: the solver pulls the cloth through it, the colliders push it out of the world, and
+[`Tearing`](#also-in-the-box) can break it like any other edge. Here a weighted rope, tied to the
+bottom corner of a hanging sheet, is let go level and swings:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/strand_tied.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="12" fps="24" timeout="300" w="760" h="720" embed=true name="physics-strand-tied" alt="A hanging sheet, pinned at three points along its top edge, with an orange rope tied to its free bottom-right corner. The rope swings down from level and back, dragging the corner after it, and comes to rest hanging straight down from a corner pulled out into a long tail."}
+:::static
+import afield.simulation.physics.*
+
+val sim = SimdVerlet(SimdVerlet.State3.empty())
+val sheet = sim.addCloth(
+    width = 13,
+    height = 10,
+    spacing = 0.25f,
+    stiffness = 60f,
+    pinned = { col, row -> row == 0 && col <= 8 && col % 4 == 0 }, // the right of the top edge is free
+)
+
+// A rope laid out level from the sheet's bottom-right corner, tied to it, with a weight on its end.
+val corner = sheet.position(12, 9)
+val rope = sim.addStrand(
+    count = 14,
+    spacing = 0.15f,
+    stiffness = 150f,
+    bendStiffness = 0.3f,
+    position = { n -> vec(corner.x + 0.15f * (n + 1), corner.y, 0f) },
+)
+rope.attachTo(sheet[12, 9], node = 0)
+sim.state.invMass!![rope[13]] = 1f / 4f // a mass of 4 on the end
+
+val clock = AnimationClock.nowSeconds()
+var shown = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        // One simulation: stepping the rope steps the sheet too.
+        rope.step(dt = 1f / 60f, damping = 0.995f, gravity = 3f, iterations = 16)
+        shown += 1.0 / 60.0
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    // The rope drawn from the corner it is tied to, so the knot shows.
+    val tied = FLine().moveTo(sheet.position(12, 9))
+    for (n in 0 until rope.count) tied.lineTo(rope.position(n))
+    tied.color = vec(1.0, 0.55, 0.2, 1.0)
+    tied.thickness = 2.5
+
+    showPlane(
+        sheet.lines().onEach { it.color = vec(0.74, 0.82, 0.94, 0.8) } + tied,
+        window = Rect(-0.5, -0.5, 6.0, 5.4),
+        width = 720,
+        height = 648,
+        title = "a weighted rope tied to a sheet's corner",
+        caption = "t = ${shown.f1} s",
+    )
+}
+```
+
+The rope swings down from level and back under the sheet, and the sheet follows it: the free side
+folds in, the knot pulls the corner after the weight, and once the swinging dies away the rope
+hangs straight from a corner drawn out into a long tail. A weight of 4 on one corner is more than a
+sheet of this `stiffness` can carry without stretching, which is what a loose-knit sheet would do
+too.
+
+The [`simdverlet_world`](agent_transcripts.md#simdverlet_world) document ties a rope into a sheet
+with tearing, wind and colliders all running, and the knot is among the edges that tear.
+
+### How long a rope can be
+
+A rope needs more of the solver than a cloth does. In a cloth the load spreads across a pinned
+row; in a rope every segment carries everything below it, so the top segment of an `n`-node rope
+hanging from one end stretches by about `(n − 1)·g / (stiffness · iterations · spacing)` of its
+length. At `dt = 1/60` and `stiffness × iterations = 1600`, a 16-node rope of spacing 0.12 under
+`g = 9.8` stretches its top segment by about 70%, a 32-node one by about 150%, and a 64-node one by
+over 300%. Turning `stiffness × iterations` up helps in proportion, but only to the solver's
+stability ceiling: at 3600 the 64-node rope no longer settles. For a long rope that stays near its
+length, use fewer, longer segments. For a given rope length the stretch falls with the square of
+the spacing.
+
+---
+
 ## The debug view draws what the solver holds
 
 `SimdVerlet.debugLines()` returns `FLine`s: one segment per live distance constraint, a dot per
@@ -799,13 +1033,298 @@ that a sheet has begun to vibrate before it becomes visible as motion.
 
 ---
 
+## A slinky walking down stairs
+
+A slinky set going at the top of a flight walks down it on its own, end over end, on nothing but
+the energy of its fall. The scene below is a [`SlinkyOnStairs`](reference/simulation.md#slinky-kt-slinkyonstairs):
+a 40-coil [`Slinky`](reference/simulation.md#slinky-kt-slinky) standing shut on the top step of a
+[`StaircaseCollider`](reference/simulation.md#simdverletcolliders-kt-staircasecollider). For its
+first 0.6 s a hand lifts the top coil over in an arc and puts it down on the next step, the way
+you would start one. Then it lets go, and the slinky is on its own.
+[`step`](reference/simulation.md#slinky-kt--slinkyonstairs--step) advances the simulation, and
+[`lines`](reference/simulation.md#slinky-kt--slinkyonstairs--lines) draws the current coils and stairs.
+
+The box shows the walk at a fifth of its speed, because at full speed a flip takes about a quarter
+of a second. Slowing it down does not change it: the scene always steps in substeps of 1/600 s,
+so a frame of 1/300 s shown sixty times a second is the same walk, slowed by five. The stair and spring controls start the slinky again. The slow-motion slider changes playback
+speed without restarting it.
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/slinky_walk.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="24" timeout="300" w="760" h="620" embed=true name="physics-slinky-walk" alt="a rainbow slinky, drawn side-on as forty coloured coil lines on grey stairs, in slow motion: a hand lifts its top coil over in an arc onto the next step down and lets go, and the slinky walks on by itself, its top end falling over the edge and pulling the rest after it while the bottom coils lift, arc over and land past the others, flip after flip, the caption counting flips and steps down"}
+:::static
+import afield.simulation.physics.*
+
+// Lengths are in coil diameters. The slow-motion factor changes only how fast the picture runs.
+var run = 1.5f
+var rise = 1.1f
+var stiffness = 32000f
+var slowMotion = 5
+
+fun start() = SlinkyOnStairs(run = run, rise = rise, stiffness = stiffness)
+var scene = start()
+
+controlGroup("slinky") {
+    slider("tread depth", min = 1.2, max = 2.6, step = 0.05, initialValue = 1.5) {
+        run = it.toFloat()
+        scene = start()
+    }
+    slider("step rise", min = 0.6, max = 3.0, step = 0.05, initialValue = 1.1) {
+        rise = it.toFloat()
+        scene = start()
+    }
+    slider("spring constant", min = 8000.0, max = 48000.0, step = 1000.0, initialValue = 32000.0) {
+        stiffness = it.toFloat()
+        scene = start()
+    }
+    slider("slow motion", min = 1.0, max = 10.0, step = 1.0, initialValue = 5.0) { slowMotion = it.toInt() }
+    button("start again") { down -> if (down) scene = start() }
+}
+
+// One frame of the picture every sixtieth of a second, each a slowMotion-th of a sixtieth of the walk.
+val clock = AnimationClock.nowSeconds()
+var shown = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        scene.step(1f / 60f / slowMotion)
+        shown += 1.0 / 60.0
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    val c = scene.slinky.centroid()
+    showPlane(
+        scene.lines(),
+        window = Rect(c.x - 5.0, c.y - 3.5, 10.0, 7.0),
+        width = 720,
+        height = 504,
+        title = "a slinky walking down stairs · 1/$slowMotion speed",
+        caption = "t = ${scene.time.f2} s · ${scene.flips} flips · ${scene.stepsDescended.f1} steps down",
+    )
+}
+```
+
+The hand's arc tips the stack over the edge. From then on each flip is the same three movements:
+the coils at the top fall over the nosing and stretch the spring down to the next tread, the
+stretched spring pulls the coils left behind up off their step, and they arc over the others and
+land beyond them. On these stairs the slinky soon settles into a stride of two or three steps a
+flip, and keeps it for as long as there are stairs.
+
+### One flip
+
+Eight moments of one flip, a thirtieth of a second apart, from the same walk once it has settled
+into its stride:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/slinky_one_flip.png" wait="3.0" capture="box" open-outputs="true" w="1180" h="560" padding="14" name="physics-slinky-one-flip"}
+:::static
+import afield.simulation.physics.*
+
+// Walk twenty flips into the default scene, then take a picture every two frames.
+val scene = SlinkyOnStairs()
+while (scene.flips < 20) scene.step()
+val moments = (0 until 8).map { k ->
+    if (k > 0) repeat(2) { scene.step() }
+    "t = ${scene.time.f3} s" to scene.lines(halfWidth = 3.5f)
+}
+
+showPlaneGrid(*moments.toTypedArray(), columns = 4, cellWidth = 270, cellHeight = 230)
+```
+
+![Eight panels of the rainbow slinky on grey stairs, a thirtieth of a second apart. In the first it lies stretched from one tread down over the nosing; then its violet end lifts off the upper tread and arcs over, the stack folds into a tight curl over the edge, and in the last panel it lies stretched along the lower treads again with the red end now at the back.](assets/physics/slinky_one_flip.png)
+
+The two ends trade places. The violet coils that were at the back lift off and travel over the
+whole spring, and the flip ends with the slinky stretched out again, further down the flight,
+red end trailing.
+
+### What the model holds
+
+A slinky seen side-on is a stack of short lines, one per coil, and that is how `Slinky` stores it:
+two particles per coil, one for each rim, in the same `SimdVerlet` as everything else on this
+page.
+
+- **Axial stiffness.** Neighbouring rims are joined by two rail springs in `constraints4`, at
+  `stiffness`. Their rest length is shorter than the wire is thick (`preload`), so at rest the
+  coils press together and it takes a pull to open them, as with the real toy.
+- **Coil–coil contact.** A coil cannot come closer to the next than one wire thickness. The
+  contact pushes against the lower coil's face and turns that coil like a lever about the point
+  where it is pushed, so a shut stack is stiff in bending (bending it would push one side of a
+  coil through its neighbour) while an open stretch bends freely. Touching coils stop dead
+  against each other, so every landing loses the energy it should.
+- **Shear.** Crossed diagonal springs between neighbouring coils (`shearStiffness`) keep the coils
+  stacked across the axis rather than sliding off each other like a deck of cards.
+- **Stairs with edges.** The stairs push on each coil along its length, not only at its rims, so
+  a step's nosing cannot slip between two particles and hang the slinky on it.
+
+Everything that walks the slinky comes out of the fall. The springs are real springs, and every
+projection in the coil pass moves particles along its constraint's whole gradient, so it keeps
+momentum and can only take energy out. A slinky stretched open and let go in empty space, with no
+drag, snaps shut and rings down to nothing without ever gaining energy
+(`SlinkyTest.aSnappedSlinkyOnlyLosesEnergy` checks exactly that), and a shut stack stood on a
+floor stays still. The walk is what is left when the
+drop of each step pays for the next flip.
+
+### One step at a time, and then it stops
+
+On longer treads the stride changes. The walk below is the same slinky with a softer spring, on
+treads 2.1 diameters deep: each flip now lands exactly one step down, the gait a slinky has on a
+real staircase. It is also the gait that runs out. One step's drop only just pays for one flip,
+and after about twenty of them the slinky lands shut on a tread and stays there. This video
+runs at full speed.
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/slinky_one_step.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16" fps="24" timeout="300" w="760" h="620" embed=true name="physics-slinky-one-step" alt="the rainbow slinky on stairs with deeper treads, at full speed: each flip lands it exactly one step lower, and after about twenty flips it lands shut on a tread, leaning over, and stays there while the caption stops counting"}
+:::static
+import afield.simulation.physics.*
+
+val scene = SlinkyOnStairs(run = 2.1f, stiffness = 16000f)
+
+val clock = AnimationClock.nowSeconds()
+var shown = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        scene.step()
+        shown += 1.0 / 60.0
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    val c = scene.slinky.centroid()
+    showPlane(
+        scene.lines(),
+        window = Rect(c.x - 5.0, c.y - 3.5, 10.0, 7.0),
+        width = 720,
+        height = 504,
+        title = "one step a flip · tread 2.1, spring 16000",
+        caption = "t = ${scene.time.f1} s · ${scene.flips} flips · ${scene.stepsDescended.f1} steps down",
+    )
+}
+```
+
+A slinky stopping is part of the toy, and it stops here for the reason it stops on a real
+staircase: each flip loses a little more at its landing than the step gave it, until one flip is
+short of what it takes to lift the far end over. Where it comes to rest is less like the toy. The
+shut stack ends up leaning over at about 45°, its coils slid sideways over each other, which a
+real slinky's wire would not allow: the model's shear springs are softer than a real helix.
+
+### Down an up escalator
+
+Give the staircase a `stepPeriod` and its treads rise, one step every `stepPeriod` seconds, carrying
+up whatever stands on them. A slinky can walk down an escalator that is moving up, and stay where
+it is. The idea comes from the [slinky escalator benchmark](https://morethanamachine.com/posts/slinky-escalator-benchmark/)
+on More Than a Machine.
+
+An escalator moving at a constant speed is no different from still stairs if you ride along with
+it: gravity, the spring and the friction against the treads all behave the same way in that
+frame; only the still air, a light drag, can tell them apart. So the slinky walks down the moving
+treads as it walks down still ones, at its own pace of about ten steps a second, and the
+escalator decides only where that walk ends up. Set the
+treads rising at the slinky's own pace and it stays put. `SlinkyOnStairs` starts the escalator at
+the moment the hand lets go, and gives everything the treads' velocity then, as if the hand had
+been riding the escalator all along.
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/slinky_escalator.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="20" fps="24" timeout="300" w="760" h="620" embed=true name="physics-slinky-escalator" alt="the rainbow slinky in slow motion on grey stairs whose treads rise toward the upper left; it walks end over end down the moving treads, and the caption shows the steps it has walked and the steps the escalator has carried up climbing together"}
+:::static
+import afield.simulation.physics.*
+
+// 0.09 s per step is about the slinky's own pace on these stairs.
+var stepPeriod = 0.09f
+val slowMotion = 5
+
+fun start() = SlinkyOnStairs(stepPeriod = stepPeriod)
+var scene = start()
+
+controlGroup("escalator") {
+    slider("seconds per step", min = 0.06, max = 0.3, step = 0.005, initialValue = 0.09) {
+        stepPeriod = it.toFloat()
+        scene.stepPeriod = stepPeriod
+    }
+    button("start again") { down -> if (down) scene = start() }
+}
+
+val clock = AnimationClock.nowSeconds()
+var shown = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (shown < now && catchUp++ < 4) {
+        scene.step(1f / 60f / slowMotion)
+        shown += 1.0 / 60.0
+    }
+    shown = maxOf(shown, now - 0.1)
+
+    // Follow the slinky; the caption says how far the escalator has moved it from its start.
+    val c = scene.slinky.centroid()
+    val behind = scene.stairsTravelled - scene.stepsDescended
+    showPlane(
+        scene.lines(),
+        window = Rect(c.x - 5.0, c.y - 3.5, 10.0, 7.0),
+        width = 720,
+        height = 504,
+        title = "a slinky on an up escalator · ${scene.stepPeriod.f3} s per step · 1/$slowMotion speed",
+        caption = "t = ${scene.time.f2} s · walked ${scene.stepsDescended.f1} steps · " +
+            "escalator ${scene.stairsTravelled.f1} · carried up ${behind.f1}",
+    )
+}
+```
+
+The escalator in the video rises at 0.09 s a step, which is about the slinky's own pace on
+these stairs. The caption's two counts climb together, and the slinky never gets carried more than
+a few steps up from where it was let go.
+
+Thirty seconds on four escalators, plotted as how many steps each slinky has been carried up from
+where it was let go (zero is staying put, below zero is outwalking the escalator):
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/slinky_escalators.png" wait="3.0" capture="box" open-outputs="true" w="1100" h="520" padding="14" name="physics-slinky-escalators"}
+:::static
+import afield.simulation.physics.*
+
+// Steps carried up from the start, sampled ten times a second, for thirty seconds.
+fun carriedUp(scene: SlinkyOnStairs): Pair<List<Double>, List<Double>> {
+    val seconds = ArrayList<Double>()
+    val steps = ArrayList<Double>()
+    var frame = 0
+    while (scene.time < 30f) {
+        scene.step()
+        if (frame++ % 6 == 0) {
+            seconds += scene.time.toDouble()
+            steps += (scene.stairsTravelled - scene.stepsDescended).toDouble()
+        }
+    }
+    return seconds to steps
+}
+
+val (t1, matched) = carriedUp(SlinkyOnStairs(stepPeriod = 0.09f))
+val (t2, slower) = carriedUp(SlinkyOnStairs(stepPeriod = 0.12f))
+val (t3, slowest) = carriedUp(SlinkyOnStairs(stepPeriod = 0.15f))
+val (t4, oneStep) = carriedUp(SlinkyOnStairs(run = 2.1f, stiffness = 16000f, stepPeriod = 0.6f))
+
+showChart(
+    Chart(
+        title = "steps carried up from the start",
+        xLabel = "seconds",
+        yLabel = "steps",
+    )
+        .line("0.09 s per step", t1, matched)
+        .line("0.12 s per step", t2, slower)
+        .line("0.15 s per step", t3, slowest)
+        .line("one step a flip, 0.6 s per step", t4, oneStep)
+)
+```
+
+![A line chart of steps carried up against seconds, over thirty seconds. The blue line, 0.09 s per step, wanders within about ten steps of zero for the whole run. The orange line, 0.12 s per step, climbs to about 35 steps by eleven seconds, then turns and walks back down past zero. The green line, 0.15 s per step, falls steadily to about minus 105: that escalator is too slow, and the slinky outwalks it. The yellow line, the one-step slinky on a 0.6 s escalator, stays at zero for nine seconds and then rises in a straight line as the stopped slinky rides the escalator up.](assets/physics/slinky_escalators.png)
+
+The slinky walks at its own pace whatever the escalator does. An escalator near that pace holds it
+in place (blue); a slower one lets it walk away down the treads (green); and between the two, the
+slinky's own small changes of stride carry it up for a while and then back down (orange). The
+one-step slinky keeps pace with its slower escalator for nine seconds. Then, as on still stairs,
+it runs out, comes to rest on a tread, and rides the escalator up at exactly the treads' speed.
+
 ## Also in the box
 
 `afield.simulation.physics` holds more than the particle solver, and the rest is not covered here:
 
 - **The world layer** — `Collider`/`ColliderSet` (sphere, plane, box, capsule and a general signed
-  distance function), `Tearing`, `Wind`, and `Strand`, a rope that can be knotted to a cloth. These
-  are what let a sheet drape, come apart and fly. A collider is a **post-solve position projection**
+  distance function), `Tearing` and `Wind`, which let a sheet drape, come apart and fly, and which
+  act on a [`Strand`](#strand) just as they do on a cloth. A collider is a **post-solve position projection**
   rather than a force, and that choice falls straight out of the equivalence above: a penalty force
   runs once against springs that are acting at `stiffness × iterations`, so it either fails to hold
   or explodes.
@@ -816,8 +1335,8 @@ that a sheet has begun to vibrate before it becomes visible as motion.
   that is the much plainer PID in `SimdVerlet.addPidPositionController`.
 - **`JoltPhysicsWorld`** and **`Dyn4jScene`** — bridges to a full rigid-body engine, in 3D and 2D
   respectively. Different tool, different problem: `SimdVerlet` has no notion of a rigid body. Its
-  colliders project particles out of shapes rather than resolving two-body contacts, so you can
-  move a collider between frames but nothing the cloth touches is pushed back by it.
+  colliders project particles out of shapes rather than resolving two-body contacts. A collider
+  with a velocity carries what it touches, but nothing it touches pushes back on it.
 - **`SimdVerletDyn4jBridge`** — the two of them talking.
 - **`afield.simulation.physics.pressure`** — a closed triangle mesh relaxed as a pressurized
   membrane, with tethers and supports. [Pressure membranes](pressure_membranes.md) covers it.
@@ -847,6 +1366,14 @@ inside or around a shape.
   starting point.
 - [FLine Examples](fline_examples.md) — `debugLines()` and `cloth.lines()` both return `FLine`s,
   so everything you can do to a line applies to them.
+- [Agent Transcript Gallery](agent_transcripts.md#slinky_escalator) — `slinky_escalator`, the
+  walking slinky with its sliders, as an openable document.
+- The slinky is open for more. Stiffer shear, so that a stopped slinky rests square instead of
+  leaning; a one-step gait that keeps going rather than running out (heavier
+  coils, a stiffer shut stack, or stairs whose drop pays for exactly one flip); the slinky in
+  3D, with coils as rings, which needs a shear model that stands without pumping energy; and the
+  same walk in real units against a filmed toy. The sweeps so far are in
+  [`SLINKY_ESCALATOR.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/physics/SLINKY_ESCALATOR.md).
 - [Evolving Creatures](evolving_creatures.md) — bodies of points and springs simulated with
   `SimdVerlet`, which a genetic algorithm breeds to swim on water or crawl along a floor.
 - [Visualizers & Controls](visualizers.md) and [Field's 3D Output](three_output.md) — where
@@ -862,4 +1389,6 @@ inside or around a shape.
 
 - Constructing cloth, strands and collision constraints:
   [`SimdVerlet`](reference/simulation.md#simdverlet-kt-simdverlet) —
-  [`addCloth`](reference/simulation.md#cloth-kt--addcloth).
+  [`addCloth`](reference/simulation.md#cloth-kt--addcloth) —
+  [`addStrand`](reference/simulation.md#strand-kt--addstrand) and
+  [`Strand`](reference/simulation.md#strand-kt-strand).

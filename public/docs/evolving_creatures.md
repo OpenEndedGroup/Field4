@@ -152,13 +152,13 @@ Evolution takes seconds, so `go` runs the search in a cancellable worker corouti
 reference publishes the latest completed champion to the drawing loop. Stopping or relaunching the
 box cancels its search; worker failures appear in the editor.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/evolving_creatures/watching.png" execution="launch" wait="30.0" timeout="120" capture="box" open-outputs="true" w="480" h="520" padding="14"}
+```diff_runner {data-lang=kotlin screenshot="assets/evolving_creatures/watching.png" execution="launch" wait="30.0" timeout="120" capture="box" open-outputs="true" w="480" h="520" padding="14"}
+:::after
 import afield.simulation.creatures.*
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-:::fold the WaterSurface contact model, as above
 class WaterSurface : ContactModel {
     override fun foot(index: Int) = object : ContactModel.Foot {
         var planted: Float2? = null
@@ -180,9 +180,7 @@ class WaterSurface : ContactModel {
     }
 }
 
-:::endfold
 
-:::fold the config from "Evolving one"
 val config = EvolutionConfig(
     populationSize = 24,
     generations = 25,
@@ -197,7 +195,6 @@ val config = EvolutionConfig(
         fitness = { e -> e.netCentroidMotion - 2f * e.meanStretchError - 0.05f * e.meanActuationEffort },
     ),
 )
-:::endfold
 
 // The worker publishes complete evaluations; the drawing loop reads one snapshot per frame.
 val champion = AtomicReference<CreatureEvaluation?>(null)
@@ -283,10 +280,10 @@ loop {
 Then after: forty bodies a generation for sixty generations, and the winner watched for four times
 as long as it was judged, so that it has room to go somewhere.
 
-```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/champion_3d.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16" fps="20" timeout="300" w="900" embed=true name="creature-3d-after" alt="the evolved water bug in a low tracking shot, scooting along the water as the grid slides past beneath it"}
+```diff_runner {data-lang=kotlin video="assets/evolving_creatures/champion_3d.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="16" fps="20" timeout="300" w="900" embed=true name="creature-3d-after" alt="the evolved water bug in a low tracking shot, scooting along the water as the grid slides past beneath it"}
+:::after
 import afield.simulation.creatures.*
 
-:::fold the WaterSurface contact model, as above
 class WaterSurface : ContactModel {
     override fun foot(index: Int) = object : ContactModel.Foot {
         var planted: Float2? = null
@@ -308,7 +305,6 @@ class WaterSurface : ContactModel {
     }
 }
 
-:::endfold
 
 val config = EvolutionConfig(
     populationSize = 40,
@@ -629,6 +625,143 @@ loop {
 }
 ```
 
+## A hundred walkers overnight
+
+One evolution takes half a minute. `CreatureMarathon` runs the same search for a night. It starts
+50 explorations from random bodies, then gives each of the 20 best exploration winners 5
+refinements, each a new evolution seeded with that champion. Every finished creature goes into
+`marathon.json` in the folder you give it, with its score and its genome. Run the same command
+again and it picks up where it stopped. Raise a number in the plan, such as `--refinementsPerChampion 8`,
+and it runs only the creatures that are still missing.
+
+```diffstatic {data-lang=bash}
+./gradlew runCreatureMarathon -Pmarathon="--dir field-user-dir/creature_marathon/run1 --threads 8"
+```
+
+Every field of `MarathonPlan` can be set as `--name value`. The run behind the videos here used
+`--exploreGenerations 1200 --refineGenerations 600 --measuredCycles 12` and took six and a half
+hours on eight threads. Its world is `CreatureWorlds.water`. It differs from the contact model at
+the top of this page in one way: it does not push a planted foot back toward the spot it planted
+on, it pins the foot there every step, so the foot's velocity is zero. A force strong enough to
+hold a foot can add energy on every step, and evolution finds that and pumps it until the creature
+flies apart a few cycles after it stops being scored. A pin can only take energy out, so the
+creatures below walk for as long as you watch them.
+
+`CreatureMarathon.load` reads the folder back. `champions()` gives the 20 exploration winners and
+`refined` the refinements, best first. A creature's `simulate` runs its genome again for as many
+cycles as you ask for. Here each column is a champion, best on the left, and down the column are
+its refinements. Every creature is turned to walk to the right and held in the middle of its cell,
+so the ticks sliding past beneath it show its speed. `pointScale` shrinks the dots to suit a
+hundred creatures drawn small.
+
+```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_grid.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="900" w="800" embed=true name="creature-marathon-grid" alt="a grid of 100 evolved water bugs, 20 columns by 5 rows, all walking to the right in place while tick marks slide past beneath each one"}
+import afield.simulation.creatures.*
+
+val marathon = CreatureMarathon.load("public/docs/assets/evolving_creatures/marathon")
+val columns = 20
+val rows = 5
+val cell = 3.0
+
+// A column is one champion's refinements, best first.
+val grid =
+    marathon.champions(columns).map { parent ->
+        marathon.refined.filter { it.parent == parent.id }.take(rows)
+    }
+val runs = grid.map { column -> column.map { it.simulate(marathon.plan, marathon.plan.measuredCycles) } }
+
+// Where a creature's centre is at frame i once its whole run is turned to head along +x, the same
+// turn that frameLines3d applies.
+fun alignedCenter(bug: CreatureEvaluation, i: Int): Float2 {
+    val c0 = bug.frames.first().center
+    val d = bug.frames.last().center - c0
+    val a = -atan2(d.y, d.x)
+    val p = bug.frames[i].center - c0
+    return Float2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)) + c0
+}
+
+var frame = 0
+
+loop {
+    three(width = 800, height = 265) {
+        runs.forEachIndexed { col, column ->
+            column.forEachIndexed { row, bug ->
+                val i = frame % bug.frames.size
+                val c = alignedCenter(bug, i)
+                val cx = col * cell
+                val cy = -row * cell
+                lines(bug.frameLines3d(i, pointScale = 0.6).map { it + vec(cx - c.x, cy - c.y, 0.0) })
+                // Ticks a unit apart, fixed to the water, so they slide by as the creature walks.
+                val ticks = fline {
+                    var x = ceil(c.x - cell / 2 + 0.1)
+                    while (x < c.x + cell / 2 - 0.1) {
+                        moveTo(cx + x - c.x, cy - cell * 0.42, 0.0)
+                        lineTo(cx + x - c.x, cy - cell * 0.3, 0.0)
+                        x += 1.0
+                    }
+                    moveTo(cx - cell / 2 + 0.1, cy - cell * 0.42, 0.0)
+                    lineTo(cx + cell / 2 - 0.1, cy - cell * 0.42, 0.0)
+                }
+                ticks.color = vec(0.45, 0.6, 0.7, 0.5)
+                lines([ticks])
+            }
+        }
+        camera(yaw = 0.0, pitch = 62.0, padding = 1.02, upAxis = ThreeUpAxis.Z)
+    }
+    frame++
+}
+```
+
+The same hundred with nothing lined up: one camera that never moves, and every creature set down
+in a 10 × 10 grid at a random heading and left to walk. The camera frames the square of water
+around where they start and holds still, and the fastest walkers leave it before the 12 cycles
+they were scored over are up.
+
+```diffstatic_runner {data-lang=kotlin video="assets/evolving_creatures/marathon_walk.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="20" timeout="900" w="800" embed=true name="creature-marathon-walk" alt="100 evolved water bugs seen from one fixed camera, starting in a square grid and walking off in every direction across the water"}
+import afield.simulation.creatures.*
+
+val marathon = CreatureMarathon.load("public/docs/assets/evolving_creatures/marathon")
+val bugs = marathon.best(100).map { it.simulate(marathon.plan, marathon.plan.measuredCycles) }
+val spacing = 4.0
+val random = java.util.Random(7)
+val headings = bugs.map { random.nextDouble() * 2 * PI }
+
+// Where creature k puts point p: turned about its starting centre, with that centre at its grid spot.
+fun place(k: Int, p: Vec3): Vec3 {
+    val start = bugs[k].frames[0].center
+    val a = headings[k]
+    val x = p.x - start.x
+    val y = p.y - start.y
+    return vec(x * cos(a) - y * sin(a) + (k % 10) * spacing, x * sin(a) + y * cos(a) - (k / 10) * spacing, p.z)
+}
+
+// A square of water around where they start. It never moves, so the camera, which frames what is
+// drawn on the first frame, never moves either; the fastest walkers leave it.
+val margin = 2 * spacing
+val water = fline {
+    moveTo(-margin, margin, 0.0)
+    lineTo(9 * spacing + margin, margin, 0.0)
+    lineTo(9 * spacing + margin, -9 * spacing - margin, 0.0)
+    lineTo(-margin, -9 * spacing - margin, 0.0)
+    lineTo(-margin, margin, 0.0)
+}
+water.color = vec(0.45, 0.6, 0.7, 0.5)
+
+var frame = 0
+
+loop {
+    val i = frame % bugs.first().frames.size
+    three(width = 800, height = 512) {
+        bugs.forEachIndexed { k, bug ->
+            val walk = bug.frameLines3d(i, alignNetMotionToPositiveX = false, pointScale = 0.6)
+            lines(walk.map { line -> line.transform { place(k, it) } })
+        }
+        lines([water])
+        camera(yaw = 0.0, pitch = 55.0, padding = 1.0, upAxis = ThreeUpAxis.Z)
+    }
+    frame++
+}
+```
+
 ## What you can change
 
 | Where | What it does |
@@ -643,6 +776,7 @@ loop {
 | `EvolutionConfig.populationSize`, `generations`, `randomSeed` | The size and the seed of the search. |
 | `minPoints`, `maxPoints`, `targetEdgeCount`, `targetJointActivations` | The size of the bodies. |
 | `alwaysUpFootFraction`, `cyclingFootFraction` | How many points are body only, and how many must step. |
+| `MarathonPlan` | The overnight run: how many explorations, champions and refinements, and how long each evolves. |
 
 ## See also
 

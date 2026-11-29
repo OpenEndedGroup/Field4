@@ -547,7 +547,7 @@ The original six, and what each failure usually means:
 |---|---|
 | `checkCodebaseReference` | a `src/` change moved a generated page under `public/docs/reference/`; regenerate with `./gradlew generateCodebaseReference` **in the same commit** |
 | `checkKDocAttachment` | a KDoc block no longer sits directly above a declaration, so its prose is dropped or published under the wrong symbol |
-| `checkCompletionCorpusFixtures` | the 04:15 `completion-corpus` routine did not land a refresh (check its `CORPUS:` line in `~/.afield/routines/completion-corpus/`), or something landed after it; landings no longer re-harvest for transcripts. Regenerate with `AFIELD_HARVEST_WRITE=1` |
+| `checkCompletionCorpusFixtures` | Check the 21:00 `completion-corpus` routine's `CORPUS:` line in `~/.afield/routines/completion-corpus/` and the queue outcome if it enqueued a refresh. Landings after the harvest can change transcripts again. Regenerate with `AFIELD_HARVEST_WRITE=1`. |
 | `checkAgentTranscripts` / `checkAgentTranscriptIndex` | a transcript changed without the committed bundle being materialized |
 | `checkPythonTools` | the `tools/test_*.py` suites; runs through `uv run --project . --frozen` since 2026-08-21 |
 | `checkExpectedTestFailures` | the accepted-reds register disagrees with reality, in **either** direction (see Step 5) |
@@ -563,6 +563,27 @@ guard runs once per landing in `tools/merge_regen.py`. A landing that bypassed `
 run is the backstop for it. Name the commit that made the artifact stale in the report. Regenerating is the correct
 fix, not a workaround — but read the diff before committing it, and check that the regeneration is
 purely additive rather than quietly absorbing an unrelated change.
+
+## Step 2.6 — The box-code gates over the whole tree
+
+A landing runs `checkBoxCodeFormat` and `checkBoxCodeCompiles` only on the files its branch touched,
+so a box that stops compiling because of a change somewhere else (an API it calls, the REPL's import
+set, load on the machine) reaches nobody until someone edits that file. This step is the whole-tree
+pass. Run it on the pristine tree, after Step 2.5:
+
+```
+cd $FIXTREE
+env -u AFIELD_GUARD_CHANGED_PATHS_FILE ./gradlew --no-daemon checkBoxCodeFormat   > "$LOGDIR/ci-boxformat.log" 2>&1
+env -u AFIELD_GUARD_CHANGED_PATHS_FILE ./gradlew --no-daemon checkBoxCodeCompiles > "$LOGDIR/ci-boxcompiles.log" 2>&1
+```
+
+Measured 2026-11-27 at `08b2dc2280`: the format pass checks 1203 files in about 27 s (its 132
+"skipped ParseError" lines are boxes in other languages, skipped by design); the compile pass takes
+about 30 minutes and had one red, `morpho_circuit_search`, a box that held the Runloop past the
+30 s watchdog under load, now compile-only in `BoxCodeCompileGuard.COMPILE_ONLY_HERE`. Record both
+counts in the report. A compile red is a real failure: name the document and box, and say whether it
+is a compile error or a timeout. Fix a compile error on the fix branch; a timeout in a document whose
+boxes are independent goes into `COMPILE_ONLY_HERE` with a one-line reason, never a longer watchdog.
 
 ## Step 3 — Diff warnings against the baseline
 
@@ -734,13 +755,15 @@ cd $FIXTREE
 > `docsGates` is the only run that saw all of them. And grade `check` by *which* tests fail, not
 > only by its exit code: a red `check` must never be allowed to hide a second failure.
 
-Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed):
+Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed). Include the
+optional `manim` group because the captures in `manim.md` import it through Field's embedded Python.
 
 ```
 cd $FIXTREE
 export FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_LOG_LEVEL=INFO   # no pinned port: 10-25 lost an attempt to another session holding 9477
 unset FIELD_DOCS_RUNNER_CONTINUE_ON_ERROR
-FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs python tools/build_zensical_docs.py --clean \
+FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs --group backdoor --group manim \
+  python tools/build_zensical_docs.py --clean \
   > "$LOGDIR/ci-docs.log" 2>&1
 ```
 
@@ -838,6 +861,7 @@ _Run started $START. Built `main` @ $BASE_SHORT — "<subject>". Fix branch: $FI
 - Mode: full recapture (FIELD_DOCS_RUNNER_MODE=always). Wall-clock <mm:ss>.
 - Captures: <pass>/<total>. Failures: <list with id + cause + regression?/flaky?>.
 - Smoke catalog: <pass>/<total>, <mm:ss>.
+- Box code (whole tree): format <n> of <files> need formatting; compiles <reds> red in <mm:ss> (<document/box, compile error or timeout>).
 ### Timing (slowest captures)
 | Capture id | seconds |
 |---|---|

@@ -303,6 +303,42 @@ private fun simplifyTypeForOutput(type: String?): String {
     return type.replace("kotlin.", "")
 }
 
+/**
+ * A class declared in a box compiles as a nested class of that box's snippet class, so its name
+ * reads `Cd5242f7_c1e1_…_7011f181c7f2__code__1.Banana2` X * box). This matches the snippet prefix so the type can be shown as the declaring box's name.
+ */
+private val snippetClassPrefixRegex = Regex(
+    pattern = """(?<![0-9a-z])([0-9a-f]{8}(?:_[0-9a-f]{4}){3}_[0-9a-f]{12})(?:_shared\d+)?__code__\d+[.$]""",
+    options = setOf(RegexOption.IGNORE_CASE)
+)
+
+/**
+ * The HTML for the type in a result's `resN=` annotation: each class declared in a box of this
+ * document becomes a link to that box (`boxName / Banana2`), and everything else is escaped text.
+ */
+private fun typeAnnotationHtml(box: Box, type: String?): String {
+    val simplified = simplifyTypeForOutput(type)
+    if (simplified.isEmpty()) return ""
+    val boxes = buildList {
+        add(box)
+        if (box.isInsideInitialized()) addAll(box.inside.boxes.values)
+    }
+    val out = StringBuilder()
+    var cursor = 0
+    snippetClassPrefixRegex.findAll(simplified).forEach { match ->
+        val canonical = canonicalSessionBoxId(match.groupValues[1])
+        val target = boxes.firstOrNull { canonicalSessionBoxId(it.id) == canonical } ?: return@forEach
+        out.append(escapeNotifyHtml(simplified.substring(cursor, match.range.first)))
+        val label = target.name.ifBlank { "box ${target.id.take(8)}" }
+        out.append("<a class='output_type_box' href='#box:${escapeNotifyHtml(target.id)}' data-box-uid='${escapeNotifyHtml(target.id)}'>")
+            .append(escapeNotifyHtml(label))
+            .append("</a> / ")
+        cursor = match.range.last + 1
+    }
+    out.append(escapeNotifyHtml(simplified.substring(cursor)))
+    return out.toString()
+}
+
 private fun completionIconLooksLikeValue(icon: String): Boolean {
     val key = icon.lowercase()
     return key in setOf("property", "field", "variable", "value", "constant", "local", "val", "var") ||
@@ -701,7 +737,7 @@ private fun buildRuntimeVariableSymbolContextHtml(
     return buildString {
         append("<div style='display:inline-block; max-width: 620px;'>")
         append("<div style='color:#ddd; overflow-wrap:anywhere;'><code>")
-        append(escapeNotifyHtml(declaration))
+        append(highlightKotlinSignatureHtml(declaration))
         append("</code></div>")
         append(renderVariableLocationSection(label = locationLabel, container = location, value = info.value))
         append("</div>")
@@ -772,11 +808,63 @@ private fun buildSymbolContextHtml(
     if (display.isBlank()) return ""
     val type = fallbackDocumentation.lineSequence().firstOrNull()?.trim()?.removePrefix(":")?.trim().orEmpty()
     val typeSuffix = if (type.isNotBlank() && type != display && !display.contains(type))
-        " <span style='color:#888;'>: ${escapeNotifyHtml(type)}</span>" else ""
-    val body = "<span style='color:#ddd;'><code>${escapeNotifyHtml(display)}</code>$typeSuffix</span>"
+        " <code><span style='color:#777;'>:</span> ${highlightKotlinSignatureHtml(type, nameFirst = false)}</code>" else ""
+    val body = "<span style='color:#ddd;'><code>${highlightKotlinSignatureHtml(display)}</code>$typeSuffix</span>"
     val badge = aiGeneratedAtticBadge(box, symbolName)
     if (badge.isEmpty()) return body
     return "<div style='display:inline-block; max-width: 620px;'>$body$badge</div>"
+}
+
+private val signatureModifierWords = setOf(
+    "vararg", "suspend", "crossinline", "noinline", "out", "in", "reified", "val", "var", "fun", "const", "lateinit",
+)
+
+/**
+ * A completion signature such as `threeLines(lines: Collection<FLine>, height: Int) : T` as HTML,
+ * coloured for the ambient badge: the symbol name bright, parameter names italic, types warm,
+ * punctuation dim. A lexical pass over the display string — completion hands over no structure.
+ * With [nameFirst] false the whole string is a type (the badge's `: Type` suffix).
+ */
+internal fun highlightKotlinSignatureHtml(signature: String, nameFirst: Boolean = true): String {
+    fun span(style: String, text: String) = "<span style='$style'>${escapeNotifyHtml(text)}</span>"
+    val out = StringBuilder()
+    var depth = 0
+    var nameSeen = !nameFirst
+    var lastSignificant = '('
+    var i = 0
+    while (i < signature.length) {
+        val c = signature[i]
+        when {
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < signature.length && (signature[j].isLetterOrDigit() || signature[j] == '_')) j++
+                val word = signature.substring(i, j)
+                var k = j
+                while (k < signature.length && signature[k] == ' ') k++
+                val followedByColon = k < signature.length && signature[k] == ':'
+                out.append(
+                    when {
+                        word in signatureModifierWords -> span("color:#c39ad8;", word)
+                        !nameSeen && depth == 0 -> { nameSeen = true; span("color:#f2f2f5; font-weight:600;", word) }
+                        depth > 0 && followedByColon && (lastSignificant == '(' || lastSignificant == ',') ->
+                            span("color:#9fc4e0; font-style:italic;", word)
+                        word[0].isUpperCase() -> span("color:#d9b97a;", word)
+                        else -> escapeNotifyHtml(word)
+                    }
+                )
+                lastSignificant = 'a'
+                i = j
+                continue
+            }
+            c == '(' -> depth++
+            c == ')' -> depth = (depth - 1).coerceAtLeast(0)
+        }
+        if (c.isLetterOrDigit() || c == ' ') out.append(escapeNotifyHtml(c.toString()))
+        else out.append(span("color:#777;", c.toString()))
+        if (c != ' ') lastSignificant = c
+        i++
+    }
+    return out.toString()
 }
 
 private data class SymbolBounds(val start: Int, val end: Int, val text: String)
@@ -2271,7 +2359,7 @@ class KotlinExecution : BoxExecution {
                             launchPreparedReturnValue(box, null, strand, code, launchEpoch, reply, originSession)
                             return
                         }
-                        val type = simplifyTypeForOutput(returnValue.type)
+                        val type = typeAnnotationHtml(box, returnValue.type)
                         val annotation = "<i>${returnValue.name}=</i>${type}"
                         audioPatch?.inlineSummaryTarget = InlineAudioSummaryTarget(line = line, annotation = annotation)
                         val value = renderReturnValueOutput(returnValue.value)
@@ -3013,7 +3101,7 @@ class KotlinExecution : BoxExecution {
                                         return@forEach
                                     }
                                     val name = returnValue.name
-                                    val type = simplifyTypeForOutput(returnValue.type)
+                                    val type = typeAnnotationHtml(box, returnValue.type)
                                     val annotation = "<i>${name}=</i>${type}"
                                     audioPatch?.inlineSummaryTarget = InlineAudioSummaryTarget(
                                         line = ln + dur,

@@ -3,7 +3,10 @@
 Field has a native, in-process retrieval baseline for natural-language code and
 documentation discovery. It is separate from code-use telemetry:
 
-- `SemanticRetrievalSearchRequest` answers "where is the code/docs that...?"
+- `SemanticRetrievalSearchRequest` answers "where is the code/docs that...?" It
+  searches documentation by default. A document name or box ID defaults to the
+  workspace corpus. Set `corpus` to target a corpus, `corpora` to combine
+  corpora, or `corpus: "all"` to search across all of them.
 - `CodeUseSemanticAnalyzeCodeRequest` resolves a specific Kotlin snippet through
   the optional K2 sidecar and local code-use graph.
 

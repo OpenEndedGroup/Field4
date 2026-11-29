@@ -1,10 +1,10 @@
 ---
 name: completion-corpus
 title: Completion-corpus refresh
-summary: Every night before nightly CI, re-harvests the completion-corpus fixtures from main's transcripts and templates and lands the refresh, so landings no longer have to.
+summary: Re-harvests the completion-corpus fixtures from main's transcripts and templates each evening and queues any refresh ahead of nightly CI.
 kind: command
 command: zsh routines/completion-corpus/refresh.sh
-schedule: 15 4 * * *
+schedule: 0 21 * * *
 runtime-hours: 0.5
 disk-gib: 4
 quiet: no
@@ -27,8 +27,10 @@ Now a landing re-harvests only when the harvester itself (`CompletionCorpus.kt`,
 rest once a night. It works in its own worktree, `$WORKTREE_BASE/completion-corpus-nightly`, reset
 to local `main` each run, and runs `AFIELD_HARVEST_WRITE=1 ./gradlew checkCompletionCorpusFixtures`.
 If the fixtures changed it commits them on `nightly/completion-corpus-<date>` and hands that branch to
-the landing queue. It is scheduled at 04:15 so the refresh has landed before nightly CI starts at
-05:02 and its `docsGates` checks the corpus. Its last line is `CORPUS: <verdict>`.
+the landing queue. The 21:00 slot gives the queue time to process it before nightly CI starts at
+00:32 and leaves the 23:00 feel benchmark's quiet window clear of the harvest. The last line is
+`CORPUS: <verdict>`. An enqueued refresh can still be waiting or bounce. Landings after the harvest
+can also change the corpus before CI checks it.
 
 Between runs the committed corpus can trail `main` by up to a day, so a `./gradlew check` or
 `docsGates` in the daytime may report `checkCompletionCorpusFixtures` drift that is nobody's

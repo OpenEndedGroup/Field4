@@ -60,7 +60,7 @@ class DocsAudioProvenanceGuardTest {
 
         val byOrigin: Map<Origin?, Int> = published.groupingBy { DocsAudioProvenance.originOf(it) }.eachCount()
         val expected: Map<Origin?, Int> = mapOf(
-            Origin.STAND_IN_SYNTH to 28,
+            Origin.STAND_IN_SYNTH to 30,
             Origin.DIRT_SAMPLES to 41,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
             Origin.DOUGH_DSP to 39,
@@ -214,6 +214,66 @@ class DocsAudioProvenanceGuardTest {
         )
     }
 
+    /**
+     * A video with sound is a declared soundtrack or a named [DocsAudioProvenance.UNDERIVABLE] entry.
+     *
+     * Every `.mp4`/`.mov` under the docs is probed. A clip somebody muxed audio into by hand has
+     * neither, and fails here; a declared soundtrack is re-derived by the reproducibility test above.
+     */
+    @Test
+    fun `every video with an audio track is accounted for`() {
+        val withAudio = DocsAudioProvenance.videosWithAudio()
+        println("videos with an audio track: $withAudio")
+        assertTrue(
+            "assets/chain_drawn_score/playheads-timeline.mp4" in withAudio,
+            "positive control: the playheads timeline is published with its soundtrack, and the sweep did not see it",
+        )
+        val undeclared = DocsAudioProvenance.undeclaredSoundtracks()
+        assertTrue(
+            undeclared.isEmpty(),
+            "video(s) carrying audio that no video-audio-spec fence or UNDERIVABLE entry accounts for: $undeclared",
+        )
+    }
+
+    /**
+     * The soundtrack half has to be able to fail too, in both ways it could be forged: an undeclared
+     * mp4 with audio muxed in by hand, and a declared soundtrack whose track was swapped.
+     */
+    @Test
+    fun `a hand-muxed soundtrack is rejected`() {
+        val dir = File(scratch, "hand-muxed-${System.nanoTime()}").apply { mkdirs() }
+        val soundtrack = DocsAudioProvenance.scan().first { it.soundtrack }
+        val handWav = File(DocsAudioProvenance.DOCS_DIR, "assets/pattern_language/notation-sequence.wav")
+            .takeIf { it.isFile }
+            ?: DocsAudioProvenance.scan().first { !it.soundtrack && it.renderer != soundtrack.renderer && it.file.isFile }.file
+        val forged = File(dir, "assets/forged.mp4").apply { parentFile.mkdirs() }
+        val mux = ProcessBuilder(
+            afield.tools.docs.FFMPEG, "-nostdin", "-v", "error", "-y",
+            "-i", soundtrack.file.path, "-i", handWav.path,
+            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-shortest", forged.path,
+        ).redirectErrorStream(true).start()
+        val log = mux.inputStream.bufferedReader().readText()
+        assertEquals(0, mux.waitFor(), "ffmpeg could not build the negative control: $log")
+
+        // Undeclared: no fence names it, so the sweep must flag it.
+        assertEquals(listOf("assets/forged.mp4"), DocsAudioProvenance.undeclaredSoundtracks(dir))
+
+        // Declared, but the track is not what the declared producer renders: the audit must refuse it.
+        File(dir, "page.md").writeText(
+            "```diffstatic_runner {video=\"assets/forged.mp4\" video-audio-spec=\"${soundtrack.spec}\" " +
+                "audio-renderer=\"${soundtrack.renderer}\"}\n```\n"
+        )
+        val declared = DocsAudioProvenance.scan(dir).single()
+        assertTrue(declared.soundtrack)
+        assertTrue(DocsAudioProvenance.undeclaredSoundtracks(dir).isEmpty())
+        val finding = DocsAudioProvenance.audit(declared, scratch)
+        println("negative control: hand-muxed ${handWav.name} under ${soundtrack.spec} scores R=${finding.reproducibility}")
+        assertTrue(
+            !finding.reproduces,
+            "a soundtrack swapped for ${handWav.name} scored R=${finding.reproducibility}, which the floor accepts",
+        )
+    }
+
     companion object {
         /**
          * Clips whose quietness is what the page is showing, exempt from the audibility floors (not
@@ -359,7 +419,15 @@ class DocsAudioProvenanceGuardTest {
          * `steam_audio_scene.md` added two (2026-11-22, counted 2026-11-25 when this guard caught them),
          * [Origin.STEAM_AUDIO_DIRECT]: `SteamAudioScreenStudy` renders one pinned hi-hat with a wooden
          * screen clear of, and across, the direct path.
+         *
+         * `chain_drawn_score.md`'s playheads section added one (counted 2026-11-27 when this guard caught
+         * it), [Origin.STAND_IN_SYNTH]: [StrokePlayheadsDocs] plays the notes of playheads run along three
+         * drawn strokes through [patTimed] and [patRenderStereo].
+         *
+         * The same section's `playheads-timeline.mp4` added one more (2026-11-28), the first
+         * soundtrack fence: `video-audio-spec="stroke-playheads"` has the runner mux that same scene
+         * into the clip, and [DocsAudioProvenance.audit] judges the decoded track.
          */
-        const val EXPECTED_FENCE_COUNT = 168
+        const val EXPECTED_FENCE_COUNT = 170
     }
 }

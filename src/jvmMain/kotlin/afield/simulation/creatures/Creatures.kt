@@ -36,6 +36,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -65,6 +66,7 @@ private const val DEFAULT_MAX_CENTER_SPEED = 4.0f
  * receiver, which is how edge crossings and lateral drift are measured. [normalizedOr] returns its
  * fallback rather than a non-finite vector when the length is near zero.
  */
+@Serializable
 data class Float2(val x: Float, val y: Float) {
     operator fun plus(other: Float2) = Float2(x + other.x, y + other.y)
     operator fun minus(other: Float2) = Float2(x - other.x, y - other.y)
@@ -92,6 +94,7 @@ data class Float2(val x: Float, val y: Float) {
  * [normalized] puts the lower index first, which is how [CreatureGenome.normalized] can recognise the
  * same edge written either way around and drop the duplicate.
  */
+@Serializable
 data class EdgeGene(val a: Int, val b: Int) {
     fun normalized(): EdgeGene =
         if (a <= b) this else EdgeGene(b, a)
@@ -107,6 +110,7 @@ data class EdgeGene(val a: Int, val b: Int) {
  * returns a value between zero and [strength]; a program with no duty or no strength returns zero
  * everywhere, which is how a point that never touches down is written.
  */
+@Serializable
 data class ContactProgram(
     val phase: Float,
     val duty: Float = 0.35f,
@@ -139,6 +143,7 @@ data class ContactProgram(
  * writing one joint drive the same motion; [shifted] rotates the knots, moving the joint in phase
  * without changing the shape of its curve.
  */
+@Serializable
 data class JointProgram(
     val pivot: Int,
     val a: Int,
@@ -199,6 +204,7 @@ data class JointProgram(
  * four constraint slots per particle; and no two edges may cross, which keeps a body from being threaded
  * through itself.
  */
+@Serializable
 data class CreatureGenome(
     val points: List<Float2>,
     val edges: List<EdgeGene>,
@@ -364,13 +370,36 @@ data class CreatureSimulationConfig(
  * What one foot is doing on one physics step: its program's contact strength in `0..1` for the current
  * phase, where it is, how fast it moves, and the genome (for evolved gains such as
  * [CreatureGenome.footStickiness], [CreatureGenome.footDrag] and [CreatureGenome.freeDrag]).
+ *
+ * [mass], [dt] and [damping] are the point's mass, the step length and the integrator's velocity
+ * damping, which is what [drag] needs to stay stable. A drag force written as `velocity * -c` is
+ * explicit: once `c * dt / mass` passes about 2 it reverses the velocity by more than it had each
+ * step, and the foot gains energy instead of losing it. Evolution finds that and rides it.
+ *
+ * @param mass the point's mass, 1 when unknown
+ * @param dt the physics step, 0 when unknown (then [drag] falls back to the explicit form)
+ * @param damping the Verlet velocity damping applied this step
  */
 data class FootStep(
     val contact: Float,
     val position: Float2,
     val velocity: Float2,
-    val genome: CreatureGenome
-)
+    val genome: CreatureGenome,
+    val mass: Float = 1f,
+    val dt: Float = 0f,
+    val damping: Float = 1f
+) {
+    /**
+     * A drag of [coefficient] that cannot overshoot: the force that decays this foot's velocity by
+     * `exp(-coefficient * dt / mass)` over one step, which is what `velocity * -coefficient` means
+     * for a step that is short enough, and stays a decay however large the coefficient gets.
+     */
+    fun drag(coefficient: Float): Float2 {
+        if (dt <= 0f || mass <= 0f) return velocity * -coefficient
+        val decay = 1f - exp(-max(0f, coefficient) * dt / mass)
+        return velocity * (-damping * decay * mass / dt)
+    }
+}
 
 /**
  * The environment a creature moves in, as the force each foot receives. Every point of the body is a foot
@@ -395,6 +424,15 @@ interface ContactModel {
 
         /** The point it is held to, drawn as a cross in playback, or null. */
         val anchor: Float2? get() = null
+
+        /**
+         * Where to hold this foot, as a position constraint rather than a force, or null for no
+         * hold. After each step the foot's position and its previous position are both moved
+         * toward this point by [grip], so at a grip of 1 it sits exactly there with no velocity.
+         * Unlike a stiff spring and drag toward an anchor, a pin has no gain to tune past the
+         * point where the integrator goes unstable. Read after [force] on the same step.
+         */
+        val pin: Float2? get() = null
     }
 
     /** A viscous medium with nothing to push against except [CreatureGenome.freeDrag]: no foot ever grips. */
@@ -501,12 +539,14 @@ data class CreatureEvaluation(
      *
      * A planted foot sits on the surface (height 0) and every other point is [lift] above it. Each edge
      * arcs upward by [arc] times its length, so legs bow like a strider's. On the surface: the body's shadow, a drop line from every point, and a ring where each planted foot is holding.
+     * [pointScale] sizes the dots on the body; below 1 suits many creatures drawn small.
      */
     fun frameLines3d(
         index: Int,
         lift: Float = 0.2f,
         arc: Float = 0.06f,
-        alignNetMotionToPositiveX: Boolean = true
+        alignNetMotionToPositiveX: Boolean = true,
+        pointScale: Double = 1.0,
     ): List<FLine> {
         if (frames.isEmpty()) return emptyList()
         val frame = frames[index.coerceIn(0, frames.lastIndex)]
@@ -567,12 +607,12 @@ data class CreatureEvaluation(
 
         val upPoints = FLine().apply {
             pointed = true
-            pointSize = 1.4
+            pointSize = 1.4 * pointScale
             color = vec(0.31, 0.61, 0.93, 1.0)
         }
         val downPoints = FLine().apply {
             pointed = true
-            pointSize = 2.2
+            pointSize = 2.2 * pointScale
             color = vec(0.98, 0.69, 0.22, 1.0)
         }
         ground.forEachIndexed { i, p ->
@@ -859,6 +899,12 @@ private data class PhaseInterval(val start: Float, val end: Float)
  * range once [stagnationGenerations] have passed without the champion improving, which with the default
  * 80 against the default 12 [generations] cannot happen; it is a setting for the long runs a box leaves
  * going, and lowering it is how you reach it.
+ *
+ * [seedGenomes] starts the search from creatures you already have instead of from scratch: the first
+ * generation is those genomes, then mutants of them (each mutated [mutationSteps] times) until the
+ * population is full. With the immigrant knobs at zero the whole run stays one family, which is how a
+ * champion is refined rather than replaced; since elites carry forward untouched, the result can only
+ * score at least as well as the best seed.
  */
 data class EvolutionConfig(
     val populationSize: Int = 28,
@@ -879,7 +925,8 @@ data class EvolutionConfig(
     val alwaysUpFootFraction: Float = 0f,
     val cyclingFootFraction: Float = 0f,
     val simulation: CreatureSimulationConfig = CreatureSimulationConfig(),
-    val randomSeed: Int = 1
+    val randomSeed: Int = 1,
+    val seedGenomes: List<CreatureGenome> = emptyList()
 )
 
 /**
@@ -1217,7 +1264,16 @@ object CreatureEvolution {
 
         val random = Random(config.randomSeed)
         val fastSimulation = config.simulation.copy(recordFrames = false)
-        var population = MutableList(config.populationSize) {
+        val seeds = config.seedGenomes.take(config.populationSize)
+        var population = MutableList(config.populationSize) { index ->
+            if (seeds.isNotEmpty()) {
+                if (index < seeds.size) return@MutableList seeds[index]
+                var child = seeds[index % seeds.size]
+                repeat(random.nextInt(config.mutationSteps.first, config.mutationSteps.last + 1)) {
+                    child = mutate(child, random, config)
+                }
+                return@MutableList child
+            }
             randomGenome(
                 random = random,
                 minPoints = config.minPoints,
@@ -2347,6 +2403,7 @@ private class CreatureRuntime(
     }
     private val contactValues = FloatArray(pointCount)
     private val contactAnchors = Array<Float2?>(pointCount) { null }
+    private val contactPins = Array<Float2?>(pointCount) { null }
     private val programmedActuationBudgetPerCycle = genome.programmedActuationBudgetPerCycle()
     private val jointRestAngles = FloatArray(genome.joints.size) { jointIndex ->
         val joint = genome.joints[jointIndex]
@@ -2425,6 +2482,26 @@ private class CreatureRuntime(
 
         installContactForces()
         installJointForces()
+        installFootPins()
+    }
+
+    /**
+     * Holds pinned feet after integration, the slot SimdVerlet keeps for writing positions directly.
+     * Moving both the position and the previous position toward the pin scales the foot's Verlet
+     * velocity by `1 - grip`, so this can only ever take energy out.
+     */
+    private fun installFootPins() {
+        sim.positionProjections["creature-foot-pins"] = { st, _ ->
+            for (i in 0 until pointCount) {
+                val pin = contactPins[i] ?: continue
+                val g = contactValues[i].coerceIn(0f, 1f)
+                if (g <= 0f) continue
+                st.x[i] += (pin.x - st.x[i]) * g
+                st.y[i] += (pin.y - st.y[i]) * g
+                st.px[i] += (pin.x - st.px[i]) * g
+                st.py[i] += (pin.y - st.py[i]) * g
+            }
+        }
     }
 
     fun run(): CreatureEvaluation {
@@ -2570,10 +2647,14 @@ private class CreatureRuntime(
                         (ctx.state.x[index] - ctx.state.px[index]) / dt,
                         (ctx.state.y[index] - ctx.state.py[index]) / dt
                     )
-                    val step = FootStep(footSignal[index][clock.step], position, velocity, genome)
+                    val step = FootStep(
+                        footSignal[index][clock.step], position, velocity, genome,
+                        mass = masses[index], dt = dt, damping = genome.damping
+                    )
                     val force = foot.force(step)
                     contactValues[index] = foot.grip
                     contactAnchors[index] = foot.anchor
+                    contactPins[index] = foot.pin
                     ctx.state.ax[index] += force.x
                     ctx.state.ay[index] += force.y + config.gravity * masses[index]
                 }
