@@ -66,6 +66,7 @@ in the package reads a tree built from these.
 | `Profile.star(5, 1.0, 0.4)` / `Profile.polygon(points)` | Builds a star from alternating radii or a polygon from supplied points. The profile can then enter the same sweep and Boolean operations. |
 | `profile.offset(0.1)` | Offsets the profile boundary before a sweep. Use a profile offset when the two-dimensional cross-section is what should grow. |
 | `profile.folded(60.0)` / `profile.hexFolded()` | Folds the plane across a line through the origin at the given angle, so the profile's right half and its mirror image cost one evaluation; `hexFolded` is four folds giving the six-fold symmetry of a hexagon. See [folds](#folds-the-koch-snowflake-in-on). |
+| `solid.folded(1, 0, 0)` / `octantFolded()` / `tetraFolded()` / `solid.repeated(1, 1, 1, count = 2)` | Folds space across a plane, or repeats a solid on a grid, for one evaluation of the child; see [folds and repeats in 3D](#folds-and-repeats-in-3d). |
 | `profile.translated(1.0, 0.0).turned(30.0)` | Moves and rotates the profile in its plane. Rotation is in degrees. |
 | `profile.sized(2.0)` | Scales a profile before extrusion or revolution. This changes the cross-section rather than the later solid’s height. |
 | `profile.extruded(2.0, twistDegrees = 45.0)` | Sweeps the profile through the given height with optional twist in degrees. The result is a three-dimensional expression. |
@@ -462,7 +463,114 @@ renderer += "koch" to shader
 
 Keeter's post also builds the snowflake by domain repetition, cutting triangles out of three rotated
 families of bars with `mod`. It costs O(1) per level as well, but its gradient wanders away from 1.
-`Profile` has no `mod`, so that version is not here, and the fold is the one to use.
+`Profile.Repeat` is bounded, so that version is not here, and the fold is the one to use.
+
+## Folds and repeats in 3D {#folds-and-repeats-in-3d}
+
+The same two tricks work on solids. `solid.folded(nx, ny, nz, offset)` folds space across the plane
+`n·p = offset`, reflecting the side the normal points to onto the other before the child is asked.
+`octantFolded()` is three of them, `p → (|x|, |y|, |z|)`, and `tetraFolded()` folds by the three
+mirror planes of a tetrahedron.
+
+`solid.repeated(sx, sy, sz, count)` is domain repetition: the child is evaluated once, in the frame
+of the nearest cell, `p - s·clamp(floor(p/s + ½), -n, n)`. With a `count` it makes `2·count + 1`
+copies on each repeated axis, and leaving `count` out makes it unbounded. A spacing of 0 leaves that
+axis alone. `profile.repeated(sx, sy, countX, countY)` does the same in 2D, bounded only, so that every
+profile still has an exact form.
+
+| | field | GLSL | exact (Manifold) |
+| --- | --- | --- | --- |
+| `folded` | one child evaluation | one child evaluation | refused for now: needs a half-space on an arbitrary plane |
+| `repeated(..., count)` | one child evaluation | one child evaluation | the union of its copies |
+| `repeated(...)`, unbounded | one child evaluation | one child evaluation | refused: not a bounded volume |
+
+The Menger sponge is a cube with one repeated cross of bars cut out per level. The Sierpinski
+tetrahedron is a tetrahedron shrunk to half size, moved to a corner and folded so the copy stands at
+all four corners:
+
+```diffstatic {data-lang=kotlin}
+// Menger, level 2: the level-1 cross, then a cross a third the size repeated over 3 cells per axis.
+fun cross(hole: Double) = unionOf([cuboid(3.0, hole, hole), cuboid(hole, 3.0, hole), cuboid(hole, hole, 3.0)])
+val menger = differenceOf([cuboid(2, 2, 2), cross(2.0 / 3), cross(2.0 / 9).repeated(2.0 / 3, 2.0 / 3, 2.0 / 3, count = 1)])
+
+// Sierpinski: one half-size copy per level, folded to the four corners.
+var shape = tetrahedron()
+repeat(level) { shape = shape.sized(0.5).at(0.5, 0.5, 0.5).tetraFolded() }
+```
+
+`mengerSponge(level)` and `sierpinskiTetrahedron(level)` are those two loops. `mengerSpongeNaive` and
+`sierpinskiTetrahedronNaive` write every copy out, so the results can be checked against them. Each
+level adds five nodes and a fixed amount of GLSL:
+
+| level | Menger: nodes | naive Menger: nodes | Sierpinski: nodes | naive Sierpinski: nodes |
+| --- | --- | --- | --- | --- |
+| 1 | 7 | 7 | 18 | 61 |
+| 2 | 12 | 142 | 23 | 253 |
+| 3 | 17 | 3,787 | 28 | 1,021 |
+| 4 | 22 | — | 33 | 4,093 |
+| 5 | 27 | — | 38 | 16,381 |
+
+The emitted GLSL is 40, 70, 100, 130 and 160 statements for Menger levels 1 to 5, and 77 to 153 for
+Sierpinski levels 1 to 5.
+
+At 20,000 random points per level, the repeat and the fold agree with their naive twins on inside and
+outside everywhere. Outside the shape, the two fields agree to within 2e-15 (Menger levels 1–3,
+Sierpinski levels 1–4). Read back by the GLSL interpreter, the emitted shaders return the same numbers
+as `toField3()` (worst difference 0.0), and shaderc compiles every level.
+
+The distance stays a lower bound. A fold is a 1-Lipschitz map: it never moves two points further
+apart. So a child field that never over-estimates gives a folded field that never does either. A
+repeat is safe while the child stays inside its cell, and `fieldNotes()` reports a child that reaches
+past it. This was measured directly too. From about 3,400 points outside Menger level 3, and 4,000
+outside Sierpinski level 4, 60 probes each were sent into the ball the field claims is empty. None
+found the inside (the naive field decides inside), and the field's slope never exceeded 1. These
+are bounds, not exact distances: the cuts are `Difference`s and the tetrahedron is an intersection
+of planes, so the emitter's step scale is 0.7.
+
+Both sphere-traced on the GPU through `toRaymarchFragment()`, the Menger sponge at level 3:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/menger_gpu.png" alt="A level-3 Menger sponge sphere-traced in a native render window: a pale grey cube seen from above and to one side, each face pierced by one large square hole, eight smaller ones around it and a grid of tiny ones, with the tunnels behind them visible through the holes" wait="4" timeout="120" capture="native-window" native-wait-frames="4" trim-native=true max-width=1600 graphics-context=true embed=true name="menger-gpu"}
+import afield.lang.solidsl.*
+
+val shader = Module(
+    parameters(renderer) {
+        vertex = SOLID_RAYMARCH_VERTEX
+        fragment = mengerSponge(3).toRaymarchFragment()
+        depthTest = false
+    },
+).pointer()
+
+val quad = fullscreenTriangle(shader)
+shader += "quad" to quad
+quad.push.bind("uResolution") { vec(window.width.toFloat(), window.height.toFloat()) }
+quad.push.bind("uTime") { 0.7f }
+quad.push.bind("uCameraDistance") { 1.5f }
+renderer += "menger" to shader
+```
+
+and the Sierpinski tetrahedron at level 5:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/sierpinski_gpu.png" alt="A level-5 Sierpinski tetrahedron sphere-traced in a native render window: a pale pyramid made of four half-size pyramids, each made of four more, down to small tetrahedra, with triangular gaps between them showing the dark background" wait="4" timeout="120" capture="native-window" native-wait-frames="4" trim-native=true max-width=1600 graphics-context=true embed=true name="sierpinski-gpu"}
+import afield.lang.solidsl.*
+
+val shader = Module(
+    parameters(renderer) {
+        vertex = SOLID_RAYMARCH_VERTEX
+        fragment = sierpinskiTetrahedron(5).toRaymarchFragment()
+        depthTest = false
+    },
+).pointer()
+
+val quad = fullscreenTriangle(shader)
+shader += "quad" to quad
+quad.push.bind("uResolution") { vec(window.width.toFloat(), window.height.toFloat()) }
+quad.push.bind("uTime") { 0.4f }
+quad.push.bind("uCameraDistance") { 1.5f }
+renderer += "sierpinski" to shader
+```
+
+On the GPU these are single-precision floats, so these numbers come from the interpreter's
+double-precision run, not from a read-back of the GPU's values.
 
 ## The simplifier
 
