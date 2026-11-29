@@ -982,7 +982,20 @@ async def capture(selected: list[dict], *, port: int | None, force: bool) -> lis
             if client is not None:
                 await client.close()
                 log.close()
+    prune_budget_entries([PUBLICATIONS / r['name'] for r in report if r.get('ok')])
     return report
+
+
+def prune_budget_entries(page_dirs: list[Path]) -> list[str]:
+    """Drop size-budget register entries for rewritten outputs that now fit (tools/check_doc_assets.py)."""
+    try:
+        from check_doc_assets import prune_fitting_outputs
+    except ImportError:
+        from tools.check_doc_assets import prune_fitting_outputs
+    removed = prune_fitting_outputs(ROOT, page_dirs) if page_dirs else []
+    for rel in removed:
+        print(f'BUDGET {rel}: fits the published-output budget now; register entry removed', flush=True)
+    return removed
 
 
 def sync_exit(run) -> int:
