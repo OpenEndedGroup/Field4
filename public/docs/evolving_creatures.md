@@ -627,9 +627,10 @@ loop {
 
 ## A hundred walkers overnight
 
-One evolution takes about half a minute. For a longer search, `CreatureMarathon` starts 50
-explorations from random bodies, then gives each of the 20 best winners five refinements. Each refinement is a new
-evolution seeded with that champion. Every finished creature goes into
+One evolution takes about half a minute. For a longer search,
+[`CreatureMarathon`](reference/simulation.md#creaturemarathon-kt-creaturemarathon) starts 50
+explorations from random bodies, then gives each of the 20 best winners five refinements. Each
+refinement is a new evolution seeded with that champion. Every finished creature goes into
 `marathon.json` in the folder you give it, with its score and its genome. Run the same command
 again and it picks up where it stopped. Raise a number in the plan, such as `--refinementsPerChampion 8`,
 and it runs only the creatures that are still missing.
@@ -647,7 +648,7 @@ hold a foot can add energy on every step, and evolution finds that and pumps it 
 flies apart a few cycles after it stops being scored. A pin can only take energy out, so the
 creatures below walk for as long as you watch them.
 
-`CreatureMarathon.load` reads the folder back. `champions()` gives the 20 exploration winners and
+[`CreatureMarathon.load`](reference/simulation.md#creaturemarathon-kt--creaturemarathon--load) reads the folder back. `champions()` gives the 20 exploration winners and
 `refined` the refinements, best first. A creature's `simulate` runs its genome again for as many
 cycles as you ask for. Here each column is a champion, best on the left, and down the column are
 its refinements. Every creature is turned to walk to the right and held in the middle of its cell,
