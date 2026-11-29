@@ -123,3 +123,4 @@ operations:
   - launch: { box: kirigami_popup_renderer, property: code, strand: renderer }
   - await: { wait: pending }
   - wait: { frames: 3 }
+  - launch: { box: kirigami_popup_film, property: code }

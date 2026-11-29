@@ -258,7 +258,7 @@ pattern:
 
 And here the same sheet stretches from flat to 15%:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_film" execution="launch" transcript="dev_docs/agents/transcripts/docs_capture/kirigami_popup_film.yaml" video="assets/chain_kirigami_solid/popup.mp4" source-image="/tmp/field-docs-kirigami-popup-film.mp4" wait="0" timeout="1800" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles, seen from low down, is stretched step by step. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the middle of the sheet has curled into a relief of steeply standing tiles between the flat clamped ends."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="kirigami_popup_film" execution="launch" transcript="dev_docs/agents/transcripts/docs_capture/kirigami_popup_film.yaml" video="assets/chain_kirigami_solid/popup.mp4" source-image="/tmp/field-docs-kirigami-popup-film.mp4" wait="0" timeout="1800" embed=true hidden=true name="chain-kirigami-popup-video" alt="A flat 8 by 8 sheet of orange and blue tiles, seen from low down over a grey floor, is stretched steadily. For the first moments it stays flat, then its tiles begin to tip out of the plane, and the tilts grow until the middle of the sheet has curled into a relief of steeply standing tiles between the flat clamped ends."}
 // The box traces each of 181 strains from 0 to 15% to 256 samples and encodes the frames at 30 fps.
 ```
 
