@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/contour_trees_explorer/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/contrast_scale_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/control_surface_laws/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/controls_presets_morph_midi/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/controls_surface/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/cuda_particles/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/dataframe_typed_columns/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/datalog_rhythm_rules/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/debruijn_tilings_3d_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/debruijn_tilings_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/dependency_length/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/drawing_notation/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/drawing_on/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -2542,16 +2470,16 @@
       }
     },
     "assets/agent_transcripts/contour_trees_explorer/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-22T18:52:06.402Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:19.513Z",
       "channels": 3,
       "file": "assets/web_publications/contour_trees_explorer/document/metadata.edn",
       "files": {
-        "assets/web_publications/contour_trees_explorer/document/metadata.edn": "d103e4101d0a0ec57f98dad7f2c7eb6fbba3ad2f48724a473933d723fddf4756",
-        "assets/web_publications/contour_trees_explorer/document/outputs.json": "2a956bf832ec59c2fcc02d8b776651fc5e3b7edd5292649afa7aeb52ff9a42ac",
-        "assets/web_publications/contour_trees_explorer/outputs/0.html": "b5d94b7fa569c87a8bbeece2ad9d441cd33aafd9431b6b6b9cd75d086c8bd385",
-        "assets/web_publications/contour_trees_explorer/outputs/1.html": "7d5e391ef442b8e91b5144fa8442b8cc36ff43873a7b612f7c42c03a82bf0f1f",
-        "assets/web_publications/contour_trees_explorer/outputs/2.html": "f9cd65ab0f9c20a41b607086daa9cbb291ec926481954845b79e8cbe4317a082"
+        "assets/web_publications/contour_trees_explorer/document/metadata.edn": "e96eeafaef6900a5e41500a9a3ccf661d15b24026355f14e61cc79ac94bcda44",
+        "assets/web_publications/contour_trees_explorer/document/outputs.json": "02fa21cbbad7f47356c35d02c5148b136c757d37ccfacaf1043fe5c04a30b9d7",
+        "assets/web_publications/contour_trees_explorer/outputs/0.html": "c69fc6cec227b78f7afa53b6fea786efc66cc01ceaacc133252b71c17c37d723",
+        "assets/web_publications/contour_trees_explorer/outputs/1.html": "302937843e675c3d294587eaab70020b9b821aedf939e8c379add7dfa5d192ad",
+        "assets/web_publications/contour_trees_explorer/outputs/2.html": "024bfba92671f3b5ac8f47ce22720e9bbf45f18714be02c9a19c05997175a40b"
       },
       "kinds": [
         "svg"
@@ -2566,18 +2494,18 @@
       }
     },
     "assets/agent_transcripts/contrast_scale_demo/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T06:55:58.228Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:22.288Z",
       "channels": 5,
       "file": "assets/web_publications/contrast_scale_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/contrast_scale_demo/document/metadata.edn": "18aeacaa5dbf59272b58a34ce85b3433cd4934fc8717887e3a7f82ac9e534731",
-        "assets/web_publications/contrast_scale_demo/document/outputs.json": "aad887220fcc4f346ad4f89b8c1943566d3b11ee3418a98875090aa14736d40f",
-        "assets/web_publications/contrast_scale_demo/outputs/0.html": "ffb3e16a243a5da451380a0908328dec46210f62bc2950d0a31734a26712e13c",
-        "assets/web_publications/contrast_scale_demo/outputs/1.html": "5323621ccae3a5bc19f39b0f52c2c6110926466bbf94197e901f13e9625001f5",
-        "assets/web_publications/contrast_scale_demo/outputs/2.html": "61424b3efc5013158c6454450fea28abd8d053f3e50aa89840d87b93e163c152",
-        "assets/web_publications/contrast_scale_demo/outputs/3.html": "ef3024ed3637a681cc9e75669bb42739fc451446cec73a3bc4f3fab53148aaa9",
-        "assets/web_publications/contrast_scale_demo/outputs/4.html": "345685639667480ed9b7078bb387e1e17a26a2ff82d29529312a142d656a5a7c"
+        "assets/web_publications/contrast_scale_demo/document/outputs.json": "7e756aede58f3db6918750069515d528ac26bbda44a2e17639e3ddbda2ad1018",
+        "assets/web_publications/contrast_scale_demo/outputs/0.html": "cdb2185112e309ea8b579230c1bd0716724e7cdf41b48ccfe5fe5b03b15c76aa",
+        "assets/web_publications/contrast_scale_demo/outputs/1.html": "f9be8060f36eb4b64dbb48c412538475824afb3b77fae1b26c01af51c4620b74",
+        "assets/web_publications/contrast_scale_demo/outputs/2.html": "c8310500230e92b6fe21d0e74eb9b40ec96782354b0f13c7d5eb0bc4341c22b8",
+        "assets/web_publications/contrast_scale_demo/outputs/3.html": "7c9403f6c49957eaf4ab2a7128ed10d3bf020080925ba3bb7d070d8a79c06e31",
+        "assets/web_publications/contrast_scale_demo/outputs/4.html": "361c7f7c5e21dec67da37a2a91b655124ecd4c5b977615619210ec065e2985e4"
       },
       "kinds": [
         "svg"
@@ -2593,16 +2521,16 @@
       }
     },
     "assets/agent_transcripts/control_surface_laws/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:53:04.299Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:24.605Z",
       "channels": 3,
       "file": "assets/web_publications/control_surface_laws/document/metadata.edn",
       "files": {
-        "assets/web_publications/control_surface_laws/document/metadata.edn": "4e9a5383dc8b2e8b38738bfc5167cf5737c50a6bd544772b887f62717a319ac0",
-        "assets/web_publications/control_surface_laws/document/outputs.json": "00d89d7c7a9933218f7bb1e6acb18f9a6553ae9ed6ca6857fb0e7730ed3adc46",
-        "assets/web_publications/control_surface_laws/outputs/0.html": "e9e73c88c1ea62f4ce55901f709fedfb084a2a516c5b5f35181151cf15ce9f9e",
-        "assets/web_publications/control_surface_laws/outputs/1.html": "2727722cd567f00de98a67e8f478868bff6e3a02c0e771611287d83d3c74a5b0",
-        "assets/web_publications/control_surface_laws/outputs/2.html": "c6681416dc79fd508f415ad332288723a4c4b6c1878a1468d73d0e3c68148d37"
+        "assets/web_publications/control_surface_laws/document/metadata.edn": "503b53bbb4a52c9350802c5a97be3db4f11341b6a60f8407e59b58431c83c295",
+        "assets/web_publications/control_surface_laws/document/outputs.json": "12a6b68f9e4d5fe53bd87b90665eb4710e1781017e26908af6bac19c7eb5d07a",
+        "assets/web_publications/control_surface_laws/outputs/0.html": "83d97a7fe1a02285c7a2a9f1628df8be25e6b1cad0307c5d6931ea64261e4380",
+        "assets/web_publications/control_surface_laws/outputs/1.html": "a68b66c4c6e006833d244edd40e669c1d91a12c7d24faac87402dd9ae2481167",
+        "assets/web_publications/control_surface_laws/outputs/2.html": "cab56c3bb9dd7d24fa3e58e9d0177bc7a60b820cb1b8fe583a0450eb8e1149ac"
       },
       "kinds": [
         "svg"
@@ -2618,16 +2546,16 @@
       }
     },
     "assets/agent_transcripts/controls_presets_morph_midi/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:53:09.005Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:27.537Z",
       "channels": 3,
       "file": "assets/web_publications/controls_presets_morph_midi/document/metadata.edn",
       "files": {
-        "assets/web_publications/controls_presets_morph_midi/document/metadata.edn": "fbb34d7b5b28e7976ca900105615e358b81db02fcad9def70e61d3d72b822f37",
-        "assets/web_publications/controls_presets_morph_midi/document/outputs.json": "1a2beef36b66d5ad82e3ec7892ec50c7b8a4004992e795d9e5ab9564f4286d66",
-        "assets/web_publications/controls_presets_morph_midi/outputs/0.html": "ec4286755cddd41226630e71ef65ae8fafed03cd243e064e554f62c389a8ce3b",
-        "assets/web_publications/controls_presets_morph_midi/outputs/1.html": "fc8d62f7ff252229d6cc7d142c3690183c7c98d31d44b39ef34cf082a3e2446b",
-        "assets/web_publications/controls_presets_morph_midi/outputs/2.html": "405813adbe2a6fde763561201574d1833dc78efdf05322db146bad31f962cff8"
+        "assets/web_publications/controls_presets_morph_midi/document/metadata.edn": "443c8d85c2dcab694db46fb89c00e9755b00d5247de5a8ee9de07474cdb550a2",
+        "assets/web_publications/controls_presets_morph_midi/document/outputs.json": "e4e5a43d8f3f0f49ba10abe5da7b1600a300336ea63b616fe04b35335caac27f",
+        "assets/web_publications/controls_presets_morph_midi/outputs/0.html": "caf0c98ed8353dedf158b4fe186f8c0008224ec4a4e63716fb286b5ba94ce7a8",
+        "assets/web_publications/controls_presets_morph_midi/outputs/1.html": "dc2331f1a640e3aaf9b4195b3c49900a00598a54eb347d9464fed2901eef57e8",
+        "assets/web_publications/controls_presets_morph_midi/outputs/2.html": "8ee130c8a868de119cb207e9d8d7a3bd31724fb145c737872ee12056538b7bfc"
       },
       "kinds": [
         "svg"
@@ -2642,17 +2570,17 @@
       }
     },
     "assets/agent_transcripts/controls_surface/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-22T18:54:50.361Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:30.416Z",
       "channels": 4,
       "file": "assets/web_publications/controls_surface/document/metadata.edn",
       "files": {
-        "assets/web_publications/controls_surface/document/metadata.edn": "0c03e71bcd02ce5d9b139be75d60ee66e522950e3bc09ce7b37fa5b8785c3998",
-        "assets/web_publications/controls_surface/document/outputs.json": "087b4d68b2cb71ec38941292316b28f28beffa5b7a5ab6c4eb9d06212a4a504f",
-        "assets/web_publications/controls_surface/outputs/0.html": "d52a0d3389f36981a995df188064d25c4fc61f5d311b75fb7a69e89ce1f6f4d2",
-        "assets/web_publications/controls_surface/outputs/1.html": "5bdfd4b95d5f1db45839af1a4915fad4056749c05e63743a0f6c32125ee56f99",
-        "assets/web_publications/controls_surface/outputs/2.html": "ae4ffa7e2be7921df53fe9fe0707fb9bf30ac4f9b877ef3e3009fe911473b5e1",
-        "assets/web_publications/controls_surface/outputs/3.html": "d56dcd4c7165659d52a7d591e90be780a74d9cdd684eb69e758c78329c1a1366"
+        "assets/web_publications/controls_surface/document/metadata.edn": "dd92f8d944dcdf180f0e0b149b3b0577f5e69f31b5203a49da8fd5ad1b74daf2",
+        "assets/web_publications/controls_surface/document/outputs.json": "008a36a3e0e411229572f9c7e4fdd2342d8f1b795a1ed0047f69c299c3be3df8",
+        "assets/web_publications/controls_surface/outputs/0.html": "766daa9a7c2be59ff366f6b11eaa11e8f7540d3098a931dfbf6fce03ee6e8aff",
+        "assets/web_publications/controls_surface/outputs/1.html": "f477838c60c1d2d76127e5925ac8babaca52526b4eff001f34933b610b670d3f",
+        "assets/web_publications/controls_surface/outputs/2.html": "73a7f083e4acc8368b3a7753edf426788772996c9d7aae3ab815e1122beee751",
+        "assets/web_publications/controls_surface/outputs/3.html": "9b5339f1facb3c0cfaac9a2088487eb6169daa49c6f6625123cfeec25ea39553"
       },
       "kinds": [
         "svg"
@@ -2667,13 +2595,13 @@
       }
     },
     "assets/agent_transcripts/cuda_particles/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:53:15.114Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:32.150Z",
       "channels": 1,
       "file": "assets/web_publications/cuda_particles/document/metadata.edn",
       "files": {
-        "assets/web_publications/cuda_particles/document/metadata.edn": "f579a537bb911f6a333ed1d647a3bf50f64aec59ee82196e2a9d6650a310e5ec",
-        "assets/web_publications/cuda_particles/document/outputs.json": "ed39de835f0776394bf624d049b636bdaa3d6870418450723692ddd19ea64bce",
+        "assets/web_publications/cuda_particles/document/metadata.edn": "dc2d0ad1398f754896ce972f5859220a531b25ebca00334fc82c33677a8d70e3",
+        "assets/web_publications/cuda_particles/document/outputs.json": "027f1725ddbe024ab1f685f1b54f880051dde5cf043b0c3dc47aac6afa5d2074",
         "assets/web_publications/cuda_particles/outputs/0.html": "3f9ac275e95fbfec6109587183c9712fb137111dd482dc7acc8a245186f64551"
       },
       "kinds": [
@@ -2698,15 +2626,15 @@
       ]
     },
     "assets/agent_transcripts/datalog_rhythm_rules/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:54:54.655Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:37.219Z",
       "channels": 2,
       "file": "assets/web_publications/datalog_rhythm_rules/document/metadata.edn",
       "files": {
-        "assets/web_publications/datalog_rhythm_rules/document/metadata.edn": "605202d576f6c1c4067a63f25e4ebbb9e3ecd1fee4a020325a1d35559d0fba89",
-        "assets/web_publications/datalog_rhythm_rules/document/outputs.json": "3bbe59b827b834331366dbc1f0475fc542a422504164ed462cd0be642c5efb45",
-        "assets/web_publications/datalog_rhythm_rules/outputs/0.html": "e7bb7ee53810e5c29b84a3e2f358ae7604ff6b6fecbfd6abc4d1ee13cf41c300",
-        "assets/web_publications/datalog_rhythm_rules/outputs/1.html": "1536a938cc346d824059a62b9db4bfb07ad09ac61f1212003ab7015b393e6e26"
+        "assets/web_publications/datalog_rhythm_rules/document/metadata.edn": "ae6665bbac478a9ef77bb136d5d240aac05100247ffc247239517d1917743a8e",
+        "assets/web_publications/datalog_rhythm_rules/document/outputs.json": "a96a7fa6de949954be2cea4b1988fd47edc55e5df8ac49c00de9e9ede007b285",
+        "assets/web_publications/datalog_rhythm_rules/outputs/0.html": "39b3267aed9d028ea0476d7f726ce2764b871f5ee61e5232077dbee4bcf4acd4",
+        "assets/web_publications/datalog_rhythm_rules/outputs/1.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130"
       },
       "kinds": [],
       "outputs": "assets/web_publications/datalog_rhythm_rules/document/outputs.json",
@@ -2719,19 +2647,19 @@
       }
     },
     "assets/agent_transcripts/debruijn_tilings_3d_demo/metadata.edn": {
-      "captureDigest": "d52e9f5ffec21c963edbde96b67e854c42e2218eef111443b8412f443020c15c",
-      "capturedAt": "2026-11-28T13:46:06.349Z",
+      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
+      "capturedAt": "2026-11-29T22:49:41.156Z",
       "channels": 6,
       "file": "assets/web_publications/debruijn_tilings_3d_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/debruijn_tilings_3d_demo/document/metadata.edn": "982cde6ec1124b3020fa03d68bc878912b7f4c9d19f410f8bc186f5c89dfaa70",
-        "assets/web_publications/debruijn_tilings_3d_demo/document/outputs.json": "85e6975a3a060950f33ed3ce49094b6219c2fc463e00b56f8f21081eb06b0693",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/0.html": "4589a0b666899a16722219cb4e74bfb8ac5dd70b6f0adf0fefe3c9f8fcc241e1",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/1.html": "01a46da0f7b3800fe7343b7a47b7b0d008ba4d07db7c3acbdc4b87c0a88b2a4e",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/2.html": "36116a5b0c8d48cd9bd3912fd6a2d4b05318a5f1094b5096981a7e63d8290e12",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/3.html": "8b73910633439f68d1b9cdd435f6b1fd9ba4c001784854b6d440f32b1a9da56b",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/4.html": "bd02c1084cbbcc523ec8b3f5f8d4016e24b1b4613bf4f951b95f057f9e3f8ae7",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/5.html": "f50a5ef90c2e8297be29437ff89fd34bef564cab3d925ff02947567e2d8eecfb"
+        "assets/web_publications/debruijn_tilings_3d_demo/document/outputs.json": "d0022ded64f912bb464087eb872a817fe0eac4b92087d698cd9a6e934f737ef7",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/0.html": "0a43aa7ddea0c1d155e0b1251d481b4bf66002e146b3541b9a4414f3554e2d46",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/1.html": "3c2be230e0da5bdc6e27ae3bd84fb830264f367b93c1ada0b304d54b567ec8ca",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/2.html": "1a510f9fd4dfe5e591c25240b7958d8db7977c8dc576984ab4830343e2893f8a",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/3.html": "14d4bd7de530c2ca37734261e14d3d7117e632a2c2f21516d45be4778b097798",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/4.html": "37e6abe1a76ff76e12ab90a9f275e94863abb72b99b853ff725812795027eee4",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/5.html": "b0fde8320fed54adbc40d2b3070f7675797f5a78979ab59deba3f7c4adf90fe8"
       },
       "kinds": [
         "svg",
@@ -2751,21 +2679,21 @@
       }
     },
     "assets/agent_transcripts/debruijn_tilings_demo/metadata.edn": {
-      "captureDigest": "d52e9f5ffec21c963edbde96b67e854c42e2218eef111443b8412f443020c15c",
-      "capturedAt": "2026-11-28T13:46:51.320Z",
+      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
+      "capturedAt": "2026-11-29T22:49:44.524Z",
       "channels": 8,
       "file": "assets/web_publications/debruijn_tilings_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/debruijn_tilings_demo/document/metadata.edn": "76ee8049bdef43a181cd376d20bea51c9ed2ceec8d61ead7006779db16e4c7b0",
-        "assets/web_publications/debruijn_tilings_demo/document/outputs.json": "5e4f5a6b7ef54e4815a758e30600f9ddea3c81c18ca602d8cbe40c0c42429ed0",
-        "assets/web_publications/debruijn_tilings_demo/outputs/0.html": "53ed318eb049cf462299d9ea4a97305a91d1f50399cf6c037d21b5530653ec46",
-        "assets/web_publications/debruijn_tilings_demo/outputs/1.html": "2479a26fde504a8ee7ab1bb4460518f673923c94c029a84788e79789f80a5919",
-        "assets/web_publications/debruijn_tilings_demo/outputs/2.html": "d241d7df5b65700fe83ea5a7bf3f291fcb035b119210f8fdcd709e9724f38c25",
-        "assets/web_publications/debruijn_tilings_demo/outputs/3.html": "735a0c14517d0168a1e38e6fffc7f92bf6e0b231cb15ee1a2aa1808a52329287",
-        "assets/web_publications/debruijn_tilings_demo/outputs/4.html": "4324b0af2731b21e4f9a12f347e53d949a269c58f3fb350c7b2e5fbcfb9fb699",
-        "assets/web_publications/debruijn_tilings_demo/outputs/5.html": "112b645189c5e96b1ccfb42a74d14f5e301aa16f2b6548dc3d4370c90959f919",
-        "assets/web_publications/debruijn_tilings_demo/outputs/6.html": "a84c1cbec94ef4b7c293e88a7822377133a0d7d28f8e001f0b8434800c88ed48",
-        "assets/web_publications/debruijn_tilings_demo/outputs/7.html": "d867471d7d3a44c63e2eb4dcf0bff8987673959b64e36445e4628fda3c04d8cf"
+        "assets/web_publications/debruijn_tilings_demo/document/outputs.json": "347c6b445b6507197b8a5866d1b975685bd2f39caee3147c29372bb3ef177fa1",
+        "assets/web_publications/debruijn_tilings_demo/outputs/0.html": "7f4214b7f35cd50466fd008398ceb064ae9bd6f793cd01de3f5ce1760651000c",
+        "assets/web_publications/debruijn_tilings_demo/outputs/1.html": "563ecca623dc9b690a54ccaa4f5b5e439ea15d69d9afd74f64986e79e93cdbb9",
+        "assets/web_publications/debruijn_tilings_demo/outputs/2.html": "0dba5dae47e558c3592a2130b60fa11e0fe03d9739d1ba15a3d0d1c88a5781ea",
+        "assets/web_publications/debruijn_tilings_demo/outputs/3.html": "6afbf93c96bfda2a0af1df4658a6a11c9d7dc9c517a4fc299fb27e0a7bab7fc3",
+        "assets/web_publications/debruijn_tilings_demo/outputs/4.html": "ba53c469198d2461b9272f5effc64f70ef9ff8cfc8d888b7d2f2d8ae3171435e",
+        "assets/web_publications/debruijn_tilings_demo/outputs/5.html": "63111629c94730d0445191d4ea43a75529e0f043cecf6a14b92be7ffc01254f7",
+        "assets/web_publications/debruijn_tilings_demo/outputs/6.html": "d96a184901c014e993eae44c2c00725edecce94b8e4ca82a4f1bfeaab40ea669",
+        "assets/web_publications/debruijn_tilings_demo/outputs/7.html": "1c3ed76692ff179b214d3ddbea13c3a265788aea20b2398eb40d0b06abc7f6c7"
       },
       "kinds": [
         "svg",
@@ -2786,18 +2714,18 @@
       }
     },
     "assets/agent_transcripts/dependency_length/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:55:18.680Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:49:50.718Z",
       "channels": 5,
       "file": "assets/web_publications/dependency_length/document/metadata.edn",
       "files": {
-        "assets/web_publications/dependency_length/document/metadata.edn": "2e06e44e98b0bea5683fde332757921bbbe1a83c4f99cd014f2c0f23b06ee358",
-        "assets/web_publications/dependency_length/document/outputs.json": "9a33b61c0df9aed52ac554d90bcb9b68c3e2760857080b30dc13cbba66550c5e",
-        "assets/web_publications/dependency_length/outputs/0.html": "c23953b24d88ef945baa30565820f9c8f68ffcdcdb59464e79f92af18a963a14",
-        "assets/web_publications/dependency_length/outputs/1.html": "14ca8eee232dbba20411b15cc2855d828b51244023e9e6c2767d3e2a1a942eff",
-        "assets/web_publications/dependency_length/outputs/2.html": "e642d96e1d907821e455d57b805d01abfa4e891b1b331459e42ffa4dfb178375",
-        "assets/web_publications/dependency_length/outputs/3.html": "3eba8416368e5191bd71993481e294a8ccc8aeb5cc4c6e78fc9331d48ac73c43",
-        "assets/web_publications/dependency_length/outputs/4.html": "3960ea6efb08b0dddd3d7684cd23ebf07971a4ed14c320d856e23dc282655f10"
+        "assets/web_publications/dependency_length/document/metadata.edn": "365dbd679fb5bc65379f13aa6e8c66b50145244bdad0c46b13161544d799d5c9",
+        "assets/web_publications/dependency_length/document/outputs.json": "f617c432ebed3f548ef26971f4e6970b5159d47c4ded02b7980dd12323a66f2d",
+        "assets/web_publications/dependency_length/outputs/0.html": "71dfba8676f253460d6e97b02fe1563072ea709ba8957c855ab842ddc5c1fc75",
+        "assets/web_publications/dependency_length/outputs/1.html": "4423e7a08016b9676244fb5e1b7c262a0b89591501e6e43130f975cbc6c51c7d",
+        "assets/web_publications/dependency_length/outputs/2.html": "20b3a93b0e069aa3e9eb85035492003c5223e7cb29848c32241d6aa4e910c630",
+        "assets/web_publications/dependency_length/outputs/3.html": "f3a587d49001fdf2394fc1e63a61505fff20992ba76529d4e49faa493782de80",
+        "assets/web_publications/dependency_length/outputs/4.html": "790f2bd32524f5b3eb93dff25c8cecf2aa376b83291e1a263275cdc7a7959a27"
       },
       "kinds": [
         "plotly",
@@ -8837,7 +8765,7 @@
       }
     },
     "assets/agent_transcripts/dataframe_typed_columns/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8851,7 +8779,7 @@
       }
     },
     "assets/agent_transcripts/drawing_notation/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
