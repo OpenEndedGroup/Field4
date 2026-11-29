@@ -2468,6 +2468,18 @@ instead of failing.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidcraft_intro/metadata.edn)
 
+### springrep_intro
+
+**Exact solids with nothing to install.** Two boxes from [Exact solids with springrep](springrep.md)
+build B-rep parts with springrep, an MIT Rust kernel Field runs on GraalWasm. The first is
+springrep's own bracket: it prints volume **18276.001643 mm³** and area **6452.128187 mm²** and
+writes an 8-face STEP file to `~/Downloads/bracket.step`. The second cuts two bores and a slot from
+a block, rounds the bores' top rims, and draws the tessellated part.
+
+![A grey block with two round holes whose top rims are rounded and a slot across its middle](assets/springrep/block.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/springrep_intro/metadata.edn)
+
 ### chamfer_everything
 
 **Chamfer one edge, then all of them.** The boxes from [Chamfer every edge](solidcraft.md#chamfer-every-edge)

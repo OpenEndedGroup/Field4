@@ -285,6 +285,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Parametric CAD (SolidCraft): solidcraft.md
+      - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md
       - Morse–Smale Complexes: morse_smale.md
       - Tracking Features (Time & Scale): topology_tracking.md
