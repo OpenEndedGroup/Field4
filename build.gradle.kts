@@ -2864,6 +2864,8 @@ tasks.register<JavaExec>("runDocsSearchRetrievalHarness") {
 
 tasks.named<JavaExec>("runJvm").configure {
     val requiredJvmArgs = requiredRunJvmArgs()
+    // Field outlives the build: release .field-backdoor/gradle-build.lock as it starts (settings.gradle.kts).
+    extra["afield.releasesBuildLock"] = true
 
     doFirst {
         val merged = (jvmArgs ?: emptyList<Any>()).map { it.toString() }.toMutableList()

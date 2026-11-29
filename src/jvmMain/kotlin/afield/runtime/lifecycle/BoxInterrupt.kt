@@ -236,6 +236,49 @@ object BoxInterrupt {
         @Volatile var pollMs: Long = 100L
         private const val LOOK_EVERY_MS = 1000L
 
+        /**
+         * Share of the allowance the Runloop thread must have spent *on CPU* before a stall counts as
+         * box code that will not return. On 2026-11-28, at host load ~135 under checkBoxCodeCompiles,
+         * healthy boxes were interrupted after 30 s of wall time in which their thread had been given
+         * only a few seconds of CPU: starvation read as a hang. Wall time alone cannot tell them apart.
+         */
+        const val CPU_SHARE_FOR_INTERRUPT = 0.5
+
+        /** A starved stall is still interrupted at this multiple of the allowance, so real hangs (or a
+         *  box blocked off-CPU) are never hidden for good. */
+        const val STARVED_LIMIT_FACTOR = 4
+
+        private val threadMx: java.lang.management.ThreadMXBean? = runCatching {
+            java.lang.management.ManagementFactory.getThreadMXBean().takeIf { it.isThreadCpuTimeSupported }
+                ?.also { if (!it.isThreadCpuTimeEnabled) it.isThreadCpuTimeEnabled = true }
+        }.getOrNull()
+
+        /** CPU ns [thread] has used, or -1 when the JVM cannot say. */
+        internal fun cpuNanos(thread: Thread): Long =
+            threadMx?.let { runCatching { it.getThreadCpuTime(thread.threadId()) }.getOrNull() } ?: -1L
+
+        /**
+         * Whether a stall of [stalledMs] wall ms, in which the Runloop thread used [cpuMs] of CPU
+         * (negative = unknown), has used up a [limitMs] allowance. Unknown CPU keeps the wall-clock
+         * rule; otherwise the thread must have had [CPU_SHARE_FOR_INTERRUPT] of the allowance on CPU,
+         * or the stall must have lasted [STARVED_LIMIT_FACTOR] times the allowance.
+         */
+        fun allowanceSpent(stalledMs: Long, cpuMs: Long, limitMs: Long): Boolean {
+            if (limitMs <= 0 || stalledMs < limitMs) return false
+            if (cpuMs < 0) return true
+            return cpuMs >= (limitMs * CPU_SHARE_FOR_INTERRUPT).toLong() || stalledMs >= limitMs * STARVED_LIMIT_FACTOR
+        }
+
+        /** "cpu 2100 ms of 30000 ms wall (7%), load 135.2 on 16 cores", for stall messages. */
+        fun loadNote(stalledMs: Long, cpuMs: Long): String {
+            val os = java.lang.management.ManagementFactory.getOperatingSystemMXBean()
+            val load = os.systemLoadAverage
+            val cpu = if (cpuMs < 0) "cpu unknown" else
+                "cpu $cpuMs ms of $stalledMs ms wall (${if (stalledMs > 0) cpuMs * 100 / stalledMs else 0}%)"
+            val loadText = if (load < 0) "" else ", load %.1f on %d cores".format(load, os.availableProcessors)
+            return cpu + loadText
+        }
+
         /** Told about each stall report: (culprit box label or null, milliseconds stalled, stack). */
         val onStall = CopyOnWriteArrayList<(String?, Long, Array<StackTraceElement>) -> Unit>()
 
@@ -267,6 +310,8 @@ object BoxInterrupt {
         private fun loop() {
             var lastFrame = Runloop.runLoop.frame
             var since = System.nanoTime()
+            var cpuSince = Runloop.mainThread?.let(::cpuNanos) ?: -1L
+            var starvedNoted = false
             var reported = false
             var interrupted = false
             // The stalled run's allowance, read from the stack at most every [LOOK_EVERY_MS] of a stall:
@@ -280,6 +325,7 @@ object BoxInterrupt {
                 if (f != lastFrame) {
                     if (reported) lprintln("info,runloop,watchdog", "Runloop moving again after ${(now - since) / 1_000_000} ms")
                     lastFrame = f; since = now; reported = false; interrupted = false; allowance = null; nextLookMs = 0
+                    cpuSince = Runloop.mainThread?.let(::cpuNanos) ?: -1L; starvedNoted = false
                     withdrawIfFrameAdvanced(f)
                     continue
                 }
@@ -287,11 +333,13 @@ object BoxInterrupt {
                 // An idle Runloop parks between frames but still advances; a parked/waiting main
                 // thread inside our own idle strategy is not a stall worth interrupting box code for.
                 val stalledMs = (now - since) / 1_000_000
+                val cpuNow = cpuNanos(main)
+                val cpuMs = if (cpuSince < 0 || cpuNow < 0) -1L else (cpuNow - cpuSince) / 1_000_000
                 if (!reported && reportAfterMs > 0 && stalledMs >= reportAfterMs) {
                     reported = true
                     val stack = main.stackTrace
                     val who = culprit(stack)
-                    lprintln("warn,runloop,watchdog", report(stalledMs, main, stack, who))
+                    lprintln("warn,runloop,watchdog", report(stalledMs, main, stack, who) + "\n    (" + loadNote(stalledMs, cpuMs) + ")")
                     onStall.forEach { runCatching { it(who, stalledMs, stack) } }
                 }
                 if (BoxInstrumentation.watchdogInterrupts && !interrupted) {
@@ -301,13 +349,22 @@ object BoxInterrupt {
                     }
                     // Only box code polls, so only ask when box code is on the stack (allowance != null).
                     val (limitMs, setBy) = allowance ?: continue
+                    if (limitMs > 0 && stalledMs >= limitMs && !allowanceSpent(stalledMs, cpuMs, limitMs)) {
+                        if (!starvedNoted) {
+                            starvedNoted = true
+                            lprintln("warn,runloop,watchdog", "Runloop stalled $stalledMs ms but its thread was starved " +
+                                "(${loadNote(stalledMs, cpuMs)}); deferring the interrupt until it has had " +
+                                "${(limitMs * CPU_SHARE_FOR_INTERRUPT).toLong()} ms on CPU or ${limitMs * STARVED_LIMIT_FACTOR} ms pass")
+                        }
+                        continue
+                    }
                     if (limitMs > 0 && stalledMs >= limitMs) {
                         val stack = main.stackTrace
                         val who = culprit(stack) ?: continue
                         interrupted = true
                         val why = if (setBy != null) "$setBy sets watchdog = ${limitMs / 1000.0} s"
                             else "set watchdog = <seconds> in the box to allow longer, or 0 for never"
-                        request("Runloop stalled ${stalledMs} ms in $who (watchdog); $why", main)
+                        request("Runloop stalled ${stalledMs} ms in $who (watchdog; ${loadNote(stalledMs, cpuMs)}); $why", main)
                     }
                 }
             }
