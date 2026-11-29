@@ -69,9 +69,17 @@ object ReadingFillSmoke {
         stereo.stereoCamera.base.target = Vector3f()
         val panes = ArrayList<DiagramPath>()
         lateinit var glass: DiagramPath
+        lateinit var sliver: DiagramPath
         val graph = readingDiagram {
             point("p", 0, 0, pinned = true)
             glass = path("glass", shape = { circle(0f, .1f, .35f) }) { color = Vector4f(1f, 1f, 1f, 0f) }
+            sliver = path("sliver", shape = {
+                if (sliverHeight < 0f) FLine()
+                // In a tilted plane, so float noise could tilt the fitted plane of a collapsed outline.
+                else FLine().moveTo(-.3f, .1f, 0f).lineTo(.3f, .1f, 0f).lineTo(.3f, .1f + sliverHeight, 0f)
+                    .lineTo(-.3f, .1f + sliverHeight, 0f).close()
+                    .transform { Matrix4f().rotateX(.7f).rotateY(.45f).transformPosition(Vector3f(it)) }
+            }) { color = Vector4f(1f, 1f, 1f, 0f) }
             // Ten panes of decreasing size: in one plane, or each at its own depth.
             for (i in 0 until 10) {
                 val size = .09f - i * .006f
@@ -196,6 +204,22 @@ object ReadingFillSmoke {
             check(outside == 0f) { "Frost changed the image outside the circle: $outside" }
             glass.frost.enabled = false
 
+            // A frosted outline that is empty or has collapsed to a line must frost nothing, never a screen-sized pane.
+            sliver.frost.enabled = true
+            sliver.frost.blurPixels = 7f
+            sliver.frost.brightness = 1f
+            for (h in listOf(-1f, 0f, 1e-7f, 1e-5f)) {
+                sliverHeight = h
+                val image = read()
+                // Lit grating rows well below the sliver (which sits just above the middle), and the dark top rows.
+                val rows = (height * 62 / 100 until height * 68 / 100) + (0 until 10)
+                check(rows.sumOf { y -> (0 until width).sumOf { x -> red(plain, x, y).toDouble() } } > 10.0) { "Probe rows are dark" }
+                val far = rows.maxOf { y -> (0 until width).maxOf { x -> abs(red(image, x, y) - red(plain, x, y)) } }
+                check(far == 0f) { "A degenerate frosted outline (height $h m) changed distant pixels: $far" }
+            }
+            sliverHeight = -1f
+            sliver.frost.enabled = false
+
             // Ten coplanar panes share one capture, and sharing is exact against one capture each.
             for (p in panes) {
                 p.frost.enabled = true
@@ -239,6 +263,7 @@ object ReadingFillSmoke {
         exitProcess(0)
     }
 
+    @Volatile private var sliverHeight = -1f
     @Volatile private var depths = false
     private fun depthOf(i: Int) = if (depths) -.05f * i else 0f
 }
