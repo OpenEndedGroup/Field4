@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/alife_search_comparison/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/alife_tree_growth/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/alife_walls/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/alife_worked_example/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/aperture_playground/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/arclength_spacing_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/assimp_browsing/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/atmospheric_sky/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/audio_ai_analysis/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/audio_ai_codec/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/audio_ai_corpus_microscope/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/audio_ai_gesture_board/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/audio_ai_muscriptor/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -1842,16 +1770,16 @@
       }
     },
     "assets/agent_transcripts/alife_search_comparison/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:32:02.113Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:08.297Z",
       "channels": 3,
       "file": "assets/web_publications/alife_search_comparison/document/metadata.edn",
       "files": {
-        "assets/web_publications/alife_search_comparison/document/metadata.edn": "e258a0894ca3f5b8085d6e5d77109a3170a7c2d42b84982567ed840e5eff9a45",
-        "assets/web_publications/alife_search_comparison/document/outputs.json": "8cb9299b6275d7f0d18bf239d5517bd99d7cd99b0449f83c95b34f6029eeaaae",
-        "assets/web_publications/alife_search_comparison/outputs/0.html": "b0af04055756bc5cfd68dd2286cb8a16c524d1f34ab38896ac24a2320765de3f",
-        "assets/web_publications/alife_search_comparison/outputs/1.html": "c600c1273a29a8d39ec25caac7de73fdcbf355658118ab5ac80065a78e864ee9",
-        "assets/web_publications/alife_search_comparison/outputs/2.html": "79100e22eb596a45be9de666de1ee9975c86a85922a4f1253a7a13a36140ee7f"
+        "assets/web_publications/alife_search_comparison/document/metadata.edn": "3c13e186290e9b2a50280a1ec9b688eea9d851693f3299da846304c7557c1c05",
+        "assets/web_publications/alife_search_comparison/document/outputs.json": "4e20878e586d85e024c9561d3752461908ac01753605b3701be58b447c74b240",
+        "assets/web_publications/alife_search_comparison/outputs/0.html": "6a6fdf9f8fa611242f6b6ddb157dd392a2f75ec4769728ba06102410d3f164d0",
+        "assets/web_publications/alife_search_comparison/outputs/1.html": "ce2afba4d87805f289ee6a67ffd0472e6c3f955565da2c58f8b04d52b6abf08c",
+        "assets/web_publications/alife_search_comparison/outputs/2.html": "029dfd1f84759adfd5776312b301ea9651d0444e225cec6d8adeaba416d97029"
       },
       "kinds": [],
       "outputs": "assets/web_publications/alife_search_comparison/document/outputs.json",
@@ -1865,16 +1793,16 @@
       }
     },
     "assets/agent_transcripts/alife_tree_growth/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:32:09.468Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:11.647Z",
       "channels": 3,
       "file": "assets/web_publications/alife_tree_growth/document/metadata.edn",
       "files": {
-        "assets/web_publications/alife_tree_growth/document/metadata.edn": "00bf541e41b67ed63d5de7e64c3c91b0ad18ad8e0102f3f2878aff3e945c0807",
-        "assets/web_publications/alife_tree_growth/document/outputs.json": "5a25765bc115247602938ec9d35a3b38c37e19c2f3023edab3747e383898fcce",
-        "assets/web_publications/alife_tree_growth/outputs/0.html": "f2917ee7c935edbae8ba320c1d480e61dd29433af920d8cc36d218200d4766c5",
-        "assets/web_publications/alife_tree_growth/outputs/1.html": "9ba60a94501b69e0dc5d4126896432c18248eaef70685ad83b9f9b2f3fc9e9c8",
-        "assets/web_publications/alife_tree_growth/outputs/2.html": "8281913167bf90e954a6db2e32d65b75d7f8ca25a8f3a09c69bf9222aab8a422"
+        "assets/web_publications/alife_tree_growth/document/metadata.edn": "8d57c80858c3db32504fb144fa9c2cb29efd0df087d02577089eac1c06d22959",
+        "assets/web_publications/alife_tree_growth/document/outputs.json": "417233a1eb84979d74cfeaebe69de9f514e16d73b99a1115ba3f8b0b1268be4c",
+        "assets/web_publications/alife_tree_growth/outputs/0.html": "13edb33a28174fb439e3ae63d2eb8cada4b7f3542d271474254e56c47b7a0db1",
+        "assets/web_publications/alife_tree_growth/outputs/1.html": "4b31d0da44d9dafec51730e37145265afc25e1b0cd22ca675b28c82806ee5e8d",
+        "assets/web_publications/alife_tree_growth/outputs/2.html": "e2a8bc0b9fd62542356346b92cd452b553f0075fa4879b15703cb6c953a602c6"
       },
       "kinds": [
         "svg"
@@ -1890,16 +1818,16 @@
       }
     },
     "assets/agent_transcripts/alife_walls/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:34:25.204Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:14.946Z",
       "channels": 3,
       "file": "assets/web_publications/alife_walls/document/metadata.edn",
       "files": {
-        "assets/web_publications/alife_walls/document/metadata.edn": "ac99b41613487356cb091add5f7b7a8f80bb421f39d2073c3abee0d6624aa1e3",
-        "assets/web_publications/alife_walls/document/outputs.json": "10696fd77cab91a9c8ac0f37a021c7a6e1a7a64fb76c2d746aa62ac630d91878",
-        "assets/web_publications/alife_walls/outputs/0.html": "8d0b395db3db61b8bee1292859e44ba8c3b2d2c80c0b68bac2f43bbf46b569f6",
-        "assets/web_publications/alife_walls/outputs/1.html": "6813c39f27f6032acd4124ab22954fda956d202bc0f0a2674443a3783eccc635",
-        "assets/web_publications/alife_walls/outputs/2.html": "5b9335f22abc05173e7e0cbecfa3b4b26cec0ff892afcba43a4e2d26df789064"
+        "assets/web_publications/alife_walls/document/metadata.edn": "3523cf587a19fbd2cf8f98e1185aba271bcfe7b7eb21974e505addd932d6ed94",
+        "assets/web_publications/alife_walls/document/outputs.json": "83fa97926a580e1d840eca21319b3d0b5bd062056de4d0eee0312d2818fcd8b6",
+        "assets/web_publications/alife_walls/outputs/0.html": "aa36e81d403d769a49e43273164ee2c7ea50c7a80c4349429b55941da7fcd3bf",
+        "assets/web_publications/alife_walls/outputs/1.html": "875f5fd6b5a79d06135d7802b3fb5c07d4e30783436a9c56819996162a1e8c58",
+        "assets/web_publications/alife_walls/outputs/2.html": "9ed3295dc19e42857796b18eb555f35f4eb80d5ccd831e82ab58242cda5f7d04"
       },
       "kinds": [
         "plotly",
@@ -1916,23 +1844,23 @@
       }
     },
     "assets/agent_transcripts/alife_worked_example/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:18.162Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:47.431Z",
       "channels": 10,
       "file": "assets/web_publications/alife_worked_example/document/metadata.edn",
       "files": {
-        "assets/web_publications/alife_worked_example/document/metadata.edn": "bac2e5a4eb0598d37651ef4cf871de6e21fa15a0da1b86fa402e527ebe9e67f5",
-        "assets/web_publications/alife_worked_example/document/outputs.json": "3b21907c233e07a1ee16d981f546e155cee51f37e1b13a4e287263cf5745c6b0",
-        "assets/web_publications/alife_worked_example/outputs/0.html": "2a94de771a2d6437587e648b07228656a9d114be90eeba2e59fb1fa60d7b3094",
-        "assets/web_publications/alife_worked_example/outputs/1.html": "10457028172502af05526884b4d1ae86134061136bd0b62c035cc00dc7de5dea",
-        "assets/web_publications/alife_worked_example/outputs/2.html": "9b5592adf2ab42c11beef8c12af88877db23a69ab0ee33032f4237765c960acd",
-        "assets/web_publications/alife_worked_example/outputs/3.html": "9936017f108351dccd726ad55069b8c199f16b32af558ae46ea51ad6c9c3f5c3",
-        "assets/web_publications/alife_worked_example/outputs/4.html": "5f4d7778ca167730d76a38b303cdb7b505f5f718449cb6bd008a9882c9d8ef63",
-        "assets/web_publications/alife_worked_example/outputs/5.html": "985abb008779bf708669aa4d7526e3b67e03546a3446c9256aad9b7ae2ddd95c",
-        "assets/web_publications/alife_worked_example/outputs/6.html": "3f918e5dcccf32c58d83122eaab58b17100b0a2f913d849d8f29d720616396f0",
-        "assets/web_publications/alife_worked_example/outputs/7.html": "6ae5ad239f8dbbc06af368a2e9f0f43f903dc2aff2ed9428addc9cf48e2fcd96",
-        "assets/web_publications/alife_worked_example/outputs/8.html": "d3b61cd5ff4b38dda41677bb5ec67e672e8c264b0629c2b17a1cd9811b7ba1b1",
-        "assets/web_publications/alife_worked_example/outputs/9.html": "8e1fa4c7d94b97d55dc5e20280ebc5f3f6ecf91293e93ee05f2820c40e496179"
+        "assets/web_publications/alife_worked_example/document/metadata.edn": "bff8ecb2a7e4eb2bf66ef48acd141b4d11e59894baaef2e6331af6661ad936a9",
+        "assets/web_publications/alife_worked_example/document/outputs.json": "b00d81c78fc222a9b26ae383c7bb466ad1c070cdbd174305b02a0e7fce35023b",
+        "assets/web_publications/alife_worked_example/outputs/0.html": "28dc0e5fca173055b11f5ea87889da5e6bd2a39735d3fe7927f888ea4ddbe949",
+        "assets/web_publications/alife_worked_example/outputs/1.html": "5088cf8b3c171c037553eb6d411a25414c586ee6b331694035c5fb4a8ea02477",
+        "assets/web_publications/alife_worked_example/outputs/2.html": "5e0907b2d71925747df617da26fdcc30105c7c9612b623a23c81e79c633a1536",
+        "assets/web_publications/alife_worked_example/outputs/3.html": "b6744590c5eeee5645c74303807a9e212bfeaec246ab456c882902ef82d133f3",
+        "assets/web_publications/alife_worked_example/outputs/4.html": "544b702d1d5a4b8c318b02bb30bb588c790c22338896bb98480c4efcc9c62697",
+        "assets/web_publications/alife_worked_example/outputs/5.html": "ff1ea55911e5156db5c9f5c99d13737ede1e23a0de18086d09a53e069cf5b57e",
+        "assets/web_publications/alife_worked_example/outputs/6.html": "e4f758b058b888221d08635926410027a64fa03df0f5fa047f963cf8bb785c6e",
+        "assets/web_publications/alife_worked_example/outputs/7.html": "963cdb8e965f48f3a58e634ea2160f8647addb24766cd3f00290d79a6015d0f2",
+        "assets/web_publications/alife_worked_example/outputs/8.html": "34fab78efad6e3376e190c0d99e58fc6c2ab2b8f62608760426675a8a21d2a09",
+        "assets/web_publications/alife_worked_example/outputs/9.html": "f60fdcf9583aa09d1f1136c5a066f04fdd6c5c3665fcb7741fbb21e21044c426"
       },
       "kinds": [],
       "outputs": "assets/web_publications/alife_worked_example/document/outputs.json",
@@ -1963,13 +1891,13 @@
       }
     },
     "assets/agent_transcripts/aperture_playground/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:23.616Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:49.867Z",
       "channels": 1,
       "file": "assets/web_publications/aperture_playground/document/metadata.edn",
       "files": {
-        "assets/web_publications/aperture_playground/document/metadata.edn": "998e342cecab1d723f2b0bb2353f7aae637050999cfb93d4443ea3ee055c39ea",
-        "assets/web_publications/aperture_playground/document/outputs.json": "4c07b64723a1d4e7c78d0c5d1aeafe3e5afbe6c64309f3ad3cedf02344872c83",
+        "assets/web_publications/aperture_playground/document/metadata.edn": "4ad324107dd89b6075f56a3f37dfd646f6bc130f6952ea85827093cfb8b61bae",
+        "assets/web_publications/aperture_playground/document/outputs.json": "fb8f2e758e781c53794306d3b4894527c025b8f1bf15a6e73c37efcc958e1d76",
         "assets/web_publications/aperture_playground/outputs/0.html": "f8b3221a4a90b629a5112e7b7d95ccb87693558369ba93367c2ebc4b162440f4"
       },
       "kinds": [
@@ -2011,15 +1939,15 @@
       ]
     },
     "assets/agent_transcripts/arclength_spacing_demo/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:31.033Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:52.318Z",
       "channels": 2,
       "file": "assets/web_publications/arclength_spacing_demo/document/metadata.edn",
       "files": {
-        "assets/web_publications/arclength_spacing_demo/document/metadata.edn": "a4209f25eb9e4f44e6ea94c9fd686d4c60dc7fd93f8a8ae635177b614559bd6b",
-        "assets/web_publications/arclength_spacing_demo/document/outputs.json": "3fb87308438782af16c0441c0d334cd85db034839be5b89b43c63c6db2dbcc08",
-        "assets/web_publications/arclength_spacing_demo/outputs/0.html": "1ce430f792bc67976d5b845ae623e35ffd9a5ccf8c24825ccd4b28b016bf1bb0",
-        "assets/web_publications/arclength_spacing_demo/outputs/1.html": "f60102412189a5872f82b300d38e6607ef4c0bc8ba0e4e98f171e0835da3504b"
+        "assets/web_publications/arclength_spacing_demo/document/metadata.edn": "c698eecc16d6fd17690c36c57011776633d75d67d9b369dcc26e9895065dedfa",
+        "assets/web_publications/arclength_spacing_demo/document/outputs.json": "26143c1ce58b8bc5408a92122bfb1b05dd3f66edd56702423d562c64ec4d207e",
+        "assets/web_publications/arclength_spacing_demo/outputs/0.html": "9e2412e08396af0da835c0555ed6bab1dfdf3cae80eed271e177a3719ce32a7d",
+        "assets/web_publications/arclength_spacing_demo/outputs/1.html": "37abfe1f04ea2a01513e7d0bb5cd3f072aa32e7d98663f0e938115a05fe2924a"
       },
       "kinds": [
         "svg"
@@ -2034,15 +1962,15 @@
       }
     },
     "assets/agent_transcripts/assimp_browsing/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-22T18:51:42.869Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:57.422Z",
       "channels": 2,
       "file": "assets/web_publications/assimp_browsing/document/metadata.edn",
       "files": {
-        "assets/web_publications/assimp_browsing/document/metadata.edn": "44dc224fdf3ec16d66c409ac27c0bde85680b8e880fb5cdd65321980cad62f94",
-        "assets/web_publications/assimp_browsing/document/outputs.json": "1edd2c81f94aa23e75fe5e777da8bd0bad45d39b4bd3436be3083bf53b8137ae",
-        "assets/web_publications/assimp_browsing/outputs/0.html": "535a93b9c9a8f11525f9049c34ec556ffa33757bee3648132a79badf8beb37d5",
-        "assets/web_publications/assimp_browsing/outputs/1.html": "1a97731bd7bf92c953f44bd5a9a3b2d8523799367e2c0cd3bd28eeab6bca58ee"
+        "assets/web_publications/assimp_browsing/document/metadata.edn": "f33e718c4a8b2a7bdc7286a4568fbad1743b232492feb1b2157da51137251725",
+        "assets/web_publications/assimp_browsing/document/outputs.json": "ea9b1aa763dd6ced7a5d0a8340d45e11956a9cc0d3ee7add8290d95b9787200d",
+        "assets/web_publications/assimp_browsing/outputs/0.html": "58f34b5e5d4a9e86d0b17dc94ff64b9406348efe92df766fa0f094fc503f6bfc",
+        "assets/web_publications/assimp_browsing/outputs/1.html": "9bb52258c3cb2fce23a5c6bfc6fb97756b369b32a302cdeb7e7ef2169a9c7199"
       },
       "kinds": [],
       "outputs": "assets/web_publications/assimp_browsing/document/outputs.json",
@@ -2054,13 +1982,13 @@
       }
     },
     "assets/agent_transcripts/atmospheric_sky/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:41.623Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:37:59.069Z",
       "channels": 4,
       "file": "assets/web_publications/atmospheric_sky/document/metadata.edn",
       "files": {
-        "assets/web_publications/atmospheric_sky/document/metadata.edn": "bf168047c21cbd975d380666314964333a100a8855b489628f0b6092bf433892",
-        "assets/web_publications/atmospheric_sky/document/outputs.json": "dad1c7bc21080c5af393e7024ab5de6428aea70e9ac07bbae025b909a269f604",
+        "assets/web_publications/atmospheric_sky/document/metadata.edn": "bc76c92bbb3b326dbc3a6d1750903093490bc1cb13edb8f3795772a3b0784f81",
+        "assets/web_publications/atmospheric_sky/document/outputs.json": "45ecd25d3150bfb037b038728df020dbb3c5fa876cbf353703923bd833629eb8",
         "assets/web_publications/atmospheric_sky/outputs/0.html": "2271408560c2a7432665590ec2c95379efaa83ab0ed0257202149a08beb0b427",
         "assets/web_publications/atmospheric_sky/outputs/1.html": "25cb4a5a74e4f8c75272c5977ff1240eac6fafd47bbe72b19d76e2e6442cf7bc",
         "assets/web_publications/atmospheric_sky/outputs/2.html": "c26de0844cc4e22a84887b1146a66438c1d80d6de8c8eac55bd16bf706f8da18",
@@ -2093,17 +2021,17 @@
       ]
     },
     "assets/agent_transcripts/audio_ai_analysis/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:46.848Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:38:01.362Z",
       "channels": 4,
       "file": "assets/web_publications/audio_ai_analysis/document/metadata.edn",
       "files": {
-        "assets/web_publications/audio_ai_analysis/document/metadata.edn": "dfa0a1fc1ad90dbee45255cf14b66804d9d4844fc1c3f79ff2c60afb0482fe2c",
-        "assets/web_publications/audio_ai_analysis/document/outputs.json": "df8aecef50a75ce877aa1057a572223dc1adcdc4f0dfe7e66143302d19125893",
-        "assets/web_publications/audio_ai_analysis/outputs/0.html": "5352ac7f2cd8d9cb2043b4769abb91c4129efd2ded5d36d9a6345cb74c56b66b",
-        "assets/web_publications/audio_ai_analysis/outputs/1.html": "1e232bc09712c6e728918d1d6e2ffeb743cf831e23b05b2464479a97c9eaaa09",
-        "assets/web_publications/audio_ai_analysis/outputs/2.html": "b646d8f5dba889b98a8996f6a66b96e4752717d67a973b5c18cfdd10e424f693",
-        "assets/web_publications/audio_ai_analysis/outputs/3.html": "311196da3341e1b35784087dc151c823e5cbfd35f389e9ab262c9b9c84b3c983"
+        "assets/web_publications/audio_ai_analysis/document/metadata.edn": "6b93e4169ca662274b2bb204eceac0e21e7de6b5e13cba37c5740a3e791e6338",
+        "assets/web_publications/audio_ai_analysis/document/outputs.json": "cf1e2fae1ca2a0aa6952770a22b8e65bf8711bc956d214ff7e9ac34f4681e293",
+        "assets/web_publications/audio_ai_analysis/outputs/0.html": "f1d2aead65dbf600c9825b75712ff09931c0c7a9fff747cdc60caf75748f487a",
+        "assets/web_publications/audio_ai_analysis/outputs/1.html": "dc61918525a50de4743f743697dff5f502a70e9a4fc585fbcd292c4864618f07",
+        "assets/web_publications/audio_ai_analysis/outputs/2.html": "5b1edd01f384d007d4ec4795517d0e6c383180898e7e7526701462e21243a142",
+        "assets/web_publications/audio_ai_analysis/outputs/3.html": "40e42cd1fc18aaa9c1146506c324e01d3e8cbade27152752e52d9a5d60833516"
       },
       "kinds": [
         "plotly",
@@ -2121,14 +2049,14 @@
       }
     },
     "assets/agent_transcripts/audio_ai_codec/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:52.530Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:38:03.852Z",
       "channels": 1,
       "file": "assets/web_publications/audio_ai_codec/document/metadata.edn",
       "files": {
-        "assets/web_publications/audio_ai_codec/document/metadata.edn": "ab704e2b611dc55c454a25f521d3f82b89e97cbea5468dbaf7244702ab6ae009",
-        "assets/web_publications/audio_ai_codec/document/outputs.json": "cf36015891cc5fab1b28aa336e29cb679d5a5c760d7319330a93adc2b4575559",
-        "assets/web_publications/audio_ai_codec/outputs/0.html": "65e4181bf0fdf5eed5ecc5d147ced085f57fa515fe9e63eefceb0f8fb04d1142"
+        "assets/web_publications/audio_ai_codec/document/metadata.edn": "8361bd8f847eff763234e1bd20b17e26b304bdd38f41fa3443528593e33caedb",
+        "assets/web_publications/audio_ai_codec/document/outputs.json": "a6dcfd1ab44aa6dca613c6816aa1bd9e0f05da0a062879e7f9475d63fa10936f",
+        "assets/web_publications/audio_ai_codec/outputs/0.html": "e99531517d2a23a35a813934a68f11962cf5d4d9511f772ecb7b3daab0862e05"
       },
       "kinds": [
         "canvas-image",
@@ -2144,15 +2072,15 @@
       }
     },
     "assets/agent_transcripts/audio_ai_corpus_microscope/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:35:59.013Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:38:05.678Z",
       "channels": 2,
       "file": "assets/web_publications/audio_ai_corpus_microscope/document/metadata.edn",
       "files": {
-        "assets/web_publications/audio_ai_corpus_microscope/document/metadata.edn": "cd3f0403d4ac1e1e3f290b65670b7f1e754671de8dcfb963ede06c103e108264",
-        "assets/web_publications/audio_ai_corpus_microscope/document/outputs.json": "085b77ae0a89656154a4109317fd7fc3b4f5e320f77a0925dfbe411ca12c25e2",
-        "assets/web_publications/audio_ai_corpus_microscope/outputs/0.html": "2a1984e654c85ec48bf6de657316e543a9d0c30fefd9d380bf61bd1ead1401d8",
-        "assets/web_publications/audio_ai_corpus_microscope/outputs/1.html": "895058719867229c201f5b3dfc553cbf88e03c6962e516e4afb138c97e8125b1"
+        "assets/web_publications/audio_ai_corpus_microscope/document/metadata.edn": "9af90c3d63886efa15ded00694de05ed421fb7cc349c8d934c79e397a9dd4b86",
+        "assets/web_publications/audio_ai_corpus_microscope/document/outputs.json": "c9bc9d585c173a08aa3f92c3d702c45d190f3d313d2de023fa7195b3e59572a4",
+        "assets/web_publications/audio_ai_corpus_microscope/outputs/0.html": "f2dfc4b43606386d4e3f4f662ef7b400fc4378ac83d778ed931c8e6d1aef8fbf",
+        "assets/web_publications/audio_ai_corpus_microscope/outputs/1.html": "a052312418b7a4fd344a222ecf531d24f156d4c1e5fbf90b9a634af432995009"
       },
       "kinds": [],
       "outputs": "assets/web_publications/audio_ai_corpus_microscope/document/outputs.json",
@@ -2165,14 +2093,14 @@
       }
     },
     "assets/agent_transcripts/audio_ai_gesture_board/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T14:36:08.025Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T22:38:07.365Z",
       "channels": 1,
       "file": "assets/web_publications/audio_ai_gesture_board/document/metadata.edn",
       "files": {
-        "assets/web_publications/audio_ai_gesture_board/document/metadata.edn": "88dc891c245e1f52b821e8cc9834534c87c413c717b865a26875057c506fbf48",
-        "assets/web_publications/audio_ai_gesture_board/document/outputs.json": "62d8eebd62dea8e04767cc07fdd0efd654cf38ed271e437c5582123189e99af5",
-        "assets/web_publications/audio_ai_gesture_board/outputs/0.html": "3893ef9148d463038a008609f767d002917b70edeb8377fc0dc64c2e0adb27ea"
+        "assets/web_publications/audio_ai_gesture_board/document/metadata.edn": "37529ad88c8bcff6e8153c58a99916f71c2f6125839b874a08f45ba45d144b6e",
+        "assets/web_publications/audio_ai_gesture_board/document/outputs.json": "e11fecf7b638216dcc949d1c0c4e2e2e2a8acb03f54a1ee1dcedc9d36751bf88",
+        "assets/web_publications/audio_ai_gesture_board/outputs/0.html": "3d26857956049abad819c8c78697ea88dab04a85072805ce9aabfd3ebca14307"
       },
       "kinds": [
         "svg"
