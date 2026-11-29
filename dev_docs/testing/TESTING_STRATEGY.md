@@ -87,6 +87,23 @@ through. `AFIELD_VERIFICATION_LOCK=fail` stops immediately instead of waiting,
 `AFIELD_VERIFICATION_LOCK=off` disables the check, IDE sync never waits, and a lock
 file naming a dead (or reused) pid is ignored as stale.
 
+That check only waits on a wrapper; it never stopped two raw builds from
+overlapping, which crashed `compileKotlinJs` (Fir2Ir) beside `checkBoxCodeCompiles`
+on 2026-11-28. Since 2026-11-29 every root build also *holds*
+`.field-backdoor/gradle-build.lock` (an OS file lock, so a dead daemon cannot leave
+it stale) from settings evaluation to build end, printing
+`WAIT gradle: another build in this checkout holds gradle-build.lock: {...}` while
+it waits; the same `AFIELD_VERIFICATION_LOCK` modes and wait limit apply. `runJvm`
+and `runDesktop` release it once Field starts, and processes a build forks carry
+`AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes through.
+`AFIELD_RUN_GRADLE_LOCK_TEST=1 uv run --project . python tools/test_gradle_build_lock.py`
+checks it against the real build.
+
+The Runloop watchdog (`BoxInterrupt.Watchdog`) interrupts box code after its
+allowance (30 s by default) only once the Runloop thread has spent half of it on
+CPU, or at four times the allowance regardless, so a host-load starvation stall is
+reported (with CPU ms, wall ms and load average) rather than read as a hung box.
+
 Smoke `expect.outputContains` / `outputNotContains` inspect emitted text only:
 `output` and `peer-output` HTML, `set-output` values, and notification text. Source
 echoes, topology updates, output controls, and batch envelopes are not output
