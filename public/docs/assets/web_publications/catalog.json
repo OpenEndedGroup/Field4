@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/kolakoski_euclid/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/learned_boids/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/learned_pen/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/letter_interpolation_panels/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/life3d_manifold_path_trace/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/linalg_thumbnails_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/logging_layer/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/lp_curves/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/lp_curves_3d/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/lua_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/macro_recorder_stamp/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/madp_boids/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/madp_ga/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -3864,21 +3792,21 @@
       }
     },
     "assets/agent_transcripts/kolakoski_euclid/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:21:35.352Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:27.145Z",
       "channels": 8,
       "file": "assets/web_publications/kolakoski_euclid/document/metadata.edn",
       "files": {
-        "assets/web_publications/kolakoski_euclid/document/metadata.edn": "c5be772297978c3e143bd51bf91f7b1bf2e37129d7896a1c6683eec2ff1a02e4",
-        "assets/web_publications/kolakoski_euclid/document/outputs.json": "3b488ee3845cb1be43e6c3f06f69252c0107ef7741232682a9bbd07c6ce970de",
-        "assets/web_publications/kolakoski_euclid/outputs/0.html": "33263af2718d5443624bd338ae219ef1468461846b9dca735b32f7e59f783a5b",
-        "assets/web_publications/kolakoski_euclid/outputs/1.html": "ef58bf8d42ecd77432fcb4d565d82026ff1e65c0bbad685ec416934a257d7f98",
-        "assets/web_publications/kolakoski_euclid/outputs/2.html": "0e804b397865a272be2a86d5d4a1baa40f8ee6367c1c3662b36987a0c7e45370",
-        "assets/web_publications/kolakoski_euclid/outputs/3.html": "1ff3ca2735d54726dbbd4783b43d952e75bf4c624bc50d32705590f303b07d71",
-        "assets/web_publications/kolakoski_euclid/outputs/4.html": "93bbd8267a79c384edac0a1e765a536ef39b462e238f761965645b34c1442f38",
-        "assets/web_publications/kolakoski_euclid/outputs/5.html": "0e804b397865a272be2a86d5d4a1baa40f8ee6367c1c3662b36987a0c7e45370",
-        "assets/web_publications/kolakoski_euclid/outputs/6.html": "0e804b397865a272be2a86d5d4a1baa40f8ee6367c1c3662b36987a0c7e45370",
-        "assets/web_publications/kolakoski_euclid/outputs/7.html": "559325e6b631d88408d6bf3c5a569a873612ae55cfe2d31731e05b3c3b5edc75"
+        "assets/web_publications/kolakoski_euclid/document/metadata.edn": "e23c238eed7a5688967f7ae2c8bcccccd39718ed5b173097e36c4aa3581f126e",
+        "assets/web_publications/kolakoski_euclid/document/outputs.json": "7e3c79819fa20d580f346200b1caed005dbe9156ca23a6b709a8a6b6e1cbdebd",
+        "assets/web_publications/kolakoski_euclid/outputs/0.html": "eb1a7c958d5c9a1bcf2180ff89166c58f2e640787e41bbaaaa3def075cf6780b",
+        "assets/web_publications/kolakoski_euclid/outputs/1.html": "1097d56841c4b3a1f92742b93895a7e62ceeb0a13a8da3782fef43b7a5117bd3",
+        "assets/web_publications/kolakoski_euclid/outputs/2.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/kolakoski_euclid/outputs/3.html": "f7d68b12f32f793350e4b5f1393893d7b03303ba7ced7b190cce365642ba6a48",
+        "assets/web_publications/kolakoski_euclid/outputs/4.html": "cc19170c0b9190961e222ea94c610da3f97a6cf30488d4e7edb9b0ee12d6ba80",
+        "assets/web_publications/kolakoski_euclid/outputs/5.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/kolakoski_euclid/outputs/6.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/kolakoski_euclid/outputs/7.html": "4ee785cf16cc4154c4d43cce4874d55bf100593e9694a3c3ec1d10dfba6386f5"
       },
       "kinds": [
         "svg"
@@ -3894,13 +3822,13 @@
       }
     },
     "assets/agent_transcripts/learned_boids/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:21:39.713Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:29.229Z",
       "channels": 1,
       "file": "assets/web_publications/learned_boids/document/metadata.edn",
       "files": {
-        "assets/web_publications/learned_boids/document/metadata.edn": "a9eeedaff4669efb8e2a49bcc220bec2ad5e31a2f6940fc2c9eaecb6f447e7eb",
-        "assets/web_publications/learned_boids/document/outputs.json": "cc8361842d5cb5af00c2297558cec2b617051219e2e10f4922e4062cd1020a8f",
+        "assets/web_publications/learned_boids/document/metadata.edn": "9b4c4ec7fcf3bd98f8cf279a4f23fb89ea59e3f61abba76213e6cca894216d0f",
+        "assets/web_publications/learned_boids/document/outputs.json": "a38e3fe09b3a65e2507c9ac06e5a1832b0eec8b0ce0f6af15f8a764d0fc0ee23",
         "assets/web_publications/learned_boids/outputs/0.html": "ec3590540d08a84d2f99ec53abff956c11e25af8500cf7ed690b8528f341067f"
       },
       "kinds": [
@@ -3924,21 +3852,21 @@
       ]
     },
     "assets/agent_transcripts/learned_pen/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:21:56.716Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:37.238Z",
       "channels": 8,
       "file": "assets/web_publications/learned_pen/document/metadata.edn",
       "files": {
-        "assets/web_publications/learned_pen/document/metadata.edn": "e409c691d2834b76e8b22699295007246fc5f057d024fee677183049abdc7a56",
-        "assets/web_publications/learned_pen/document/outputs.json": "2bd75ba0c942622c3c21761367e0e79768c002222d10770db4a5ba4bba5255b1",
-        "assets/web_publications/learned_pen/outputs/0.html": "5b397d973a883d5fe4dad788934af100f42d8140730e958a9fe3c979902ce45b",
-        "assets/web_publications/learned_pen/outputs/1.html": "4965547f5f8fdd99b921df45aa16a3dc665a3573482cea7f54ec3d67437ec808",
-        "assets/web_publications/learned_pen/outputs/2.html": "6e31596d1980b6176a10e0a011053abbea84f2853566c4825539827776c9425b",
-        "assets/web_publications/learned_pen/outputs/3.html": "d92a109cee8c05e51e97b8a9f32c8b3106d8b030b1ff7b1ab39762a4ef620a5b",
-        "assets/web_publications/learned_pen/outputs/4.html": "0d1a009d0c7df68b47a0e4f74dbaee0c612559788f04ab0ea8255188a5e8a606",
-        "assets/web_publications/learned_pen/outputs/5.html": "84342300cbc8814aa5e70e4896f9b4efa09f2e545dfa13ad00fde2f0896a16bf",
-        "assets/web_publications/learned_pen/outputs/6.html": "5445dcbf73ef3985b9b7573f48d02981a118b6dcbc658ddaf201a1c6a5959bcc",
-        "assets/web_publications/learned_pen/outputs/7.html": "d0e447883cdbb9d7003acb3eb1e3c08a6edf719414758e4c99699d0ee94a9019"
+        "assets/web_publications/learned_pen/document/metadata.edn": "aaaa30d3bd2b873c93b467de59e7776fdab39f79beb3f94da38f5a010b3d668a",
+        "assets/web_publications/learned_pen/document/outputs.json": "638bb4c256fce769dec4fbb9a93d8b62e468400a994272bd8e42ce83ead05030",
+        "assets/web_publications/learned_pen/outputs/0.html": "7ab916f44aa79616fb2ccfec29128b51903b6321d087b6de99b58115d4467ca9",
+        "assets/web_publications/learned_pen/outputs/1.html": "1ff35ab2004dd4c4d8b92a394c2c9cf9a920ffe047b46f5c7dfc08bc14f6ecd4",
+        "assets/web_publications/learned_pen/outputs/2.html": "169578f5377fa45351aecd38679b0667a3b3719c58fda696acbcda0f42f05879",
+        "assets/web_publications/learned_pen/outputs/3.html": "fe6317233b3a45850e9a8f623ba47f58ccf0a270c4c3519870a9dc29253d0fcd",
+        "assets/web_publications/learned_pen/outputs/4.html": "026d9b2e7e2fc9cb97fb211a5918c772a86cd1d4068dff709c17b0238db7c1e9",
+        "assets/web_publications/learned_pen/outputs/5.html": "717e7d58c33aaf7e3a123f5960e6de1f01f7edf18c5e36acb294d55eeab9e51a",
+        "assets/web_publications/learned_pen/outputs/6.html": "942410a2e3f8b4ef39379d5f8d5f1c23c18a1201f7763c3b7fec1e29b4e937c7",
+        "assets/web_publications/learned_pen/outputs/7.html": "3ee924f6102cac0fb311e50867c240c8b0c0d0b93ef71a5ebd62a97e71de778d"
       },
       "kinds": [
         "svg"
@@ -3957,13 +3885,13 @@
       }
     },
     "assets/agent_transcripts/letter_interpolation_panels/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T12:05:56.809Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:38.957Z",
       "channels": 1,
       "file": "assets/web_publications/letter_interpolation_panels/document/metadata.edn",
       "files": {
         "assets/web_publications/letter_interpolation_panels/document/metadata.edn": "54496112e824fd7e3ec0e774bbf356c09a8b8e10d2a1fa38b212a34e8875ce82",
-        "assets/web_publications/letter_interpolation_panels/document/outputs.json": "0d1c4e9ec9bb09c48e4dcfc988d117726f4eb96030c5a2d0d2f589e69389a08d",
+        "assets/web_publications/letter_interpolation_panels/document/outputs.json": "a450baa9a1912e1561ed740519c49337ce676a7a9e05eeac5f3ceb6bee30c9d1",
         "assets/web_publications/letter_interpolation_panels/outputs/0.html": "9ce55eed5530cc7896b75499a79768128f889f7a04ffa8ddd7ac9314669616d9"
       },
       "kinds": [
@@ -3986,13 +3914,13 @@
       ]
     },
     "assets/agent_transcripts/life3d_manifold_path_trace/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:23:59.805Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:40.837Z",
       "channels": 1,
       "file": "assets/web_publications/life3d_manifold_path_trace/document/metadata.edn",
       "files": {
-        "assets/web_publications/life3d_manifold_path_trace/document/metadata.edn": "fb9156d1f9af4c7e434978cd708e4da6af2fc47f8df3e73c90295b774da6fc38",
-        "assets/web_publications/life3d_manifold_path_trace/document/outputs.json": "032d7a203590000f4ed9c6344fc70de5dad19b6440f960516e29660abce37530",
+        "assets/web_publications/life3d_manifold_path_trace/document/metadata.edn": "52fa03cc383a359e4b141d9997277ddc5b17eec800881cc92234693ca3e9ea01",
+        "assets/web_publications/life3d_manifold_path_trace/document/outputs.json": "39b9bba4e354bae3bbccf35386852806cc0141ab9992b75050639b1028f5f5cc",
         "assets/web_publications/life3d_manifold_path_trace/outputs/0.html": "f7ac7d827e4a15c0d119fec74238307f5fb4cae6e9b2617104956d8b34ee5183"
       },
       "kinds": [
@@ -4014,19 +3942,19 @@
       ]
     },
     "assets/agent_transcripts/logging_layer/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:24:11.017Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:47.030Z",
       "channels": 6,
       "file": "assets/web_publications/logging_layer/document/metadata.edn",
       "files": {
-        "assets/web_publications/logging_layer/document/metadata.edn": "b4e3f3e67ff4b4f15d23619e9e804c2ed55c257f994196c9fe7fe32cd9c96a9e",
-        "assets/web_publications/logging_layer/document/outputs.json": "8773565d900bd952f1aea12523f680b177dbcfab0934ba8e5d3421475e4d1a86",
-        "assets/web_publications/logging_layer/outputs/0.html": "cffff4c9ac2d7f9138badc6d65c22db1da40c4af4470b3b188da73242bb710f9",
-        "assets/web_publications/logging_layer/outputs/1.html": "dfa440ceab16d00098e786457d4d7afcdc9d0fdfabebb36aa7c43fdbecb60980",
-        "assets/web_publications/logging_layer/outputs/2.html": "9f45c2994d9c8b2dd493a40a931065c9099f2b7624dc9e67b935d95fdb846a41",
-        "assets/web_publications/logging_layer/outputs/3.html": "2a8bfc5262e9b61001ad130a2acb721ca6d12e3963ff639b3ee5870535265e71",
-        "assets/web_publications/logging_layer/outputs/4.html": "06fc089e06f8ff6c89b53c0a8823bfab8865c812a41950992b37df36c6c192ad",
-        "assets/web_publications/logging_layer/outputs/5.html": "38ffc5e718a0a6ae31a2c003158a48c0deb17eeee34faaadbeb79967adfce641"
+        "assets/web_publications/logging_layer/document/metadata.edn": "f38a5f1301f93c1e7cfed2a50fa6876c4c148efe72525bb58d6237af2e5eed62",
+        "assets/web_publications/logging_layer/document/outputs.json": "b2e150b8e4fdbfa158b088acbd27d457de1dd74b2f131829361c6a48392858cd",
+        "assets/web_publications/logging_layer/outputs/0.html": "a58105e1f37e1eed12717ebe5ec52111eecae20d702cd3b6a863341933c9d3a5",
+        "assets/web_publications/logging_layer/outputs/1.html": "41aebc77767cee527f77620b362eebba71338743331db4a1e9ed604e092991b5",
+        "assets/web_publications/logging_layer/outputs/2.html": "2628c76b55ab225a42667d4722904e8d62014995421ec15b261ab456f89950ec",
+        "assets/web_publications/logging_layer/outputs/3.html": "1c48cbb346d2c7a6f781c157e4b68b09f9c1644237050f8993b9466b92806d8f",
+        "assets/web_publications/logging_layer/outputs/4.html": "1c89d061344dff0d3faa343bc59baa7ee1360bccaa4f5a9dfc006495e3056e05",
+        "assets/web_publications/logging_layer/outputs/5.html": "379c4cbd28786f3273f219442a48e46b1eadedaf2925c933c91e397789d8e9ce"
       },
       "kinds": [],
       "outputs": "assets/web_publications/logging_layer/document/outputs.json",
@@ -4043,16 +3971,16 @@
       }
     },
     "assets/agent_transcripts/lp_curves/metadata.edn": {
-      "captureDigest": "d52e9f5ffec21c963edbde96b67e854c42e2218eef111443b8412f443020c15c",
-      "capturedAt": "2026-11-28T13:48:30.876Z",
+      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
+      "capturedAt": "2026-11-29T23:08:51.103Z",
       "channels": 3,
       "file": "assets/web_publications/lp_curves/document/metadata.edn",
       "files": {
         "assets/web_publications/lp_curves/document/metadata.edn": "b538ccac3e52649aad03d7d872575cede2b626ff79f02c948de20afb969b6634",
-        "assets/web_publications/lp_curves/document/outputs.json": "81217c2c9736b81d049320b41c2cb36e7ae3e5901f7c564a1c8335fdf1360d55",
-        "assets/web_publications/lp_curves/outputs/0.html": "4b16ad305bc2cd54e31e6cff8c51e9f5e8550e0c927f034342744960af8104ec",
-        "assets/web_publications/lp_curves/outputs/1.html": "e2f475e3662a59762baea6085e56d48a0077204d06f1654b912420e534e15593",
-        "assets/web_publications/lp_curves/outputs/2.html": "3d77875313b79df6a076f74eeaa76f57296598583ad3b0740315cbc7a2721fd3"
+        "assets/web_publications/lp_curves/document/outputs.json": "ec4311f17915ec70eb92dbe88f3742dab4f40298c26c75c5b07f71ffc9e73ac5",
+        "assets/web_publications/lp_curves/outputs/0.html": "036b16ece87b5e5f98c42f0792e19afb7e9dba7248a8d989884a555965f258e3",
+        "assets/web_publications/lp_curves/outputs/1.html": "614e02ce5ae82070bce50f3384188b89e7c8b4102816081e36d52c77e3d26869",
+        "assets/web_publications/lp_curves/outputs/2.html": "c85158a01d0a8f804ac6a6dc895bc7c905904b383f4b2918cdd5bd1da704bc89"
       },
       "kinds": [
         "svg",
@@ -4069,15 +3997,15 @@
       }
     },
     "assets/agent_transcripts/lp_curves_3d/metadata.edn": {
-      "captureDigest": "d52e9f5ffec21c963edbde96b67e854c42e2218eef111443b8412f443020c15c",
-      "capturedAt": "2026-11-28T13:48:41.448Z",
+      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
+      "capturedAt": "2026-11-29T23:08:53.713Z",
       "channels": 2,
       "file": "assets/web_publications/lp_curves_3d/document/metadata.edn",
       "files": {
         "assets/web_publications/lp_curves_3d/document/metadata.edn": "80d046e01aa5c3630bd1a7b1308d7c97277aeb0a55035577f090e874213deaaa",
-        "assets/web_publications/lp_curves_3d/document/outputs.json": "d20749c64db5d9c98a2d49d86403834570cebf2427753a99760b3a100aaabc94",
-        "assets/web_publications/lp_curves_3d/outputs/0.html": "2a767056cc3306652937ae6fb655bf70c3423ca09e9091cbe2739716d8bf9fbd",
-        "assets/web_publications/lp_curves_3d/outputs/1.html": "e2dd921769ad925799fcf36c3ce33443b07f31363b5033cfaabde9058c2291be"
+        "assets/web_publications/lp_curves_3d/document/outputs.json": "26c3d69fccc4d2591c0e80d8338bb6cef5fc7001e841574f12c84fb0d798d877",
+        "assets/web_publications/lp_curves_3d/outputs/0.html": "6819a84fc72b4c88bad68a33df5a7bf25c547808c844e7965f7ea652c292b8ff",
+        "assets/web_publications/lp_curves_3d/outputs/1.html": "66490fd362da61b56d6a9c09d5698296f23b7234475581b5de34ac5f5ba8dbbc"
       },
       "kinds": [
         "three"
@@ -4092,13 +4020,13 @@
       }
     },
     "assets/agent_transcripts/madp_boids/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-22T18:56:00.724Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:08:59.619Z",
       "channels": 1,
       "file": "assets/web_publications/madp_boids/document/metadata.edn",
       "files": {
-        "assets/web_publications/madp_boids/document/metadata.edn": "b9fab45ba6d6020b0cf4fb61fae3548b929ff8cd59e87fde9783da25a2bc5994",
-        "assets/web_publications/madp_boids/document/outputs.json": "9f3478441dfc916257687db1af8eae1d27462b1ef78fb38e6b24c0f81f46185f",
+        "assets/web_publications/madp_boids/document/metadata.edn": "1de22448264ba92ecdaa85c17280246f961ef654f42a005736efaf1a2bf18df9",
+        "assets/web_publications/madp_boids/document/outputs.json": "c6232c68b64ccf52bd76b8acebe4c959c0c4ee0dd070ebf7c46230fdce104f83",
         "assets/web_publications/madp_boids/outputs/0.html": "ebf676f99323edcf314ea3093d87d8d566a3ecb68cf1bbad1bbaf7ca77d1fd7e"
       },
       "kinds": [
@@ -8480,7 +8408,7 @@
       }
     },
     "assets/agent_transcripts/linalg_thumbnails_demo/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8494,7 +8422,7 @@
       }
     },
     "assets/agent_transcripts/lua_demo/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8517,7 +8445,7 @@
       }
     },
     "assets/agent_transcripts/macro_recorder_stamp/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
