@@ -653,6 +653,10 @@ object DemoTranscriptExecSmokeTest {
         // The optional Rust bridge opens a bundled design and renders both parameter values through
         // Field's CPU mesh preview. With no native artifact the box explains the build command.
         "solidcraft_intro",
+        // springrep runs as vendored WebAssembly on GraalWasm, so there is nothing optional to be
+        // missing: the bracket writes its STEP file and the cut, filleted block draws through the
+        // CPU mesh preview, no Window and no Renderer.
+        "springrep_intro",
         // The same bridge, chamfering every edge of a drilled plate of bosses and then of eleven parts,
         // through SolidCraft's own evaluator and the CPU mesh preview. Without the native artifact
         // both boxes give the build command.
@@ -826,6 +830,9 @@ object DemoTranscriptExecSmokeTest {
         // A sender and a receiver that loop until stopped over loopback sACN on a fixed UDP port, and a
         // measuring box whose numbers SceneOnARigTest already pins.
         "chain_scene_to_light",
+        // Two planner boxes that loop until stopped, a training box that takes about a minute and a
+        // benchmark that takes several. PushTPlannerTest pins the sim, the planner and the training.
+        "pusht_planner",
         // Syphon (macOS frame sharing) through the optional native/field-syphon library: two of the
         // three boxes are `loop { }`s that publish and receive frames across Syphon's shared GPU
         // surface. Not evaluated here (a Mac, Metal and `./gradlew buildSyphonNative`);

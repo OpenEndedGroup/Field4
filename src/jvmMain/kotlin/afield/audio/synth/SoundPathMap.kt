@@ -668,6 +668,7 @@ object SoundPathMap {
                 // Piano is a StereoNode: the same graph, rendered offline a block at a time.
                 "src/jvmMain/kotlin/afield/audio/synth/PianoDocs.kt" to "signal-graph",
                 "src/jvmMain/kotlin/afield/audio/synth/TrackedBodyDocs.kt" to "pat-stand-in",
+                "src/jvmMain/kotlin/afield/audio/synth/CreatureFootfallSoundDocs.kt" to "pat-stand-in",
                 // Five pattern scenes on patVoice; held-pitch is a SineOsc graph (DocsAudioProvenance.originOf).
                 "src/jvmMain/kotlin/afield/math/distribution/DistributionSoundDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/simulation/agents/alife_grains.kt" to "grains",
