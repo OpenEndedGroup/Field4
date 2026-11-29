@@ -6696,20 +6696,20 @@
       }
     },
     "assets/agent_transcripts/vector_scenes/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T07:16:03.413Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T05:49:25.908Z",
       "channels": 7,
       "file": "assets/web_publications/vector_scenes/document/metadata.edn",
       "files": {
         "assets/web_publications/vector_scenes/document/metadata.edn": "6ed40d789ce111e2447e8e61cb34129fa00493a662d5c3ddfe0827b2e2f53b7b",
-        "assets/web_publications/vector_scenes/document/outputs.json": "ac9ff682ed8dac1ee1c7fbd55a2d7131693bdf1301ab2ee8411fb18964e96d74",
-        "assets/web_publications/vector_scenes/outputs/0.html": "f91e64c919f08a81fd40d2c6a27d2a3744dde633b6b524e082a17332f33515e5",
-        "assets/web_publications/vector_scenes/outputs/1.html": "9e927a87f56d28edd8e61b5042640019732e05f1bf9b74020784e1f3db4ee545",
-        "assets/web_publications/vector_scenes/outputs/2.html": "6979c9f51d2e17e42a720decfae1e95264ebd8b6a6a696ee92b4064437a50645",
-        "assets/web_publications/vector_scenes/outputs/3.html": "30f8254b71b0dec47891729b4679c5f3163d68883ca481adb96061def3c268c0",
-        "assets/web_publications/vector_scenes/outputs/4.html": "e26acc96fc36f519f8fad28f1694b4543139b1d6f1f0fb0293dc0278322e6343",
-        "assets/web_publications/vector_scenes/outputs/5.html": "2a47a8b9becf0f9ad4951b4812c9823595b9ac298ce33812bc090c22e9240a7d",
-        "assets/web_publications/vector_scenes/outputs/6.html": "4f96a343a201601b616c8e8fee2dba7b722f78e49ba77e1e27af3f17e9ec9290"
+        "assets/web_publications/vector_scenes/document/outputs.json": "dddbf3b8fc08d8e84e8dbf2db7c8b96361ffd4a3f1550beee2c1a01ca5caefe6",
+        "assets/web_publications/vector_scenes/outputs/0.html": "e16f2f912d30aab957198044c875bcde4cf2b5db4102b27cdba9f22f0ea7b32c",
+        "assets/web_publications/vector_scenes/outputs/1.html": "3b5b6daa813826023a80eaee66ff279f6eff3a15c20ffa1a77c6cf7d5ea355ff",
+        "assets/web_publications/vector_scenes/outputs/2.html": "c924592480f67640584ced5a03607bab5b8c4d05b1af14a6e9a944e8f1b8d34c",
+        "assets/web_publications/vector_scenes/outputs/3.html": "38020f64fdad20861b39be6cb4852d26a20c9f100a5b9f67dbcb9e8c1f732c3c",
+        "assets/web_publications/vector_scenes/outputs/4.html": "a1157605868dd9a27a1b512cd9f4f4b5e7421ff0213dee6ef059f10fd6fc1d12",
+        "assets/web_publications/vector_scenes/outputs/5.html": "af9b1f9c1a61c0421bc2fea7dce36ae154f735a00532a83bf5640b7017c40500",
+        "assets/web_publications/vector_scenes/outputs/6.html": "773186da06d697ce943d0c2689bf5d4e4dba9ef1596f63af2f48477e096afd91"
       },
       "kinds": [
         "svg"
