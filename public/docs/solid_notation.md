@@ -491,7 +491,8 @@ all four corners:
 ```diffstatic {data-lang=kotlin}
 // Menger, level 2: the level-1 cross, then a cross a third the size repeated over 3 cells per axis.
 fun cross(hole: Double) = unionOf([cuboid(3.0, hole, hole), cuboid(hole, 3.0, hole), cuboid(hole, hole, 3.0)])
-val menger = differenceOf([cuboid(2, 2, 2), cross(2.0 / 3), cross(2.0 / 9).repeated(2.0 / 3, 2.0 / 3, 2.0 / 3, count = 1)])
+val menger =
+    differenceOf([cuboid(2, 2, 2), cross(2.0 / 3), cross(2.0 / 9).repeated(2.0 / 3, 2.0 / 3, 2.0 / 3, count = 1)])
 
 // Sierpinski: one half-size copy per level, folded to the four corners.
 var shape = tetrahedron()
