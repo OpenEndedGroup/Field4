@@ -1187,7 +1187,7 @@ what a torus is.
   src="offline.html?file=assets/solidsl_gallery/metadata.edn"
   loading="lazy"></iframe>
 
-The [`solidsl_gallery`](agent_transcripts.md#solidsl_gallery) starting point has four boxes. Open it and run them:
+The [`solidsl_gallery`](agent_transcripts.md#solidsl_gallery) starting point has five boxes. Open it and run them:
 
 **One shape, two evaluations** puts one part through both lowerings and shows the meshes side by side.
 Change `boreRadius` or drop `quality` to 24 and watch the agreement degrade to the faceting floor.
@@ -1209,7 +1209,11 @@ smallest-subtree level set beside what the naive one would have cost.
 **Folds: the Koch snowflake in O(N)** draws the [fold snowflake](#folds-the-koch-snowflake-in-on)'s
 isolines and prints its size beside the naive union's; the slider moves it between levels 1 and 6.
 
-All four need nothing but Field; the second needs no Manifold at all. The first and third print a
+**Folds and repeats in 3D: Menger and Sierpinski** draws a slice through each of the
+[two 3D fractals](#folds-and-repeats-in-3d) with its isolines and prints their node counts and GLSL
+sizes; the slider moves both between levels 0 and 5.
+
+All five need nothing but Field; the second needs no Manifold at all. The first and third print a
 clear "install Manifold" message and fall back to the field lowering when it is absent.
 
 For fitting there is a second starting point, [`solidsl_inverse`](agent_transcripts.md#solidsl_inverse),

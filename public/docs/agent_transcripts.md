@@ -2640,7 +2640,8 @@ box prints both; read apart, that pair of lines looks like a contradiction.
 The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One shape, two evaluations*
 puts one part through both lowerings and shows the meshes side by side; *the same source as a GLSL
 raymarcher* prints the emitted shader and what the simplifier drops; *refusals, and the hybrid build*
-lists every refusal with its reason. The first and third fall back to the field lowering when
+lists every refusal with its reason. Two more draw the fold fractals: the Koch snowflake, and a
+slice through the Menger sponge and the Sierpinski tetrahedron. The first and third fall back to the field lowering when
 Manifold is not installed, and say so.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn)

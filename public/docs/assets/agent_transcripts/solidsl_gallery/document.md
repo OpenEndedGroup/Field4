@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Solid notation — folds: the Koch snowflake in O(N)
@@ -169,12 +169,68 @@ run {
 }
 ```
 
-## 3. Solid notation — one shape, two evaluations
+## 3. Solid notation — folds and repeats in 3D: Menger and Sierpinski
 
-<!-- field-box id="cross_check" index="2" -->
+<!-- field-box id="space_folds" index="2" -->
+
+```edn [field-box id="space_folds" role="properties"]
+{"id" "space_folds" "index" 2 "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "_tombstone" false "frame" #afield/rect [3380.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "space_folds_code_.kt" "lines" 45 "characters" 1849 "sha256" "51a37b3c2425f6e04c6d499827d81cfcba537a8ccd99aba9d3b720513c4f7597"}]}
+```
+
+```kotlin [field-property box="space_folds" name="code" path="space_folds_code_.kt"]
+import afield.lang.solidsl.*
+
+/*
+---- folds and repeats in 3D --------------------------------------------------------------
+The Menger sponge is a cube minus one repeated cross per level; the Sierpinski tetrahedron is
+three folds around one half-size copy per level. Both grow by five nodes a level. The picture
+is a slice through each (the sponge at z = 0.8, the tetrahedron at z = 0.05), its field marched at a few distances inside and out.
+*/
+fun slice(shape: SolidExpr, z: Double, dx: Double): List<FLine> {
+    val d = shape.toField3()
+    return [-0.04, 0.0, 0.04, 0.1].flatMap { iso ->
+        generateIsoContours({ x, y -> d.at(x, y, z) }, -1.2, 1.2, -1.2, 1.2, 300, 300, iso).map { c ->
+            fline {
+                moveTo(c[0].x * 120 + dx, -c[0].y * 120)
+                c.drop(1).forEach { lineTo(it.x * 120 + dx, -it.y * 120) }
+                thickness = if (iso == 0.0) 2.0 else 1.0
+                color =
+                    if (iso < 0) vec(0.95, 0.55, 0.3, 1.0)
+                    else if (iso == 0.0) vec(1, 1, 1, 1) else vec(0.4, 0.7, 1.0, 1.0)
+            }
+        }
+    }
+}
+
+fun show(level: Int) {
+    val menger = mengerSponge(level)
+    val sierpinski = sierpinskiTetrahedron(level)
+    println(
+        "level $level: Menger ${menger.nodeCount()} nodes, Sierpinski ${sierpinski.nodeCount()} nodes " +
+            "(as explicit copies: ${sierpinskiTetrahedronNaive(level).nodeCount()})",
+    )
+    println("  Menger GLSL ${menger.toGlsl()}")
+    println("  Sierpinski GLSL ${sierpinski.toGlsl()}")
+    lines(
+        *(slice(menger, 0.8, 0.0) + slice(sierpinski, 0.05, 330.0)).toTypedArray(),
+        w = 700.0,
+        h = 330.0,
+        fitToSize = true,
+    )
+}
+
+show(3)
+controlGroup("Menger and Sierpinski") {
+    slider("level", min = 0.0, max = 5.0, initialValue = 3.0) { show(it.toInt().coerceIn(0, 5)) }
+}
+```
+
+## 4. Solid notation — one shape, two evaluations
+
+<!-- field-box id="cross_check" index="3" -->
 
 ```edn [field-box id="cross_check" role="properties"]
-{"id" "cross_check" "index" 2 "name" "Solid notation — one shape, two evaluations" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — one shape, two evaluations" "_tombstone" false "frame" #afield/rect [80.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cross_check_code_.kt" "lines" 128 "characters" 6497 "sha256" "8132550ecc3726f62e8e150ed3223cb003acf43a57d9a6649f9346ef5425acce"}]}
+{"id" "cross_check" "index" 3 "name" "Solid notation — one shape, two evaluations" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — one shape, two evaluations" "_tombstone" false "frame" #afield/rect [80.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cross_check_code_.kt" "lines" 128 "characters" 6497 "sha256" "8132550ecc3726f62e8e150ed3223cb003acf43a57d9a6649f9346ef5425acce"}]}
 ```
 
 ```kotlin [field-property box="cross_check" name="code" path="cross_check_code_.kt"]
@@ -308,12 +364,12 @@ run {
 }
 ```
 
-## 4. Solid notation — the same source as a GLSL raymarcher
+## 5. Solid notation — the same source as a GLSL raymarcher
 
-<!-- field-box id="glsl_backend" index="3" -->
+<!-- field-box id="glsl_backend" index="4" -->
 
 ```edn [field-box id="glsl_backend" role="properties"]
-{"id" "glsl_backend" "index" 3 "name" "Solid notation — the same source as a GLSL raymarcher" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — the same source as a GLSL raymarcher" "_tombstone" false "frame" #afield/rect [1020.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glsl_backend_code_.kt" "lines" 62 "characters" 2701 "sha256" "55fbd4d0850acfd4710ce4bdae0501b31cb2648f74cbb37c3f8390a0cecd3e4a"}]}
+{"id" "glsl_backend" "index" 4 "name" "Solid notation — the same source as a GLSL raymarcher" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — the same source as a GLSL raymarcher" "_tombstone" false "frame" #afield/rect [1020.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "glsl_backend_code_.kt" "lines" 62 "characters" 2701 "sha256" "55fbd4d0850acfd4710ce4bdae0501b31cb2648f74cbb37c3f8390a0cecd3e4a"}]}
 ```
 
 ```kotlin [field-property box="glsl_backend" name="code" path="glsl_backend_code_.kt"]
