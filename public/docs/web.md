@@ -291,9 +291,9 @@ sharedWebProfile.history.links(host = "wikipedia.org").forEach { (step, count) -
 read it too.
 
 The address bar's suggestions come from a separate, shorter list: the last 100 `http` and `https`
-addresses any web panel showed, kept by the Field window itself rather than in a document, and
-shared by every profile and every document open in that window. `history.clear()` does not empty
-it.
+addresses any web panel showed, kept in Field's browser storage for this server address (host and
+port) rather than in a document, so every profile and every document served from it shares the list
+and it survives a restart. `history.clear()` does not empty it.
 
 ## User scripts and styles
 
