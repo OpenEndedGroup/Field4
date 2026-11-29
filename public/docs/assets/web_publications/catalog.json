@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/polytope_layer_stack_path_trace/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/polytope_manifold_path_trace/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/polytope_path_trace_lineage/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/polytope_pick_lineage/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/popup_prior_inspect/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/profiling_timeline/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/read_only_session/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/rectsl_glsl_sdf/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/rectsl_heading_fit/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/rectsl_inverse_animation/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/rectsl_spacetime_path_trace/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/rewrite_strategies_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/rhino_path_trace/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -5515,13 +5443,13 @@
       }
     },
     "assets/agent_transcripts/polytope_layer_stack_path_trace/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:00.859Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:35.472Z",
       "channels": 1,
       "file": "assets/web_publications/polytope_layer_stack_path_trace/document/metadata.edn",
       "files": {
-        "assets/web_publications/polytope_layer_stack_path_trace/document/metadata.edn": "eebe1c966c3f617c315bc1d0a4b8feea9a2fe3284b35fad32f48389bf831caa6",
-        "assets/web_publications/polytope_layer_stack_path_trace/document/outputs.json": "54a83f2a2a3e5fc988fb84c6646943264cf55714e67cbe69d2f3272af16bb923",
+        "assets/web_publications/polytope_layer_stack_path_trace/document/metadata.edn": "8f4724acb02c6a3f5e185d1e885c1ad89256f45b7d4a7ff0298ecf521c69db08",
+        "assets/web_publications/polytope_layer_stack_path_trace/document/outputs.json": "73c9a86bdbfed09c54d8b57abe994977036ef0a489b5c2df8b5c2501ad7d6b80",
         "assets/web_publications/polytope_layer_stack_path_trace/outputs/0.html": "5f5102de1a62bc5e07eefe255abac404319946f973b816112465e205ee67d635"
       },
       "kinds": [
@@ -5543,13 +5471,13 @@
       ]
     },
     "assets/agent_transcripts/polytope_manifold_path_trace/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:06.505Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:38.193Z",
       "channels": 1,
       "file": "assets/web_publications/polytope_manifold_path_trace/document/metadata.edn",
       "files": {
-        "assets/web_publications/polytope_manifold_path_trace/document/metadata.edn": "82329ef36813335fffedece4943b07be24a51516bccaaf6c679a5777b7159b75",
-        "assets/web_publications/polytope_manifold_path_trace/document/outputs.json": "60fa0cb6bcff83aed37503b0cef2f751d6eea1a6b8c9e4c1e146afec9055a45d",
+        "assets/web_publications/polytope_manifold_path_trace/document/metadata.edn": "7d7646e87bd3ae189551490feb280d1884593f97e554535797aa89077c476404",
+        "assets/web_publications/polytope_manifold_path_trace/document/outputs.json": "1efe7f363ad01608ce30116df062ad3fb92a299b9609c7cd95002da715c419de",
         "assets/web_publications/polytope_manifold_path_trace/outputs/0.html": "1f7ca43dac03ae2d702709237dc378241d506d3cc0d94a77281e9c08216bbeb6"
       },
       "kinds": [
@@ -5571,13 +5499,13 @@
       ]
     },
     "assets/agent_transcripts/polytope_path_trace_lineage/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:11.048Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:40.583Z",
       "channels": 1,
       "file": "assets/web_publications/polytope_path_trace_lineage/document/metadata.edn",
       "files": {
-        "assets/web_publications/polytope_path_trace_lineage/document/metadata.edn": "3ef295af15877218cb425561f315eb164febe16d80f1502c53ec0dcf2b8309f9",
-        "assets/web_publications/polytope_path_trace_lineage/document/outputs.json": "c107aa4bced8d57a576cb9c7161e47e6de887473404f1b6696c399a5151f28f1",
+        "assets/web_publications/polytope_path_trace_lineage/document/metadata.edn": "e67606d043f81e43cc73a33884e135955c4be7f0ec0d6e609f0bc6154b75aa5e",
+        "assets/web_publications/polytope_path_trace_lineage/document/outputs.json": "96ed0c7347d91a63fedef802de384b0e41b816ae8ce5daf4f9eadaef885ef34f",
         "assets/web_publications/polytope_path_trace_lineage/outputs/0.html": "8d48c10596bd12b96b3c84947beb179be57808a30e41555696a20557d499adfd"
       },
       "kinds": [
@@ -5599,16 +5527,16 @@
       ]
     },
     "assets/agent_transcripts/polytope_pick_lineage/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T11:45:26.103Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:43.430Z",
       "channels": 3,
       "file": "assets/web_publications/polytope_pick_lineage/document/metadata.edn",
       "files": {
-        "assets/web_publications/polytope_pick_lineage/document/metadata.edn": "1826ea749b602c1ebf113fbc894017aabd21dd3a17ace63a8dc89498732bad4a",
-        "assets/web_publications/polytope_pick_lineage/document/outputs.json": "cfa95e8025d4d4c16e66bf39c6edfe749150f775d3aca5f7d699268835baa1e2",
-        "assets/web_publications/polytope_pick_lineage/outputs/0.html": "aa24875f6cb6825e645817f27dbae11e45b72e70eab3e997396cb7d2bfd19148",
-        "assets/web_publications/polytope_pick_lineage/outputs/1.html": "75752974c83e33e51c10bba4bf786f3a691e7963dd14b50b52198d9f95f8491f",
-        "assets/web_publications/polytope_pick_lineage/outputs/2.html": "1ee9a95dda4695cf66825c9c910acecb253095c9bd3f82930ca142cbfef088d5"
+        "assets/web_publications/polytope_pick_lineage/document/metadata.edn": "74f1c66f87b63d2622e1c76c7b83a5c12400fddc7c715bb8a9c8dca44f7f055c",
+        "assets/web_publications/polytope_pick_lineage/document/outputs.json": "fdc7dcff4c940f48c8e4ed1c0ef4ccbe8dee68d1bcab327e05d3fbc1137cd998",
+        "assets/web_publications/polytope_pick_lineage/outputs/0.html": "80bba653199fc491e1d922be576355ee36baf27881e7d8240326555cab4e24ad",
+        "assets/web_publications/polytope_pick_lineage/outputs/1.html": "66ab6e4944696b5e1c4548f98fef47c08e3b290219037522b0a4ad88a2957024",
+        "assets/web_publications/polytope_pick_lineage/outputs/2.html": "ac73091775c645357434f1b90a1029cfa85fea9a27e26b21cd09ac8bd56e8392"
       },
       "kinds": [
         "svg"
@@ -5622,14 +5550,14 @@
       }
     },
     "assets/agent_transcripts/popup_prior_inspect/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:17.538Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:45.740Z",
       "channels": 1,
       "file": "assets/web_publications/popup_prior_inspect/document/metadata.edn",
       "files": {
-        "assets/web_publications/popup_prior_inspect/document/metadata.edn": "276abc1ad65b59b8e76ecf653cbc53b3f51ff3d02092fac5e54b15906dd2caf1",
-        "assets/web_publications/popup_prior_inspect/document/outputs.json": "38f8d72ac1808e3dc6b6a2fde21bbec17e73aa5aa06894381863c7f02a433403",
-        "assets/web_publications/popup_prior_inspect/outputs/0.html": "d59b8bc0be26711f2d4bdd2bc8835fb1196652cf8227979ee0b1b614295e85bb"
+        "assets/web_publications/popup_prior_inspect/document/metadata.edn": "4aa18b6131804279040fdfa3496dbec24f2dc31e66fe303b81363b6173440737",
+        "assets/web_publications/popup_prior_inspect/document/outputs.json": "3bfe857ab1deaaaebfea88b48f8948a42ad2ffbd27339214eb09f04f76ec6809",
+        "assets/web_publications/popup_prior_inspect/outputs/0.html": "e4657ae2ed53856a3eac41fa7535f44f1f940af748192f9fdf608a2bc7a695e8"
       },
       "kinds": [],
       "outputs": "assets/web_publications/popup_prior_inspect/document/outputs.json",
@@ -5641,14 +5569,14 @@
       }
     },
     "assets/agent_transcripts/rectsl_heading_fit/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:41.228Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:23:59.962Z",
       "channels": 1,
       "file": "assets/web_publications/rectsl_heading_fit/document/metadata.edn",
       "files": {
-        "assets/web_publications/rectsl_heading_fit/document/metadata.edn": "b0e77dcfc6a42ad6f5c14fb27485ee402ef0378e425fec9d1f90255881fe5314",
-        "assets/web_publications/rectsl_heading_fit/document/outputs.json": "07b417ccb93eca9d639586f93d3aaa4fa424f9a49d9a386d3a2cf97639ca4e7b",
-        "assets/web_publications/rectsl_heading_fit/outputs/0.html": "d7fbb652329a99fffaba8216aa55994c2b3d0422528ec221d57543263bc96112"
+        "assets/web_publications/rectsl_heading_fit/document/metadata.edn": "15f8b8fd520a71bec13623ecfacae32a08581b955b1286d44444fc4b037a5a47",
+        "assets/web_publications/rectsl_heading_fit/document/outputs.json": "2c7caa12049dde1f8916cf438fbc5a83cd2a39504149305a55af630d79a055d6",
+        "assets/web_publications/rectsl_heading_fit/outputs/0.html": "56750557a857af5210865f04383087526b236f81c8047bc983a121d8bac9ee32"
       },
       "kinds": [],
       "outputs": "assets/web_publications/rectsl_heading_fit/document/outputs.json",
@@ -5661,16 +5589,16 @@
       }
     },
     "assets/agent_transcripts/rectsl_inverse_animation/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:46.551Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:24:03.163Z",
       "channels": 3,
       "file": "assets/web_publications/rectsl_inverse_animation/document/metadata.edn",
       "files": {
-        "assets/web_publications/rectsl_inverse_animation/document/metadata.edn": "5f5534f5d90909da25d80ea777c09a445c98a7221e762f1234a82f3b05c4d5a9",
-        "assets/web_publications/rectsl_inverse_animation/document/outputs.json": "d6b6c9a9d7ac867b1829a0da07f3da8a689cc443fe395bae4c1cd61f35be7039",
-        "assets/web_publications/rectsl_inverse_animation/outputs/0.html": "a997245266374552e54f199f88e4df25719ff25bb4cc26bc3e47d1a9954cad07",
-        "assets/web_publications/rectsl_inverse_animation/outputs/1.html": "40ba4134fd3ffdf73d4eff739cc354bdfd2d1142fec04ab1c1909f927e44fb86",
-        "assets/web_publications/rectsl_inverse_animation/outputs/2.html": "f921197ebdf69db8f91e16921c17bbc208522d4132756b1b7a039200226302fb"
+        "assets/web_publications/rectsl_inverse_animation/document/metadata.edn": "247304f56808b0cce6294450addf3155f425de95581ff5c852a9e3e17b7dd3df",
+        "assets/web_publications/rectsl_inverse_animation/document/outputs.json": "846d470f02396c36ed8b21b5607c6bdfad9999ee59db1f5e2807be1be9280805",
+        "assets/web_publications/rectsl_inverse_animation/outputs/0.html": "2360fd944ee5de0a97d17666a59915df1805e3ad3ffc9eb8f87adda09b3fef9f",
+        "assets/web_publications/rectsl_inverse_animation/outputs/1.html": "de9a3829619f56ddd299e973aa02ca0b55a987fff514048c0c360327f2933ba8",
+        "assets/web_publications/rectsl_inverse_animation/outputs/2.html": "f567dd8c7efd31b4e211c905430606f7b381706ea252da801e9b78e67b264d3a"
       },
       "kinds": [],
       "outputs": "assets/web_publications/rectsl_inverse_animation/document/outputs.json",
@@ -5683,13 +5611,13 @@
       }
     },
     "assets/agent_transcripts/rectsl_spacetime_path_trace/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:55:49.819Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:24:04.858Z",
       "channels": 1,
       "file": "assets/web_publications/rectsl_spacetime_path_trace/document/metadata.edn",
       "files": {
-        "assets/web_publications/rectsl_spacetime_path_trace/document/metadata.edn": "138e602cd62b8e1341b54edef90c7d4e96eb0874a8a3168a348f5841321a7666",
-        "assets/web_publications/rectsl_spacetime_path_trace/document/outputs.json": "94744a6e6491e963a75862d44177496370ae566a54b02b70478572fb6b77b9be",
+        "assets/web_publications/rectsl_spacetime_path_trace/document/metadata.edn": "2be2f2de16ed72b275a8a4db5676cfbfca43b8d38b9790d9ad8913e53f995dd7",
+        "assets/web_publications/rectsl_spacetime_path_trace/document/outputs.json": "90e145e386e2f518682c05c06030360df150896ef2895ab27e2b402c61125ce8",
         "assets/web_publications/rectsl_spacetime_path_trace/outputs/0.html": "3da88f07af930c294beea9084fc4d490a87a6e8aa271ee5f59240d0e44fbb1aa"
       },
       "kinds": [
@@ -8123,7 +8051,7 @@
       }
     },
     "assets/agent_transcripts/profiling_timeline/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8137,7 +8065,7 @@
       }
     },
     "assets/agent_transcripts/read_only_session/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8149,7 +8077,7 @@
       }
     },
     "assets/agent_transcripts/rectsl_glsl_sdf/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
@@ -8161,7 +8089,7 @@
       }
     },
     "assets/agent_transcripts/rewrite_strategies_demo/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
