@@ -393,6 +393,33 @@ private fun emitSolid(e: SolidExpr, p: GlslPoint, w: GlslWriter): String = when 
         )
     }
 
+    is SolidExpr.Fold -> {
+        val (nx, ny, nz) = normalize3(e.x, e.y, e.z)
+        val k = w.assign(
+            "t",
+            "2.0 * max(${p.x} * ${glslFloat(nx)} + ${p.y} * ${glslFloat(ny)} + ${p.z} * ${glslFloat(nz)} - ${glslFloat(e.offset)}, 0.0)",
+        )
+        emitSolid(
+            e.child,
+            GlslPoint(
+                w.assign("x", "${p.x} - $k * ${glslFloat(nx)}"),
+                w.assign("y", "${p.y} - $k * ${glslFloat(ny)}"),
+                w.assign("z", "${p.z} - $k * ${glslFloat(nz)}"),
+            ),
+            w,
+        )
+    }
+
+    is SolidExpr.Repeat -> emitSolid(
+        e.child,
+        GlslPoint(
+            emitRepeatCell(p.x, e.x, e.countX, "x", w),
+            emitRepeatCell(p.y, e.y, e.countY, "y", w),
+            emitRepeatCell(p.z, e.z, e.countZ, "z", w),
+        ),
+        w,
+    )
+
     is SolidExpr.Round -> w.assign("d", "${emitSolid(e.child, p, w)} - ${glslFloat(e.radius)}")
 
     is SolidExpr.Shell -> w.assign("d", "abs(${emitSolid(e.child, p, w)}) - ${glslFloat(e.thickness)}")
@@ -440,6 +467,14 @@ private fun foldSolid(
         acc = w.assign("d", "$op($acc, $b)")
     }
     return acc
+}
+
+/** [repeatCell] in GLSL: the coordinate [c] in its nearest cell of spacing [s], at most [n] cells out (`n < 0` unbounded). */
+private fun emitRepeatCell(c: String, s: Double, n: Int, prefix: String, w: GlslWriter): String {
+    if (s == 0.0) return c
+    val raw = "floor($c / ${glslFloat(s)} + 0.5)"
+    val k = if (n < 0) w.assign("t", raw) else w.assign("t", "clamp($raw, ${glslFloat(-n.toDouble())}, ${glslFloat(n.toDouble())})")
+    return w.assign(prefix, "$c - ${glslFloat(s)} * $k")
 }
 
 private fun emitBox3(p: GlslPoint, hx: Double, hy: Double, hz: Double, w: GlslWriter): String {
@@ -531,6 +566,13 @@ private fun emitProfile(p: Profile, x: String, y: String, w: GlslWriter): String
             w,
         )
     }
+
+    is Profile.Repeat -> emitProfile(
+        p.child,
+        emitRepeatCell(x, p.x, p.countX, "u", w),
+        emitRepeatCell(y, p.y, p.countY, "v", w),
+        w,
+    )
 
     is Profile.Scale -> {
         val inner = emitProfile(

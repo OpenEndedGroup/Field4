@@ -122,6 +122,15 @@ fun SolidExpr.fieldNotes(): List<String> {
             is SolidExpr.Translate -> visit(e.child)
             is SolidExpr.Rotate -> visit(e.child)
             is SolidExpr.Mirror -> visit(e.child)
+            is SolidExpr.Fold -> visit(e.child)
+            is SolidExpr.Repeat -> {
+                val b = e.child.bounds()
+                val spill = b == null || listOf(
+                    Triple(e.x, b.min.x, b.max.x), Triple(e.y, b.min.y, b.max.y), Triple(e.z, b.min.z, b.max.z),
+                ).any { (s, lo, hi) -> s != 0.0 && (-lo > abs(s) / 2 || hi > abs(s) / 2) }
+                if (spill) out += "Repeat(${e.x}, ${e.y}, ${e.z}): the child reaches past its cell, so near a cell wall the nearest cell's copy may not be the nearest copy and the field can over-estimate"
+                visit(e.child)
+            }
             is SolidExpr.Scale -> {
                 if (e.x != e.y || e.y != e.z) out += "Scale(${e.x}, ${e.y}, ${e.z}) is non-uniform; distances are scaled by the smallest axis, so the field under-estimates"
                 visit(e.child)
@@ -165,6 +174,13 @@ private fun visitProfile(p: Profile, out: MutableList<String>) {
         is Profile.Translate -> visitProfile(p.child, out)
         is Profile.Rotate -> visitProfile(p.child, out)
         is Profile.Fold -> visitProfile(p.child, out)
+        is Profile.Repeat -> {
+            val b = p.child.bounds()
+            val spill = b == null || listOf(Triple(p.x, b.minX, b.maxX), Triple(p.y, b.minY, b.maxY))
+                .any { (s, lo, hi) -> s != 0.0 && (-lo > abs(s) / 2 || hi > abs(s) / 2) }
+            if (spill) out += "Profile.Repeat(${p.x}, ${p.y}): the child reaches past its cell, so the field can over-estimate near a cell wall"
+            visitProfile(p.child, out)
+        }
         is Profile.Scale -> {
             if (p.x != p.y) out += "Profile.Scale(${p.x}, ${p.y}) is non-uniform, so the 2D field under-estimates"
             visitProfile(p.child, out)
@@ -309,6 +325,22 @@ fun SolidExpr.toField3(): Field3 = when (this) {
         }
     }
 
+    is SolidExpr.Fold -> {
+        val f = child.toField3()
+        val (nx, ny, nz) = normalize3(x, y, z)
+        val o = offset
+        Field3 { px, py, pz ->
+            val k = 2.0 * max(px * nx + py * ny + pz * nz - o, 0.0)
+            f.at(px - k * nx, py - k * ny, pz - k * nz)
+        }
+    }
+
+    is SolidExpr.Repeat -> {
+        val f = child.toField3()
+        val sx = x; val sy = y; val sz = z; val nx = countX; val ny = countY; val nz = countZ
+        Field3 { px, py, pz -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny), repeatCell(pz, sz, nz)) }
+    }
+
     is SolidExpr.Round -> {
         val f = child.toField3(); val r = radius
         Field3 { px, py, pz -> f.at(px, py, pz) - r }
@@ -410,6 +442,12 @@ fun Profile.toField2(): Field2 = when (this) {
             val k = 2 * max(px * nx + py * ny, 0.0)
             f.at(px - k * nx, py - k * ny)
         }
+    }
+
+    is Profile.Repeat -> {
+        val f = child.toField2()
+        val sx = x; val sy = y; val nx = countX; val ny = countY
+        Field2 { px, py -> f.at(repeatCell(px, sx, nx), repeatCell(py, sy, ny)) }
     }
 
     is Profile.Scale -> {
