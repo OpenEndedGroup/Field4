@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/path_tracing_hidden_environment/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/path_tracing_materials/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/path_tracing_subsurface/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/pattern_condense/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/pattern_language_composition/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/pattern_particles/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/pattern_rewrite_worked_example/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/penrose_spectra/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/petri_sound/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/petri_sparks/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/petri_state_space/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
-    "assets/agent_transcripts/petri_state_space_sculpture/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-11-29"
-    },
     "assets/agent_transcripts/petri_tala_layout/metadata.edn": {
       "attempts": 0,
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -4910,13 +4838,13 @@
       ]
     },
     "assets/agent_transcripts/path_tracing_hidden_environment/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:44:57.878Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:18.201Z",
       "channels": 1,
       "file": "assets/web_publications/path_tracing_hidden_environment/document/metadata.edn",
       "files": {
-        "assets/web_publications/path_tracing_hidden_environment/document/metadata.edn": "0e4353e820e61546b6b23f6d1b74a481a2d517924c30a00c11c7e6396fabdd4c",
-        "assets/web_publications/path_tracing_hidden_environment/document/outputs.json": "5addd626f689edb8f595b920d2169a295ab34aa7fca10fabc1db054361483d54",
+        "assets/web_publications/path_tracing_hidden_environment/document/metadata.edn": "802ee76a3bbbdaeb5f176e5cbef31cde06607aa8d2576d6c276c74180ca83e07",
+        "assets/web_publications/path_tracing_hidden_environment/document/outputs.json": "03380a059cebb766901e3984d6400211f5dd314387cbdbdd280a32ca44117c87",
         "assets/web_publications/path_tracing_hidden_environment/outputs/0.html": "5495cea955a079388b5715df4c071c75b3b72dcfa5f957637dac6fd3247ee1e3"
       },
       "kinds": [
@@ -4938,13 +4866,13 @@
       ]
     },
     "assets/agent_transcripts/path_tracing_materials/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:45:00.896Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:21.207Z",
       "channels": 1,
       "file": "assets/web_publications/path_tracing_materials/document/metadata.edn",
       "files": {
-        "assets/web_publications/path_tracing_materials/document/metadata.edn": "7770d5229b482601a82ce3989f86badecf5a4d87a4ae6fd2c2d9b525203f2049",
-        "assets/web_publications/path_tracing_materials/document/outputs.json": "29b96ca106dcc93c8f74603b1aee702dc25cc50d6a9b5921505dcaa197bc0436",
+        "assets/web_publications/path_tracing_materials/document/metadata.edn": "d1c52f580a2af29b79736a5a226ff109b8ea77afd6f2e7eeba140e7b7856712a",
+        "assets/web_publications/path_tracing_materials/document/outputs.json": "663dcd8ca7650cbbfe5a277aa85c6a3ab9e738e101372ffe95c7310b36d80b45",
         "assets/web_publications/path_tracing_materials/outputs/0.html": "94b8d4d916fba19b714a5093aedeb9077d69082410afd801c22f126dd1d3f024"
       },
       "kinds": [
@@ -4966,13 +4894,13 @@
       ]
     },
     "assets/agent_transcripts/path_tracing_subsurface/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T09:27:45.513Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:24.183Z",
       "channels": 1,
       "file": "assets/web_publications/path_tracing_subsurface/document/metadata.edn",
       "files": {
         "assets/web_publications/path_tracing_subsurface/document/metadata.edn": "24a2325084b15cefb4313b10d466b77d7a25f26d13d54d41f1b364576d2ed852",
-        "assets/web_publications/path_tracing_subsurface/document/outputs.json": "23b5c8500caf9eac131586273901d600d58d1f314b7c8ac4d97a42f9c4d64d64",
+        "assets/web_publications/path_tracing_subsurface/document/outputs.json": "03117c505a9288faa9914ae746f1c2bea73e881a1bc02400669ba23aadf7c1c9",
         "assets/web_publications/path_tracing_subsurface/outputs/0.html": "0f96029dfaf0d1c7320610390e89c89296e6c800e7870357f0e675da278d7a34"
       },
       "kinds": [
@@ -4995,20 +4923,20 @@
       ]
     },
     "assets/agent_transcripts/pattern_condense/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:45:10.179Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:28.065Z",
       "channels": 7,
       "file": "assets/web_publications/pattern_condense/document/metadata.edn",
       "files": {
-        "assets/web_publications/pattern_condense/document/metadata.edn": "6f717cdaed2b18509aba9ed3d1d2dcf2a0c6cbab390855db935218f3d5899a5b",
-        "assets/web_publications/pattern_condense/document/outputs.json": "92ec1d36ac3f6a6b5c80690a7a3a79ddc1567b2bf3656fcbae5eac28f731ced2",
-        "assets/web_publications/pattern_condense/outputs/0.html": "ef8f0cbfbb86a6b74d05ce12379176ee9b1c1852f1f4bd7abae498a22b68e0c4",
-        "assets/web_publications/pattern_condense/outputs/1.html": "9e2873e2e3dc80fbe525c451180e4d66e666013f4476a71bfcbd935b87ba01a0",
-        "assets/web_publications/pattern_condense/outputs/2.html": "9e2873e2e3dc80fbe525c451180e4d66e666013f4476a71bfcbd935b87ba01a0",
-        "assets/web_publications/pattern_condense/outputs/3.html": "c555fa82ed5273b2b5558a404f4244f23675ccacc3cb9c8aa63f28e7e356334c",
-        "assets/web_publications/pattern_condense/outputs/4.html": "2b4495ab53c5477859c9d44a2eb967a3416a0ce668da25de00bc3f071150b413",
-        "assets/web_publications/pattern_condense/outputs/5.html": "c7833e555af3d30a92c2ebed1fbb89fdacc449df0718c8300f3c1b9b1ee77874",
-        "assets/web_publications/pattern_condense/outputs/6.html": "ff91c43e5549b264587636d59e168f3c07ea7da0ce8c8cff31230b3b42eed22f"
+        "assets/web_publications/pattern_condense/document/metadata.edn": "0d9e40cf9e751801f7f1c937177d4db8b65acf49c3b421d1a004e40037f3b397",
+        "assets/web_publications/pattern_condense/document/outputs.json": "3259e2a7b86aa3f0d4dcc678bd0b6938d3853b65b4e4eaef48bedfac01b92a7d",
+        "assets/web_publications/pattern_condense/outputs/0.html": "f4c4e5807101352cf9e64f6c010a360dc3592aa758781cce53154951e250a7f9",
+        "assets/web_publications/pattern_condense/outputs/1.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_condense/outputs/2.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_condense/outputs/3.html": "dd5cd6669ec9a32a8a7ed58941e9a2144c7e30aaa1250c8e0b566e44e75af9d0",
+        "assets/web_publications/pattern_condense/outputs/4.html": "706f379d8655a4fd7398c2185a1219b049a52b457aa4b697cffed1b72572c7a7",
+        "assets/web_publications/pattern_condense/outputs/5.html": "a8dfe6815d6e72d5f226518eef46fdda4e0d6612ce4c9fd10294afb0431e280f",
+        "assets/web_publications/pattern_condense/outputs/6.html": "ae9bfe01cc02fc2deea4ccbaae91f8f7c0cd5dd1a93e60a781b2d520deb3bf4c"
       },
       "kinds": [
         "svg"
@@ -5024,31 +4952,31 @@
       }
     },
     "assets/agent_transcripts/pattern_language_composition/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:45:38.928Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:34.893Z",
       "channels": 18,
       "file": "assets/web_publications/pattern_language_composition/document/metadata.edn",
       "files": {
-        "assets/web_publications/pattern_language_composition/document/metadata.edn": "76a0dec7b904cf50834d4e5c3254405336ab6ceb628d31aef704601afb0ce76e",
-        "assets/web_publications/pattern_language_composition/document/outputs.json": "d3dccee301a475eb3a33920febb380ecbc37ab422fb8a5934753bc8f839028d2",
-        "assets/web_publications/pattern_language_composition/outputs/0.html": "183f9368318bfddc81d611cd5ef0e7ab78e3781e30adc4b0633bda8ff4c40491",
-        "assets/web_publications/pattern_language_composition/outputs/1.html": "e6196365a47ed5c19b6ad09e1e7264a62b9c5abd77a180c12d520d80575055ee",
-        "assets/web_publications/pattern_language_composition/outputs/10.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/11.html": "78ad887cd55c65b97655737de5b7f9d9deda964a6f5d94cadcd1f42a2d2cfd59",
-        "assets/web_publications/pattern_language_composition/outputs/12.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/13.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/14.html": "52b858fc6602a337693c9b0b4e27f2748a67a5af80d116b603935af0f092d323",
-        "assets/web_publications/pattern_language_composition/outputs/15.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/16.html": "212269353e19f2b429f0f7686b3756610982a5c9945f039718153332d6887b5c",
-        "assets/web_publications/pattern_language_composition/outputs/17.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/2.html": "2d510fa36afa2c7798a6bc28eb6f9ab9c5318309c55100d44b7ce7af0b4e900c",
-        "assets/web_publications/pattern_language_composition/outputs/3.html": "9f0ad8cd6e291e5336eaff638806cbafe38a287271410f298eba59a5356eff46",
-        "assets/web_publications/pattern_language_composition/outputs/4.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/5.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/6.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/7.html": "4a757229003b7293c88b66f867519503abb9f17d09d9ef1df393d47076891f85",
-        "assets/web_publications/pattern_language_composition/outputs/8.html": "4856c5d6274c6a0feace3abc182d8287d73b4242b646fc653d607976ca7d8490",
-        "assets/web_publications/pattern_language_composition/outputs/9.html": "0ce118c701f1aafbe59343b8320261047da8526fc3cec33457ef319e2cede101"
+        "assets/web_publications/pattern_language_composition/document/metadata.edn": "868c815bea3f317d39bd0b77b76d0f6923445eaf1d80a74977ae82473920e6b2",
+        "assets/web_publications/pattern_language_composition/document/outputs.json": "bcb667632bdbc7c73a5a04619b20dce69a57a56ca848a0024c52a1ed65557004",
+        "assets/web_publications/pattern_language_composition/outputs/0.html": "7e4da7a1a987e98797bba5e9db73ce9e5a1fd1db542eae516efcf61521b943d7",
+        "assets/web_publications/pattern_language_composition/outputs/1.html": "873c9a89fdbfde3679ee467e3f3e1620aa8b6a4e8168816d52ea331e28130bed",
+        "assets/web_publications/pattern_language_composition/outputs/10.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/11.html": "4339135d71aec21e0e9433f00d534939a9b956456eecd95b3867714395807166",
+        "assets/web_publications/pattern_language_composition/outputs/12.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/13.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/14.html": "84d003a0a337b6f165da5aa641ae294bf4d6c3179cf1b905764e749582cd3fff",
+        "assets/web_publications/pattern_language_composition/outputs/15.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/16.html": "8697814f98e8b82e4ca98568c65e0c9a905a84777d0bacf9a89afefb0d065f91",
+        "assets/web_publications/pattern_language_composition/outputs/17.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/2.html": "556fbbd7e15d0f873dbc52131ad3603fe17a9baf1758be28ceca015ddc87608f",
+        "assets/web_publications/pattern_language_composition/outputs/3.html": "10f929236cde38cdd156960ebd855595c267310c6973e722c332851442ac4630",
+        "assets/web_publications/pattern_language_composition/outputs/4.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/5.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/6.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/7.html": "b06883891a5b298d0429c23a79bd4091183b825e5f26c57fd716dcc4630ccf00",
+        "assets/web_publications/pattern_language_composition/outputs/8.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/pattern_language_composition/outputs/9.html": "dc255027005b053ab706d895b6d66827ae144860089e0297d67ed87aa461ef03"
       },
       "kinds": [
         "svg"
@@ -5069,13 +4997,13 @@
       }
     },
     "assets/agent_transcripts/pattern_particles/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T12:05:28.790Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:36.873Z",
       "channels": 1,
       "file": "assets/web_publications/pattern_particles/document/metadata.edn",
       "files": {
         "assets/web_publications/pattern_particles/document/metadata.edn": "a8144325455ffc84fb6ee99b0b1dbb08c8027e91920d7a20bf0ba246872b56ce",
-        "assets/web_publications/pattern_particles/document/outputs.json": "077f529acfaca625fc46dbbcd3aafa260d150168b68e8a91ed3e2ffe4bbdf24a",
+        "assets/web_publications/pattern_particles/document/outputs.json": "79d0130d81818027880334ffa5d25d7c267f2391fea992d8e5a86f2b6333a159",
         "assets/web_publications/pattern_particles/outputs/0.html": "19ba7aa5b38f8ea7ec1312221a5bf6e828fa999d6a00c8ed780b4f1fd7a1ffa1"
       },
       "kinds": [
@@ -5102,14 +5030,14 @@
       ]
     },
     "assets/agent_transcripts/pattern_rewrite_worked_example/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-26T11:48:59.679Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:40.689Z",
       "channels": 1,
       "file": "assets/web_publications/pattern_rewrite_worked_example/document/metadata.edn",
       "files": {
-        "assets/web_publications/pattern_rewrite_worked_example/document/metadata.edn": "e4198d12c405b3c8ec77972a82336efd24bcc98773d32b4521d73a57930d0564",
-        "assets/web_publications/pattern_rewrite_worked_example/document/outputs.json": "8e91e776f4b741544a25bcb7d0664f5aa2696d6a6030e6487813ed37ae86df8b",
-        "assets/web_publications/pattern_rewrite_worked_example/outputs/0.html": "cc036e5bc10ad37fa2b91edbe7432d4e557b1250b8a384a091d89ba55793c778"
+        "assets/web_publications/pattern_rewrite_worked_example/document/metadata.edn": "c02edbc213f842b2e8c7e8de08ca39fd3283eab5f8f2f292704771593487f767",
+        "assets/web_publications/pattern_rewrite_worked_example/document/outputs.json": "8b6deb3db3c081a5ce28694de4aa4ca0f1b59d7772afe5a832b6a86297171fb6",
+        "assets/web_publications/pattern_rewrite_worked_example/outputs/0.html": "8ae5bbfc841ae936f3f3b498ff6fc09653ad1a61e59a749a204dd987cd4a79f3"
       },
       "kinds": [],
       "outputs": "assets/web_publications/pattern_rewrite_worked_example/document/outputs.json",
@@ -5127,28 +5055,28 @@
       }
     },
     "assets/agent_transcripts/penrose_spectra/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T12:05:22.257Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:18:55.858Z",
       "channels": 15,
       "file": "assets/web_publications/penrose_spectra/document/metadata.edn",
       "files": {
         "assets/web_publications/penrose_spectra/document/metadata.edn": "7eb97c6143a9c2676f6fe23f0eaf4555fde8e2a7f38283f61e2d142930185c5c",
-        "assets/web_publications/penrose_spectra/document/outputs.json": "66d0f7e48bfe2ef358e6511f572bca66ad9683b42310bb3b5d41c8737b0ed508",
-        "assets/web_publications/penrose_spectra/outputs/0.html": "26b2c5de74b44609379e2afab6527c33c238fd2f66881136a5ad2b6024f60cf0",
-        "assets/web_publications/penrose_spectra/outputs/1.html": "32af7a0b8464910799530795a668068e57006e107140bdfed50575995dae818a",
-        "assets/web_publications/penrose_spectra/outputs/10.html": "2b4ec0bd1336cbe702c773c1482994532b18a9cd16e26cf107ed9b340b4020f5",
-        "assets/web_publications/penrose_spectra/outputs/11.html": "585d7c6c69dc465f4ec7d055d5e5ee9235dfb1660cee00b39f4ad2e67d5bc1b8",
-        "assets/web_publications/penrose_spectra/outputs/12.html": "840b6812580ccec63dab79afc139717c2b9f2b78ca53891b9faf1fdcb4cd5e41",
-        "assets/web_publications/penrose_spectra/outputs/13.html": "c2b69dded5c9c705d60ef7335f34d005142ff87dd5a9d09c623bbbd8b3ecc8fe",
-        "assets/web_publications/penrose_spectra/outputs/14.html": "0a9fe59e1d72d63057a85148d7cbecccb78f321513b08c0fe34ae93d35f33314",
-        "assets/web_publications/penrose_spectra/outputs/2.html": "26bf10e715515f0b70a32d9b5f74ca211669e0dc697c1b364bd5379ac0ae2ddf",
-        "assets/web_publications/penrose_spectra/outputs/3.html": "910d73956eb8f33778c0c11a73f2ab3e46f051f3cc961406633cda1dc887f3b5",
-        "assets/web_publications/penrose_spectra/outputs/4.html": "1fcd3a981487bf89a757964728fae7a4c655a3c47f00d0e599b10902ca0ad923",
-        "assets/web_publications/penrose_spectra/outputs/5.html": "b775667e7487bf415f9abb8ee87817cf5f6b516e341d2c6ac86b07cfe5e48780",
-        "assets/web_publications/penrose_spectra/outputs/6.html": "bd65bfb4cb3a9e98cc8044bee3dde5429496d242f772bdf15a3d86436561b6ae",
-        "assets/web_publications/penrose_spectra/outputs/7.html": "d96182859c0ef591320b9ece9f0a37f6980f8cccf9f86901134e82f594d2e99b",
-        "assets/web_publications/penrose_spectra/outputs/8.html": "33c6896a86aca31ba552f41badf59d47687831cc6ceea3f20d94ce71809d26ac",
-        "assets/web_publications/penrose_spectra/outputs/9.html": "c69c52e4265a0f45ae54d96ed56d43c6cc59686ad3bc924baafa32c7f4e4fb76"
+        "assets/web_publications/penrose_spectra/document/outputs.json": "64cc137ef59721d131af651a6bf9c432410d7691f0bc25d5a3197c828320700c",
+        "assets/web_publications/penrose_spectra/outputs/0.html": "bd069e804f78d5fdb32db3c37499d58f97ecbf9f491c76ccd34729f38752c298",
+        "assets/web_publications/penrose_spectra/outputs/1.html": "1894a9d12e00dfff15ad679e61b227bccf6023d6bad6d596d590923b4d249b58",
+        "assets/web_publications/penrose_spectra/outputs/10.html": "62e0899107c73bdcd48afebaf8fdf929394bea46949c3e122386109ed0b95f0a",
+        "assets/web_publications/penrose_spectra/outputs/11.html": "489283c320499e49d8485c209e3705b886bb79550e798536ec219c22fd6cb06f",
+        "assets/web_publications/penrose_spectra/outputs/12.html": "aa21d3ac1cdc63e24668c03d92c19ae138daf052fcbea465c47c660dd87c1ff5",
+        "assets/web_publications/penrose_spectra/outputs/13.html": "2fa5890631ed2e83bdf37a26682866c126a7c0f8a7c797d91bc9e8f5e0d41565",
+        "assets/web_publications/penrose_spectra/outputs/14.html": "5553ca9fc1bf53f8ea47c12081a1e270d427c4a9053f306f4c16b89a63e4fd3f",
+        "assets/web_publications/penrose_spectra/outputs/2.html": "333f14b63da57104949af9d0074e515880a0180cacc474d3b38d7b86ff9b8ff2",
+        "assets/web_publications/penrose_spectra/outputs/3.html": "ef9bf12cfbd4dbc32e73118b1a7a97591f9ebf50dbab05c154ca1cd085667f0d",
+        "assets/web_publications/penrose_spectra/outputs/4.html": "05eb2fed5fafe0eef86dd7e540f0d0d39a6c7c44966e53ec64f52c74b2539410",
+        "assets/web_publications/penrose_spectra/outputs/5.html": "2391c60e0be3dd4fb01feac6a9941c1e4c9c8e341ad56108bcd725e056ec978a",
+        "assets/web_publications/penrose_spectra/outputs/6.html": "a54e9a9d43ed1d603eaff2687c5103e62737d0a889ff6a162864ce656d2ac9dc",
+        "assets/web_publications/penrose_spectra/outputs/7.html": "5e30cb13dacd4f5a2dbc8d7fb455e08a08d120db88cfa2af018bf5c7cbfe1089",
+        "assets/web_publications/penrose_spectra/outputs/8.html": "ef6c6be0707a971f169ebbf6e5c976161c7df260220c4ba4b69c5c29aa1c5ad6",
+        "assets/web_publications/penrose_spectra/outputs/9.html": "df1c89a63cd067ce3e842d9d76643dc254b9c31e67654791f24cbcdb85705f17"
       },
       "kinds": [
         "svg"
@@ -5169,32 +5097,32 @@
       }
     },
     "assets/agent_transcripts/petri_sound/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:46:25.371Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:19:03.946Z",
       "channels": 19,
       "file": "assets/web_publications/petri_sound/document/metadata.edn",
       "files": {
-        "assets/web_publications/petri_sound/document/metadata.edn": "5b0a0fb9ede20bf70ef311775f0ae4c523dba7b7a41d1ae03f65b600060519c5",
-        "assets/web_publications/petri_sound/document/outputs.json": "305b459db72b184491d7ff54952122f951356c6ac3f7faadd1fd0bab01729487",
-        "assets/web_publications/petri_sound/outputs/0.html": "ef17ebc85759a9cded2a74f27d8713316b433e6fa96fdec67d472f03ce187243",
-        "assets/web_publications/petri_sound/outputs/1.html": "09e5d4c3916349480bda88a6003ee61994fcdbf05d44eb17313489ffb70a56df",
-        "assets/web_publications/petri_sound/outputs/10.html": "59ced581092730ecc04e8f9fba0036ef1face4145c50cc66b61aaea0c3f5df71",
-        "assets/web_publications/petri_sound/outputs/11.html": "cf20535e199a2912193edb2c660838add52d9b9bc8d73ecf18dda18ba6c51ad6",
-        "assets/web_publications/petri_sound/outputs/12.html": "182587d8c4f89fdb775071a6a9ac62154b594995759d64d118c0eb3ba35484fd",
-        "assets/web_publications/petri_sound/outputs/13.html": "f8f10a94667a6e9044704d2a8b81782e36eaaf6a34855939fc410cc968cf0c62",
-        "assets/web_publications/petri_sound/outputs/14.html": "36a94e5c10d58b938589f8418e2540fee121f8a6fb181695524ad160a09688af",
-        "assets/web_publications/petri_sound/outputs/15.html": "59ced581092730ecc04e8f9fba0036ef1face4145c50cc66b61aaea0c3f5df71",
-        "assets/web_publications/petri_sound/outputs/16.html": "cf15143f1a5384f9f4b75e9dc884b0b5993afc8c885982901f31c9623b753c8f",
-        "assets/web_publications/petri_sound/outputs/17.html": "40cc846fb5dc2e0badc8f4e6d6baf5e0611829390ce92f9fb82de1ee875b21a7",
-        "assets/web_publications/petri_sound/outputs/18.html": "59ced581092730ecc04e8f9fba0036ef1face4145c50cc66b61aaea0c3f5df71",
-        "assets/web_publications/petri_sound/outputs/2.html": "59ced581092730ecc04e8f9fba0036ef1face4145c50cc66b61aaea0c3f5df71",
-        "assets/web_publications/petri_sound/outputs/3.html": "0a880b8aa7c5316054e025f9ff52816c8cef3dd2e35f735de657a336982fe6f5",
-        "assets/web_publications/petri_sound/outputs/4.html": "a9759e51e553c67c4c43ffe3e39b94842578770e368de2e02ecd1d7e8e427474",
-        "assets/web_publications/petri_sound/outputs/5.html": "59ced581092730ecc04e8f9fba0036ef1face4145c50cc66b61aaea0c3f5df71",
-        "assets/web_publications/petri_sound/outputs/6.html": "c0da1297c88a6a23bd2989ffb710d69d3d1448317153d9519931e060db137a37",
-        "assets/web_publications/petri_sound/outputs/7.html": "b28a7e2ad9f61f84de690dc2c3ffc555cdc3795487bbfb475ceba9be8dbb7f8b",
-        "assets/web_publications/petri_sound/outputs/8.html": "366f3b815b20ba68b1338da05ae7b8b10f3c60fb04b6521e5b812bc3ce43c4be",
-        "assets/web_publications/petri_sound/outputs/9.html": "b28a7e2ad9f61f84de690dc2c3ffc555cdc3795487bbfb475ceba9be8dbb7f8b"
+        "assets/web_publications/petri_sound/document/metadata.edn": "4ee8e963e6c38d36dda1b22c886f62b263ca8977e4255b10bcff7ecbbb62fa12",
+        "assets/web_publications/petri_sound/document/outputs.json": "cbf942ab4bbafc4e56d24a28e02385450867edd091374ddd31df8f80cdc373a3",
+        "assets/web_publications/petri_sound/outputs/0.html": "b5fbd5a987721ecb20794a2333afc7cd5268499acf7ba023e38a562aae8f4159",
+        "assets/web_publications/petri_sound/outputs/1.html": "2918571fa7045e79ab4fed14531dad316480139f8e048a5fbab46f399179d338",
+        "assets/web_publications/petri_sound/outputs/10.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/petri_sound/outputs/11.html": "b0853050fe6e833a6b31ec8cff3b5fb1c27cccdc62b09ad40d62337dc4138b5c",
+        "assets/web_publications/petri_sound/outputs/12.html": "7863a37688d1d907772b39d83c41ebec28a529cb37d4deb111f918de56146e29",
+        "assets/web_publications/petri_sound/outputs/13.html": "f45d14aea89d218b114c4a1deb7a0493a4ab3eb47645ee5c52fa4c033a152ae6",
+        "assets/web_publications/petri_sound/outputs/14.html": "8e9a52bd5c53fd6e9cd5a9683be8397d7b59838cbc936207c6657e0fa64f5efe",
+        "assets/web_publications/petri_sound/outputs/15.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/petri_sound/outputs/16.html": "5e4aa15ebb0bfe279ad2602e4afca00b7e5d4a5c7cf6bcb0da5c16a3ee29086d",
+        "assets/web_publications/petri_sound/outputs/17.html": "9000326acb45f7042cf2ef8c72880b78023f426464e5b13c21b5fba6ccd1a802",
+        "assets/web_publications/petri_sound/outputs/18.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/petri_sound/outputs/2.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/petri_sound/outputs/3.html": "9e37e9a3cb849cf48828d3e06b7fd1e4da06d04d1224132da0de51a3f0acad77",
+        "assets/web_publications/petri_sound/outputs/4.html": "60988a212f1da2745863ac4ab714717103d055a6eccb12187f9cd739dacb483b",
+        "assets/web_publications/petri_sound/outputs/5.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/petri_sound/outputs/6.html": "56cafaf9f57a272d1a75abac6487eb45696d168e8fe1fa0e551c3fa2dccef6b7",
+        "assets/web_publications/petri_sound/outputs/7.html": "65bb638281d0b09e497a4b1c869b9e5f8695b7c40c5d0749f0ad7a1f75aa3c00",
+        "assets/web_publications/petri_sound/outputs/8.html": "385adc09ca3b3ca37d0efb7d88b7734feb5a377050e074843eda7aabaa1a1b83",
+        "assets/web_publications/petri_sound/outputs/9.html": "65bb638281d0b09e497a4b1c869b9e5f8695b7c40c5d0749f0ad7a1f75aa3c00"
       },
       "kinds": [
         "svg"
@@ -5214,13 +5142,13 @@
       }
     },
     "assets/agent_transcripts/petri_sparks/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-25T12:05:30.982Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:19:05.702Z",
       "channels": 1,
       "file": "assets/web_publications/petri_sparks/document/metadata.edn",
       "files": {
         "assets/web_publications/petri_sparks/document/metadata.edn": "0bc98c4f9343a08854aa833ca50e5d4251c1d953702195bdf97d49b35258ecd8",
-        "assets/web_publications/petri_sparks/document/outputs.json": "b72446957c993a7b3d3784e45e10ef395cc6a2d4282eb5edba502eed189a8a66",
+        "assets/web_publications/petri_sparks/document/outputs.json": "1bd51a4f70745a262ba90fe3e74ac3397806adb27fbebf99b83f09a65670694f",
         "assets/web_publications/petri_sparks/outputs/0.html": "9358a98bf0d8f26612cd9ebd06261eb1473fb2ccff968638746be980f7d419cc"
       },
       "kinds": [
@@ -5245,23 +5173,23 @@
       ]
     },
     "assets/agent_transcripts/petri_state_space/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:48:17.014Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:19:11.741Z",
       "channels": 10,
       "file": "assets/web_publications/petri_state_space/document/metadata.edn",
       "files": {
-        "assets/web_publications/petri_state_space/document/metadata.edn": "5991ae2903453a100866e3ead800ee27a3958c18de6eab34038a83a72de912b7",
-        "assets/web_publications/petri_state_space/document/outputs.json": "a71ada91e28ead0984be85e9e9ef983cf22392ee2c14cab054a1119735edd17f",
-        "assets/web_publications/petri_state_space/outputs/0.html": "ecbfd9536c9098ca9d0cb4cc3c576e7040a13bf73f6df76127ac524bec2b2d38",
-        "assets/web_publications/petri_state_space/outputs/1.html": "17e1ed51dfa88a2e77b28bcba83fd88b288421df45df060686a276d2306d4199",
-        "assets/web_publications/petri_state_space/outputs/2.html": "b2e0dd9e2d9ae22e7d27ae736d4417b891a125a3f2fde283d452187124ef9e4d",
-        "assets/web_publications/petri_state_space/outputs/3.html": "cea8d5017f7c32af2eb15865851fb86dd7242e76156ba523e45c6eaf0c7287cb",
-        "assets/web_publications/petri_state_space/outputs/4.html": "772011c14582d21030645dbe8566baa317a0b6214a92d08fd1893fc8cdb3a52c",
-        "assets/web_publications/petri_state_space/outputs/5.html": "94281c461f5d8c3a4355e2bcb7a1e9361a70708172a2b5ead3a5238d79d08efd",
-        "assets/web_publications/petri_state_space/outputs/6.html": "d4b0b4cba407512fdec9c63fd68e4d9d1f55f570c2cc7aaa4655d52f4a679787",
-        "assets/web_publications/petri_state_space/outputs/7.html": "621ae87e42dcd46f7b6a0a1dd60fb42d7776962d9f1b33783044d9a96083be7c",
-        "assets/web_publications/petri_state_space/outputs/8.html": "5ba02d35a47b50a4e68e9794fcb3916f7419e57ac5a57879afe1182c872d8940",
-        "assets/web_publications/petri_state_space/outputs/9.html": "2215692dff9902472bb6698b1315689731ee0b90b730793d6b83e368516d8aa3"
+        "assets/web_publications/petri_state_space/document/metadata.edn": "82f2f9672dcb3ad59c5f39eb5cb64fe888efa4eadcb3d197ec5bf5a4589d85d4",
+        "assets/web_publications/petri_state_space/document/outputs.json": "90d421cef9158eabfa29fa3fb9c6ee09e1bac7bbf89c1320285a2138efeb7636",
+        "assets/web_publications/petri_state_space/outputs/0.html": "039b7ac60f40c614403b77e2eba58d35095e5a70df4b9478514f43048d838729",
+        "assets/web_publications/petri_state_space/outputs/1.html": "6e87238e84f378976f1d63bd7ec0bc9621d59e6fd32c358db0fdc0f608ee70f0",
+        "assets/web_publications/petri_state_space/outputs/2.html": "e170f40380ef96a0fe65f5acb2d9004a19434646921b43c4caf51ee7338280f9",
+        "assets/web_publications/petri_state_space/outputs/3.html": "3be70a341f784a3cb0ddda9a058604f025828ce398a9af5b5f56ceb6e2110270",
+        "assets/web_publications/petri_state_space/outputs/4.html": "d5cc6debe8dab825fbf3aa1bb50be185455794d2cc3570853c9f1e1a3d9d57e9",
+        "assets/web_publications/petri_state_space/outputs/5.html": "6a85ba9d5ddb69db0180be210b1ec8d5d0c010b2349cbfd7a86ed9a940c21fa4",
+        "assets/web_publications/petri_state_space/outputs/6.html": "31d73f4c684645eea37f55d443bb115727da2e3b565644e55adb83642a167d03",
+        "assets/web_publications/petri_state_space/outputs/7.html": "923435220d7c9022f71b302a31c4ba15af3715b1de35d5fa9e19f9d8edecc0cc",
+        "assets/web_publications/petri_state_space/outputs/8.html": "6fea3d51f1cf027ee24b88c15192091f70798dea5e6abb39b4d4de9bae79f0e5",
+        "assets/web_publications/petri_state_space/outputs/9.html": "a83d0e48a5184e424b4ad2fb11b68a67a703dee6c0d997e6eb8b5d53625afcb5"
       },
       "kinds": [
         "svg"
@@ -5280,13 +5208,13 @@
       }
     },
     "assets/agent_transcripts/petri_state_space_sculpture/metadata.edn": {
-      "captureDigest": "f08f3a843941d67a60d9d2558f4ba62e2b7a7faa4289daf60723e1898700fde0",
-      "capturedAt": "2026-11-18T15:48:19.996Z",
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-29T23:19:13.708Z",
       "channels": 1,
       "file": "assets/web_publications/petri_state_space_sculpture/document/metadata.edn",
       "files": {
-        "assets/web_publications/petri_state_space_sculpture/document/metadata.edn": "0d7ede8cec162de5d4c5d91f1098b0161156edd6bdf0b1574becfec609f01f4b",
-        "assets/web_publications/petri_state_space_sculpture/document/outputs.json": "3b4fe3853506a27cf096690e050c2bf72c0dd5c836caae6c56b664267fb83df8",
+        "assets/web_publications/petri_state_space_sculpture/document/metadata.edn": "5fd104c5f394bea5fa9bb1a25945922fb22742a34c703cec87d542e97f08432f",
+        "assets/web_publications/petri_state_space_sculpture/document/outputs.json": "590bdd11e1e2a8e79e6ba7488bb1973f081410b6caf3a8506bd113a601f7bb98",
         "assets/web_publications/petri_state_space_sculpture/outputs/0.html": "898fcf7da04eea1b2b31777ed249d45b36ab7df776e38bc2ecc9786541b128f3"
       },
       "kinds": [
