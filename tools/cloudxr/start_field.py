@@ -17,6 +17,8 @@ def main():
     p.add_argument('--document', default='cloudxr_one')
     p.add_argument('--port', type=int, default=9492, help='Dedicated Field server port')
     p.add_argument('--launch-macro', help='Defaults to <document>_launch')
+    p.add_argument('--launch-timeout', type=float, default=900.0,
+                   help='Seconds to wait for the launch macro; large documents take minutes to load')
     p.add_argument('--desktop', action='store_true', help='Test stereo rendering without a headset')
     p.add_argument('--ide', action=argparse.BooleanOptionalAction, default=False,
                    help='Optionally include the Vulkan IDE panel; the default is scene-only')
@@ -81,7 +83,7 @@ def main():
     with (folder/'scene-launch.jsonl').open('ab') as log:
         result = subprocess.run(['uv', 'run', '--project', str(root), '--group', 'backdoor', 'python',
             str(root/'tools/field_backdoor.py'), '--json', '--port', str(args.port), '--attach-existing',
-            '--document', args.document, '--command', 'macro run ' + (args.launch_macro or args.document + '_launch')],
+            '--document', args.document, '--command', f"macro run {args.launch_macro or args.document + '_launch'} --timeout {args.launch_timeout:g}"],
             cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
     if result.returncode:
         # Keep the editor available to inspect/fix a live shader or box compile error.
