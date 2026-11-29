@@ -61,7 +61,7 @@ class DocsAudioProvenanceGuardTest {
         val byOrigin: Map<Origin?, Int> = published.groupingBy { DocsAudioProvenance.originOf(it) }.eachCount()
         val expected: Map<Origin?, Int> = mapOf(
             Origin.STAND_IN_SYNTH to 30,
-            Origin.DIRT_SAMPLES to 41,
+            Origin.DIRT_SAMPLES to 44,
             Origin.MIXED_SAMPLES_AND_STAND_IN to 1,
             Origin.DOUGH_DSP to 39,
             Origin.FAUST to 6,
@@ -427,7 +427,12 @@ class DocsAudioProvenanceGuardTest {
          * The same section's `playheads-timeline.mp4` added one more (2026-11-28), the first
          * soundtrack fence: `video-audio-spec="stroke-playheads"` has the runner mux that same scene
          * into the clip, and [DocsAudioProvenance.audit] judges the decoded track.
+         *
+         * `chain_creature_footfalls.md` added two (2026-11-28), [Origin.DIRT_SAMPLES]:
+         * [CreatureFootfallSoundDocs] plays two marathon creatures' touch-downs, one pinned sample per
+         * foot, through [patRenderStereoDirt] with `strict = true`. Its `walk.mp4` added a third, the
+         * champion clip again as that video's soundtrack (`video-audio-spec="champion"`).
          */
-        const val EXPECTED_FENCE_COUNT = 170
+        const val EXPECTED_FENCE_COUNT = 173
     }
 }

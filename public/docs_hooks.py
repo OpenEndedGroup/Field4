@@ -2688,6 +2688,8 @@ class RunnerState:
                 f"Command: {shlex.join(command)}\n"
                 f"{output_gap}"
             )
+        if options.clip is not None and video_capture == "box":
+            clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
         if options.video_audio_spec:
             self._mux_video_soundtrack(video_path=video_path, options=options, page_path=page_path)
         self.cache[cache_key] = digest
@@ -5018,6 +5020,46 @@ def validate_screenshot_pixels(*, screenshot_path: Path, options: RunnerOptions)
             "the shader reflection/code execution finished, or the graphics example did not draw."
         )
     return None
+
+
+def clip_box_video(video_path: Path, clip, backdoor_stdout: str, *, page_path: Path) -> None:
+    """`clip="x,y,w,h"` on a `capture="box"` video: crop the recorded clip to this rectangle, in CSS
+    pixels of the recorded box crop (origin at its top-left), the way `clip` crops a still.
+
+    `record-box` reports the rectangle it recorded as `"clip": {"x", "y", "w", "h"}` in CSS pixels,
+    so the scale is the video's width over that `w`. The crop is of the real recording, re-encoded
+    once with ffmpeg; nothing is drawn or composited.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if ffmpeg is None or ffprobe is None:
+        raise RuntimeError(f"clip= on a video in {page_path.name} needs ffmpeg and ffprobe on PATH")
+    matches = re.findall(r'"clip":\s*\{[^}]*?"w":\s*([0-9.]+)', backdoor_stdout or "")
+    if not matches:
+        raise RuntimeError(f"clip= could not read the recorded box width for {video_path}")
+    probe = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video_path)],
+        capture_output=True, text=True,
+    )
+    width, height = (int(v) for v in probe.stdout.strip().split(",")[:2])
+    scale = width / float(matches[-1])
+    x, y, w, h = clip
+    left, top = max(0, round(x * scale)), max(0, round(y * scale))
+    right, bottom = min(width, round((x + w) * scale)), min(height, round((y + h) * scale))
+    # libx264 needs even dimensions.
+    cw, ch = (right - left) // 2 * 2, (bottom - top) // 2 * 2
+    if cw <= 4 or ch <= 4:
+        raise RuntimeError(f"clip={clip} lies outside the {width}x{height} recording {video_path}")
+    tmp = video_path.with_name(video_path.stem + ".clip" + video_path.suffix)
+    result = subprocess.run(
+        [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(video_path), "-vf", f"crop={cw}:{ch}:{left}:{top}",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-an", str(tmp)],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg could not clip {video_path.name}: {result.stderr[-800:]}")
+    tmp.replace(video_path)
+    LOG.info("Field docs runner clipped video %s to %s css px (scale %.2f)", video_path, clip, scale)
 
 
 def _content_profile_crop(image, tolerance: int = 16, min_fraction: float = 0.005, step: int = 4):

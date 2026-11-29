@@ -106,6 +106,12 @@ These chains end in something you can listen to, or start from it.
     **[A Drawn Morph, Heard](chain_drawn_morph.md).** Pair the points of two strokes and play
     the morph between them as pitch.
 
+-   ![An evolved water bug at the end of its trail, with coloured dots where each foot held the water](assets/chain_creature_footfalls/replayed.png)
+
+    **[A Creature's Footfalls, Heard](chain_creature_footfalls.md).** A twelve-point water bug read
+    back from an evolution's file is replayed, its footprints drawn, and its four landing feet
+    played as a drum part at the creature's own tempo, one sample per foot.
+
 -   ![A function beside the pitch and onsets recovered from its recording](assets/chain_fn_sound_roundtrip/roundtrip.png)
 
     **[A Function, Played and Read Back](chain_fn_sound_roundtrip.md).** Play a function,
