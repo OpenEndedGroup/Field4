@@ -426,8 +426,8 @@ choice on an irregular triangulation because it weights by the geometry rather t
 
 ### One cotangent Laplacian
 
-Smoothing, the heat-method geodesics, mean curvature and the spectral basis all use the same
-cotangent Laplacian, and you can ask for its pieces yourself.
+Smoothing, heat-method geodesics, mean curvature and the spectral basis share a cotangent
+Laplacian. You can use its weights, vertex areas and matrix in your own calculations.
 [`cotangentWeights()`](reference/graphics.md#mesh-laplacian-kt--cotangentweights) on a mesh's
 [`MeshTopology`](reference/graphics.md#mesh-topology-kt-meshtopology) gives one weight per edge, `(cot α + cot β)/2`,
 where a boundary edge keeps its single `cot α / 2`.
@@ -435,9 +435,9 @@ where a boundary edge keeps its single `cot α / 2`.
 third of the area of its triangles, and
 [`cotangentLaplacianMatrix(weights, mass, massScale, lScale)`](reference/graphics.md#mesh-laplacian-kt--cotangentlaplacianmatrix)
 assembles `massScale·M + lScale·L` as a sparse matrix for your own solves. The whole file is
-[`mesh_laplacian.kt`](reference/graphics.md#mesh-laplacian-kt) in the reference. This box builds all three on a lumpy
-sphere, checks two identities, and smooths a noisier copy. Try changing `noiseAmplitude` or
-`smoothingPasses` to see when smoothing starts to flatten the broad bumps:
+[`mesh_laplacian.kt`](reference/graphics.md#mesh-laplacian-kt) in the reference. This box builds
+all three on a lumpy sphere, checks two identities, and smooths a noisier copy. Try changing
+`noiseAmplitude` or `smoothingPasses` to see when smoothing starts to flatten the broad bumps:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/cotangent_laplacian.png" wait="3.0" capture="box" open-outputs="true" padding="20" name="mesh-cotangent-laplacian" alt="Two shaded spheres side by side: a lumpy sphere roughened by fine noise, and the same sphere after twenty cotangent Taubin passes, the fine noise gone and the broad lumps kept; with a readout of the edge weights, the summed mass against the surface area, and the largest row sum of L"}
 val lumpAmplitude = 0.08f

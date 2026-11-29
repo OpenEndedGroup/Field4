@@ -2565,11 +2565,11 @@ textures are not implemented here; on the GPU, strokes are outlined on the CPU o
 
 ## A changing list of FLines { #fline-layers }
 
-The tiger's FLines go up once and stay there. A [spatial rules](spatial_rules.md) world makes new
-FLines every frame, and so does most generative drawing. [`FLineLayers`](reference/graphics.md#flinelayers-kt-flinelayers) takes a
-list of FLines each frame, and it draws them on the renderer as three layers, strokes, fills and
-points. Each layer is one draw call whose vertex shader reads its vertices straight out of a
-buffer, so the number of draws stays at three however many lines there are.
+The tiger's FLines go up once and stay there. What if your drawing changes every frame? Give
+[`FLineLayers`](reference/graphics.md#flinelayers-kt-flinelayers) a fresh list of FLines and it draws
+them on the renderer as three layers: strokes, fills and points. A [spatial rules](spatial_rules.md)
+world is one way to make that list. Each layer is one draw call whose vertex shader reads its
+vertices straight out of a buffer, so the number of draws stays at three however many lines there are.
 
 The [FLine layers starting point](agent_transcripts.md#fline_gpu_layers) has a parent box that owns
 the layers, one draw box for each layer, and a spatial rules world as the scene. The parent makes
@@ -2600,8 +2600,8 @@ loop {
 }
 ```
 
-Any box beneath it draws by changing `flineLayers.lines`. The scene box replaces the list with what
-its world drew this frame:
+A box beneath the parent can draw by changing `flineLayers.lines`. Here the scene box replaces
+the list with what its world drew this frame:
 
 ```diffstatic {data-lang=kotlin}
 loop {
@@ -2630,9 +2630,9 @@ line is the same object as last frame. It asks whether it has the same content:
 3. The buffers are per swapchain image, and each remembers which key it holds at which place. A
    line that is already in this image's buffer, at the same place, is not copied again.
 
-So a scene that does not change writes nothing, even when every line in it is rebuilt each frame.
-A change near the end of the list rewrites only the end; a change near the front moves every
-line after it and rewrites them, though without tessellating them again. `flineLayers.stats`
+A scene that stays the same writes nothing, even when it rebuilds every line each frame.
+Change a line near the end of the list and only the end is rewritten; a change near the front
+moves every line after it and rewrites them, though without tessellating them again. `flineLayers.stats`
 says what the last upload did: how many lines it packed, how many bytes it wrote and skipped, and
 how long the hashing, packing and writing took. The parent above prints it in its `upload` output.
 
@@ -2701,7 +2701,7 @@ disc, and the folds at the right as a brighter wedge.
 // dev_docs/agents/transcripts/docs_capture/fline_gpu_layers_strokes.yaml: "strokes"
 ```
 
-The same strokes drawn by **strokes, joined**, launched over the first:
+Launch **strokes, joined** over the first box to draw the same lines without the brighter joins:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/fline-layers-strokes-joined.png" alt="The same six gold waves with their zigzags, now an even tone from end to end: no brighter discs at the joins and no brighter wedge where the zigzags fold back, with smooth round ends" timeout="240" capture="native-window" native-wait-frames="60" trim-native=true max-width="1600" embed=true name="fline-layers-strokes-joined" macro-file="../../dev_docs/agents/transcripts/docs_capture/fline_gpu_layers_strokes.yaml" capture-box="flg_renderer" run-box="flg_strokes_joined" execution="launch"}
 // dev_docs/agents/transcripts/docs_capture/fline_gpu_layers_strokes.yaml: then "strokes, joined"
