@@ -31,7 +31,12 @@ fun show(level: Int) {
     )
     println("  Menger GLSL ${menger.toGlsl()}")
     println("  Sierpinski GLSL ${sierpinski.toGlsl()}")
-    lines(*(slice(menger, 0.8, 0.0) + slice(sierpinski, 0.05, 330.0)).toTypedArray(), w = 700.0, h = 330.0, fitToSize = true)
+    lines(
+        *(slice(menger, 0.8, 0.0) + slice(sierpinski, 0.05, 330.0)).toTypedArray(),
+        w = 700.0,
+        h = 330.0,
+        fitToSize = true,
+    )
 }
 
 show(3)
