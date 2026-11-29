@@ -5522,6 +5522,24 @@ CPU integrator per particle.
 
 [Open →](offline.html?file=assets/agent_transcripts/neural_particles/metadata.edn)
 
+### pusht_planner
+
+**Push-T planned by sampling, with exact physics or a learned world model.** Box 1 launches a
+cross-entropy-method planner that pushes a T onto a goal pose with the exact simulation, drawing
+the fan of rollouts it scored at every decision; move the goal sliders and it replans. Box 3 does
+the same imagining with the learned dynamics ensemble. Box 2 trains the first, latent world model,
+and box 4 measures all three planners, with and without memory-graph subgoals. See
+[Push-T: Planning with a Learned World Model](pusht_planning.md).
+
+```diffstatic {data-lang=text}
+macro write pusht_planner --file dev_docs/agents/transcripts/pusht_planner.yaml
+macro run pusht_planner
+```
+
+![Box 1's planner at one decision: a blue pusher disc touching an orange T, a green goal outline up and to the right, and fans of faint blue pusher paths and orange imagined-T paths, every move sequence it tried](assets/pusht_planning/exact_fan.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pusht_planner/metadata.edn)
+
 ### growing_nca
 
 **A flower that grows from one cell and grows back when you cut it.** A growing neural cellular
