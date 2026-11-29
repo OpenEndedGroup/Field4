@@ -84,7 +84,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
   [Run processes in parallel](spatial_rules.md#run-processes-in-parallel).
 - **A slinky walking down stairs**, and down an up escalator.
   [A slinky walking down stairs](physics.md#a-slinky-walking-down-stairs).
-- **Option-click an output header** for Delete, Solo, Open all and Fullscreen.
+- **++alt++-click an output header** for Delete, Solo, Open all and Fullscreen.
   [Box output](box_output.md).
 - Cloth curvature pushes back on its neighbours. Ambient help highlights signatures, and the
   docs use the Iosevka Field font.

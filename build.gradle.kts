@@ -2576,7 +2576,7 @@ tasks.register<Exec>("checkTranscriptRegistration") {
 
 tasks.register<Exec>("checkDocAssetBudget") {
     group = "verification"
-    description = "Fails when a tracked public/docs/assets PNG exceeds 2 MiB or 3840x2160, or a video exceeds 4 MiB, outside dev_docs/testing/doc_asset_budget_exceptions.json (enforced both ways)."
+    description = "Fails when a tracked public/docs/assets PNG exceeds 2 MiB or 3840x2160, a video exceeds 4 MiB, or a published box output (web_publications/*/outputs/*.html) exceeds 4 MiB, outside dev_docs/testing/doc_asset_budget_exceptions.json (enforced both ways)."
     workingDir = rootDir
     commandLine("uv", "run", "--project", ".", "--group", "backdoor", "--frozen", "python", "tools/check_doc_assets.py", "--budget-only")
 }
