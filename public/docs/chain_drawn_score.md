@@ -399,11 +399,14 @@ can read `voice.position` to draw the playhead; it is the place the audio thread
 ```diffstatic {data-lang=kotlin}
 notation { threeStrokes() }
 val wave = StrokePlayheadsDocs.tracks(StrokePlayheadsDocs.readStrokes(thisBox)).first { it.name == "wave" }
-val seq = StrokePlayheads(listOf(wave), MeetingRule.Crossing(windowBeats = 1.0))
+val seq = StrokePlayheads([wave], MeetingRule.Crossing(windowBeats = 1.0))
 val voice = wave.liveVoice(top = 40.0, bottom = 440.0, bpm = 120.0)
 controlGroup {
     checkbox("redrawn") { on ->
-        seq.restroke("wave", if (on) StrokePlayheadsDocs.redrawnWave() else StrokePlayheadsDocs.strokes().getValue("wave"))
+        seq.restroke(
+            "wave",
+            if (on) StrokePlayheadsDocs.redrawnWave() else StrokePlayheadsDocs.strokes().getValue("wave"),
+        )
     }
 }
 audio(voice, gain = 0.5f)
@@ -424,7 +427,7 @@ showSignals(
     "heard" to live.heard,
     "drawn" to live.drawn,
     x = live.seconds,
-    marks = listOf("restroke" to live.restrokeAt),
+    marks = ["restroke" to live.restrokeAt],
     title = "the live wave, redrawn at 4 s",
     xTitle = "seconds",
     yTitle = "MIDI pitch",
