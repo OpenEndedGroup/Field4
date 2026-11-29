@@ -17,8 +17,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verification_runtime import gradle_build_lock_holder  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 LOCK = REPO / ".field-backdoor" / "gradle-build.lock"
@@ -32,6 +37,38 @@ def gradle(env_extra: dict[str, str]) -> subprocess.CompletedProcess[str]:
         ["./gradlew", "--console=plain", "--offline", "help"],
         cwd=REPO, env=env, text=True, capture_output=True, timeout=900,
     )
+
+
+HOLD = """
+import fcntl, sys, time
+f = open(sys.argv[1], "a+")
+fcntl.lockf(f.fileno(), fcntl.LOCK_EX)
+f.seek(0); f.truncate(); f.write(sys.argv[2]); f.flush()
+print("held", flush=True)
+time.sleep(60)
+"""
+
+
+@unittest.skipIf(os.name == "nt", "POSIX record locks")
+class GradleBuildLockHolderTest(unittest.TestCase):
+    """verification_runtime reports who holds the build lock, and nothing when nobody does."""
+
+    def test_reports_the_holder_then_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lock = root / ".field-backdoor" / "gradle-build.lock"
+            lock.parent.mkdir()
+            self.assertIsNone(gradle_build_lock_holder(root))
+            text = json.dumps({"pid": 4242, "command": "gradle compileKotlinJs"})
+            child = subprocess.Popen([sys.executable, "-c", HOLD, str(lock), text], stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(child.stdout.readline().strip(), "held")
+                holder = gradle_build_lock_holder(root)
+                self.assertEqual(holder, {"pid": 4242, "command": "gradle compileKotlinJs"})
+            finally:
+                child.kill()
+                child.wait()
+            self.assertIsNone(gradle_build_lock_holder(root))
 
 
 @unittest.skipIf(os.name == "nt", "POSIX record locks")

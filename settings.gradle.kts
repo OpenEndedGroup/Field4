@@ -26,7 +26,8 @@ include(":tools:imaging-bench")
 // - A lock whose pid is dead, or whose pid was reused by a process started after the lock was
 //   taken, is stale and ignored. The file is only telemetry: the real lock is the owner's flock.
 // - AFIELD_VERIFICATION_LOCK=off disables the check; IDE sync never waits.
-// - AFIELD_VERIFICATION_LOCK_WAIT_SEC bounds the wait (default 1800), after which the build fails.
+// - The wait has no limit: a give-up after a fixed time turned a long guard ahead in the queue into
+//   a red of its own. AFIELD_VERIFICATION_LOCK_WAIT_SEC, when set, bounds it and the build fails after.
 run {
     val mode = providers.environmentVariable("AFIELD_VERIFICATION_LOCK").orNull?.trim()?.lowercase() ?: "wait"
     val ideSync = System.getProperty("idea.sync.active") == "true"
@@ -34,7 +35,7 @@ run {
     if (mode != "off" && !ideSync && lockFile.isFile) {
         val ownerMarker = providers.environmentVariable("AFIELD_VERIFICATION_LOCK_OWNER").orNull?.trim()
         val maxWaitSec = providers.environmentVariable("AFIELD_VERIFICATION_LOCK_WAIT_SEC").orNull
-            ?.toLongOrNull() ?: 1800L
+            ?.toLongOrNull()
 
         /** The live other owner's description, or null when the lock is free, stale, or ours. */
         fun liveForeignOwner(): String? {
@@ -74,15 +75,16 @@ run {
             var nextReport = 0L
             while (owner != null) {
                 val waited = (System.nanoTime() - startedAt) / 1_000_000_000L
-                if (waited >= maxWaitSec) {
+                if (maxWaitSec != null && waited >= maxWaitSec) {
                     throw GradleException(
                         "Gave up after ${waited}s waiting for this checkout's verification lock, " +
                             "held by $owner. $hint"
                     )
                 }
                 if (waited >= nextReport) {
-                    println("WAIT gradle: verification lock held by $owner; waited ${waited}s (limit ${maxWaitSec}s). $hint")
-                    nextReport = waited + 15
+                    println("WAIT gradle: waiting on verification lock held by $owner for ${waited / 60} min" +
+                        (maxWaitSec?.let { " (limit ${it}s)" } ?: "") + ". $hint")
+                    nextReport = waited + 60
                 }
                 Thread.sleep(500)
                 owner = liveForeignOwner()
@@ -100,11 +102,14 @@ run {
 // settings evaluation until the build finishes.
 //
 // - The same AFIELD_VERIFICATION_LOCK modes apply: wait (default), fail, off; IDE sync never takes it.
-// - `runJvm` releases it when Field starts: Field's lifetime is not a build.
+// - A task that serves or runs an app releases it as it starts, because the app's lifetime is not a
+//   build: every task in the `application` group (runJvm, runDesktop, the run* demos), and any task
+//   that sets `extra["afield.releasesBuildLock"] = true`. Checks, generators and tests keep it: they
+//   load classes from build/ lazily, and a build rewriting them mid-run breaks them.
 // - Processes the build forks (Exec/JavaExec/Test) carry AFIELD_GRADLE_BUILD_LOCK_TOKEN; a nested
 //   ./gradlew in this checkout that sees the holder's token goes through instead of deadlocking.
-// - The lock file's text names the holder (pid, tasks, start); `tools/verification_runtime.py`
-//   reports it.
+// - The lock file's text names the holder (pid, command, tasks, start); waiting builds print it, and
+//   `tools/verification_runtime.py` (`gradle_build_lock_holder`) reports it when a wrapper starts.
 abstract class CheckoutBuildLock : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>, AutoCloseable {
     @Volatile var channel: java.nio.channels.FileChannel? = null
     @Volatile var lock: java.nio.channels.FileLock? = null
@@ -129,7 +134,7 @@ run {
     if (mode != "off" && !ideSync && !nested) {
         lockFile.parentFile.mkdirs()
         val maxWaitSec = providers.environmentVariable("AFIELD_VERIFICATION_LOCK_WAIT_SEC").orNull
-            ?.toLongOrNull() ?: 1800L
+            ?.toLongOrNull()
         val channel = java.nio.channels.FileChannel.open(
             lockFile.toPath(),
             java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ,
@@ -149,13 +154,14 @@ run {
                 channel.close()
                 throw GradleException("Another Gradle build in this checkout holds ${lockFile.name}: ${holder()}. $hint")
             }
-            if (waited >= maxWaitSec) {
+            if (maxWaitSec != null && waited >= maxWaitSec) {
                 channel.close()
                 throw GradleException("Gave up after ${waited}s waiting for ${lockFile.name}, held by ${holder()}. $hint")
             }
             if (waited >= nextReport) {
-                println("WAIT gradle: another build in this checkout holds ${lockFile.name}: ${holder()}; waited ${waited}s (limit ${maxWaitSec}s).")
-                nextReport = waited + 15
+                println("WAIT gradle: waiting on ${holder()} (holds ${lockFile.name}) for ${waited / 60} min" +
+                    (maxWaitSec?.let { " (limit ${it}s)" } ?: "") + ".")
+                nextReport = waited + 60
             }
             Thread.sleep(500)
         }
@@ -164,6 +170,7 @@ run {
         val requested = gradle.startParameter.taskNames.joinToString(" ").replace("\\", "/").replace("\"", "'")
         val stamp = java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxx"))
         val text = "{\"pid\":${ProcessHandle.current().pid()},\"label\":\"gradle\",\"token\":\"$token\"," +
+            "\"command\":\"gradle $requested\",\"cwd\":\"${settingsDir.path.replace("\\", "/")}\"," +
             "\"started\":\"$stamp\",\"tasks\":\"$requested\"}"
         channel.truncate(0)
         channel.write(java.nio.ByteBuffer.wrap(text.toByteArray()), 0)
@@ -174,6 +181,13 @@ run {
         gradle.allprojects(Action<Project> {
             tasks.configureEach(Action<Task> {
                 (this as? org.gradle.process.ProcessForkOptions)?.environment("AFIELD_GRADLE_BUILD_LOCK_TOKEN", token)
+                doFirst(Action<Task> {
+                    val marked = extensions.extraProperties.let { it.has("afield.releasesBuildLock") && it.get("afield.releasesBuildLock") == true }
+                    if (group == "application" || marked) {
+                        logger.lifecycle("gradle: $path runs an app; releasing ${lockFile.name} for other builds.")
+                        service.close()
+                    }
+                })
             })
         })
     }

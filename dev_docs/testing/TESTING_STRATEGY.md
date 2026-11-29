@@ -80,8 +80,10 @@ This is intentional: all three compile into or execute from the same Gradle/Kotl
 outputs, and concurrent builds can corrupt incremental-compiler backups and class
 directories. Since 2026-09-28 raw `./gradlew ...` honours the lock too
 (`settings.gradle.kts`): while another live process holds it, a build prints
-`WAIT gradle: verification lock held by {...}` every 15 s and continues when it is
-released (up to `AFIELD_VERIFICATION_LOCK_WAIT_SEC`, default 1800). Builds the owner
+`WAIT gradle: waiting on verification lock held by {...} for N min` every minute and
+continues when it is released. The wait has no limit unless
+`AFIELD_VERIFICATION_LOCK_WAIT_SEC` is set (a fixed give-up made a long guard ahead
+in the queue into a red of its own). Builds the owner
 itself spawns carry `AFIELD_VERIFICATION_LOCK_OWNER=<owner pid>` and go straight
 through. `AFIELD_VERIFICATION_LOCK=fail` stops immediately instead of waiting,
 `AFIELD_VERIFICATION_LOCK=off` disables the check, IDE sync never waits, and a lock
@@ -92,10 +94,14 @@ overlapping, which crashed `compileKotlinJs` (Fir2Ir) beside `checkBoxCodeCompil
 on 2026-11-28. Since 2026-11-29 every root build also *holds*
 `.field-backdoor/gradle-build.lock` (an OS file lock, so a dead daemon cannot leave
 it stale) from settings evaluation to build end, printing
-`WAIT gradle: another build in this checkout holds gradle-build.lock: {...}` while
-it waits; the same `AFIELD_VERIFICATION_LOCK` modes and wait limit apply. `runJvm`
-and `runDesktop` release it once Field starts, and processes a build forks carry
-`AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes through.
+`WAIT gradle: waiting on {holder pid, command, tasks} (holds gradle-build.lock) for N min`
+while it waits; the same `AFIELD_VERIFICATION_LOCK` modes and wait rule apply. A wrapper
+that starts while one is held says so (`gradle_build_lock_holder` in
+`tools/verification_runtime.py`). A task that runs an app releases it as it starts:
+every task in the `application` group and any task setting
+`extra["afield.releasesBuildLock"] = true` (`runJvm` does). Checks, generators and
+tests keep it, since they load classes from `build/` lazily. Processes a build forks
+carry `AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes through.
 `AFIELD_RUN_GRADLE_LOCK_TEST=1 uv run --project . python tools/test_gradle_build_lock.py`
 checks it against the real build.
 

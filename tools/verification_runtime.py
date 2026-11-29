@@ -697,6 +697,33 @@ def run_with_watchdog(
 VERIFICATION_LOCK_OWNER_ENV = "AFIELD_VERIFICATION_LOCK_OWNER"
 
 
+def gradle_build_lock_holder(repo_root: Path) -> dict | None:
+    """The raw Gradle build holding `.field-backdoor/gradle-build.lock`, or None when it is free.
+
+    settings.gradle.kts takes this POSIX record lock for the length of every root build and writes
+    its holder (pid, command, tasks, start) into the file. A wrapper's own Gradle children wait on
+    it; this lets the wrapper say who they are waiting for. Probing takes and drops the lock, which
+    is harmless: only another process's lock can make the probe fail.
+    """
+    path = repo_root / ".field-backdoor" / "gradle-build.lock"
+    if os.name == "nt" or not path.is_file():
+        return None
+    import fcntl
+
+    with path.open("r") as handle:
+        try:
+            fcntl.lockf(handle.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except OSError:
+            text = handle.read().strip()
+            try:
+                holder = json.loads(text) if text else {}
+            except ValueError:
+                holder = {"text": text}
+            return holder or {"text": "another Gradle build"}
+        fcntl.lockf(handle.fileno(), fcntl.LOCK_UN)
+    return None
+
+
 @contextmanager
 def verification_lock(
     repo_root: Path,
@@ -769,6 +796,13 @@ def verification_lock(
     handle.truncate()
     handle.write(json.dumps(owner, separators=(",", ":")))
     handle.flush()
+    gradle_holder = gradle_build_lock_holder(repo_root)
+    if gradle_holder is not None:
+        progress(
+            f"NOTE {label}: a raw Gradle build holds .field-backdoor/gradle-build.lock "
+            f"(pid {gradle_holder.get('pid', '?')}: {gradle_holder.get('command') or gradle_holder.get('text', '?')}); "
+            "this verification's builds will wait for it"
+        )
     previous_marker = os.environ.get(VERIFICATION_LOCK_OWNER_ENV)
     os.environ[VERIFICATION_LOCK_OWNER_ENV] = str(os.getpid())
     try:
