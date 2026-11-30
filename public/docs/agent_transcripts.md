@@ -232,20 +232,6 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
 
-### engraved_terrain_3d
-
-**An engraved map draped over a 3D terrain.** The Corsica plate from
-[engraved maps](engraved_atlas.md#the-same-terrain-in-3d) on the Vulkan renderer: a renderer;
-"atlas layers", which owns an `FLineLayers` and the shared `Camera`; "terrain", a `Mesh` of the
-heightmap coloured in the heightened style and lit from the north-west, with a slider from bare
-paper to full colour; "draped plate", which lifts the engraving onto the surface; and "strokes",
-which draws it. Needs a GPU.
-
-![Corsica in 3D, green and ochre relief with dark hachures lying on the slopes and ripple lines on the sea](assets/engraved_atlas/terrain3d.png)
-
-[Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
-[Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
-
 ### physical_piano
 
 A physically modelled grand piano, ported from [coopiano](https://github.com/peterc/coopiano).
@@ -4568,6 +4554,20 @@ antialiased as one shape), which replace "strokes" by name when launched; and a 
 whose drawing becomes the list every frame.
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_gpu_layers/metadata.edn)
+
+### engraved_terrain_3d
+
+**An engraved map draped over a 3D terrain.** The Corsica plate from
+[engraved maps](engraved_atlas.md#the-same-terrain-in-3d) on the Vulkan renderer: a renderer;
+"atlas layers", which owns an `FLineLayers` and the shared `Camera`; "terrain", a `Mesh` of the
+heightmap coloured in the heightened style and lit from the north-west, with a slider from bare
+paper to full colour; "draped plate", which lifts the engraving onto the surface; and "strokes",
+which draws it. Needs a GPU.
+
+![Corsica in 3D, green and ochre relief with dark hachures lying on the slopes and ripple lines on the sea](assets/engraved_atlas/terrain3d.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
 
 ### gpu_state
 

@@ -170,7 +170,7 @@ print("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length /
 <!-- field-box id="02bd3fa3-2006-59c0-9486-afeeb61b7de9" index="6" -->
 
 ```edn [field-box id="02bd3fa3-2006-59c0-9486-afeeb61b7de9" role="properties"]
-{"id" "02bd3fa3-2006-59c0-9486-afeeb61b7de9" "index" 6 "name" "hatching close-up" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hatching close-up" "_tombstone" false "frame" #afield/rect [620.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "02bd3fa3-2006-59c0-9486-afeeb61b7de9_code_.kt" "lines" 22 "characters" 1134 "sha256" "1e83b4f42fbb2fc56b7840908f0431c00bb4c104ed17d78ef4c53b1c2a1f2bde"}]}
+{"id" "02bd3fa3-2006-59c0-9486-afeeb61b7de9" "index" 6 "name" "hatching close-up" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "hatching close-up" "_tombstone" false "frame" #afield/rect [620.0 60.0 240.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "02bd3fa3-2006-59c0-9486-afeeb61b7de9_code_.kt" "lines" 24 "characters" 1158 "sha256" "0a7cc9c2892868f21d76b50308875d005de4d746bba971e2b8ee47ed3650d58d"}]}
 ```
 
 ```kotlin [field-property box="02bd3fa3-2006-59c0-9486-afeeb61b7de9" name="code" path="02bd3fa3-2006-59c0-9486-afeeb61b7de9_code_.kt"]
@@ -191,7 +191,9 @@ val hachures = plate.hachures.filter { it.starts(window) }
 showPlaneGrid(
     "${hachures.size} hachures down the fall line" to paper(map) + plate.contours + hachures,
     "${plate.crossHatches.count { it.starts(window) }} cross-hatches on the steepest slopes" to
-        paper(map) + hachures + plate.crossHatches.filter { it.starts(window) }.map { it.copy().also { c -> c.color = red } },
+        paper(map) +
+            hachures +
+            plate.crossHatches.filter { it.starts(window) }.map { it.copy().also { c -> c.color = red } },
     columns = 2,
     cellWidth = 420,
     window = window,

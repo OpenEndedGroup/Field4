@@ -15,7 +15,9 @@ val hachures = plate.hachures.filter { it.starts(window) }
 showPlaneGrid(
     "${hachures.size} hachures down the fall line" to paper(map) + plate.contours + hachures,
     "${plate.crossHatches.count { it.starts(window) }} cross-hatches on the steepest slopes" to
-        paper(map) + hachures + plate.crossHatches.filter { it.starts(window) }.map { it.copy().also { c -> c.color = red } },
+        paper(map) +
+            hachures +
+            plate.crossHatches.filter { it.starts(window) }.map { it.copy().also { c -> c.color = red } },
     columns = 2,
     cellWidth = 420,
     window = window,
