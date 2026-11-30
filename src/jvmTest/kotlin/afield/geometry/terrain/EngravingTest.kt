@@ -93,8 +93,8 @@ class EngravingTest {
         val line = FLine().apply { moveTo(0.0, 0.0); lineTo(1.0, 1.0) }
         assertEquals(0.25f, faded(listOf(line), 0.25).single().color.w, 1e-6f)
         val map = cone()
-        val paper = terrainColour(map, 50.0, 90.0, WashStyle.HEIGHTENED, colour = 0.0)
-        val sea = terrainColour(map, 50.0, 90.0, WashStyle.HEIGHTENED, colour = 1.0)
+        val paper = terrainColour(map, 50.0, 98.0, WashStyle.HEIGHTENED, colour = 0.0)
+        val sea = terrainColour(map, 50.0, 98.0, WashStyle.HEIGHTENED, colour = 1.0)
         assertTrue(sea.z > sea.x && paper.x > paper.z, "colour 1 is the blue sea, colour 0 the warm paper")
     }
 }
