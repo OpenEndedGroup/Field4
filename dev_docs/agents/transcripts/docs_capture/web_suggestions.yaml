@@ -9,6 +9,6 @@ operations:
       frame: { x: 60.0, y: 40.0, w: 300.0, h: 90.0 }
       properties:
         code: |
-          web("en.wikipedia.org/wiki/Iframe", width = 760, height = 360)
+          web("en.wikipedia.org/wiki/Iframe", width = 760, height = 150)
   - execute: { box: web_suggestions_box, property: code }
   - wait: { millis: 4000 }

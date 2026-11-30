@@ -317,6 +317,8 @@ ui.press("ControlOrMeta+A")
 ui.typeSlowly("wiki", 80L)
 ui.waitForSelector(".field-web-suggestions [role=option]", 5000.0)
 ui.press("ArrowDown")
+ui.moveMouse(2.0, 2.0)
+println("${ui.eval("return localStorage.getItem('field.web.history.v1')")}")
 ui.pause(400)
 ```
 
