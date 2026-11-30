@@ -1,0 +1,132 @@
+package afield.geometry.kinematics
+
+import afield.math.linalg.Matrix4dc
+import afield.math.linalg.Vector3d
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class HingedCellsTest {
+    private val cube = MagicPhotoCube.cells()
+    private val routeA = MagicPhotoCube.redGreenBlue(cube)
+    private val routeB = MagicPhotoCube.blueRedGreen(cube)
+
+    @Test fun theRingHasTheHingesOfThePaper() {
+        assertEquals(8, cube.cells.size)
+        assertEquals(mapOf("red" to 2, "green" to 2, "blue" to 4), cube.hinges.groupingBy { it.family }.eachCount())
+        // Every cell has exactly two hinges: the connectivity graph is the cycle C8.
+        for (c in cube.cells.indices) assertEquals(2, cube.hinges.count { it.a == c || it.b == c })
+        // Freeing the red hinges leaves the two z layers; freeing green, the two x halves.
+        assertEquals(setOf(cube.group("011", "001", "101", "111"), cube.group("110", "100", "000", "010")), cube.components("red").toSet())
+        assertEquals(setOf(cube.group("101", "111", "100", "110"), cube.group("011", "001", "010", "000")), cube.components("green").toSet())
+    }
+
+    @Test fun bothRoutesFoldWithoutTearingOrPassingThrough() {
+        for (route in listOf(routeA, routeB)) {
+            assertEquals(emptyList(), route.problems(samples = 36))
+            assertTrue(route.start.isCompact())
+            assertTrue(route.end.isCompact())
+            // Half-way through each stage the assembly is open.
+            for (k in route.stages.indices) assertTrue(!route.at(k + 0.5).isCompact(), "stage $k half made should not be compact")
+        }
+    }
+
+    @Test fun theTwoTerminalConfigurationsAreRigidlyEquivalentWithLabels() {
+        val a = routeA.end; val b = routeB.end
+        // They sit in different places in the world...
+        assertTrue(cube.cells.indices.any { a.centre(it).distance(b.centre(it)) > 0.5 })
+        // ...but one proper rigid motion takes every labelled cell, frame and centre, onto the other.
+        val match = assertNotNull(a.rigidMatch(b), "terminal configurations should be rigidly equivalent")
+        assertEquals(1.0, match.motion.determinant(), 1e-12)
+        assertTrue(match.frameError < 1e-12 && match.centreError < 1e-12, "$match")
+        assertEquals(180.0, match.angleDegrees, 1e-9)
+        assertEquals(listOf(listOf(0.0, 0.0, -1.0), listOf(0.0, -1.0, 0.0), listOf(-1.0, 0.0, 0.0)), match.rotationRows())
+
+        // Face labels: the same cell faces are on the outside, and each side's tiles map to the side the
+        // match turns it to.
+        assertEquals(a.exteriorFaces(), b.exteriorFaces())
+        assertEquals(24, a.exteriorFaces().size)
+        val sidesA = a.sides(); val sidesB = b.sides()
+        assertEquals(6, sidesA.size)
+        for ((side, tiles) in sidesA) {
+            val n = axis(side)
+            val turned = Vector3d(
+                match.motion.m00() * n.x() + match.motion.m10() * n.y() + match.motion.m20() * n.z(),
+                match.motion.m01() * n.x() + match.motion.m11() * n.y() + match.motion.m21() * n.z(),
+                match.motion.m02() * n.x() + match.motion.m12() * n.y() + match.motion.m22() * n.z(),
+            )
+            assertEquals(tiles, sidesB.getValue(name(turned)), "side $side")
+        }
+    }
+
+    @Test fun theFoldShowsOtherFaces() {
+        val before = cube.rest().exteriorFaces(); val after = routeA.end.exteriorFaces()
+        assertEquals(24, before.size)
+        assertNotEquals(before, after)
+        // The folded cube is a different labelled assembly from the start, not the start moved.
+        assertNull(cube.rest().rigidMatch(routeA.end))
+        // Every face hidden inside the starting cube is on the outside of the folded one, and the reverse.
+        val all = cube.cells.flatMap { c -> CubeFace.entries.map { CellFace(c.name, it) } }.toSet()
+        assertEquals(emptySet(), before intersect after)
+        assertEquals(all, before + after)
+    }
+
+    @Test fun swappingTwoLabelsBreaksTheMatch() {
+        val a = routeA.end
+        val poses = cube.cells.indices.map { a.pose(it) }.toMutableList<Matrix4dc>()
+        // Give cell 000 the pose that puts it where 111 is and the reverse: same shape, wrong labels.
+        val swapped = Configuration(cube, poses.mapIndexed { i, m -> if (i == 0) shifted(a, 0, 7) else if (i == 7) shifted(a, 7, 0) else m })
+        assertNull(a.rigidMatch(swapped))
+        assertNotNull(a.rigidMatch(a))
+    }
+
+    @Test fun aFoldAboutAMovedHingeUsesItsTransportedAxis() {
+        // After the red stage, folding the top layer back by −180° about the same hinge returns to rest.
+        val red = routeA.after(1)
+        val back = red.fold(Fold(cube.group("011", "001", "101", "111"), 1, -180.0))
+        assertNotNull(cube.rest().rigidMatch(back))
+        assertTrue(back.maxHingeGap() < 1e-12)
+    }
+
+    @Test fun aWrongFoldIsReported() {
+        // Folding two cubes of the top layer away on a red hinge tears the green hinge holding them to the rest.
+        val bad = FoldSequence(cube.rest(), listOf(FoldStage("bad", listOf(Fold(cube.group("011", "001"), 1, 90.0)))))
+        assertTrue(bad.problems().any { "hinge opens" in it })
+        // Folding the top layer into the bottom one is a collision.
+        val through = FoldSequence(cube.rest(), listOf(FoldStage("through", listOf(Fold(cube.group("011", "001", "101", "111"), 1, -90.0)))))
+        assertTrue(through.problems().any { "passes through" in it })
+        assertFailsWith<IllegalArgumentException> { cube.rest().fold(Fold(cube.group("000"), 3, 90.0)) }
+    }
+
+    @Test fun hingesMustLieOnBothCells() {
+        val cells = HingedCells()
+        cells.cube("a", Vector3d(0.0, 0.0, 0.0)); cells.cube("b", Vector3d(1.0, 0.0, 0.0))
+        cells.hinge("a", "b", Vector3d(0.5, 0.5, 0.5), Vector3d(0.5, 0.5, -0.5))
+        assertFailsWith<IllegalArgumentException> { cells.hinge("a", "b", Vector3d(-0.5, 0.5, 0.5), Vector3d(0.5, 0.5, 0.5)) }
+    }
+
+    private fun Vector3d.distance(o: Vector3d): Double = Vector3d(this).sub(o).length()
+
+    /** A pose that puts cell [from]'s rest cube where cell [to] is, with cell [to]'s frame. */
+    private fun shifted(c: Configuration, from: Int, to: Int): Matrix4dc {
+        val m = afield.math.linalg.Matrix4d(c.pose(to))
+        val target = c.centre(to); val now = m.transformPoint(cube.cells[from].centre)
+        m.m30 += target.x() - now.x(); m.m31 += target.y() - now.y(); m.m32 += target.z() - now.z()
+        return m
+    }
+
+    private fun axis(name: String): Vector3d {
+        val s = if (name[0] == '+') 1.0 else -1.0
+        return when (name[1]) { 'x' -> Vector3d(s, 0.0, 0.0); 'y' -> Vector3d(0.0, s, 0.0); else -> Vector3d(0.0, 0.0, s) }
+    }
+
+    private fun name(n: Vector3d): String = when {
+        kotlin.math.abs(n.x()) > 0.5 -> if (n.x() > 0) "+x" else "-x"
+        kotlin.math.abs(n.y()) > 0.5 -> if (n.y() > 0) "+y" else "-y"
+        else -> if (n.z() > 0) "+z" else "-z"
+    }
+}
