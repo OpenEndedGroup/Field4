@@ -410,6 +410,11 @@ fun engrave(map: Heightmap, style: EngravingStyle = EngravingStyle()): Engraving
     return Engraving(coast, contours, hachures, cross, ripples)
 }
 
+// land colours from the coast upwards: pale washes, and opaque body colour for HEIGHTENED
+private val PALE = listOf(vec(0.80, 0.80, 0.55, 0.55), vec(0.70, 0.78, 0.48, 0.5), vec(0.62, 0.72, 0.44, 0.5), vec(0.76, 0.66, 0.44, 0.5), vec(0.70, 0.55, 0.40, 0.5), vec(0.88, 0.84, 0.76, 0.6))
+private val RICH = listOf(vec(0.62, 0.70, 0.30, 0.95), vec(0.42, 0.58, 0.24, 0.95), vec(0.32, 0.48, 0.22, 0.95), vec(0.62, 0.46, 0.22, 0.95), vec(0.72, 0.56, 0.24, 0.95), vec(0.86, 0.70, 0.30, 0.95))
+private val PAPER = vec(0.93, 0.89, 0.79, 1.0)
+
 /**
  * The colouring styles of a hand-coloured atlas: [LIMNED] puts colour only along the coast,
  * [FULL_WASH] floods land in pale bands by height and the sea in blue, [HEIGHTENED] uses opaque,
@@ -452,9 +457,7 @@ fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6,
             val heightened = style == WashStyle.HEIGHTENED
             val sea = if (heightened) vec(0.20, 0.42, 0.55, 0.9) else vec(0.56, 0.72, 0.76, 0.55)
             out += fill(jitter(sea), wobble(listOf(vec(-2.0, -2.0), vec(w + 2, -2.0), vec(w + 2, h + 2), vec(-2.0, h + 2)), 0.0))
-            val pale = listOf(vec(0.80, 0.80, 0.55, 0.55), vec(0.70, 0.78, 0.48, 0.5), vec(0.62, 0.72, 0.44, 0.5), vec(0.76, 0.66, 0.44, 0.5), vec(0.70, 0.55, 0.40, 0.5), vec(0.88, 0.84, 0.76, 0.6))
-            val rich = listOf(vec(0.62, 0.70, 0.30, 0.95), vec(0.42, 0.58, 0.24, 0.95), vec(0.32, 0.48, 0.22, 0.95), vec(0.62, 0.46, 0.22, 0.95), vec(0.72, 0.56, 0.24, 0.95), vec(0.86, 0.70, 0.30, 0.95))
-            val palette = if (heightened) rich else pale
+            val palette = if (heightened) RICH else PALE
             for (b in 0 until bands) {
                 val level = map.seaLevel + (1.0 - map.seaLevel) * b / bands
                 val c = palette[(b * palette.size / bands).coerceIn(0, palette.size - 1)]
@@ -518,4 +521,58 @@ fun atlasLabel(text: String, x: Double, y: Double, size: Double = 10.0, font: St
         pen += gw + size * 0.12
     }
     return out.apply { color = ink; thickness = 0.8 }
+}
+
+/**
+ * The opaque colour [style] gives the ground at ([x], [y]), lit by [light] as [darkness] reads it,
+ * for a shaded 3D view of the same terrain: [WashStyle.LIMNED] is paper on land, the full wash's
+ * pale bands are laid over paper, and the heightened colours are used as they are. The sea is one
+ * blue. [colour] blends from plain paper (0) to the full style (1), the engraved↔coloured slider.
+ */
+fun terrainColour(map: Heightmap, x: Double, y: Double, style: WashStyle = WashStyle.FULL_WASH, colour: Double = 1.0, engraving: EngravingStyle = EngravingStyle()): Vector4f {
+    val h = map.at(x, y)
+    val base: Vector4f = if (h <= map.seaLevel) {
+        when (style) {
+            WashStyle.HEIGHTENED -> vec(0.20, 0.42, 0.55, 1.0)
+            else -> vec(0.70, 0.80, 0.80, 1.0)
+        }
+    } else {
+        val t = ((h - map.seaLevel) / (1.0 - map.seaLevel)).coerceIn(0.0, 0.999)
+        val band = (t * PALE.size).toInt()
+        when (style) {
+            WashStyle.LIMNED -> PAPER
+            WashStyle.FULL_WASH -> PALE[band].let { c -> vec(PAPER.x + (c.x - PAPER.x) * c.w, PAPER.y + (c.y - PAPER.y) * c.w, PAPER.z + (c.z - PAPER.z) * c.w, 1.0) }
+            WashStyle.HEIGHTENED -> RICH[band]
+        }
+    }
+    val k = colour.coerceIn(0.0, 1.0)
+    val shade = 1.0 - 0.45 * map.darkness(x, y, engraving).coerceIn(0.0, 1.0)
+    return vec(
+        (PAPER.x + (base.x - PAPER.x) * k) * shade,
+        (PAPER.y + (base.y - PAPER.y) * k) * shade,
+        (PAPER.z + (base.z - PAPER.z) * k) * shade,
+        1.0,
+    )
+}
+
+/**
+ * [lines] lifted onto the terrain in 3D: a point (x, y) of the plate goes to
+ * (x, height × [zScale] + [lift], y), so x and y stay the plate's and the height is up (+y). Points
+ * below the sea sit at sea level. Colour and thickness are kept.
+ */
+fun drape(lines: List<FLine>, map: Heightmap, zScale: Double = 40.0, lift: Double = 0.25): List<FLine> =
+    lines.map { line ->
+        line.transform { p ->
+            val h = max(map.at(p.x.toDouble(), p.y.toDouble()), map.seaLevel)
+            Vec3(p.x, ((h - map.seaLevel) * zScale + lift).toFloat(), p.y)
+        }
+    }
+
+/**
+ * Copies of [lines] with their opacity multiplied by [amount] (`0..1`). Fading a [wash] in over
+ * [paper] while the engraving fades a little is the engraved↔coloured slider.
+ */
+fun faded(lines: List<FLine>, amount: Double): List<FLine> {
+    val a = amount.coerceIn(0.0, 1.0)
+    return lines.map { l -> l.transform { it }.also { c -> val col = l.color; c.color = vec(col.x, col.y, col.z, col.w * a) } }
 }

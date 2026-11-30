@@ -220,17 +220,31 @@ The glued view reports join lengths; its nearest-neighbour/2-opt route is not a 
 
 ### engraved_atlas
 
-**A heightmap engraved as an atlas plate.** Six CPU-only FLine boxes: Corsica from the public
+**A heightmap engraved as an atlas plate.** Seven CPU-only FLine boxes: Corsica from the public
 Terrain Tiles drawn with a heavy coast, contours, hachures down the slopes and ripple lines on the
 sea; the same plate over limned, full-wash and heightened colour; a close-up of the hatching with
 its cross-hatches picked out in red; a made-up island from ridged noise; sliders for hatch spacing,
-relief and light direction; and a pen-plotter SVG. The Corsica boxes download two tiles once and
+relief and light direction; a slider from the bare engraving to full colour; and a pen-plotter SVG. The Corsica boxes download two tiles once and
 read them from `~/.afield/cache/terrarium/` afterwards.
 
 ![Engraved Corsica in brown ink on cream paper, hachures dense on the south-east slopes and broken ripple lines around the coast](assets/engraved_atlas/plate.png)
 
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
+
+### engraved_terrain_3d
+
+**An engraved map draped over a 3D terrain.** The Corsica plate from
+[engraved maps](engraved_atlas.md#the-same-terrain-in-3d) on the Vulkan renderer: a renderer;
+"atlas layers", which owns an `FLineLayers` and the shared `Camera`; "terrain", a `Mesh` of the
+heightmap coloured in the heightened style and lit from the north-west, with a slider from bare
+paper to full colour; "draped plate", which lifts the engraving onto the surface; and "strokes",
+which draws it. Needs a GPU.
+
+![Corsica in 3D, green and ochre relief with dark hachures lying on the slopes and ripple lines on the sea](assets/engraved_atlas/terrain3d.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
 
 ### physical_piano
 

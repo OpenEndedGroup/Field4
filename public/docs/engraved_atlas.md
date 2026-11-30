@@ -60,7 +60,7 @@ colour shifts a little, so it looks brushed rather than printed. `unevenness = 0
 import afield.geometry.terrain.*
 
 val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(150)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(120)
 val plate = engrave(map, EngravingStyle(contourInterval = 0.12, ripples = 5)).all()
 
 // the same plate over three washes, each with the paper's tooth showing through
@@ -90,10 +90,14 @@ val plate = engrave(map, EngravingStyle(contourInterval = 0.12, crossHatchSlope 
 // told apart; the light comes from the top left
 val window = Rect(70.0, 150.0, 60.0, 60.0)
 val red = vec(0.7, 0.15, 0.1, 1.0)
+
+// only the strokes that start inside the window, so the drawing stays small
+fun FLine.starts(r: Rect) = nodes.first().to.let { it.x in r.x..(r.x + r.w) && it.y in r.y..(r.y + r.h) }
+val hachures = plate.hachures.filter { it.starts(window) }
 showPlaneGrid(
-    "${plate.hachures.size} hachures down the fall line" to paper(map) + plate.contours + plate.hachures,
-    "${plate.crossHatches.size} cross-hatches on the steepest slopes" to
-        paper(map) + plate.hachures + plate.crossHatches.map { it.copy().also { c -> c.color = red } },
+    "${hachures.size} hachures down the fall line" to paper(map) + plate.contours + hachures,
+    "${plate.crossHatches.count { it.starts(window) }} cross-hatches on the steepest slopes" to
+        paper(map) + hachures + plate.crossHatches.filter { it.starts(window) }.map { it.copy().also { c -> c.color = red } },
     columns = 2,
     cellWidth = 420,
     window = window,
@@ -160,6 +164,118 @@ controlGroup("Engraving") {
 draw()
 ```
 
+## From engraving to colour
+
+`faded(lines, amount)` scales the opacity of a list of FLines. Fade a wash in over the paper and
+let the engraving print a little lighter as it does, and one number runs from the bare plate to a
+fully coloured map:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/blend.png" alt="Three copies of engraved Corsica side by side: at colour 0 dark brown ink on cream paper; at colour 0.4 the land a muted green and the sea a grey blue under slightly lighter ink; at colour 1 saturated green and ochre land on a deep blue sea" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" name="engraved-atlas-blend" embed=true}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(150)
+val plate = engrave(map, EngravingStyle(contourInterval = 0.12, ripples = 5)).all()
+val colours = wash(map, WashStyle.HEIGHTENED)
+
+// the colour fades in over the paper while the engraving prints a little lighter
+fun blend(colour: Double) = paper(map) + faded(colours, colour) + faded(plate, 1.0 - 0.45 * colour)
+
+showPlaneGrid(
+    "colour 0" to blend(0.0),
+    "colour 0.4" to blend(0.4),
+    "colour 1" to blend(1.0),
+    columns = 3,
+    cellWidth = 300,
+)
+```
+
+The same blend on a slider:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(150)
+val plate = engrave(map, EngravingStyle(contourInterval = 0.12, ripples = 5)).all()
+val colours = wash(map, WashStyle.HEIGHTENED)
+
+// 0 is the bare engraving, 1 the full colour with the engraving printed lighter over it
+fun draw(colour: Double) {
+    val picture = paper(map) + faded(colours, colour) + faded(plate, 1.0 - 0.45 * colour)
+    lines(picture, channel = "plate", w = 360.0, h = 700.0, fitToSize = true)
+}
+
+slider("engraved ↔ coloured", min = 0.0, max = 1.0, initialValue = 0.5) { draw(it) }
+draw(0.5)
+```
+
+## The same terrain in 3D
+
+The heightmap is also a surface. The
+[engraved terrain starting point](agent_transcripts.md#engraved_terrain_3d) draws it on the Vulkan
+renderer. **terrain** builds a `Mesh` with one vertex per sample and two triangles per cell,
+coloured by `terrainColour(map, x, y, style)`, which is the wash style shaded by the same
+north-west light the hachures use. **draped plate** lifts the engraving onto the surface with
+`drape(lines, map, zScale)` (a plate point (x, y) goes to (x, height × zScale, y)) and hands the
+strokes to an [`FLineLayers`](afield_four_graphics.md#fline-layers), so every hachure lies on the
+slope it shades. The terrain box's **colour** slider runs from bare paper to the full style.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/terrain3d.png" alt="Corsica in 3D seen from the south on the Vulkan renderer: a green and ochre relief of ridges and valleys rising out of a flat blue sea, dark hachure strokes lying on the slopes and faint ripple lines on the water around the coast" timeout="300" capture="native-window" native-wait-frames="120" trim-native=true max-width="1600" embed=true name="engraved-atlas-terrain3d" macro-file="../../dev_docs/agents/transcripts/engraved_terrain_3d.yaml" capture-box="eat_renderer"}
+// dev_docs/agents/transcripts/engraved_terrain_3d.yaml: the starting point, as it opens
+```
+
+The mesh box is short, because a box beneath the renderer already has `renderer`, and its parent
+publishes the camera:
+
+```diffstatic {data-lang=kotlin}
+/*
+terrain: the heightmap as a triangle mesh under the shared camera, every vertex coloured by
+terrainColour (the wash style, lit from the north-west). The "colour" slider runs from bare paper
+to the full style. Needs "atlas layers" as its parent.
+*/
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+val zScale = 40.0
+var style = WashStyle.HEIGHTENED
+var colour = 1.0
+
+var m = Mesh()
+var module = moduleHere()
+module += "terrain" to m
+renderer += "atlas terrain" to module
+
+m.p = flineCamera.p
+m.m = flineCamera.m
+
+// One vertex per sample, two triangles per grid cell; the sea is held flat at sea level.
+fun build() {
+    val w = map.width
+    val h = map.height
+    m.set(w * h, 2 * (w - 1) * (h - 1)) {
+        for (j in 0 until h) for (i in 0 until w) {
+            val height = maxOf(map[i, j], map.seaLevel) - map.seaLevel
+            pos.add(i, height * zScale, j)
+            val c = terrainColour(map, i.toDouble(), j.toDouble(), style, colour)
+            col.add(c.x, c.y, c.z, 1.0)
+        }
+        for (j in 0 until h - 1) for (i in 0 until w - 1) {
+            val k = j * w + i
+            tri.add(k, k + 1, k + w)
+            tri.add(k + 1, k + w + 1, k + w)
+        }
+    }
+}
+
+slider("colour", min = 0.0, max = 1.0, initialValue = colour) {
+    colour = it
+    build()
+}
+build()
+```
+
 ## For a pen plotter
 
 The plate is stroke-only geometry, so `plotterSvg` from
@@ -187,6 +303,8 @@ print("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length /
   marching-squares contouring that draws the coast, the contours and the ripples.
 - [A pen that sees](a_pen_that_sees.md) hatches around a drawing with a learned pen, a different
   kind of hatching that follows strokes, not slopes.
+- [A changing list of FLines](afield_four_graphics.md#fline-layers) is the GPU layer the draped
+  plate is drawn with.
 - [Merge Trees & Contour Trees](contour_trees.md) describes how the level sets of a height field
   split and merge as the level rises.
 - The source is

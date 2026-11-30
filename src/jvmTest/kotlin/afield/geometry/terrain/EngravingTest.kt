@@ -1,6 +1,7 @@
 package afield.geometry.terrain
 
 import afield.geometry.path.FLine
+import afield.graphics.render.color
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,5 +73,28 @@ class EngravingTest {
         val d = seaDistance(cone())
         assertEquals(0.0, d[50, 50])
         assertTrue(d[95, 50] > d[92, 50])
+    }
+
+    @Test
+    fun drapeLiftsStrokesOntoTheTerrain() {
+        val map = cone()
+        val line = FLine().apply { moveTo(50.0, 50.0); lineTo(95.0, 50.0) }
+        val draped = drape(listOf(line), map, zScale = 10.0, lift = 0.0).single()
+        val top = draped.nodes.first().to
+        val offshore = draped.nodes.last().to
+        assertEquals(50.0, top.x.toDouble(), 1e-4)
+        assertEquals(50.0, top.z.toDouble(), 1e-4)
+        assertEquals((map[50, 50] - map.seaLevel) * 10.0, top.y.toDouble(), 1e-3)
+        assertEquals(0.0, offshore.y.toDouble(), 1e-6, "the sea is held at sea level")
+    }
+
+    @Test
+    fun fadedScalesOpacityAndColourZeroIsPaper() {
+        val line = FLine().apply { moveTo(0.0, 0.0); lineTo(1.0, 1.0) }
+        assertEquals(0.25f, faded(listOf(line), 0.25).single().color.w, 1e-6f)
+        val map = cone()
+        val paper = terrainColour(map, 50.0, 90.0, WashStyle.HEIGHTENED, colour = 0.0)
+        val sea = terrainColour(map, 50.0, 90.0, WashStyle.HEIGHTENED, colour = 1.0)
+        assertTrue(sea.z > sea.x && paper.x > paper.z, "colour 1 is the blue sea, colour 0 the warm paper")
     }
 }

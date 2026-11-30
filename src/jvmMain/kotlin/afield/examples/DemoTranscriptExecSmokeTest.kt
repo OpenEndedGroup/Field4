@@ -1045,6 +1045,9 @@ object DemoTranscriptExecSmokeTest {
         // stroke modes and a spatial rules scene. Needs a native Window and a GPU; the
         // fline-layers-* captures in afield_four_graphics.md check the pixels.
         "fline_gpu_layers",
+        // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
+        // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
+        "engraved_terrain_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",
