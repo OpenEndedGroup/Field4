@@ -77,4 +77,34 @@ class LiveStrokeVoiceTest {
         assertEquals(before + block / (2.0 * sr), v.at, 1e-6)
         assertEquals(0.0, v.position.y.toDouble(), 1e-6)
     }
+
+    @Test
+    fun aRestrokeIssuedDuringABlockIsTakenUpByTheNext() {
+        val v = LiveStrokeVoice(listOf(vec(0, 100), vec(100, 100)), passSeconds = 2.0, top = 0.0, bottom = 100.0)
+        var issued = false
+        // The restroke lands while block 10 is rendering, after that block has taken up what was pending.
+        var block = 0
+        v.afterTakeUp = { if (block++ == 10 && !issued) { issued = true; v.restroke(listOf(vec(0, 0), vec(100, 0))) } }
+        render(v, 10)
+        assertEquals(0, v.swaps)
+        render(v, 1)
+        assertTrue(issued)
+        assertEquals(0, v.swaps, "issued mid-block: not taken up by the block it arrived in")
+        assertEquals(100.0, v.position.y.toDouble(), 1e-6)
+        render(v, 1)
+        assertEquals(1, v.swaps, "the next block takes it up")
+        assertEquals(0.0, v.position.y.toDouble(), 1e-6)
+    }
+
+    @Test
+    fun rerunningTheLiveBoxLeavesOneVoiceOnTheTrack() {
+        val track = PlayheadTrack("h", listOf(vec(0, 100), vec(100, 100)), passBeats = 4.0)
+        val voices = (1..5).map { track.liveVoice(top = 0.0, bottom = 100.0) }
+        assertEquals(1, track.liveVoices.size)
+        assertTrue(track.liveVoices.values.single() === voices.last())
+        StrokePlayheads(listOf(track), MeetingRule.Crossing(0.1)).restroke("h", listOf(vec(0, 0), vec(100, 0)))
+        render(voices.last(), 1)
+        assertEquals(1, voices.last().swaps)
+        assertEquals(0, voices.first().swaps, "a replaced voice is no longer redrawn")
+    }
 }

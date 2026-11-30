@@ -8,6 +8,8 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The live mode of a stroke playhead: one [PlayheadTrack]'s playhead looping along its stroke on the
@@ -46,16 +48,21 @@ class LiveStrokeVoice(
         require(direction == 1 || direction == -1) { "direction is +1 or -1" }
     }
 
-    // Written by any thread, read by the audio thread at the start of a block.
-    @Volatile private var pending: PolylinePath? = PolylinePath(points)
+    // Written by any thread; the audio thread takes it (and clears it in the same atomic step) at
+    // the start of a block, so a restroke arriving mid-block waits for the next one, never lost.
+    private val pending = AtomicReference<PolylinePath?>(null)
     // Audio-thread state.
-    private var path: PolylinePath = pending!!
+    private var path: PolylinePath = PolylinePath(points)
     private var u = start.coerceIn(0.0, 1.0)
     private var phase = 0.0
     private var logFreq = Double.NaN
+    private val swapCount = AtomicInteger()
+
     /** Blocks in which a new stroke was taken up; for tests and the docs. */
-    @Volatile var swaps: Int = 0
-        private set
+    val swaps: Int get() = swapCount.get()
+
+    /** Test hook: run on the audio thread just after a block has taken up any pending stroke. */
+    internal var afterTakeUp: (() -> Unit)? = null
 
     /** Where the playhead is, as a fraction 0..1 of the stroke, as of the last block rendered. */
     @Volatile var at: Double = u
@@ -67,19 +74,19 @@ class LiveStrokeVoice(
 
     /** Replaces the stroke; safe from any thread. Taken up at the audio thread's next block. */
     fun restroke(points: List<Vec2>) {
-        pending = PolylinePath(points)
+        pending.set(PolylinePath(points))
     }
 
     /** MIDI pitch for canvas height [y]. */
     fun midiAt(y: Double): Double = lowMidi + (highMidi - lowMidi) * ((bottom - y) / (bottom - top)).coerceIn(0.0, 1.0)
 
     override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
-        val next = pending
-        if (next != null && next !== path) {
+        val next = pending.getAndSet(null)
+        if (next != null) {
             path = next
-            swaps++
+            swapCount.incrementAndGet()
         }
-        pending = null
+        afterTakeUp?.invoke()
         val sr = ctx.sampleRate.toDouble()
         val du = direction / (passSeconds * sr)
         val k = 1.0 - exp(-1.0 / (glideSeconds * sr))
@@ -103,6 +110,10 @@ class LiveStrokeVoice(
  * This track's playhead as a [LiveStrokeVoice] at [bpm], starting where the playhead is now. The
  * track remembers it, so [StrokePlayheads.restroke][afield.ui.notation.StrokePlayheads.restroke]
  * redraws the voice's stroke along with the simulation's.
+ *
+ * The track holds one live voice per box, keyed by the executing box's id: a re-run replaces the
+ * voice it made before rather than adding one, and the registration is claimed in the
+ * [LifecycleLedger][afield.runtime.lifecycle.LifecycleLedger] so deleting or closing the box takes it out.
  */
 fun PlayheadTrack.liveVoice(
     top: Double,
@@ -115,4 +126,14 @@ fun PlayheadTrack.liveVoice(
     LiveStrokeVoice(
         points, passSeconds = passBeats * 60.0 / bpm, top = top, bottom = bottom,
         lowMidi = lowMidi, highMidi = highMidi, gain = gain, start = at, direction = direction,
-    ).also { liveVoices += it }
+    ).also { voice ->
+        val owner = afield.runtime.lifecycle.RunScope.executingBox()
+        val key = owner?.id ?: ""
+        liveVoices[key] = voice
+        afield.runtime.lifecycle.LifecycleLedger.claim(
+            "stroke-live-voice", "$name:$key",
+            slot = afield.runtime.lifecycle.LedgerSlot(liveVoices, key),
+            owner = owner,
+            release = { liveVoices.remove(key, voice) },
+        )
+    }
