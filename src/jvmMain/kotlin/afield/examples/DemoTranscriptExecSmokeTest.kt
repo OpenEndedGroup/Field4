@@ -282,6 +282,9 @@ object DemoTranscriptExecSmokeTest {
         // FLines, two knight-tour workshop views fed by them, a plotter SVG, and a box that reads the
         // drawing layer through `notation` (it draws its own demonstration stroke). CPU only.
         "uncrossed_leapers",
+        // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
+        // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
+        "engraved_atlas",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
@@ -1047,6 +1050,9 @@ object DemoTranscriptExecSmokeTest {
         // stroke modes and a spatial rules scene. Needs a native Window and a GPU; the
         // fline-layers-* captures in afield_four_graphics.md check the pixels.
         "fline_gpu_layers",
+        // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
+        // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
+        "engraved_terrain_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",
