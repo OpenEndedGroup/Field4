@@ -4,7 +4,7 @@
 
 Turning a value into something you can look at, without leaving the box.
 
-80 source file(s), 2178 public symbol(s), 1551 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+80 source file(s), 2176 public symbol(s), 1549 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -5098,23 +5098,12 @@ columns.
 
 `src/jvmMain/kotlin/afield/ui/visualization/Sparklines.kt` — [read the source](source/jvmMain/afield/ui/visualization/Sparklines/)
 
-**Used in:** [Visualizers, Displays, and Little Instruments](../visualizers.md)
-
 ### Top-level functions { #sparklines-kt-functions }
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="sparklines-kt--sparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">sparkline</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Iterable</span><span class="p">&lt;</span><span class="nc">Number</span><span class="o">?</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nc">SparkStyle</span> <span class="o">=</span> <span class="nc">SparkStyle</span><span class="p">.</span><span class="nc">BARS</span><span class="p">,</span> <span class="n">min</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">max</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L42) | `values` as a sparkline string: one bar per value, or with `SparkStyle.LINE` a line through them (one glyph per step between values). The chart spans `min`..`max`, by default the smallest and largest of `values`. A null or non-finite value leaves a gap. |
-| [<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">sparkline</span><span class="p">(</span><span class="k">value</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nc">SparkStyle</span> <span class="o">=</span> <span class="nc">SparkStyle</span><span class="p">.</span><span class="nc">LINE</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;#0af&quot;</span><span class="p">,</span> <span class="n">min</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">max</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L99) | Add `value` to a rolling sparkline of the last `size` values and draw it after the end of the line that called this, followed by the latest value. Returns `value`. |
-| <a id="sparklines-kt--clearsparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">clearSparkline</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L123) | Take down the sparkline [`Marker.sparkline`](visualization.md#sparklines-kt--sparkline) drew, and forget its values. |
-
-### SparkStyle { #sparklines-kt-sparkstyle }
-
-[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">SparkStyle</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L25)
-
-How [`sparkline`](visualization.md#sparklines-kt--sparkline) draws: a bar per value, or a line through the values.
-
-Constants: `BARS`, `LINE`.
+| <a id="sparklines-kt--sparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">sparkline</span><span class="p">(</span><span class="k">value</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nc">SparkStyle</span> <span class="o">=</span> <span class="nc">SparkStyle</span><span class="p">.</span><span class="nc">LINE</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;#0af&quot;</span><span class="p">,</span> <span class="n">min</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">max</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L45) | Add `value` to a rolling sparkline of the last `size` values and draw it after the end of the line that called this, followed by the latest value. Returns `value`. |
+| <a id="sparklines-kt--clearsparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">clearSparkline</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L69) | Take down the sparkline [`Marker.sparkline`](visualization.md#sparklines-kt--sparkline) drew, and forget its values. |
 
 ## TimeViewer.kt { #timeviewer-kt }
 

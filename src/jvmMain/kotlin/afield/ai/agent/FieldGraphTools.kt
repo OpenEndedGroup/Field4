@@ -1,5 +1,6 @@
 package afield.ai.agent
 
+import afield.ui.visualization.sparklinesAsText
 import afield.app.server.ReadOnlyDocuments
 import afield.document.text.TEXT_FRAME_REVIEW
 import afield.document.text.proposeTextReview
@@ -748,10 +749,11 @@ class FieldGraphTools(
         if (settleSeconds > 0) Thread.sleep((settleSeconds.coerceAtMost(10.0) * 1000).toLong())
 
         val page = BoxOutputLog.since(box, marker)
-        val stdout = page.entries.filter { it.kind == "out" }.map { it.text }
+        // Sparkline glyphs are drawn by a font; the model reads them as a description instead.
+        val stdout = page.entries.filter { it.kind == "out" }.map { sparklinesAsText(it.text) }
         val errors = page.entries.filter { it.kind == "err" }.map { it.text }
         val described = describedPanels(box)
-        val displays = page.entries.filter { it.kind == "display" }.associate { it.channel to (described[it.channel] ?: it.text.take(3000)) }
+        val displays = page.entries.filter { it.kind == "display" }.associate { it.channel to (described[it.channel] ?: sparklinesAsText(it.text).take(3000)) }
         val running = if (launch) isRunning(box) else null
         val common = FieldGraphResult(
             success = false, message = "", uid = box.id, name = box.name, property = "code",
@@ -892,7 +894,7 @@ class FieldGraphTools(
         val limit = req.maxEntries.coerceIn(1, 400)
         val described = describedPanels(box)
         val entries = page.entries.takeLast(limit).map {
-            val text = if (it.kind == "display") described[it.channel] ?: it.text.take(2000) else it.text.take(2000)
+            val text = if (it.kind == "display") described[it.channel] ?: sparklinesAsText(it.text).take(2000) else sparklinesAsText(it.text).take(2000)
             FieldOutputEntry(it.seq, it.kind, text, it.channel, it.line)
         }
         return FieldGraphResult(

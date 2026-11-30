@@ -1,5 +1,7 @@
 package afield.ui.visualization
 
+import afield.ai.conversation.aiChatHistoryHtml
+import afield.runtime.lifecycle.binMaxMs
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,5 +66,50 @@ class SparklinesTest {
         assertEquals("0.42", formatSparkValue(0.42))
         assertEquals("-3", formatSparkValue(-3.0))
         assertEquals("1.23e+06", formatSparkValue(1_234_567.0))
+    }
+
+    @Test
+    fun `a model reads a sparkline as a description, not as glyphs`() {
+        val bars = sparkline((1..40).toList())
+        val line = sparkline((1..40).toList(), SparkStyle.LINE)
+        assertEquals("cpu [sparkline: 40 bars] ok", sparklinesAsText("cpu $bars ok"))
+        assertEquals("[sparkline: line through 40 values]", sparklinesAsText(line))
+        assertEquals("plain text", sparklinesAsText("plain text"))
+        assertTrue(sparklinesAsText("$bars\n$line").none(::isSparkChar))
+    }
+
+    @Test
+    fun `the JavaScript twin uses the generator's codepoints`() {
+        val js = generateSequence(File("").absoluteFile) { it.parentFile }
+            .map { File(it, "src/commonMain/resources/sparkline.js") }.first { it.exists() }.readText()
+        fun constant(name: String) = Regex("export const $name = (\\w+);").find(js)!!.groupValues[1].let {
+            if (it.startsWith("0x")) it.removePrefix("0x").toInt(16) else it.toInt()
+        }
+        assertEquals(SPARK_BAR_BASE, constant("SPARK_BAR_BASE"))
+        assertEquals(SPARK_BAR_LEVELS, constant("SPARK_BAR_LEVELS"))
+        assertEquals(SPARK_LINE_BASE, constant("SPARK_LINE_BASE"))
+        assertEquals(SPARK_LINE_LEVELS, constant("SPARK_LINE_LEVELS"))
+        assertTrue("export const SPARK_GAP = SPARK_BAR_BASE + SPARK_BAR_LEVELS + 1;" in js)
+    }
+
+    @Test
+    fun `the runloop's recent history keeps each slice's worst tick, in time order`() {
+        val ns = LongArray(96) { 1_000_000L }.also { it[10] = 20_000_000L; it[95] = 5_000_000L }
+        val bins = binMaxMs(ns, 48)
+        assertEquals(48, bins.size)
+        assertEquals(20.0, bins[5])
+        assertEquals(5.0, bins.last())
+        assertEquals(1.0, bins[20])
+        assertEquals(listOf(2.0, 3.0), binMaxMs(longArrayOf(2_000_000L, 3_000_000L), 48), "fewer samples than bins: one per sample")
+    }
+
+    @Test
+    fun `a chat round shows each tool call's time as bars`() {
+        val history = "<<you>>\nbuild it\n" +
+            listOf(120, 2400, 80).joinToString("") { "<<progress>>\nRunBoxRequest finished ($it ms)\nran\n" } +
+            "<<ai>>\nDone."
+        val html = aiChatHistoryHtml(history, null)
+        val spark = Regex("class=\"ai-chat-round-spark\"[^>]*>([^<]*)<").find(html)?.groupValues?.get(1)
+        assertEquals(sparkline(listOf(120, 2400, 80), min = 0), spark, html)
     }
 }
