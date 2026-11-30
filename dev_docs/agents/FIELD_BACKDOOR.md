@@ -446,7 +446,7 @@ What each family actually captures:
   view drawn by an earlier invocation is still there with `--document <name>`. `--section-at 1 0 0
   10000 --section-loops` cuts at model `x = 10000` and returns each part's cut as model-space
   loops; `--frame-section U0 U1 V0 V1` aims the camera at a window of the cut
-  ([Read a section as numbers](GEOMETRY_REVIEW.md#read-a-section-as-numbers)).
+  ([Read a section as numbers](../agents/GEOMETRY_REVIEW.md#read-a-section-as-numbers)).
 
 - `canvas-flight`: flies the canvas through bookmarks (names or slots), live in the document's
   windows, or with `--record <mp4>` filmed frame by frame: the flight's clock is set per frame and

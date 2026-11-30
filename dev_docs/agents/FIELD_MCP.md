@@ -263,7 +263,7 @@ Sections as numbers: `sectionAt:{normal:[1,0,0], offset:10000}` puts the cut on 
 (model axes and units), `sectionLoops:true` (or `{up, parts, decimals}`) returns each visible part's
 cut as model-space loops and open chains with `uv` in the plane's reading frame, and
 `frameSection:{window:{u:[lo,hi], v:[lo,hi]}}` points the camera square at the cut. See
-[Read a section as numbers](GEOMETRY_REVIEW.md#read-a-section-as-numbers).
+[Read a section as numbers](../agents/GEOMETRY_REVIEW.md#read-a-section-as-numbers).
 
 With `received:true`, supply `evidenceDirectory` to export retained `note.json`, `context.png` and `crop.png` files. Image hashes are checked without opening or moving a viewer.
 
