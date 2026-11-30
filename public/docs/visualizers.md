@@ -1017,6 +1017,33 @@ loop {
 
 Use it for sequencers, generative rhythm systems, or anything where you want to see future note structure without leaving the code.
 
+### Patterns, played out in their own text
+
+A [pattern](reference/patterns.md) knows which characters of its mini-notation string each note
+came from, so it can mark the note it is playing in the code itself. Hang either of two
+visualizers off a [marker](#markers) inside `respond`:
+
+- `patOverline(event)` draws a line above the note that is sounding. The line fills from left to
+  right over the note's length, and the last few notes stay behind it as fainter lines, so you can
+  see where the pattern has just been.
+- `patHighlight(event)` puts a box around the note.
+
+Both take a `color`, and they combine on the same marker. Here the drums get the overline alone and
+the melody gets both, in magenta:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-pat-overline.png" alt="two patterns in the editor: a blue line fills above the drum step that is playing, with fainter lines over the steps just played; the melody's current note is boxed in magenta under its own magenta line" wait="2.2" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="pat-overline"}
+:::static
+pat("bd [hh hh] sd <cp [cp cp]>").respond(cps = 0.5) { event ->
+    __m("drums").patOverline(event)
+} + pat("c e g <b [a f]>").respond(cps = 0.5) { event ->
+    __m("melody").patOverline(event, color = "#f0a")
+    __m("melody").patHighlight(event, color = "#f0a")
+}
+```
+
+`patOverline(event, trail = 0)` draws only the note that is playing. Give two calls on one marker
+different `key`s and each keeps its own line and trail. `clearPatOverline()` takes the lines down.
+
 ### Which lines ran
 
 Live line heat colours the editor's line numbers by how often each line of the box ran. It needs no
