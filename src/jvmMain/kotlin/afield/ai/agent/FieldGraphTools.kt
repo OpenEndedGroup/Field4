@@ -750,7 +750,8 @@ class FieldGraphTools(
         val page = BoxOutputLog.since(box, marker)
         val stdout = page.entries.filter { it.kind == "out" }.map { it.text }
         val errors = page.entries.filter { it.kind == "err" }.map { it.text }
-        val displays = page.entries.filter { it.kind == "display" }.associate { it.channel to it.text.take(3000) }
+        val described = describedPanels(box)
+        val displays = page.entries.filter { it.kind == "display" }.associate { it.channel to (described[it.channel] ?: it.text.take(3000)) }
         val running = if (launch) isRunning(box) else null
         val common = FieldGraphResult(
             success = false, message = "", uid = box.id, name = box.name, property = "code",
@@ -867,6 +868,14 @@ class FieldGraphTools(
         append(" Read a page's words with ReadWebPageRequest(box, find = ...).")
     }
 
+    /**
+     * The panels of [box] that describe themselves ([afield.ui.output.OutputAreaNote]), as the text a
+     * display entry shows instead of their HTML: a slider's markup is kilobytes of SVG, and a web
+     * page's names the address its code opened, not the one it shows.
+     */
+    private fun describedPanels(box: Box): Map<String, String> =
+        afield.ui.output.outputAreaNotes(box).associate { (channel, note) -> channel to "[panel] ${note.text}" }
+
     /** [ReadWebPageRequest]: the words of a box's `web(...)` page, from the user's window. */
     fun readWebPage(req: ReadWebPageRequest): WebPageView = readWebPageWith(req, host)
 
@@ -881,7 +890,11 @@ class FieldGraphTools(
         }
         val found = if (req.contains.isEmpty()) null else matches(page)
         val limit = req.maxEntries.coerceIn(1, 400)
-        val entries = page.entries.takeLast(limit).map { FieldOutputEntry(it.seq, it.kind, it.text.take(2000), it.channel, it.line) }
+        val described = describedPanels(box)
+        val entries = page.entries.takeLast(limit).map {
+            val text = if (it.kind == "display") described[it.channel] ?: it.text.take(2000) else it.text.take(2000)
+            FieldOutputEntry(it.seq, it.kind, text, it.channel, it.line)
+        }
         return FieldGraphResult(
             success = found != false,
             message = buildString {
