@@ -523,6 +523,33 @@ parent scope, `box.runScopes.parent.withCurrent { … }`, is now the owned alter
 `RunScopeTest`, `LifecycleLedgerTest`, `BoxRetireAndReplaceKiTest`, `StreamProcessStopLeakTest`;
 smokes `lifecycle.census.stop-releases` and `lifecycle.census.relaunch-replaces-once-survives`.
 
+### 2026-11-30 — registries that grew on rerun (`nightly/consolidate/2026-11-30/1-rerun-registries-released`)
+
+A sweep for library collections that box code appends to with no key and no ledger claim
+(`listeners`/`callbacks`/`handlers`/`voices` `+=` or `.add` in `src/jvmMain/kotlin/afield`) found
+one that grew on every rerun: `Box.recordControl` added a listener to the process-wide
+gesture list each time it was called, and only `stop()` took it off, so a box that armed a
+recording on every run piled one up per run, each pinning the box and its snippet classloader.
+It now uses the keyed idiom — one armed recording per box, channel and label; arming again
+disarms the previous one (its samples stay) — plus a `KEYED` `control-recording` claim so
+retiring the box disarms it. Stop does not. Measured by
+`ControlPresetsTest.rearmingARecordingDoesNotPileUpListeners`: ten arms leave one listener.
+Before, measured by running the same count against the base revision: ten. The transcript
+`rerun_registry_flat` shows it live.
+
+Empirical check of other subsystems (each snippet run ten times through the backdoor, then
+`lifecycle-census` and `Thread.activeCount()`): sliders hold one `control-callback`; `osc(...).on`
+(keyed by pattern, both owned and unowned), `oscClient(...).send` and `MidiDevices.inputs()` leave
+the thread count flat after the first run. The census sees only ledger claims, so a registry that
+bypasses the ledger shows up only in an indirect count like threads.
+
+Not moved, and why: `Window.add*Listener` returns a remover and its library callers (ImGui,
+`PuppetBrowserInteraction`, RectSL studies) keep and call it; owning those by the run would break
+library objects cached with `once`. Per-instance `onX {}` lists (`MidiInput`, `MtcDecoder`,
+OSCQuery, DMX, Pd/Csound instances) die with an object the run created. `KeyframeScope.onChange`
+lives on a scope made per run. A static checker for "unregistered append" cannot tell these
+apart from the offender, so none ships; the counting test is the harness.
+
 ## 2026-09-29 — full shader reload diffs the interface and carries by it (`arch/review-2026-09-28`)
 
 Section 2 of the architecture review. A full reload (`reloadShader`, `reloadComputeShader`,

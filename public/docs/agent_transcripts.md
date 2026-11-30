@@ -3067,6 +3067,16 @@ knob goes from 0 to 127. These are the two examples from
 
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
 
+### rerun_registry_flat
+
+**A box that records a slider on every run, run ten times.** One pure-CPU box declares a size
+slider, arms `recordControl` on it, and writes how many armed recordings it holds. The transcript
+runs it ten times: the run number climbs to 10 and the count stays at 1, because arming the same
+control again replaces the previous recording instead of adding another listener. See
+[Presets and morphing](visualizers.md#presets-and-morphing).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rerun_registry_flat/metadata.edn)
+
 ### certified_envelope
 
 **A bound no feature can slip between.** Five pure-CPU boxes, no window and no setup. The signal is
