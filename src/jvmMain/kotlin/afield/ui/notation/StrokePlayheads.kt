@@ -120,6 +120,11 @@ class PlayheadTrack(
     }
 
     internal var path = PolylinePath(points)
+    /**
+     * Live voices made from this track with `liveVoice`, one per box that made one (keyed by box id);
+     * [StrokePlayheads.restroke] redraws them too. Concurrent, since box code restrokes while runs replace.
+     */
+    internal val liveVoices = java.util.concurrent.ConcurrentHashMap<String, afield.audio.synth.LiveStrokeVoice>()
     /** Where the playhead is, as a fraction 0..1 of the stroke. */
     var at: Double = start.coerceIn(0.0, 1.0)
         internal set
@@ -135,6 +140,9 @@ class PlayheadTrack(
 
     /** The playhead's position on the canvas. */
     val position: Vec2 get() = path.at(at)
+
+    /** The point a fraction [u] of the way along the stroke. */
+    fun pointAt(u: Double): Vec2 = path.at(u)
 
     /** The stroke as it is now. */
     val points: List<Vec2> get() = path.points
@@ -216,11 +224,14 @@ class StrokePlayheads(
 
     /**
      * Replaces track [name]'s stroke with [points] and keeps its playhead at the same fraction of
-     * the stroke, so a redrawn stroke carries the sequence on rather than restarting it.
+     * the stroke, so a redrawn stroke carries the sequence on rather than restarting it. Any
+     * [live voice][afield.audio.synth.LiveStrokeVoice] made from the track takes the new stroke at
+     * the audio thread's next block.
      */
     fun restroke(name: String, points: List<Vec2>) {
         val t = tracks.first { it.name == name }
         t.path = PolylinePath(points)
+        for (v in t.liveVoices.values) v.restroke(points)
         crossingList = strokeCrossings(tracks)
         passed.clear()
     }

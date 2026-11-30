@@ -599,6 +599,16 @@ its name, and run the boxes after `strokes` again. See
 
 [Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
 
+### stroke_playheads_live
+
+The live mode of [playheads along strokes](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays),
+as three boxes. `strokes` draws the three crossing strokes; `live` asks the wave's track for a
+`liveVoice`, which loops on the audio thread and sounds the stroke's height as pitch, with a
+"redrawn" checkbox that restrokes the wave as it plays; `measured` renders the same voice block by
+block with a restroke at four seconds and plots the pitch heard against the pitch drawn.
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads_live/metadata.edn)
+
 ### chain_tracked_body
 
 In [A Tracked Body, Measured and Heard](chain_tracked_body.md), two boxes turn a pose recording
