@@ -44,4 +44,9 @@ sphere 0.029% pairwise, lighthouse unchanged at 0.00% pairwise / 2.74% centroid.
 - `lift` must stay small next to the gap between the surface and anything that should hide the
   curve; a large lift lets a curve show through a thin fold.
 - Output size: every triangle is an FLine; 20k-face scenes give 20k+ SVG paths. Fine for `lines()`,
-  heavy for a plotter. Not done: merging coplanar same-colour neighbours.
+  heavy for a plotter. Not done: merging coplanar same-colour neighbours; the docs figure's relief
+  and torus have almost no coplanar neighbours, so it would not shrink that page.
+- Published size (2026-11-29): the mesh panel was 4.42 MB, but only 1.37 MB of it was path data;
+  the rest was the publication copying each path's computed style (including `d`, `fill`, `stroke`
+  a second time). After the capture fix it is 2.40 MB, about 460 bytes per path, and published
+  outputs have a 4 MiB budget (`dev_docs/testing/LANDING_ASSET_GUARDS.md`).

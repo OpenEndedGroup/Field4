@@ -108,6 +108,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
+        // fline_examples.md, String art: pin-pair Möbius strip and generatrix families; pure CPU.
+        "mobius_string_art",
         "fieldml_reactive_bridge",
         "shader_study_region_checks",
         "polytope_pick_lineage",
@@ -175,6 +177,7 @@ object DemoTranscriptExecSmokeTest {
         // audio device is opened; the audio is an offline buffer displayed as a data: URI.
         "drawn_score",
         "stroke_playheads",
+        "stroke_playheads_live",
         // Two CPU boxes: a recorded mediapipe pose stream into BodyGeometry, drawn with FLine and played
         // through patTimed into an audio player. Offline buffers only; no headset, Window or Renderer.
         "chain_tracked_body",
@@ -282,6 +285,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
+        "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.
         "ai4_cold_reader",
         // Two boxes, no Window: the rates box's variables and the sheet box, whose `sheet { }` seeds
@@ -653,6 +658,10 @@ object DemoTranscriptExecSmokeTest {
         // The optional Rust bridge opens a bundled design and renders both parameter values through
         // Field's CPU mesh preview. With no native artifact the box explains the build command.
         "solidcraft_intro",
+        // springrep runs as vendored WebAssembly on GraalWasm, so there is nothing optional to be
+        // missing: the bracket writes its STEP file and the cut, filleted block draws through the
+        // CPU mesh preview, no Window and no Renderer.
+        "springrep_intro",
         // The same bridge, chamfering every edge of a drilled plate of bosses and then of eleven parts,
         // through SolidCraft's own evaluator and the CPU mesh preview. Without the native artifact
         // both boxes give the build command.
@@ -826,6 +835,9 @@ object DemoTranscriptExecSmokeTest {
         // A sender and a receiver that loop until stopped over loopback sACN on a fixed UDP port, and a
         // measuring box whose numbers SceneOnARigTest already pins.
         "chain_scene_to_light",
+        // Two planner boxes that loop until stopped, a training box that takes about a minute and a
+        // benchmark that takes several. PushTPlannerTest pins the sim, the planner and the training.
+        "pusht_planner",
         // Syphon (macOS frame sharing) through the optional native/field-syphon library: two of the
         // three boxes are `loop { }`s that publish and receive frames across Syphon's shared GPU
         // surface. Not evaluated here (a Mac, Metal and `./gradlew buildSyphonNative`);

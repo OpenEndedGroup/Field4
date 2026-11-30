@@ -29,6 +29,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from verification_runtime import field_node  # noqa: E402
+
 # The client's own eleven buckets — `CATEGORY_WEIGHT` before it learned the server vocabulary.
 # Every experiment REPLACES the shipped table with BASE + its extras, so R0 is the old ranker and R2
 # is what `fieldSuggest.js` ships since 2026-10-16 (extended there to the whole server vocabulary).
@@ -78,7 +81,10 @@ def run(workspace: Path, spec: Path, name: str, extra, universal, quiet: bool) -
             shutil.copy(workspace / "src/jvmTest/resources/fieldSuggest" / f, stage / f)
         (stage / "fieldSuggest.js").write_text(rewrite(js, extra, universal))
         (stage / "package.json").write_text('{"type": "module"}\n')
-        result = subprocess.run(["node", str(stage / "probe.mjs"), "rankmetrics", str(spec)],
+        node, why = field_node(Path(__file__).resolve().parents[1])
+        if node is None:
+            raise SystemExit(f"rank_weight_lab: {why}")
+        result = subprocess.run([node, str(stage / "probe.mjs"), "rankmetrics", str(spec)],
                                 cwd=stage, capture_output=True, text=True)
     print(f"### {name}")
     for line in result.stdout.splitlines():

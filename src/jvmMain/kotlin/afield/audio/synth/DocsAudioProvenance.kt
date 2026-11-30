@@ -237,6 +237,9 @@ object DocsAudioProvenance {
         // A hand's track from a recorded body, read as notes and played by patRenderStereo on a
         // triangle patVoice. See chain_tracked_body.md.
         "afield.audio.synth.TrackedBodyDocs" to Origin.STAND_IN_SYNTH,
+        // An evolved creature's touch-downs as a stacked pattern of pinned Dirt samples, through
+        // patRenderStereoDirt with strict = true. See chain_creature_footfalls.md.
+        "afield.audio.synth.CreatureFootfallSoundDocs" to Origin.DIRT_SAMPLES,
         // Field's physically modelled piano (Piano), rendered offline: hammer, string modes,
         // soundboard, room. See sound.md#a-piano.
         "afield.audio.synth.PianoDocs" to Origin.MODAL_SYNTHESIS,

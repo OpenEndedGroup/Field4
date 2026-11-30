@@ -25,6 +25,11 @@ document shows only the sites that allow framing.
 Back and forward step through this panel's history, leaving the rest of Field and its other pages
 where they are.
 
+Typing in the address bar lists recent addresses that contain what you have typed; ++arrow-down++
+and ++arrow-up++ move through them (with the list closed, ++arrow-down++ lists every recent address), ++enter++ or a
+click opens one, and ++escape++ closes the list. Typing inside the quotes of `web("...")` in a
+Kotlin box offers the same addresses in the editor's completion list.
+
 ## Working with the page from code
 
 `web()` returns the page as a `LiveOutputIframe`, the handle `outputIframe(channel)` also gives
@@ -284,6 +289,38 @@ sharedWebProfile.history.links(host = "wikipedia.org").forEach { (step, count) -
 
 `history.clear()` forgets it all. The file is plain JSON, one visit per line, so other programs can
 read it too.
+
+The address bar's suggestions come from a separate, shorter list: the last 100 `http` and `https`
+addresses any web panel showed, kept in Field's browser storage for this server address (host and
+port) rather than in a document, so every profile and every document served from it shares the list
+and it survives a restart. `history.clear()` does not empty it.
+
+After a few Wikipedia pages and one GitHub page opened from the bar, typing `wiki` lists the
+Wikipedia ones, newest first, and ++arrow-down++ picks the top one:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="web_suggestions_box" clip-selector=".field-web" transcript="../../dev_docs/agents/transcripts/docs_capture/web_suggestions.yaml" screenshot="assets/web/suggestions.png" padding="6" wait="0" timeout="180" embed=true hidden=true name="web-suggestions" alt="A web panel's address bar with wiki typed into it, and under it a list of recent Wikipedia addresses, the top one highlighted; the GitHub address visited in between is not in the list."}
+val addresses = [
+    "en.wikipedia.org/wiki/Lissajous_curve",
+    "github.com/OpenEndedGroup",
+    "en.wikipedia.org/wiki/Spirograph",
+    "en.wikipedia.org/wiki/Harmonograph",
+]
+for (address in addresses) {
+    ui.clickSelector(".field-web-url")
+    ui.press("ControlOrMeta+A")
+    ui.typeSlowly(address, 20L)
+    ui.press("Enter")
+    ui.pause(1500)
+}
+ui.clickSelector(".field-web-url")
+ui.press("ControlOrMeta+A")
+ui.typeSlowly("wiki", 80L)
+ui.waitForSelector(".field-web-suggestions [role=option]", 5000.0)
+ui.press("ArrowDown")
+ui.moveMouse(2.0, 2.0)
+println("${ui.eval("return localStorage.getItem('field.web.history.v1')")}")
+ui.pause(400)
+```
 
 ## User scripts and styles
 

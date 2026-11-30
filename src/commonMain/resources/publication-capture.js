@@ -43,6 +43,65 @@ async function freezeCss(css, base, ctx) {
     return css;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// SVG presentation attributes that are also CSS properties. When the computed value is exactly what
+// the attribute gives on its own, the clone keeps the attribute and copies no inline declaration:
+// a depth-ordered vector scene of 5,000 paths otherwise carries every path's `d`, `fill` and
+// `stroke` twice (dev_docs/VECTOR_SCENE_MESHES.md, "Output size").
+const SVG_ATTRIBUTE_PROPERTIES = ['d','fill','stroke','stroke-width','stroke-opacity','fill-opacity','opacity',
+    'stroke-miterlimit','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-dashoffset','fill-rule',
+    'cx','cy','r','rx','ry','x','y'];
+
+/** A stylesheet-free frame with the publication's colour scheme, made once per capture. */
+function probeFrame(ctx) {
+    const probe = ctx.svgProbe;
+    if (!probe.svg) {
+        probe.frame = document.createElement('iframe');
+        probe.frame.setAttribute('aria-hidden', 'true');
+        probe.frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:10px;height:10px;visibility:hidden;border:0';
+        document.body.append(probe.frame);
+        const doc = probe.frame.contentDocument;
+        const scheme = doc.createElement('meta'); scheme.name = 'color-scheme'; scheme.content = 'dark'; doc.head.append(scheme);
+        probe.svg = doc.createElementNS(SVG_NS, 'svg'); doc.body.append(probe.svg);
+        probe.elements = new Map(); probe.defaults = new Map();
+    }
+    return probe;
+}
+
+function probeElement(probe, node, key) {
+    let element = probe.elements.get(key);
+    if (!element) {
+        const doc = probe.svg.ownerDocument, svg = node.namespaceURI === SVG_NS;
+        element = svg ? doc.createElementNS(SVG_NS, node.localName) : doc.createElement(node.localName);
+        (svg ? probe.svg : doc.body).append(element);
+        probe.elements.set(key, element);
+    }
+    return element;
+}
+
+/** Computed values of a bare element of `node`'s tag: what the user-agent stylesheet alone gives. */
+function bareDefaults(node, ctx) {
+    const probe = probeFrame(ctx), key = node.namespaceURI + ':' + node.localName;
+    let values = probe.defaults.get(key);
+    if (!values) {
+        const computed = probe.frame.contentWindow.getComputedStyle(probeElement(probe, node, key));
+        values = new Map([...computed].map(p => [p, computed.getPropertyValue(p)]));
+        probe.defaults.set(key, values);
+    }
+    return values;
+}
+
+/** Computed values of `node`'s presentation attributes on a bare same-tag element in the probe frame. */
+function attributeOnlyValues(node, ctx) {
+    const props = SVG_ATTRIBUTE_PROPERTIES.filter(p => node.hasAttribute(p));
+    if (!props.length) return null;
+    const probe = probeFrame(ctx), element = probeElement(probe, node, 'attributes:' + node.localName);
+    for (const attr of [...element.attributes]) element.removeAttribute(attr.name);
+    for (const p of props) element.setAttribute(p, node.getAttribute(p));
+    const computed = probe.frame.contentWindow.getComputedStyle(element);
+    return new Map(props.map(p => [p, computed.getPropertyValue(p)]));
+}
+
 /** Copies computed presentation and current values, including content inside same-origin iframes. */
 async function freezeNode(node, ctx, depth = 0) {
     if (++ctx.nodes > MAX_NODES) throw new Error('Output exceeds the 30,000 element capture limit');
@@ -129,8 +188,19 @@ async function freezeNode(node, ctx, depth = 0) {
     }
     const computed = win.getComputedStyle(node);
     clone.removeAttribute('style');
+    const fromAttributes = node.namespaceURI === SVG_NS && tag !== 'svg' ? attributeOnlyValues(node, ctx) : null;
+    // A value equal both to the parent's and to the bare element's needs no declaration: inherited
+    // or not, the clone gets it anyway (the captured root keeps every value, so the chain holds).
+    // Without this every element carried its full ~400-property computed style.
+    const parent = node !== ctx.root && node.parentElement ? win.getComputedStyle(node.parentElement) : null;
+    const defaults = parent ? bareDefaults(node, ctx) : null;
     for (const property of computed) {
         const value = computed.getPropertyValue(property);
+        if (fromAttributes?.get(property) === value) continue;
+        // Every var() in a computed value is already resolved, so the page's custom properties
+        // (Monaco alone brings ~70 kB of them) mean nothing in the frozen copy.
+        if (property.startsWith('--')) continue;
+        if (parent && defaults.get(property) === value && parent.getPropertyValue(property) === value) continue;
         clone.style.setProperty(property, value.includes('url(') ? await freezeCss(value, doc.baseURI, ctx) : value);
     }
     clone.style.animation = 'none'; clone.style.transition = 'none'; clone.style.caretColor = 'transparent';
@@ -188,7 +258,7 @@ function compactStyles(root) {
 
 async function freezeDocument(root, parent, depth = 0) {
     // Each iframe owns its plot IDs and initialization; resource cache and warnings are shared.
-    const ctx = {...parent, plots:[]};
+    const ctx = {...parent, plots:[], root};
     const frozen = await freezeNode(root, ctx, depth);
     parent.nodes = ctx.nodes;
     frozen.style.margin = '0'; frozen.style.transform = 'none';
@@ -242,6 +312,7 @@ export async function captureOutputs(sources, {fontCss = '', three = null, progr
         }
     }
     const outputs = [], files = new Map(), resources = new Map();
+    const svgProbe = {};
     for (let i = 0; i < sources.length; i++) {
         const source = sources[i]; progress(`Capturing ${i + 1}/${sources.length}: ${source.channel}`);
         const box = [...document.querySelectorAll('.box')].find(n => n.uid === source.uid);
@@ -260,7 +331,7 @@ export async function captureOutputs(sources, {fontCss = '', three = null, progr
             await waitForContent(root, Date.now() + captureBudgetMs / 5);
             entry.width = Math.max(160, Math.min(4096, root.offsetWidth || 640));
             entry.height = Math.max(40, Math.min(8192, root.offsetHeight || 420));
-            const ctx = {resources, warnings:new Set(), kinds:new Set(), nodes:0, budgetMs:captureBudgetMs, deadline:Date.now() + captureBudgetMs, fontCss, three};
+            const ctx = {resources, svgProbe, warnings:new Set(), kinds:new Set(), nodes:0, budgetMs:captureBudgetMs, deadline:Date.now() + captureBudgetMs, fontCss, three};
             const html = await freezeDocument(root, ctx);
             entry.path = `outputs/${i}.html`; entry.kinds = [...ctx.kinds]; entry.warnings = [...ctx.warnings];
             if (root.offsetWidth > 4096 || root.offsetHeight > 8192) entry.warnings.push('Output viewport limited to 4096 × 8192 pixels');
@@ -269,6 +340,7 @@ export async function captureOutputs(sources, {fontCss = '', three = null, progr
         finally { if (!wasOpen) api?.close(source.channel); }
         outputs.push(entry);
     }
+    svgProbe.frame?.remove();
     return {outputs, files};
 }
 

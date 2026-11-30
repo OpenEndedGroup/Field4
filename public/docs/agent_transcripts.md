@@ -94,6 +94,15 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### mobius_string_art
+
+**Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
+offset, wave and span while its chords and its curve on the strip redraw together; a second box
+fits six families to a heart and sets them beside the greedy string at the same budget. See
+[FLine examples](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+
+[Open →](offline.html?file=assets/agent_transcripts/mobius_string_art/metadata.edn)
+
 ### shader_study_region_checks
 
 Compare RectSL or StackSL revisions from Kotlin and check that pixels outside an
@@ -589,6 +598,16 @@ its name, and run the boxes after `strokes` again. See
 ![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
+### stroke_playheads_live
+
+The live mode of [playheads along strokes](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays),
+as three boxes. `strokes` draws the three crossing strokes; `live` asks the wave's track for a
+`liveVoice`, which loops on the audio thread and sounds the stroke's height as pitch, with a
+"redrawn" checkbox that restrokes the wave as it plays; `measured` renders the same voice block by
+block with a restroke at four seconds and plots the pitch heard against the pitch drawn.
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads_live/metadata.edn)
 
 ### chain_tracked_body
 
@@ -2468,6 +2487,18 @@ instead of failing.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidcraft_intro/metadata.edn)
 
+### springrep_intro
+
+**Exact solids with nothing to install.** Two boxes from [Exact solids with springrep](springrep.md)
+build B-rep parts with springrep, an MIT Rust kernel Field runs on GraalWasm. The first is
+springrep's own bracket: it prints volume **18276.001643 mm³** and area **6452.128187 mm²** and
+writes an 8-face STEP file to `~/Downloads/bracket.step`. The second cuts two bores and a slot from
+a block, rounds the bores' top rims, and draws the tessellated part.
+
+![A grey block with two round holes whose top rims are rounded and a slot across its middle](assets/springrep/block.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/springrep_intro/metadata.edn)
+
 ### chamfer_everything
 
 **Chamfer one edge, then all of them.** The boxes from [Chamfer every edge](solidcraft.md#chamfer-every-edge)
@@ -3036,6 +3067,16 @@ knob goes from 0 to 127. These are the two examples from
 [Presets and morphing](visualizers.md#presets-and-morphing) and [MIDI learn](visualizers.md#midi-learn).
 
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
+
+### rerun_registry_flat
+
+**A box that records a slider on every run, run ten times.** One pure-CPU box declares a size
+slider, arms `recordControl` on it, and writes how many armed recordings it holds. The transcript
+runs it ten times: the run number climbs to 10 and the count stays at 1, because arming the same
+control again replaces the previous recording instead of adding another listener. See
+[Presets and morphing](visualizers.md#presets-and-morphing).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rerun_registry_flat/metadata.edn)
 
 ### certified_envelope
 
@@ -5522,6 +5563,24 @@ CPU integrator per particle.
   [`export`](reference/machine-learning.md#flowmatching-kt--flowmatchfield--export).
 
 [Open →](offline.html?file=assets/agent_transcripts/neural_particles/metadata.edn)
+
+### pusht_planner
+
+**Push-T planned by sampling, with exact physics or a learned world model.** Box 1 launches a
+cross-entropy-method planner that pushes a T onto a goal pose with the exact simulation, drawing
+the fan of rollouts it scored at every decision; move the goal sliders and it replans. Box 3 does
+the same imagining with the learned dynamics ensemble. Box 2 trains the first, latent world model,
+and box 4 measures all three planners, with and without memory-graph subgoals. See
+[Push-T: Planning with a Learned World Model](pusht_planning.md).
+
+```diffstatic {data-lang=text}
+macro write pusht_planner --file dev_docs/agents/transcripts/pusht_planner.yaml
+macro run pusht_planner
+```
+
+![Box 1's planner at one decision: a blue pusher disc touching an orange T, a green goal outline up and to the right, and fans of faint blue pusher paths and orange imagined-T paths, every move sequence it tried](assets/pusht_planning/exact_fan.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pusht_planner/metadata.edn)
 
 ### growing_nca
 

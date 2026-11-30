@@ -101,23 +101,9 @@ def publication_port() -> int:
 
 
 def publication_node() -> str | None:
-    """Find a working Node for real Kotlin/JS previews, including Gradle's shared install."""
-    explicit = os.environ.get('AFIELD_NODE') or os.environ.get('NODE')
-    if explicit:
-        return explicit
-    executable = 'node.exe' if os.name == 'nt' else 'bin/node'
-    homes = [ROOT / '.gradle', Path(os.environ.get('GRADLE_USER_HOME', str(Path.home()/'.gradle')))]
-    candidates = [shutil.which('node')]
-    candidates += [str(p) for home in homes for p in sorted((home/'nodejs').glob(f'*/{executable}'), reverse=True)]
-    candidates += [str(p) for p in sorted((Path.home()/'.nvm/versions/node').glob('*/bin/node'), reverse=True)]
-    for candidate in dict.fromkeys(p for p in candidates if p):
-        try:
-            result = subprocess.run([candidate, '--version'], capture_output=True, text=True, timeout=5)
-            if result.returncode == 0 and re.match(r'v(\d+)', result.stdout) and int(result.stdout.split('.')[0][1:]) >= 14:
-                return candidate
-        except (OSError, subprocess.TimeoutExpired):
-            continue
-    return None
+    """A working Node for real Kotlin/JS previews (`verification_runtime.field_node`)."""
+    from verification_runtime import field_node
+    return field_node(ROOT)[0]
 
 
 def digest(path: Path) -> str:
@@ -982,7 +968,20 @@ async def capture(selected: list[dict], *, port: int | None, force: bool) -> lis
             if client is not None:
                 await client.close()
                 log.close()
+    prune_budget_entries([PUBLICATIONS / r['name'] for r in report if r.get('ok')])
     return report
+
+
+def prune_budget_entries(page_dirs: list[Path]) -> list[str]:
+    """Drop size-budget register entries for rewritten outputs that now fit (tools/check_doc_assets.py)."""
+    try:
+        from check_doc_assets import prune_fitting_outputs
+    except ImportError:
+        from tools.check_doc_assets import prune_fitting_outputs
+    removed = prune_fitting_outputs(ROOT, page_dirs) if page_dirs else []
+    for rel in removed:
+        print(f'BUDGET {rel}: fits the published-output budget now; register entry removed', flush=True)
+    return removed
 
 
 def sync_exit(run) -> int:

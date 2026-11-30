@@ -473,9 +473,11 @@ def _transcript_registration_input(path: str) -> bool:
 
 
 def _doc_asset_budget_input(path: str) -> bool:
-    # A docs PNG or video, the register that grandfathers today's oversized ones, or the checker.
+    # A docs PNG, video or published box output, the register that grandfathers today's oversized ones, or the checker.
     return (
         (_under(path, "public/docs/assets") and path.lower().endswith((".png", ".mp4", ".webm", ".gif")))
+        or (_under(path, "public/docs/assets/web_publications") and "/outputs/" in path
+            and path.lower().endswith(".html"))
         or path in {"dev_docs/testing/doc_asset_budget_exceptions.json", "tools/check_doc_assets.py"}
     )
 
