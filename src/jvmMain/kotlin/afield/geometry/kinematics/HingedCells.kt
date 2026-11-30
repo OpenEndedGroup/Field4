@@ -546,12 +546,15 @@ class FoldSequence(
  * The magic photo cube: eight unit cubes in a 2 × 2 × 2 block, joined in a ring by eight edge hinges, two red, two
  * green and four blue, which unfold and refold into a cube showing other faces.
  *
- * Cells are named by the bit string `xyz` of their position, as in Akleman (arXiv:2611.33505): cell `011` is at
- * `(−½, ½, ½)`. Red hinges join the bottom and top layers (`z`), green ones the left and right halves (`x`), blue
- * ones the front and back (`y`). The paper does not list which edges are hinged; this layout was found by searching
- * every ring of face-adjacent cubes and every choice of shared edge for those on which both of the paper's routes
- * fold to a compact cube without a hinge opening or a cube passing through another, and it reproduces each group
- * the paper names.
+ * Coordinates, labels, hinges and both routes are those of Akleman (arXiv:2611.33505), with `y` up as in its
+ * figures. Cells are named by the bit string `xyz` of their position: cell `011` is at `(−½, ½, ½)`. The red hinges
+ * run along the top, between the front (`z = 1`) and back layers; the green ones run down the front and back,
+ * between the left and right halves; the blue ones run along both sides, between the bottom and top layers. The
+ * paper lists no hinge coordinates; these are read from its figure of the starting cube.
+ *
+ * Every angle is the paper's: the angle each group turns about its own hinge, right-handed about the hinge's
+ * direction. Where a stage moves two groups by a quarter turn each in opposite senses, like the two leaves of a book
+ * closing, the two groups end half a turn apart.
  */
 object MagicPhotoCube {
     /** The eight cells and eight hinges, the block centred on the origin. */
@@ -560,7 +563,7 @@ object MagicPhotoCube {
         for (x in 0..1) for (y in 0..1) for (z in 0..1) cube.cube("$x$y$z", Vector3d(x - 0.5, y - 0.5, z - 0.5))
         fun v(x: Int, y: Int, z: Int) = Vector3d(x.toDouble(), y.toDouble(), z.toDouble())
         cube.hinge("000", "010", v(-1, 0, 0), v(-1, 0, -1), "blue")
-        cube.hinge("010", "011", v(0, 1, 0), v(-1, 1, 0), "red")
+        cube.hinge("010", "011", v(-1, 1, 0), v(0, 1, 0), "red")
         cube.hinge("011", "001", v(-1, 0, 0), v(-1, 0, 1), "blue")
         cube.hinge("001", "101", v(0, 0, 1), v(0, -1, 1), "green")
         cube.hinge("101", "111", v(1, 0, 0), v(1, 0, 1), "blue")
@@ -571,41 +574,50 @@ object MagicPhotoCube {
     }
 
     /**
-     * Route A, red then green then blue: the top layer swings open on a red hinge, the right half swings over on a
-     * green one, and two wings of two cubes each fold over on blue hinges onto the stationary base
-     * `{110, 111, 010, 011}`.
+     * Route A, `R(−90°) G(−180°) B(−180°)`: the front and back layers open like a book on the red hinges into a flat
+     * slab, the right half `X1 = {101, 111, 100, 110}` turns over on a green hinge, and two wings, `{100, 000}` and
+     * `{101, 001}`, fold over on blue hinges onto the stationary base `{110, 111, 010, 011}`. It closes above where
+     * it started.
      */
     fun redGreenBlue(cube: HingedCells = cells()): FoldSequence = FoldSequence(
         cube.rest(),
         listOf(
-            FoldStage("red", listOf(Fold(cube.group("011", "001", "101", "111"), 1, 180.0))),
-            FoldStage("green", listOf(Fold(cube.group("101", "111", "100", "110"), 3, 180.0))),
+            FoldStage("red", listOf(
+                Fold(cube.group("011", "001", "101", "111"), 5, -90.0),
+                Fold(cube.group("110", "100", "000", "010"), 5, 90.0),
+            )),
+            FoldStage("green", listOf(Fold(cube.group("101", "111", "100", "110"), 7, -180.0))),
             FoldStage("blue", listOf(
-                Fold(cube.group("100", "000"), 0, 180.0),
-                Fold(cube.group("101", "001"), 4, 180.0),
+                Fold(cube.group("100", "000"), 6, -180.0),
+                Fold(cube.group("101", "001"), 2, -180.0),
             )),
         ),
     )
 
     /**
-     * Route B, blue then red then green: the ring opens on its four blue hinges into a flat strip, the top layer
-     * `Z1 = {011, 001, 101, 111}` swings over on a red hinge, and the halves `X1 = {101, 111, 100, 110}` and
-     * `X0 = {011, 001, 010, 000}` close like the leaves of a book, a quarter turn each about their green hinge line.
+     * Route B, `B(−180°) R(−90°) G(+90°)`: the top layer's two pairs fold down on the blue hinges either side into a
+     * flat slab below the start, the original `z` layers `Z1 = {011, 001, 101, 111}` and `Z0 = {110, 100, 000, 010}`
+     * turn a quarter turn each on the red hinges, and the halves `X1 = {101, 111, 100, 110}` (+90°) and
+     * `X0 = {011, 001, 010, 000}` (−90°) close like the leaves of a book on the green hinges. It closes below where
+     * it started.
      */
-    fun blueRedGreen(cube: HingedCells = cells()): FoldSequence {
-        val p1 = cube.group("010", "011"); val p2 = cube.group("001", "101"); val p3 = cube.group("110", "111")
-        return FoldSequence(
-            cube.rest(),
-            listOf(
-                FoldStage("blue", listOf(Fold(p1 + p2 + p3, 0, -180.0), Fold(p2 + p3, 2, -180.0), Fold(p3, 4, -180.0))),
-                FoldStage("red", listOf(Fold(cube.group("011", "001", "101", "111"), 1, 180.0))),
-                FoldStage("green", listOf(
-                    Fold(cube.group("101", "111", "100", "110"), 3, 90.0),
-                    Fold(cube.group("011", "001", "010", "000"), 3, -90.0),
-                )),
-            ),
-        )
-    }
+    fun blueRedGreen(cube: HingedCells = cells()): FoldSequence = FoldSequence(
+        cube.rest(),
+        listOf(
+            FoldStage("blue", listOf(
+                Fold(cube.group("010", "011"), 0, -180.0),
+                Fold(cube.group("110", "111"), 4, -180.0),
+            )),
+            FoldStage("red", listOf(
+                Fold(cube.group("011", "001", "101", "111"), 5, -90.0),
+                Fold(cube.group("110", "100", "000", "010"), 5, 90.0),
+            )),
+            FoldStage("green", listOf(
+                Fold(cube.group("101", "111", "100", "110"), 3, 90.0),
+                Fold(cube.group("011", "001", "010", "000"), 3, -90.0),
+            )),
+        ),
+    )
 }
 
 private fun dist(a: Vector3dc, b: Vector3dc): Double {

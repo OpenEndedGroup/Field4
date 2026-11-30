@@ -46,8 +46,13 @@ class HingedCellsTest {
         val match = assertNotNull(a.rigidMatch(b), "terminal configurations should be rigidly equivalent")
         assertEquals(1.0, match.motion.determinant(), 1e-12)
         assertTrue(match.frameError < 1e-12 && match.centreError < 1e-12, "$match")
-        assertEquals(180.0, match.angleDegrees, 1e-9)
-        assertEquals(listOf(listOf(0.0, 0.0, -1.0), listOf(0.0, -1.0, 0.0), listOf(-1.0, 0.0, 0.0)), match.rotationRows())
+        // The paper's Eq. 24: a proper quarter turn, −90° about world z (column vectors).
+        assertEquals(90.0, match.angleDegrees, 1e-9)
+        assertEquals(listOf(listOf(0.0, 1.0, 0.0), listOf(-1.0, 0.0, 0.0), listOf(0.0, 0.0, 1.0)), match.rotationRows())
+        // As in its figures (y up): route A closes above the starting block, route B below it.
+        val meanY = { c: Configuration -> cube.cells.indices.sumOf { c.centre(it).y() } / 8 }
+        assertTrue(meanY(a) > 1.0, "route A should close above the start, mean y ${meanY(a)}")
+        assertTrue(meanY(b) < -1.0, "route B should close below the start, mean y ${meanY(b)}")
 
         // Face labels: the same cell faces are on the outside, and each side's tiles map to the side the
         // match turns it to.
@@ -88,9 +93,10 @@ class HingedCellsTest {
     }
 
     @Test fun aFoldAboutAMovedHingeUsesItsTransportedAxis() {
-        // After the red stage, folding the top layer back by −180° about the same hinge returns to rest.
+        // After the red stage, turning the front layer back by 180° about the same, now transported, hinge
+        // leaves the two layers as they started relative to each other.
         val red = routeA.after(1)
-        val back = red.fold(Fold(cube.group("011", "001", "101", "111"), 1, -180.0))
+        val back = red.fold(Fold(cube.group("011", "001", "101", "111"), 5, 180.0))
         assertNotNull(cube.rest().rigidMatch(back))
         assertTrue(back.maxHingeGap() < 1e-12)
     }
@@ -100,7 +106,7 @@ class HingedCellsTest {
         val bad = FoldSequence(cube.rest(), listOf(FoldStage("bad", listOf(Fold(cube.group("011", "001"), 1, 90.0)))))
         assertTrue(bad.problems().any { "hinge opens" in it })
         // Folding the top layer into the bottom one is a collision.
-        val through = FoldSequence(cube.rest(), listOf(FoldStage("through", listOf(Fold(cube.group("011", "001", "101", "111"), 1, -90.0)))))
+        val through = FoldSequence(cube.rest(), listOf(FoldStage("through", listOf(Fold(cube.group("011", "001", "101", "111"), 1, 90.0)))))
         assertTrue(through.problems().any { "passes through" in it })
         assertFailsWith<IllegalArgumentException> { cube.rest().fold(Fold(cube.group("000"), 3, 90.0)) }
     }
