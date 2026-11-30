@@ -80,6 +80,12 @@ class PythonPrerequisiteTests(unittest.TestCase):
         for evidence in ("python.md", "/chosen/python", "uv sync --group docs"):
             self.assertIn(evidence, str(caught.exception))
 
+    def test_manim_import_error_names_its_optional_group(self):
+        with patch("build_zensical_docs.resolve_jep_python", return_value=(Path("/chosen/python"), Path("/jep"))), \
+             patch("build_zensical_docs.subprocess.run", return_value=subprocess.CompletedProcess([], 1, "", "ImportError: manim missing")):
+            with self.assertRaisesRegex(RuntimeError, "uv sync --group docs --group backdoor --group manim"):
+                self.check("python:manim")
+
     def test_timeout_is_an_actionable_preflight_failure(self):
         with patch("build_zensical_docs.resolve_jep_python", return_value=(Path("/chosen/python"), Path("/jep"))), \
              patch("build_zensical_docs.subprocess.run", side_effect=subprocess.TimeoutExpired("import", 30)):

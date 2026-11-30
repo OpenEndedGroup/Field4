@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-23T12:18:13.948Z",
+  "capturedAt": "2026-11-29T22:31:55.987Z",
   "documentName": "ai4_paint_studio",
   "outputs": [
     {
       "uid": "ai4_paint_studio",
-      "channel": "output",
+      "channel": "main",
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 469,
-      "height": 45,
+      "width": 912,
+      "height": 728,
       "path": "outputs/0.html"
     }
   ]

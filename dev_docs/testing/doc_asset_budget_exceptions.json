@@ -1,8 +1,9 @@
 {
   "_comment": [
-    "Docs assets over the size budget in tools/check_doc_assets.py (PNG > 2 MiB or > 3840x2160 pixels; mp4/webm/gif > 4 MiB), grandfathered as of 2026-11-06.",
+    "Docs assets over the size budget in tools/check_doc_assets.py (PNG > 2 MiB or > 3840x2160 pixels; mp4/webm/gif > 4 MiB); published box outputs (web_publications/*/outputs/*.html) > 4 MiB. Grandfathered as of 2026-11-06 (outputs: 2026-11-29).",
     "Enforced both ways by `check_doc_assets.py --budget-only` (Gradle checkDocAssetBudget): an unlisted offender fails, an entry whose asset fits or is gone fails, and an asset may not grow past its entry. Exact paths only, no wildcards.",
-    "Delete an entry when its asset is recaptured smaller. Do not add entries for new assets: recapture with `max-width=` instead (dev_docs/testing/LANDING_ASSET_GUARDS.md)."
+    "Delete an entry when its asset is recaptured smaller. Do not add entries for new assets: recapture with `max-width=` instead (dev_docs/testing/LANDING_ASSET_GUARDS.md).",
+    "Published-output entries are pruned by `tools/docs_publications.py` when a refresh makes the output fit; the refresh may not let one grow."
   ],
   "assets": {
     "public/docs/assets/afield_four_graphics/03b-particles.png": {
@@ -826,6 +827,114 @@
       "bytes": 642841,
       "width": 2388,
       "height": 3831
+    },
+    "public/docs/assets/web_publications/ai4_chat_archive/outputs/0.html": {
+      "bytes": 9583321
+    },
+    "public/docs/assets/web_publications/geometry_from_disk/outputs/1.html": {
+      "bytes": 15987495
+    },
+    "public/docs/assets/web_publications/gpu_state/outputs/0.html": {
+      "bytes": 15076319
+    },
+    "public/docs/assets/web_publications/life3d_manifold_path_trace/outputs/0.html": {
+      "bytes": 5266774
+    },
+    "public/docs/assets/web_publications/madp_geometry/outputs/1.html": {
+      "bytes": 5773473
+    },
+    "public/docs/assets/web_publications/madp_geometry/outputs/9.html": {
+      "bytes": 6662191
+    },
+    "public/docs/assets/web_publications/mesh_geometry_examples/outputs/0.html": {
+      "bytes": 16682045
+    },
+    "public/docs/assets/web_publications/mesh_geometry_examples/outputs/3.html": {
+      "bytes": 20508438
+    },
+    "public/docs/assets/web_publications/open_dlss_nr/outputs/0.html": {
+      "bytes": 6003774
+    },
+    "public/docs/assets/web_publications/open_dlss_nr_cubes/outputs/0.html": {
+      "bytes": 4502625
+    },
+    "public/docs/assets/web_publications/path_tracing_camera/outputs/0.html": {
+      "bytes": 8493800
+    },
+    "public/docs/assets/web_publications/path_tracing_glass/outputs/0.html": {
+      "bytes": 16404779
+    },
+    "public/docs/assets/web_publications/path_tracing_gltf/outputs/0.html": {
+      "bytes": 9597081
+    },
+    "public/docs/assets/web_publications/path_tracing_hidden_environment/outputs/0.html": {
+      "bytes": 7061873
+    },
+    "public/docs/assets/web_publications/path_tracing_materials/outputs/0.html": {
+      "bytes": 12122443
+    },
+    "public/docs/assets/web_publications/petri_state_space_sculpture/outputs/0.html": {
+      "bytes": 11232372
+    },
+    "public/docs/assets/web_publications/photo_mount_path_trace/outputs/0.html": {
+      "bytes": 6522427
+    },
+    "public/docs/assets/web_publications/physics_manifold_path_trace/outputs/0.html": {
+      "bytes": 11373035
+    },
+    "public/docs/assets/web_publications/polytope_layer_stack_path_trace/outputs/0.html": {
+      "bytes": 8284253
+    },
+    "public/docs/assets/web_publications/polytope_manifold_path_trace/outputs/0.html": {
+      "bytes": 5666086
+    },
+    "public/docs/assets/web_publications/polytope_path_trace_lineage/outputs/0.html": {
+      "bytes": 5333496
+    },
+    "public/docs/assets/web_publications/rectsl_spacetime_path_trace/outputs/0.html": {
+      "bytes": 5628778
+    },
+    "public/docs/assets/web_publications/skinned_volume_path_trace/outputs/0.html": {
+      "bytes": 7307586
+    },
+    "public/docs/assets/web_publications/solidsl_gallery/outputs/2.html": {
+      "bytes": 4351329
+    },
+    "public/docs/assets/web_publications/solidsl_gallery/outputs/4.html": {
+      "bytes": 4743721
+    },
+    "public/docs/assets/web_publications/solidsl_inverse/outputs/1.html": {
+      "bytes": 4572118
+    },
+    "public/docs/assets/web_publications/splat_shader/outputs/0.html": {
+      "bytes": 5437544
+    },
+    "public/docs/assets/web_publications/stacktrinket_feedback/outputs/1.html": {
+      "bytes": 4928957
+    },
+    "public/docs/assets/web_publications/three_output_gallery/outputs/0.html": {
+      "bytes": 7367080
+    },
+    "public/docs/assets/web_publications/three_output_gallery/outputs/1.html": {
+      "bytes": 18152931
+    },
+    "public/docs/assets/web_publications/threebox/outputs/0.html": {
+      "bytes": 5585105
+    },
+    "public/docs/assets/web_publications/typography_worked_example/outputs/3.html": {
+      "bytes": 15210811
+    },
+    "public/docs/assets/web_publications/variable_width_strokes/outputs/0.html": {
+      "bytes": 11137954
+    },
+    "public/docs/assets/web_publications/youtube_kaleidoscope/outputs/0.html": {
+      "bytes": 9258447
+    },
+    "public/docs/assets/web_publications/youtube_mouse_keyboard_browser/outputs/0.html": {
+      "bytes": 4406666
+    },
+    "public/docs/assets/web_publications/youtube_vr_browser/outputs/0.html": {
+      "bytes": 5039974
     },
     "public/docs/assets/webrtc/received-in-window.png": {
       "bytes": 2501901,

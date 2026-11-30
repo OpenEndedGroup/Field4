@@ -304,6 +304,7 @@ export const makeEditor = (model, position) => {
   };
   for (const name of [
     "onDidChangeModelContent",
+    "onDidType",
     "onDidChangeCursorPosition",
     "onDidScrollChange",
     "onDidLayoutChange",

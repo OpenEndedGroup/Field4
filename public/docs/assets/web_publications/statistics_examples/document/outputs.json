@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T16:09:24.667Z",
+  "capturedAt": "2026-11-29T23:32:15.442Z",
   "documentName": "statistics_examples",
   "outputs": [
     {
@@ -82,7 +82,7 @@
         "svg"
       ],
       "width": 783,
-      "height": 234,
+      "height": 228,
       "path": "outputs/6.html"
     }
   ]

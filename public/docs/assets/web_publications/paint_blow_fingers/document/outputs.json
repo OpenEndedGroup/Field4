@@ -1,17 +1,47 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:42:30.116Z",
+  "capturedAt": "2026-11-29T23:16:12.381Z",
   "documentName": "paint_blow_fingers",
   "outputs": [
+    {
+      "uid": "paint_blow",
+      "channel": "before",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 651,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "paint_blow",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 651,
+      "path": "outputs/1.html"
+    },
     {
       "uid": "paint_blow",
       "channel": "output",
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 469,
+      "width": 463,
       "height": 45,
-      "path": "outputs/0.html"
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "paint_blow_contrast",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 383,
+      "path": "outputs/3.html"
     },
     {
       "uid": "paint_blow_contrast",
@@ -19,9 +49,9 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 469,
-      "height": 45,
-      "path": "outputs/1.html"
+      "width": 200,
+      "height": 64,
+      "path": "outputs/4.html"
     }
   ]
 }

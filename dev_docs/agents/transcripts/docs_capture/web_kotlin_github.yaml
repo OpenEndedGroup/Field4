@@ -1,0 +1,36 @@
+name: web_kotlin_github
+description: >
+  Capture for public/docs/web.md, "Javascript boxes inside the page": a web() page of GitHub's
+  OpenEndedGroup organization as a Kotlin-to-head root, and a Kotlin box under it that outlines
+  every repository on the page through kotlinx.browser and prints their names. Captured in Field's
+  Electron window, where the box runs inside the page.
+operations:
+  - create:
+      box: web_kotlin_github_root
+      name: "GitHub, as a Kotlin root"
+      frame: { x: 60.0, y: 40.0, w: 300.0, h: 90.0 }
+      properties:
+        mainLanguage: kotlinjs
+        isKotlinJsRoot: true
+        code: |
+          web("github.com/OpenEndedGroup", width = 900, height = 520)
+  - execute: { box: web_kotlin_github_root, property: code }
+  - wait: { millis: 10000 }
+  - create:
+      box: web_kotlin_github_box
+      name: "Outline the repositories"
+      frame: { x: 60.0, y: 760.0, w: 420.0, h: 120.0 }
+      properties:
+        code: |
+          import kotlinx.browser.document
+          import org.w3c.dom.HTMLElement
+          import org.w3c.dom.asList
+
+          val repos = document.querySelectorAll("span.repo").asList().filterIsInstance<HTMLElement>()
+          repos.forEach {
+              it.style.setProperty("outline", "3px solid #48c9ff", "important")
+              it.style.setProperty("background", "#48c9ff44", "important")
+          }
+          println(repos.mapNotNull { it.textContent?.trim() }.distinct().joinToString(", "))
+  - connect: { parent: web_kotlin_github_root, child: web_kotlin_github_box }
+  - wait: { frames: 2 }

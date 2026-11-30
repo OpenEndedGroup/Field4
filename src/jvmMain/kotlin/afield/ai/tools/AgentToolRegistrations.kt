@@ -230,7 +230,14 @@ internal fun registerBuiltInAgentTools(tools: ToolRegistry) {
             ) ?: throw IllegalStateException("CodeUseEarlyDocumentSymbols not available for this request.")
         }
         tools.register(SemanticRetrievalSearchRequest::class.java, { ctx -> ctx.semanticRetrievalSearch != null }) { ctx, req ->
-            ctx.semanticRetrievalSearch?.invoke(req)
+            val hasExplicitCorpus = req.corpus.isNotBlank() || req.corpora.any { it.isNotBlank() }
+            val scoped = when {
+                hasExplicitCorpus -> req
+                req.documentName.isNotBlank() || req.boxId.isNotBlank() -> req.copy(corpus = "workspace")
+                req.pathPrefix.isNotBlank() -> req
+                else -> req.copy(corpus = "documentation")
+            }
+            ctx.semanticRetrievalSearch?.invoke(scoped)
                 ?: throw IllegalStateException("SemanticRetrievalSearch not available for this request.")
         }
         tools.register(SemanticRetrievalStatusRequest::class.java, { ctx -> ctx.semanticRetrievalStatus != null }) { ctx, _ ->

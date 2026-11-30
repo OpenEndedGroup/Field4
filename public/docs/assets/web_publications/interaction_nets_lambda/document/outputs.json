@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:16:31.652Z",
+  "capturedAt": "2026-11-29T23:05:06.624Z",
   "documentName": "interaction_nets_lambda",
   "outputs": [
     {
@@ -11,7 +11,7 @@
       "kinds": [
         "svg"
       ],
-      "width": 2385,
+      "width": 2289,
       "height": 2240,
       "path": "outputs/0.html"
     }

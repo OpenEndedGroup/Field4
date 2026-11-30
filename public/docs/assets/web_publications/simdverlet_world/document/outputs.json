@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:58:59.998Z",
+  "capturedAt": "2026-11-29T23:25:52.369Z",
   "documentName": "simdverlet_world",
   "outputs": [
     {
@@ -11,8 +11,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 762,
-      "height": 605,
+      "width": 746,
+      "height": 597,
       "path": "outputs/0.html"
     },
     {
@@ -23,8 +23,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 762,
-      "height": 605,
+      "width": 746,
+      "height": 597,
       "path": "outputs/1.html"
     },
     {
@@ -35,8 +35,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 762,
-      "height": 605,
+      "width": 746,
+      "height": 597,
       "path": "outputs/2.html"
     },
     {
@@ -47,8 +47,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 762,
-      "height": 605,
+      "width": 746,
+      "height": 597,
       "path": "outputs/3.html"
     }
   ]

@@ -109,3 +109,28 @@ acts on — that two thirds of the audio is the stand-in — and cites this note
   and filter are three readers over one bank. That needs a registered offline renderer for the
   control-signal path, which does not exist. Moved here from the page on 2026-09-20: which
   renderers the docs build happens to have is not something a reader of `marf.md` acts on.
+
+## Soundtracks in docs videos (`video-audio-spec`)
+
+A `video="…"` fence may carry `video-audio-spec="<scene>"` with `audio-renderer`. After the
+frame-synchronous recording, `ensure_video` in `public/docs_hooks.py` renders the scene through
+the same `renderWav` backdoor path as an `audio=` fence, then muxes it with ffmpeg as AAC 192k
+from t=0, padded with silence or cut to the video's duration. The recording restarts the box at
+frame zero and steps `AnimationClock` 1/fps per frame, so an animation timed from
+`AnimationClock.nowSeconds()` lines up with sample 0.
+
+`DocsAudioProvenance.scan` reads these fences as `PublishedAudio(soundtrack = true)` with the mp4
+as the asset; `audit` decodes the mp4's audio track and correlates it with a fresh render, under
+the same `REPRODUCIBILITY_FLOOR`. `videosWithAudio` probes every docs `.mp4`/`.mov` with ffprobe,
+and `undeclaredSoundtracks` (asserted in `main` and in `DocsAudioProvenanceGuardTest`) fails on
+any video with audio that neither a soundtrack fence nor `UNDERIVABLE` accounts for.
+
+Measured on the first one, `chain_drawn_score/playheads-timeline.mp4` (2026-11-28): video and
+audio streams both 16.500 s; decoded track vs `stroke-playheads.wav` correlates 1.0000 at lag 0
+and 0.149 at ±1024 samples, so the alignment is sample-exact rather than merely close. At
+t = 8 s the frame's beat bar is exactly half full (beat 16 of 32). The first 10 ms peak at 0.56
+against an overall RMS of 0.126 is the beat-0 strike in the source WAV, not a mux click.
+
+The negative control (`a hand-muxed soundtrack is rejected`) muxes a different clip into a copy
+of that video: undeclared, the sweep flags it; declared under the real scene, the audit refuses
+it on correlation.

@@ -2696,25 +2696,30 @@ function makePointMaterial() {
             attribute vec3 color;
             attribute float alpha;
             varying vec4 vColor;
+            varying float vPointPx;
             uniform float uPixelRatio;
             #include <clipping_planes_pars_vertex>
             void main() {
                 vColor = vec4(color, alpha);
                 vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
                 gl_PointSize = max(size * uPixelRatio, 1.0);
+                vPointPx = gl_PointSize;
                 gl_Position = projectionMatrix * mvPosition;
                 #include <clipping_planes_vertex>
             }
         `,
         fragmentShader: `
             varying vec4 vColor;
+            varying float vPointPx;
             #include <clipping_planes_pars_fragment>
             void main() {
                 #include <clipping_planes_fragment>
-                vec2 uv = gl_PointCoord - vec2(0.5);
-                float dist = dot(uv, uv);
-                if (dist > 0.25) discard;
-                float shapeAlpha = 1.0 - smoothstep(0.02, 0.25, dist);
+                // A solid disc with about a pixel of antialiased rim: fading across the whole radius
+                // turned every small point into a smudge.
+                float r = length(gl_PointCoord - vec2(0.5)) * vPointPx;
+                float rim = 0.5 * vPointPx;
+                if (r > rim) discard;
+                float shapeAlpha = clamp(rim - r, 0.0, 1.0);
                 gl_FragColor = vec4(vColor.rgb, vColor.a * shapeAlpha);
             }
         `,
@@ -2955,12 +2960,14 @@ function makeInteractivePointMaterial(hoverColor) {
             attribute vec3 color;
             attribute float alpha;
             varying vec4 vColor;
+            varying float vPointPx;
             uniform float uPixelRatio;
             #include <clipping_planes_pars_vertex>
             void main() {
                 vColor = vec4(color, alpha);
                 vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
                 gl_PointSize = max(size * uPixelRatio, 1.0);
+                vPointPx = gl_PointSize;
                 gl_Position = projectionMatrix * mvPosition;
                 #include <clipping_planes_vertex>
             }
@@ -2970,13 +2977,16 @@ function makeInteractivePointMaterial(hoverColor) {
             uniform vec3 uHoverColor;
             uniform float uHoverAlpha;
             varying vec4 vColor;
+            varying float vPointPx;
             #include <clipping_planes_pars_fragment>
             void main() {
                 #include <clipping_planes_fragment>
-                vec2 uv = gl_PointCoord - vec2(0.5);
-                float dist = dot(uv, uv);
-                if (dist > 0.25) discard;
-                float shapeAlpha = 1.0 - smoothstep(0.02, 0.25, dist);
+                // A solid disc with about a pixel of antialiased rim: fading across the whole radius
+                // turned every small point into a smudge.
+                float r = length(gl_PointCoord - vec2(0.5)) * vPointPx;
+                float rim = 0.5 * vPointPx;
+                if (r > rim) discard;
+                float shapeAlpha = clamp(rim - r, 0.0, 1.0);
                 vec3 c = mix(vColor.rgb, uHoverColor, uHover);
                 float a = mix(vColor.a, uHoverAlpha, uHover);
                 gl_FragColor = vec4(c, a * shapeAlpha);

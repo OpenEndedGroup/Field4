@@ -211,8 +211,9 @@ four-stiffness hinges by Levenberg–Marquardt. Field's particle solver, `SimdVe
 tool here: its particles have no orientation, so a ligament cannot twist, and its constraint
 stiffness is multiplied by the iteration count, so there is no force to read a stress from.
 
-The sweep below stretches three sheets, 0.06, 0.08 and 0.12 thick, to 4% in steps of 0.1%, then on
-to 15% in steps of 0.5%:
+The sweep below builds three sheets with [`KirigamiPopUp.sheet`](reference/examples.md#kirigamipopup-kt--kirigamipopup--sheet),
+0.06, 0.08 and 0.12 thick. It stretches them to 4% in steps of 0.1%, then on to 15% in steps of
+0.5%, and reads each [buckling threshold](reference/examples.md#kirigamipopup-kt--kirigamipopup--threshold).
 
 ```diffstatic {data-lang=kotlin}
 import afield.examples.chain.KirigamiPopUp

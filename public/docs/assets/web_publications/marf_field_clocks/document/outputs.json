@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-26T11:48:53.993Z",
+  "capturedAt": "2026-11-29T23:10:46.557Z",
   "documentName": "marf_field_clocks",
   "outputs": [
     {
@@ -21,8 +21,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 992,
-      "height": 360,
+      "width": 200,
+      "height": 40,
       "path": "outputs/1.html"
     },
     {

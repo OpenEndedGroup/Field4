@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-22T18:53:28.263Z",
+  "capturedAt": "2026-11-29T22:39:56.512Z",
   "documentName": "box_graph_demo",
   "outputs": [
     {
@@ -20,7 +20,7 @@
       "warnings": [],
       "kinds": [],
       "width": 293,
-      "height": 40,
+      "height": 45,
       "path": "outputs/1.html"
     },
     {

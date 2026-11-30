@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-29T22:25:43.678Z",
+  "documentName": "springrep_intro",
+  "outputs": [
+    {
+      "uid": "springrep_block",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 732,
+      "height": 590,
+      "path": "outputs/0.html"
+    }
+  ]
+}

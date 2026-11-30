@@ -113,6 +113,7 @@ nav:
     - A Drawn Outline, Repaired and Offset: chain_squircle_offsets.md
     - A Rhino File, Path Traced: chain_rhino_render.md
     - "Kirigami: a Sheet That Opens Into a Shape, Cut and Counted": chain_kirigami_solid.md
+    - A Creature's Footfalls, Heard: chain_creature_footfalls.md
     # Last in Long Way Round, after the chain pages and grouped: the explainer talks, which chains.md
     # introduces as their own section after the MADP tools. More are expected to join them.
     - Explainers:
@@ -284,6 +285,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Parametric CAD (SolidCraft): solidcraft.md
+      - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md
       - Morse–Smale Complexes: morse_smale.md
       - Tracking Features (Time & Scale): topology_tracking.md
@@ -371,6 +373,7 @@ nav:
     - Growing Neural Cellular Automata: growing_nca.md
     - Particle Lenia: particle_lenia.md
     - Braitenberg Vehicles with Memory: braitenberg_vehicles.md
+    - "Push-T: Planning with a Learned World Model": pusht_planning.md
     - Evolving Creatures: evolving_creatures.md
     - Neighbors & Graphs Examples: graph_connectivity_examples.md
     - Graphs That Change While You Watch: dynamic_graph_systems_examples.md
