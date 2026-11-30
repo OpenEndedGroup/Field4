@@ -6479,6 +6479,30 @@
         "public/docs/assets/agent_transcripts/stroke_playheads/sp_strokes_code_.kt": "89ac0117698371668bd5dc5455bcac9b9462a2bd8e29afffda61bc6f2c1b419c"
       }
     },
+    "assets/agent_transcripts/stroke_playheads_live/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-30T09:20:10.845Z",
+      "channels": 2,
+      "file": "assets/web_publications/stroke_playheads_live/document/metadata.edn",
+      "files": {
+        "assets/web_publications/stroke_playheads_live/document/metadata.edn": "8206588ebaf34d99158ed798f7a50bd2c5ff198f3d5578ca5ba173887cff0578",
+        "assets/web_publications/stroke_playheads_live/document/outputs.json": "6b7ed5d68a752db270ee9c70d0174c68f65f9581175d74b0f19523492f7de1c0",
+        "assets/web_publications/stroke_playheads_live/outputs/0.html": "76fef035984ce5828cc729cc25e10784be0a9be320607cf606df57447dbf54e4",
+        "assets/web_publications/stroke_playheads_live/outputs/1.html": "d6c806611f032a802059b3491c2f6facd995b7a6e0e30647e75804ff2ac8f1c3"
+      },
+      "kinds": [
+        "plotly"
+      ],
+      "outputs": "assets/web_publications/stroke_playheads_live/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/stroke_playheads_live.yaml": "d32aff14e4ccb85e2fe12a3760e0eb511a82104257affd10a292b90b934d9b25",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/guides/chain_drawn_score.md": "639ba85bb7e31b21447a499bb196fbc18304e6728cd8160518f5e07e548ca56e",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/metadata.edn": "3d75a406eafd5b8fd48f7d35f770bc67c3d5c43febf4ab811469dd8bfd6d88df",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_live_code_.kt": "85720889ab42a57e7960bd57a58e2b8a700fea2683fed120b287446661faf132",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_measured_code_.kt": "a4108129c8f1f04b064880c2f97d17e71f438176eaecb69490c3df02ae9f189b",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_strokes_code_.kt": "89ac0117698371668bd5dc5455bcac9b9462a2bd8e29afffda61bc6f2c1b419c"
+      }
+    },
     "assets/agent_transcripts/studies_rings/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:32:35.271Z",
