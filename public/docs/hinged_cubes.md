@@ -1,0 +1,278 @@
+# Folding Hinged Cubes
+
+The magic photo cube is eight small cubes joined along their edges by hinges. Unfold it in the
+right order and it closes up again as a cube showing faces that were hidden inside it. Field
+models toys like this as rigid cells on ideal hinges: you say which group of cells turns about
+which hinge, by how much, and in what order, and Field moves every cell, keeps track of where
+each hinge has got to, and tells you whether two folded results are the same object.
+
+The model follows Ergun Akleman's paper
+[Representing and Animating Piano-Hinged Solids as Non-Manifold Cell Complexes: The Magic Photo Cube](https://arxiv.org/abs/2611.33505)
+(arXiv:2611.33505, CC BY 4.0), which describes the cube, its two three-stage folding sequences,
+and the test that shows they end in the same labelled cube.
+
+## Two ways to fold the photo cube
+
+The eight cells are named by the bit string `xyz` of their place in the starting block, so cell
+`011` starts at the left, back, top. They are joined in a ring by two red hinges (between the
+bottom and top layers), two green ones (between the left and right halves) and four blue ones
+(between the front and back). `MagicPhotoCube` builds the cells and both routes from the paper:
+red, green, blue, and blue, red, green.
+
+This box draws each route at its start and after each of its three stages, in one contact sheet:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/stages.png" alt="Two rows of four three.js panels. Top row, red then green then blue: a 2 by 2 by 2 cube of tinted cells, a 1 by 2 by 4 tower, the tower with its halves rearranged, and a cube again with different cells on its faces. Bottom row, blue then red then green: the same starting cube, a flat 4 by 2 slab, a 4 by 2 by 1 block, and a cube" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-stages" embed=true}
+import afield.geometry.kinematics.*
+
+val cube = MagicPhotoCube.cells()
+val routes = ["red, green, blue" to MagicPhotoCube.redGreenBlue(cube), "blue, red, green" to MagicPhotoCube.blueRedGreen(cube)]
+val block = boxMesh(0.96, 0.96, 0.96)
+
+// A contact sheet: each route at its start and after each stage, one panel per state.
+three(name = "photo-cube-stages", width = 980, height = 520) {
+    columns(4)
+    var panel = 0
+    for ((label, route) in routes) for (k in 0..3) {
+        val state = route.after(k)
+        for (cell in cube.cells) {
+            val tint = ThreeSurfaceMaterial(color = floatArrayOf(0.35f + 0.6f * (cell.index shr 2), 0.35f + 0.6f * ((cell.index shr 1) and 1), 0.35f + 0.6f * (cell.index and 1)))
+            mesh(block, id = "${cell.name}-$panel", wireframe = false, material = tint, panel = panel, transform = state.cellTransform(cell.index))
+        }
+        val title = if (k == 0) "$label: start" else "after ${route.stages[k - 1].name}"
+        // Frame each panel on its own state, which sits in a different place after every stage.
+        val corners = cube.cells.flatMap { c -> CubeFace.entries.flatMap { f -> state.faceCorners(c.index, f) } }
+        val bounds = ThreeBounds(
+            floatArrayOf(corners.minOf { it.x }.toFloat(), corners.minOf { it.y }.toFloat(), corners.minOf { it.z }.toFloat()),
+            floatArrayOf(corners.maxOf { it.x }.toFloat(), corners.maxOf { it.y }.toFloat(), corners.maxOf { it.z }.toFloat()),
+        )
+        val shape = if (state.isCube()) "a cube" else if (state.isCompact()) "a solid block" else "open"
+        panel(title = title, caption = shape, bounds = bounds, fitBounds = true, camera = ThreeCameraSpec(35.0, 25.0, 3.2, 40.0, 1.06, ThreeUpAxis.Z, false))
+        panel++
+    }
+}
+
+val match = routes[0].second.end.rigidMatch(routes[1].second.end)
+println("the two folded cubes match: $match")
+```
+
+Each stage turns some cells through half a turn, so between stages the ring lies as a tower or a
+slab: solid blocks, but not cubes. `isCompact()` says a configuration packs its bounding box with
+no gaps; `isCube()` says, in addition, that the box is a cube.
+
+## The same cube, placed differently
+
+The two routes finish in different places, with different faces towards you. The last line of the
+box above asks whether they are nonetheless the same object:
+
+```text
+the two folded cubes match: RigidMatch(rotation [[0.0, 0.0, -1.0], [0.0, -1.0, 0.0], [-1.0, 0.0, 0.0]], 180°, frame error 0.0e+00, centre error 0.0e+00)
+```
+
+`rigidMatch` looks for one rotation and one translation that take every cell of one configuration
+onto the cell with the same name in the other, frame and all. It finds a half-turn, so the two
+folded cubes are one labelled object in two places. A mirror image, or the same shape with two
+cells swapped, has no match and gives `null`.
+
+The faces agree too. `exteriorFaces()` lists the cell faces on the outside, as `CellFace(cell,
+face)`, and both folded cubes show the same 24. None of them was on the outside of the starting
+cube: every face hidden at the start is a picture tile at the end, which is what the toy is for.
+
+## Fold it yourself
+
+This box puts a slider on each stage and one to choose the route. Each cell is drawn with its own
+tint, and each hinge as a line in its family's colour, wherever the folds have carried it.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/fold.png" alt="Field sliders for route and three stages above a three.js view: the eight tinted cubes stand as two towers of four, the first stage made and the second half made, so one tower has swung a quarter turn about a green hinge" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-fold" embed=true}
+import afield.geometry.kinematics.*
+
+val cube = MagicPhotoCube.cells()
+val routes = [MagicPhotoCube.redGreenBlue(cube), MagicPhotoCube.blueRedGreen(cube)]
+var route = 0
+// How far each stage of the chosen route is made, 0 to 1.
+val made = doubleArrayOf(1.0, 0.5, 0.0)
+
+// One polished metal cube per cell, each tinted so a reader can follow it through the folds.
+val block = boxMesh(0.96, 0.96, 0.96)
+val tints = [
+    [0.95f, 0.64f, 0.54f], [0.95f, 0.78f, 0.34f], [0.56f, 0.57f, 0.58f], [0.91f, 0.92f, 0.92f],
+    [0.95f, 0.93f, 0.88f], [0.72f, 0.45f, 0.20f], [0.62f, 0.75f, 0.85f], [0.80f, 0.50f, 0.62f],
+]
+val hingeColours = mapOf("red" to vec(1.0, 0.25, 0.2, 1.0), "green" to vec(0.3, 0.9, 0.35, 1.0), "blue" to vec(0.3, 0.55, 1.0, 1.0))
+
+fun draw() {
+    val now = routes[route].at(made)
+    three(name = "photo-cube-fold", width = 760, height = 460) {
+        for (cell in cube.cells) {
+            val metal = ThreeSurfaceMaterial(color = tints[cell.index].toFloatArray(), roughness = 0.35f, metalness = 0.3f)
+            mesh(block, id = cell.name, wireframe = false, material = metal, transform = now.cellTransform(cell.index))
+        }
+        // Hinges drawn where they are now, in their family's colour.
+        lines(cube.hinges.map { h ->
+            val (a, b) = now.hingeLine(h.index)
+            fline {
+                moveTo(a.x, a.y, a.z)
+                lineTo(b.x, b.y, b.z)
+                color = hingeColours.getValue(h.family)
+                thickness = 4.0
+            }
+        })
+        // Frame the space the fold sweeps, so the view holds still while the sliders move.
+        val swept = ThreeBounds(floatArrayOf(-3f, -3f, -1f), floatArrayOf(3f, 3f, 3f))
+        panel(bounds = swept, fitBounds = true, camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false))
+        studio()
+    }
+}
+
+controlGroup("Photo cube") {
+    slider("route: 0 red-green-blue, 1 blue-red-green", min = 0.0, max = 1.0, step = 1.0, initialValue = route.toDouble()) {
+        route = it.toInt()
+        draw()
+    }
+    for (k in 0..2) slider("stage ${k + 1}", min = 0.0, max = 1.0, initialValue = made[k]) {
+        made[k] = it
+        draw()
+    }
+}
+draw()
+println("route ${route}: ${routes[route].stages.map { it.name }}, compact = ${routes[route].at(made).isCompact()}")
+```
+
+`route.at(made)` folds stage one by `made[0]` of its angle, then stage two by `made[1]` about its
+hinges wherever stage one has left them, and so on. `route.at(1.5)` does the same with one number:
+stage one made, stage two half made. The same box, with the path-traced render below, is the
+[hinged_photo_cube](agent_transcripts.md#hinged_photo_cube) starting point.
+
+## Describing your own hinged cells
+
+A `HingedCells` holds the parts that do not change. `cube(name, centre, size)` adds a cell, and
+`hinge(a, b, from, to, family)` joins two cells along a segment of an edge they share; Field
+refuses a segment that is not on the surface of both. A `Fold(group, hinge, degrees)` turns the
+cells of `group` about `hinge`, right-handed about its `from → to` direction. A `FoldStage` makes
+several folds together, each about its hinge as the ones before it have left it, so a stage can
+swing two independent wings or a chain of cells in which one fold rides on another. A
+`FoldSequence` plays stages in order.
+
+Every fold is a [`RigidMotion.rotation`](swept_clearance.md#describing-a-motion) about the hinge
+line where it lies now: the line is carried by the cell on the hinge's far side from the group.
+Nothing stops a sequence from tearing a hinge or pushing one cube through another, so
+`FoldSequence.problems()` samples each stage and reports both. Both photo-cube routes report none.
+
+Here a sequence for the photo cube is written out by hand, and checked:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.kinematics.*
+
+val cube = MagicPhotoCube.cells()
+val topLayer = cube.group("011", "001", "101", "111")
+val rightHalf = cube.group("101", "111", "100", "110")
+val route = FoldSequence(
+    cube.rest(),
+    [
+        FoldStage("red", [Fold(topLayer, 1, 180.0)]),
+        FoldStage("green", [Fold(rightHalf, 3, 180.0)]),
+        FoldStage("blue", [Fold(cube.group("100", "000"), 0, 180.0), Fold(cube.group("101", "001"), 4, 180.0)]),
+    ],
+)
+println(route.problems())         // [] — no hinge opens, no cube passes through another
+println(route.end.isCube())       // true
+println(route.end.sides().getValue("+z")) // the four cell faces that make the top picture
+```
+
+The paper gives every rigid group of the two routes except those of route B's first stage, but
+not which cube edges carry the hinges. The layout in `MagicPhotoCube` was found by trying every
+ring of face-adjacent cells and every choice of shared edge, and keeping those for which both
+routes fold, without a hinge opening or a cube passing through another, to a cube that is not the
+starting one. It reproduces every group the paper names; route B's opening blue stage, which the
+paper does not spell out, is a chain of three half-turns.
+
+## Path traced in metal
+
+Field's [path tracer](path_tracing.md) renders the fold in polished metals, with reflections of
+the checkerboard and of the neighbouring cubes in every face. The scene is built from
+`faceCorners`, four corners per cell face, at the start, half way through the green stage, and
+folded:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/path_traced.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="photo cube trace converged" embed=true hidden=true timeout="300" name="hinged-cubes-path-traced" alt="Three photo cubes path traced in copper, gold, iron, silver, aluminium, bronze and two lacquers on a checkerboard under a Venice sunset: closed, half way through a fold with one tower swung open, and folded shut showing other cells. The checkerboard is reflected in the metal faces" macro-file="../../dev_docs/agents/transcripts/hinged_photo_cube.yaml" capture-box="photo_cube_trace"}
+// Built and launched from dev_docs/agents/transcripts/hinged_photo_cube.yaml.
+```
+
+The box runs beneath a renderer box, as in the [path tracing](path_tracing.md) examples:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.kinematics.*
+import afield.graphics.scene.fabricated.*
+import afield.graphics.vulkan.util.Camera
+
+val cube = MagicPhotoCube.cells()
+val route = MagicPhotoCube.redGreenBlue(cube)
+val scene = PathTraceScene()
+
+// Polished metals, one per cell, over a checkerboard their reflections can show; colours are linear RGB.
+val dark = scene.material(PathTraceMaterial.diffuse(0.06f, 0.06f, 0.07f))
+val light = scene.material(PathTraceMaterial.diffuse(0.45f, 0.45f, 0.45f))
+val metals = [
+    PathTraceMaterial.metal(0.95f, 0.64f, 0.54f, 0.12f), // copper
+    PathTraceMaterial.metal(1.0f, 0.78f, 0.34f, 0.10f), // gold
+    PathTraceMaterial.metal(0.56f, 0.57f, 0.58f, 0.20f), // iron
+    PathTraceMaterial.metal(0.97f, 0.96f, 0.91f, 0.05f), // silver
+    PathTraceMaterial.metal(0.91f, 0.92f, 0.92f, 0.30f), // aluminium
+    PathTraceMaterial.metal(0.80f, 0.45f, 0.20f, 0.15f), // bronze
+    PathTraceMaterial.plastic(0.05f, 0.18f, 0.55f, 0.08f), // blue lacquer
+    PathTraceMaterial.plastic(0.60f, 0.04f, 0.05f, 0.08f), // red lacquer
+].map { scene.material(it) }
+for (z in -12..6) for (x in -10..10) {
+    val (x0, z0) = x.toFloat() to z.toFloat()
+    scene.quad(Vector3f(x0, 0f, z0), Vector3f(x0, 0f, z0 + 1), Vector3f(x0 + 1, 0f, z0 + 1), Vector3f(x0 + 1, 0f, z0), if ((x + z) and 1 == 0) dark else light)
+}
+
+// The fold at its start, half-way through the green stage, and folded; the model is z-up, the tracer y-up.
+for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
+    val shape = route.at(progress)
+    val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.z } } }
+    val shift = (slot - 1) * 4.2f
+    fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.z - lowest).toFloat(), -p.y.toFloat())
+    for (c in cube.cells) for (face in CubeFace.entries) {
+        val (a, b, cc, d) = shape.faceCorners(c.index, face).map { place(it) }
+        scene.quad(a, b, cc, d, metals[c.index])
+    }
+}
+
+val camera = Camera(renderer).also {
+    it.at.set(2.0f, 4.4f, 12.5f)
+    it.target.set(0f, 1.0f, 0f)
+    it.p.fov = 0.62
+}
+val environment = PathTraceEnvironment.fromFile("public/docs/assets/fabricate_demo/venice_sunset_1k.exr")
+val tracer = PathTracingRenderer(renderer, scene, environment, width = 1280, height = 786, camera = camera).install()
+tracer.samplesPerFrame = 4
+tracer.maxBounces = 8
+tracer.indirectClamp = 10f
+tracer.blitToScreen()
+frames {
+    while (tracer.samples < 768) {
+        frame()
+    }
+    tracer.paused = true
+    println("photo cube trace converged: ${tracer.samples} samples")
+}
+```
+
+Environment: Venice Sunset by Greg Zaal / Poly Haven (CC0), from the
+[Fabricate demo assets](assets/fabricate_demo/ATTRIBUTION.md).
+
+## How this relates to elastic hinges
+
+[`HingedPlates`](chain_kirigami_solid.md) also joins rigid pieces with hinges, but its hinges are elastic:
+they twist and stretch under load, and it relaxes a cut sheet to where it settles. `HingedCells`
+has ideal hinges and prescribed folds, and answers where a sequence of folds takes the cells and
+whether two results are the same object.
+
+## Where to go next
+
+* [Moving Parts and Clearance](swept_clearance.md) for `RigidMotion`, and for measuring how close
+  a moving part comes to its neighbours.
+* [Progressive path tracing](path_tracing.md) for materials, environments and the tracer's
+  settings.
+* [Three.js scenes](three_output.md) for the viewer, its panels and its own browser path tracer.
+* The paper, [arXiv:2611.33505](https://arxiv.org/abs/2611.33505), for cell complexes,
+  connectivity graphs and the photo cube's picture tiles.

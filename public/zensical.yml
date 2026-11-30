@@ -284,6 +284,7 @@ nav:
       - Solids & Booleans (Manifold): manifold.md
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
+      - Folding Hinged Cubes: hinged_cubes.md
       - Parametric CAD (SolidCraft): solidcraft.md
       - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md

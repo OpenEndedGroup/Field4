@@ -325,24 +325,34 @@ class Configuration(
      * half-open one is not.
      */
     fun isCompact(tolerance: Double = 1e-6): Boolean {
+        val volume = cells.cells.sumOf { it.size * it.size * it.size }
+        val e = extentsInCell0()
+        return abs(e[0] * e[1] * e[2] - volume) <= tolerance * max(1.0, volume) && overlaps().isEmpty()
+    }
+
+    /**
+     * True when the configuration is [isCompact] and its bounding box, in the frame of cell 0, is a cube: the photo
+     * cube folded shut, rather than the 4 × 2 × 1 slab or 4 × 1 × 2 tower it passes through, which are compact too.
+     */
+    fun isCube(tolerance: Double = 1e-6): Boolean {
+        if (!isCompact(tolerance)) return false
+        val e = extentsInCell0()
+        return abs(e[0] - e[1]) <= tolerance * max(1.0, e[0]) && abs(e[1] - e[2]) <= tolerance * max(1.0, e[1])
+    }
+
+    private fun extentsInCell0(): DoubleArray {
         val r = poseList[0]
         val lo = doubleArrayOf(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE)
         val hi = doubleArrayOf(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE)
-        var volume = 0.0
-        for (i in cells.cells.indices) {
-            volume += cells.cells[i].size.let { it * it * it }
-            for (f in CubeFace.entries) for (p in faceCorners(i, f)) {
-                // Coordinates along cell 0's axes.
-                val q = doubleArrayOf(
-                    r.m00() * p.x() + r.m01() * p.y() + r.m02() * p.z(),
-                    r.m10() * p.x() + r.m11() * p.y() + r.m12() * p.z(),
-                    r.m20() * p.x() + r.m21() * p.y() + r.m22() * p.z(),
-                )
-                for (k in 0..2) { lo[k] = min(lo[k], q[k]); hi[k] = max(hi[k], q[k]) }
-            }
+        for (i in cells.cells.indices) for (f in CubeFace.entries) for (p in faceCorners(i, f)) {
+            val q = doubleArrayOf(
+                r.m00() * p.x() + r.m01() * p.y() + r.m02() * p.z(),
+                r.m10() * p.x() + r.m11() * p.y() + r.m12() * p.z(),
+                r.m20() * p.x() + r.m21() * p.y() + r.m22() * p.z(),
+            )
+            for (k in 0..2) { lo[k] = min(lo[k], q[k]); hi[k] = max(hi[k], q[k]) }
         }
-        val box = (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])
-        return abs(box - volume) <= tolerance * max(1.0, volume) && overlaps().isEmpty()
+        return DoubleArray(3) { hi[it] - lo[it] }
     }
 
     /**

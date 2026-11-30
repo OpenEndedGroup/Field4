@@ -30,6 +30,9 @@ class HingedCellsTest {
             assertEquals(emptyList(), route.problems(samples = 36))
             assertTrue(route.start.isCompact())
             assertTrue(route.end.isCompact())
+            assertTrue(route.start.isCube() && route.end.isCube())
+            // Between stages the ring lies as a slab or a tower: compact, but not a cube.
+            for (k in 1..2) assertTrue(route.after(k).isCompact() && !route.after(k).isCube(), "after stage $k")
             // Half-way through each stage the assembly is open.
             for (k in route.stages.indices) assertTrue(!route.at(k + 0.5).isCompact(), "stage $k half made should not be compact")
         }
