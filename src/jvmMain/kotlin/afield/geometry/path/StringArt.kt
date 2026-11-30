@@ -15,6 +15,10 @@
  * lines(art.chordLines() + art.pinDots(), w = 500.0, h = 500.0, fitToSize = true)
  * ```
  *
+ * Every chord is an unordered pair of pins, and those pairs form a Möbius strip ([pinPairToStrip]).
+ * [stringArtGeneratrix] fits whole families of strings given by curves on that strip ([Generatrix])
+ * instead of one chord at a time, after *Möbius string art* (arXiv:2611.33918).
+ *
  * Tests: `StringArtTest`.
  */
 
@@ -178,87 +182,10 @@ fun FLine.stringArt(
     require(resolution >= 16) { "stringArt needs resolution >= 16, got $resolution" }
     require(stringWeight > 0.0) { "stringArt needs stringWeight > 0, got $stringWeight" }
 
-    val targetPolys = flattenForStringArt(this, segmentsPerCubic = 48)
-    require(targetPolys.any { it.size >= 4 }) { "stringArt needs a target line with at least one segment" }
-
-    // Pins.
-    val tb = boundsOf(targetPolys)
-    val closedFrame: Boolean
-    val pinXY: DoubleArray
-    if (frame == null) {
-        val cx = (tb[0] + tb[2]) / 2
-        val cy = (tb[1] + tb[3]) / 2
-        val r = 0.5 * hypot(tb[2] - tb[0], tb[3] - tb[1]) * 1.06
-        pinXY = DoubleArray(pins * 2) { k ->
-            val a = -PI / 2 + 2 * PI * (k / 2) / pins
-            if (k % 2 == 0) cx + r * cos(a) else cy + r * sin(a)
-        }
-        closedFrame = true
-    } else {
-        val framePolys = flattenForStringArt(frame, segmentsPerCubic = 64)
-        val chain = framePolys.filter { it.size >= 4 }.flatMap { it.asIterable() }.toDoubleArray()
-        require(chain.size >= 4) { "stringArt needs a frame with at least one segment" }
-        closedFrame = hypot(chain[0] - chain[chain.size - 2], chain[1] - chain[chain.size - 1]) <
-            1e-6 * max(1.0, hypot(tb[2] - tb[0], tb[3] - tb[1])) || frame.nodes.any { it is FLine.Close }
-        pinXY = spacedAlong(chain, pins, closedFrame)
-    }
-    val skip = (minSkip ?: max(1, pins / 20)).coerceIn(1, pins / 2)
-
-    // Raster covering pins and target.
-    var minX = tb[0]; var minY = tb[1]; var maxX = tb[2]; var maxY = tb[3]
-    for (i in 0 until pins) {
-        minX = min(minX, pinXY[2 * i]); maxX = max(maxX, pinXY[2 * i])
-        minY = min(minY, pinXY[2 * i + 1]); maxY = max(maxY, pinXY[2 * i + 1])
-    }
-    val span = max(maxX - minX, maxY - minY).coerceAtLeast(1e-9)
-    val scale = (resolution - 1) / span
-    val w = ((maxX - minX) * scale).toInt() + 1
-    val h = ((maxY - minY) * scale).toInt() + 1
-    val toPx = { x: Double -> (x - minX) * scale }
-    val toPy = { y: Double -> (y - minY) * scale }
-
-    val pxPolys = targetPolys.map { p -> DoubleArray(p.size) { i -> if (i % 2 == 0) toPx(p[i]) else toPy(p[i]) } }
-    val target = FloatArray(w * h)
-    if (filled) fillNonZero(pxPolys, target, w, h)
-    else strokeInto(pxPolys, target, w, h, halfWidth = 0.5 * (lineWidth ?: (0.012 * span)) * scale)
-
-    val bg = background.toFloat()
-    val residual = FloatArray(w * h) { target[it] - bg * (1f - target[it]) }
-    val targetTotal = target.sum().toDouble().coerceAtLeast(1e-9)
-
-    val ppx = DoubleArray(pins) { toPx(pinXY[2 * it]) }
-    val ppy = DoubleArray(pins) { toPy(pinXY[2 * it + 1]) }
-
-    val bias = lengthBias.toFloat()
-    fun score(a: Int, b: Int): Float {
-        val dx = ppx[b] - ppx[a]
-        val dy = ppy[b] - ppy[a]
-        val n = max(1, ceil(max(abs(dx), abs(dy))).toInt())
-        var s = 0f
-        for (k in 0..n) {
-            val x = (ppx[a] + dx * k / n).roundToInt().coerceIn(0, w - 1)
-            val y = (ppy[a] + dy * k / n).roundToInt().coerceIn(0, h - 1)
-            s += residual[y * w + x]
-        }
-        return if (bias == 0f) s else s / Math.pow((n + 1).toDouble(), bias.toDouble()).toFloat()
-    }
-
-    fun draw(a: Int, b: Int) {
-        val dx = ppx[b] - ppx[a]
-        val dy = ppy[b] - ppy[a]
-        val n = max(1, ceil(max(abs(dx), abs(dy))).toInt())
-        val wt = stringWeight.toFloat()
-        for (k in 0..n) {
-            val x = (ppx[a] + dx * k / n).roundToInt().coerceIn(0, w - 1)
-            val y = (ppy[a] + dy * k / n).roundToInt().coerceIn(0, h - 1)
-            residual[y * w + x] -= wt
-        }
-    }
-
-    fun apart(a: Int, b: Int): Boolean {
-        val d = abs(a - b)
-        return (if (closedFrame) min(d, pins - d) else d) >= skip
-    }
+    val r = StringArtRaster(this, pins, frame, resolution, lineWidth, filled, stringWeight, background, minSkip, lengthBias)
+    val score = r::score
+    val draw = r::draw
+    val apart = r::apart
 
     val used = HashSet<Long>()
     fun key(a: Int, b: Int): Long = min(a, b).toLong() * pins + max(a, b)
@@ -290,16 +217,7 @@ fun FLine.stringArt(
         }
     }
 
-    var left = 0.0
-    for (i in target.indices) {
-        if (target[i] <= 0f) continue
-        val covered = (target[i] - bg * (1f - target[i]) - residual[i]).coerceIn(0f, target[i])
-        left += target[i] - covered
-    }
-
-    val z = this.nodes.firstOrNull()?.storage?.firstOrNull()?.z ?: 0f
-    val pinList = (0 until pins).map { Vec3(pinXY[2 * it].toFloat(), pinXY[2 * it + 1].toFloat(), z) }
-    return StringArt(pinList, path.toIntArray(), this, left / targetTotal)
+    return StringArt(r.pinList(), path.toIntArray(), this, r.remaining())
 }
 
 /** Each subpath of [line] as interleaved x,y doubles, curves cut into [segmentsPerCubic] pieces. */
@@ -422,4 +340,498 @@ private fun fillNonZero(polys: List<DoubleArray>, img: FloatArray, w: Int, h: In
             for (x in from..to) img[y * w + x] = 1f
         }
     }
+}
+
+/**
+ * The pins and the target as a raster, shared by [stringArt] and [stringArtGeneratrix].
+ *
+ * `residual` starts as the target minus the [background] penalty on empty pixels; [draw] lowers it
+ * by `stringWeight` along a chord and [score] reads it back, so both solvers ask the same question
+ * of a chord: how much uncovered target does it run over.
+ */
+internal class StringArtRaster(
+    shape: FLine,
+    val pins: Int,
+    frame: FLine?,
+    resolution: Int,
+    lineWidth: Double?,
+    filled: Boolean,
+    val stringWeight: Double,
+    val background: Double,
+    minSkip: Int?,
+    val lengthBias: Double,
+) {
+    val z: Float = shape.nodes.firstOrNull()?.storage?.firstOrNull()?.z ?: 0f
+    val pinXY: DoubleArray
+    val closedFrame: Boolean
+    val skip: Int
+    val w: Int
+    val h: Int
+    val target: FloatArray
+    val residual: FloatArray
+    val ppx: DoubleArray
+    val ppy: DoubleArray
+    private val bg = background.toFloat()
+    private val targetTotal: Double
+
+    init {
+        val targetPolys = flattenForStringArt(shape, segmentsPerCubic = 48)
+        require(targetPolys.any { it.size >= 4 }) { "stringArt needs a target line with at least one segment" }
+        val tb = boundsOf(targetPolys)
+        if (frame == null) {
+            val cx = (tb[0] + tb[2]) / 2
+            val cy = (tb[1] + tb[3]) / 2
+            val r = 0.5 * hypot(tb[2] - tb[0], tb[3] - tb[1]) * 1.06
+            pinXY = DoubleArray(pins * 2) { k ->
+                val a = -PI / 2 + 2 * PI * (k / 2) / pins
+                if (k % 2 == 0) cx + r * cos(a) else cy + r * sin(a)
+            }
+            closedFrame = true
+        } else {
+            val framePolys = flattenForStringArt(frame, segmentsPerCubic = 64)
+            val chain = framePolys.filter { it.size >= 4 }.flatMap { it.asIterable() }.toDoubleArray()
+            require(chain.size >= 4) { "stringArt needs a frame with at least one segment" }
+            closedFrame = hypot(chain[0] - chain[chain.size - 2], chain[1] - chain[chain.size - 1]) <
+                1e-6 * max(1.0, hypot(tb[2] - tb[0], tb[3] - tb[1])) || frame.nodes.any { it is FLine.Close }
+            pinXY = spacedAlong(chain, pins, closedFrame)
+        }
+        skip = (minSkip ?: max(1, pins / 20)).coerceIn(1, pins / 2)
+
+        var minX = tb[0]; var minY = tb[1]; var maxX = tb[2]; var maxY = tb[3]
+        for (i in 0 until pins) {
+            minX = min(minX, pinXY[2 * i]); maxX = max(maxX, pinXY[2 * i])
+            minY = min(minY, pinXY[2 * i + 1]); maxY = max(maxY, pinXY[2 * i + 1])
+        }
+        val span = max(maxX - minX, maxY - minY).coerceAtLeast(1e-9)
+        val scale = (resolution - 1) / span
+        w = ((maxX - minX) * scale).toInt() + 1
+        h = ((maxY - minY) * scale).toInt() + 1
+        val x0 = minX; val y0 = minY
+        val pxPolys = targetPolys.map { p ->
+            DoubleArray(p.size) { i -> if (i % 2 == 0) (p[i] - x0) * scale else (p[i] - y0) * scale }
+        }
+        target = FloatArray(w * h)
+        if (filled) fillNonZero(pxPolys, target, w, h)
+        else strokeInto(pxPolys, target, w, h, halfWidth = 0.5 * (lineWidth ?: (0.012 * span)) * scale)
+        residual = FloatArray(w * h) { target[it] - bg * (1f - target[it]) }
+        targetTotal = target.sum().toDouble().coerceAtLeast(1e-9)
+        ppx = DoubleArray(pins) { (pinXY[2 * it] - x0) * scale }
+        ppy = DoubleArray(pins) { (pinXY[2 * it + 1] - y0) * scale }
+    }
+
+    /** Calls [visit] with the raster index of every pixel the chord from pin [a] to pin [b] crosses. */
+    inline fun walk(a: Int, b: Int, visit: (Int) -> Unit): Int {
+        val dx = ppx[b] - ppx[a]
+        val dy = ppy[b] - ppy[a]
+        val n = max(1, ceil(max(abs(dx), abs(dy))).toInt())
+        for (k in 0..n) {
+            val x = (ppx[a] + dx * k / n).roundToInt().coerceIn(0, w - 1)
+            val y = (ppy[a] + dy * k / n).roundToInt().coerceIn(0, h - 1)
+            visit(y * w + x)
+        }
+        return n + 1
+    }
+
+    fun score(a: Int, b: Int): Float {
+        var s = 0f
+        val n = walk(a, b) { s += residual[it] }
+        val bias = lengthBias.toFloat()
+        return if (bias == 0f) s else s / Math.pow(n.toDouble(), bias.toDouble()).toFloat()
+    }
+
+    fun draw(a: Int, b: Int) {
+        val wt = stringWeight.toFloat()
+        walk(a, b) { residual[it] -= wt }
+    }
+
+    fun apart(a: Int, b: Int): Boolean {
+        val d = abs(a - b)
+        return (if (closedFrame) min(d, pins - d) else d) >= skip
+    }
+
+    /** The fraction of the target left uncovered, measured on [residual]. */
+    fun remaining(): Double {
+        var left = 0.0
+        for (i in target.indices) {
+            if (target[i] <= 0f) continue
+            val covered = (target[i] - bg * (1f - target[i]) - residual[i]).coerceIn(0f, target[i])
+            left += target[i] - covered
+        }
+        return left / targetTotal
+    }
+
+    fun pinList(): List<Vec3> = (0 until pins).map { Vec3(pinXY[2 * it].toFloat(), pinXY[2 * it + 1].toFloat(), z) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The pin-pair Möbius strip and generatrix string families
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Where the unordered pin pair `{a, b}` sits on the pin-pair Möbius strip, for [pins] pins.
+ *
+ * Every chord of a ring of `N` pins is an unordered pair of pin indices. Ordered pairs `(a, b)` fill
+ * a torus, both indices running round the ring; forgetting the order folds the torus in half, and
+ * what is left is a Möbius strip. This function gives that strip the coordinates of its fundamental
+ * domain, a rectangle `0 <= m < N/2`, `0 <= k <= N`:
+ *
+ * - `k`, the gap, is how many pins the chord spans going forward from one end to the other. `k`
+ *   near 0 or `N` is a short chord near the rim; `k = N/2` is a diameter.
+ * - `m`, the middle, is the pin index halfway along that span: the direction the chord faces.
+ *
+ * Going once along the strip turns a chord half a turn and lands it on itself with its ends swapped,
+ * so the left and right edges of the rectangle are glued with a flip: `(N/2, k)` is the same chord
+ * as `(0, N - k)`. That is the twist. Indices may be fractional, for points between pins.
+ *
+ * Following *Möbius string art* (arXiv:2611.33918), which reads string-art designs as curves on
+ * this strip.
+ *
+ * @return `m` and `k`, in that order.
+ */
+fun pinPairToStrip(a: Double, b: Double, pins: Int): Pair<Double, Double> {
+    require(pins >= 2) { "pinPairToStrip needs at least 2 pins, got $pins" }
+    val n = pins.toDouble()
+    var k = floorMod(b - a, n)
+    var m = floorMod(a + k / 2, n)
+    if (m >= n / 2) {
+        m -= n / 2
+        k = n - k
+    }
+    return m to k
+}
+
+/** [pinPairToStrip] for whole pin indices. */
+fun pinPairToStrip(a: Int, b: Int, pins: Int): Pair<Double, Double> = pinPairToStrip(a.toDouble(), b.toDouble(), pins)
+
+/**
+ * The chord at point `(m, k)` of the pin-pair Möbius strip, as fractional pin indices in `[0, pins)`:
+ * the inverse of [pinPairToStrip]. Any `m` is accepted; it wraps with the strip's flip.
+ */
+fun stripToPinPair(m: Double, k: Double, pins: Int): Pair<Double, Double> {
+    val n = pins.toDouble()
+    return floorMod(m - k / 2, n) to floorMod(m + k / 2, n)
+}
+
+private fun floorMod(x: Double, n: Double): Double {
+    val r = x - n * kotlin.math.floor(x / n)
+    return if (r >= n) r - n else r
+}
+
+/**
+ * A family of strings given by one curve on the pin-pair torus: chord `t` joins pin `t` to pin
+ * `offset + multiplier * t + amplitude * sin(2π * frequency * t / N + phase)`, for `t` once round
+ * the ring.
+ *
+ * Classic string-art figures are such curves. `multiplier = 2` joins pin `t` to pin `2t`, whose
+ * chords envelope a cardioid; `3` a nephroid; `1` keeps every chord the same length, enveloping a
+ * circle; `-1` makes them all parallel. On the [pinPairToStrip] Möbius strip each is a line, and
+ * [amplitude] bends it, so the envelope bends too. Fit one to a picture with
+ * [stringArtGeneratrix], or lay one out by hand.
+ *
+ * @property offset where pin 0's chord lands, in pins.
+ * @property multiplier how fast the far end runs round the ring as `t` goes once round.
+ * @property amplitude how far a sine wave pushes the far end, in pins.
+ * @property frequency how many waves fit once round the ring.
+ * @property phase where the wave starts, in radians.
+ */
+data class Generatrix(
+    val offset: Double,
+    val multiplier: Double = 2.0,
+    val amplitude: Double = 0.0,
+    val frequency: Double = 1.0,
+    val phase: Double = 0.0,
+) {
+    /** The chord at parameter [t], as fractional pin indices, not yet wrapped. */
+    fun chordAt(t: Double, pins: Int): Pair<Double, Double> =
+        t to offset + multiplier * t + amplitude * sin(2 * PI * frequency * t / pins + phase)
+
+    /**
+     * [count] chords spaced evenly once round the ring, each rounded to its nearest pins and
+     * wrapped into `[0, pins)`. Chords that round to a single pin are dropped, so there may be
+     * fewer than [count]; repeats are kept, since a real string can wrap the same pair twice.
+     */
+    fun chords(count: Int, pins: Int): List<Pair<Int, Int>> = (0 until count).mapNotNull { i ->
+        val (a, b) = chordAt(i * pins.toDouble() / count, pins)
+        val ia = Math.floorMod(a.roundToInt(), pins)
+        val ib = Math.floorMod(b.roundToInt(), pins)
+        if (ia == ib) null else ia to ib
+    }
+
+    /**
+     * This family's curve on the pin-pair Möbius strip, drawn in a [width] by [height] rectangle
+     * laid out as [pinPairStrip] lays it out. Where the curve crosses the glued edge it is broken
+     * and continues from the other side, flipped.
+     *
+     * @param samples how many points to sample once round the ring.
+     */
+    fun stripCurve(
+        pins: Int,
+        width: Double = 400.0,
+        height: Double = 400.0,
+        samples: Int = 800,
+        color: Vec4 = vec(0.35, 0.8, 1.0, 0.9),
+        thickness: Double = 1.5,
+    ): FLine {
+        val f = FLine()
+        var last: Pair<Double, Double>? = null
+        for (i in 0..samples) {
+            val (a, b) = chordAt(i * pins.toDouble() / samples, pins)
+            val (m, k) = pinPairToStrip(a, b, pins)
+            val x = m / (pins / 2.0) * width
+            val y = k / pins * height
+            val p = last
+            if (p == null || abs(x - p.first) > width / 2 || abs(y - p.second) > height / 2) f.moveTo(x, y)
+            else f.lineTo(x, y)
+            last = x to y
+        }
+        f.color = Vec4(color)
+        f.thickness = thickness
+        return f
+    }
+}
+
+/**
+ * The fundamental domain of the pin-pair Möbius strip as a drawing: a [width] by [height]
+ * rectangle with the middle `m` across and the gap `k` up, the line of diameters dashed across
+ * its middle, and arrows on the left and right edges pointing opposite ways to show that those
+ * edges are glued with a flip. Plot chords on it with [StringArt.stripDots].
+ */
+fun pinPairStrip(
+    width: Double = 400.0,
+    height: Double = 400.0,
+    color: Vec4 = vec(1.0, 1.0, 1.0, 0.5),
+): List<FLine> {
+    fun styled(f: FLine, alpha: Double = 1.0) = f.also {
+        it.color = vec(color.x, color.y, color.z, color.w * alpha)
+        it.thickness = 1.0
+    }
+    val box = FLine().moveTo(0, 0).lineTo(width, 0).moveTo(0, height).lineTo(width, height)
+    val diameters = FLine()
+    val dash = width / 40
+    var x = 0.0
+    while (x < width) { diameters.moveTo(x, height / 2).lineTo(min(width, x + dash / 2), height / 2); x += dash }
+    val a = height * 0.06
+    // left edge points up, right edge points down: (N/2, k) is glued to (0, N - k)
+    val left = FLine().moveTo(0, 0).lineTo(0, height)
+        .moveTo(-a / 2, height / 2 - a / 2).lineTo(0, height / 2 + a / 2).lineTo(a / 2, height / 2 - a / 2)
+    val right = FLine().moveTo(width, 0).lineTo(width, height)
+        .moveTo(width - a / 2, height / 2 + a / 2).lineTo(width, height / 2 - a / 2).lineTo(width + a / 2, height / 2 + a / 2)
+    return listOf(styled(box), styled(diameters, 0.5), styled(left), styled(right))
+}
+
+/**
+ * Each chord as a dot on the pin-pair Möbius strip (see [pinPairToStrip]), laid out in a [width] by
+ * [height] rectangle the way [pinPairStrip] draws it.
+ *
+ * @param upTo plot only the first `upTo` chords.
+ */
+fun StringArt.stripDots(
+    width: Double = 400.0,
+    height: Double = 400.0,
+    upTo: Int = strings,
+    size: Double = 2.0,
+    color: Vec4 = vec(1.0, 1.0, 1.0, 0.6),
+): FLine = stripDotsOf(chords().take(upTo.coerceIn(0, strings)), pins.size, width, height, size, color)
+
+/** [StringArt.stripDots] for a family fit. */
+fun StringFamilies.stripDots(
+    width: Double = 400.0,
+    height: Double = 400.0,
+    size: Double = 2.0,
+    color: Vec4 = vec(1.0, 1.0, 1.0, 0.6),
+): FLine = stripDotsOf(chords, pins.size, width, height, size, color)
+
+private fun stripDotsOf(chords: List<Pair<Int, Int>>, pins: Int, width: Double, height: Double, size: Double, color: Vec4): FLine {
+    val f = FLine()
+    for ((a, b) in chords) {
+        val (m, k) = pinPairToStrip(a, b, pins)
+        f.moveTo(m / (pins / 2.0) * width, k / pins * height)
+    }
+    f.stroked = false
+    f.pointed = true
+    f.pointSize = size
+    f.color = Vec4(color)
+    return f
+}
+
+/**
+ * The result of [stringArtGeneratrix]: the pins, the fitted [generatrices], and the chords they give.
+ *
+ * Unlike [StringArt] the chords are not one wound path; each family is a set of strings, as in
+ * classic thread-on-nails pieces.
+ *
+ * @property pins the pin positions, in the target's coordinates.
+ * @property generatrices the fitted families, in the order they were fitted.
+ * @property families for each family, its chords as pin-index pairs.
+ * @property target the line the families were fitted to.
+ * @property remaining how much of the target is left uncovered, from 0 to 1, measured exactly as
+ *   [StringArt.remaining] is, so the two can be compared at the same string budget.
+ */
+class StringFamilies internal constructor(
+    val pins: List<Vec3>,
+    val generatrices: List<Generatrix>,
+    val families: List<List<Pair<Int, Int>>>,
+    val target: FLine,
+    val remaining: Double,
+) {
+    /** Every chord of every family. */
+    val chords: List<Pair<Int, Int>> get() = families.flatten()
+
+    /** How many strings all the families use together. */
+    val strings: Int get() = families.sumOf { it.size }
+
+    /**
+     * One [FLine] per chord, so crossings build up brightness as in [StringArt.chordLines].
+     *
+     * @param colors a colour per family, cycled; one colour for all by default.
+     */
+    fun chordLines(
+        colors: List<Vec4> = listOf(vec(1.0, 1.0, 1.0, 0.12)),
+        thickness: Double = 0.6,
+    ): List<FLine> = families.flatMapIndexed { fi, fam ->
+        fam.map { (a, b) ->
+            FLine().moveTo(pins[a]).lineTo(pins[b]).also {
+                it.color = Vec4(colors[fi % colors.size])
+                it.thickness = thickness
+            }
+        }
+    }
+
+    /** The pins as dots. */
+    fun pinDots(size: Double = 0.6, color: Vec4 = vec(1.0, 0.55, 0.25, 0.9)): FLine {
+        val f = FLine()
+        pins.forEach { f.moveTo(it) }
+        f.stroked = false
+        f.pointed = true
+        f.pointSize = size
+        f.color = Vec4(color)
+        return f
+    }
+
+    /**
+     * Each family's curve on the pin-pair Möbius strip; see [Generatrix.stripCurve].
+     *
+     * @param colors a colour per family, cycled.
+     */
+    fun stripCurves(
+        width: Double = 400.0,
+        height: Double = 400.0,
+        colors: List<Vec4> = listOf(vec(0.35, 0.8, 1.0, 0.9)),
+    ): List<FLine> = generatrices.mapIndexed { i, g -> g.stripCurve(pins.size, width, height, color = colors[i % colors.size]) }
+
+    override fun toString(): String =
+        "StringFamilies(${pins.size} pins, ${generatrices.size} families, $strings strings, ${"%.1f".format(remaining * 100)}% uncovered)"
+}
+
+/**
+ * Fit [families] generatrix string families to this line, [strings] strings in all.
+ *
+ * Where [stringArt] picks one chord at a time, this picks whole curves on the pin-pair Möbius strip
+ * (see [pinPairToStrip] and [Generatrix]) and lets each lay down `strings / families` chords spaced
+ * along it. The families are fitted one after another, each against what the earlier ones left
+ * uncovered: a coarse search over [Generatrix.offset] and [Generatrix.multiplier] (`multipliers`),
+ * then coordinate descent over all five parameters with shrinking steps. A family is scored the way
+ * [stringArt] scores a chord, target covered minus [background] times empty space crossed,
+ * averaged along each chord and summed over the family's chords as they are drawn.
+ *
+ * The method follows *Möbius string art* (arXiv:2611.33918), which optimises such curves with a
+ * differentiable renderer; this fit uses plain coordinate descent on the same raster [stringArt]
+ * uses, so the two compare fairly at the same budget.
+ *
+ * @param strings the string budget across all families.
+ * @param families how many families to fit.
+ * @param multipliers the multipliers the coarse search starts from.
+ * @param iterations coordinate-descent passes per family.
+ * @param pins how many pins.
+ * @param frame where the pins go; see [stringArt].
+ * @param resolution the raster's longer side, in pixels.
+ * @param lineWidth the outline's width; see [stringArt].
+ * @param filled fit the inside of this line rather than its outline.
+ * @param stringWeight how much one chord covers of a target pixel it passes.
+ * @param background the penalty, per pixel, for a chord crossing empty space.
+ */
+fun FLine.stringArtGeneratrix(
+    strings: Int = 1500,
+    families: Int = 3,
+    pins: Int = 200,
+    frame: FLine? = null,
+    resolution: Int = 200,
+    lineWidth: Double? = null,
+    filled: Boolean = false,
+    stringWeight: Double = 0.2,
+    background: Double = 0.5,
+    multipliers: List<Double> = listOf(-1.0, 1.0, 2.0, 3.0, 4.0, -2.0),
+    iterations: Int = 12,
+): StringFamilies {
+    require(pins >= 3) { "stringArtGeneratrix needs at least 3 pins, got $pins" }
+    require(families >= 1) { "stringArtGeneratrix needs at least 1 family, got $families" }
+    require(strings >= families) { "stringArtGeneratrix needs at least one string per family" }
+    val r = StringArtRaster(this, pins, frame, resolution, lineWidth, filled, stringWeight, background, null, 1.0)
+    val wt = stringWeight.toFloat()
+    val scratch = r.residual.copyOf()
+    val touched = IntArray(r.w * r.h)
+    var stamp = 0
+
+    // What laying down these chords on top of the current residual would gain.
+    fun gain(chords: List<Pair<Int, Int>>): Double {
+        System.arraycopy(r.residual, 0, scratch, 0, scratch.size)
+        stamp++
+        var s = 0.0
+        for ((a, b) in chords) {
+            // a family must spend its strings: a chord too short to wind costs as much as one
+            // that crosses only empty space
+            if (!r.apart(a, b)) { s -= wt * background; continue }
+            var cs = 0.0
+            val n = r.walk(a, b) { i ->
+                if (touched[i] == stamp) return@walk // a chord covers a pixel once
+                touched[i] = stamp
+                val v = scratch[i]
+                cs += if (v > 0f) min(v, wt) else if (r.target[i] > 0f) 0.0f else -wt * background.toFloat()
+                scratch[i] = v - wt
+            }
+            s += cs / n // mean over the chord, as stringArt's default lengthBias = 1 scores it
+            stamp++
+        }
+        return s
+    }
+
+    val counts = List(families) { strings / families + if (it < strings % families) 1 else 0 }
+    val fitted = ArrayList<Generatrix>()
+    val chosen = ArrayList<List<Pair<Int, Int>>>()
+    for (fam in 0 until families) {
+        val count = counts[fam]
+        fun eval(g: Generatrix): Double {
+            val chords = g.chords(count, pins)
+            return gain(chords) - (count - chords.size) * wt * background
+        }
+
+        var best = Generatrix(0.0, multipliers.first())
+        var bestScore = Double.NEGATIVE_INFINITY
+        for (q in multipliers) for (o in 0 until 24) for (amp in listOf(0.0, pins / 12.0)) {
+            val g = Generatrix(offset = o * pins / 24.0, multiplier = q, amplitude = amp, frequency = 2.0)
+            val s = eval(g)
+            if (s > bestScore) { bestScore = s; best = g }
+        }
+        var steps = doubleArrayOf(pins / 48.0, 0.25, pins / 24.0, 1.0, PI / 4)
+        repeat(iterations) {
+            for (p in 0 until 5) for (dir in listOf(1.0, -1.0)) {
+                val d = steps[p] * dir
+                val g = when (p) {
+                    0 -> best.copy(offset = best.offset + d)
+                    1 -> best.copy(multiplier = best.multiplier + d)
+                    2 -> best.copy(amplitude = best.amplitude + d)
+                    3 -> best.copy(frequency = (best.frequency + d).coerceAtLeast(0.0))
+                    else -> best.copy(phase = best.phase + d)
+                }
+                val s = eval(g)
+                if (s > bestScore) { bestScore = s; best = g }
+            }
+            steps = DoubleArray(5) { steps[it] * 0.7 }
+        }
+        val chords = best.chords(count, pins).filter { (a, b) -> r.apart(a, b) }
+        chords.forEach { (a, b) -> r.draw(a, b) }
+        fitted.add(best)
+        chosen.add(chords)
+    }
+    return StringFamilies(r.pinList(), fitted, chosen, this, r.remaining())
 }
