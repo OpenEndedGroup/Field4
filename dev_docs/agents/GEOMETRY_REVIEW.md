@@ -101,6 +101,52 @@ human review verdict. `FieldInspector.sources()` lists source identities; `proje
 projects an assembled point into the current capture view. `select`, `review`, `snapshot`
 and `restore` share the same validation and selection overlay.
 
+### Which view: a view id or a box
+
+A view id is the viewer iframe's own `uid`, `<session>_<boxUid>_<channel>` (for example
+`51a71e04-…_9ca4f1c1-…_three`). `inspect-view` also takes the box instead — its uid, alias or
+name — and resolves it to the one three view that box shows; `--channel three` picks one when the
+box shows several. An ambiguous box lists the candidate view ids, and a view that is not on the
+page lists the ones that are. The capture browser's views last as long as the document is open in
+it: with `--document <name>`, a later invocation still finds the view a run drew earlier.
+`--received` reads Field's inbox by the view id itself and does not resolve boxes.
+
+## Read a section as numbers
+
+The section tool cuts and caps in the viewer; these return the same cut as coordinates, so an
+agent can measure a joint rather than squint at a picture:
+
+```text
+inspect-view stealth --section-at 1 0 0 10000 --section-loops --decimals 3 --save /tmp/cut.json
+inspect-view stealth --frame-section 300 1500 -200 600 --padding 1.2
+```
+
+- `--section-at NX NY NZ OFFSET` (`FieldInspector.sectionAt({normal, offset})`, or `{normal, point}`)
+  puts the plane at `normal · p = offset` in **model** axes and units — a Rhino Z-up model in mm
+  is cut at `x = 10000` by `1 0 0 10000`, whatever the viewer's display axes. `--flip` keeps the
+  other half. A plane outside the figure is refused with the range it would have to be in; the old
+  `--section X Y Z FRACTION` still takes a display-axis normal and a fraction of the bounds.
+- `--section-loops` (`FieldInspector.sectionLoops({up, parts, decimals})`) returns
+  `sectionLoops: {plane, precision, float32Ulp, explode, parts}`. `plane` has the model `normal`,
+  `offset`, `origin` and the reading frame `u`, `v`. Each visible part —
+  `{id, partId, label, loops, open}` — lists closed `loops` and the `open` chains of surfaces that do
+  not close, each `{closed, points, uv, area, bounds}`: `points` in model coordinates, `uv` in the
+  plane's frame, `area` positive round material and negative round a cavity (for a consistently
+  wound mesh, as the caps read it), `bounds` its `u`/`v` extent. The frame reads the cap
+  as the viewer shows it, from the side cut away: `v` is `--section-up X Y Z` made square to the
+  plane (default the camera's up), `u` runs to the right. `--section-part ID` limits the parts.
+- `--frame-section [U0 U1 V0 V1]` (`FieldInspector.frameSection(window, {up, padding})`) points the
+  camera square at the cut from the cut-away side so that `uv` window fills the view; with no
+  window, the whole cut. Follow it with `screenshot-box` for a picture of one joint.
+
+The loops are the viewer's own crossings (`sectionCutTriangles` chained by `sectionCutLoops`, the
+code that draws the cut line and caps), so they are `display-float`: Float32 render positions, good
+to about `float32Ulp` at the cut's farthest coordinate from the render origin (0.002 mm at 20 m).
+An explode moves parts, and the cut is of the parts where they are drawn. Hidden parts are not cut:
+show them first (`--show ID`); a Rhino layer that is off in the file arrives hidden. Neither is an
+opacity-0 surface such as the box `fitTo` adds to frame the camera — cut and capped as a solid, it
+once filled the whole cross-section of a model with one grey slab.
+
 ## Precision and scope
 
 - `ThreePartTopology` supplies canonical double coordinates, boundary indices and geometric

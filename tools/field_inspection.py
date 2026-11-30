@@ -3,38 +3,74 @@ import json
 from pathlib import Path
 
 
-def inspection_script(view_id, state=None, section=None, hidden=None, assembly=None, pick=None, note=None, region=None, xray=None, xray_opacity=None):
-    request=json.dumps(dict(viewId=view_id,state=state,section=section,hidden=hidden,assembly=assembly,pick=pick,note=note,region=region,xray=xray,xrayOpacity=xray_opacity),allow_nan=False)
+def inspection_script(view_id, state=None, section=None, hidden=None, assembly=None, pick=None, note=None, region=None, xray=None, xray_opacity=None, channel=None, section_at=None, section_loops=None, frame_section=None, wait_ms=10000):
+    """The page script behind inspect-view.
+
+    ``view_id`` is the viewer iframe's ``uid`` parameter, ``<session>_<boxUid>_<channel>``, or just a
+    box uid (with ``channel`` when the box shows more than one three view): it resolves to the one
+    rendered view that matches, and an ambiguous or missing match lists the views that are rendered.
+    ``section_at``, ``section_loops`` and ``frame_section`` call ``FieldInspector.sectionAt``,
+    ``sectionLoops`` and ``frameSection``, in that order, after the other changes.
+    """
+    request=json.dumps(dict(viewId=view_id,channel=channel,state=state,section=section,hidden=hidden,assembly=assembly,pick=pick,note=note,region=region,xray=xray,xrayOpacity=xray_opacity,
+        sectionAt=section_at,sectionLoops=section_loops,frameSection=frame_section,waitMs=wait_ms),allow_nan=False)
     return """const request = %s;
-function find(w) {
-    if (w.FieldInspector && new URL(w.location.href).searchParams.get('uid') === request.viewId) return w;
-    for (const frame of w.document.querySelectorAll('iframe')) {
-        try { const found=find(frame.contentWindow); if(found)return found; } catch(e) { /* unrelated origin */ }
-    }
-    return null;
+function views(w, out) {
+    try {
+        const uid = new URL(w.location.href).searchParams.get('uid');
+        if (w.FieldInspector && uid) out.push({ uid, w });
+        for (const frame of w.document.querySelectorAll('iframe')) views(frame.contentWindow, out);
+    } catch(e) { /* unrelated origin */ }
+    return out;
 }
-let target=null;
-const deadline=Date.now()+10000;
-while(Date.now()<deadline) { target=find(window); if(target && target.FieldInspector.snapshot().partIds.length)break; await new Promise(resolve=>setTimeout(resolve,50)); }
-if(!target || !target.FieldInspector.snapshot().partIds.length)throw new Error('No rendered inspector for view '+request.viewId);
+// A view id is `<session>_<boxUid>_<channel>`; a bare box uid (and channel) names the same view.
+function matches(uid) {
+    if (uid === request.viewId) return true;
+    const parts = uid.split('_');
+    return parts.includes(request.viewId) && (request.channel == null || uid.endsWith('_' + request.channel));
+}
+let target=null, found=[], exact=null;
+const deadline=Date.now()+request.waitMs;
+while(Date.now()<deadline) {
+    const all = views(window, []);
+    exact = all.find(v => v.uid === request.viewId) || null;
+    found = exact ? [exact] : all.filter(v => matches(v.uid));
+    target = found.length === 1 ? found[0].w : null;
+    if(target && target.FieldInspector.snapshot().partIds.length)break;
+    await new Promise(resolve=>setTimeout(resolve,50));
+}
+if(found.length > 1)throw new Error('View '+request.viewId+' is ambiguous; pass one of these view ids (or --channel): '+found.map(v=>v.uid).join(', '));
+if(!target || !target.FieldInspector.snapshot().partIds.length) {
+    const rendered = views(window, []).map(v => v.uid);
+    throw new Error('No rendered inspector for view '+request.viewId+(request.channel?(' channel '+request.channel):'')+
+        '. Rendered views on this page: '+(rendered.length ? rendered.join(', ') : 'none (run the box after attaching the browser, or open its document with --document)'));
+}
 const api=target.FieldInspector;
+const viewId=found[0].uid;
 if(request.state){if(request.state.view)api.review(request.state);else api.restore(request.state);}
 if(request.section)api.section(request.section.normal, request.section.fraction);
+if(request.sectionAt)api.sectionAt(request.sectionAt);
 if(request.hidden)for(const [id,hide] of Object.entries(request.hidden))api.hide(id,hide);
 if(request.assembly!==null)api.assembly(request.assembly);
 if(request.xray!==null || request.xrayOpacity!==null)api.xray(request.xray ?? api.snapshot().xray,request.xrayOpacity ?? api.snapshot().xrayOpacity);
 if(request.region)api.region(request.region);
 if(request.pick)api.pick(request.pick.x,request.pick.y,request.pick.kind || 'face');
-return request.note!==null ? api.observe(request.note) : api.snapshot();""" % request
+const framed = request.frameSection ? api.frameSection(request.frameSection.window || null, request.frameSection) : null;
+const loops = request.sectionLoops ? api.sectionLoops(request.sectionLoops === true ? {} : request.sectionLoops) : null;
+if (request.note!==null) return api.observe(request.note);
+const result = {...api.snapshot(), viewId};
+if (loops) result.sectionLoops = loops;
+if (framed) result.framedSection = framed;
+return result;""" % request
 
 
-async def inspect_view(client, view_id, *, state=None, section=None, hidden=None, assembly=None, pick=None, note=None, region=None, received=False, evidence_dir=None, include_resolved=False, xray=None, xray_opacity=None, timeout=60):
+async def inspect_view(client, view_id, *, state=None, section=None, hidden=None, assembly=None, pick=None, note=None, region=None, received=False, evidence_dir=None, include_resolved=False, xray=None, xray_opacity=None, channel=None, section_at=None, section_loops=None, frame_section=None, timeout=60):
     if include_resolved and not received:
         raise ValueError("Review history requires received=True")
     if evidence_dir and not received:
         raise ValueError("Image export requires received=True")
     if received:
-        if any(value is not None for value in (state,section,assembly,pick,note,region,xray,xray_opacity)) or hidden:
+        if any(value is not None for value in (state,section,assembly,pick,note,region,xray,xray_opacity,section_at,frame_section)) or hidden or section_loops:
             raise ValueError("Reading the user's inbox cannot also change the capture browser")
         import asyncio, ssl, urllib.request, urllib.parse
         def read():
@@ -52,7 +88,7 @@ async def inspect_view(client, view_id, *, state=None, section=None, hidden=None
         return await asyncio.to_thread(read)
     import field_backdoor as fb
     await fb.ensure_playwright_attached(client,timeout=timeout,reason="inspect-view")
-    return await client.playwright_input(action="pageEval",script=inspection_script(view_id,state,section,hidden,assembly,pick,note,region,xray,xray_opacity),script_mode="body",timeout=timeout,wait_ms=100)
+    return await client.playwright_input(action="pageEval",script=inspection_script(view_id,state,section,hidden,assembly,pick,note,region,xray,xray_opacity,channel,section_at,section_loops,frame_section),script_mode="body",timeout=timeout,wait_ms=100)
 
 
 def store_observation(path, *, artifact_digest, view, text, verdict="note"):
