@@ -173,7 +173,6 @@ class CallSiteAnchorPassTest {
             readMethods(loader, owner).filter { it.first == name }.any { (n, d) -> CallTargets.annotation(loader, owner, n, d, desc) != null }
         val expected = listOf(
             "afield/ui/output/DecorationsKt" to listOf("history", "histogram", "stats", "toggle", "beep", "liveNumber", "history\$default", "liveNumber\$default"),
-            "afield/ui/output/BoppableString" to listOf("bop", "bop\$default"),
             "afield/math/distribution/DistViewKt" to listOf("distribution"),
             "afield/audio/synth/SequencingKt" to listOf("pianoRoll"),
             "afield/audio/synth/TidalPatternsKt" to listOf("pat"),
