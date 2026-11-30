@@ -4328,8 +4328,8 @@ fun FLine.stringArtGeneratrix(
     filled: Boolean = false,
     stringWeight: Double = 0.2,
     background: Double = 0.5,
-    multipliers: List<Double> = listOf(-1.0, 1.0, 2.0, 3.0, 4.0, -2.0),
-    spans: List<Double> = listOf(1.0, 0.5, 0.25),
+    multipliers: List<Double> = [-1.0, 1.0, 2.0, 3.0, 4.0, -2.0],
+    spans: List<Double> = [1.0, 0.5, 0.25],
     harmonics: Int = 4,
     iterations: Int = 12,
 ): StringFamilies
