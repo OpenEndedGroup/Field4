@@ -132,7 +132,7 @@ data class ReportGeometryFindingRequest(
  * selection are untouched. Only a solid viewer can be inspected this way; a custom canvas is refused, with
  * the output box to use `ViewBoxOutputRequest` on instead.
  */
-@JsonClassDescription("Inspect current Three.js geometry in a separate capture browser. Returns a fresh picture, a compact part hierarchy and the complete restorable state. Use it when you need to see or measure current geometry; for a custom canvas use ViewBoxOutputRequest instead, and this tool fails saying so. A stale expectedRevision, or invalid camera, pick or section values, fails with success=false and the reason. e.g. camera = [2, 1.5, 3], target = [0, 0, 0]. Never moves the user's camera or publishes a manual selection. Get expectedRevision from ListGeometryViewsRequest. stateJson must be the COMPLETE state returned by a previous inspection, never a fabricated partial state. Use camera and target to change framing in viewer coordinates (Y up). Optionally adjust explode/visibility/x-ray/section or pick the nearest visible feature. includeMetadata adds full source provenance and redundant part-tree details; normally leave false. Historical notes remain readable with ReadGeometryNoteRequest.")
+@JsonClassDescription("Inspect current Three.js geometry in a separate capture browser. Returns a fresh picture, a compact part hierarchy and the complete restorable state. Use it when you need to see or measure current geometry; for a custom canvas use ViewBoxOutputRequest instead, and this tool fails saying so. A stale expectedRevision, or invalid camera, pick or section values, fails with success=false and the reason. e.g. camera = [2, 1.5, 3], target = [0, 0, 0]. Never moves the user's camera or publishes a manual selection. Get expectedRevision from ListGeometryViewsRequest. stateJson must be the COMPLETE state returned by a previous inspection, never a fabricated partial state. Use camera and target to change framing in viewer coordinates (Y up). Optionally adjust explode/visibility/x-ray/section or pick the nearest visible feature. To measure a cut rather than look at it: sectionAt = {normal, offset} (normal·p = offset, or {normal, point}) places the plane in MODEL axes and units, so a Z-up model in mm is cut at x = 10000 by normal [1, 0, 0], offset 10000; a plane that misses the figure fails with the range it spans. sectionLoops = {} (optionally {parts, decimals, up}) returns details.sectionLoops: each visible part's cut as closed loops and open chains, model-space points plus uv in the plane's frame (u right, v up as the cap is seen), area positive round material and negative round a cavity; precision is display-float, good to details.sectionLoops.float32Ulp. frameSection = {} (or {u: [lo, hi], v: [lo, hi], padding}) points this inspection's camera square at the cut. includeMetadata adds full source provenance and redundant part-tree details; normally leave false. Historical notes remain readable with ReadGeometryNoteRequest.")
 @AgentToolMeta("geometry", effects = [ToolEffect.READ_DOCUMENT, ToolEffect.CAPTURE_IMAGE])
 data class InspectGeometryViewRequest(
     /** The view to capture, which has to be a solid viewer rather than a custom canvas. */
@@ -159,6 +159,12 @@ data class InspectGeometryViewRequest(
     val sectionNormal: List<Double>? = null,
     /** Where along that normal to cut, from 0 to 1 across the geometry. */
     val sectionFraction: Double = 0.5,
+    /** A cut on a plane in model axes and units, instead of [sectionNormal] and [sectionFraction]. */
+    val sectionAt: GeometrySectionAt? = null,
+    /** Return the cut as numbers: each visible part's loops in model coordinates and in the plane's frame. */
+    val sectionLoops: GeometrySectionLoops? = null,
+    /** Point this inspection's camera square at the cut, over its whole extent or a `u`/`v` window. */
+    val frameSection: GeometryFrameSection? = null,
     /** A point to pick the nearest visible feature at, instead of a region. */
     val pick: GeometryPick? = null,
     /** A rectangle to select, instead of a point. */
@@ -170,6 +176,20 @@ data class InspectGeometryViewRequest(
     /** Add the source provenance and the full part tree, which most inspections do not need. */
     val includeMetadata: Boolean = false,
 )
+
+/**
+ * A cutting plane in model axes and units: `normal · p = offset`, or the plane through [point]. [flip]
+ * keeps the other half; [up] orients the reading frame the loops are given in.
+ */
+data class GeometrySectionAt(val normal: List<Double>, val offset: Double? = null, val point: List<Double>? = null,
+    val flip: Boolean = false, val up: List<Double>? = null)
+
+/** Which parts' cuts to return (all visible ones by default), rounded to [decimals], with `v` along [up]. */
+data class GeometrySectionLoops(val parts: List<String>? = null, val decimals: Int? = null, val up: List<Double>? = null)
+
+/** The window of the cut to fill the view with, in the loops' `u`/`v`, or the whole cut; [padding] times over. */
+data class GeometryFrameSection(val u: List<Double>? = null, val v: List<Double>? = null, val padding: Double? = null,
+    val up: List<Double>? = null)
 
 /** A point to pick at, in normalized view coordinates, and what kind of feature to pick there. */
 data class GeometryPick(val x: Double, val y: Double, val kind: String = "face")
@@ -355,6 +375,23 @@ internal class GeometryReviewTools(
             require(request.xrayOpacity == null || request.xrayOpacity.isFinite() && request.xrayOpacity in 0.03..1.0) { "X-ray opacity must be between 0.03 and 1" }
             require(request.sectionFraction.isFinite() && request.sectionFraction in 0.0..1.0) { "Section fraction must be between 0 and 1" }
             request.sectionNormal?.let { require(it.size == 3 && it.all(Double::isFinite) && it.any { v -> v != 0.0 }) { "Section normal must be a finite, nonzero 3-vector" } }
+            request.sectionAt?.let { at ->
+                require(request.sectionNormal == null) { "Place the cut with sectionAt or with sectionNormal, not both" }
+                require(at.normal.size == 3 && at.normal.all(Double::isFinite) && at.normal.any { it != 0.0 }) { "sectionAt.normal must be a finite, nonzero 3-vector in model axes" }
+                require((at.offset == null) != (at.point == null)) { "sectionAt needs exactly one of offset (normal·p = offset) and point" }
+                require(at.offset?.isFinite() != false) { "sectionAt.offset must be finite" }
+                listOf("sectionAt.point" to at.point, "sectionAt.up" to at.up).forEach { (name, v) -> require(v == null || v.size == 3 && v.all(Double::isFinite)) { "$name must be a finite 3-vector" } }
+            }
+            request.sectionLoops?.let { loops ->
+                require(loops.decimals == null || loops.decimals in 0..12) { "sectionLoops.decimals must be 0..12" }
+                require(loops.parts == null || loops.parts.size <= 10_000) { "Too many section parts" }
+                require(loops.up == null || loops.up.size == 3 && loops.up.all(Double::isFinite)) { "sectionLoops.up must be a finite 3-vector" }
+            }
+            request.frameSection?.let { frame ->
+                require((frame.u == null) == (frame.v == null)) { "frameSection needs both u and v, or neither for the whole cut" }
+                listOf(frame.u, frame.v).filterNotNull().forEach { require(it.size == 2 && it.all(Double::isFinite) && it[1] > it[0]) { "frameSection u and v are [lo, hi] with lo < hi" } }
+                require(frame.padding == null || frame.padding.isFinite() && frame.padding > 0) { "frameSection.padding must be positive" }
+            }
             request.pick?.let { require(it.x in 0.0..1.0 && it.y in 0.0..1.0 && it.kind in setOf("point", "face", "edge", "vertex")) { "Pick coordinates must be normalized and kind point, face, edge or vertex" } }
             request.region?.let { require(it.cx in 0.0..1.0 && it.cy in 0.0..1.0 && it.width > 0 && it.width <= 1 && it.height > 0 && it.height <= 1 && it.angle.isFinite()) { "Invalid normalized inspection rectangle" } }
             require(request.pick == null || request.region == null) { "Pick a point or a region, not both" }

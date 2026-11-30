@@ -13,8 +13,9 @@ import afield.document.graph.Box
  * the start of each turn (`afield.ai.conversation.outputAreaContext`), and in place of the panel's raw
  * HTML when a tool reports what a box displayed.
  *
- * [tools] names the agent tools that read or act on the panel; a turn that is not offered one does not
- * hear of it. [code] is a Kotlin expression, run in the box with `EvaluateKotlinExpressionRequest`,
+ * [tools] names the agent tools that read or act on the panel, each a tool name optionally followed by
+ * a few words on what to use it for (`"InspectGeometryViewRequest (sectionLoops reads the cut)"`); a turn
+ * that is not offered one does not hear of it. [code] is a Kotlin expression, run in the box with `EvaluateKotlinExpressionRequest`,
  * that acts on the panel where no tool does.
  */
 data class OutputAreaNote(val text: String, val tools: List<String> = emptyList(), val code: String = "")

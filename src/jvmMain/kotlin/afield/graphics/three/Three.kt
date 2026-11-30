@@ -1011,6 +1011,7 @@ fun Box.three(
     )
     val view = threeViewFor(uid)
     view.bindSource(this, "${this.id}_$name")
+    describeThreeView(channel, uid)
     registerThreeHandles(uid, builder.handles.toMap())
     view.update(builder.payload(uid, frameWidth = width, frameHeight = height))
     return view

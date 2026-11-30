@@ -1,5 +1,6 @@
 package afield.graphics.three
 
+import afield.ui.output.describeOutputArea
 import afield.geometry.path.FLine
 import afield.geometry.path.div
 import afield.geometry.path.getFLineEditSession
@@ -975,6 +976,49 @@ internal fun threeDocumentScope(box: Box): String = if (box.isInsideInitialized(
 
 internal fun threeViewerUid(box: Box, name: String): String = "${threeDocumentScope(box)}_${box.id}_$name"
 
+/**
+ * Let the viewer [uid] shown in [channel] describe itself to the agent ([afield.ui.output.OutputAreaNote]):
+ * its view id and revision, which the geometry tools ask for, its open notes and the person's selection.
+ */
+internal fun Box.describeThreeView(channel: String, uid: String) =
+    describeOutputArea(channel, threeViewerIframeSource(uid)) { threeViewNote(uid) }
+
+/** The line a viewer offers the agent, from the same inbox [ThreeGeometryViewState.reviews] reads. */
+internal fun threeViewNote(uid: String): afield.ui.output.OutputAreaNote? {
+    val view = knownThreeViews[uid] ?: return null
+    val snapshot = view.reviews()
+    val payload = view.sourcePayload
+    val inspector = payload?.inspector?.takeIf { it.enabled }
+    val parts = payload?.drawables?.size ?: 0
+    fun str(o: kotlinx.serialization.json.JsonObject?, key: String) =
+        (o?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+    val revision = str(snapshot, "revision")
+    val open = (snapshot["openCount"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+    val record = snapshot["selection"] as? kotlinx.serialization.json.JsonObject
+    val feature = record?.get("selection") as? kotlinx.serialization.json.JsonObject
+    val selected = feature?.let { f ->
+        val on = str(record, "partLabel") ?: str(f, "partId")
+        val point = (f["point"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.toDoubleOrNull() }
+        "; the person has selected a ${str(f, "kind") ?: "feature"}" + (on?.let { " on '$it'" } ?: "") +
+            (point?.takeIf { it.size == 3 }?.let { p -> " at (${p.joinToString { "%.4g".format(java.util.Locale.ROOT, it).let { t -> if ('e' in t || '.' !in t) t else t.trimEnd('0').trimEnd('.') } }})" } ?: "")
+    }.orEmpty()
+    val model = inspector?.let { i ->
+        listOfNotNull(i.units.takeIf { it.isNotBlank() }?.let { "in $it" }, if (i.renderUpAxis == ThreeUpAxis.Z) "Z up" else null)
+            .takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = " (model ", postfix = ")")
+    }.orEmpty()
+    return afield.ui.output.OutputAreaNote(
+        "a Three.js geometry view, viewId `$uid`" + (revision?.let { ", revision `$it`" } ?: ", not drawn yet") +
+            (if (parts > 0) ", $parts part${if (parts == 1) "" else "s"}$model" else "") +
+            (if (open > 0) ", $open open note${if (open == 1) "" else "s"}" else "") + selected +
+            (if (inspector == null && parts > 0) "; it has no inspector, so it can be looked at but not measured, cut or exploded until its three { } block calls inspect()" else ""),
+        tools = listOf(
+            if (inspector != null) "InspectGeometryViewRequest (a picture and the parts from its own camera; sectionAt cuts on a plane in model axes and units, sectionLoops returns the cut as model-space loops, frameSection looks square at it)"
+            else "InspectGeometryViewRequest (a picture and the parts from its own camera)",
+            "ReadGeometryReviewsRequest", "StyleGeometryPartsRequest", "ReportGeometryFindingRequest",
+        ),
+    )
+}
+
 /** Only views owned by these live box instances; a guessed uid must not cross documents. */
 internal fun threeViewsOwnedBy(boxes: Collection<Box>): List<ThreeGeometryViewState> =
     knownThreeViews.values.filter { view -> boxes.any { it === view.reviewInbox.owner } }.sortedBy { it.uid }
@@ -1281,6 +1325,7 @@ fun Box.threeLines(
     )
     val view = threeViewFor(uid)
     view.bindSource(this, "${this.id}_$name")
+    describeThreeView(channel, uid)
     val payload = buildThreeGeometryPayload(uid, lines, samplesPerCubic, autoFrame, editable, onEditCommitted = onEditCommitted)
         .copy(frameWidth = width, frameHeight = height, controls = controls)
 
