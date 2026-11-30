@@ -331,8 +331,11 @@ object AgentTranscriptMaterializer {
                 .map { it.trimStart('#').trim() }
             val pageTitle = source.readLines().firstOrNull { it.startsWith("# ") }?.removePrefix("# ")?.trim()
                 ?: pagePath.substringAfterLast('/').removeSuffix(".md").replace('_', ' ')
-            // The site's heading ids: lowercase, punctuation dropped, spaces to hyphens.
-            fun slug(heading: String) = heading.lowercase().replace(Regex("[^\\p{L}\\p{N}\\s_-]"), "").trim().replace(Regex("\\s+"), "-")
+            // The site's heading ids: accents folded ("Möbius" -> "mobius"), lowercase, punctuation
+            // dropped, spaces to hyphens.
+            fun slug(heading: String) = java.text.Normalizer.normalize(heading, java.text.Normalizer.Form.NFKD)
+                .replace(Regex("\\p{M}"), "").lowercase()
+                .replace(Regex("[^\\p{L}\\p{N}\\s_-]"), "").trim().replace(Regex("\\s+"), "-")
             val section = if (anchor.isEmpty()) null else headings.firstOrNull { slug(it) == anchor }
                 ?: throw IllegalArgumentException("docs page '${entry.page}' has no heading with id '$anchor'")
             val title = if (section == null) pageTitle else "$pageTitle · $section"

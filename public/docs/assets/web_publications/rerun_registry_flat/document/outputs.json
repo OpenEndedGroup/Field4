@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-30T09:45:50.239Z",
+  "documentName": "rerun_registry_flat",
+  "outputs": [
+    {
+      "uid": "rerun_registry_flat",
+      "channel": "look",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "rerun_registry_flat",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 392,
+      "height": 45,
+      "path": "outputs/1.html"
+    }
+  ]
+}

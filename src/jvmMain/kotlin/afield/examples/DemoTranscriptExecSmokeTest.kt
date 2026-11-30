@@ -108,6 +108,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
+        // fline_examples.md, String art: pin-pair Möbius strip and generatrix families; pure CPU.
+        "mobius_string_art",
         "fieldml_reactive_bridge",
         "shader_study_region_checks",
         "polytope_pick_lineage",
@@ -175,6 +177,7 @@ object DemoTranscriptExecSmokeTest {
         // audio device is opened; the audio is an offline buffer displayed as a data: URI.
         "drawn_score",
         "stroke_playheads",
+        "stroke_playheads_live",
         // Two CPU boxes: a recorded mediapipe pose stream into BodyGeometry, drawn with FLine and played
         // through patTimed into an audio player. Offline buffers only; no headset, Window or Renderer.
         "chain_tracked_body",
@@ -282,6 +285,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
+        "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.
         "ai4_cold_reader",
         // Two boxes, no Window: the rates box's variables and the sheet box, whose `sheet { }` seeds

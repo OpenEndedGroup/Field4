@@ -94,6 +94,15 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### mobius_string_art
+
+**Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
+offset, wave and span while its chords and its curve on the strip redraw together; a second box
+fits six families to a heart and sets them beside the greedy string at the same budget. See
+[FLine examples](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+
+[Open →](offline.html?file=assets/agent_transcripts/mobius_string_art/metadata.edn)
+
 ### shader_study_region_checks
 
 Compare RectSL or StackSL revisions from Kotlin and check that pixels outside an
@@ -589,6 +598,16 @@ its name, and run the boxes after `strokes` again. See
 ![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
+### stroke_playheads_live
+
+The live mode of [playheads along strokes](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays),
+as three boxes. `strokes` draws the three crossing strokes; `live` asks the wave's track for a
+`liveVoice`, which loops on the audio thread and sounds the stroke's height as pitch, with a
+"redrawn" checkbox that restrokes the wave as it plays; `measured` renders the same voice block by
+block with a restroke at four seconds and plots the pitch heard against the pitch drawn.
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads_live/metadata.edn)
 
 ### chain_tracked_body
 
@@ -3046,7 +3065,19 @@ checkbox to MIDI controller numbers and feeds them stand-in knob values, printin
 knob goes from 0 to 127. These are the two examples from
 [Presets and morphing](visualizers.md#presets-and-morphing) and [MIDI learn](visualizers.md#midi-learn).
 
+![A control group with a size slider, an offset pad, a tint colour picker and a ring checkbox, then a preset name field with store and recall buttons, calm and storm buttons, a preset morph slider, a rec size button and a MIDI learn button, above a dark square holding a blue circle](assets/visualizers-preset-bar.png)
+
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
+
+### rerun_registry_flat
+
+**A box that records a slider on every run, run ten times.** One pure-CPU box declares a size
+slider, arms `recordControl` on it, and writes how many armed recordings it holds. The transcript
+runs it ten times: the run number climbs to 10 and the count stays at 1, because arming the same
+control again replaces the previous recording instead of adding another listener. See
+[Presets and morphing](visualizers.md#presets-and-morphing).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rerun_registry_flat/metadata.edn)
 
 ### certified_envelope
 

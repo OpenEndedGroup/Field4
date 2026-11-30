@@ -3517,6 +3517,32 @@
         "public/docs/assets/agent_transcripts/midi_clip/midi_write_code_.kt": "2219f29a4f3525853adc79c216dc545ce70b0261106e41738beea9058c2aaf2a"
       }
     },
+    "assets/agent_transcripts/mobius_string_art/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-30T06:19:15.213Z",
+      "channels": 5,
+      "file": "assets/web_publications/mobius_string_art/document/metadata.edn",
+      "files": {
+        "assets/web_publications/mobius_string_art/document/metadata.edn": "c53b0476afd8f14709a1f4d3b2e883bfd3939762e8eae735af206551b94d9459",
+        "assets/web_publications/mobius_string_art/document/outputs.json": "77b9533a5aa0e81230ed4b8c307c29b3bb9a09661635731ec8b2d2e697dec2a0",
+        "assets/web_publications/mobius_string_art/outputs/0.html": "9cdeb6d55245defcab525f95acebf710f486b7a3e665b88ebf90045a22857a6b",
+        "assets/web_publications/mobius_string_art/outputs/1.html": "ff9fb68540e2004a83228d472376f11fc8a43298c33946e3022bfbc83e76c647",
+        "assets/web_publications/mobius_string_art/outputs/2.html": "4bbc077adae2791823e3e0797082d79d9719a01d67a1734c3303ca30f3c7efac",
+        "assets/web_publications/mobius_string_art/outputs/3.html": "55a0f0c8c5e0ae8e6b650dd22c586c391b4799fe5e6a14cbcfe959ba75e4d8ed",
+        "assets/web_publications/mobius_string_art/outputs/4.html": "ed77ccd45be513b2ab81922f49aff7f3a4eb5395393703eea4101be55451035c"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/mobius_string_art/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/mobius_string_art.yaml": "ed0dda27e81fc3f24aad277cc2c038c175bcb8b4b0e5243305ff8e38e6ded08f",
+        "public/docs/assets/agent_transcripts/mobius_string_art/compare_code_.kt": "db38f95fb304d443641542b5d8050c2dab621392ea9e167ca92874d7d7fae4a5",
+        "public/docs/assets/agent_transcripts/mobius_string_art/generatrix_code_.kt": "ff62aec4ab6c26a27fb7d605c0906a6e0c817c42ca1ef8c4d5304082bf8b9a87",
+        "public/docs/assets/agent_transcripts/mobius_string_art/guides/fline_examples-the-chords-as-points-on-a-mobius-strip.md": "ea0e20671557ad39bd31fa689753a307730eb22d812ef669d6c394d1f9731031",
+        "public/docs/assets/agent_transcripts/mobius_string_art/metadata.edn": "709c2adb680ade94d66fb5c373d7a762bcb7b893dba24858b1e16797d920db4e"
+      }
+    },
     "assets/agent_transcripts/morpho_circuit_search/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:12:10.397Z",
@@ -5247,6 +5273,28 @@
         "public/docs/chain_rectsl_spacetime.md#capture-box=rectsl_spacetime_trace"
       ]
     },
+    "assets/agent_transcripts/rerun_registry_flat/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-30T09:45:50.239Z",
+      "channels": 2,
+      "file": "assets/web_publications/rerun_registry_flat/document/metadata.edn",
+      "files": {
+        "assets/web_publications/rerun_registry_flat/document/metadata.edn": "3f7f402e15e11e1d8ad01409a3c251b70e6d8cbe0b8d37398109fe52d4ef6a11",
+        "assets/web_publications/rerun_registry_flat/document/outputs.json": "73584247b32e479ee1e0b68df441bf36eed2d47056f3b90579a8e74c0ca30e8a",
+        "assets/web_publications/rerun_registry_flat/outputs/0.html": "8f1a392771949e2d76b0a2476a9e57628910fa31ee27531478dd30a2492f9f5e",
+        "assets/web_publications/rerun_registry_flat/outputs/1.html": "2cf3aa9bb993d2a2013576eecb80e16e8f69cb0078bb4ca3b0258ea99384bb75"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/rerun_registry_flat/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/rerun_registry_flat.yaml": "9f03b505ab1746064d839da4e179973cb13db46237a79f16d5a8c6560230de06",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/guides/visualizers.md": "1d38afa0924ee53e3a1509d37280ef307a2180e44a275f0a1aa452c8db9f8f4c",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/metadata.edn": "64846808699d3a7314e0c413f523b12403bf658c75eddb68e144b04dff413990",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/rerun_registry_flat_code_.kt": "766da63a5d0c0673c6c43b90a310b3670ae9ef8df615e59de19516f83bb15ac1"
+      }
+    },
     "assets/agent_transcripts/rhino_path_trace/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:25:21.270Z",
@@ -6454,6 +6502,30 @@
         "public/docs/assets/agent_transcripts/stroke_playheads/sp_strokes_code_.kt": "89ac0117698371668bd5dc5455bcac9b9462a2bd8e29afffda61bc6f2c1b419c"
       }
     },
+    "assets/agent_transcripts/stroke_playheads_live/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-30T09:20:10.845Z",
+      "channels": 2,
+      "file": "assets/web_publications/stroke_playheads_live/document/metadata.edn",
+      "files": {
+        "assets/web_publications/stroke_playheads_live/document/metadata.edn": "8206588ebaf34d99158ed798f7a50bd2c5ff198f3d5578ca5ba173887cff0578",
+        "assets/web_publications/stroke_playheads_live/document/outputs.json": "6b7ed5d68a752db270ee9c70d0174c68f65f9581175d74b0f19523492f7de1c0",
+        "assets/web_publications/stroke_playheads_live/outputs/0.html": "76fef035984ce5828cc729cc25e10784be0a9be320607cf606df57447dbf54e4",
+        "assets/web_publications/stroke_playheads_live/outputs/1.html": "d6c806611f032a802059b3491c2f6facd995b7a6e0e30647e75804ff2ac8f1c3"
+      },
+      "kinds": [
+        "plotly"
+      ],
+      "outputs": "assets/web_publications/stroke_playheads_live/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/stroke_playheads_live.yaml": "d32aff14e4ccb85e2fe12a3760e0eb511a82104257affd10a292b90b934d9b25",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/guides/chain_drawn_score.md": "639ba85bb7e31b21447a499bb196fbc18304e6728cd8160518f5e07e548ca56e",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/metadata.edn": "3d75a406eafd5b8fd48f7d35f770bc67c3d5c43febf4ab811469dd8bfd6d88df",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_live_code_.kt": "85720889ab42a57e7960bd57a58e2b8a700fea2683fed120b287446661faf132",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_measured_code_.kt": "a4108129c8f1f04b064880c2f97d17e71f438176eaecb69490c3df02ae9f189b",
+        "public/docs/assets/agent_transcripts/stroke_playheads_live/spl_strokes_code_.kt": "89ac0117698371668bd5dc5455bcac9b9462a2bd8e29afffda61bc6f2c1b419c"
+      }
+    },
     "assets/agent_transcripts/studies_rings/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:32:35.271Z",
@@ -7388,12 +7460,12 @@
     },
     "assets/fline_examples/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:55:07.068Z",
+      "capturedAt": "2026-11-30T06:19:05.619Z",
       "channels": 38,
       "file": "assets/web_publications/fline_examples/document/metadata.edn",
       "files": {
-        "assets/web_publications/fline_examples/document/metadata.edn": "3dc9c91c64b4138b54e4caa34a86b46a309e4ba82f8f3662a19c445442170ef5",
-        "assets/web_publications/fline_examples/document/outputs.json": "7d00432c51e4c27a871747dfac3ebe5f2a266e5165616c30fef6451f0081e748",
+        "assets/web_publications/fline_examples/document/metadata.edn": "2a6ebfb20be287beca9ec9e870a22c55b7220b8f74255bb73a5da7ab9639c41d",
+        "assets/web_publications/fline_examples/document/outputs.json": "f95ff2b6be44d127815651d81cbd80aea532820ff1cb220618c4167bb3c33996",
         "assets/web_publications/fline_examples/outputs/0.html": "cbba7112cb2c1c2297f10eb4cde2d0cce6ead5bf97d0e9d07c3e3a9a19238aed",
         "assets/web_publications/fline_examples/outputs/1.html": "6ea09b69363092c0fd45d60184ebd3665a7bf7449b2f604bd53abdba98c01abb",
         "assets/web_publications/fline_examples/outputs/10.html": "bdb5343e5669880c3dda6f5f4792f3bb440a1df57d8bb6a0efffeee8612f2489",
@@ -7445,8 +7517,10 @@
         "public/docs/assets/fline_examples/lines_editable2.png": "9aa3f25edf4fdcbb4304f3ea75730efba5c104eccdb7f2c33d862acd90d310bf",
         "public/docs/assets/fline_examples/lines_static.png": "8399032480ff0c3af585e4ef4aecee263d602768429b5f20f3c0f2012526891a",
         "public/docs/assets/fline_examples/metadata.edn": "16bbd0b679bef08122c032367eede65e19e48943e7d0194bb2fa53cb2a9c1697",
+        "public/docs/assets/fline_examples/string_art_families.png": "caf2c390070a83db5cb6e37abd703329b54f7534d6dfdd573c4ff29084a237ab",
         "public/docs/assets/fline_examples/string_art_frame.png": "9e1cdfb78eec4a4f3fc08e8f169be5837f0f90a7b2b34bc1e5a0ab620483ca06",
-        "public/docs/assets/fline_examples/string_art_m.png": "3398bfd1d895279122f2aa3ee2cdc35498a0f88594f6756c5a7a9ccf441b523f",
+        "public/docs/assets/fline_examples/string_art_m.png": "4c254a50783d5f092f274a872d59c561225e435c02642c1d57bee5fc63ad572d",
+        "public/docs/assets/fline_examples/string_art_strip.png": "4cf5182df0cba6bda8816fd32a4be5d294da52f27a0c1c5efd825a4b07354f0f",
         "public/docs/assets/fline_examples/terser_construction.png": "caf173c348784ae1612124c24ad10fda62d2a065a3ba9681a5093d56fa29fb09",
         "public/docs/assets/fline_examples/three_inspect_explode.png": "4bba71266e5b7da939fa7d93f275f428b938f1d475f74c75d75bee34b4ecfad1",
         "public/docs/assets/fline_examples/three_inspect_measure.png": "12c66afbba83283ae6bbd2b0db61b8f1a42c6319cacfea89779d0586c4c00adb",
