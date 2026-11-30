@@ -1067,6 +1067,38 @@ loop {
 Each index keeps its glyph until you clear it: `steps.clear(i)` removes one, and `steps.clear()`
 removes them all. `steps()` gives back the string itself.
 
+### Sparklines
+
+`__m("name").sparkline(value)` keeps the last 40 values it is given and draws them as a small line
+chart after the end of its line of code, with the latest value beside it. The code does not move.
+Pass `style = SparkStyle.BARS` for a bar per value, `size` for how many values to keep, and `min`
+and `max` to fix the range instead of following the values:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-sparklines.png" alt="the editor with a line chart of a wobbling sine after one line of code, ending in its latest value, and bars between 0 and 1 after another" wait="5.0" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="sparklines"}
+:::static
+var t = 0.0
+loop {
+    __m("wave").sparkline(sin(t) + 0.3 * sin(3.1 * t))
+    val level = abs(sin(0.7 * t))
+    __m("level").sparkline(level, style = SparkStyle.BARS, min = 0, max = 1)
+    t += 0.1
+    frame()
+}
+```
+
+A sparkline is also just text. `sparkline(values)` returns a string that draws as bars wherever Field
+shows text, in printed output as much as in the editor; `sparkline(values, SparkStyle.LINE)` draws a
+line through the values instead:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-sparkline-text.png" alt="printed output under a box: a row of bars of the digits of pi, and below it a line tracing two periods of a sine" wait="1.0" capture="editor" outputs="inline" padding="10" timeout="120" embed=true name="sparkline-text"}
+:::static
+println(sparkline([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9]))
+println(sparkline((0 until 40).map { sin(it * 0.3) }, SparkStyle.LINE))
+```
+
+Each value takes half a character, so 40 values fit in 20 columns. The glyphs come from a small font
+of Field's own that is part of its Iosevka; text copied out of Field shows them as empty boxes.
+
 ### Which lines ran
 
 Live line heat colours the editor's line numbers by how often each line of the box ran. It needs no
