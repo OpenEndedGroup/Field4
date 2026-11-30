@@ -533,8 +533,15 @@ recording on every run piled one up per run, each pinning the box and its snippe
 It now uses the keyed idiom — one armed recording per box, channel and label; arming again
 disarms the previous one (its samples stay) — plus a `KEYED` `control-recording` claim so
 retiring the box disarms it. Stop does not. Measured by
-`ControlPresetsTest.rearmingARecordingDoesNotPileUpListeners`: ten arms leave one listener
-(before: ten, one per `ControlRecording` constructed).
+`ControlPresetsTest.rearmingARecordingDoesNotPileUpListeners`: ten arms leave one listener.
+Before, measured by running the same count against the base revision: ten. The transcript
+`rerun_registry_flat` shows it live.
+
+Empirical check of other subsystems (each snippet run ten times through the backdoor, then
+`lifecycle-census` and `Thread.activeCount()`): sliders hold one `control-callback`; `osc(...).on`
+(keyed by pattern, both owned and unowned), `oscClient(...).send` and `MidiDevices.inputs()` leave
+the thread count flat after the first run. The census sees only ledger claims, so a registry that
+bypasses the ledger shows up only in an indirect count like threads.
 
 Not moved, and why: `Window.add*Listener` returns a remover and its library callers (ImGui,
 `PuppetBrowserInteraction`, RectSL studies) keep and call it; owning those by the run would break

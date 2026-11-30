@@ -20,7 +20,7 @@ operations:
           val runs = ((thisBox.properties["rerun_count"] as? Int) ?: 0) + 1
           thisBox.properties["rerun_count"] = runs
           controlGroup("look") {
-              slider("size", 0.0, 10.0, initialValue = 1.0) { }
+              slider("size", 0.0, 10.0, initialValue = 1.0) {}
           }
           // Every run arms a fresh recording of the same slider.
           val take = recordControl("size", "look")
