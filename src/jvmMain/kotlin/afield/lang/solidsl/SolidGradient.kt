@@ -636,6 +636,17 @@ fun SolidExpr.gradientNotes(): List<String> {
                     "a fit over all three components has a rank-deficient Jacobian by construction"
                 visit(e.child)
             }
+            is SolidExpr.Fold -> {
+                out += "Fold: max(n·p − offset, 0) kinks on the fold plane, where the two images meet; " +
+                    "the normal is normalised, so it has Mirror's extra degree of freedom too"
+                visit(e.child)
+            }
+            is SolidExpr.Repeat -> {
+                out += "Repeat: the cell index is piecewise constant, so ∂/∂spacing is the index of the " +
+                    "cell the sample fell in, and the field jumps across a cell wall wherever the child " +
+                    "reaches past its cell"
+                visit(e.child)
+            }
             is SolidExpr.Round -> {
                 // Deliberately not a note. `f - r` is exact in value and in both derivatives; it is
                 // the cleanest node here, and listing it would dilute the list.
@@ -703,6 +714,10 @@ private fun visitProfileGradient(p: Profile, out: MutableList<String>) {
         is Profile.Translate -> visitProfileGradient(p.child, out)
         is Profile.Fold -> {
             out += "Profile.Fold: max(p·n, 0) kinks on the fold line, where the two images meet; degrees carry π/180"
+            visitProfileGradient(p.child, out)
+        }
+        is Profile.Repeat -> {
+            out += "Profile.Repeat: the cell index is piecewise constant, so ∂/∂spacing is the sample's cell index"
             visitProfileGradient(p.child, out)
         }
         is Profile.Rotate -> {
@@ -862,6 +877,28 @@ fun SolidExpr.toADField(numerics: SolidNumerics, prefix: String = ""): ADField3 
             }
         }
 
+        is SolidExpr.Fold -> {
+            val f = child.toADField(numerics, kids)
+            val nx0 = num("x", x); val ny0 = num("y", y); val nz0 = num("z", z)
+            val o = num("offset", offset)
+            val l = sqrt(nx0.sq() + ny0.sq() + nz0.sq())
+            require(l.value > 1e-12) {
+                "a fold plane needs a non-zero normal, got (${nx0.value}, ${ny0.value}, ${nz0.value})"
+            }
+            val nx = nx0 / l; val ny = ny0 / l; val nz = nz0 / l
+            ADField3 { px, py, pz ->
+                val k = max(px * nx + py * ny + pz * nz - o, px * 0.0) * 2.0
+                f.at(px - k * nx, py - k * ny, pz - k * nz)
+            }
+        }
+
+        is SolidExpr.Repeat -> {
+            val f = child.toADField(numerics, kids)
+            val sx = num("x", x); val sy = num("y", y); val sz = num("z", z)
+            val cx = countX; val cy = countY; val cz = countZ
+            ADField3 { px, py, pz -> f.at(adRepeatCell(px, sx, cx), adRepeatCell(py, sy, cy), adRepeatCell(pz, sz, cz)) }
+        }
+
         is SolidExpr.Round -> {
             val f = child.toADField(numerics, kids); val r = num("radius", radius)
             ADField3 { px, py, pz -> f.at(px, py, pz) - r }
@@ -971,6 +1008,13 @@ fun Profile.toADField2(numerics: SolidNumerics, prefix: String = ""): ADField2 {
                 val k = max(px * nx + py * ny, px * 0.0) * 2.0
                 f.at(px - k * nx, py - k * ny)
             }
+        }
+
+        is Profile.Repeat -> {
+            val f = child.toADField2(numerics, kids)
+            val sx = num("x", x); val sy = num("y", y)
+            val cx = countX; val cy = countY
+            ADField2 { px, py -> f.at(adRepeatCell(px, sx, cx), adRepeatCell(py, sy, cy)) }
         }
 
         is Profile.Scale -> {
@@ -1226,6 +1270,17 @@ private fun adEulerMatrixTranspose(xDeg: AD, yDeg: AD, zDeg: AD): List<AD> {
 // ==============================================================================================
 
 /**
+ * [repeatCell] on the tape: the cell index is read off the values and held constant, so the
+ * coordinate's derivative passes straight through and the spacing's is minus the index.
+ */
+private fun adRepeatCell(p: AD, s: AD, n: Int): AD {
+    if (s.value == 0.0) return p
+    var k = kotlin.math.floor(p.value / s.value + 0.5)
+    if (n >= 0) k = k.coerceIn(-n.toDouble(), n.toDouble())
+    return p - s * k
+}
+
+/**
  * The simple type name a path segment uses. Spelled out here rather than taken from
  * `this::class.simpleName`: a name in a printed path is part of this file's contract, and a rename
  * or a `@JvmName` should not silently change every path a caller has written down.
@@ -1242,6 +1297,8 @@ internal fun SolidExpr.nodeName(): String = when (this) {
     is SolidExpr.Rotate -> "Rotate"
     is SolidExpr.Scale -> "Scale"
     is SolidExpr.Mirror -> "Mirror"
+    is SolidExpr.Fold -> "Fold"
+    is SolidExpr.Repeat -> "Repeat"
     is SolidExpr.Round -> "Round"
     is SolidExpr.Shell -> "Shell"
     is SolidExpr.Union -> "Union"
@@ -1260,6 +1317,7 @@ internal fun Profile.nodeName(): String = when (this) {
     is Profile.Translate -> "Translate"
     is Profile.Rotate -> "Rotate"
     is Profile.Fold -> "Fold"
+    is Profile.Repeat -> "Repeat"
     is Profile.Scale -> "Scale"
     is Profile.Union -> "Union"
     is Profile.Intersect -> "Intersect"
@@ -1325,6 +1383,14 @@ private fun rewriteNumbers(e: SolidExpr, prefix: String, r: NumberRewrite): Soli
             child = rewriteNumbers(e.child, kids, r),
             x = n("x", e.x), y = n("y", e.y), z = n("z", e.z),
         )
+        is SolidExpr.Fold -> e.copy(
+            child = rewriteNumbers(e.child, kids, r),
+            x = n("x", e.x), y = n("y", e.y), z = n("z", e.z), offset = n("offset", e.offset),
+        )
+        is SolidExpr.Repeat -> e.copy(
+            child = rewriteNumbers(e.child, kids, r),
+            x = n("x", e.x), y = n("y", e.y), z = n("z", e.z),
+        )
         is SolidExpr.Round -> e.copy(
             child = rewriteNumbers(e.child, kids, r),
             radius = n("radius", e.radius),
@@ -1380,6 +1446,10 @@ private fun rewriteProfileNumbers(p: Profile, prefix: String, r: NumberRewrite):
         is Profile.Fold -> p.copy(
             child = rewriteProfileNumbers(p.child, kids, r),
             degrees = n("degrees", p.degrees),
+        )
+        is Profile.Repeat -> p.copy(
+            child = rewriteProfileNumbers(p.child, kids, r),
+            x = n("x", p.x), y = n("y", p.y),
         )
         is Profile.Scale -> p.copy(
             child = rewriteProfileNumbers(p.child, kids, r),

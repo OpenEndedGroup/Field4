@@ -37,6 +37,8 @@ import kotlin.math.max
  * | [SolidExpr.SmoothDifference] | the same, for the filleted cut | permanent |
  * | [SolidExpr.Gyroid] | a trigonometric field on all of space, not a bounded volume | permanent |
  * | [SolidExpr.Round] | `minkowskiSum` with a sphere exists, but that sphere is an inscribed polyhedron, so the result is strictly *inside* the true offset by up to its sagitta — and refining the march does not close a gap that is not the march's | *would not converge* |
+ * | [SolidExpr.Fold] | the kept half is the child cut by a half-space and the region is that half and its mirror image; the lowering is not written yet (it needs a half-space turned onto an arbitrary normal) | closable |
+ * | [SolidExpr.Repeat], unbounded | infinitely many copies are not a bounded volume (a bounded one lowers as the union of its copies) | permanent |
  * | [SolidExpr.Shell] | `grow − erode` exists as two Minkowski operations, with [SolidExpr.Round]'s problem twice over and a concave decomposition between them | *would not converge* |
  *
  * The last two are the interesting ones. They are not "we did not get to it": an exact-looking answer
@@ -199,6 +201,22 @@ private fun SolidExpr.ownRefusal(): SolidLowering.Refused? = when (this) {
         node = toString(),
     )
 
+    is SolidExpr.Fold -> SolidLowering.Refused(
+        "a fold is the child cut by a half-space unioned with its mirror image; Manifold can do " +
+            "both, but this lowering does not yet build a half-space on an arbitrary plane",
+        node = toString(),
+        closable = true,
+        missing = "a half-space solid on the plane n·p = offset",
+    )
+
+    is SolidExpr.Repeat -> if (listOf(x to countX, y to countY, z to countZ).any { (s, n) -> s != 0.0 && n < 0 }) {
+        SolidLowering.Refused(
+            "an unbounded repeat is infinitely many copies, not a bounded volume; give every " +
+                "repeated axis a count and it lowers as the union of its copies",
+            node = toString(),
+        )
+    } else null
+
     else -> null
 }
 
@@ -215,6 +233,8 @@ fun SolidExpr.children(): List<SolidExpr> = when (this) {
     is SolidExpr.Rotate -> listOf(child)
     is SolidExpr.Scale -> listOf(child)
     is SolidExpr.Mirror -> listOf(child)
+    is SolidExpr.Fold -> listOf(child)
+    is SolidExpr.Repeat -> listOf(child)
     is SolidExpr.Round -> listOf(child)
     is SolidExpr.Shell -> listOf(child)
     is SolidExpr.Union -> children
@@ -382,6 +402,17 @@ private fun buildExactSolid(e: SolidExpr, q: SolidQuality): Solid = when (e) {
     is SolidExpr.Scale -> buildExactSolid(e.child, q).scaled(e.x, e.y, e.z)
     is SolidExpr.Mirror -> buildExactSolid(e.child, q).mirrored(e.x, e.y, e.z)
 
+    // Bounded (an unbounded one refuses): the batch union of every copy.
+    is SolidExpr.Repeat -> {
+        val one = buildExactSolid(e.child, q)
+        fun offsets(s: Double, n: Int) = if (s == 0.0) listOf(0.0) else (-n..n).map { it * s }
+        Solid.union(
+            offsets(e.x, e.countX).flatMap { ox ->
+                offsets(e.y, e.countY).flatMap { oy -> offsets(e.z, e.countZ).map { oz -> one.translated(ox, oy, oz) } }
+            },
+        )
+    }
+
     // The batch forms, not a fold. Manifold plans the whole set as one operation, which is a
     // different computation from n−1 nested ones and the reason the algebra's booleans are n-ary.
     is SolidExpr.Union -> Solid.union(e.children.map { buildExactSolid(it, q) })
@@ -391,7 +422,7 @@ private fun buildExactSolid(e: SolidExpr, q: SolidQuality): Solid = when (e) {
     // Unreachable: every caller consults `exactRefusal()` first. Stated rather than swallowed,
     // because a new node added to the algebra without a refusal *or* a lowering should say so here
     // loudly, not produce a plausible empty solid.
-    is SolidExpr.Gyroid, is SolidExpr.Round, is SolidExpr.Shell,
+    is SolidExpr.Gyroid, is SolidExpr.Round, is SolidExpr.Shell, is SolidExpr.Fold,
     is SolidExpr.SmoothUnion, is SolidExpr.SmoothDifference,
     -> error("buildExactSolid reached a node with no exact form: ${e.exactRefusal()?.why}")
 }
@@ -429,6 +460,12 @@ private fun buildExactSection(p: Profile, q: SolidQuality): Section = when (p) {
             ),
         )
         Section.union(listOf(half, half.rotated(-p.degrees).scaled(1.0, -1.0).rotated(p.degrees)))
+    }
+
+    is Profile.Repeat -> {
+        val one = buildExactSection(p.child, q)
+        fun offsets(s: Double, n: Int) = if (s == 0.0) listOf(0.0) else (-n..n).map { it * s }
+        Section.union(offsets(p.x, p.countX).flatMap { ox -> offsets(p.y, p.countY).map { oy -> one.translated(ox, oy) } })
     }
 
     is Profile.Union -> Section.union(p.children.map { buildExactSection(it, q) })

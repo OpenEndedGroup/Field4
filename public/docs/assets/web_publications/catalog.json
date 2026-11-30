@@ -5781,18 +5781,20 @@
       }
     },
     "assets/agent_transcripts/solidsl_gallery/metadata.edn": {
-      "captureDigest": "67eb7b6666e5ad0bbd34f7d4c4546368efec1f354b10b5c195d0180d25a2fe57",
-      "capturedAt": "2026-11-30T09:38:21.490Z",
-      "channels": 5,
+      "captureDigest": "1db37d0e83b3f195ffe3111ef4f5acf00bb763cee207cf01d4dc4f0f7455b8bf",
+      "capturedAt": "2026-11-30T10:11:22.954Z",
+      "channels": 7,
       "file": "assets/web_publications/solidsl_gallery/document/metadata.edn",
       "files": {
-        "assets/web_publications/solidsl_gallery/document/metadata.edn": "bbf06fe5c9685391df5de6485603722d69e877af259bbd6d513534358c3e5bca",
-        "assets/web_publications/solidsl_gallery/document/outputs.json": "3255ac00c9c50f1470c582e02fa1cd627b02c0fd5ca450408e197d34cdadec63",
+        "assets/web_publications/solidsl_gallery/document/metadata.edn": "cc3eea6db948d24942fa9bf7a66b35ef87a97007efecc14803668ae972760c3c",
+        "assets/web_publications/solidsl_gallery/document/outputs.json": "1d7cdc044f7a2ba38d46a4f6de5e1bd7138290b32d5e608ce414b5405315407f",
         "assets/web_publications/solidsl_gallery/outputs/0.html": "491779a981e1c2aac441802768ad6824d5086c22f21a6f881342299239b7ae30",
         "assets/web_publications/solidsl_gallery/outputs/1.html": "9c1759635909051ba8e931736d68619f55373eb5c1e7781f410eeacafafdc2ba",
-        "assets/web_publications/solidsl_gallery/outputs/2.html": "f0c732e9caeb5afd5b6517b7a9e5fc2df3607a7688e6d157d16b720fb4e32436",
-        "assets/web_publications/solidsl_gallery/outputs/3.html": "b9710b2f4865fcf6928c8cf4a54bd3fa50ffee7a6661892007de78c6475f08f0",
-        "assets/web_publications/solidsl_gallery/outputs/4.html": "ffcb9e4928beb45dc164565f4f41f6520bceabcdb7e39b4350ff3a0b7a3c7010"
+        "assets/web_publications/solidsl_gallery/outputs/2.html": "6aa19e641cb4efa2baf91442525802f9599a2597ed1b6edc066f088ff02e81fc",
+        "assets/web_publications/solidsl_gallery/outputs/3.html": "3b1ed101811c98fc72dd5c8ec447df3d6536db748aa499e5aec944c0584fb3c8",
+        "assets/web_publications/solidsl_gallery/outputs/4.html": "1d9ce2edac9038c11229526397c5398986737f18e46f79ba0091266dbdc52097",
+        "assets/web_publications/solidsl_gallery/outputs/5.html": "d884e7bdee8a7d2220b85dd3baf1cec40ae02d7f8676bb14ee014b063cf7060d",
+        "assets/web_publications/solidsl_gallery/outputs/6.html": "88098c7a11cabfec2d0a749b247523bd5f750b7475a490684eef63fa941d3c39"
       },
       "kinds": [
         "svg",
@@ -5800,13 +5802,14 @@
       ],
       "outputs": "assets/web_publications/solidsl_gallery/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/solidsl_gallery.yaml": "e185e1fe30fee9ca5c8beabc7e8168f55a5d69339c21c9aea03065dcc39233de",
+        "dev_docs/agents/transcripts/solidsl_gallery.yaml": "69bd0e50ed0fab3ef7600908e40d1260c45ed481f8c19f0c3125ebf327b17dd1",
         "public/docs/assets/agent_transcripts/solidsl_gallery/cross_check_code_.kt": "8132550ecc3726f62e8e150ed3223cb003acf43a57d9a6649f9346ef5425acce",
         "public/docs/assets/agent_transcripts/solidsl_gallery/glsl_backend_code_.kt": "55fbd4d0850acfd4710ce4bdae0501b31cb2648f74cbb37c3f8390a0cecd3e4a",
         "public/docs/assets/agent_transcripts/solidsl_gallery/guides/solid_notation.md": "92fa8d6194636aea07639219933820367b5f844513507c479c75f0ff42ff1e6b",
         "public/docs/assets/agent_transcripts/solidsl_gallery/koch_folds_code_.kt": "506f95fc011aa18c29a62366f370a2c38bc3638d353f09f4b42cc04fbd26212a",
-        "public/docs/assets/agent_transcripts/solidsl_gallery/metadata.edn": "0fb1cfafb8d144431f419c0b25921b4fd5604397b5867496e7558ea110dc2389",
-        "public/docs/assets/agent_transcripts/solidsl_gallery/refusals_code_.kt": "285c4ee14731f6a751581e6303a5ed885d8e5d5761e2c8bea9ffaae009ae9f35"
+        "public/docs/assets/agent_transcripts/solidsl_gallery/metadata.edn": "e026a88254e101e1c1ff45622852ec976cc5809261f527587b9d6da724b4331a",
+        "public/docs/assets/agent_transcripts/solidsl_gallery/refusals_code_.kt": "285c4ee14731f6a751581e6303a5ed885d8e5d5761e2c8bea9ffaae009ae9f35",
+        "public/docs/assets/agent_transcripts/solidsl_gallery/space_folds_code_.kt": "c7ab94d9dba081fd31e400a84a52c8080b8f9346d4e84e3493034b59164d7728"
       }
     },
     "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
