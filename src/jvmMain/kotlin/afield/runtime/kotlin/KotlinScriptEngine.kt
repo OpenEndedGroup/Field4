@@ -150,6 +150,9 @@ interface KotlinScriptEngine {
      */
     fun releaseBootstrapGate() {}
 
+    /** Await the initial imports before operations such as procedural macro expansion that can compile snippets. */
+    suspend fun awaitBootstrap() {}
+
     suspend fun complete(s: String, cursor: Int): CompletionResult
 
     /**

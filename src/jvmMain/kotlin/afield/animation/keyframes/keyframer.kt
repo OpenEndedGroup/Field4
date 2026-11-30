@@ -7,6 +7,7 @@ import afield.data.collections.times
 import afield.data.graph.main
 import afield.data.graph.rules
 import afield.document.graph.minusAssign
+import afield.document.graph.Box
 import afield.document.graph.named
 import afield.document.graph.plusAssign
 import afield.document.properties.compareTo
@@ -48,6 +49,7 @@ import afield.runtime.execution.aside
 import afield.runtime.execution.end
 import afield.runtime.execution.go
 import afield.runtime.lifecycle.cached
+import afield.runtime.lifecycle.inMain
 import afield.runtime.lifecycle.once
 import afield.simulation.automata.history
 import afield.simulation.automata.main
@@ -96,12 +98,17 @@ import afield.graphics.vulkan.util.applyPose
 import afield.graphics.vulkan.util.pose
 import afield.ui.visualization.h
 import afield.app.diagnostics.logging.lprintln
+import afield.app.server.thisSessionInfo
 import afield.graphics.vulkan.buffers.Structure
 import afield.graphics.render.ComputeModulePointer
 import afield.graphics.render.MeshModulePointer
 import afield.graphics.render.ModulePointer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import afield.math.linalg.Quaternionf
 import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector2fc
@@ -485,6 +492,11 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     private data class BatchTarget(val names: Set<String>, val prepare: (Map<String, Any?>) -> (() -> Unit))
     private val batchTargets = linkedMapOf<String, BatchTarget>()
 
+    private class PendingRecall(val values: Map<String, Any?>, val affectedNames: Set<String>)
+    private val recallLock = Any()
+    private val pendingRecalls = mutableSetOf<PendingRecall>()
+    private val recallPreparation = Mutex()
+
     /**
      * Register a batch whose [prepare] validates incoming lanes without mutation, returning a commit.
      * All batches prepare before any target writes. Their lanes bypass individual setters on apply.
@@ -617,22 +629,14 @@ class KeyframeScope(val schemaVersion: Int = 0) {
          * is bound as the live callable itself; every other value is wrapped in a constant lambda. A
          * null value is *not* skipped — it is written like any other, which for a [stackAuto] slot means
          * replacing its shader source with the empty program.
+         *
+         * If a bound Kotlin block needs compilation, preparation yields to the runloop and the whole
+         * key is applied after all its blocks are ready. The current look stays live during preparation
+         * or if compilation fails. Prepared blocks and other lanes apply immediately. A more recent
+         * recall that touches any of the same targets takes precedence over a pending recall.
          */
         operator fun invoke() {
-            val remaining = if (batchTargets.isEmpty()) values else {
-                val active = batchTargets.values.filter { batch -> batch.names.any { it in values } }
-                val commits = active.map { batch -> batch.prepare(values.filterKeys { it in batch.names }) }
-                val handled = active.flatMap { it.names }.toSet()
-                commits.forEach { it() }
-                values.filterKeys { it !in handled }
-            }
-            remaining.forEach { (k, v) ->
-                val target = targetFor(k)
-                if (target != null) {
-                    val binding = bindingForValue(v)
-                    target.set?.invoke(v) ?: target.bind?.invoke(binding) ?: target.resolve()?.let { it.bindings[k] = binding }
-                }
-            }
+            requestRecall(values)
         }
 
         /** `key["gain"]` — the snapshotted value, or null when this key has no such name. */
@@ -778,6 +782,77 @@ class KeyframeScope(val schemaVersion: Int = 0) {
          * owning box; a block whose box is not loaded says so in red.
          */
         override fun toHTML(): String = keyframeKeyHtml(values)
+    }
+
+    private fun affectedNames(values: Map<String, Any?>): Set<String> =
+        values.keys.filterTo(mutableSetOf()) { it in targets || it in dynamicTargets }.apply {
+            batchTargets.values.filter { batch -> batch.names.any { it in values } }.forEach { addAll(it.names) }
+        }
+
+    private fun requestRecall(values: Map<String, Any?>) {
+        val pending = synchronized(recallLock) {
+            val hasColdBlocks = values.any { (name, value) ->
+                value is SourceBackedBlock<*> && !value.isPrepared &&
+                    (name in targets || name in dynamicTargets || batchTargets.values.any { name in it.names })
+            }
+            if (!hasColdBlocks && pendingRecalls.isEmpty()) {
+                applyValues(values)
+                return
+            }
+            val names = affectedNames(values)
+            // Keep the original set of lanes if the box graph changes during preparation.
+            val appliedValues = values.filterKeys { it in names }
+            if (pendingRecalls.any { it.values == appliedValues }) return
+            pendingRecalls.removeIf { recall -> recall.affectedNames.any { it in names } }
+            if (!hasColdBlocks) {
+                applyValues(values)
+                return
+            }
+            PendingRecall(appliedValues, names).also(pendingRecalls::add)
+        }
+        val caller = Box.context.get()
+        inMain(Box.boxContextElement(caller) + thisSessionInfo.asContextElement()) {
+            try {
+                recallPreparation.withLock {
+                    if (synchronized(recallLock) { pending !in pendingRecalls }) return@withLock
+                    pending.values.values.forEach { value ->
+                        if (value is SourceBackedBlock<*>) value.prepareForBinding()
+                    }
+                    synchronized(recallLock) {
+                        if (pending in pendingRecalls) {
+                            applyValues(pending.values)
+                            pendingRecalls.remove(pending)
+                        }
+                    }
+                }
+            } catch (failure: CancellationException) {
+                synchronized(recallLock) { pendingRecalls.remove(pending) }
+                throw failure
+            } catch (failure: Throwable) {
+                if (synchronized(recallLock) { pendingRecalls.remove(pending) }) {
+                    val message = "Keyframe recall failed: ${failure.message}"
+                    lprintln("error,keyframer", message)
+                    caller?.displayError(message)
+                }
+            }
+        }
+    }
+
+    private fun applyValues(values: Map<String, Any?>) {
+        val remaining = if (batchTargets.isEmpty()) values else {
+            val active = batchTargets.values.filter { batch -> batch.names.any { it in values } }
+            val commits = active.map { batch -> batch.prepare(values.filterKeys { it in batch.names }) }
+            val handled = active.flatMap { it.names }.toSet()
+            commits.forEach { it() }
+            values.filterKeys { it !in handled }
+        }
+        remaining.forEach { (name, value) ->
+            val target = targetFor(name)
+            if (target != null) {
+                val binding = bindingForValue(value)
+                target.set?.invoke(value) ?: target.bind?.invoke(binding) ?: target.resolve()?.let { it.bindings[name] = binding }
+            }
+        }
     }
 
     private fun coerceEditedValue(previous: Any?, next: Any?): Any? =

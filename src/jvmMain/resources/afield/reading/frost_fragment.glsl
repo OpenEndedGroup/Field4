@@ -2,7 +2,7 @@
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_multiview : require
 layout(std430,buffer_reference) readonly buffer FrostShape {
-    uvec4 counts; // exposed edge count, padded rectlet count, reserved
+    uvec4 counts; // exposed edge count, padded rectlet count, even-odd flag, reserved
     vec4 pieces[]; // edges XYXY, then rectlets left/bottom/right/top
 };
 layout(push_constant) uniform FrostPush {
@@ -21,13 +21,20 @@ layout(location=0) in vec2 localPoint;
 layout(location=0) out vec4 outColor;
 void main() {
     float distanceToEdge=1e20;
+    int winding=0;
     for(uint i=0;i<pc.shape.counts.x;i++) {
         vec4 e=pc.shape.pieces[i];
-        vec2 axis=e.zw-e.xy;
-        float t=clamp(dot(localPoint-e.xy,axis)/max(dot(axis,axis),1e-20),0,1);
-        distanceToEdge=min(distanceToEdge,length(localPoint-e.xy-t*axis));
+        vec2 axis=e.zw-e.xy,ap=localPoint-e.xy;
+        float t=clamp(dot(ap,axis)/max(dot(axis,axis),1e-20),0,1);
+        distanceToEdge=min(distanceToEdge,length(ap-t*axis));
+        float side=axis.x*ap.y-ap.x*axis.y;
+        if(e.y<=localPoint.y) {
+            if(e.w>localPoint.y&&side>0)winding++;
+        } else if(e.w<=localPoint.y&&side<0)winding--;
     }
-    bool inside=false;
+    // A text frame's union is decided by its rectlets; a path's outline (no rectlets) by winding,
+    // non-zero unless counts.z asks for even-odd.
+    bool inside=pc.shape.counts.y==0u&&(pc.shape.counts.z!=0u?(winding&1)!=0:winding!=0);
     for(uint i=0;i<pc.shape.counts.y;i++) {
         vec4 r=pc.shape.pieces[pc.shape.counts.x+i];
         inside=inside||all(greaterThanEqual(localPoint,r.xy))&&all(lessThanEqual(localPoint,r.zw));

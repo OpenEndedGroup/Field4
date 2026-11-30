@@ -53,12 +53,36 @@ class DiagramGeometry(val tolerance: Float = .0003f) {
         val aspect: Float = 1f,
     )
 
+    /** One planar fill: its plane, its contours' edges (shared [fillEdgeCount] numbering) and its light. */
+    class Fill internal constructor(
+        internal val shape: ReadingPlanarShape,
+        val color: Vector4f,
+        val feather: Float,
+        val evenOdd: Boolean,
+    ) {
+        val edgeCount get() = shape.edges.size
+    }
+
     val segments = ArrayList<Segment>()
     val points = ArrayList<Point>()
+    val fills = ArrayList<Fill>()
+    val fillEdgeCount get() = fills.sumOf { it.edgeCount }
 
     fun clear() {
         segments.clear()
         points.clear()
+        fills.clear()
+    }
+
+    /**
+     * Light inside [line]'s closed contours, in their best-fit plane. Open subpaths close by their
+     * chord. Degenerate (collinear or empty) paths and transparent colours add nothing.
+     */
+    fun fill(line: FLine, color: Vector4f, feather: Float = 0f, evenOdd: Boolean = false) {
+        require(feather.isFinite() && feather >= 0f)
+        if (!(color.w > 1e-5f)) return
+        val shape = readingPlanarShape(line, tolerance) ?: return
+        fills.add(Fill(shape, Vector4f(color), feather, evenOdd))
     }
 
     /**
@@ -263,6 +287,31 @@ class DiagramGeometry(val tolerance: Float = .0003f) {
                 .putFloat(0f)
                 .putFloat(0f)
         }
+    }
+
+    /**
+     * Six vec4 records per fill: origin and feather, u and first edge, v and edge count, local
+     * bounds, encoded colour, rule. Edges follow in [writeFillEdges], in the same order.
+     */
+    fun writeFills(b: ByteBuffer, encode: (Vector4f) -> Vector4f = { it }) {
+        var first = 0
+        for (f in fills) {
+            val s = f.shape
+            b.putFloat(s.origin.x).putFloat(s.origin.y).putFloat(s.origin.z).putFloat(f.feather)
+            b.putFloat(s.u.x).putFloat(s.u.y).putFloat(s.u.z).putFloat(first.toFloat())
+            b.putFloat(s.v.x).putFloat(s.v.y).putFloat(s.v.z).putFloat(f.edgeCount.toFloat())
+            b.putFloat(s.left.toFloat()).putFloat(s.bottom.toFloat()).putFloat(s.right.toFloat()).putFloat(s.top.toFloat())
+            val c = encode(f.color)
+            b.putFloat(c.x).putFloat(c.y).putFloat(c.z).putFloat(c.w)
+            b.putFloat(if (f.evenOdd) 1f else 0f).putFloat(0f).putFloat(0f).putFloat(0f)
+            first += f.edgeCount
+        }
+    }
+
+    /** One vec4 (x0, y0, x1, y1) per fill edge in plane-local metres, winding preserved. */
+    fun writeFillEdges(b: ByteBuffer) {
+        for (f in fills) for ((p, q) in f.shape.edges)
+            b.putFloat(p.x.toFloat()).putFloat(p.y.toFloat()).putFloat(q.x.toFloat()).putFloat(q.y.toFloat())
     }
 
     /** Three vec4 records per marker: position/radius, colour, shape parameters. */

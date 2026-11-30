@@ -207,11 +207,22 @@ class ReadingDiagramPlayer(
     override val frostSurfaces: List<ReadingFrostSurface>
         get() {
             val f = frame()
-            return diagram.textFrames.mapNotNull { border ->
+            val frames = diagram.textFrames.mapNotNull { border ->
                 val opacity = f.pose(border.path).opacity * f.pose(border.span.run).opacity
                 if (!border.frost.enabled || opacity <= 0f || border.frost.opacity <= 0f) null
                 else ReadingFrostSurface(border, f, opacity)
             }
+            val framed = diagram.textFrames.mapTo(HashSet()) { it.path }
+            val paths = diagram.paths.mapNotNull { path ->
+                if (!path.frost.enabled || path.frost.opacity <= 0f || path in framed) return@mapNotNull null
+                val pose = f.pose(path)
+                val opacity = pose.opacity * pose.fill
+                if (opacity <= 0f) return@mapNotNull null
+                val shape = readingPlanarShape(f.path(path), geometry.tolerance) ?: return@mapNotNull null
+                ReadingFrostSurface(path, path.frost, ReadingFrostShape.of(shape, path.fill?.evenOdd ?: false),
+                    shape.localToDiagram, opacity)
+            }
+            return frames + paths
         }
 
     override val individualTextFacing get() = diagram.texts.any { it.faceReader }
@@ -456,6 +467,11 @@ class ReadingDiagramPlayer(
                             n.properties["color"] = p.tinted(palette, it).apply { w *= p.opacity }
                         }
                     }
+            path.fill?.let { fill ->
+                val base = fill.color ?: path.ink.color
+                val light = p.tinted(palette, base).apply { w *= fill.opacity * p.opacity * p.fill }
+                if (light.w > 1e-5f) geometry.fill(line, light, fill.feather, fill.evenOdd)
+            }
             geometry.stroke(
                 painted,
                 path.ink.copy(

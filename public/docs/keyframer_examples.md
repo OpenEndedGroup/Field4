@@ -696,6 +696,11 @@ What survives the trip is a closed set. `KValue.fromAny` recognises numbers, Boo
 block. Anything else (a list, a null) is left out, and each one is reported on the
 `error,keyframer` log channel.
 
+When you recall a key with saved Kotlin callbacks, Field prepares their lambdas before it switches
+the look. The old look keeps rendering during preparation and stays active if preparation fails.
+A newer recall that touches the same lanes supersedes a pending recall. Keys with numeric values,
+StackSL, or already prepared Kotlin callbacks still apply immediately.
+
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/persistence.png" wait="3.0" capture="box" open-outputs="true" w="960" h="760" padding="16"}
 :::static
 import java.nio.file.Files

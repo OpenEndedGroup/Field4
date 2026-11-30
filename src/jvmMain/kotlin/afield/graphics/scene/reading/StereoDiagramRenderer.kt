@@ -21,6 +21,8 @@ data class DiagramShaderSet(
     val blurFragment: String = ReadingShaders.source("blur_fragment"),
     val compositeVertex: String = ReadingShaders.source("fullscreen_vertex"),
     val compositeFragment: String = ReadingShaders.source("composite_fragment"),
+    val fillVertex: String = ReadingShaders.source("fill_vertex"),
+    val fillFragment: String = ReadingShaders.source("fill_fragment"),
 )
 
 object ReadingShaders {
@@ -43,6 +45,8 @@ class StereoDiagramRenderer(
     shaders: DiagramShaderSet = DiagramShaderSet(),
     val maxSegments: Int = 8192,
     val maxPoints: Int = 1024,
+    val maxFills: Int = 512,
+    val maxFillEdges: Int = 65536,
     sceneScale: Float = 1f,
     textBlurConfig: ReadingTextBlurConfig = ReadingTextBlurConfig(),
     private val moduleFactories: Map<String, DiagramModuleFactory> = emptyMap(),
@@ -70,6 +74,24 @@ class StereoDiagramRenderer(
             }
             .toBuffer(renderer)
 
+    // Six vec4 records (96 bytes) per planar fill and one vec4 per fill edge, read by fill_vertex/fragment.
+    private val fills =
+        defaultBuffer(name = "reading-fills") {
+                size = maxFills.toLong() * 96
+                perFrame = true
+                hosted()
+                addressable()
+            }
+            .toBuffer(renderer)
+    private val fillEdges =
+        defaultBuffer(name = "reading-fill-edges") {
+                size = maxFillEdges.toLong() * 16
+                perFrame = true
+                hosted()
+                addressable()
+            }
+            .toBuffer(renderer)
+
     private fun module(name: String, vertex: String, fragment: String): ModulePointer = readingModule(
         parameters(renderer) {
             this.name = name
@@ -86,9 +108,11 @@ class StereoDiagramRenderer(
         }, vertex, fragment, moduleFactories,
     )
 
+    val fillModule = module("reading-fills", shaders.fillVertex, shaders.fillFragment)
     val strokeModule = module("reading-strokes", shaders.strokeVertex, shaders.strokeFragment)
     val pointModule = module("reading-markers", shaders.pointVertex, shaders.pointFragment)
     val textModule = module("reading-slug", shaders.textVertex, shaders.textFragment)
+    private val fillMesh = Mesh(renderer, fillModule)
     private val strokeMesh = Mesh(renderer, strokeModule)
     private val pointMesh = Mesh(renderer, pointModule)
     private val slugData =
@@ -97,57 +121,58 @@ class StereoDiagramRenderer(
         private set
     var maximumTextBlurBytes = 2L * 1024 * 1024 * 1024
     private val pendingTextBlurConfig = java.util.concurrent.atomic.AtomicReference<ReadingTextBlurConfig?>()
-    internal var localBlurCaches = buildTextBlurCaches(textBlurConfig)
+    /** One shared atlas for every blurred run, or null when nothing blurs. */
+    internal var textBlurCache = buildTextBlurCache(textBlurConfig)
         private set
 
-    private fun buildTextBlurCaches(config: ReadingTextBlurConfig): List<ReadingTextBlurCache> {
-        val requests = scene.blurRequests.entries.map { it.key to it.value }
-        require(config.estimatedBytes(requests.size) <= maximumTextBlurBytes) {
-            "Text caches exceed the ${maximumTextBlurBytes / (1024 * 1024)} MiB budget; reduce resolution or downsample sooner"
+    private fun textBlurBudget(atlas: ReadingBlurAtlas?) {
+        val bytes = atlas?.bytes ?: 0L
+        require(bytes <= maximumTextBlurBytes) {
+            "Blurred text needs ${bytes / (1024 * 1024)} MiB of atlas for ${atlas?.entries?.size} runs, over the " +
+                "${maximumTextBlurBytes / (1024 * 1024)} MiB budget; reduce blur capacities or texelsPerSigma"
         }
-        val built = ArrayList<ReadingTextBlurCache>()
-        try {
-            requests.chunked(2).forEach {
-                built.add(ReadingTextBlurCache(renderer, stereo, compositor.sharp, it, slugData, scene.maximumLabels, config))
-            }
-            return built
-        } catch (failure: Throwable) {
-            built.forEach { it.close() }
-            throw failure
-        }
+    }
+
+    private fun buildTextBlurCache(config: ReadingTextBlurConfig): ReadingTextBlurCache? {
+        val requests = scene.blurRequests
+        val atlas = ReadingBlurAtlas.plan(requests, config) ?: return null
+        textBlurBudget(atlas)
+        return ReadingTextBlurCache(renderer, stereo, compositor.sharp, requests, slugData, scene.maximumLabels, config, atlas)
     }
 
     /** Stage allocation for the next acquired frame, outside all render passes. */
     fun requestTextBlurRebuild(config: ReadingTextBlurConfig) {
-        require(config.estimatedBytes(scene.blurRequests.size) <= maximumTextBlurBytes) { "Text cache quality exceeds the memory budget" }
+        textBlurBudget(ReadingBlurAtlas.plan(scene.blurRequests, config))
         pendingTextBlurConfig.set(config)
     }
 
     private fun rebuildTextBlurCaches() {
         val config = pendingTextBlurConfig.getAndSet(null) ?: return
-        localBlurCaches.firstOrNull()?.drawModule?.current?.liveUniformStructures?.get("TextBlurTone")?.let {
+        textBlurCache?.drawModule?.current?.liveUniformStructures?.get("TextBlurTone")?.let {
             config.appearance.set(it.get<Vector4f>("appearance"))
         }
-        val replacement = buildTextBlurCaches(config)
-        val retired = localBlurCaches
-        compositor.sharp.modules.keys.filter { it.startsWith("reading-local-blur-") }.toList()
+        val replacement = buildTextBlurCache(config)
+        val retired = textBlurCache
+        compositor.sharp.modules.keys.filter { it.startsWith("reading-local-blur") }.toList()
             .forEach { compositor.sharp.modules.remove(it) }
-        localBlurCaches = replacement
+        textBlurCache = replacement
         textBlurConfig = config
-        replacement.forEachIndexed { i, cache -> compositor.sharp += "reading-local-blur-$i" to cache.drawModule }
+        replacement?.let { compositor.sharp += "reading-local-blur" to it.drawModule }
         frost.updateSources(sceneSources())
         updateLabels()
-        retired.forEach { it.close() }
+        retired?.close()
     }
 
-    private fun sceneSources() = linkedMapOf("strokes" to strokeModule, "markers" to pointModule, "text" to textModule).apply {
-        localBlurCaches.forEachIndexed { i, cache -> put("local-blur-$i", cache.drawModule) }
+    private fun sceneSources() = linkedMapOf("fills" to fillModule, "strokes" to strokeModule, "markers" to pointModule, "text" to textModule).apply {
+        textBlurCache?.let { put("local-blur", it.drawModule) }
     }
     /** Rebuild Drawing after adding blur to an unreserved word or exceeding its cached radius. */
     var textBlurNeedsRebuild: Boolean = false
         private set
-    val textBlurPreparationCount get() = localBlurCaches.sumOf { it.preparationCount }
-    val textBlurCacheBytes get() = localBlurCaches.sumOf { it.bytes }
+    val textBlurPreparationCount get() = textBlurCache?.preparationCount ?: 0
+    val textBlurCacheBytes get() = textBlurCache?.bytes ?: 0L
+    /** Pipelines in one text blur preparation (fixed: base mask plus two per stored level), zero when nothing blurs. */
+    val textBlurPreparationPasses get() = textBlurCache?.preparationPasses ?: 0
     private val wordMeshes = List(scene.maximumLabels) { Mesh(renderer, textModule) }
     /** Bounded per-panel current-frame captures, separate from the global green blur cascade. */
     val frost = ReadingFrostRenderer(renderer, stereo, compositor.sharp,
@@ -172,7 +197,8 @@ class StereoDiagramRenderer(
     var beforeUpdate: () -> Unit = {}
 
     init {
-        require(maxSegments > 0 && maxPoints > 0)
+        require(maxSegments > 0 && maxPoints > 0 && maxFills > 0 && maxFillEdges > 0)
+        fillModule += "fills" to fillMesh
         strokeModule += "centrelines" to strokeMesh
         pointModule += "markers" to pointMesh
         for ((i, mesh) in wordMeshes.withIndex()) {
@@ -189,19 +215,22 @@ class StereoDiagramRenderer(
         }
         val overlays = LinkedHashMap(ownedTarget.modules)
         ownedTarget.modules.clear()
+        // Fills first: strokes, markers and text sit on top of the light they pour.
+        compositor.sharp += "reading-fills" to fillModule
         compositor.sharp += "reading-strokes" to strokeModule
         compositor.sharp += "reading-markers" to pointModule
         compositor.sharp += "reading-slug" to textModule
-        localBlurCaches.forEachIndexed { i, cache -> compositor.sharp += "reading-local-blur-$i" to cache.drawModule }
+        textBlurCache?.let { compositor.sharp += "reading-local-blur" to it.drawModule }
         compositor.beforeScene = Target { command, index ->
             updateFrame()
             rebuildTextBlurCaches()
-            localBlurCaches.forEach { it.prepare(command, index) }
+            textBlurCache?.prepare(command, index)
             frost.prepare(command, index, scene.frostSurfaces, model)
         }
         ownedTarget += "reading-composite" to compositor.module
         ownedTarget.modules.putAll(overlays) // Field's browser stays sharp and above the scene.
         strokeModule.current.before["reading-frame"] = Target { _, _ -> updateFrame() }
+        fillMesh.resize(0, 0)
         strokeMesh.resize(0, 0)
         pointMesh.resize(0, 0)
         setBackdropClip(Vector4f())
@@ -213,6 +242,18 @@ class StereoDiagramRenderer(
             error("Missing diagram push-constant member")
         }
         strokeMesh.push.bindPushConstant("options", { viewportOptions() }) {
+            error("Missing diagram push-constant member")
+        }
+        fillMesh.push.bindPushConstant("model", { model }) {
+            error("Missing diagram push-constant member")
+        }
+        fillMesh.push.bindPushConstant("fills", { fills }) {
+            error("Missing diagram push-constant member")
+        }
+        fillMesh.push.bindPushConstant("edges", { fillEdges }) {
+            error("Missing diagram push-constant member")
+        }
+        fillMesh.push.bindPushConstant("options", { viewportOptions() }) {
             error("Missing diagram push-constant member")
         }
         pointMesh.push.bindPushConstant("model", { model }) {
@@ -228,10 +269,11 @@ class StereoDiagramRenderer(
 
     private fun setBackdropClip(plane: Vector4f) {
         backdropClip.set(plane)
+        fillMesh.push["clipPlane"] = Vector4f(plane)
         strokeMesh.push["clipPlane"] = Vector4f(plane)
         pointMesh.push["clipPlane"] = Vector4f(plane)
         wordMeshes.forEach { it.push["clipPlane"] = Vector4f(plane) }
-        localBlurCaches.forEach { it.setClipPlane(plane) }
+        textBlurCache?.setClipPlane(plane)
     }
 
     private fun viewportOptions() =
@@ -282,6 +324,12 @@ class StereoDiagramRenderer(
         check(scene.geometry.points.size <= maxPoints) {
             "Diagram has ${scene.geometry.points.size} markers; capacity $maxPoints"
         }
+        check(scene.geometry.fills.size <= maxFills) {
+            "Diagram has ${scene.geometry.fills.size} fills; capacity $maxFills"
+        }
+        check(scene.geometry.fillEdgeCount <= maxFillEdges) {
+            "Diagram fills have ${scene.geometry.fillEdgeCount} edges; capacity $maxFillEdges"
+        }
         segments.mapAndWrite_bytes {
             clear()
             scene.geometry.writeSegments(this, compositor.settings::encode)
@@ -290,6 +338,15 @@ class StereoDiagramRenderer(
             clear()
             scene.geometry.writePoints(this, compositor.settings::encode)
         }
+        fills.mapAndWrite_bytes {
+            clear()
+            scene.geometry.writeFills(this, compositor.settings::encode)
+        }
+        fillEdges.mapAndWrite_bytes {
+            clear()
+            scene.geometry.writeFillEdges(this)
+        }
+        fillMesh.resize(scene.geometry.fills.size * 6, 0)
         strokeMesh.resize(scene.geometry.segments.size * 6, 0)
         pointMesh.resize(scene.geometry.points.size * 6, 0)
         updateLabels()
@@ -304,7 +361,7 @@ class StereoDiagramRenderer(
                 mesh.resize(0, 0)
                 continue
             }
-            val cache = localBlurCaches.firstOrNull { it.mix(word.shape, 0f) != null }
+            val cache = textBlurCache
             if (word.blur > 0f && (cache == null || !cache.supports(word.shape, word.blur))) textBlurNeedsRebuild = true
             val cached = if (word.blur > 0f) cache?.mix(word.shape, word.blur)?.cached ?: 0f else 0f
             mesh.resize(if (cached >= 1f) 0 else 6, 0)
@@ -315,7 +372,7 @@ class StereoDiagramRenderer(
                 Vector2f(compositor.sharp.width.toFloat(), compositor.sharp.height.toFloat())
             mesh.push["tint"] = compositor.settings.encode(Vector4f(labelColor).mul(word.color).apply { w *= word.opacity * (1f - cached) })
         }
-        localBlurCaches.forEach { it.update(scene.labels, model, labelColor, compositor.settings::encode) }
+        textBlurCache?.update(scene.labels, model, labelColor, compositor.settings::encode)
     }
 
     /**
@@ -330,6 +387,7 @@ class StereoDiagramRenderer(
                 "Shader reload failed: ${module.current.parameters.name}"
             }
         }
+        reload(fillModule, shaders.fillVertex, shaders.fillFragment)
         reload(strokeModule, shaders.strokeVertex, shaders.strokeFragment)
         reload(pointModule, shaders.pointVertex, shaders.pointFragment)
         reload(textModule, shaders.textVertex, shaders.textFragment)
@@ -342,7 +400,7 @@ class StereoDiagramRenderer(
         ownedTarget.modules.remove("reading-composite", compositor.module)
         frost.close()
         compositor.sharp.modules.clear()
-        localBlurCaches.forEach { it.close() }
+        textBlurCache?.close()
         compositor.close()
         strokeModule.current.before.remove("reading-frame")
         slugData.values.forEach { it.close() }
@@ -350,6 +408,9 @@ class StereoDiagramRenderer(
         renderer.cleanup.add {
             segments.buffers.forEach { it.cleanup() }
             points.buffers.forEach { it.cleanup() }
+            fills.buffers.forEach { it.cleanup() }
+            fillEdges.buffers.forEach { it.cleanup() }
+            fillModule.current.cleanup()
             strokeModule.current.cleanup()
             pointModule.current.cleanup()
             textModule.current.cleanup()

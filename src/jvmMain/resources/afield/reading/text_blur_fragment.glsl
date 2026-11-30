@@ -4,14 +4,8 @@ layout(location = 0) out vec4 outColor;
 layout(std140, set = 0, binding = 23) uniform TextBlurTone {
     vec4 appearance; // light gain, post-blur coverage exponent, two reserved values
 };
-layout(push_constant) uniform LocalBlurPush {
-    mat4 model;  // text-local to current world pose
-    vec4 bounds; // padded font-space rectangle
-    vec4 levels; // lower/upper levels, variance interpolation, clip-plane W
-    vec4 tint;   // live colour/opacity; no fade is stored in the cached masks
-    vec4 info;   // layer and clip-plane XYZ
-}
-pc;
+layout(location = 2) flat in vec4 levels; // lower/upper level, variance interpolation, atlas page
+layout(location = 3) flat in vec4 tint;   // live colour/opacity; no fade is stored in the cached masks
 layout(set = 0, binding = 8) uniform sampler2DArray mask1;
 layout(set = 0, binding = 9) uniform sampler2DArray mask2;
 layout(set = 0, binding = 10) uniform sampler2DArray mask3;
@@ -28,7 +22,7 @@ layout(set = 0, binding = 20) uniform sampler2DArray mask13;
 layout(set = 0, binding = 21) uniform sampler2DArray mask14;
 layout(set = 0, binding = 22) uniform sampler2DArray mask15;
 float sampleLevel(int level) {
-    vec3 q = vec3(uv, pc.info.x);
+    vec3 q = vec3(uv, levels.w);
     switch (level) {
     case 1:
         return texture(mask1, q).r;
@@ -67,11 +61,11 @@ layout(location=1) in float backdropDistance;
 void main() {
     if(backdropDistance<0)discard;
     float coverage =
-        mix(sampleLevel(int(pc.levels.x + .5)), sampleLevel(int(pc.levels.y + .5)), pc.levels.z);
+        mix(sampleLevel(int(levels.x + .5)), sampleLevel(int(levels.y + .5)), levels.z);
     coverage = clamp(coverage, 0, 1);
     // Shape the filtered mask, not the score opacity: fading remains an independent linear channel.
     float light = pow(coverage, clamp(appearance.y, .25, 4)) * max(appearance.x, 0);
     // Premultiplied additive light preserves the true coverage channel independently of artistic shaping.
     // Green stays linear control data; alpha carries light times the palette position in tint.x.
-    outColor = vec4(light, coverage, light, light * pc.tint.x) * pc.tint.a;
+    outColor = vec4(light, coverage, light, light * tint.x) * tint.a;
 }
