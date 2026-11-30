@@ -1246,7 +1246,7 @@ correct as *cycles* — a reader checking them does not also have to check their
 
 `src/jvmMain/kotlin/afield/geometry/polytope/Solids.kt` — [read the source](source/jvmMain/afield/geometry/polytope/Solids/)
 
-**Used in:** [Polytopes: topology first, coordinates later](../polytope_examples.md), [A polytope, canonicalised, and sliced into layers](../chain_ceres_manifold_contours.md), [Folding Hinged Cubes](../hinged_cubes.md)
+**Used in:** [Polytopes: topology first, coordinates later](../polytope_examples.md), [A polytope, canonicalised, and sliced into layers](../chain_ceres_manifold_contours.md)
 
 ### Top-level functions { #solids-kt-functions }
 
