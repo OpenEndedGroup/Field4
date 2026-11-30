@@ -299,8 +299,13 @@ After a few Wikipedia pages and one GitHub page opened from the bar, typing `wik
 Wikipedia ones, newest first, and ++arrow-down++ picks the top one:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="web_suggestions_box" clip-selector=".field-web" transcript="../../dev_docs/agents/transcripts/docs_capture/web_suggestions.yaml" screenshot="assets/web/suggestions.png" padding="6" wait="0" timeout="180" embed=true hidden=true name="web-suggestions" alt="A web panel's address bar with wiki typed into it, and under it a list of recent Wikipedia addresses, the top one highlighted; the GitHub address visited in between is not in the list."}
-for (address in listOf("en.wikipedia.org/wiki/Lissajous_curve", "github.com/OpenEndedGroup",
-                       "en.wikipedia.org/wiki/Spirograph", "en.wikipedia.org/wiki/Harmonograph")) {
+val addresses = [
+    "en.wikipedia.org/wiki/Lissajous_curve",
+    "github.com/OpenEndedGroup",
+    "en.wikipedia.org/wiki/Spirograph",
+    "en.wikipedia.org/wiki/Harmonograph",
+]
+for (address in addresses) {
     ui.clickSelector(".field-web-url")
     ui.press("ControlOrMeta+A")
     ui.typeSlowly(address, 20L)
