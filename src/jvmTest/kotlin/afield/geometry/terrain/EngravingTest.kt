@@ -1,0 +1,76 @@
+package afield.geometry.terrain
+
+import afield.geometry.path.FLine
+import kotlin.math.hypot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The hatch generator of the engraved atlas (`Engraving.kt`) on heightmaps whose answer is known. */
+class EngravingTest {
+
+    // a cone: land everywhere inside radius 40, height falling linearly from the centre
+    private fun cone(size: Int = 101): Heightmap = Heightmap(size, size, FloatArray(size * size) { k ->
+        val x = k % size - size / 2.0
+        val y = k / size - size / 2.0
+        (1.0 - hypot(x, y) / 50.0).coerceAtLeast(0.0).toFloat()
+    }, seaLevel = 0.2)
+
+    private fun points(f: FLine) = f.nodes.map { it.to }
+
+    @Test
+    fun flatGroundGetsNoHachures() {
+        val flat = Heightmap(60, 60, FloatArray(3600) { 0.5f }, seaLevel = 0.1)
+        val (h, c) = hatch(flat)
+        assertEquals(0, h.size)
+        assertEquals(0, c.size)
+    }
+
+    @Test
+    fun hachuresRunDownhillAndStayOnLand() {
+        val map = cone()
+        val (h, _) = hatch(map)
+        assertTrue(h.size > 50, "a lit cone should carry hachures, got ${h.size}")
+        for (f in h) {
+            val p = points(f)
+            val first = map.at(p.first().x.toDouble(), p.first().y.toDouble())
+            val last = map.at(p.last().x.toDouble(), p.last().y.toDouble())
+            assertTrue(last < first, "a hachure runs down the fall line")
+            assertTrue(p.all { map.at(it.x.toDouble(), it.y.toDouble()) > map.seaLevel }, "no hachure enters the sea")
+        }
+    }
+
+    @Test
+    fun theShadedSideIsDenserThanTheLitSide() {
+        val map = cone()
+        val (h, _) = hatch(map)
+        // light from the north-west (up-left): the south-east flank is in shadow
+        val shadowed = h.count { val p = points(it).first(); p.x > 50 && p.y > 50 }
+        val lit = h.count { val p = points(it).first(); p.x < 50 && p.y < 50 }
+        assertTrue(shadowed > lit * 2, "shadowed $shadowed vs lit $lit")
+    }
+
+    @Test
+    fun crossHatchingOnlyOnSteepSlopes() {
+        val map = cone()
+        // the cone's slope is 1/50 per unit, 0.8 after relief 40: below the default threshold
+        assertEquals(0, hatch(map).second.size)
+        assertTrue(hatch(map, EngravingStyle(crossHatchSlope = 0.5)).second.isNotEmpty())
+    }
+
+    @Test
+    fun ripplesFollowTheCoastOutToSea() {
+        val e = engrave(cone(), EngravingStyle(ripples = 3))
+        assertTrue(e.coast.isNotEmpty())
+        assertTrue(e.ripples.isNotEmpty())
+        // every ripple point lies outside the coast (radius 40)
+        for (f in e.ripples) for (p in points(f)) assertTrue(hypot(p.x - 50.5, p.y - 50.5) > 40.0)
+    }
+
+    @Test
+    fun seaDistanceIsZeroOnLandAndGrowsOffshore() {
+        val d = seaDistance(cone())
+        assertEquals(0.0, d[50, 50])
+        assertTrue(d[95, 50] > d[92, 50])
+    }
+}

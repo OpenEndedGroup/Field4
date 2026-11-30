@@ -1,0 +1,498 @@
+/**
+ * An engraved atlas plate from a heightmap: contour strokes, hachures that run down the fall line,
+ * cross-hatching on the steepest ground, a heavy coastline with ripple lines laid on the sea, and a
+ * colour wash in the manner of a hand-coloured sixteenth-century map.
+ *
+ * Everything is ordinary [FLine] geometry, so it draws with `lines(...)` and plots with
+ * `plotterSvg(...)`. The level sets come from [generateIsoContours] (marching squares); the sea
+ * ripples are level sets of a distance-from-land field fed to the same marcher.
+ *
+ * The idea, and the six colouring styles, follow Hugo Duprez's "Making a fantasy map like a 16th
+ * century atlas" (Sprite Fusion blog, November 2026); the post shows the look but not the method, so
+ * every algorithm here is our own. Tests: `EngravingTest`.
+ */
+
+package afield.geometry.terrain
+
+import afield.ai.learning.pen.HersheyFont
+import afield.geometry.path.ClassicPerlin2D
+import afield.geometry.path.FLine
+import afield.geometry.path.ScalarField2D
+import afield.geometry.path.generateIsoContours
+import afield.geometry.path.polylineFrom
+import afield.graphics.render.color
+import afield.graphics.render.filled
+import afield.graphics.render.stroked
+import afield.graphics.render.thickness
+import afield.math.linalg.Vec2
+import afield.math.linalg.Vec3
+import afield.math.linalg.Vector4f
+import afield.math.linalg.vec
+import java.io.File
+import java.net.URI
+import javax.imageio.ImageIO
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/**
+ * A grid of heights, [width] × [height] samples, row-major, row 0 at the top (y down, as `lines(...)`
+ * draws). Heights are in `0..1` after [normalized]; [seaLevel] is the height of the coast.
+ *
+ * ```kotlin
+ * val map = Heightmap.procedural(seed = 7, size = 200)
+ * lines(engrave(map).all())
+ * ```
+ */
+class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLevel: Double = 0.0) {
+    init {
+        require(width >= 2 && height >= 2 && data.size == width * height) { "a ${width}x$height heightmap needs ${width * height} samples, got ${data.size}" }
+    }
+
+    /** The sample at column [i], row [j], clamped to the grid. */
+    operator fun get(i: Int, j: Int): Double = data[j.coerceIn(0, height - 1) * width + i.coerceIn(0, width - 1)].toDouble()
+
+    /** The bilinear height at ([x], [y]) in grid units, clamped at the edges. */
+    fun at(x: Double, y: Double): Double {
+        val cx = x.coerceIn(0.0, width - 1.0)
+        val cy = y.coerceIn(0.0, height - 1.0)
+        val i = min(floor(cx).toInt(), width - 2)
+        val j = min(floor(cy).toInt(), height - 2)
+        val u = cx - i
+        val v = cy - j
+        return (this[i, j] * (1 - u) + this[i + 1, j] * u) * (1 - v) + (this[i, j + 1] * (1 - u) + this[i + 1, j + 1] * u) * v
+    }
+
+    /** The gradient (height per grid unit) at ([x], [y]), by central differences of [at]. */
+    fun gradient(x: Double, y: Double): Vec2 {
+        val gx = (at(x + 0.5, y) - at(x - 0.5, y))
+        val gy = (at(x, y + 0.5) - at(x, y - 0.5))
+        return vec(gx, gy)
+    }
+
+    /**
+     * The heights as a [ScalarField2D] over grid units. Outside the grid it falls well below the sea,
+     * so every contour closes and can be filled.
+     */
+    fun field(): ScalarField2D = { x, y ->
+        if (x < 0.0 || y < 0.0 || x > width - 1.0 || y > height - 1.0) seaLevel - 1.0 else at(x, y)
+    }
+
+    /** A copy rescaled so the lowest sample is 0 and the highest 1, with [seaLevel] moved along. */
+    fun normalized(): Heightmap {
+        var lo = Float.MAX_VALUE
+        var hi = -Float.MAX_VALUE
+        for (v in data) { lo = min(lo, v); hi = max(hi, v) }
+        val span = max(hi - lo, 1e-9f)
+        return Heightmap(width, height, FloatArray(data.size) { (data[it] - lo) / span }, (seaLevel - lo) / span)
+    }
+
+    /** A copy resampled to [newWidth] columns (rows follow the aspect ratio unless given). */
+    fun resized(newWidth: Int, newHeight: Int = max(2, (newWidth.toDouble() * height / width).toInt())): Heightmap =
+        Heightmap(newWidth, newHeight, FloatArray(newWidth * newHeight) { k ->
+            at((k % newWidth) * (width - 1.0) / (newWidth - 1), (k / newWidth) * (height - 1.0) / (newHeight - 1))
+                .toFloat()
+        }, seaLevel)
+
+    /** The same heights with a different coast. */
+    fun withSeaLevel(level: Double) = Heightmap(width, height, data, level)
+
+    /** The fraction of samples above [seaLevel]. */
+    fun landFraction(): Double = data.count { it > seaLevel }.toDouble() / data.size
+
+    companion object {
+        /**
+         * An island from noise: [octaves] of Perlin fBm, [ridged] folds each octave into sharp crests,
+         * a radial falloff pulls the edges under the sea, and a few passes of slope-limited smoothing
+         * stand in for erosion by rounding the valleys while keeping the ridges. The result is
+         * normalised, with the sea at [sea].
+         */
+        fun procedural(
+            seed: Long = 0, size: Int = 200, octaves: Int = 6, frequency: Double = 3.0,
+            ridged: Double = 0.55, falloff: Double = 1.0, erosion: Int = 4, sea: Double = 0.35,
+        ): Heightmap {
+            val r = Random(seed)
+            val ox = r.nextDouble(0.0, 200.0)
+            val oy = r.nextDouble(0.0, 200.0)
+            val d = FloatArray(size * size) { k ->
+                val x = (k % size) / (size - 1.0)
+                val y = (k / size) / (size - 1.0)
+                var f = frequency
+                var a = 1.0
+                var sum = 0.0
+                var norm = 0.0
+                repeat(octaves) {
+                    val n = ClassicPerlin2D.noise(x * f + ox, y * f + oy)
+                    val ridge = 1.0 - abs(n) * 2.0
+                    sum += a * ((1 - ridged) * (n + 0.5) + ridged * ridge * ridge)
+                    norm += a
+                    f *= 2.03
+                    a *= 0.5
+                }
+                val dx = x - 0.5
+                val dy = y - 0.5
+                val edge = 1.0 - (hypot(dx, dy) * 2.0).let { it * it } * falloff
+                (sum / norm * 0.8 + edge * 0.6).toFloat()
+            }
+            var map = Heightmap(size, size, d).normalized()
+            repeat(erosion) { map = map.eroded() }
+            return map.normalized().withSeaLevel(sea)
+        }
+
+        /**
+         * Real elevation from the public Terrain Tiles on AWS (Mapzen "terrarium" PNGs, height in
+         * metres = R·256 + G + B/256 − 32768), [nx] × [ny] tiles from tile ([x], [y]) at [zoom],
+         * stitched. Tiles are cached under `~/.afield/cache/terrarium/` and read from there
+         * afterwards, so a page that used them once works offline. Sea level is 0 m.
+         *
+         * Attribution: Terrain Tiles, Mapzen and AWS Open Data; sources listed at
+         * https://github.com/tilezen/joerd/blob/master/docs/attribution.md.
+         */
+        fun terrarium(zoom: Int, x: Int, y: Int, nx: Int = 1, ny: Int = 1, cache: File = File(System.getProperty("user.home"), ".afield/cache/terrarium")): Heightmap {
+            val w = nx * 256
+            val h = ny * 256
+            val out = FloatArray(w * h)
+            for (tx in 0 until nx) for (ty in 0 until ny) {
+                val file = File(cache, "$zoom/${x + tx}/${y + ty}.png")
+                if (!file.exists()) {
+                    file.parentFile.mkdirs()
+                    val url = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/$zoom/${x + tx}/${y + ty}.png"
+                    URI(url).toURL().openStream().use { s -> file.writeBytes(s.readBytes()) }
+                }
+                val img = ImageIO.read(file) ?: error("not a PNG: $file")
+                for (j in 0 until 256) for (i in 0 until 256) {
+                    val rgb = img.getRGB(i, j)
+                    val m = ((rgb shr 16) and 255) * 256.0 + ((rgb shr 8) and 255) + (rgb and 255) / 256.0 - 32768.0
+                    out[(ty * 256 + j) * w + tx * 256 + i] = m.toFloat()
+                }
+            }
+            return Heightmap(w, h, out, 0.0)
+        }
+    }
+
+    // one pass of thermal-style smoothing: material moves downhill only where the drop to a neighbour
+    // is steep, so sharp spikes slump and wide slopes keep their shape
+    private fun eroded(talus: Double = 0.012): Heightmap {
+        val d = data.copyOf()
+        for (j in 1 until height - 1) for (i in 1 until width - 1) {
+            val h0 = this[i, j]
+            var lowest = h0
+            var li = i
+            var lj = j
+            for ((di, dj) in NEIGHBOURS) if (this[i + di, j + dj] < lowest) { lowest = this[i + di, j + dj]; li = i + di; lj = j + dj }
+            val drop = h0 - lowest
+            if (drop > talus) {
+                val move = ((drop - talus) * 0.25).toFloat()
+                d[j * width + i] -= move
+                d[lj * width + li] += move
+            }
+        }
+        return Heightmap(width, height, d, seaLevel)
+    }
+}
+
+private val NEIGHBOURS = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+
+/**
+ * The knobs of [engrave]. Lengths are in grid units of the heightmap; every one is safe to drive
+ * from a slider.
+ *
+ * @param contourInterval height between contour strokes, in normalised height; 0 draws none.
+ * @param hatchSpacing distance between hachure seeds on flat-lit ground; strokes crowd closer where
+ *   the ground is darker.
+ * @param hatchLength the longest a hachure may run down the fall line.
+ * @param light the direction the light comes *from*, in the plate (x right, y down); the default is
+ *   the engraver's north-west.
+ * @param relief how much heights are exaggerated before the slope is lit.
+ * @param minDarkness ground lit brighter than this gets no hachures.
+ * @param crossHatchSlope slopes steeper than this (height per grid unit, after [relief]) also get a
+ *   stroke across the fall line.
+ * @param ripples how many ripple lines follow the coast out to sea, [rippleSpacing] apart.
+ * @param ink the colour of every stroke.
+ */
+data class EngravingStyle(
+    val contourInterval: Double = 0.08,
+    val hatchSpacing: Double = 2.2,
+    val hatchLength: Double = 6.0,
+    val light: Vec2 = vec(-1.0, -1.0),
+    val relief: Double = 40.0,
+    val minDarkness: Double = 0.18,
+    val crossHatchSlope: Double = 1.1,
+    val ripples: Int = 7,
+    val rippleSpacing: Double = 2.4,
+    val ink: Vector4f = vec(0.16, 0.12, 0.09, 1.0),
+    val seed: Long = 1,
+)
+
+/** The strokes of one plate, by kind; [all] is them in drawing order. */
+class Engraving(
+    val coast: List<FLine>,
+    val contours: List<FLine>,
+    val hachures: List<FLine>,
+    val crossHatches: List<FLine>,
+    val ripples: List<FLine>,
+) {
+    /** Every stroke, sea first and coast last so it sits on top. */
+    fun all(): List<FLine> = ripples + contours + hachures + crossHatches + coast
+
+    /** How many strokes of each kind, for a caption. */
+    fun summary(): String = "${coast.size} coast, ${contours.size} contours, ${hachures.size} hachures, ${crossHatches.size} cross-hatches, ${ripples.size} ripples"
+}
+
+private fun FLine.inked(c: Vector4f, w: Double) = apply { color = vec(c.x, c.y, c.z, c.w); thickness = w }
+
+private fun levels(map: Heightmap, iso: Double): List<List<Vec2>> =
+    generateIsoContours(map.field(), -1.0, map.width.toDouble(), -1.0, map.height.toDouble(), map.width + 1, map.height + 1, iso)
+        .filter { it.size >= 3 }
+
+/**
+ * How dark the ground at ([x], [y]) is under [style]'s light, `0` (fully lit or flat) to `1`
+ * (facing straight away), from a Lambert term on the exaggerated surface normal. Flat ground reads
+ * as `0` so the plains stay white, as on an engraved plate.
+ */
+fun Heightmap.darkness(x: Double, y: Double, style: EngravingStyle = EngravingStyle()): Double {
+    val g = gradient(x, y)
+    val nx = -g.x * style.relief
+    val ny = -g.y * style.relief
+    val nl = sqrt(nx * nx + ny * ny + 1.0)
+    val ll = hypot(style.light.x.toDouble(), style.light.y.toDouble())
+    val lx = style.light.x / ll * 0.7071
+    val ly = style.light.y / ll * 0.7071
+    val lit = (nx * lx + ny * ly + 0.7071) / nl
+    val flatLit = 0.7071
+    return ((flatLit - lit) / flatLit).coerceIn(0.0, 1.0) +
+        // steep ground darkens a little even facing the light, so mountains read as mountains
+        (hypot(nx, ny) / nl * 0.25).coerceIn(0.0, 0.25)
+}
+
+/**
+ * Hachures: short strokes that start on a jittered grid and run downhill along the fall line,
+ * only on land and only where [darkness] passes a threshold; a darker spot gets a denser, longer,
+ * heavier stroke, and a slope steeper than [EngravingStyle.crossHatchSlope] a second stroke across
+ * it. Returns `(hachures, crossHatches)`.
+ */
+fun hatch(map: Heightmap, style: EngravingStyle = EngravingStyle()): Pair<List<FLine>, List<FLine>> {
+    val r = Random(style.seed)
+    val strokes = ArrayList<FLine>()
+    val cross = ArrayList<FLine>()
+    val s = style.hatchSpacing * 0.5
+    var y = 0.0
+    while (y < map.height - 1) {
+        var x = 0.0
+        while (x < map.width - 1) {
+            val px = x + r.nextDouble() * s
+            val py = y + r.nextDouble() * s
+            val keep = r.nextDouble()
+            x += s
+            if (map.at(px, py) <= map.seaLevel) continue
+            val dark = map.darkness(px, py, style)
+            // stochastic screening: a seed survives in proportion to how dark the ground is, so a
+            // half-tone falls out of a uniform grid
+            if (dark < style.minDarkness || keep > (dark - style.minDarkness) / (1 - style.minDarkness) * 2.2) continue
+            val pts = ArrayList<Vec2>()
+            var cx = px
+            var cy = py
+            pts += vec(cx, cy)
+            val len = style.hatchLength * (0.45 + 0.55 * dark)
+            var walked = 0.0
+            while (walked < len) {
+                val g = map.gradient(cx, cy)
+                val gl = hypot(g.x.toDouble(), g.y.toDouble())
+                if (gl < 1e-6) break
+                cx -= g.x / gl * 0.5
+                cy -= g.y / gl * 0.5
+                walked += 0.5
+                if (map.at(cx, cy) <= map.seaLevel) break
+                pts += vec(cx, cy)
+            }
+            if (pts.size < 2) continue
+            strokes += polylineFrom(pts).inked(style.ink, 0.35 + 0.75 * dark)
+            val slope = map.gradient(px, py).let { hypot(it.x.toDouble(), it.y.toDouble()) } * style.relief
+            if (slope > style.crossHatchSlope && keep < 0.7) {
+                val g = map.gradient(px, py)
+                val gl = hypot(g.x.toDouble(), g.y.toDouble())
+                // across the fall line is along the contour
+                val tx = -g.y / gl * len * 0.4
+                val ty = g.x / gl * len * 0.4
+                val mx = (px + cx) / 2
+                val my = (py + cy) / 2
+                cross += polylineFrom(listOf(vec(mx - tx, my - ty), vec(mx + tx, my + ty))).inked(style.ink, 0.35 + 0.4 * dark)
+            }
+        }
+        y += s
+    }
+    return strokes to cross
+}
+
+/**
+ * Distance from land for every sample, in grid units, by a two-pass chamfer transform; 0 on land.
+ * Its level sets are lines parallel to the coast, which is how [engrave] lays the sea ripples.
+ */
+fun seaDistance(map: Heightmap): Heightmap {
+    val w = map.width
+    val h = map.height
+    val inf = 1e9f
+    val d = FloatArray(w * h) { if (map.data[it] > map.seaLevel) 0f else inf }
+    val a = 1f
+    val b = 1.4142f
+    for (j in 0 until h) for (i in 0 until w) {
+        var v = d[j * w + i]
+        if (i > 0) v = min(v, d[j * w + i - 1] + a)
+        if (j > 0) {
+            v = min(v, d[(j - 1) * w + i] + a)
+            if (i > 0) v = min(v, d[(j - 1) * w + i - 1] + b)
+            if (i < w - 1) v = min(v, d[(j - 1) * w + i + 1] + b)
+        }
+        d[j * w + i] = v
+    }
+    for (j in h - 1 downTo 0) for (i in w - 1 downTo 0) {
+        var v = d[j * w + i]
+        if (i < w - 1) v = min(v, d[j * w + i + 1] + a)
+        if (j < h - 1) {
+            v = min(v, d[(j + 1) * w + i] + a)
+            if (i > 0) v = min(v, d[(j + 1) * w + i - 1] + b)
+            if (i < w - 1) v = min(v, d[(j + 1) * w + i + 1] + b)
+        }
+        d[j * w + i] = v
+    }
+    return Heightmap(w, h, d, 0.0)
+}
+
+/**
+ * The whole plate: a heavy coastline at the map's sea level, contour strokes every
+ * [EngravingStyle.contourInterval] above it, [hatch]ed slopes, and [EngravingStyle.ripples] lines
+ * following the coast out to sea, each fainter and more broken than the last.
+ */
+fun engrave(map: Heightmap, style: EngravingStyle = EngravingStyle()): Engraving {
+    val ink = style.ink
+    val coast = levels(map, map.seaLevel).map { polylineFrom(it, closed = true).inked(ink, 1.6) }
+    val contours = ArrayList<FLine>()
+    if (style.contourInterval > 0) {
+        var level = map.seaLevel + style.contourInterval
+        while (level < 1.0) {
+            contours += levels(map, level).map { polylineFrom(it, closed = true).inked(vec(ink.x, ink.y, ink.z, ink.w * 0.55), 0.45) }
+            level += style.contourInterval
+        }
+    }
+    val (hachures, cross) = hatch(map, style)
+    val ripples = ArrayList<FLine>()
+    if (style.ripples > 0) {
+        val dist = seaDistance(map)
+        val inside: ScalarField2D = { x, y -> if (x < 0.0 || y < 0.0 || x > map.width - 1.0 || y > map.height - 1.0) 1e9 else dist.at(x, y) }
+        val r = Random(style.seed + 17)
+        for (k in 1..style.ripples) {
+            val iso = k * style.rippleSpacing
+            val fade = 1.0 - (k - 1.0) / style.ripples
+            for (c in generateIsoContours(inside, 0.0, map.width - 1.0, 0.0, map.height - 1.0, map.width - 1, map.height - 1, iso)) {
+                if (c.size < 3) continue
+                // outer ripples break into dashes, as a burin lifts off
+                val runs = if (k <= 2) listOf(c) else c.chunked(max(4, (14 * fade).toInt())).filterIndexed { i, _ -> r.nextDouble() < 0.35 + 0.65 * fade && (i % 3 != 2 || k < 4) }
+                for (run in runs) if (run.size >= 2) ripples += polylineFrom(run).inked(vec(ink.x, ink.y, ink.z, ink.w * (0.35 + 0.55 * fade)), 0.3 + 0.4 * fade)
+            }
+        }
+    }
+    return Engraving(coast, contours, hachures, cross, ripples)
+}
+
+/**
+ * The colouring styles of a hand-coloured atlas: [LIMNED] puts colour only along the coast,
+ * [FULL_WASH] floods land in pale bands by height and the sea in blue, [HEIGHTENED] uses opaque,
+ * saturated body colour with gold on the high ground.
+ */
+enum class WashStyle { LIMNED, FULL_WASH, HEIGHTENED }
+
+/**
+ * Colour to lay *under* an [engrave]d plate: a paper sheet with tooth, then [style]'s colour. The
+ * land fills are the closed level sets at [bands] heights, painted low to high; [unevenness] wobbles
+ * every edge and shifts every fill's colour a little, so it looks brushed rather than printed.
+ */
+fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6, unevenness: Double = 1.0, seed: Long = 3): List<FLine> {
+    val r = Random(seed)
+    val out = ArrayList<FLine>()
+    val w = map.width - 1.0
+    val h = map.height - 1.0
+    fun fill(c: Vector4f, f: FLine) = f.apply { filled = true; stroked = false; color = c }
+    fun jitter(c: Vector4f, a: Double = 0.05) = vec(
+        (c.x + (r.nextDouble() - 0.5) * a * unevenness).coerceIn(0.0, 1.0),
+        (c.y + (r.nextDouble() - 0.5) * a * unevenness).coerceIn(0.0, 1.0),
+        (c.z + (r.nextDouble() - 0.5) * a * unevenness).coerceIn(0.0, 1.0), c.w,
+    )
+    fun wobble(pts: List<Vec2>, amount: Double): FLine {
+        val phase = r.nextDouble(0.0, 50.0)
+        return polylineFrom(pts.map { p ->
+            vec(p.x + ClassicPerlin2D.noise(p.x * 0.11 + phase, p.y * 0.11) * amount * unevenness,
+                p.y + ClassicPerlin2D.noise(p.x * 0.11, p.y * 0.11 + phase) * amount * unevenness)
+        }, closed = true)
+    }
+    // the sheet, and its tooth: specks of darker and lighter paper
+    out += fill(vec(0.93, 0.89, 0.79, 1.0), FLine().apply { moveTo(-4.0, -4.0); lineTo(w + 4, -4.0); lineTo(w + 4, h + 4); lineTo(-4.0, h + 4); lineTo(-4.0, -4.0) })
+    repeat((map.width * map.height / 40 * unevenness).toInt()) {
+        val x = r.nextDouble(-4.0, w + 4)
+        val y = r.nextDouble(-4.0, h + 4)
+        val s = r.nextDouble(0.15, 0.6)
+        val tone = if (r.nextBoolean()) vec(0.62, 0.55, 0.42, 0.12) else vec(1.0, 0.98, 0.92, 0.35)
+        out += fill(tone, FLine().apply { moveTo(x, y); lineTo(x + s, y + s * 0.3); lineTo(x + s * 0.2, y + s); lineTo(x, y) })
+    }
+    val coast = levels(map, map.seaLevel)
+    when (style) {
+        WashStyle.LIMNED -> {
+            // a band of green inside the coast and of blue outside it, nothing more
+            for (c in coast) out += wobble(c, 0.9).apply { color = jitter(vec(0.38, 0.62, 0.72, 0.55)); thickness = 7.0 }
+            for (c in coast) out += wobble(c, 0.6).apply { color = jitter(vec(0.52, 0.66, 0.33, 0.6)); thickness = 3.0 }
+        }
+        WashStyle.FULL_WASH, WashStyle.HEIGHTENED -> {
+            val heightened = style == WashStyle.HEIGHTENED
+            val sea = if (heightened) vec(0.20, 0.42, 0.55, 0.9) else vec(0.56, 0.72, 0.76, 0.55)
+            out += fill(jitter(sea), wobble(listOf(vec(-2.0, -2.0), vec(w + 2, -2.0), vec(w + 2, h + 2), vec(-2.0, h + 2)), 0.0))
+            val pale = listOf(vec(0.80, 0.80, 0.55, 0.55), vec(0.70, 0.78, 0.48, 0.5), vec(0.62, 0.72, 0.44, 0.5), vec(0.76, 0.66, 0.44, 0.5), vec(0.70, 0.55, 0.40, 0.5), vec(0.88, 0.84, 0.76, 0.6))
+            val rich = listOf(vec(0.62, 0.70, 0.30, 0.95), vec(0.42, 0.58, 0.24, 0.95), vec(0.32, 0.48, 0.22, 0.95), vec(0.62, 0.46, 0.22, 0.95), vec(0.72, 0.56, 0.24, 0.95), vec(0.86, 0.70, 0.30, 0.95))
+            val palette = if (heightened) rich else pale
+            for (b in 0 until bands) {
+                val level = map.seaLevel + (1.0 - map.seaLevel) * b / bands
+                val c = palette[(b * palette.size / bands).coerceIn(0, palette.size - 1)]
+                for (ring in if (b == 0) coast else levels(map, level)) out += fill(jitter(c), wobble(ring, 0.5 + 0.3 * b))
+            }
+        }
+    }
+    return out
+}
+
+/**
+ * [text] in a Hershey font, each letter set slightly off its line and turned a little, like hand
+ * lettering on a plate. [size] is the capital height; [wander] scales the disorder (0 is a straight
+ * line).
+ */
+fun atlasLabel(text: String, x: Double, y: Double, size: Double = 10.0, font: String = "timesi", wander: Double = 1.0, seed: Long = 5, ink: Vector4f = vec(0.16, 0.12, 0.09, 1.0)): FLine {
+    val f = HersheyFont.load(font)
+    val r = Random(seed)
+    val out = FLine()
+    var pen = x
+    for (ch in text) {
+        if (ch == ' ') { pen += size * 0.45; continue }
+        val glyph = f.text(ch.toString(), size, Vec3(0f, 0f, 0f))
+        val xs = glyph.nodes.flatMap { n -> n.storage.map { it.x.toDouble() } }
+        if (xs.isEmpty()) continue
+        val gw = (xs.max() - xs.min())
+        val dy = (r.nextDouble() - 0.5) * size * 0.12 * wander
+        val a = (r.nextDouble() - 0.5) * 0.12 * wander
+        val ca = cos(a)
+        val sa = sin(a)
+        val cx = (xs.min() + xs.max()) / 2
+        for (n in glyph.nodes) {
+            val p = n.to
+            val px = p.x - cx
+            val py = p.y.toDouble()
+            val qx = pen + gw / 2 + px * ca - py * sa
+            val qy = y + dy + px * sa + py * ca
+            if (n is FLine.MoveTo) out.moveTo(qx, qy) else out.lineTo(qx, qy)
+        }
+        pen += gw + size * 0.12
+    }
+    return out.apply { color = ink; thickness = 0.8 }
+}
