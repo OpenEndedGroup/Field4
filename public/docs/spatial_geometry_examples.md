@@ -1972,6 +1972,8 @@ and `clustering.kt`, and the JTS-backed corner of `afield/data/graph/graph_conne
 - [Meshes and 3D geometry](mesh_examples.md) is the 3-D counterpart of `spatial_field.kt`.
 - [Merge trees and contour trees](contour_trees.md) follows the [contours of a field](#contours-of-a-field)
   as the level moves, tracking where components are born and where they merge.
+- [Engraved maps from heightmaps](engraved_atlas.md) contours a terrain and a distance-from-land
+  field to draw an atlas plate's coast, contours and sea ripples, with hachures down the slopes.
 - [Stipple transport](stipple_transport.md) places dots by optimal transport rather than by the
   Lloyd relaxation in `stippling.kt`.
 - Open the starting points to try these boxes in your own document:

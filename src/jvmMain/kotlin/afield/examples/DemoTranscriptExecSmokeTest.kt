@@ -279,6 +279,9 @@ object DemoTranscriptExecSmokeTest {
         // FLines, two knight-tour workshop views fed by them, a plotter SVG, and a box that reads the
         // drawing layer through `notation` (it draws its own demonstration stroke). CPU only.
         "uncrossed_leapers",
+        // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
+        // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
+        "engraved_atlas",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",

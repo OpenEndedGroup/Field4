@@ -53,9 +53,9 @@ class EngravingTest {
     @Test
     fun crossHatchingOnlyOnSteepSlopes() {
         val map = cone()
-        // the cone's slope is 1/50 per unit, 0.8 after relief 40: below the default threshold
+        // the cone's slope is 1/50 per unit, 0.4 after relief 20: below the default threshold of 2.5
         assertEquals(0, hatch(map).second.size)
-        assertTrue(hatch(map, EngravingStyle(crossHatchSlope = 0.5)).second.isNotEmpty())
+        assertTrue(hatch(map, EngravingStyle(crossHatchSlope = 0.3)).second.isNotEmpty())
     }
 
     @Test

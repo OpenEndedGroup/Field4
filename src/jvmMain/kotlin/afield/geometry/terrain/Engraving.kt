@@ -100,6 +100,15 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 .toFloat()
         }, seaLevel)
 
+    /** The [w] × [h] samples from column [x], row [y]: a window onto a larger map. */
+    fun cropped(x: Int, y: Int, w: Int, h: Int): Heightmap {
+        require(x >= 0 && y >= 0 && w >= 2 && h >= 2 && x + w <= width && y + h <= height) { "crop $x,$y ${w}x$h is outside ${width}x$height" }
+        return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel)
+    }
+
+    /** A copy with every height below [floor] raised to it: shallows the sea so land gets the whole range after [normalized]. */
+    fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel)
+
     /** The same heights with a different coast. */
     fun withSeaLevel(level: Double) = Heightmap(width, height, data, level)
 
@@ -109,13 +118,13 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
     companion object {
         /**
          * An island from noise: [octaves] of Perlin fBm, [ridged] folds each octave into sharp crests,
-         * a radial falloff pulls the edges under the sea, and a few passes of slope-limited smoothing
+         * a falloff that leaves the middle alone and drops steeply toward the border pulls the edges under the sea, and a few passes of slope-limited smoothing
          * stand in for erosion by rounding the valleys while keeping the ridges. The result is
          * normalised, with the sea at [sea].
          */
         fun procedural(
             seed: Long = 0, size: Int = 200, octaves: Int = 6, frequency: Double = 3.0,
-            ridged: Double = 0.55, falloff: Double = 1.0, erosion: Int = 4, sea: Double = 0.35,
+            ridged: Double = 0.55, falloff: Double = 2.0, erosion: Int = 4, sea: Double = 0.45,
         ): Heightmap {
             val r = Random(seed)
             val ox = r.nextDouble(0.0, 200.0)
@@ -137,8 +146,9 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 }
                 val dx = x - 0.5
                 val dy = y - 0.5
-                val edge = 1.0 - (hypot(dx, dy) * 2.0).let { it * it } * falloff
-                (sum / norm * 0.8 + edge * 0.6).toFloat()
+                // no pull in the middle, then a steepening drop that drowns the border
+                val edge = max(0.0, hypot(dx, dy) * 2.0 - 0.35).let { it * it } * falloff
+                (sum / norm - min(edge, 1.0)).toFloat()
             }
             var map = Heightmap(size, size, d).normalized()
             repeat(erosion) { map = map.eroded() }
@@ -218,12 +228,12 @@ private val NEIGHBOURS = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
  */
 data class EngravingStyle(
     val contourInterval: Double = 0.08,
-    val hatchSpacing: Double = 2.2,
+    val hatchSpacing: Double = 3.0,
     val hatchLength: Double = 6.0,
     val light: Vec2 = vec(-1.0, -1.0),
-    val relief: Double = 40.0,
+    val relief: Double = 20.0,
     val minDarkness: Double = 0.18,
-    val crossHatchSlope: Double = 1.1,
+    val crossHatchSlope: Double = 2.5,
     val ripples: Int = 7,
     val rippleSpacing: Double = 2.4,
     val ink: Vector4f = vec(0.16, 0.12, 0.09, 1.0),
@@ -430,15 +440,7 @@ fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6,
                 p.y + ClassicPerlin2D.noise(p.x * 0.11, p.y * 0.11 + phase) * amount * unevenness)
         }, closed = true)
     }
-    // the sheet, and its tooth: specks of darker and lighter paper
-    out += fill(vec(0.93, 0.89, 0.79, 1.0), FLine().apply { moveTo(-4.0, -4.0); lineTo(w + 4, -4.0); lineTo(w + 4, h + 4); lineTo(-4.0, h + 4); lineTo(-4.0, -4.0) })
-    repeat((map.width * map.height / 40 * unevenness).toInt()) {
-        val x = r.nextDouble(-4.0, w + 4)
-        val y = r.nextDouble(-4.0, h + 4)
-        val s = r.nextDouble(0.15, 0.6)
-        val tone = if (r.nextBoolean()) vec(0.62, 0.55, 0.42, 0.12) else vec(1.0, 0.98, 0.92, 0.35)
-        out += fill(tone, FLine().apply { moveTo(x, y); lineTo(x + s, y + s * 0.3); lineTo(x + s * 0.2, y + s); lineTo(x, y) })
-    }
+    out += paper(map, unevenness, seed)
     val coast = levels(map, map.seaLevel)
     when (style) {
         WashStyle.LIMNED -> {
@@ -459,6 +461,27 @@ fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6,
                 for (ring in if (b == 0) coast else levels(map, level)) out += fill(jitter(c), wobble(ring, 0.5 + 0.3 * b))
             }
         }
+    }
+    return out
+}
+
+/**
+ * A sheet of laid paper the size of [map] with a small margin, and its tooth: specks of darker and
+ * lighter paper, [tooth] scaling how many. Lay it first; [wash] already includes one.
+ */
+fun paper(map: Heightmap, tooth: Double = 1.0, seed: Long = 3): List<FLine> {
+    val r = Random(seed)
+    val w = map.width - 1.0
+    val h = map.height - 1.0
+    val out = ArrayList<FLine>()
+    fun fill(c: Vector4f, f: FLine) = f.apply { filled = true; stroked = false; color = c }
+    out += fill(vec(0.93, 0.89, 0.79, 1.0), FLine().apply { moveTo(-4.0, -4.0); lineTo(w + 4, -4.0); lineTo(w + 4, h + 4); lineTo(-4.0, h + 4); lineTo(-4.0, -4.0) })
+    repeat((map.width * map.height / 40 * tooth).toInt()) {
+        val x = r.nextDouble(-4.0, w + 4)
+        val y = r.nextDouble(-4.0, h + 4)
+        val s = r.nextDouble(0.15, 0.6)
+        val tone = if (r.nextBoolean()) vec(0.62, 0.55, 0.42, 0.12) else vec(1.0, 0.98, 0.92, 0.35)
+        out += fill(tone, FLine().apply { moveTo(x, y); lineTo(x + s, y + s * 0.3); lineTo(x + s * 0.2, y + s); lineTo(x, y) })
     }
     return out
 }

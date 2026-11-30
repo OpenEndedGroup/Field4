@@ -218,6 +218,19 @@ The glued view reports join lengths; its nearest-neighbour/2-opt route is not a 
 [Walkthrough and parameters](knight_tour_workshop.md) ·
 [Saved chat](assets/knight_tour_workshop/chat.txt)
 
+### engraved_atlas
+
+**A heightmap engraved as an atlas plate.** Six CPU-only FLine boxes: Corsica from the public
+Terrain Tiles drawn with a heavy coast, contours, hachures down the slopes and ripple lines on the
+sea; the same plate over limned, full-wash and heightened colour; a close-up of the hatching with
+its cross-hatches picked out in red; a made-up island from ridged noise; sliders for hatch spacing,
+relief and light direction; and a pen-plotter SVG. The Corsica boxes download two tiles once and
+read them from `~/.afield/cache/terrarium/` afterwards.
+
+![Engraved Corsica in brown ink on cream paper, hachures dense on the south-east slopes and broken ripple lines around the coast](assets/engraved_atlas/plate.png)
+
+[Walkthrough and parameters](engraved_atlas.md)
+
 ### physical_piano
 
 A physically modelled grand piano, ported from [coopiano](https://github.com/peterc/coopiano).
