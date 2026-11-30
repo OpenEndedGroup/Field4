@@ -691,7 +691,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45135 public symbols across 1988 source files**, 27152 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45143 public symbols across 1988 source files**, 27158 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -720,7 +720,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3414 | 1736 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3726 | 1598 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 106 | 2338 | 879 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 106 | 2346 | 885 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 35 | 934 | 569 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -1393,7 +1393,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>mesh/<wbr></small> [GeometryGlb.kt](graphics.md#geometryglb-kt) | Graphics | 4 | 4 | The exit from `GeometryBuilder` to a file every other tool can open. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>network/<wbr></small> [GeometryNetwork.kt](graphics.md#geometrynetwork-kt) | Graphics | 40 | 38 | The answer Field's geometry-extraction modules share: named points, the curves that join them, and typed channels holding whatever each module measured along the way. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [GeometryReviewSurface.kt](workspace.md#geometryreviewsurface-kt) | Workspace | 7 | 6 | A persistent annotation inbox for a custom canvas, the same one a Three.js viewer has: `Box.geometryReviewSurface` binds it to a box and returns a `GeometryReviewSurface`. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [GeometryReviewTools.kt](ai4.md#geometryreviewtools-kt) | AI4 | 49 | 49 | AI4 tools for the geometry review inbox: listing a document's Three.js and canvas review views, reading and answering their notes, reporting findings, styling parts and inspecting a view. | [AI4's built-in tools](../ai4_tools.md), [Point to geometry, keep the context](../geometry_review.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [GeometryReviewTools.kt](ai4.md#geometryreviewtools-kt) | AI4 | 57 | 55 | AI4 tools for the geometry review inbox: listing a document's Three.js and canvas review views, reading and answering their notes, reporting findings, styling parts and inspecting a view. | [AI4's built-in tools](../ai4_tools.md), [Point to geometry, keep the context](../geometry_review.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>three/<wbr></small> [GeometryView.kt](graphics.md#geometryview-kt) | Graphics | 5 | 5 | Showing a `geometry { }` recipe in a studio-lit `three` view, and handing the recipe language to this document's AI4 chat. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [GeometryViewCapture.kt](ai4.md#geometryviewcapture-kt) | AI4 | 0 | 0 | Independent viewer captures for the geometry review tools: a picture of a three.js view taken without moving the one the user is looking at. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>ai/<wbr></small> [GestureBoard.kt](audio-ai.md#gestureboard-kt) | Audio AI | 12 | 12 | Temporal sketches for source-conditioned generation, with prompt regions, onset events, and parameter curves that together express a generation intent. | [Gesture board: drawing toward a sound](../audio_ai_gesture_board.md) |
