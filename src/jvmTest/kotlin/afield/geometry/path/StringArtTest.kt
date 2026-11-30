@@ -113,8 +113,14 @@ class StringArtTest {
         val gaps = (1 until 20).map { pinPairToStrip(it.toDouble(), 2.0 * it, n).second }
         assertTrue(gaps.zipWithNext().all { (p, q) -> q > p }, "gaps $gaps")
         val wavy = cardioid.copy(amplitude = 5.0, frequency = 3.0)
-        val (_, b) = wavy.chordAt(n / 12.0, n)
+        val (_, b) = wavy.chordAt(1 / 12.0, n) // t = N / 12, a quarter of the third wave
         assertEquals(2 * n / 12.0 + 5.0, b, 1e-9)
+        val arc = Generatrix(offset = 30.0, multiplier = 1.0, start = 10.0, span = 0.25)
+        val arcChords = arc.chords(26, n)
+        assertEquals(10 to 40, arcChords.first(), "an arc starts at its start pin")
+        assertEquals(35 to 65, arcChords.last(), "and covers a quarter of the ring")
+        val bent = arc.copy(harmonics = listOf(0.0, 4.0))
+        assertEquals(30.0 + 4.0 + 0.25 * n / 4 + 10.0, bent.chordAt(0.25, n).second, 1e-9)
         val curve = wavy.stripCurve(n, 200.0, 200.0, samples = 400)
         assertTrue(curve.nodes.count { it is FLine.MoveTo } >= 1)
         assertTrue(curve.nodes.size >= 400)

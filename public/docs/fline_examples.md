@@ -4273,6 +4273,116 @@ lines(
 
 The string is fitted on a raster of the shape, `resolution` pixels on its longer side. The outline is `lineWidth` wide, 1.2% of the frame's size by default. Each chord covers `stringWeight` of every pixel it crosses, so a pixel on the outline wants about five chords. Each pixel of empty space a chord crosses costs `background`. The string never takes the same chord twice, and it skips pins closer than `minSkip` along the frame. When no chord from the current pin would help, it still takes the least bad one, because a wound string has to go somewhere; `stopWhenNoGain = true` makes it stop there instead. `art.remaining` says how much of the shape the string left uncovered, from 0 to 1. `art.chordLines(upTo = n)` draws only the first `n` chords, so you can show the string being wound.
 
+#### The chords as points on a Möbius strip
+
+Every chord joins two pins, and which end is which does not matter, so a chord is an unordered pair of pin indices. Ordered pairs `(a, b)` fill a square whose sides both wrap round the ring, a torus. Forgetting the order folds that torus in half along its diagonal, and what is left is a Möbius strip. [*Möbius string art*](https://arxiv.org/abs/2611.33918) (CC-BY-4.0) uses this strip to look at string art as a whole rather than one chord at a time.
+
+`pinPairToStrip(a, b, pins)` gives a chord's place on the strip as two numbers. The gap `k` is how many pins the chord spans going forward from one end to the other: near 0 or `pins` it is a short chord by the rim, and at `pins / 2` it is a diameter. The middle `m` is the pin halfway along that span, so it says which way the chord faces. `m` runs from 0 to `pins / 2`, because a chord turned half a turn is the same chord with its ends swapped. That is where the twist comes in: the left and right edges of the strip are glued with a flip, `(pins / 2, k)` being the same chord as `(0, pins - k)`. `stripToPinPair(m, k, pins)` goes back.
+
+```diffstatic {data-lang=kotlin}
+:::static
+fun pinPairToStrip(a: Int, b: Int, pins: Int): Pair<Double, Double>   // (m, k)
+fun stripToPinPair(m: Double, k: Double, pins: Int): Pair<Double, Double>
+fun pinPairStrip(width: Double = 400.0, height: Double = 400.0, ...): List<FLine>
+fun StringArt.stripDots(width: Double = 400.0, height: Double = 400.0, upTo: Int = strings, ...): FLine
+```
+
+`pinPairStrip()` draws the strip, gap upward and middle across, with the line of diameters dashed through it and arrows on the glued edges pointing opposite ways. `art.stripDots()` puts a dot on it for every chord the string took. Here is the "m" from above beside its 1,500 chords on the strip. The greedy string, picking one chord at a time, still leaves trails: runs of chords that turn together, each a tangent to one of the letter's curves, show as streaks of dots.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/string_art_strip.png" embed=true alt="Left, the string-art m: a disc of white chords ringed by orange pins. Right, a square with arrows on its left and right edges pointing opposite ways and a dashed line across its middle; it is scattered with white dots, which gather into curved streaks crossing the square and dense clusters along its left and right edges."}
+:::static
+val m = layoutText("m", typeface("Helvetica", 400.0)).toFLine()
+val art = m.stringArt(strings = 1500, pins = 200)
+
+val side = art.pins.maxOf { it.y } - art.pins.minOf { it.y }
+val corner = vec(art.pins.maxOf { it.x } + 60.0, art.pins.minOf { it.y })
+val strip = pinPairStrip(width = side, height = side) + art.stripDots(width = side, height = side, size = 0.5)
+
+lines(art.chordLines() + art.pinDots() + strip.map { it + corner }, w = 720.0, h = 350.0, fitToSize = true)
+```
+
+#### Families of strings: `stringArtGeneratrix(...)`
+
+Classic thread-on-nails pieces are not wound chord by chord. They take a rule: join pin `t` to pin `2t` for every `t`, and the chords envelope a cardioid; pin `t` to pin `3t` gives a nephroid; pin `t` to pin `t + 60` keeps every chord the same length and envelopes a circle. Each rule is a curve on the strip, the paper's *generatrix*, and its chords are the points along that curve. `Generatrix` is such a rule. `multiplier` and `offset` give the straight ones; `amplitude`, `frequency` and `phase` bend the rule with a sine round the whole ring; `start` and `span` keep an arc of it, so it envelopes part of a curve; and `harmonics` bend it further along that arc. `g.chords(count, pins)` lays `count` chords evenly along it, and `g.stripCurve(pins)` draws it on the strip.
+
+```diffstatic {data-lang=kotlin}
+:::static
+data class Generatrix(
+    val offset: Double,
+    val multiplier: Double = 2.0,
+    val amplitude: Double = 0.0,
+    val frequency: Double = 1.0,
+    val phase: Double = 0.0,
+    val start: Double = 0.0,
+    val span: Double = 1.0,
+    val harmonics: List<Double> = emptyList(),
+)
+
+fun FLine.stringArtGeneratrix(
+    strings: Int = 1500,
+    families: Int = 3,
+    pins: Int = 200,
+    frame: FLine? = null,
+    resolution: Int = 200,
+    lineWidth: Double? = null,
+    filled: Boolean = false,
+    stringWeight: Double = 0.2,
+    background: Double = 0.5,
+    multipliers: List<Double> = listOf(-1.0, 1.0, 2.0, 3.0, 4.0, -2.0),
+    spans: List<Double> = listOf(1.0, 0.5, 0.25),
+    harmonics: Int = 4,
+    iterations: Int = 12,
+): StringFamilies
+```
+
+`shape.stringArtGeneratrix(strings, families)` fits `families` generatrices to a shape, `strings` chords between them. It fits them one after another, each against what the earlier ones left uncovered, scoring a family the way `stringArt` scores a chord. A coarse search tries each of `multipliers` at many offsets, round the whole ring and over arcs of it; then coordinate descent nudges every parameter in turn with shrinking steps. The paper fits its curves with a differentiable renderer; this is the plain version of the same idea, on the raster `stringArt` uses, so `remaining` means the same for both. The result has `chordLines()` and `pinDots()` like `StringArt`, a colour per family if you pass `colors`, and `stripCurves()` for the fitted curves. Its chords are not one wound string: each family is a set of strings.
+
+Here is the heart outline with 900 strings both ways. On the left, the greedy string. In the middle, six families of 150 strings, one colour each; their envelopes are smooth, and the heart is made of a few clean sweeps instead of a haze. On the right are the six curves on the strip, over the greedy string's chords as grey dots.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/string_art_families.png" embed=true alt="Three panels. Left, a disc of faint white chords in which a heart outline shows. Middle, a disc of chords in six colours that sweep in bundles, their envelopes tracing the heart's two lobes and the V of its point. Right, the Möbius strip square with faint grey dots and six coloured curves, short arcs that cross it."}
+:::static
+val heart = fline {
+    moveTo(0, -60)
+    cubicTo(40, -140, 160, -80, 0, 90)
+    cubicTo(-160, -80, -40, -140, 0, -60)
+}
+val budget = 900
+val colors = [
+    vec(1.0, 0.45, 0.35, 0.2),
+    vec(1.0, 0.8, 0.3, 0.2),
+    vec(0.45, 0.9, 0.45, 0.2),
+    vec(0.35, 0.8, 1.0, 0.2),
+    vec(0.65, 0.5, 1.0, 0.2),
+    vec(1.0, 0.5, 0.85, 0.2),
+]
+
+val greedy = heart.stringArt(strings = budget, pins = 160)
+val families = heart.stringArtGeneratrix(strings = budget, families = 6, pins = 160)
+println("greedy $greedy")
+println("families $families")
+
+val left = greedy.pins.minOf { it.x }
+val top = greedy.pins.minOf { it.y }
+val side = greedy.pins.maxOf { it.y } - top
+val middle = vec(side + 30.0, 0.0)
+val right = vec(left + 2 * (side + 30.0), top)
+val solid = colors.map { vec(it.x, it.y, it.z, 0.95) }
+val strip = pinPairStrip(width = side, height = side) +
+    greedy.stripDots(width = side, height = side, size = 0.4, color = vec(1.0, 1.0, 1.0, 0.25)) +
+    families.stripCurves(width = side, height = side, colors = solid)
+
+lines(
+    greedy.chordLines() + greedy.pinDots() +
+        (families.chordLines(colors = colors) + families.pinDots()).map { it + middle } +
+        strip.map { it + right },
+    w = 900.0,
+    h = 300.0,
+    fitToSize = true,
+)
+```
+
+Families win where a shape is made of smooth curves, like the heart's lobes. A shape of straight strokes, like the "m", needs many more of them: an envelope of chords bends everywhere, so a straight stem is only ever a tangent, and with a handful of families the greedy string's version reads better.
+
 ## Advanced / experimental curves (FLineGeometry)
 
 These are more specialized tools that are still extremely useful when you need them.

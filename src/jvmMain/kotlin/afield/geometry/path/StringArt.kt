@@ -518,21 +518,27 @@ private fun floorMod(x: Double, n: Double): Double {
 }
 
 /**
- * A family of strings given by one curve on the pin-pair torus: chord `t` joins pin `t` to pin
- * `offset + multiplier * t + amplitude * sin(2π * frequency * t / N + phase)`, for `t` once round
- * the ring.
+ * A family of strings given by one curve on the pin-pair torus. As `u` runs from 0 to 1, chord `u`
+ * joins pin `t = start + span * N * u` to pin
+ * `offset + multiplier * t + amplitude * sin(2π * frequency * t / N + phase) + Σ wave`, where the
+ * waves are [harmonics] laid along the family itself.
  *
  * Classic string-art figures are such curves. `multiplier = 2` joins pin `t` to pin `2t`, whose
  * chords envelope a cardioid; `3` a nephroid; `1` keeps every chord the same length, enveloping a
- * circle; `-1` makes them all parallel. On the [pinPairToStrip] Möbius strip each is a line, and
- * [amplitude] bends it, so the envelope bends too. Fit one to a picture with
- * [stringArtGeneratrix], or lay one out by hand.
+ * circle; `-1` makes them all parallel. On the [pinPairToStrip] Möbius strip each is a line.
+ * [amplitude] and [harmonics] bend it, so the envelope bends too, and a [span] less than 1 keeps
+ * only part of it, an arc of the envelope. Fit some to a picture with [stringArtGeneratrix], or lay
+ * one out by hand.
  *
- * @property offset where pin 0's chord lands, in pins.
- * @property multiplier how fast the far end runs round the ring as `t` goes once round.
- * @property amplitude how far a sine wave pushes the far end, in pins.
- * @property frequency how many waves fit once round the ring.
- * @property phase where the wave starts, in radians.
+ * @property offset where the chord from pin 0 lands, in pins.
+ * @property multiplier how fast the far end runs round the ring as the near end goes once round.
+ * @property amplitude how far a sine wave over the whole ring pushes the far end, in pins.
+ * @property frequency how many of those waves fit once round the ring.
+ * @property phase where that wave starts, in radians.
+ * @property start the pin the family starts from.
+ * @property span how much of the ring the near end covers, from 0 to 1.
+ * @property harmonics extra bends along the family, in pins: cosine and sine weights of one wave,
+ *   then of two waves, and so on, over the family's own length.
  */
 data class Generatrix(
     val offset: Double,
@@ -540,18 +546,28 @@ data class Generatrix(
     val amplitude: Double = 0.0,
     val frequency: Double = 1.0,
     val phase: Double = 0.0,
+    val start: Double = 0.0,
+    val span: Double = 1.0,
+    val harmonics: List<Double> = emptyList(),
 ) {
-    /** The chord at parameter [t], as fractional pin indices, not yet wrapped. */
-    fun chordAt(t: Double, pins: Int): Pair<Double, Double> =
-        t to offset + multiplier * t + amplitude * sin(2 * PI * frequency * t / pins + phase)
+    /** The chord at [u] from 0 to 1 along the family, as fractional pin indices, not yet wrapped. */
+    fun chordAt(u: Double, pins: Int): Pair<Double, Double> {
+        val t = start + span * pins * u
+        var b = offset + multiplier * t + amplitude * sin(2 * PI * frequency * t / pins + phase)
+        for (j in harmonics.indices) {
+            val w = 2 * PI * (j / 2 + 1) * u
+            b += harmonics[j] * if (j % 2 == 0) cos(w) else sin(w)
+        }
+        return t to b
+    }
 
     /**
-     * [count] chords spaced evenly once round the ring, each rounded to its nearest pins and
-     * wrapped into `[0, pins)`. Chords that round to a single pin are dropped, so there may be
-     * fewer than [count]; repeats are kept, since a real string can wrap the same pair twice.
+     * [count] chords spaced evenly along the family, each rounded to its nearest pins and wrapped
+     * into `[0, pins)`. Chords that round to a single pin are dropped, so there may be fewer than
+     * [count]; repeats are kept, since a real string can wrap the same pair twice.
      */
     fun chords(count: Int, pins: Int): List<Pair<Int, Int>> = (0 until count).mapNotNull { i ->
-        val (a, b) = chordAt(i * pins.toDouble() / count, pins)
+        val (a, b) = chordAt(if (span >= 1.0) i.toDouble() / count else i / max(1.0, count - 1.0), pins)
         val ia = Math.floorMod(a.roundToInt(), pins)
         val ib = Math.floorMod(b.roundToInt(), pins)
         if (ia == ib) null else ia to ib
@@ -562,7 +578,7 @@ data class Generatrix(
      * laid out as [pinPairStrip] lays it out. Where the curve crosses the glued edge it is broken
      * and continues from the other side, flipped.
      *
-     * @param samples how many points to sample once round the ring.
+     * @param samples how many points to sample along the family.
      */
     fun stripCurve(
         pins: Int,
@@ -575,7 +591,7 @@ data class Generatrix(
         val f = FLine()
         var last: Pair<Double, Double>? = null
         for (i in 0..samples) {
-            val (a, b) = chordAt(i * pins.toDouble() / samples, pins)
+            val (a, b) = chordAt(i.toDouble() / samples, pins)
             val (m, k) = pinPairToStrip(a, b, pins)
             val x = m / (pins / 2.0) * width
             val y = k / pins * height
@@ -729,8 +745,9 @@ class StringFamilies internal constructor(
  * Where [stringArt] picks one chord at a time, this picks whole curves on the pin-pair Möbius strip
  * (see [pinPairToStrip] and [Generatrix]) and lets each lay down `strings / families` chords spaced
  * along it. The families are fitted one after another, each against what the earlier ones left
- * uncovered: a coarse search over [Generatrix.offset] and [Generatrix.multiplier] (`multipliers`),
- * then coordinate descent over all five parameters with shrinking steps. A family is scored the way
+ * uncovered: a coarse search over [Generatrix.offset], [Generatrix.multiplier] (from [multipliers])
+ * and arcs of the ring (from [spans]), then coordinate descent over every parameter, [harmonics]
+ * included, with shrinking steps. A family is scored the way
  * [stringArt] scores a chord, target covered minus [background] times empty space crossed,
  * averaged along each chord and summed over the family's chords as they are drawn.
  *
@@ -741,6 +758,8 @@ class StringFamilies internal constructor(
  * @param strings the string budget across all families.
  * @param families how many families to fit.
  * @param multipliers the multipliers the coarse search starts from.
+ * @param spans the arcs of the ring, as fractions, that the coarse search tries for a family.
+ * @param harmonics how many [Generatrix.harmonics] weights each family may bend with.
  * @param iterations coordinate-descent passes per family.
  * @param pins how many pins.
  * @param frame where the pins go; see [stringArt].
@@ -761,6 +780,8 @@ fun FLine.stringArtGeneratrix(
     stringWeight: Double = 0.2,
     background: Double = 0.5,
     multipliers: List<Double> = listOf(-1.0, 1.0, 2.0, 3.0, 4.0, -2.0),
+    spans: List<Double> = listOf(1.0, 0.5, 0.25),
+    harmonics: Int = 4,
     iterations: Int = 12,
 ): StringFamilies {
     require(pins >= 3) { "stringArtGeneratrix needs at least 3 pins, got $pins" }
@@ -807,26 +828,38 @@ fun FLine.stringArtGeneratrix(
 
         var best = Generatrix(0.0, multipliers.first())
         var bestScore = Double.NEGATIVE_INFINITY
-        for (q in multipliers) for (o in 0 until 24) for (amp in listOf(0.0, pins / 12.0)) {
-            val g = Generatrix(offset = o * pins / 24.0, multiplier = q, amplitude = amp, frequency = 2.0)
+        fun consider(g: Generatrix) {
             val s = eval(g)
             if (s > bestScore) { bestScore = s; best = g }
         }
-        var steps = doubleArrayOf(pins / 48.0, 0.25, pins / 24.0, 1.0, PI / 4)
-        repeat(iterations) {
-            for (p in 0 until 5) for (dir in listOf(1.0, -1.0)) {
-                val d = steps[p] * dir
-                val g = when (p) {
-                    0 -> best.copy(offset = best.offset + d)
-                    1 -> best.copy(multiplier = best.multiplier + d)
-                    2 -> best.copy(amplitude = best.amplitude + d)
-                    3 -> best.copy(frequency = (best.frequency + d).coerceAtLeast(0.0))
-                    else -> best.copy(phase = best.phase + d)
-                }
-                val s = eval(g)
-                if (s > bestScore) { bestScore = s; best = g }
+        for (q in multipliers) for (o in 0 until 24) for (span in spans) {
+            val starts = if (span >= 1.0) 1 else 8
+            for (st in 0 until starts) {
+                consider(Generatrix(offset = o * pins / 24.0, multiplier = q, start = st * pins / 8.0, span = span))
             }
-            steps = DoubleArray(5) { steps[it] * 0.7 }
+        }
+        best = best.copy(harmonics = List(harmonics) { 0.0 })
+
+        // coordinate descent: offset, multiplier, amplitude, frequency, phase, start, span, harmonics...
+        var steps = doubleArrayOf(pins / 48.0, 0.25, pins / 24.0, 1.0, PI / 4, pins / 32.0, 0.1) +
+            DoubleArray(harmonics) { pins / 24.0 }
+        repeat(iterations) {
+            for (p in steps.indices) for (dir in listOf(1.0, -1.0)) {
+                val d = steps[p] * dir
+                consider(
+                    when (p) {
+                        0 -> best.copy(offset = best.offset + d)
+                        1 -> best.copy(multiplier = best.multiplier + d)
+                        2 -> best.copy(amplitude = best.amplitude + d)
+                        3 -> best.copy(frequency = (best.frequency + d).coerceAtLeast(0.0))
+                        4 -> best.copy(phase = best.phase + d)
+                        5 -> best.copy(start = best.start + d)
+                        6 -> best.copy(span = (best.span + d).coerceIn(0.05, 1.0))
+                        else -> best.copy(harmonics = best.harmonics.toMutableList().also { it[p - 7] += d })
+                    }
+                )
+            }
+            steps = DoubleArray(steps.size) { steps[it] * 0.7 }
         }
         val chords = best.chords(count, pins).filter { (a, b) -> r.apart(a, b) }
         chords.forEach { (a, b) -> r.draw(a, b) }
