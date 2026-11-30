@@ -132,7 +132,9 @@ fun PlayheadTrack.liveVoice(
         liveVoices[key] = voice
         afield.runtime.lifecycle.LifecycleLedger.claim(
             "stroke-live-voice", "$name:$key",
-            slot = afield.runtime.lifecycle.LedgerSlot(liveVoices, key),
+            // Keyed by box and track name, not by this track's map: a re-run usually builds a fresh
+            // track, and its claim must still supersede the last run's.
+            slot = afield.runtime.lifecycle.LedgerSlot(LiveStrokeVoice::class, "$key:$name"),
             owner = owner,
             release = { liveVoices.remove(key, voice) },
         )
