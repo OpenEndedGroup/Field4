@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T14:27:21.273Z",
+  "capturedAt": "2026-11-29T22:31:36.958Z",
   "documentName": "ai4_iframe_hello",
   "outputs": [
     {
@@ -9,8 +9,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 728,
-      "height": 388,
+      "width": 720,
+      "height": 380,
       "path": "outputs/0.html"
     }
   ]

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:16:47.194Z",
+  "capturedAt": "2026-11-29T23:05:17.494Z",
   "documentName": "keyframer_worked_example",
   "outputs": [
     {
@@ -26,11 +26,11 @@
     {
       "uid": "keyframe_updatecode",
       "channel": "code",
-      "open": true,
+      "open": false,
       "warnings": [],
       "kinds": [],
       "width": 396,
-      "height": 158,
+      "height": 147,
       "path": "outputs/2.html"
     },
     {

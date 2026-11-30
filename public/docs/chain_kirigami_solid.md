@@ -98,7 +98,7 @@ simulated this in
 [A kirigami approach to engineering elasticity in nanocomposites through patterned defects](https://doi.org/10.1038/nmat4327),
 Nature Materials 14, 785–789, 2015.)
 
-`afield.examples.chain.KirigamiPopUp` simulates the cut plate from the first section. Each tile is a
+[`KirigamiPopUp`](reference/examples.md#kirigamipopup-kt-kirigamipopup) simulates the cut plate from the first section. Each tile is a
 rigid plate. Each hinge is that section's bridge: a ligament `2 * gap` long from tile to tile,
 `bridge` wide along its cut and `thickness` thick. Beam theory gives it four stiffnesses:
 
@@ -112,12 +112,14 @@ step starts from the last pose and relaxes the sheet to the nearest energy minim
 cut with a random rest kink of 0.001 rad, the small imperfection that decides which way each tile
 tips.
 
-The solver is `afield.simulation.physics.HingedPlates`, which relaxes rigid plates joined by those
+The solver is [`HingedPlates`](reference/simulation.md#hingedplates-kt-hingedplates), which relaxes rigid plates joined by those
 four-stiffness hinges by Levenberg–Marquardt. Field's particle solver, `SimdVerlet`, is the wrong
 tool here: its particles have no orientation, so a ligament cannot twist, and its constraint
 stiffness is multiplied by the iteration count, so there is no force to read a stress from.
 
-The sweep below stretches three sheets, 0.06, 0.08 and 0.12 thick, to 4% in steps of 0.1%:
+The sweep below builds three sheets with [`KirigamiPopUp.sheet`](reference/examples.md#kirigamipopup-kt--kirigamipopup--sheet),
+0.06, 0.08 and 0.12 thick. It stretches them to 4% in steps of 0.1% and reads each
+[buckling threshold](reference/examples.md#kirigamipopup-kt--kirigamipopup--threshold).
 
 ```diffstatic {data-lang=kotlin}
 import afield.examples.chain.KirigamiPopUp

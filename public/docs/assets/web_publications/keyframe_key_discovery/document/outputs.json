@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:16:42.903Z",
+  "capturedAt": "2026-11-29T23:05:14.904Z",
   "documentName": "keyframe_key_discovery",
   "outputs": [
     {
@@ -9,8 +9,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 908,
-      "height": 388,
+      "width": 900,
+      "height": 380,
       "path": "outputs/0.html"
     },
     {
@@ -19,8 +19,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 908,
-      "height": 408,
+      "width": 900,
+      "height": 400,
       "path": "outputs/1.html"
     },
     {
@@ -29,8 +29,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 908,
-      "height": 328,
+      "width": 900,
+      "height": 320,
       "path": "outputs/2.html"
     },
     {
@@ -39,8 +39,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 908,
-      "height": 388,
+      "width": 900,
+      "height": 380,
       "path": "outputs/3.html"
     }
   ]

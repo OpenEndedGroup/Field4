@@ -15,7 +15,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -388,7 +388,8 @@ class ScheduleHealth(Isolated):
     def test_notification_only_on_new_or_changed_problem_and_quiet_recovery(self):
         from types import SimpleNamespace
         report = {'routines': [{'name': 'alpha', 'health': {'state': 'overdue'}}]}
-        with mock.patch.object(routines.sys, 'platform', 'darwin'), mock.patch.object(
+        stderr = io.StringIO()
+        with redirect_stderr(stderr), mock.patch.object(routines.sys, 'platform', 'darwin'), mock.patch.object(
                 routines.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stderr='')) as send:
             self.assertTrue(routines.notify_health(report))
             self.assertTrue(routines.notify_health(report))
@@ -407,6 +408,11 @@ class ScheduleHealth(Isolated):
             report['routines'][0]['health']['state'] = 'overdue'
             self.assertTrue(routines.notify_health(report))
             self.assertEqual(send.call_count, 3)
+        self.assertEqual(stderr.getvalue().splitlines(), [
+            'routine notification submitted to macOS: alpha: overdue',
+            'routine notification submitted to macOS: alpha: failed',
+            'routine notification submitted to macOS: alpha: overdue',
+        ])
 
     def test_failed_notification_is_retried(self):
         from types import SimpleNamespace

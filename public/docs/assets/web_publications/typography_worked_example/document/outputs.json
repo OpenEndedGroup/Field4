@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-21T01:23:47.917Z",
+  "capturedAt": "2026-11-29T23:34:47.556Z",
   "documentName": "typography_worked_example",
   "outputs": [
     {
@@ -31,7 +31,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 352,
+      "width": 348,
       "height": 236,
       "path": "outputs/2.html"
     },

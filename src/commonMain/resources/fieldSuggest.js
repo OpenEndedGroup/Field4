@@ -342,6 +342,7 @@ const titleForCategory = (category) => {
     shader: "Shader",
     shaders: "Shader",
     metadata: "Metadata",
+    "web history": "Web history",
   };
   return (
     known[key] ||
@@ -1304,6 +1305,11 @@ class FieldSuggestController {
       if (this.handleCallTransition(event)) return;
       if (this.isVisible()) this.scheduleOpen({ manual: false });
     });
+    editor.onDidType((text) => {
+      if (text && getLanguageId(editor.getModel()) === "kotlin") {
+        this.open({ urlOnly: true });
+      }
+    });
     editor.onDidChangeCursorPosition(() => {
       if (this.isVisible()) this.scheduleOpen({ manual: false });
     });
@@ -1335,11 +1341,37 @@ class FieldSuggestController {
 
   async open(options = {}) {
     if (!this.isSupported()) return false;
-    if (!options.manual && Date.now() < this.suppressOpenUntil) return false;
     const editor = this.editor;
     const model = editor.getModel();
     const position = editor.getPosition();
     if (!model || !position) return false;
+    const languageId = getLanguageId(model);
+    const history = languageId === "kotlin"
+      ? window.fieldWebHistory?.completions(model, position)
+      : null;
+    if (history) {
+      this.hide({ reason: "web-history" });
+      if (history.urls.length === 0) return false;
+      const range = new this.monaco.Range(position.lineNumber, history.start, position.lineNumber, history.end);
+      this.lastQuery = "";
+      this.lineNote = null;
+      this.baseItemsLoaded = true;
+      this.renderItems(history.urls.map(url => ({
+        label: url,
+        displayText: url,
+        insertText: url.replace(/["\\$]/g, character => "\\" + character),
+        category: "web history",
+        source: "web-history",
+        icon: "↗",
+        range,
+      })), { ordered: true });
+      return true;
+    }
+    if (options.urlOnly || (!options.manual && this.items[0]?.source === "web-history")) {
+      if (this.items[0]?.source === "web-history") this.hide();
+      return false;
+    }
+    if (!options.manual && Date.now() < this.suppressOpenUntil) return false;
 
     try {
       editor.trigger("afield-suggest", "hideSuggestWidget", {});
@@ -1349,7 +1381,6 @@ class FieldSuggestController {
     this.lastQuery = word.word || "";
     this.memberContext = isMemberCompletionPosition(model, position);
     this.openPosition = position;
-    const languageId = getLanguageId(model);
     const target = getCompletionTarget(editor, model);
     if (!target.uid) {
       this.hide({ reason: "missing-target" });
@@ -1543,7 +1574,7 @@ class FieldSuggestController {
   }
 
   renderItems(items, options = {}) {
-    this.items = this.filterAndLimit(items);
+    this.items = options.ordered ? items : this.filterAndLimit(items);
     this.root.style.display = "grid";
     if (this.items.length === 0) {
       this.activeIndex = -1;
@@ -1740,6 +1771,10 @@ class FieldSuggestController {
     const note = lineNoteHtml(this.lineNote);
     if (!item) {
       doc.innerHTML = note || `<div class="afield-suggest-doc-empty">No documentation available</div>`;
+      return;
+    }
+    if (item.source === "web-history") {
+      doc.innerHTML = `<code>${escapeHtml(item.label)}</code>`;
       return;
     }
     doc.innerHTML = note + renderDocumentation(item) + this.renderNavControl();
@@ -2056,9 +2091,10 @@ class FieldSuggestController {
       : null;
     if (importEdit) edits.push(importEdit);
     this.editor.executeEdits("afield-suggest", edits);
-    touchRecency(item);
+    if (item.source !== "web-history") touchRecency(item);
     this.finishInteraction("accepted", "selected", item, this.activeIndex);
     const shouldShowSignature =
+      item.source !== "web-history" &&
       itemLooksCallable(item) &&
       String(item.insertText || item.displayText || "").includes("(");
     // Accepting a directory in a path string goes straight on to its contents.

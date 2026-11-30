@@ -80,12 +80,35 @@ This is intentional: all three compile into or execute from the same Gradle/Kotl
 outputs, and concurrent builds can corrupt incremental-compiler backups and class
 directories. Since 2026-09-28 raw `./gradlew ...` honours the lock too
 (`settings.gradle.kts`): while another live process holds it, a build prints
-`WAIT gradle: verification lock held by {...}` every 15 s and continues when it is
-released (up to `AFIELD_VERIFICATION_LOCK_WAIT_SEC`, default 1800). Builds the owner
+`WAIT gradle: waiting on verification lock held by {...} for N min` every minute and
+continues when it is released. The wait has no limit unless
+`AFIELD_VERIFICATION_LOCK_WAIT_SEC` is set (a fixed give-up made a long guard ahead
+in the queue into a red of its own). Builds the owner
 itself spawns carry `AFIELD_VERIFICATION_LOCK_OWNER=<owner pid>` and go straight
 through. `AFIELD_VERIFICATION_LOCK=fail` stops immediately instead of waiting,
 `AFIELD_VERIFICATION_LOCK=off` disables the check, IDE sync never waits, and a lock
 file naming a dead (or reused) pid is ignored as stale.
+
+That check only waits on a wrapper; it never stopped two raw builds from
+overlapping, which crashed `compileKotlinJs` (Fir2Ir) beside `checkBoxCodeCompiles`
+on 2026-11-28. Since 2026-11-29 every root build also *holds*
+`.field-backdoor/gradle-build.lock` (an OS file lock, so a dead daemon cannot leave
+it stale) from settings evaluation to build end, printing
+`WAIT gradle: waiting on {holder pid, command, tasks} (holds gradle-build.lock) for N min`
+while it waits; the same `AFIELD_VERIFICATION_LOCK` modes and wait rule apply. A wrapper
+that starts while one is held says so (`gradle_build_lock_holder` in
+`tools/verification_runtime.py`). A task that runs an app releases it as it starts:
+every task in the `application` group and any task setting
+`extra["afield.releasesBuildLock"] = true` (`runJvm` does). Checks, generators and
+tests keep it, since they load classes from `build/` lazily. Processes a build forks
+carry `AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes through.
+`AFIELD_RUN_GRADLE_LOCK_TEST=1 uv run --project . python tools/test_gradle_build_lock.py`
+checks it against the real build.
+
+The Runloop watchdog (`BoxInterrupt.Watchdog`) interrupts box code after its
+allowance (30 s by default) only once the Runloop thread has spent half of it on
+CPU, or at four times the allowance regardless, so a host-load starvation stall is
+reported (with CPU ms, wall ms and load average) rather than read as a hung box.
 
 Smoke `expect.outputContains` / `outputNotContains` inspect emitted text only:
 `output` and `peer-output` HTML, `set-output` values, and notification text. Source
@@ -707,6 +730,24 @@ Add or update executable docs examples when:
 - the behavior is part of user-facing documentation
 - the screenshot/video is documentation and regression evidence
 - the example should stay visible on the public docs page
+
+### A JVM test of a program a docs page prints
+
+When a unit test exercises a program that a page also shows (a Datalog program, a Petri net, a
+shader), the test reads it from the page instead of keeping a copy. Give the fence a `name="..."`
+and call `DocsFences.string("<page>.md", "<fence-name>")`
+(`src/jvmTest/kotlin/afield/tools/docs/DocsFences.kt`): it returns the fence's first
+triple-quoted string, `trimIndent`ed, the value the box passes on (`index =` for a later one;
+`DocsFences.body(...)` for the whole fence without its `:::` markers). Now an edit to the page is
+an edit to the test's input, and the test's assertions say whether the page still does what its
+prose claims. A copy cannot do that: it stays green on the old text while the page shows new text.
+When the same program sits in several fences of a page (a `:::before`/`:::after` sequence), assert
+they agree, as `DatalogLinearScanTest` does over the four register-allocation fences.
+
+Keep a copy only when the test deliberately varies the program; then it is a different program and
+should not look like the page's. Current users: `DatalogLinearScanTest` (`datalog.md`),
+`PetriNotationTest` (`petri_nets.md`). `FieldMLSmokeExamplesTest` and `MarfDocsGuardTest` are the
+older, page-wide forms of the same idea (compile every fence; require a snippet verbatim).
 
 Use a one-off backdoor command when:
 - you are diagnosing a bug

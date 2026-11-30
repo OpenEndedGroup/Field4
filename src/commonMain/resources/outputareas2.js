@@ -171,6 +171,11 @@ function disclosureInterface(container) {
                 return clipFor;
         }
 
+        function isTransientContent(node) {
+                const element = node instanceof Element ? node : node.parentElement;
+                return !!element?.closest(".field-transient");
+        }
+
         function rangeContentSize(root, clipFor = () => NO_CLIP, scale = 1) {
                 if (!(root instanceof Element)) return { width: 0, height: 0 };
                 const ownerDocument = root.ownerDocument || document;
@@ -185,7 +190,7 @@ function disclosureInterface(container) {
                                 nodeFilter.SHOW_TEXT,
                                 {
                                         acceptNode(node) {
-                                                return node?.textContent?.trim()
+                                                return node.textContent.trim() && !isTransientContent(node)
                                                         ? nodeFilter.FILTER_ACCEPT
                                                         : nodeFilter.FILTER_REJECT;
                                         }
@@ -531,7 +536,7 @@ function disclosureInterface(container) {
                 }
 
                 Array.from(d.cw.querySelectorAll("*")).forEach((node) => {
-                        if (!(node instanceof Element) || !isElementVisible(node)) return;
+                        if (isTransientContent(node) || !isElementVisible(node)) return;
 
                         // Nothing inside a self-bounded scroller can make the panel larger than
                         // the scroller itself (see `clipsAxis`).
@@ -618,7 +623,7 @@ function disclosureInterface(container) {
                         requestAnimationFrame(() => {
                                 const current = disclosures.get(id);
                                 const state = ensureState(id);
-                                if (!current || current.borrowed || current.inline || !state.open || state.userSized || state.autoSizeToken !== token) return;
+                                if (!current || !usesContentAutoSize(current) || !state.open || state.userSized || state.autoSizeToken !== token) return;
 
                                 const natural = contentSizeForDisclosure(current);
                                 const currentWidth = Number(state.width) || DEFAULT_W;
@@ -817,12 +822,36 @@ function disclosureInterface(container) {
                 return true;
         }
 
+        function fixedSizeRoot(d) {
+                const root = d?.cw?.firstElementChild;
+                return root?.matches('[data-afield-auto-size-mode="fixed"][data-afield-intrinsic-width][data-afield-intrinsic-height]') ? root : null;
+        }
+
+        // A web panel supplies its outer size up front. Reading it never probes the live page's
+        // viewport, and the same declaration stays in effect across visits and redirects.
+        function rememberDeclaredPanelSize(id, d, root) {
+                const st = ensureState(id);
+                if (st.userSized || d.sizedFrom === root) return false;
+                d.sizedFrom = root;
+                const { width, height } = clampAutoSizeForId(id,
+                        parsePixels(root.dataset.afieldIntrinsicWidth), parsePixels(root.dataset.afieldIntrinsicHeight));
+                const changed = st.width !== width || st.height !== height;
+                Object.assign(st, { width, height });
+                return changed;
+        }
+
         function markContentChanged(id, reason = "content-change") {
                 const st = ensureState(id);
                 st.contentVersion = (st.contentVersion || 0) + 1;
                 states.set(id, st);
                 const d = disclosures.get(id);
-                if (d?.borrowed) return;
+                if (!d || d.borrowed) return;
+                const root = fixedSizeRoot(d);
+                if (root) {
+                        if (rememberDeclaredPanelSize(id, d, root) && st.open) applyOpen(id, d);
+                        return;
+                }
+                d.sizedFrom = null;
                 if (!st.userSized && usesContentAutoSize(d)) {
                         scheduleAutoSize(id, reason);
                 } else if (!st.userSized) {
@@ -984,6 +1013,7 @@ function disclosureInterface(container) {
 
         function autoSizeModeForDisclosure(d) {
                 if (!d || d.inline) return "content";
+                if (fixedSizeRoot(d)) return "fixed";
                 const mode = d.cw?.dataset?.afieldAutoSizeMode;
                 return typeof mode === "string" && mode.trim()
                         ? mode.trim().toLowerCase()
@@ -1085,7 +1115,13 @@ function disclosureInterface(container) {
         }
 
         function primeAutoSizeForOpen(id, d) {
-                if (!d || d.borrowed || d.inline || !usesContentAutoSize(d)) return;
+                if (!d || d.borrowed || d.inline) return;
+                const root = fixedSizeRoot(d);
+                if (root) {
+                        rememberDeclaredPanelSize(id, d, root);
+                        return;
+                }
+                if (!usesContentAutoSize(d)) return;
                 const st = ensureState(id);
                 if (st.userSized || st.lastAutoSizedContentVersion === (st.contentVersion || 0)) return;
 
@@ -1177,13 +1213,11 @@ function disclosureInterface(container) {
                 }
 
                 if (!d.contentMutationObserver && typeof MutationObserver !== "undefined") {
-                        // A control's transient UI (the slider's type-in field) is not
-                        // content: re-running auto-size for it shrinks the panel mid-edit.
-                        const isTransient = (n) => n.nodeType === 1 && n.classList.contains("field-transient");
+                        // Editing controls such as the URL suggestions can redraw without remeasuring the panel.
                         d.contentMutationObserver = new MutationObserver((records) => {
-                                if (records.every((r) => r.type === "childList"
-                                        && [...r.addedNodes, ...r.removedNodes].length > 0
-                                        && [...r.addedNodes, ...r.removedNodes].every(isTransient))) return;
+                                if (records.every((r) => isTransientContent(r.target) ||
+                                        (r.type === "childList" &&
+                                                [...r.addedNodes, ...r.removedNodes].every(isTransientContent)))) return;
                                 bindContentLoadEvents(id, d);
                                 observeContentTargets(id, d);
                                 markContentChanged(id, "mutation");

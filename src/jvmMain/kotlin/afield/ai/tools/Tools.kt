@@ -636,7 +636,7 @@ data class CodeUseSemanticAnalyzeCodeRequest(
 
 /** Semantic retrieval tools ------------------------------------------------ */
 
-@JsonClassDescription("Search Field's native Lucene semantic retrieval index across Field internals, current workspace code and saved Markdown text frames, and documentation. This is natural-language to code/docs retrieval, not compiler resolution. Set corpus for one corpus, or corpora for combinations. Available corpora are field-internals, workspace, and documentation. Leave both blank to search all corpora. Use documentName with corpus/workspace to search a specific current workspace document. Results include BM25/symbol/vector ranks when available; vector search is active only when the local ONNX embedder is configured.")
+@JsonClassDescription("Search Field by description. The default corpus is documentation. A documentName or boxId defaults to workspace, and a pathPrefix restricts results to that path. Set corpus to field-internals for implementation code, workspace for saved boxes and text, documentation for guides, or tutorials for worked examples. Use corpora to combine scopes, or set corpus to all for an explicitly broad search. Results include BM25, symbol, and vector ranks when available.")
 @AgentToolMeta("retrieval", effects = [ToolEffect.FILESYSTEM_READ])
 data class SemanticRetrievalSearchRequest(
     val query: String,

@@ -872,6 +872,12 @@ class RunnerOptions:
     # so a figure of something only saving makes (document history, backups) needs a real document,
     # and a fixed name would carry every earlier capture's saves into the next one.
     fresh_document: bool = False
+    # `video-audio-spec="<scene>"` (video= only): give the recorded clip a soundtrack. After the
+    # recording the runner renders `<audio-renderer>.renderWav("<scene>", …)` in the same Field
+    # JVM, exactly as an audio= fence would, and muxes it into the mp4 from the clip's t=0 (padded
+    # or cut to the video's duration). `DocsAudioProvenance` re-renders that scene and correlates
+    # it with the mp4's decoded track, so only audio the declared producer makes is accepted.
+    video_audio_spec: str | None = None
     # `hide-toasts=true` (capture="ui" only): hide Field's toasts for the drive. They stay on screen
     # once shown, and in a small `viewport=` window they stack over the canvas being recorded.
     hide_toasts: bool = False
@@ -2685,11 +2691,82 @@ class RunnerState:
                 f"Command: {shlex.join(command)}\n"
                 f"{output_gap}"
             )
+        if options.clip is not None and video_capture == "box":
+            clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
+        if options.video_audio_spec:
+            self._mux_video_soundtrack(video_path=video_path, options=options, page_path=page_path)
         self.cache[cache_key] = digest
         self.cache_metadata[cache_key] = cache_metadata
         self.dirty = True
         self.videos_run += 1
         self.save()
+
+    def _mux_video_soundtrack(self, *, video_path: Path, options: RunnerOptions, page_path: Path) -> None:
+        """video-audio-spec=: render the declared scene to a WAV through the same offline path an
+        audio= fence uses, then mux it into the just-recorded (staged) mp4 from t=0.
+
+        The recording is frame-synchronous and restarts its target at movie frame zero, with
+        `AnimationClock` advancing 1/fps per captured frame, so the box's clock and the WAV's
+        sample 0 both begin at the clip's first frame. The track is padded with silence (or cut)
+        to the video's own duration so the two streams end together.
+        """
+        assert options.video_audio_spec is not None
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg is None:
+            raise RuntimeError(f"video-audio-spec on {page_path.name} needs ffmpeg on PATH to mux {video_path.name}")
+        wav_path = video_path.with_name(video_path.stem + ".soundtrack.wav")
+        muxed_path = video_path.with_name(video_path.stem + ".muxed" + video_path.suffix)
+        generated_code = (
+            f"{options.audio_renderer}.renderWav("
+            f"{json.dumps(options.video_audio_spec)}, {json.dumps(str(wav_path))})"
+        )
+        command = build_audio_backdoor_command(
+            repo_root=self.repo_root,
+            audio_path=wav_path,
+            options=options,
+            newer_than=time.time(),
+        )
+        LOG.info(
+            "Field docs runner rendering soundtrack %r for %s -> %s",
+            options.video_audio_spec, page_path.name, video_path,
+        )
+        try:
+            completed = self._run_capture_child(
+                command,
+                options=options,
+                label=f"soundtrack {wav_path.name}",
+                is_video=False,
+                input_text=generated_code,
+            )
+            if completed.returncode != 0 or not wav_path.exists():
+                details = format_completed_failure_details(completed, command=command, field_log_path=self.shared_log_path)
+                raise RuntimeError(
+                    f"Field docs runner soundtrack render failed for {page_path.name} -> {video_path}.\n{details}"
+                )
+            execution_error = extract_backdoor_execution_error(completed.stdout)
+            if execution_error is not None:
+                raise RuntimeError(
+                    f"Field docs runner soundtrack execution error for {page_path.name} -> {video_path}.\n{execution_error}"
+                )
+            validate_wav_file(wav_path)
+            video_seconds = probe_media_duration(video_path)
+            mux = [
+                ffmpeg, "-nostdin", "-v", "error", "-y",
+                "-i", str(video_path), "-i", str(wav_path),
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-af", "apad", "-t", f"{video_seconds:.6f}",
+                "-metadata:s:a:0", f"comment=field-docs-soundtrack {options.audio_renderer} {options.video_audio_spec}",
+                "-movflags", "+faststart",
+                str(muxed_path),
+            ]
+            result = subprocess.run(mux, capture_output=True, text=True)
+            if result.returncode != 0 or not muxed_path.exists():
+                raise RuntimeError(f"ffmpeg could not mux the soundtrack into {video_path.name}: {result.stderr[-800:]}")
+            os.replace(muxed_path, video_path)
+        finally:
+            wav_path.unlink(missing_ok=True)
+            muxed_path.unlink(missing_ok=True)
 
     @transactional_capture
     def ensure_audio(self, *, options: RunnerOptions, page_path: Path, block_index: int) -> None:
@@ -3492,7 +3569,13 @@ def process_markdown(*, markdown: str, page_path: Path, state: RunnerState, file
                 # served under a base path (e.g. /field4/).
                 video_rel = markdown_path_for(page_path, options.video)
                 out.append("\n")
-                out.append(f'<video controls autoplay loop muted playsinline style="max-width:100%">\n')
+                # A clip with a soundtrack does not autoplay: browsers only autoplay muted, and a
+                # muted soundtrack is the silent clip again. The reader presses play and hears it.
+                video_attrs = (
+                    'controls preload="metadata" playsinline' if options.video_audio_spec
+                    else 'controls autoplay loop muted playsinline'
+                )
+                out.append(f'<video {video_attrs} style="max-width:100%">\n')
                 out.append(f'  <source src="{video_rel}" type="video/mp4">\n')
                 out.append(f'</video>\n')
             if options.audio and audio_available:
@@ -3532,6 +3615,14 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
     ).strip()
     if not screenshot and not video and not audio:
         raise RuntimeError(f"{page_path}:{line_number} {runner_name} requires screenshot=\"...\", video=\"...\" and/or audio=\"...\"")
+    video_audio_spec = first_attr(attrs, "video-audio-spec", "video_audio_spec", "videoAudioSpec")
+    if video_audio_spec is not None:
+        video_audio_spec = video_audio_spec.strip()
+        if not video or not video_audio_spec:
+            raise RuntimeError(
+                f"{page_path}:{line_number} video-audio-spec=\"<scene>\" needs video=\"...\" and a scene "
+                f"registered with {audio_renderer}"
+            )
     if audio and not audio_spec:
         raise RuntimeError(
             f"{page_path}:{line_number} audio=\"...\" requires audio-spec=\"<scene>\" "
@@ -3644,6 +3735,7 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         viewport=parse_viewport(first_attr(attrs, "viewport")),
         scale=parse_capture_scale(first_attr(attrs, "scale")),
         fresh_document=parse_bool(first_attr(attrs, "fresh-document", "fresh_document"), default=False),
+        video_audio_spec=video_audio_spec,
         hide_toasts=parse_bool(first_attr(attrs, "hide-toasts", "hide_toasts"), default=False),
         clip_at_end=parse_bool(first_attr(attrs, "clip-at-end", "clip_at_end"), default=False),
         fit_panel=parse_bool(first_attr(attrs, "fit-panel", "fit_panel"), default=True),
@@ -4356,6 +4448,10 @@ def options_digest_payload(options: RunnerOptions) -> dict[str, Any]:
         # do not all re-render on this change.
         if options.audio_renderer != "afield.audio.synth.DoughDspSoundDocs":
             payload["audioRenderer"] = options.audio_renderer
+    # Likewise present only for a video with a soundtrack.
+    if options.video_audio_spec:
+        payload["videoAudioSpec"] = options.video_audio_spec
+        payload["audioRenderer"] = options.audio_renderer
     return payload
 
 
@@ -4929,6 +5025,46 @@ def validate_screenshot_pixels(*, screenshot_path: Path, options: RunnerOptions)
             "the shader reflection/code execution finished, or the graphics example did not draw."
         )
     return None
+
+
+def clip_box_video(video_path: Path, clip, backdoor_stdout: str, *, page_path: Path) -> None:
+    """`clip="x,y,w,h"` on a `capture="box"` video: crop the recorded clip to this rectangle, in CSS
+    pixels of the recorded box crop (origin at its top-left), the way `clip` crops a still.
+
+    `record-box` reports the rectangle it recorded as `"clip": {"x", "y", "w", "h"}` in CSS pixels,
+    so the scale is the video's width over that `w`. The crop is of the real recording, re-encoded
+    once with ffmpeg; nothing is drawn or composited.
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    ffprobe = shutil.which("ffprobe")
+    if ffmpeg is None or ffprobe is None:
+        raise RuntimeError(f"clip= on a video in {page_path.name} needs ffmpeg and ffprobe on PATH")
+    matches = re.findall(r'"clip":\s*\{[^}]*?"w":\s*([0-9.]+)', backdoor_stdout or "")
+    if not matches:
+        raise RuntimeError(f"clip= could not read the recorded box width for {video_path}")
+    probe = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video_path)],
+        capture_output=True, text=True,
+    )
+    width, height = (int(v) for v in probe.stdout.strip().split(",")[:2])
+    scale = width / float(matches[-1])
+    x, y, w, h = clip
+    left, top = max(0, round(x * scale)), max(0, round(y * scale))
+    right, bottom = min(width, round((x + w) * scale)), min(height, round((y + h) * scale))
+    # libx264 needs even dimensions.
+    cw, ch = (right - left) // 2 * 2, (bottom - top) // 2 * 2
+    if cw <= 4 or ch <= 4:
+        raise RuntimeError(f"clip={clip} lies outside the {width}x{height} recording {video_path}")
+    tmp = video_path.with_name(video_path.stem + ".clip" + video_path.suffix)
+    result = subprocess.run(
+        [ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(video_path), "-vf", f"crop={cw}:{ch}:{left}:{top}",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-an", str(tmp)],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg could not clip {video_path.name}: {result.stderr[-800:]}")
+    tmp.replace(video_path)
+    LOG.info("Field docs runner clipped video %s to %s css px (scale %.2f)", video_path, clip, scale)
 
 
 def _content_profile_crop(image, tolerance: int = 16, min_fraction: float = 0.005, step: int = 4):
@@ -5570,6 +5706,18 @@ class BackdoorInvocation:
     session_eligible: bool            # safe to run through the warm-session daemon?
     port: int
     document: str | None
+
+
+def probe_media_duration(path: Path) -> float:
+    """The container duration ffprobe reports for `path`, in seconds."""
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe is None:
+        raise RuntimeError(f"ffprobe is needed to read the duration of {path}")
+    result = subprocess.run(
+        [ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return float(result.stdout.strip())
 
 
 def validate_wav_file(path: Path) -> None:

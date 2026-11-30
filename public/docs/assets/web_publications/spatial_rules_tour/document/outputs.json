@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-27T11:45:14.122Z",
+  "capturedAt": "2026-11-29T23:29:27.594Z",
   "documentName": "spatial_rules_tour",
   "outputs": [
     {
@@ -11,8 +11,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 681,
-      "height": 100,
+      "width": 200,
+      "height": 40,
       "path": "outputs/0.html"
     },
     {
@@ -23,8 +23,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 631,
-      "height": 457,
+      "width": 200,
+      "height": 40,
       "path": "outputs/1.html"
     },
     {
@@ -45,8 +45,8 @@
       "kinds": [
         "svg"
       ],
-      "width": 478,
-      "height": 104,
+      "width": 200,
+      "height": 40,
       "path": "outputs/3.html"
     }
   ]

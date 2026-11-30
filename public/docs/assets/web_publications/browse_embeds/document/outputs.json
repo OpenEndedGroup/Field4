@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T14:44:32.572Z",
+  "capturedAt": "2026-11-29T22:42:04.076Z",
   "documentName": "browse_embeds",
   "outputs": [
     {
@@ -12,7 +12,7 @@
       ],
       "kinds": [],
       "width": 200,
-      "height": 228,
+      "height": 220,
       "path": "outputs/0.html"
     },
     {
@@ -22,7 +22,7 @@
       "warnings": [],
       "kinds": [],
       "width": 200,
-      "height": 311,
+      "height": 303,
       "path": "outputs/1.html"
     },
     {
@@ -34,7 +34,7 @@
       ],
       "kinds": [],
       "width": 200,
-      "height": 228,
+      "height": 220,
       "path": "outputs/2.html"
     },
     {
@@ -46,7 +46,7 @@
       ],
       "kinds": [],
       "width": 200,
-      "height": 228,
+      "height": 220,
       "path": "outputs/3.html"
     }
   ]

@@ -4,6 +4,7 @@ import afield.audio.synth.PatArc
 import afield.audio.synth.PatPattern
 import afield.audio.synth.PatQ
 import afield.audio.synth.pat
+import afield.tools.docs.DocsFences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,16 +34,8 @@ class PetriNotationTest {
 
     @Test
     fun `a notation net plays what the same net written in Kotlin plays`() {
-        val written = petri(
-            """
-            #petri
-            !grid 1/8
-
-            kick : 1
-            kick -[ hit  @1/8 : bd ]-> hats
-            hats -[ back @1/8 : sd ]-> kick
-            """
-        )
+        // the two-place loop exactly as petri_nets.md prints it
+        val written = petri(DocsFences.string("petri_nets.md", "petri-two-place-loop"))
         val built = petri {
             grid = cyc(1, 8)
             place("kick", tokens = 1)

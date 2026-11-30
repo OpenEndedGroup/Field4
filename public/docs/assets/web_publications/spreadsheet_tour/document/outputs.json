@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T16:05:00.697Z",
+  "capturedAt": "2026-11-29T23:30:12.772Z",
   "documentName": "spreadsheet_tour",
   "outputs": [
     {
@@ -9,8 +9,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 670,
-      "height": 328,
+      "width": 662,
+      "height": 320,
       "path": "outputs/0.html"
     }
   ]

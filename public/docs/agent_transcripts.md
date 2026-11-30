@@ -2468,6 +2468,18 @@ instead of failing.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidcraft_intro/metadata.edn)
 
+### springrep_intro
+
+**Exact solids with nothing to install.** Two boxes from [Exact solids with springrep](springrep.md)
+build B-rep parts with springrep, an MIT Rust kernel Field runs on GraalWasm. The first is
+springrep's own bracket: it prints volume **18276.001643 mm³** and area **6452.128187 mm²** and
+writes an 8-face STEP file to `~/Downloads/bracket.step`. The second cuts two bores and a slot from
+a block, rounds the bores' top rims, and draws the tessellated part.
+
+![A grey block with two round holes whose top rims are rounded and a slot across its middle](assets/springrep/block.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/springrep_intro/metadata.edn)
+
 ### chamfer_everything
 
 **Chamfer one edge, then all of them.** The boxes from [Chamfer every edge](solidcraft.md#chamfer-every-edge)
@@ -5521,6 +5533,24 @@ CPU integrator per particle.
   [`export`](reference/machine-learning.md#flowmatching-kt--flowmatchfield--export).
 
 [Open →](offline.html?file=assets/agent_transcripts/neural_particles/metadata.edn)
+
+### pusht_planner
+
+**Push-T planned by sampling, with exact physics or a learned world model.** Box 1 launches a
+cross-entropy-method planner that pushes a T onto a goal pose with the exact simulation, drawing
+the fan of rollouts it scored at every decision; move the goal sliders and it replans. Box 3 does
+the same imagining with the learned dynamics ensemble. Box 2 trains the first, latent world model,
+and box 4 measures all three planners, with and without memory-graph subgoals. See
+[Push-T: Planning with a Learned World Model](pusht_planning.md).
+
+```diffstatic {data-lang=text}
+macro write pusht_planner --file dev_docs/agents/transcripts/pusht_planner.yaml
+macro run pusht_planner
+```
+
+![Box 1's planner at one decision: a blue pusher disc touching an orange T, a green goal outline up and to the right, and fans of faint blue pusher paths and orange imagined-T paths, every move sequence it tried](assets/pusht_planning/exact_fan.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pusht_planner/metadata.edn)
 
 ### growing_nca
 

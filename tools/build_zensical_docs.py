@@ -551,6 +551,8 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     ),
 }
 
+PYTHON_PREREQUISITE_GROUPS = {"manim": "manim"}
+
 REQUIRES_ATTR_RE = re.compile(r'(?m)^```\w*_?runner\b[^\n]*?\brequires="([^"]*)"')
 
 
@@ -659,10 +661,13 @@ def check_native_prerequisites(
                     detail = (result.stderr or result.stdout).strip()[-2000:]
                 except (OSError, subprocess.SubprocessError) as exc:
                     detail = str(exc)
+            install = "uv sync --group docs --group backdoor"
+            if group := PYTHON_PREREQUISITE_GROUPS.get(module.split(".", 1)[0]):
+                install += f" --group {group}"
             missing.append(f"  {key}: import failed in {python[0] if python else 'unresolved Python'}: {detail}\n"
                            f"    needed by: {', '.join(pages)}\n"
                            "    install the docs dependencies into that interpreter; for the repo venv: "
-                           "uv sync --group docs --group backdoor")
+                           f"{install} --inexact")
             continue
         resolve, how_to_build = NATIVE_PREREQUISITES[key]
         artifact = resolve(repo_root)

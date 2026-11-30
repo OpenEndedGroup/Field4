@@ -23,3 +23,37 @@ operations:
         check(ui.eval("return window.__submenuCounts.leaf===1 && window.__submenuCounts.cancel===1;").toString()=="true") { "A leaf fired twice or cancelled its parent" }
         ui.press("Escape")
         check(ui.eval("return window.__submenuCounts.followupCancel===1 && !document.querySelector('.markingButton,.markingButtonBackground');").toString()=="true") { "The callback's new menu was cleared or left UI behind" }
+        check(ui.eval("for(const x of [3,innerWidth-3]) for(const y of [3,innerHeight-3]) { window.__openEdgeMenu(x,y); if(!window.__edgeMenuFits()) return false; } return true;").toString()=="true") { "A marking-menu target was clipped at a corner" }
+        ui.hoverSelector(".markingButton:has-text('West')")
+        ui.waitForSelector(".markingButton:has-text('Far west')",10000.0)
+        check(ui.eval("return window.__edgeMenuFits();").toString()=="true") { "The nested targets did not fit the window" }
+        ui.press("Escape")
+        check(ui.eval("return window.__edgeMenuFits();").toString()=="true") { "Backing out restored a clipped root menu" }
+        ui.press("Escape")
+        ui.moveMouse(8.0,8.0)
+        ui.mouseDown()
+        try {
+            check(ui.eval("const c=document.querySelector('.markingGestureCursor');const r=document.querySelector('.markingCenter')?.getBoundingClientRect();return !!r && !c.hidden && Math.abs(parseFloat(c.style.left)-r.x-r.width/2)<1 && Math.abs(parseFloat(c.style.top)-r.y-r.height/2)<1;").toString()=="true") { "The held gesture did not start at the fitted center: " + ui.eval("const c=document.querySelector('.markingGestureCursor');const r=document.querySelector('.markingCenter')?.getBoundingClientRect();return JSON.stringify({hidden:c?.hidden,x:c?.style.left,y:c?.style.top,r,locked:window.FieldRelativePointer.locked('marking-menu'),target:document.elementFromPoint(8,8)?.className});") }
+        } finally {
+            ui.mouseUp()
+        }
+        ui.waitForSelector(".markingButton:has-text('East')",10000.0)
+        ui.clickSelector(".markingButton:has-text('East')")
+        check(ui.eval("return window.__edgeMenuSelections===1 && !document.querySelector('.markingMenuLayer,.markingGestureCursor');").toString()=="true") { "The displaced menu did not release cleanly or accept a click" }
+        ui.moveMouse(8.0,8.0)
+        ui.mouseDown()
+        try {
+            val locked = ui.eval("for(let i=0;i<25;i++) { if(window.FieldRelativePointer.locked('marking-menu')) return true; await new Promise(r=>setTimeout(r,20)); } return false;").toString()=="true"
+            if (locked) {
+                // CDP moves to absolute coordinates. Feed a signed relative move to exercise
+                // the north gesture from the top of the window, where an absolute move cannot go.
+                ui.eval("const r=document.querySelector('.markingButton:not(.markingCenter)').getBoundingClientRect(), c=document.querySelector('.markingGestureCursor');document.body.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,buttons:1,movementX:Math.round(r.x+r.width/2-parseFloat(c.style.left)),movementY:Math.round(r.y+r.height/2-parseFloat(c.style.top))}));return true;")
+            } else {
+                // A window without pointer lock can still follow the held mouse's displacement.
+                ui.moveMouse(248.0,8.0)
+            }
+        } finally {
+            ui.mouseUp()
+        }
+        check(ui.eval("return window.__edgeMenuSelections===2 && !document.querySelector('.markingMenuLayer');").toString()=="true") { "Moving the displaced cursor did not select the intended item exactly once" }
+        ui.eval("document.querySelector('[data-marking-edge-fixture]').remove();return true;")

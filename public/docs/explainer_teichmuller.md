@@ -323,9 +323,10 @@ three(height = 340) {
 
 ![Two flat meshes seen from above, coloured by the same checkerboard: a square grid, and the same grid mapped harmonically onto a disc, its checks squeezed where the square's corners were pulled in to the circle](assets/explainer_teichmuller/flat_trimesh.png)
 
-The square has 625 vertices. A square cannot go onto a disc conformally, because its corners have
-to open out from 90° to 180°, so even the harmonic map has a mean |μ| of 0.109. The checks near the
-corners are the most squeezed.
+The square has 625 vertices. Here each boundary vertex is projected radially onto the circle,
+and the harmonic map fills in the interior. This choice of boundary positions produces a mean |μ|
+of 0.109; the checks near the corners are the most squeezed. A square's interior can be mapped
+conformally onto a disc with a different choice of boundary correspondence.
 
 ## No conformal map exists
 

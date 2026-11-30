@@ -306,6 +306,8 @@ against half a second for the fillet itself.
 
 ## Where to go next
 
+- [springrep and SolidCraft](springrep.md#springrep-and-solidcraft) builds the same bracket in
+  SolidCraft, springrep and Manifold, with volume, area, time and renders side by side.
 - [Manifold](manifold.md) is Field's mesh-solid API: Booleans, hulls, `insetFaces` and offsets on
   meshes rather than B-reps.
 - [Agent transcripts](agent_transcripts.md#solidcraft_intro) lists the SolidCraft starting points:
