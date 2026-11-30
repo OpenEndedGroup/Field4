@@ -108,6 +108,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
+        // fline_examples.md, String art: pin-pair Möbius strip and generatrix families; pure CPU.
+        "mobius_string_art",
         "fieldml_reactive_bridge",
         "shader_study_region_checks",
         "polytope_pick_lineage",

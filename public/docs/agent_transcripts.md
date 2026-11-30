@@ -94,6 +94,15 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### mobius_string_art
+
+**Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
+offset, wave and span while its chords and its curve on the strip redraw together; a second box
+fits six families to a heart and sets them beside the greedy string at the same budget. See
+[FLine examples](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+
+[Open →](offline.html?file=assets/agent_transcripts/mobius_string_art/metadata.edn)
+
 ### shader_study_region_checks
 
 Compare RectSL or StackSL revisions from Kotlin and check that pixels outside an
