@@ -134,6 +134,15 @@ claim metadata to be reclaimed without guessing from PID or age. This is deliber
 Zero planned growth means no
 growth estimate was supplied, not that the run is expected to allocate nothing.
 
+**Node for the JS harnesses.** A Python tool or test under `tools/` that runs JavaScript takes its
+`node` from `verification_runtime.field_node(repo)`, never `shutil.which("node")` or a bare
+`"node"`. `AFIELD_NODE` / `NODE` is honoured verbatim; otherwise it takes the first candidate that
+starts and reports at least `NODE_MINIMUM_MAJOR` (16): every `node` on `PATH` in order, Gradle's
+`.gradle/nodejs` downloads, nvm installs, then Homebrew. With none it returns `None` and a reason
+naming the floor and each rejected binary, which tests pass to `skipTest`. So an nvm default of
+v10 first on `PATH` no longer fails the JS suites with a `SyntaxError` in a temp file.
+`run_field_tests.py` exports what it finds as `AFIELD_NODE`, which the JVM's `NodeTool` honours.
+
 Budget the expected **whole-run volume loss**, including build outputs, downloads,
 temporary files and concurrent writers, not merely the checkout footprint. The
 2026-09-21 nightly observed about 22 GiB of volume loss against 6.82 GiB in its three

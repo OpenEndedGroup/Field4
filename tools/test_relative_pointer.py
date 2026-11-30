@@ -1,16 +1,20 @@
 """Pointer-lock ownership and late-grant cleanup, independent of a window system."""
-import shutil
+import sys
 import subprocess
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from verification_runtime import field_node  # noqa: E402
 
 
 class RelativePointerTest(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("node"), "Node is required for the browser helper unit test")
     def test_gesture_lifecycle(self):
-        result = subprocess.run(["node", "-e", r"""
+        node, why = field_node(ROOT)
+        if node is None:
+            self.skipTest(f"no usable node: {why}")
+        result = subprocess.run([node, "-e", r"""
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync(process.argv[1], 'utf8');
