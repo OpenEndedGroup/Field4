@@ -56,11 +56,11 @@ operations:
                       },
                   )
                   // Frame the space the fold sweeps, so the view holds still while the sliders move.
-                  val swept = ThreeBounds(floatArrayOf(-3f, -3f, -1f), floatArrayOf(3f, 3f, 3f))
+                  val swept = ThreeBounds(floatArrayOf(-3f, -3.5f, -3f), floatArrayOf(3f, 3.5f, 3f))
                   panel(
                       bounds = swept,
                       fitBounds = true,
-                      camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+                      camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Y, false),
                   )
                   studio()
               }
@@ -139,12 +139,12 @@ operations:
               )
           }
 
-          // The fold at its start, half-way through the green stage, and folded; the model is z-up, the tracer y-up.
+          // The fold at its start, half-way through the green stage, and folded; both the model and the tracer are y-up.
           for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
               val shape = route.at(progress)
-              val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.z } } }
+              val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.y } } }
               val shift = (slot - 1) * 4.2f
-              fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.z - lowest).toFloat(), -p.y.toFloat())
+              fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.y - lowest).toFloat(), p.z.toFloat())
               for (c in cube.cells) for (face in CubeFace.entries) {
                   val (a, b, cc, d) = shape.faceCorners(c.index, face).map { place(it) }
                   scene.quad(a, b, cc, d, metals[c.index])

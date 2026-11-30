@@ -46,7 +46,8 @@ import kotlin.math.sqrt
  */
 class HingedCells {
     /**
-     * One rigid cubical cell: its [index] in [cells], a [name], its [centre] at rest and its edge length [size].
+     * One rigid convex cell: its [index] in [cells], a [name], its [vertices] and [faces] at rest, and their
+     * [centre]. A cube made by [cube] also has an edge length [size]; a cell made by [polyhedron] has `size` 0.
      *
      * The cell's local frame is the world frame at rest, so a pose maps rest coordinates to world coordinates.
      */
@@ -55,11 +56,36 @@ class HingedCells {
         val index: Int,
         /** The cell's label, unique within its [HingedCells]. */
         val name: String,
-        /** The cube's centre at rest. */
+        /** The centre of the cell's vertices at rest. */
         val centre: Vector3dc,
-        /** The cube's edge length. */
+        /** The cube's edge length, or 0 for a cell that is not a cube. */
         val size: Double,
+        /** The corners at rest. */
+        val vertices: List<Vector3dc>,
+        /** Each face as indices into [vertices], counter-clockwise seen from outside. */
+        val faces: List<IntArray>,
     ) {
+        /** True for a cell made by [cube]: the photo-cube helpers ([CubeFace], compactness, picture tiles) need one. */
+        val isCube: Boolean get() = size > 0.0
+
+        /** Each face's outward unit normal and its offset `n · p` for points on it, at rest. */
+        internal val planes: List<DoubleArray> = faces.map { f ->
+            val a = vertices[f[0]]; val b = vertices[f[1]]; val c = vertices[f[2]]
+            val ux = b.x() - a.x(); val uy = b.y() - a.y(); val uz = b.z() - a.z()
+            val vx = c.x() - a.x(); val vy = c.y() - a.y(); val vz = c.z() - a.z()
+            var nx = uy * vz - uz * vy; var ny = uz * vx - ux * vz; var nz = ux * vy - uy * vx
+            val l = sqrt(nx * nx + ny * ny + nz * nz)
+            nx /= l; ny /= l; nz /= l
+            doubleArrayOf(nx, ny, nz, nx * a.x() + ny * a.y() + nz * a.z())
+        }
+
+        /** The edges, each once, as pairs of vertex indices. */
+        internal val edges: List<Pair<Int, Int>> =
+            faces.flatMap { f -> f.indices.map { k -> minOf(f[k], f[(k + 1) % f.size]) to maxOf(f[k], f[(k + 1) % f.size]) } }.distinct()
+
+        /** The largest distance from [centre] to a vertex. */
+        val radius: Double = vertices.maxOf { dist(it, centre) }
+
         /** The name and rest centre, for `println`. */
         override fun toString(): String = "Cell($name at $centre)"
     }
@@ -103,7 +129,34 @@ class HingedCells {
     fun cube(name: String, centre: Vector3dc, size: Double = 1.0): Cell {
         require(cellList.none { it.name == name }) { "a cell called '$name' already exists" }
         require(size > 0.0 && size.isFinite()) { "cell size must be positive, got $size" }
-        return Cell(cellList.size, name, Vector3d(centre), size).also { cellList += it }
+        val h = size / 2
+        val corners = (0..7).map { k ->
+            Vector3d(centre.x() + if (k and 4 != 0) h else -h, centre.y() + if (k and 2 != 0) h else -h, centre.z() + if (k and 1 != 0) h else -h)
+        }
+        // Faces wound counter-clockwise from outside: -x, +x, -y, +y, -z, +z.
+        val faces = listOf(intArrayOf(0, 1, 3, 2), intArrayOf(4, 6, 7, 5), intArrayOf(0, 4, 5, 1), intArrayOf(2, 3, 7, 6), intArrayOf(0, 2, 6, 4), intArrayOf(1, 5, 7, 3))
+        return Cell(cellList.size, name, Vector3d(centre), size, corners, faces).also { cellList += it }
+    }
+
+    /**
+     * Add a convex polyhedron called [name] with corners [vertices] at rest and [faces] as lists of vertex indices,
+     * each counter-clockwise seen from outside. The kaleidocycle's tetrahedra are made this way.
+     *
+     * **Throws** `IllegalArgumentException` when a face has fewer than three corners, an index is out of range, or a
+     * vertex lies outside a face's plane (the cell is not convex, or a face is wound the wrong way).
+     */
+    fun polyhedron(name: String, vertices: List<Vector3dc>, faces: List<IntArray>): Cell {
+        require(cellList.none { it.name == name }) { "a cell called '$name' already exists" }
+        require(vertices.size >= 4 && faces.size >= 4) { "a polyhedron needs at least four vertices and four faces" }
+        require(faces.all { f -> f.size >= 3 && f.all { it in vertices.indices } }) { "faces must index at least three vertices" }
+        val v = vertices.map { Vector3d(it) }
+        val centre = Vector3d(v.sumOf { it.x() } / v.size, v.sumOf { it.y() } / v.size, v.sumOf { it.z() } / v.size)
+        val cell = Cell(cellList.size, name, centre, 0.0, v, faces.map { it.copyOf() })
+        val eps = 1e-9 * max(1.0, cell.radius)
+        for ((k, pl) in cell.planes.withIndex()) for (p in v) {
+            require(pl[0] * p.x() + pl[1] * p.y() + pl[2] * p.z() <= pl[3] + eps) { "vertex $p lies outside face $k of '$name'" }
+        }
+        return cell.also { cellList += it }
     }
 
     /**
@@ -148,9 +201,9 @@ class HingedCells {
     fun names(group: Collection<Int>): List<String> = group.map { cellList[it].name }.sorted()
 
     private fun onSurface(c: Cell, p: Vector3dc): Boolean {
-        val h = c.size / 2; val eps = 1e-9 * max(1.0, c.size)
-        val dx = abs(p.x() - c.centre.x()); val dy = abs(p.y() - c.centre.y()); val dz = abs(p.z() - c.centre.z())
-        return max(dx, max(dy, dz)) <= h + eps && (abs(dx - h) < eps || abs(dy - h) < eps || abs(dz - h) < eps)
+        val eps = 1e-9 * max(1.0, c.radius)
+        val d = c.planes.map { it[0] * p.x() + it[1] * p.y() + it[2] * p.z() - it[3] }
+        return d.all { it <= eps } && d.any { abs(it) <= eps }
     }
 }
 
@@ -258,6 +311,7 @@ class Configuration(
      * points outward.
      */
     fun faceCorners(i: Int, face: CubeFace): List<Vector3d> {
+        require(cells.cells[i].isCube) { "faceCorners needs a cube; use facePolygons for '${cells.cells[i].name}'" }
         val c = cells.cells[i]; val h = c.size / 2
         val n = doubleArrayOf(face.x.toDouble(), face.y.toDouble(), face.z.toDouble())
         // u, v span the face with u × v = n.
@@ -304,13 +358,13 @@ class Configuration(
     fun maxHingeGap(): Double = cells.hinges.indices.maxOfOrNull { hingeGap(it) } ?: 0.0
 
     /**
-     * Pairs of cells whose solids interpenetrate by more than [tolerance] (a fraction of the smaller cell's size).
-     * Cubes that touch along a face or an edge, as hinged neighbours do, do not count.
+     * Pairs of cells whose solids interpenetrate by more than [tolerance] (a fraction of the smaller cell's
+     * radius). Cells that touch along a face or an edge, as hinged neighbours do, do not count.
      */
     fun overlaps(tolerance: Double = 1e-3): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>()
         for (i in cells.cells.indices) for (j in i + 1 until cells.cells.size) {
-            val tol = tolerance * min(cells.cells[i].size, cells.cells[j].size)
+            val tol = tolerance * min(cells.cells[i].radius, cells.cells[j].radius)
             if (penetration(i, j) > tol) out += i to j
         }
         return out
@@ -322,6 +376,7 @@ class Configuration(
      * half-open one is not.
      */
     fun isCompact(tolerance: Double = 1e-6): Boolean {
+        require(cells.cells.all { it.isCube }) { "isCompact is defined for cubes" }
         val volume = cells.cells.sumOf { it.size * it.size * it.size }
         val e = extentsInCell0()
         return abs(e[0] * e[1] * e[2] - volume) <= tolerance * max(1.0, volume) && overlaps().isEmpty()
@@ -357,6 +412,7 @@ class Configuration(
      * compact photo cube these are the visible picture tiles.
      */
     fun exteriorFaces(): Set<CellFace> {
+        require(cells.cells.all { it.isCube }) { "exteriorFaces is defined for cubes" }
         val out = LinkedHashSet<CellFace>()
         for (i in cells.cells.indices) for (f in CubeFace.entries) {
             val n = normal(i, f); val c = centre(i); val s = cells.cells[i].size
@@ -429,31 +485,42 @@ class Configuration(
         return CubeFace.entries.filter { it.x + it.y + it.z > 0 }.all { f -> abs(normal(i, f).dot(d)) < h }
     }
 
-    /** Separating-axis overlap depth of two cubes: the smallest projection overlap over the 15 candidate axes. */
+    /** The world corners of cell [i]. */
+    fun vertices(i: Int): List<Vector3d> = cells.cells[i].vertices.map { point(i, it) }
+
+    /** The world corners of every face of cell [i], counter-clockwise seen from outside: for a mesh or a tracer. */
+    fun facePolygons(i: Int): List<List<Vector3d>> {
+        val v = vertices(i)
+        return cells.cells[i].faces.map { f -> f.map { v[it] } }
+    }
+
+    /**
+     * Separating-axis overlap depth of two convex cells: the smallest overlap of their projections over each
+     * face normal and each cross product of an edge of one with an edge of the other. Zero or less means apart or
+     * touching.
+     */
     private fun penetration(i: Int, j: Int): Double {
-        val ai = axes(i); val aj = axes(j)
-        val hi = cells.cells[i].size / 2; val hj = cells.cells[j].size / 2
-        val ci = centre(i); val cj = centre(j)
-        val d = Vector3d(cj.x() - ci.x(), cj.y() - ci.y(), cj.z() - ci.z())
-        val candidates = ArrayList<Vector3d>(15)
-        candidates += ai; candidates += aj
-        for (u in ai) for (v in aj) {
-            val c = Vector3d(u.y() * v.z() - u.z() * v.y(), u.z() * v.x() - u.x() * v.z(), u.x() * v.y() - u.y() * v.x())
+        val ci = cells.cells[i]; val cj = cells.cells[j]
+        val ri = ci.radius + cj.radius
+        if (dist(centre(i), centre(j)) >= ri) return -1.0
+        val vi = vertices(i); val vj = vertices(j)
+        val candidates = ArrayList<Vector3d>()
+        for (pl in ci.planes) candidates += direction(i, Vector3d(pl[0], pl[1], pl[2]))
+        for (pl in cj.planes) candidates += direction(j, Vector3d(pl[0], pl[1], pl[2]))
+        for ((a0, a1) in ci.edges) for ((b0, b1) in cj.edges) {
+            val u = Vector3d(vi[a1]).sub(vi[a0]); val w = Vector3d(vj[b1]).sub(vj[b0])
+            val c = Vector3d(u.y() * w.z() - u.z() * w.y(), u.z() * w.x() - u.x() * w.z(), u.x() * w.y() - u.y() * w.x())
             val n = c.length()
-            if (n > 1e-9) candidates += Vector3d(c.x() / n, c.y() / n, c.z() / n)
+            if (n > 1e-9 * u.length() * w.length()) candidates += Vector3d(c.x() / n, c.y() / n, c.z() / n)
         }
         var depth = Double.MAX_VALUE
         for (n in candidates) {
-            val ri = hi * ai.sumOf { abs(it.dot(n)) }
-            val rj = hj * aj.sumOf { abs(it.dot(n)) }
-            depth = min(depth, ri + rj - abs(d.dot(n)))
+            val a = vi.map { it.dot(n) }; val b = vj.map { it.dot(n) }
+            depth = min(depth, min(a.max() - b.min(), b.max() - a.min()))
             if (depth <= 0.0) return depth
         }
         return depth
     }
-
-    private fun axes(i: Int): List<Vector3d> =
-        listOf(normal(i, CubeFace.PX), normal(i, CubeFace.PY), normal(i, CubeFace.PZ))
 
     private companion object {
         val TRANSLATION = setOf(12, 13, 14)
@@ -618,6 +685,154 @@ object MagicPhotoCube {
             )),
         ),
     )
+}
+
+/**
+ * A hexagonal kaleidocycle: six tetrahedra joined in a ring by six edge hinges, which turns over and over through
+ * its own centre, driven by one rotation parameter.
+ *
+ * Each tetrahedron has two opposite edges, [hingeLength] long, perpendicular and [spacing] apart, and each is a hinge
+ * to a neighbour. Regular tetrahedra (`hingeLength = spacing·√2`) are too fat for six to turn through the centre:
+ * [Configuration.overlaps] reports them passing through each other. The default, `hingeLength = spacing`, turns
+ * all the way round with the tips of the six tetrahedra just clearing one another at the centre. Going round the ring the
+ * joint angles alternate, `θ, φ, θ, φ, θ, φ`, which keeps the ring's three-fold symmetry; the ring closes exactly
+ * when two neighbouring links together make a third of a turn, `trace(R(θ) R(φ)) = 0`, a curve round the origin of
+ * the `(θ, φ)` plane. [at] walks round that curve: `turn` is the polar angle on it, in degrees, so 0 to 360 is one
+ * full cycle.
+ *
+ * Poses are built on [RigidMotion]: cell `k` is placed by the rotations about the rest hinges `0..k`, each by how far
+ * its joint has turned since rest, and the whole ring is then moved so that its axis of symmetry is the `y` axis
+ * and its centre the origin. The last hinge, from cell 5 back to cell 0, is not used to place anything: its
+ * [Configuration.hingeGap] measures whether the loop has stayed closed.
+ */
+class Kaleidocycle(
+    /** The distance between the two hinge edges of each tetrahedron. */
+    val spacing: Double = 1.0,
+    /** The length of each hinge edge. */
+    val hingeLength: Double = spacing,
+) {
+    /** The six tetrahedra, `t0`..`t5`, and their six hinges, `h0` (from `t5` to `t0`) to `h5`. */
+    val cells: HingedCells
+
+    private val restAngles: DoubleArray
+    private val restAxes: List<Pair<Vector3d, Vector3d>>
+
+    init {
+        require(spacing > 0 && hingeLength > 0) { "spacing and hingeLength must be positive" }
+        restAngles = jointAngles(REST_TURN)
+        val frames = frames(restAngles)
+        cells = HingedCells()
+        val half = hingeLength / 2
+        for (i in 0 until 6) {
+            val b = Matrix4d(frames[i]).mul(rz(restAngles[i]))
+            val next = Matrix4d(b).mul(tx(spacing)).mul(rx(twist(i)))
+            val v = listOf(
+                b.transformPoint(Vector3d(0.0, 0.0, -half)), b.transformPoint(Vector3d(0.0, 0.0, half)),
+                next.transformPoint(Vector3d(0.0, 0.0, -half)), next.transformPoint(Vector3d(0.0, 0.0, half)),
+            )
+            cells.polyhedron("t$i", v, tetrahedronFaces(v))
+        }
+        restAxes = (0 until 6).map { i ->
+            val f = frames[i]
+            f.transformPoint(Vector3d(0.0, 0.0, -half)) to f.transformPoint(Vector3d(0.0, 0.0, half))
+        }
+        for (i in 0 until 6) {
+            val (from, to) = restAxes[i]
+            cells.hinge("t${(i + 5) % 6}", "t$i", from, to, "h$i")
+        }
+    }
+
+    /**
+     * The joint angles in radians at [turn] degrees round the cycle: `θ, φ, θ, φ, θ, φ`, the angle at hinge `k`
+     * between link `k − 1` and link `k`.
+     */
+    fun jointAngles(turn: Double): DoubleArray {
+        val psi = Math.toRadians(turn)
+        val c = kotlin.math.cos(psi); val s = kotlin.math.sin(psi)
+        val f = { r: Double -> trace(r * c, r * s) }
+        // Walk out from the origin to the first sign change, then bisect.
+        var lo = 1e-6; var flo = f(lo); var hi = lo
+        val step = 0.01
+        while (true) {
+            hi = lo + step
+            val fhi = f(hi)
+            if (flo == 0.0 || flo * fhi <= 0.0) break
+            lo = hi; flo = fhi
+            require(lo < 2 * Math.PI) { "no closed kaleidocycle at turn $turn" }
+        }
+        repeat(80) {
+            val mid = (lo + hi) / 2
+            if (flo * f(mid) <= 0.0) hi = mid else { lo = mid; flo = f(mid) }
+        }
+        val r = (lo + hi) / 2
+        return DoubleArray(6) { if (it % 2 == 0) r * c else r * s }
+    }
+
+    /** The ring at [turn] degrees round its cycle. */
+    fun at(turn: Double): Configuration {
+        val q = jointAngles(turn)
+        val poses = ArrayList<Matrix4d>(6)
+        var acc = Matrix4d()
+        for (i in 0 until 6) {
+            val (from, to) = restAxes[i]
+            val axis = Vector3d(to).sub(from)
+            acc = Matrix4d(acc).mul(RigidMotion.rotation(from, axis, 0.0, Math.toDegrees(q[i] - restAngles[i])).pose(1.0))
+            poses += Matrix4d(acc)
+        }
+        val placed = Configuration(cells, poses)
+        return Configuration(cells, poses.map { Matrix4d(centring(placed)).mul(it) })
+    }
+
+    /** The move that puts the ring's three-fold axis on `y` and its centre at the origin. */
+    private fun centring(c: Configuration): Matrix4d {
+        val m = (0 until 6).map { i -> c.hingeLine(i, cells.hinges[i].b).let { (a, b) -> Vector3d(a).add(b).mul(0.5) } }
+        val centre = Vector3d(m[0]).add(m[2]).add(m[4]).mul(1.0 / 3)
+        val e1 = Vector3d(m[2]).sub(m[0]); val e2 = Vector3d(m[4]).sub(m[0])
+        val up = Vector3d(e1.y() * e2.z() - e1.z() * e2.y(), e1.z() * e2.x() - e1.x() * e2.z(), e1.x() * e2.y() - e1.y() * e2.x())
+        up.mul(1.0 / up.length())
+        val side = Vector3d(m[0]).sub(centre); side.mul(1.0 / side.length())
+        val third = Vector3d(side.y() * up.z() - side.z() * up.y(), side.z() * up.x() - side.x() * up.z(), side.x() * up.y() - side.y() * up.x())
+        // Rows of the rotation are the new x (side), y (up) and z axes.
+        val r = Matrix4d(side.x(), up.x(), third.x(), 0.0, side.y(), up.y(), third.y(), 0.0, side.z(), up.z(), third.z(), 0.0, 0.0, 0.0, 0.0, 1.0)
+        val t = r.transformPoint(centre)
+        r.m30 = -t.x(); r.m31 = -t.y(); r.m32 = -t.z()
+        return r
+    }
+
+    private fun twist(i: Int) = if (i % 2 == 0) Math.PI / 2 else -Math.PI / 2
+
+    private fun frames(q: DoubleArray): List<Matrix4d> {
+        val out = ArrayList<Matrix4d>()
+        var f = Matrix4d()
+        for (i in 0 until 6) {
+            out += Matrix4d(f)
+            f = Matrix4d(f).mul(rz(q[i])).mul(tx(spacing)).mul(rx(twist(i)))
+        }
+        return out
+    }
+
+    private fun trace(theta: Double, phi: Double): Double {
+        val m = Matrix4d(rz(theta)).mul(tx(spacing)).mul(rx(twist(0))).mul(rz(phi)).mul(tx(spacing)).mul(rx(twist(1)))
+        return m.m00() + m.m11() + m.m22()
+    }
+
+    private fun tetrahedronFaces(v: List<Vector3d>): List<IntArray> {
+        val c = Vector3d(v[0]).add(v[1]).add(v[2]).add(v[3]).mul(0.25)
+        return listOf(intArrayOf(0, 1, 2), intArrayOf(0, 1, 3), intArrayOf(0, 2, 3), intArrayOf(1, 2, 3)).map { f ->
+            val a = v[f[0]]; val b = v[f[1]]; val d = v[f[2]]
+            val u = Vector3d(b).sub(a); val w = Vector3d(d).sub(a)
+            val n = Vector3d(u.y() * w.z() - u.z() * w.y(), u.z() * w.x() - u.x() * w.z(), u.x() * w.y() - u.y() * w.x())
+            if (n.dot(Vector3d(a).sub(c)) < 0) intArrayOf(f[0], f[2], f[1]) else f
+        }
+    }
+
+    private companion object {
+        /** The rest pose, a quarter of the way round: `θ = 0`, `φ` a third of a turn. */
+        const val REST_TURN = 90.0
+        fun rz(t: Double) = RigidMotion.rotation(Vector3d(), Vector3d(0.0, 0.0, 1.0), 0.0, Math.toDegrees(t)).pose(1.0)
+        fun rx(t: Double) = RigidMotion.rotation(Vector3d(), Vector3d(1.0, 0.0, 0.0), 0.0, Math.toDegrees(t)).pose(1.0)
+        fun tx(d: Double) = Matrix4d().translation(d, 0.0, 0.0)
+    }
 }
 
 private fun dist(a: Vector3dc, b: Vector3dc): Double {

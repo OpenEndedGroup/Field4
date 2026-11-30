@@ -2,6 +2,7 @@ package afield.geometry.kinematics
 
 import afield.math.linalg.Matrix4dc
 import afield.math.linalg.Vector3d
+import afield.math.linalg.Vector3dc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -139,7 +140,42 @@ class HingedCellsTest {
         }
     }
 
-    private fun Vector3d.distance(o: Vector3d): Double = Vector3d(this).sub(o).length()
+    @Test fun theKaleidocycleStaysClosedAllTheWayRound() {
+        val ring = Kaleidocycle()
+        assertEquals(6, ring.cells.cells.size); assertEquals(6, ring.cells.hinges.size)
+        assertTrue(ring.cells.cells.none { it.isCube })
+        var worst = 0.0
+        val collisions = ArrayList<String>()
+        for (k in 0 until 360 step 3) {
+            val c = ring.at(k.toDouble())
+            worst = maxOf(worst, c.maxHingeGap())
+            val o = c.overlaps()
+            if (o.isNotEmpty()) collisions += "$k°: $o"
+            // Joint angles alternate θ, φ, θ, φ, …
+            val q = ring.jointAngles(k.toDouble())
+            for (j in 2 until 6) assertEquals(q[j - 2], q[j], 1e-12)
+        }
+        // The closing hinge, from t5 back to t0, holds although nothing places t5 by it.
+        assertTrue(worst < 1e-9, "the loop opened by $worst")
+        assertEquals(emptyList(), collisions)
+        // Regular tetrahedra stay closed too, but are too fat to turn: they pass through one another.
+        val regular = Kaleidocycle(1.0, kotlin.math.sqrt(2.0))
+        val v = regular.cells.cells[0].vertices
+        val lengths = (0 until 4).flatMap { a -> (a + 1 until 4).map { b -> v[a].distance(v[b]) } }
+        for (l in lengths) assertEquals(lengths[0], l, 1e-9)
+        assertTrue(regular.at(0.0).maxHingeGap() < 1e-9)
+        assertTrue(regular.at(0.0).overlaps().isNotEmpty())
+        // The ring turns: a full cycle returns it to where it began.
+        assertNotNull(ring.at(0.0).rigidMatch(ring.at(360.0), 1e-6))
+    }
+
+    @Test fun polyhedraRefuseHingesOffTheirSurface() {
+        val ring = Kaleidocycle()
+        val t0 = ring.cells.cells[0]
+        assertFailsWith<IllegalArgumentException> { ring.cells.hinge("t0", "t1", t0.centre, t0.vertices[0]) }
+    }
+
+    private fun Vector3dc.distance(o: Vector3dc): Double = Vector3d(this).sub(o).length()
 
     /** A pose that puts cell [from]'s rest cube where cell [to] is, with cell [to]'s frame. */
     private fun shifted(c: Configuration, from: Int, to: Int): Matrix4dc {

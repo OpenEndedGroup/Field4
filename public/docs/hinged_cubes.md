@@ -13,15 +13,20 @@ and the test that shows they end in the same labelled cube.
 
 ## Two ways to fold the photo cube
 
-The eight cells are named by the bit string `xyz` of their place in the starting block, so cell
-`011` starts at the left, back, top. They are joined in a ring by two red hinges (between the
-bottom and top layers), two green ones (between the left and right halves) and four blue ones
-(between the front and back). `MagicPhotoCube` builds the cells and both routes from the paper:
-red, green, blue, and blue, red, green.
+The eight cells are named by the bit string `xyz` of their place in the starting block, with `y`
+up as in the paper's figures, so cell `011` starts at the left, top, front. They are joined in a
+ring by two red hinges along the top, between the front and back layers; two green ones down the
+front and back, between the left and right halves; and four blue ones along both sides, between
+the bottom and top layers. `MagicPhotoCube` builds the cells and both routes from the paper, with
+its angles: red −90°, green −180°, blue −180°; and blue −180°, red −90°, green +90°.
+
+An angle is how far each group turns about its own hinge. In the red stages, and in the last
+stage of the second route, both groups move, a quarter turn each in opposite senses, so they
+close or open like the two leaves of a book and end half a turn apart.
 
 This box draws each route at its start and after each of its three stages, in one contact sheet:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/stages.png" alt="Two rows of four three.js panels. Top row, red then green then blue: a 2 by 2 by 2 cube of tinted cells, a 1 by 2 by 4 tower, the tower with its halves rearranged, and a cube again with different cells on its faces. Bottom row, blue then red then green: the same starting cube, a flat 4 by 2 slab, a 4 by 2 by 1 block, and a cube" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-stages" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/stages.png" alt="Two rows of four three.js panels. Top row, red then green then blue: a 2 by 2 by 2 cube of tinted cells, a flat 4 by 2 slab, an upright 4 by 2 wall, and a cube with different cells on its faces. Bottom row, blue then red then green: the same starting cube, a flat 4 by 2 slab, the slab again with its cells turned over in place, and a cube" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-stages" embed=true}
 import afield.geometry.kinematics.*
 
 val cube = MagicPhotoCube.cells()
@@ -73,7 +78,7 @@ three(name = "photo-cube-stages", width = 980, height = 520) {
             caption = shape,
             bounds = bounds,
             fitBounds = true,
-            camera = ThreeCameraSpec(35.0, 25.0, 3.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+            camera = ThreeCameraSpec(35.0, 25.0, 3.2, 40.0, 1.06, ThreeUpAxis.Y, false),
         )
         panel++
     }
@@ -93,12 +98,14 @@ The two routes finish in different places, with different faces towards you. The
 box above asks whether they are nonetheless the same object:
 
 ```diffstatic {data-lang=text}
-the two folded cubes match: RigidMatch(rotation [[0.0, 0.0, -1.0], [0.0, -1.0, 0.0], [-1.0, 0.0, 0.0]], 180°, frame error 0.0e+00, centre error 0.0e+00)
+the two folded cubes match: RigidMatch(rotation [[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], 90°, frame error 0.0e+00, centre error 0.0e+00)
 ```
 
 `rigidMatch` looks for one rotation and one translation that take every cell of one configuration
-onto the cell with the same name in the other, frame and all. It finds a half-turn, so the two
-folded cubes are one labelled object in two places. A mirror image, or the same shape with two
+onto the cell with the same name in the other, frame and all. It finds a quarter turn, −90° about
+the vertical axis, which is the rotation the paper reports, so the two folded cubes are one
+labelled object in two places: the first route closes above where the cube started, the second
+below it. A mirror image, or the same shape with two
 cells swapped, has no match and gives `null`.
 
 The faces agree too. `exteriorFaces()` lists the cell faces on the outside, as `CellFace(cell,
@@ -110,7 +117,7 @@ cube: every face hidden at the start is a picture tile at the end, which is what
 This box puts a slider on each stage and one to choose the route. Each cell is drawn with its own
 tint, and each hinge as a line in its family's colour, wherever the folds have carried it.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/fold.png" alt="Field sliders for route and three stages above a three.js view: the eight tinted cubes stand as two towers of four, the first stage made and the second half made, so one tower has swung a quarter turn about a green hinge" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-fold" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/fold.png" alt="Field sliders for route and three stages above a three.js view: the first stage made and the second half made: four cubes lie in a row and the other four are half way through turning over on a green hinge" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-fold" embed=true}
 import afield.geometry.kinematics.*
 
 val cube = MagicPhotoCube.cells()
@@ -155,11 +162,11 @@ fun draw() {
             },
         )
         // Frame the space the fold sweeps, so the view holds still while the sliders move.
-        val swept = ThreeBounds(floatArrayOf(-3f, -3f, -1f), floatArrayOf(3f, 3f, 3f))
+        val swept = ThreeBounds(floatArrayOf(-3f, -3.5f, -3f), floatArrayOf(3f, 3.5f, 3f))
         panel(
             bounds = swept,
             fitBounds = true,
-            camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+            camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Y, false),
         )
         studio()
     }
@@ -211,27 +218,29 @@ Here a sequence for the photo cube is written out by hand, and checked:
 import afield.geometry.kinematics.*
 
 val cube = MagicPhotoCube.cells()
-val topLayer = cube.group("011", "001", "101", "111")
+val front = cube.group("011", "001", "101", "111")
+val back = cube.group("110", "100", "000", "010")
 val rightHalf = cube.group("101", "111", "100", "110")
 val route = FoldSequence(
     cube.rest(),
     [
-        FoldStage("red", [Fold(topLayer, 1, 180.0)]),
-        FoldStage("green", [Fold(rightHalf, 3, 180.0)]),
-        FoldStage("blue", [Fold(cube.group("100", "000"), 0, 180.0), Fold(cube.group("101", "001"), 4, 180.0)]),
+        FoldStage("red", [Fold(front, 5, -90.0), Fold(back, 5, 90.0)]),
+        FoldStage("green", [Fold(rightHalf, 7, -180.0)]),
+        FoldStage("blue", [Fold(cube.group("100", "000"), 6, -180.0), Fold(cube.group("101", "001"), 2, -180.0)]),
     ],
 )
 println(route.problems()) // [] — no hinge opens, no cube passes through another
 println(route.end.isCube()) // true
-println(route.end.sides().getValue("+z")) // the four cell faces that make the top picture
+println(route.end.sides().getValue("+y")) // the four cell faces that make the top picture
 ```
 
-The paper gives every rigid group of the two routes except those of route B's first stage, but
-not which cube edges carry the hinges. The layout in `MagicPhotoCube` was found by trying every
-ring of face-adjacent cells and every choice of shared edge, and keeping those for which both
-routes fold, without a hinge opening or a cube passing through another, to a cube that is not the
-starting one. It reproduces every group the paper names; route B's opening blue stage, which the
-paper does not spell out, is a chain of three half-turns.
+This is route A as `MagicPhotoCube.redGreenBlue` builds it. The paper gives its angles and most
+of its groups in the text, and its hinges only in a figure of the starting cube; the hinge
+positions here are read from that figure. Where the text leaves a group out (which half turns in
+route A's green stage, which cells fold in route B's blue stage) it is read from the paper's
+figures of each stage, and the test `HingedCellsTest` checks the result against the paper: no
+hinge opens and no cube passes through another, both routes close into cubes, above and below the
+start, and they match by the paper's quarter turn.
 
 ## Path traced in metal
 
@@ -279,12 +288,12 @@ for (z in -12..6) for (x in -10..10) {
     )
 }
 
-// The fold at its start, half-way through the green stage, and folded; the model is z-up, the tracer y-up.
+// The fold at its start, half-way through the green stage, and folded; both the model and the tracer are y-up.
 for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
     val shape = route.at(progress)
-    val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.z } } }
+    val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.y } } }
     val shift = (slot - 1) * 4.2f
-    fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.z - lowest).toFloat(), -p.y.toFloat())
+    fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.y - lowest).toFloat(), p.z.toFloat())
     for (c in cube.cells) for (face in CubeFace.entries) {
         val (a, b, cc, d) = shape.faceCorners(c.index, face).map { place(it) }
         scene.quad(a, b, cc, d, metals[c.index])
