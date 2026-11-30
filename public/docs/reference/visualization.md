@@ -4,7 +4,7 @@
 
 Turning a value into something you can look at, without leaving the box.
 
-79 source file(s), 2174 public symbol(s), 1547 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+80 source file(s), 2178 public symbol(s), 1551 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -5083,6 +5083,38 @@ A range-query source for the frontend signal viewer. Like AudioVisualizer, it se
 | <a id="signalviewer-kt--signalviewer--window"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">window</span><span class="p">(</span><span class="n">from</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">points</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">checkActive</span><span class="p">:</span> <span class="p">(</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="p">)</span><span class="p">:</span> <span class="nc">SignalWindow</span></code>](source/jvmMain/afield/ui/visualization/SignalViewer/#L142) | Bounded response size; checkActive permits a server request to cancel between sample batches. |
 | <a id="signalviewer-kt--signalviewer--renderhtml"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderHtml</span><span class="p">(</span><span class="n">options</span><span class="p">:</span> <span class="nc">SignalViewerOptions</span> <span class="o">=</span> <span class="nc">SignalViewerOptions</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/visualization/SignalViewer/#L176) |  |
 | <a id="signalviewer-kt--signalviewer-companion--find"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">find</span><span class="p">(</span><span class="n">id</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">SignalViewer</span><span class="o">?</span></code>](source/jvmMain/afield/ui/visualization/SignalViewer/#L195) |  |
+
+## Sparklines.kt { #sparklines-kt }
+
+Sparklines as text: [`sparkline`](visualization.md#sparklines-kt--sparkline) turns numbers into a string that draws as a small chart wherever
+Field sets text in Iosevka (`println` output, output panes, the editor, AI4's replies), and
+[`Marker.sparkline`](visualization.md#sparklines-kt--sparkline) keeps a rolling one at the end of the line of code that feeds it.
+
+The glyphs come from Field Spark, a small font that `tools/fonts/build_field_spark.py` generates
+and `iosevka.css` registers inside the 'Iosevka Web' family for two Private Use Area blocks. The
+string is ordinary text, so it can be printed, joined and copied; outside Field the codepoints
+have no glyphs and show as boxes. Each glyph is half a character wide, so 40 values take 20
+columns.
+
+`src/jvmMain/kotlin/afield/ui/visualization/Sparklines.kt` — [read the source](source/jvmMain/afield/ui/visualization/Sparklines/)
+
+**Used in:** [Visualizers, Displays, and Little Instruments](../visualizers.md)
+
+### Top-level functions { #sparklines-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="sparklines-kt--sparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">sparkline</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">Iterable</span><span class="p">&lt;</span><span class="nc">Number</span><span class="o">?</span><span class="p">&gt;</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nc">SparkStyle</span> <span class="o">=</span> <span class="nc">SparkStyle</span><span class="p">.</span><span class="nc">BARS</span><span class="p">,</span> <span class="n">min</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">max</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L42) | `values` as a sparkline string: one bar per value, or with `SparkStyle.LINE` a line through them (one glyph per step between values). The chart spans `min`..`max`, by default the smallest and largest of `values`. A null or non-finite value leaves a gap. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">sparkline</span><span class="p">(</span><span class="k">value</span><span class="p">:</span> <span class="nc">Number</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">40</span><span class="p">,</span> <span class="n">style</span><span class="p">:</span> <span class="nc">SparkStyle</span> <span class="o">=</span> <span class="nc">SparkStyle</span><span class="p">.</span><span class="nc">LINE</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;#0af&quot;</span><span class="p">,</span> <span class="n">min</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">max</span><span class="p">:</span> <span class="nc">Number</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L99) | Add `value` to a rolling sparkline of the last `size` values and draw it after the end of the line that called this, followed by the latest value. Returns `value`. |
+| <a id="sparklines-kt--clearsparkline"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Marker</span><span class="p">.</span><span class="nf">clearSparkline</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L123) | Take down the sparkline [`Marker.sparkline`](visualization.md#sparklines-kt--sparkline) drew, and forget its values. |
+
+### SparkStyle { #sparklines-kt-sparkstyle }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">SparkStyle</span></code>](source/jvmMain/afield/ui/visualization/Sparklines/#L25)
+
+How [`sparkline`](visualization.md#sparklines-kt--sparkline) draws: a bar per value, or a line through the values.
+
+Constants: `BARS`, `LINE`.
 
 ## TimeViewer.kt { #timeviewer-kt }
 
