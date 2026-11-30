@@ -5278,6 +5278,17 @@ pass to put it on screen.
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_materials/metadata.edn)
 
+### hinged_photo_cube
+
+The magic photo cube as eight hinged cells: a slider for each of its three fold stages and one for
+the route, in a three.js view, the fold path traced in polished metals beneath a renderer box, and a
+kaleidocycle of six tetrahedra turned by one slider.
+See [Folding Hinged Cubes](hinged_cubes.md).
+
+![Three photo cubes path traced in metals on a checkerboard: closed, half folded and folded shut](assets/hinged_cubes/path_traced.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/hinged_photo_cube/metadata.edn)
+
 ### oidn_raster_particles
 
 **Open Image Denoise on a raster render.** A spiral of 3,000 particles drawn with stochastic
