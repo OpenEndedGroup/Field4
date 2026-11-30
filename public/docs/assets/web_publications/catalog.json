@@ -5272,6 +5272,28 @@
         "public/docs/chain_rectsl_spacetime.md#capture-box=rectsl_spacetime_trace"
       ]
     },
+    "assets/agent_transcripts/rerun_registry_flat/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-11-30T09:45:50.239Z",
+      "channels": 2,
+      "file": "assets/web_publications/rerun_registry_flat/document/metadata.edn",
+      "files": {
+        "assets/web_publications/rerun_registry_flat/document/metadata.edn": "3f7f402e15e11e1d8ad01409a3c251b70e6d8cbe0b8d37398109fe52d4ef6a11",
+        "assets/web_publications/rerun_registry_flat/document/outputs.json": "73584247b32e479ee1e0b68df441bf36eed2d47056f3b90579a8e74c0ca30e8a",
+        "assets/web_publications/rerun_registry_flat/outputs/0.html": "8f1a392771949e2d76b0a2476a9e57628910fa31ee27531478dd30a2492f9f5e",
+        "assets/web_publications/rerun_registry_flat/outputs/1.html": "2cf3aa9bb993d2a2013576eecb80e16e8f69cb0078bb4ca3b0258ea99384bb75"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/rerun_registry_flat/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/rerun_registry_flat.yaml": "9f03b505ab1746064d839da4e179973cb13db46237a79f16d5a8c6560230de06",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/guides/visualizers.md": "1d38afa0924ee53e3a1509d37280ef307a2180e44a275f0a1aa452c8db9f8f4c",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/metadata.edn": "64846808699d3a7314e0c413f523b12403bf658c75eddb68e144b04dff413990",
+        "public/docs/assets/agent_transcripts/rerun_registry_flat/rerun_registry_flat_code_.kt": "766da63a5d0c0673c6c43b90a310b3670ae9ef8df615e59de19516f83bb15ac1"
+      }
+    },
     "assets/agent_transcripts/rhino_path_trace/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:25:21.270Z",
