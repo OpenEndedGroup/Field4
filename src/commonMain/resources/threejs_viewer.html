@@ -1206,7 +1206,10 @@ function drawStudio(spec, bounds, upAxis) {
 function syncStudioShadows() {
     const shadows = renderer.shadowMap.enabled;
     baseGeometryRoot.traverse(o => {
-        if (o.isMesh && o.material?.isMeshStandardMaterial && o.castShadow !== shadows) { o.castShadow = shadows; o.receiveShadow = shadows; }
+        if (!o.isMesh || !o.material?.isMeshStandardMaterial) return;
+        // A fully transparent mesh (fitTo's framing box) is not there to see, so it casts no shadow.
+        const cast = shadows && o.material.opacity > 0;
+        if (o.castShadow !== cast || o.receiveShadow !== shadows) { o.castShadow = cast; o.receiveShadow = shadows; }
     });
 }
 // Image-based light from three's neutral RoomEnvironment, captured once into a cube map on first use.

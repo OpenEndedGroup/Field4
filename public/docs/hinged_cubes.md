@@ -12,6 +12,70 @@ The model follows Ergun Akleman's paper
 and the test that shows they end in the same labelled cube. The same model turns a kaleidocycle,
 a ring of six tetrahedra, at the end of the page.
 
+Here are the eight cubes folding through both of the paper's routes, each from a cube, through
+solid blocks, to a cube again:
+
+```diffstatic_runner {data-lang=kotlin video="assets/hinged_cubes/folding.mp4" alt="Eight metal cubes, copper, gold, steel, silver, aluminium, bronze, blue-grey and rose, joined as a 2 by 2 by 2 cube. They fold out into a flat slab, stand up as a wall and close into a cube showing other faces; then, by the second route, fold out into a slab, turn over in place and close into a cube again. Coloured lines mark the hinges" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="15" fps="24" timeout="300" w="800" embed=true hidden=true name="hinged-cubes-folding"}
+import afield.geometry.kinematics.*
+
+val cube = MagicPhotoCube.cells()
+val routes = [MagicPhotoCube.redGreenBlue(cube), MagicPhotoCube.blueRedGreen(cube)]
+val block = boxMesh(0.96, 0.96, 0.96)
+val tints = [
+    [0.95f, 0.64f, 0.54f],
+    [0.95f, 0.78f, 0.34f],
+    [0.56f, 0.57f, 0.58f],
+    [0.91f, 0.92f, 0.92f],
+    [0.95f, 0.93f, 0.88f],
+    [0.72f, 0.45f, 0.20f],
+    [0.62f, 0.75f, 0.85f],
+    [0.80f, 0.50f, 0.62f],
+]
+val hingeColours =
+    mapOf("red" to vec(1.0, 0.25, 0.2, 1.0), "green" to vec(0.3, 0.9, 0.35, 1.0), "blue" to vec(0.3, 0.55, 1.0, 1.0))
+
+// Each route takes 6 seconds, 2 per stage, eased in and out, then holds its folded cube for a second.
+fun progress(seconds: Double): Double {
+    val stage = (seconds / 2.0).coerceIn(0.0, 3.0)
+    val k = minOf(stage.toInt(), 2)
+    val t = stage - k
+    return k + t * t * (3 - 2 * t)
+}
+
+val started = AnimationClock.nowSeconds()
+loop {
+    val elapsed = (AnimationClock.nowSeconds() - started) % 14.0
+    val route = if (elapsed < 7.0) 0 else 1
+    val now = routes[route].at(progress(elapsed - 7.0 * route))
+    // The first route rises above where it starts and the second sinks below; centre each one in the view.
+    val lift = if (route == 0) -1.2 else 1.3
+    three(name = "photo-cube-folding", width = 760, height = 460) {
+        for (cell in cube.cells) {
+            val metal =
+                ThreeSurfaceMaterial(color = tints[cell.index].toFloatArray(), roughness = 0.3f, metalness = 0.6f)
+            val placed = now.cellTransform(cell.index).also { it[13] += lift.toFloat() }
+            mesh(block, id = cell.name, wireframe = false, material = metal, transform = placed)
+        }
+        lines(
+            cube.hinges.map { h ->
+                val (a, b) = now.hingeLine(h.index)
+                fline {
+                    moveTo(a.x, a.y + lift, a.z)
+                    lineTo(b.x, b.y + lift, b.z)
+                    color = hingeColours.getValue(h.family)
+                    thickness = 4.0
+                }
+            },
+        )
+        // Frame the space both routes sweep, so the view holds still while the cells move.
+        fitTo(vec(-2.5, -2.7, -2.5), vec(2.5, 2.7, 2.5))
+        camera(yaw = 35.0, pitch = 25.0)
+        title(if (route == 0) "red, green, blue" else "blue, red, green")
+        studio(grid = false)
+    }
+}
+```
+
 ## Two ways to fold the photo cube
 
 The eight cells are named by the bit string `xyz` of their place in the starting block, with `y`
@@ -245,12 +309,13 @@ start, and they match by the paper's quarter turn.
 
 ## Path traced in metal
 
-Field's [path tracer](path_tracing.md) renders the fold in polished metals, with reflections of
-the checkerboard and of the neighbouring cubes in every face. The scene is built from
+Field's [path tracer](path_tracing.md) renders the fold in polished metals on a studio sweep, lit
+by two softboxes and a dim studio environment that the box builds as an image, so each face
+reflects the lights and its neighbouring cubes. The scene is built from
 `faceCorners`, four corners per cell face, at the start, half way through the green stage, and
 folded:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/path_traced.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="photo cube trace converged" embed=true hidden=true timeout="300" name="hinged-cubes-path-traced" max-width=1600 alt="Three photo cubes path traced in copper, gold, iron, silver, aluminium, bronze and two lacquers on a checkerboard under a Venice sunset: closed, half way through a fold with one tower swung open, and folded shut showing other cells. The checkerboard is reflected in the metal faces" macro-file="../../dev_docs/agents/transcripts/hinged_photo_cube.yaml" capture-box="photo_cube_trace"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/path_traced.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="photo cube trace converged" embed=true hidden=true timeout="300" name="hinged-cubes-path-traced" max-width=1600 alt="Three photo cubes of polished metal cells, silver, gold, copper and steel, on a plain grey studio sweep: closed, half way through a fold with one half lifted and swung out, and folded shut showing other cells. Soft highlights from the studio lights run across the metal faces, and each group casts a soft shadow" macro-file="../../dev_docs/agents/transcripts/hinged_photo_cube.yaml" capture-box="photo_cube_trace"}
 // Built and launched from dev_docs/agents/transcripts/hinged_photo_cube.yaml.
 ```
 
@@ -260,32 +325,42 @@ The box runs beneath a renderer box, as in the [path tracing](path_tracing.md) e
 import afield.geometry.kinematics.*
 import afield.graphics.scene.fabricated.*
 import afield.graphics.vulkan.util.Camera
+import kotlin.math.abs
 
 val cube = MagicPhotoCube.cells()
 val route = MagicPhotoCube.redGreenBlue(cube)
 val scene = PathTraceScene()
 
-// Polished metals, one per cell, over a checkerboard their reflections can show; colours are linear RGB.
-val dark = scene.material(PathTraceMaterial.diffuse(0.06f, 0.06f, 0.07f))
-val light = scene.material(PathTraceMaterial.diffuse(0.45f, 0.45f, 0.45f))
+// Polished metals, one per cell; colours are linear RGB.
 val metals = [
-    PathTraceMaterial.metal(0.95f, 0.64f, 0.54f, 0.12f), // copper
-    PathTraceMaterial.metal(1.0f, 0.78f, 0.34f, 0.10f), // gold
-    PathTraceMaterial.metal(0.56f, 0.57f, 0.58f, 0.20f), // iron
-    PathTraceMaterial.metal(0.97f, 0.96f, 0.91f, 0.05f), // silver
-    PathTraceMaterial.metal(0.91f, 0.92f, 0.92f, 0.30f), // aluminium
-    PathTraceMaterial.metal(0.80f, 0.45f, 0.20f, 0.15f), // bronze
-    PathTraceMaterial.plastic(0.05f, 0.18f, 0.55f, 0.08f), // blue lacquer
-    PathTraceMaterial.plastic(0.60f, 0.04f, 0.05f, 0.08f), // red lacquer
+    PathTraceMaterial.metal(0.95f, 0.64f, 0.54f, 0.18f), // copper
+    PathTraceMaterial.metal(1.0f, 0.78f, 0.34f, 0.15f), // gold
+    PathTraceMaterial.metal(0.56f, 0.57f, 0.58f, 0.25f), // steel
+    PathTraceMaterial.metal(0.97f, 0.96f, 0.91f, 0.12f), // silver
+    PathTraceMaterial.metal(0.91f, 0.92f, 0.92f, 0.35f), // brushed aluminium
+    PathTraceMaterial.metal(0.80f, 0.45f, 0.20f, 0.20f), // bronze
+    PathTraceMaterial.metal(0.93f, 0.80f, 0.45f, 0.30f), // brass
+    PathTraceMaterial.metal(0.62f, 0.58f, 0.55f, 0.18f), // titanium
 ].map { scene.material(it) }
-for (z in -12..6) for (x in -10..10) {
-    val (x0, z0) = x.toFloat() to z.toFloat()
+
+// A grey studio sweep: a floor that curves up into a back wall, so there is no horizon behind the cubes.
+val sweep = scene.material(PathTraceMaterial.diffuse(0.12f, 0.12f, 0.13f))
+// Its profile, as (height, depth) pairs: flat from the front, a quarter circle, then straight up.
+val profile =
+    (-8..14).map { s ->
+        val a = (s.coerceIn(0, 8) / 8.0) * Math.PI / 2
+        val lift = maxOf(s - 8, 0)
+        if (s <= 0) 0f to 4f - 2f * (s + 4)
+        else (3.0 * (1 - Math.cos(a)) + lift).toFloat() to (-4.0 - 3.0 * Math.sin(a)).toFloat()
+    }
+for ((near, far) in profile.zipWithNext()) for (x in -12 until 12 step 2) {
+    val (x0, x1) = x.toFloat() to x + 2f
     scene.quad(
-        Vector3f(x0, 0f, z0),
-        Vector3f(x0, 0f, z0 + 1),
-        Vector3f(x0 + 1, 0f, z0 + 1),
-        Vector3f(x0 + 1, 0f, z0),
-        if ((x + z) and 1 == 0) dark else light,
+        Vector3f(x0, near.first, near.second),
+        Vector3f(x1, near.first, near.second),
+        Vector3f(x1, far.first, far.second),
+        Vector3f(x0, far.first, far.second),
+        sweep,
     )
 }
 
@@ -293,7 +368,7 @@ for (z in -12..6) for (x in -10..10) {
 for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
     val shape = route.at(progress)
     val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.y } } }
-    val shift = (slot - 1) * 4.2f
+    val shift = (slot - 1) * 3.7f
     fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.y - lowest).toFloat(), p.z.toFloat())
     for (c in cube.cells) for (face in CubeFace.entries) {
         val (a, b, cc, d) = shape.faceCorners(c.index, face).map { place(it) }
@@ -301,12 +376,39 @@ for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
     }
 }
 
-val camera = Camera(renderer).also {
-    it.at.set(2.0f, 4.4f, 12.5f)
-    it.target.set(0f, 1.0f, 0f)
-    it.p.fov = 0.62
+// Two softboxes behind the camera, a broad one to the left and a strip to the right: the bright
+// bands the metal faces turned towards you reflect.
+val softbox = scene.material(PathTraceMaterial.emissive(6f, 6f, 5.6f))
+scene.quad(
+    Vector3f(-8f, 0.4f, 15f),
+    Vector3f(-2f, 0.4f, 15f),
+    Vector3f(-2f, 4.5f, 15f),
+    Vector3f(-8f, 4.5f, 15f),
+    softbox,
+)
+scene.quad(Vector3f(3f, 1.2f, 15f), Vector3f(7f, 1.2f, 15f), Vector3f(7f, 2.0f, 15f), Vector3f(3f, 2.0f, 15f), softbox)
+
+// A studio environment for the metal to reflect: a dim gradient, with a broad softbox above and in
+// front of the cubes, a tall strip light to each side and a soft light overhead.
+val (envWidth, envHeight) = 256 to 128
+val studio = FloatArray(envWidth * envHeight * 4)
+for (row in 0 until envHeight) for (column in 0 until envWidth) {
+    val elevation = 90.0 - 180.0 * (row + 0.5) / envHeight
+    val longitude = 360.0 * (column + 0.5) / envWidth - 180.0
+    val up = (elevation + 90.0) / 180.0
+    val key = elevation in 25.0..60.0 && abs(longitude - 90.0) < 40.0
+    val strip = elevation in 0.0..50.0 && (abs(longitude - 20.0) < 6.0 || abs(longitude - 165.0) < 6.0)
+    val radiance = if (key) 4.0 else if (strip) 3.0 else if (elevation > 75.0) 1.5 else 0.02 + 0.25 * up * up
+    for (channel in 0..2) studio[(row * envWidth + column) * 4 + channel] = radiance.toFloat()
+    studio[(row * envWidth + column) * 4 + 3] = 1f
 }
-val environment = PathTraceEnvironment.fromFile("public/docs/assets/fabricate_demo/venice_sunset_1k.exr")
+val environment = PathTraceEnvironment(envWidth, envHeight, studio)
+
+val camera = Camera(renderer).also {
+    it.at.set(0.0f, 2.4f, 14.0f)
+    it.target.set(0f, 1.0f, 0f)
+    it.p.fov = 0.52
+}
 val tracer = PathTracingRenderer(renderer, scene, environment, width = 1280, height = 786, camera = camera).install()
 tracer.samplesPerFrame = 4
 tracer.maxBounces = 8
@@ -320,9 +422,6 @@ frames {
     println("photo cube trace converged: ${tracer.samples} samples")
 }
 ```
-
-Environment: Venice Sunset by Greg Zaal / Poly Haven (CC0), from the
-[Fabricate demo assets](assets/fabricate_demo/ATTRIBUTION.md).
 
 ## A kaleidocycle: cells that are not cubes
 
