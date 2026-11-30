@@ -355,7 +355,11 @@ $includeGuidance
         fragments += ContextFragment("memory.index", "\n\n$index", stability = Stability.VOLATILE)
     }
     // What the document's self-describing panels show now: a web page's address, a slider's value.
-    outputAreaContext(ctx) { name -> afield.ai.tools.Ai4BackdoorTools.registry.isAvailable(ctx, name) }?.let(fragments::add)
+    run {
+        val registry = afield.ai.tools.Ai4BackdoorTools.registry
+        val toLoad by lazy { registry.deferredUnder(ctx).flatMap { (namespace, names) -> names.map { it to namespace } }.toMap() }
+        outputAreaContext(ctx, deferred = { name -> toLoad[name] }, available = { name -> registry.isAvailable(ctx, name) })?.let(fragments::add)
+    }
     // What the document's own boxes want the agent to know this turn (agentExtension { context(...) }).
     fragments += AgentExtensionRegistry.contextFragments(ctx.extensionDocumentKey(),
         ContextTurnView(mode.name.lowercase(), userPrompt.orEmpty(), ctx.focus?.box?.name))

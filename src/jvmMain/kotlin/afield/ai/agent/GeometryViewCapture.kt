@@ -73,7 +73,7 @@ internal object GeometryViewCapture {
                 } finally { context.close() }
             }
         } catch (e: Exception) {
-            GeometryToolResult(false, "Could not inspect geometry: ${e.message ?: e.javaClass.simpleName}")
+            GeometryToolResult(false, "Could not inspect geometry: ${viewerError(e.message) ?: e.javaClass.simpleName}")
         }
     }
 
@@ -97,14 +97,29 @@ internal object GeometryViewCapture {
                 next.sectionFraction = r.sectionFraction;
             }
             api.restore(next);
+            // A cut in model axes and units; a plane that misses the figure throws with its range.
+            if (r.sectionAt) {
+                const at = {normal: r.sectionAt.normal, flip: !!r.sectionAt.flip};
+                if (r.sectionAt.offset != null) at.offset = r.sectionAt.offset; else at.point = r.sectionAt.point;
+                if (r.sectionAt.up) at.up = r.sectionAt.up;
+                api.sectionAt(at);
+            }
             if (r.pick) api.pick(r.pick.x, r.pick.y, r.pick.kind);
             if (r.region) api.region(r.region);
+            const framed = r.frameSection ? api.frameSection(r.frameSection.u ? {u: r.frameSection.u, v: r.frameSection.v} : null,
+                Object.fromEntries(Object.entries({up: r.frameSection.up, padding: r.frameSection.padding}).filter(([, v]) => v != null))) : null;
             // A viewer that is not rendering never runs a frame callback; say so instead of waiting.
             await new Promise((resolve, reject) => {
                 const timer = setTimeout(() => reject(new Error('The viewer rendered no frame within 5 s')), 5000);
                 requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(timer); resolve(); }));
             });
             const result = {state: api.snapshot(), sources: api.sources(), parts: api.parts()};
+            if (framed) result.framedSection = framed;
+            if (r.sectionLoops) {
+                const options = Object.fromEntries(Object.entries({parts: r.sectionLoops.parts, decimals: r.sectionLoops.decimals,
+                    up: r.sectionLoops.up ?? r.sectionAt?.up}).filter(([, v]) => v != null));
+                result.sectionLoops = api.sectionLoops(options);
+            }
             if (observationText != null) {
                 const observation = api.observe(observationText);
                 if (!observation.selection) throw new Error('Select a visible feature before reporting a finding');
@@ -114,6 +129,16 @@ internal object GeometryViewCapture {
             return JSON.stringify(result);
         }
     """.trimIndent()
+}
+
+/**
+ * What the viewer said, without the browser's wrapping: Playwright reports a page's `Error` as
+ * `Error {\n  message='Error: <what> \n at …` with its whole stack, and the model needs only `<what>`.
+ */
+internal fun viewerError(message: String?): String? {
+    if (message == null) return null
+    val said = Regex("""Error: ([^\n]+)""").find(message)?.groupValues?.get(1)?.trim()?.trimEnd('\'', ' ')
+    return said?.takeIf { it.isNotBlank() } ?: message.lineSequence().firstOrNull()?.trim()
 }
 
 /** Preserve identities and full restore state, omitting repeated tree leaves and source provenance. */
