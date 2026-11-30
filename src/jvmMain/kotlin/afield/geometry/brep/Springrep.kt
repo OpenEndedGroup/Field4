@@ -259,8 +259,10 @@ class Brep internal constructor(val handle: Int) : AutoCloseable {
          * Side `i` (from point `i` to `i + 1`) is the face `feature.e<i>`.
          */
         fun extrude(profile: FLine, height: Number, z: Number = 0, samples: Int = 96, feature: String = "prism"): Brep {
-            val straight = profile.nodes.all { it is FLine.MoveTo || it is FLine.LineTo }
-            var pts = if (straight) profile.nodes.map { it.to } else profile.samplePoints(samples)
+            // A Close is a straight segment back to the last move and carries no point of its
+            // own; the polygon closes itself, so it adds nothing to the outline.
+            val straight = profile.nodes.all { it is FLine.MoveTo || it is FLine.LineTo || it is FLine.Close }
+            var pts = if (straight) profile.nodes.filter { it !is FLine.Close }.map { it.to } else profile.samplePoints(samples)
             if (pts.size > 2 && kotlin.math.hypot((pts.first().x - pts.last().x).toDouble(), (pts.first().y - pts.last().y).toDouble()) < 1e-6) pts = pts.dropLast(1)
             require(pts.size >= 3) { "a profile needs at least three points" }
             // springrep wants the outline counter-clockwise.
