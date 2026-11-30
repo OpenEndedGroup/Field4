@@ -25,7 +25,8 @@ This box draws each route at its start and after each of its three stages, in on
 import afield.geometry.kinematics.*
 
 val cube = MagicPhotoCube.cells()
-val routes = ["red, green, blue" to MagicPhotoCube.redGreenBlue(cube), "blue, red, green" to MagicPhotoCube.blueRedGreen(cube)]
+val routes =
+    ["red, green, blue" to MagicPhotoCube.redGreenBlue(cube), "blue, red, green" to MagicPhotoCube.blueRedGreen(cube)]
 val block = boxMesh(0.96, 0.96, 0.96)
 
 // A contact sheet: each route at its start and after each stage, one panel per state.
@@ -35,18 +36,45 @@ three(name = "photo-cube-stages", width = 980, height = 520) {
     for ((label, route) in routes) for (k in 0..3) {
         val state = route.after(k)
         for (cell in cube.cells) {
-            val tint = ThreeSurfaceMaterial(color = floatArrayOf(0.35f + 0.6f * (cell.index shr 2), 0.35f + 0.6f * ((cell.index shr 1) and 1), 0.35f + 0.6f * (cell.index and 1)))
-            mesh(block, id = "${cell.name}-$panel", wireframe = false, material = tint, panel = panel, transform = state.cellTransform(cell.index))
+            val tint = ThreeSurfaceMaterial(
+                color = floatArrayOf(
+                    0.35f + 0.6f * (cell.index shr 2),
+                    0.35f + 0.6f * ((cell.index shr 1) and 1),
+                    0.35f + 0.6f * (cell.index and 1),
+                ),
+            )
+            mesh(
+                block,
+                id = "${cell.name}-$panel",
+                wireframe = false,
+                material = tint,
+                panel = panel,
+                transform = state.cellTransform(cell.index),
+            )
         }
         val title = if (k == 0) "$label: start" else "after ${route.stages[k - 1].name}"
         // Frame each panel on its own state, which sits in a different place after every stage.
         val corners = cube.cells.flatMap { c -> CubeFace.entries.flatMap { f -> state.faceCorners(c.index, f) } }
         val bounds = ThreeBounds(
-            floatArrayOf(corners.minOf { it.x }.toFloat(), corners.minOf { it.y }.toFloat(), corners.minOf { it.z }.toFloat()),
-            floatArrayOf(corners.maxOf { it.x }.toFloat(), corners.maxOf { it.y }.toFloat(), corners.maxOf { it.z }.toFloat()),
+            floatArrayOf(
+                corners.minOf { it.x }.toFloat(),
+                corners.minOf { it.y }.toFloat(),
+                corners.minOf { it.z }.toFloat(),
+            ),
+            floatArrayOf(
+                corners.maxOf { it.x }.toFloat(),
+                corners.maxOf { it.y }.toFloat(),
+                corners.maxOf { it.z }.toFloat(),
+            ),
         )
         val shape = if (state.isCube()) "a cube" else if (state.isCompact()) "a solid block" else "open"
-        panel(title = title, caption = shape, bounds = bounds, fitBounds = true, camera = ThreeCameraSpec(35.0, 25.0, 3.2, 40.0, 1.06, ThreeUpAxis.Z, false))
+        panel(
+            title = title,
+            caption = shape,
+            bounds = bounds,
+            fitBounds = true,
+            camera = ThreeCameraSpec(35.0, 25.0, 3.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+        )
         panel++
     }
 }
@@ -64,7 +92,7 @@ no gaps; `isCube()` says, in addition, that the box is a cube.
 The two routes finish in different places, with different faces towards you. The last line of the
 box above asks whether they are nonetheless the same object:
 
-```text
+```diffstatic {data-lang=text}
 the two folded cubes match: RigidMatch(rotation [[0.0, 0.0, -1.0], [0.0, -1.0, 0.0], [-1.0, 0.0, 0.0]], 180°, frame error 0.0e+00, centre error 0.0e+00)
 ```
 
@@ -94,37 +122,57 @@ val made = doubleArrayOf(1.0, 0.5, 0.0)
 // One polished metal cube per cell, each tinted so a reader can follow it through the folds.
 val block = boxMesh(0.96, 0.96, 0.96)
 val tints = [
-    [0.95f, 0.64f, 0.54f], [0.95f, 0.78f, 0.34f], [0.56f, 0.57f, 0.58f], [0.91f, 0.92f, 0.92f],
-    [0.95f, 0.93f, 0.88f], [0.72f, 0.45f, 0.20f], [0.62f, 0.75f, 0.85f], [0.80f, 0.50f, 0.62f],
+    [0.95f, 0.64f, 0.54f],
+    [0.95f, 0.78f, 0.34f],
+    [0.56f, 0.57f, 0.58f],
+    [0.91f, 0.92f, 0.92f],
+    [0.95f, 0.93f, 0.88f],
+    [0.72f, 0.45f, 0.20f],
+    [0.62f, 0.75f, 0.85f],
+    [0.80f, 0.50f, 0.62f],
 ]
-val hingeColours = mapOf("red" to vec(1.0, 0.25, 0.2, 1.0), "green" to vec(0.3, 0.9, 0.35, 1.0), "blue" to vec(0.3, 0.55, 1.0, 1.0))
+val hingeColours =
+    mapOf("red" to vec(1.0, 0.25, 0.2, 1.0), "green" to vec(0.3, 0.9, 0.35, 1.0), "blue" to vec(0.3, 0.55, 1.0, 1.0))
 
 fun draw() {
     val now = routes[route].at(made)
     three(name = "photo-cube-fold", width = 760, height = 460) {
         for (cell in cube.cells) {
-            val metal = ThreeSurfaceMaterial(color = tints[cell.index].toFloatArray(), roughness = 0.35f, metalness = 0.3f)
+            val metal =
+                ThreeSurfaceMaterial(color = tints[cell.index].toFloatArray(), roughness = 0.35f, metalness = 0.3f)
             mesh(block, id = cell.name, wireframe = false, material = metal, transform = now.cellTransform(cell.index))
         }
         // Hinges drawn where they are now, in their family's colour.
-        lines(cube.hinges.map { h ->
-            val (a, b) = now.hingeLine(h.index)
-            fline {
-                moveTo(a.x, a.y, a.z)
-                lineTo(b.x, b.y, b.z)
-                color = hingeColours.getValue(h.family)
-                thickness = 4.0
-            }
-        })
+        lines(
+            cube.hinges.map { h ->
+                val (a, b) = now.hingeLine(h.index)
+                fline {
+                    moveTo(a.x, a.y, a.z)
+                    lineTo(b.x, b.y, b.z)
+                    color = hingeColours.getValue(h.family)
+                    thickness = 4.0
+                }
+            },
+        )
         // Frame the space the fold sweeps, so the view holds still while the sliders move.
         val swept = ThreeBounds(floatArrayOf(-3f, -3f, -1f), floatArrayOf(3f, 3f, 3f))
-        panel(bounds = swept, fitBounds = true, camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false))
+        panel(
+            bounds = swept,
+            fitBounds = true,
+            camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+        )
         studio()
     }
 }
 
 controlGroup("Photo cube") {
-    slider("route: 0 red-green-blue, 1 blue-red-green", min = 0.0, max = 1.0, step = 1.0, initialValue = route.toDouble()) {
+    slider(
+        "route: 0 red-green-blue, 1 blue-red-green",
+        min = 0.0,
+        max = 1.0,
+        step = 1.0,
+        initialValue = route.toDouble(),
+    ) {
         route = it.toInt()
         draw()
     }
@@ -173,8 +221,8 @@ val route = FoldSequence(
         FoldStage("blue", [Fold(cube.group("100", "000"), 0, 180.0), Fold(cube.group("101", "001"), 4, 180.0)]),
     ],
 )
-println(route.problems())         // [] — no hinge opens, no cube passes through another
-println(route.end.isCube())       // true
+println(route.problems()) // [] — no hinge opens, no cube passes through another
+println(route.end.isCube()) // true
 println(route.end.sides().getValue("+z")) // the four cell faces that make the top picture
 ```
 
@@ -222,7 +270,13 @@ val metals = [
 ].map { scene.material(it) }
 for (z in -12..6) for (x in -10..10) {
     val (x0, z0) = x.toFloat() to z.toFloat()
-    scene.quad(Vector3f(x0, 0f, z0), Vector3f(x0, 0f, z0 + 1), Vector3f(x0 + 1, 0f, z0 + 1), Vector3f(x0 + 1, 0f, z0), if ((x + z) and 1 == 0) dark else light)
+    scene.quad(
+        Vector3f(x0, 0f, z0),
+        Vector3f(x0, 0f, z0 + 1),
+        Vector3f(x0 + 1, 0f, z0 + 1),
+        Vector3f(x0 + 1, 0f, z0),
+        if ((x + z) and 1 == 0) dark else light,
+    )
 }
 
 // The fold at its start, half-way through the green stage, and folded; the model is z-up, the tracer y-up.

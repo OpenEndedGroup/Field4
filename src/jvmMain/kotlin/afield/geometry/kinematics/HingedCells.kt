@@ -154,7 +154,10 @@ class HingedCells {
     }
 }
 
-/** The six faces of a cubical cell, by their outward normal in the cell's own (rest) frame. */
+/**
+ * The six faces of a cubical cell, by their outward normal in the cell's own (rest) frame: `PX` faces `+x` at rest,
+ * `NX` faces `−x`, and likewise for `y` and `z`.
+ */
 enum class CubeFace(
     /** The outward normal's x in the rest frame. */
     val x: Int,
@@ -163,17 +166,11 @@ enum class CubeFace(
     /** The outward normal's z in the rest frame. */
     val z: Int,
 ) {
-    /** The face whose outward normal is `+x` at rest. */
     PX(1, 0, 0),
-    /** The face whose outward normal is `−x` at rest. */
     NX(-1, 0, 0),
-    /** The face whose outward normal is `+y` at rest. */
     PY(0, 1, 0),
-    /** The face whose outward normal is `−y` at rest. */
     NY(0, -1, 0),
-    /** The face whose outward normal is `+z` at rest. */
     PZ(0, 0, 1),
-    /** The face whose outward normal is `−z` at rest. */
     NZ(0, 0, -1),
 }
 

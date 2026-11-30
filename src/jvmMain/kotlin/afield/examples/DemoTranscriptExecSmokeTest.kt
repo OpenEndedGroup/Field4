@@ -899,6 +899,9 @@ object DemoTranscriptExecSmokeTest {
         "gpu_probe_bench",
         // These open a native Vulkan renderer; real pixels and reloads are checked separately.
         "path_tracing_materials",
+        // Opens a native renderer window and path traces the photo cube on the GPU; the fold model itself is
+        // unit-tested by HingedCellsTest.
+        "hinged_photo_cube",
         "path_tracing_camera",
         "path_tracing_glass",
         "path_tracing_subsurface",

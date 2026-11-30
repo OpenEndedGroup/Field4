@@ -112,6 +112,27 @@ class HingedCellsTest {
         assertFailsWith<IllegalArgumentException> { cells.hinge("a", "b", Vector3d(-0.5, 0.5, 0.5), Vector3d(0.5, 0.5, 0.5)) }
     }
 
+    @Test fun facesTransformsAndHingeLinesFollowTheCell() {
+        val c = routeA.after(1)
+        val top = cube.cell("011").index
+        // A face's corners wind counter-clockwise seen from outside: (b − a) × (c − a) is the outward normal.
+        for (f in CubeFace.entries) {
+            val (a, b, d) = c.faceCorners(top, f)
+            val e1 = Vector3d(b).sub(a); val e2 = Vector3d(d).sub(a)
+            val n = Vector3d(e1.y() * e2.z() - e1.z() * e2.y(), e1.z() * e2.x() - e1.x() * e2.z(), e1.x() * e2.y() - e1.y() * e2.x())
+            assertTrue(n.sub(c.normal(top, f)).length() < 1e-9, "face $f")
+        }
+        // The cell transform places a unit cube centred on the origin where the cell is.
+        val t = c.cellTransform(top)
+        val centre = c.centre(top)
+        assertEquals(centre.x(), t[12].toDouble(), 1e-6); assertEquals(centre.y(), t[13].toDouble(), 1e-6); assertEquals(centre.z(), t[14].toDouble(), 1e-6)
+        // Both cells of a hinge carry its line to the same place.
+        for (h in cube.hinges) {
+            val (a0, a1) = c.hingeLine(h.index, h.a); val (b0, b1) = c.hingeLine(h.index, h.b)
+            assertTrue(a0.distance(b0) < 1e-12 && a1.distance(b1) < 1e-12, "hinge ${h.index}")
+        }
+    }
+
     private fun Vector3d.distance(o: Vector3d): Double = Vector3d(this).sub(o).length()
 
     /** A pose that puts cell [from]'s rest cube where cell [to] is, with cell [to]'s frame. */
