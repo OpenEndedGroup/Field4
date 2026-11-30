@@ -1044,6 +1044,29 @@ pat("bd [hh hh] sd <cp [cp cp]>").respond(cps = 0.5) { event ->
 `patOverline(event, trail = 0)` draws only the note that is playing. Give two calls on one marker
 different `key`s and each keeps its own line and trail. `clearPatOverline()` takes the lines down.
 
+### Glyphs above a string: `bop`
+
+`bop` marks characters of a string of your own. Write `__m("name").bop("…")` with the string
+directly after the marker, keep what it returns, and call `bop(i)` on it to put a small glyph above
+character `i`. The text stays where it is. Here a step string shows the step that is playing in
+blue, with a hollow pink glyph parked on the first step:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-bop-steps.png" alt="a step string in the editor with a hollow pink circle above its first x and a filled blue circle above the step that is playing" wait="2.0" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="bop-steps"}
+:::static
+val steps = __m("steps").bop("x . x x . x . .")
+var step = 0
+loop {
+    steps.clear()
+    steps.bop(0, color = "#f0a", filled = false)
+    steps.bop((step % 8) * 2, color = "#0af")
+    step++
+    for (i in 0 until 20) frame()
+}
+```
+
+Each index keeps its glyph until you clear it: `steps.clear(i)` removes one, and `steps.clear()`
+removes them all. `steps()` gives back the string itself.
+
 ### Which lines ran
 
 Live line heat colours the editor's line numbers by how often each line of the box ran. It needs no

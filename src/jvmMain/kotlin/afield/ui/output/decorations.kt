@@ -256,30 +256,45 @@ fun Marker.beep(
 }
 
 /**
- * Wraps a string with a decoration emitter.
+ * A string whose characters can carry glyphs drawn just above them in the editor.
  *
- * The wrapper can be used to stamp additional glyphs at the call site without
- * mutating the underlying string.
+ * Made by [Marker.bop] from the string literal that follows the marker's `__m("…").bop(` text.
+ * `bop(i)` puts a glyph above character `i` of that literal, so a step string can show which step
+ * is playing:
+ *
+ * ```kotlin
+ * val steps = __m("steps").bop("x . x x . x . .")
+ * var step = 0
+ * loop {
+ *     steps.clear()
+ *     steps.bop(step % steps.s.length)
+ *     step++
+ *     for (i in 0 until 10) frame()
+ * }
+ * ```
+ *
+ * The glyph is positioned over the character, so the text does not move. Each index keeps its own
+ * glyph until [clear]. The marker's `__m("…")` text locates the string, so `bop` must be
+ * written directly after it (`__m("steps").bop("…")`); otherwise nothing is drawn.
  */
 class BoppableString(val s: String, val inside: Marker) : () -> String {
     /**
-     * Add a small glyph decoration at the call site.
-     *
-     * Multiple calls can stack, using [index] to offset the glyph horizontally.
+     * Draw a glyph above character [index] of the string: filled (🞊) or hollow (🞅), in [color].
      */
-    @StackAware
     fun bop(index: Int, color: String = "white", filled: Boolean = true) {
-        val location = anchoredLocation(inside.box, "bop", ".bop(", end = true, offset = 1)
-        val glyph = if (filled) "🞊" else "🞅"
-        val className = "d${index}_${inside.name}"
-        if (location != null) inside.box.decorationState.put(
-            inside.name + "_beep",
-            RawDecoration(
-                location,
-                className,
-                mapOf(className to ".${className} { border-bottom: 0px solid ${color};} .${className}:before {content:'${glyph}'; color:${color};position:relative; left:${(index + 2) * 7.5 + 4}px; top:-12px; font-size:100%}")
-            ),
-        )
+        val at = inside.locationInSource(then = ".bop(") ?: return
+        val line = inside.box.code?.split("\n")?.getOrNull(at.line - 1) ?: return
+        val textStart = bopTextColumn(line, at.col) ?: return
+        val i = index.coerceIn(0, (s.length - 1).coerceAtLeast(0))
+        inside.box.decorationState[bopKey(inside.name, index)] =
+            bopGlyphDecoration(inside.name, at.line, textStart + i, index, color, filled)
+    }
+
+    /** Remove the glyph above [index], or every glyph this string has drawn. */
+    fun clear(index: Int? = null) {
+        val state = inside.box.decorationState
+        if (index != null) state.remove(bopKey(inside.name, index))
+        else state.keys.removeAll { it.startsWith(bopKey(inside.name, null)) }
     }
 
     override fun invoke(): String {
@@ -287,8 +302,39 @@ class BoppableString(val s: String, val inside: Marker) : () -> String {
     }
 }
 
+private fun bopKey(name: String, index: Int?) = "__bop__${name}__" + (index?.toString() ?: "")
+
 /**
- * Creates a [BoppableString] wrapper to drive glyph decorations.
+ * The 1-based column of the first character inside the string literal that starts at [col]
+ * (1-based) on [line], skipping spaces and the opening `"` or `"""`. Null when no literal starts
+ * there.
+ */
+internal fun bopTextColumn(line: String, col: Int): Int? {
+    var i = col - 1
+    while (i < line.length && line[i] == ' ') i++
+    return when {
+        line.startsWith("\"\"\"", i) -> i + 3 + 1
+        line.startsWith("\"", i) -> i + 1 + 1
+        else -> null
+    }
+}
+
+/**
+ * The decoration [BoppableString.bop] draws: one character at ([line], [col]) carrying a glyph
+ * positioned above it, so it takes no space in the line.
+ */
+internal fun bopGlyphDecoration(name: String, line: Int, col: Int, index: Int, color: String, filled: Boolean): RawDecoration {
+    val glyph = if (filled) "🞊" else "🞅"
+    val className = "bop_${index}_$name".map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
+    val css = ".$className { position: relative; } " +
+        ".$className::before { content: '$glyph'; position: absolute; left: 50%; top: -0.7em; " +
+        "transform: translateX(-50%); font-size: 65%; line-height: 1; color: $color; pointer-events: none; }"
+    return RawDecoration(line, col, line, col + 1, className, mapOf(className to css))
+}
+
+/**
+ * A [BoppableString] for [text], which must be the string literal written directly after this
+ * marker's `__m("…")` text: `__m("steps").bop("x . x x")`.
  */
 fun Marker.bop(
     text: String
