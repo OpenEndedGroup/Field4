@@ -70,7 +70,7 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 - **Teichmüller maps**: an explainer deck with a Beltrami solver and live figures comparing
   leaves. [Teichmüller maps](explainer_teichmuller.md).
 - **Kirigami**: rotating squares, and a square sheet designed to open into a circle.
-  [Kirigami](kirigami.md).
+  [Kirigami](chain_kirigami_solid.md).
 - **Stroke Studio**, a world-space brush on a moving surface. [Stroke Studio](stroke_studio.md).
 - `Strand` gets its own section on the physics page. [`Strand`](physics.md#strand).
 

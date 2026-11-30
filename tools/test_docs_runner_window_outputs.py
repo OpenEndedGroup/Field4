@@ -6,8 +6,10 @@ fragments of the strokes cut off across the panel. With the attribute the captur
 screenshot and `clip=` frames both.
 """
 
+import os
 import shlex
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -73,6 +75,52 @@ class NativeWindowVideoTests(unittest.TestCase):
 
     def test_native_window_screenshot_still_parses(self):
         self.assertEqual(_options('capture="native-window" screenshot="assets/x.png"').capture, "native-window")
+
+
+class SourceImageVideoTests(unittest.TestCase):
+    """`source-image=` on a video fence: the box writes the film; the runner waits for it and records nothing."""
+
+    def _commands(self, min_mtime):
+        options = _options(
+            'capture="native-window" capture-box="film" video="assets/x.mp4" '
+            'source-image="/tmp/film.mp4" timeout="900"'
+        )
+        self.assertEqual(options.source_image, "/tmp/film.mp4")
+        invocation = docs_hooks.build_backdoor_command(
+            repo_root=REPO_ROOT, page_path=PAGE, block_index=0,
+            screenshot_path=PAGE.parent / "assets" / "x.mp4", options=options, code="println(1)",
+            is_video=True, source_image_path=Path("/tmp/film.mp4"), source_image_min_mtime=min_mtime,
+        )
+        return [shlex.split(line) for line in invocation.backdoor_commands]
+
+    def test_waits_for_the_box_film_instead_of_recording(self):
+        commands = self._commands(min_mtime=None)
+        self.assertEqual([c for c in commands if c and c[0].startswith("record-")], [])
+        waits = [c for c in commands if c and c[0] == "wait-file"]
+        self.assertEqual(len(waits), 1)
+        self.assertEqual(waits[0][1], "/tmp/film.mp4")
+        self.assertEqual(waits[0][waits[0].index("--fail-on-error-uid") + 1], "film")
+        self.assertNotIn("--newer-than", waits[0])
+
+    def test_passes_the_minimum_mtime_to_the_wait(self):
+        wait = [c for c in self._commands(min_mtime=123.5) if c and c[0] == "wait-file"][0]
+        self.assertEqual(wait[wait.index("--newer-than") + 1], "123.5")
+
+    def test_copy_skips_a_film_older_than_the_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "film.mp4"
+            source.write_bytes(b"old film")
+            os.utime(source, (1000.0, 1000.0))
+            destination = Path(tmp) / "out" / "x.mp4"
+            with self.assertRaises(RuntimeError):
+                docs_hooks.copy_source_image(
+                    source_path=source, destination_path=destination, timeout_sec=1.0, min_mtime=2000.0,
+                )
+            self.assertFalse(destination.exists())
+            docs_hooks.copy_source_image(
+                source_path=source, destination_path=destination, timeout_sec=2.0, min_mtime=None,
+            )
+            self.assertEqual(destination.read_bytes(), b"old film")
 
 
 if __name__ == "__main__":
