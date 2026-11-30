@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-30T06:19:15.213Z",
+  "documentName": "mobius_string_art",
+  "outputs": [
+    {
+      "uid": "compare",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "compare",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "compare",
+      "channel": "result",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 392,
+      "height": 40,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "generatrix",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "generatrix",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/4.html"
+    }
+  ]
+}
