@@ -41,6 +41,8 @@ from field_backdoor import (
 from field_languages import needs_language_root
 from verification_environment import VerificationEnvironment, VerificationEnvironmentError
 from verification_runtime import (
+    field_node,
+    node_major,
     automation_server_environment,
     automation_workspace,
     field_instance_info,
@@ -153,26 +155,29 @@ def which_on_path(executable: str) -> str | None:
 
 
 def warn_if_node_too_old(progress: Any) -> None:
-    """Report the resolved `node` up front when it is too old for the JS tests."""
-    node = which_on_path("node")
-    if node is None:
-        return  # tests that need node report their own absence
-    try:
-        raw = subprocess.run(
-            [node, "--version"], capture_output=True, text=True, timeout=15
-        ).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+    """Point the JS-backed smoke tests at a new-enough Node when PATH's first one is too old.
+
+    `NodeTool` on the JVM honours `AFIELD_NODE`, so exporting what `field_node` found makes
+    an nvm default of v10 harmless. With nothing new enough, warn up front instead.
+    """
+    if os.environ.get("AFIELD_NODE") or os.environ.get("NODE"):
         return
-    match = re.match(r"v?(\d+)", raw)
-    if not match or int(match.group(1)) >= MIN_NODE_MAJOR:
+    first = which_on_path("node")
+    major, raw = node_major(first) if first else (None, "")
+    if major is not None and major >= MIN_NODE_MAJOR:
+        return
+    node, why = field_node(REPO_ROOT, MIN_NODE_MAJOR)
+    if node is not None:
+        os.environ["AFIELD_NODE"] = node
+        if first:
+            progress(f"note: `node` on PATH is {raw} ({first}); the JS-backed tests use {node} (AFIELD_NODE).")
         return
     progress(
-        f"WARNING: `node` on PATH is {raw} ({node}); the JS-backed tests need "
-        f"v{MIN_NODE_MAJOR}+ (globalThis, optional chaining).\n"
+        f"WARNING: no usable node ({why}).\n"
         "         Expect rectsl.editor-extension.workout, both remotejs.kotlinjs-*, and\n"
         "         vision.geometry-preview to fail with SyntaxError/ReferenceError from a\n"
         "         temp .js file. These are environment failures, not code regressions.\n"
-        "         Put a newer node first on PATH, e.g. `nvm use 22`, and re-run."
+        "         Install a newer node (e.g. `nvm install 22`) or set AFIELD_NODE, and re-run."
     )
 
 
