@@ -9,7 +9,8 @@ each hinge has got to, and tells you whether two folded results are the same obj
 The model follows Ergun Akleman's paper
 [Representing and Animating Piano-Hinged Solids as Non-Manifold Cell Complexes: The Magic Photo Cube](https://arxiv.org/abs/2611.33505)
 (arXiv:2611.33505, CC BY 4.0), which describes the cube, its two three-stage folding sequences,
-and the test that shows they end in the same labelled cube.
+and the test that shows they end in the same labelled cube. The same model turns a kaleidocycle,
+a ring of six tetrahedra, at the end of the page.
 
 ## Two ways to fold the photo cube
 
@@ -322,6 +323,127 @@ frames {
 
 Environment: Venice Sunset by Greg Zaal / Poly Haven (CC0), from the
 [Fabricate demo assets](assets/fabricate_demo/ATTRIBUTION.md).
+
+## A kaleidocycle: cells that are not cubes
+
+Cells need not be cubes. `polyhedron(name, vertices, faces)` adds any convex solid, with each face
+listed counter-clockwise seen from outside, and hinges, folds, overlaps and `rigidMatch` work the
+same way. `Kaleidocycle` uses it for the folding toy of six tetrahedra joined in a ring, which
+turns over and over through its own centre.
+
+Each tetrahedron is hinged to its neighbours along two opposite edges. A ring of six such hinges
+can only move in step: going round, the joint angles alternate `θ, φ, θ, φ, θ, φ`, and the ring
+stays closed exactly when two neighbouring links together make a third of a turn. That leaves one
+free parameter, `turn`, which runs once round the cycle from 0° to 360°. Field places five of the
+tetrahedra by rotations about their hinges and leaves the sixth hinge, from the last tetrahedron
+back to the first, unused; its gap says whether the loop has stayed closed.
+
+This box draws six moments of a turn, with that gap under each:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/kaleidocycle_turns.png" alt="Six three.js panels of a ring of six coloured tetrahedra at turns of 0 to 150 degrees, each seen from above and to one side: the ring opens a hole at its centre, closes it and turns over. Under each, the closing hinge gap is below 1e-15" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-kaleidocycle-turns" embed=true}
+import afield.geometry.kinematics.*
+
+val ring = Kaleidocycle()
+val tints = [
+    [0.9f, 0.45f, 0.3f],
+    [0.95f, 0.8f, 0.35f],
+    [0.4f, 0.75f, 0.45f],
+    [0.35f, 0.65f, 0.9f],
+    [0.6f, 0.45f, 0.85f],
+    [0.9f, 0.5f, 0.7f],
+]
+
+// Each tetrahedron as its own flat-shaded mesh, one triangle per face.
+fun tetrahedron(shape: Configuration, i: Int): TriMesh {
+    val faces = shape.facePolygons(i)
+    val positions = faces.flatMap { f -> f.flatMap { p -> [p.x.toFloat(), p.y.toFloat(), p.z.toFloat()] } }
+    return TriMesh(positions.toFloatArray(), IntArray(positions.size / 3) { it })
+}
+
+// Six moments of one turn of the ring, each checked for a closed loop.
+three(name = "kaleidocycle-turns", width = 980, height = 520) {
+    columns(3)
+    val turns = [0.0, 30.0, 60.0, 90.0, 120.0, 150.0]
+    for ((panel, turn) in turns.withIndex()) {
+        val shape = ring.at(turn)
+        for (i in 0 until 6) {
+            mesh(
+                tetrahedron(shape, i),
+                id = "t$i-$panel",
+                wireframe = false,
+                flatShading = true,
+                panel = panel,
+                material = ThreeSurfaceMaterial(color = tints[i].toFloatArray()),
+            )
+        }
+        val gap = "%.1e".format(shape.maxHingeGap())
+        panel(
+            title = "turn ${turn.toInt()}°",
+            caption = "closing hinge gap $gap",
+            bounds = ThreeBounds(floatArrayOf(-1.6f, -1.6f, -1.6f), floatArrayOf(1.6f, 1.6f, 1.6f)),
+            fitBounds = true,
+            camera = ThreeCameraSpec(30.0, 55.0, 1.6, 40.0, 1.06, ThreeUpAxis.Y, false),
+        )
+    }
+}
+println("largest closing gap over a full turn: ${(0 until 360).maxOf { ring.at(it.toDouble()).maxHingeGap() }}")
+```
+
+Regular tetrahedra are too fat for six to turn through the centre: `Kaleidocycle(1.0, sqrt(2.0))`
+stays closed, but `overlaps()` reports its tetrahedra passing through one another. The default
+makes the hinge edges as long as they are apart, and turns all the way round.
+
+The same ring with a slider:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/kaleidocycle.png" alt="A turn slider at 40 degrees above a three.js view of six coloured tetrahedra joined edge to edge in a ring around a diamond-shaped hole" wait="6.0" capture="box" open-outputs="true" padding="20" name="hinged-cubes-kaleidocycle" embed=true}
+import afield.geometry.kinematics.*
+
+val ring = Kaleidocycle()
+var turn = 40.0
+val tints = [
+    [0.9f, 0.45f, 0.3f],
+    [0.95f, 0.8f, 0.35f],
+    [0.4f, 0.75f, 0.45f],
+    [0.35f, 0.65f, 0.9f],
+    [0.6f, 0.45f, 0.85f],
+    [0.9f, 0.5f, 0.7f],
+]
+
+fun draw() {
+    val shape = ring.at(turn)
+    three(name = "kaleidocycle", width = 760, height = 460) {
+        for (i in 0 until 6) {
+            val positions =
+                shape.facePolygons(i).flatMap { f -> f.flatMap { p -> [p.x.toFloat(), p.y.toFloat(), p.z.toFloat()] } }
+            mesh(
+                TriMesh(positions.toFloatArray(), IntArray(positions.size / 3) { it }),
+                id = "t$i",
+                wireframe = false,
+                flatShading = true,
+                material = ThreeSurfaceMaterial(color = tints[i].toFloatArray(), roughness = 0.3f, metalness = 0.5f),
+            )
+        }
+        panel(
+            bounds = ThreeBounds(floatArrayOf(-1.6f, -1.6f, -1.6f), floatArrayOf(1.6f, 1.6f, 1.6f)),
+            fitBounds = true,
+            camera = ThreeCameraSpec(30.0, 28.0, 2.2, 40.0, 1.06, ThreeUpAxis.Y, false),
+        )
+        studio()
+    }
+}
+
+// One parameter drives the whole closed ring.
+controlGroup("Kaleidocycle") {
+    slider("turn (degrees)", min = 0.0, max = 360.0, step = 1.0, initialValue = turn) {
+        turn = it
+        draw()
+    }
+}
+draw()
+println(
+    "turn $turn°: joint angles ${ring.jointAngles(turn).map { Math.toDegrees(it).toInt() }}, closing gap ${ring.at(turn).maxHingeGap()}",
+)
+```
 
 ## How this relates to elastic hinges
 

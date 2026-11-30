@@ -30,12 +30,12 @@ for (z in -12..6) for (x in -10..10) {
     )
 }
 
-// The fold at its start, half-way through the green stage, and folded; the model is z-up, the tracer y-up.
+// The fold at its start, half-way through the green stage, and folded; both the model and the tracer are y-up.
 for ((slot, progress) in [0.0, 1.5, 3.0].withIndex()) {
     val shape = route.at(progress)
-    val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.z } } }
+    val lowest = cube.cells.minOf { c -> CubeFace.entries.minOf { f -> shape.faceCorners(c.index, f).minOf { it.y } } }
     val shift = (slot - 1) * 4.2f
-    fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.z - lowest).toFloat(), -p.y.toFloat())
+    fun place(p: Vector3d) = Vector3f(p.x.toFloat() + shift, (p.y - lowest).toFloat(), p.z.toFloat())
     for (c in cube.cells) for (face in CubeFace.entries) {
         val (a, b, cc, d) = shape.faceCorners(c.index, face).map { place(it) }
         scene.quad(a, b, cc, d, metals[c.index])

@@ -42,11 +42,11 @@ fun draw() {
             },
         )
         // Frame the space the fold sweeps, so the view holds still while the sliders move.
-        val swept = ThreeBounds(floatArrayOf(-3f, -3f, -1f), floatArrayOf(3f, 3f, 3f))
+        val swept = ThreeBounds(floatArrayOf(-3f, -3.5f, -3f), floatArrayOf(3f, 3.5f, 3f))
         panel(
             bounds = swept,
             fitBounds = true,
-            camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Z, false),
+            camera = ThreeCameraSpec(35.0, 25.0, 2.2, 40.0, 1.06, ThreeUpAxis.Y, false),
         )
         studio()
     }

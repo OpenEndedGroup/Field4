@@ -5224,7 +5224,8 @@ pass to put it on screen.
 ### hinged_photo_cube
 
 The magic photo cube as eight hinged cells: a slider for each of its three fold stages and one for
-the route, in a three.js view, and the fold path traced in polished metals beneath a renderer box.
+the route, in a three.js view, the fold path traced in polished metals beneath a renderer box, and a
+kaleidocycle of six tetrahedra turned by one slider.
 See [Folding Hinged Cubes](hinged_cubes.md).
 
 ![Three photo cubes path traced in metals on a checkerboard: closed, half folded and folded shut](assets/hinged_cubes/path_traced.png)
