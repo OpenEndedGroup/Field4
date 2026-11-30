@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T23:34:47.556Z",
+  "capturedAt": "2026-11-30T09:37:20.865Z",
   "documentName": "typography_worked_example",
   "outputs": [
     {
@@ -31,7 +31,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 348,
+      "width": 352,
       "height": 236,
       "path": "outputs/2.html"
     },
@@ -50,13 +50,13 @@
     {
       "uid": "typo_points",
       "channel": "main",
-      "open": true,
+      "open": false,
       "warnings": [],
       "kinds": [
         "svg"
       ],
-      "width": 878,
-      "height": 606,
+      "width": 874,
+      "height": 340,
       "path": "outputs/4.html"
     },
     {

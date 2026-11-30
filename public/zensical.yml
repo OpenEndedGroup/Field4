@@ -284,6 +284,7 @@ nav:
       - Solids & Booleans (Manifold): manifold.md
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
+      - Folding Hinged Cubes: hinged_cubes.md
       - Parametric CAD (SolidCraft): solidcraft.md
       - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md
@@ -305,6 +306,9 @@ nav:
       - Sentence diagrams: sentence_diagrams.md
       - Euclid's Elements: euclid_elements.md
       - Voronoi, Contours & Clusters: spatial_geometry_examples.md
+      # Contours, hachures and sea ripples of a heightmap as an engraved atlas plate; beside the
+      # contour page whose marching squares draw it.
+      - Engraved Maps: engraved_atlas.md
       # One page for the multigrid: the flat tilings, the 3D tiling of rhombohedra, both printed
       # through Manifold, and the flat tiling's graph spectrum struck as a drum (eigendrum.md links
       # straight to that section, since Sound & Music has no entry for it).

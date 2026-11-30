@@ -384,6 +384,64 @@ markdown(
 the way along, so you can redraw a stroke while the sequence runs and it carries on from where it was.
 The crossings are recomputed, and the meetings follow the new drawing.
 
+### Playing live, and redrawing as it plays
+
+Everything above is rendered ahead of time. For a playhead you can play with, ask a track for its
+`liveVoice` and give it to `audio(...)`. The voice loops along the stroke on the audio thread for
+as long as the patch plays, one pass every `passBeats` at the tempo you give it, and sounds the
+stroke's height as pitch: the top of the frame is `highMidi`, the bottom `lowMidi`. The track keeps
+hold of its voice, so `restroke` on the sequence redraws what you hear as well as the simulation.
+The new stroke is handed to the audio thread, which takes it up at its next block with the playhead
+at the same fraction of the way along. The oscillator runs on without a break and its pitch glides
+to the new height in about 30 ms, so a restroke is heard as a quick glide, never a click. Box code
+can read `voice.position` to draw the playhead; it is the place the audio thread last reported.
+
+```diffstatic {data-lang=kotlin}
+notation { threeStrokes() }
+val wave = StrokePlayheadsDocs.tracks(StrokePlayheadsDocs.readStrokes(thisBox)).first { it.name == "wave" }
+val seq = StrokePlayheads([wave], MeetingRule.Crossing(windowBeats = 1.0))
+val voice = wave.liveVoice(top = 40.0, bottom = 440.0, bpm = 120.0)
+controlGroup {
+    checkbox("redrawn") { on ->
+        seq.restroke(
+            "wave",
+            if (on) StrokePlayheadsDocs.redrawnWave() else StrokePlayheadsDocs.strokes().getValue("wave"),
+        )
+    }
+}
+audio(voice, gain = 0.5f)
+```
+
+To check the swap, the box below renders the same voice block by block, as the audio engine does,
+for eight seconds, and redraws the wave four seconds in so that it swings twice as far. It reads
+the pitch back from the audio every 20 ms and plots it over the pitch the stroke's height asks for.
+The two traces lie on each other on both sides of the restroke. The table gives the largest step
+between two samples around the swap next to the most a sine at the voice's top pitch can move in
+one sample, which it stays under:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_drawn_score/playheads-live-restroke.png" wait="4" capture="box" open-outputs="true" w="1180" h="300" padding="18" timeout="120" name="chain-drawn-score-playheads-live-restroke" embed=true alt="Two pitch traces in semitones over eight seconds, the pitch heard in the live voice and the pitch the stroke asks for, lying on each other; a yellow line at four seconds marks the restroke, after which both swing twice as far; below, a table of the largest sample step at the swap against the sine's bound, the level and the pitch error"}
+val live = StrokePlayheadsDocs.liveRestroke()
+
+:::fold plot it, and the table
+showSignals(
+    "heard" to live.heard,
+    "drawn" to live.drawn,
+    x = live.seconds,
+    marks = ["restroke" to live.restrokeAt],
+    title = "the live wave, redrawn at 4 s",
+    xTitle = "seconds",
+    yTitle = "MIDI pitch",
+    channel = "heard",
+)
+markdown(
+    "measured",
+    "| restrokes taken | largest sample step at the swap | a sine's bound | rms |\n|---|---|---|---|\n" +
+        "| %d | %.4f | %.4f | %.3f |".format(live.swaps, live.maxJump, live.jumpBound, live.rms),
+    width = 1000,
+)
+:::endfold
+```
+
 ## Drawing your own
 
 Open [drawn_score](agent_transcripts.md#drawn_score) from the welcome screen's starting points: `score`, `read`, `play`,

@@ -2518,7 +2518,7 @@ val after =
 check(after.trim('"').toDouble() > 0.8) { "the sweep did not move size: $after" }
 ```
 
-`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve.
+`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve. Arming the same control again, as a box that records on every run does, replaces the earlier recording rather than adding a second: the earlier one keeps what it took and stops listening.
 
 ### Presets and morphing
 

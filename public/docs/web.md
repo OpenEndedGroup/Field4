@@ -295,6 +295,33 @@ addresses any web panel showed, kept in Field's browser storage for this server 
 port) rather than in a document, so every profile and every document served from it shares the list
 and it survives a restart. `history.clear()` does not empty it.
 
+After a few Wikipedia pages and one GitHub page opened from the bar, typing `wiki` lists the
+Wikipedia ones, newest first, and ++arrow-down++ picks the top one:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="web_suggestions_box" clip-selector=".field-web" transcript="../../dev_docs/agents/transcripts/docs_capture/web_suggestions.yaml" screenshot="assets/web/suggestions.png" padding="6" wait="0" timeout="180" embed=true hidden=true name="web-suggestions" alt="A web panel's address bar with wiki typed into it, and under it a list of recent Wikipedia addresses, the top one highlighted; the GitHub address visited in between is not in the list."}
+val addresses = [
+    "en.wikipedia.org/wiki/Lissajous_curve",
+    "github.com/OpenEndedGroup",
+    "en.wikipedia.org/wiki/Spirograph",
+    "en.wikipedia.org/wiki/Harmonograph",
+]
+for (address in addresses) {
+    ui.clickSelector(".field-web-url")
+    ui.press("ControlOrMeta+A")
+    ui.typeSlowly(address, 20L)
+    ui.press("Enter")
+    ui.pause(1500)
+}
+ui.clickSelector(".field-web-url")
+ui.press("ControlOrMeta+A")
+ui.typeSlowly("wiki", 80L)
+ui.waitForSelector(".field-web-suggestions [role=option]", 5000.0)
+ui.press("ArrowDown")
+ui.moveMouse(2.0, 2.0)
+println("${ui.eval("return localStorage.getItem('field.web.history.v1')")}")
+ui.pause(400)
+```
+
 ## User scripts and styles
 
 `userScript` runs Javascript in every `web(...)` page at an address, each time a page there

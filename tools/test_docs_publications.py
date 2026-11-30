@@ -18,15 +18,17 @@ class DocsPublicationsTest(unittest.TestCase):
     def test_capture_uses_shared_managed_node_when_path_node_cannot_start(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            broken = root/'broken/bin/node'
             node = root/'home/.gradle/nodejs/node-v24.0.0/bin/node'
-            node.parent.mkdir(parents=True)
-            node.write_text('managed runtime fixture')
+            for path, body in ((broken, 'exit 1'), (node, 'echo v24.0.0')):
+                path.parent.mkdir(parents=True)
+                path.write_text(f'#!/bin/sh\n{body}\n')
+                path.chmod(0o755)
+            env = {'PATH': str(broken.parent), 'HOME': str(root/'home'), 'NVM_DIR': str(root/'nvm')}
             with patch.multiple(publications, ROOT=root/'repo'), \
-                 patch.dict(publications.os.environ, {}, clear=True), \
-                 patch.object(Path, 'home', return_value=root/'home'), \
-                 patch.object(publications.shutil, 'which', return_value='/broken/node'), \
-                 patch.object(publications.subprocess, 'run', side_effect=[
-                     SimpleNamespace(returncode=1, stdout=''), SimpleNamespace(returncode=0, stdout='v24.0.0\n')]):
+                 patch.dict(publications.os.environ, env, clear=True), \
+                 patch('verification_runtime.HOMEBREW_NODES', ()), \
+                 patch('verification_runtime.Path.home', return_value=root/'home'):
                 self.assertEqual(publications.publication_node(), str(node))
 
     def test_native_recipes_reuse_real_docs_captures_without_executing_compile_only(self):

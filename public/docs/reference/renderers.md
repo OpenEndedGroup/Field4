@@ -1675,7 +1675,7 @@ checks it against known byte values.
 
 `src/jvmMain/kotlin/afield/graphics/scene/fabricated/PathTraceScene.kt` — [read the source](source/jvmMain/afield/graphics/scene/fabricated/PathTraceScene/)
 
-**Used in:** [Progressive path tracing](../path_tracing.md), [Spectral Geometry](../spectral_geometry.md), [A polytope, cut open, and traced](../chain_polytope_render.md)
+**Used in:** [Folding Hinged Cubes](../hinged_cubes.md), [Progressive path tracing](../path_tracing.md), [Spectral Geometry](../spectral_geometry.md)
 
 ### PathTraceMaterial { #pathtracescene-kt-pathtracematerial }
 

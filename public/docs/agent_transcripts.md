@@ -94,6 +94,15 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### mobius_string_art
+
+**Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
+offset, wave and span while its chords and its curve on the strip redraw together; a second box
+fits six families to a heart and sets them beside the greedy string at the same budget. See
+[FLine examples](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+
+[Open →](offline.html?file=assets/agent_transcripts/mobius_string_art/metadata.edn)
+
 ### shader_study_region_checks
 
 Compare RectSL or StackSL revisions from Kotlin and check that pixels outside an
@@ -217,6 +226,20 @@ The glued view reports join lengths; its nearest-neighbour/2-opt route is not a 
 [Open →](offline.html?file=assets/agent_transcripts/knight_tour_workshop/metadata.edn) ·
 [Walkthrough and parameters](knight_tour_workshop.md) ·
 [Saved chat](assets/knight_tour_workshop/chat.txt)
+
+### engraved_atlas
+
+**A heightmap engraved as an atlas plate.** Seven CPU-only FLine boxes: Corsica from the public
+Terrain Tiles drawn with a heavy coast, contours, hachures down the slopes and ripple lines on the
+sea; the same plate over limned, full-wash and heightened colour; a close-up of the hachures written out
+row by row between the contours; a made-up island from ridged noise; sliders for hatch spacing,
+relief and light direction; a slider from the bare engraving to full colour; and a pen-plotter SVG. The Corsica boxes download two tiles once and
+read them from `~/.afield/cache/terrarium/` afterwards.
+
+![Engraved Corsica in brown ink on cream paper, hachures dense on the south-east slopes and broken ripple lines around the coast](assets/engraved_atlas/plate.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
+[Walkthrough and parameters](engraved_atlas.md)
 
 ### physical_piano
 
@@ -589,6 +612,16 @@ its name, and run the boxes after `strokes` again. See
 ![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
+### stroke_playheads_live
+
+The live mode of [playheads along strokes](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays),
+as three boxes. `strokes` draws the three crossing strokes; `live` asks the wave's track for a
+`liveVoice`, which loops on the audio thread and sounds the stroke's height as pitch, with a
+"redrawn" checkbox that restrokes the wave as it plays; `measured` renders the same voice block by
+block with a restroke at four seconds and plots the pitch heard against the pitch drawn.
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads_live/metadata.edn)
 
 ### chain_tracked_body
 
@@ -3046,7 +3079,19 @@ checkbox to MIDI controller numbers and feeds them stand-in knob values, printin
 knob goes from 0 to 127. These are the two examples from
 [Presets and morphing](visualizers.md#presets-and-morphing) and [MIDI learn](visualizers.md#midi-learn).
 
+![A control group with a size slider, an offset pad, a tint colour picker and a ring checkbox, then a preset name field with store and recall buttons, calm and storm buttons, a preset morph slider, a rec size button and a MIDI learn button, above a dark square holding a blue circle](assets/visualizers-preset-bar.png)
+
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
+
+### rerun_registry_flat
+
+**A box that records a slider on every run, run ten times.** One pure-CPU box declares a size
+slider, arms `recordControl` on it, and writes how many armed recordings it holds. The transcript
+runs it ten times: the run number climbs to 10 and the count stays at 1, because arming the same
+control again replaces the previous recording instead of adding another listener. See
+[Presets and morphing](visualizers.md#presets-and-morphing).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rerun_registry_flat/metadata.edn)
 
 ### certified_envelope
 
@@ -4541,6 +4586,20 @@ whose drawing becomes the list every frame.
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_gpu_layers/metadata.edn)
 
+### engraved_terrain_3d
+
+**An engraved map draped over a 3D terrain.** The Corsica plate from
+[engraved maps](engraved_atlas.md#the-same-terrain-in-3d) on the Vulkan renderer: a renderer;
+"atlas layers", which owns an `FLineLayers` and the shared `Camera`; "terrain", a `Mesh` of the
+heightmap coloured in the heightened style and lit from the north-west, with a slider from bare
+paper to full colour; "draped plate", which lifts the engraving onto the surface; and "strokes",
+which draws it. Needs a GPU.
+
+![Corsica in 3D, green and ochre relief with dark hachures lying on the slopes and ripple lines on the sea](assets/engraved_atlas/terrain3d.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
+
 ### gpu_state
 
 A stateful GPU simulation: 40,000 particles whose positions and velocities live in a
@@ -5220,6 +5279,17 @@ pass to put it on screen.
   [`install`](reference/renderers.md#pathtracegpusmoke-kt--pathtracedemo--install).
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_materials/metadata.edn)
+
+### hinged_photo_cube
+
+The magic photo cube as eight hinged cells: a slider for each of its three fold stages and one for
+the route, in a three.js view, the fold path traced in polished metals beneath a renderer box, and a
+kaleidocycle of six tetrahedra turned by one slider.
+See [Folding Hinged Cubes](hinged_cubes.md).
+
+![Three photo cubes path traced in metals on a checkerboard: closed, half folded and folded shut](assets/hinged_cubes/path_traced.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/hinged_photo_cube/metadata.edn)
 
 ### oidn_raster_particles
 
