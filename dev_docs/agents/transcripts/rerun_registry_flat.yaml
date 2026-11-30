@@ -1,0 +1,88 @@
+name: rerun_registry_flat
+description: One box arms recordControl on every run; rerun ten times, the count of armed recordings it holds stays at one.
+docs:
+  - page: visualizers.md
+    why: "Shows that re-arming a control recording on every run replaces the previous one instead of piling up listeners."
+operations:
+  - create:
+      box: rerun_registry_flat
+      name: Rerun registry · run me again
+      frame:
+        x: 80.0
+        y: 80.0
+        w: 320.0
+        h: 60.0
+      properties:
+        code: |
+          import afield.runtime.lifecycle.LifecycleLedger
+
+          // How many times this box has run, kept on the box between runs.
+          val runs = ((thisBox.properties["rerun_count"] as? Int) ?: 0) + 1
+          thisBox.properties["rerun_count"] = runs
+          controlGroup("look") {
+              slider("size", 0.0, 10.0, initialValue = 1.0) { }
+          }
+          // Every run arms a fresh recording of the same slider.
+          val take = recordControl("size", "look")
+          val recordings = LifecycleLedger.entries().count { it.kind == "control-recording" && it.ownerId == thisBox.id }
+          markdown("main", "run **$runs**: armed recordings held for this box = **$recordings**, this take armed = ${take.armed}")
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200
+  - execute:
+      box: rerun_registry_flat
+      property: code
+      type: fragment
+  - wait:
+      millis: 200

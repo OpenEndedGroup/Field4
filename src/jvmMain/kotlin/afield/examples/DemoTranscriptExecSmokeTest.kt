@@ -282,6 +282,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
+        "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.
         "ai4_cold_reader",
         // Two boxes, no Window: the rates box's variables and the sheet box, whose `sheet { }` seeds
