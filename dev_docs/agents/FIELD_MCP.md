@@ -257,6 +257,14 @@ CLI and MCP workflow and its precision contract.
 rectangle (normalized canvas centre/size; angle in degrees). The same operation is
 available as `inspect-view --region CX CY WIDTH HEIGHT ANGLE`.
 
+`viewId` is the viewer iframe's uid, `<session>_<boxUid>_<channel>`, or just the box uid (add
+`channel` when the box shows more than one three view); a miss lists the views that are rendered.
+Sections as numbers: `sectionAt:{normal:[1,0,0], offset:10000}` puts the cut on a model-space plane
+(model axes and units), `sectionLoops:true` (or `{up, parts, decimals}`) returns each visible part's
+cut as model-space loops and open chains with `uv` in the plane's reading frame, and
+`frameSection:{window:{u:[lo,hi], v:[lo,hi]}}` points the camera square at the cut. See
+[Read a section as numbers](../agents/GEOMETRY_REVIEW.md#read-a-section-as-numbers).
+
 With `received:true`, supply `evidenceDirectory` to export retained `note.json`, `context.png` and `crop.png` files. Image hashes are checked without opening or moving a viewer.
 
 Geometry review inboxes return open notes by default. Use `field_review_note` to explicitly resolve or reopen a checked note with its version, checked geometry revision, actor and summary. `field_inspect_view` accepts `includeResolved=true` to retrieve the retained completion history. Reading is not acknowledgement. See [Geometry review](GEOMETRY_REVIEW.md#finish-a-review-without-losing-its-history).

@@ -63,3 +63,69 @@ class XrayInspectionTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(request['xray'])
         self.assertEqual(request['xrayOpacity'], .2)
         self.assertNotIn('publish:true', script)
+
+
+class ViewResolutionTest(unittest.TestCase):
+    """`inspect-view` names a view by the iframe's uid or by its box; run the page script for real."""
+
+    HARNESS = r"""
+const views = JSON.parse(process.argv[1]);
+const calls = [];
+function viewer(uid) {
+    return { location: { href: 'https://localhost/threejs?uid=' + encodeURIComponent(uid) },
+        document: { querySelectorAll: () => [] },
+        FieldInspector: { snapshot: () => ({ partIds: ['p'] }),
+            sectionAt: (r) => calls.push(['sectionAt', r]),
+            sectionLoops: (o) => { calls.push(['sectionLoops', o]); return { parts: [] }; },
+            frameSection: (w, o) => { calls.push(['frameSection', w]); return { window: w }; } } };
+}
+globalThis.window = { location: { href: 'https://localhost/index.html' },
+    document: { querySelectorAll: () => views.map(uid => ({ contentWindow: viewer(uid) })) } };
+const body = require('fs').readFileSync(0, 'utf8');
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+new AsyncFunction(body)().then(
+    r => console.log(JSON.stringify({ ok: true, r, calls })),
+    e => console.log(JSON.stringify({ ok: false, error: e.message })));
+"""
+
+    BOX = '9ca4f1c1-02b9-4a14-8d68-c52e688179c1'
+    VIEW = '51a71e04-dbfe-30f2-ba0b-3f1e457980ea_' + BOX + '_three'
+
+    def run_script(self, views, view_id, **kwargs):
+        import shutil, subprocess
+        if not shutil.which('node'):
+            self.skipTest('node is not installed')
+        script = inspection_script(view_id, wait_ms=200, **kwargs)
+        out = subprocess.run(['node', '-e', self.HARNESS, json.dumps(views)], input=script,
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout.strip().splitlines()[-1])
+
+    def test_a_box_uid_names_its_one_view(self):
+        answer = self.run_script([self.VIEW, 'other_box_three'], self.BOX)
+        self.assertTrue(answer['ok'], answer)
+        self.assertEqual(answer['r']['viewId'], self.VIEW)
+
+    def test_the_full_view_id_still_works(self):
+        self.assertTrue(self.run_script([self.VIEW], self.VIEW)['ok'])
+
+    def test_an_ambiguous_box_lists_its_views_and_a_channel_settles_it(self):
+        views = [self.VIEW, self.VIEW.replace('_three', '_plan')]
+        answer = self.run_script(views, self.BOX)
+        self.assertFalse(answer['ok'])
+        self.assertIn('ambiguous', answer['error'])
+        self.assertIn(views[1], answer['error'])
+        self.assertEqual(self.run_script(views, self.BOX, channel='plan')['r']['viewId'], views[1])
+
+    def test_a_missing_view_lists_what_is_rendered(self):
+        answer = self.run_script([self.VIEW], 'no-such-box')
+        self.assertFalse(answer['ok'])
+        self.assertIn('Rendered views on this page: ' + self.VIEW, answer['error'])
+
+    def test_section_calls_are_passed_through_in_order(self):
+        answer = self.run_script([self.VIEW], self.BOX, section_at={'normal': [1, 0, 0], 'offset': 10000},
+                                 frame_section={'window': {'u': [0, 1], 'v': [0, 1]}}, section_loops=True)
+        self.assertTrue(answer['ok'], answer)
+        self.assertEqual([c[0] for c in answer['calls']], ['sectionAt', 'frameSection', 'sectionLoops'])
+        self.assertEqual(answer['calls'][0][1]['offset'], 10000)
+        self.assertIn('sectionLoops', answer['r'])

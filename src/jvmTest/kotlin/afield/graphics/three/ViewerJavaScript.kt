@@ -372,6 +372,8 @@ $region
             "sectionPlaneFrame",
             "sectionWeldTolerance",
             "sectionCutLoops",
+            "sectionReadingFrame",
+            "sectionFractionAt",
             "sectionRingArea",
             "sectionRingContains",
             "sectionRingProbes",
