@@ -141,6 +141,16 @@ internal object WebHistoryWriter {
     /** The latest visit in each page (document, box, channel): its id and address. */
     private val latest = ConcurrentHashMap<Triple<SessionInformation, String, String>, Pair<String, String>>()
 
+    /** The title each page reported for its latest address: address to title. */
+    private val titles = ConcurrentHashMap<Triple<SessionInformation, String, String>, Pair<String, String>>()
+
+    /** The address the page in [channel] of box [boxUid] shows now, and its title (empty if none yet); null before any visit. */
+    fun current(document: SessionInformation, boxUid: String, channel: String): Pair<String, String>? {
+        val page = Triple(document, boxUid, channel)
+        val url = latest[page]?.second ?: return null
+        return url to (titles[page]?.takeIf { it.first == url }?.second ?: "")
+    }
+
     /** A title that arrived before its page's visit (a fast page reports its title first): address to title. */
     private val earlyTitles = ConcurrentHashMap<Triple<SessionInformation, String, String>, Pair<String, String>>()
 
@@ -162,6 +172,7 @@ internal object WebHistoryWriter {
                 val id = UUID.randomUUID().toString()
                 latest[page] = id to url
                 val early = earlyTitles.remove(page)?.takeIf { it.first == url }?.second
+                early?.let { titles[page] = url to it }
                 JsonObject(buildMap {
                     put("type", JsonPrimitive("visit"))
                     put("id", JsonPrimitive(id))
@@ -185,6 +196,7 @@ internal object WebHistoryWriter {
                     earlyTitles[page] = url to title
                     return
                 }
+                titles[page] = url to title
                 JsonObject(mapOf("type" to JsonPrimitive("title"), "id" to JsonPrimitive(id),
                     "title" to JsonPrimitive(title)))
             }

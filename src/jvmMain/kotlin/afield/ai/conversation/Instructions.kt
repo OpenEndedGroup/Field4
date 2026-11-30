@@ -354,6 +354,8 @@ $includeGuidance
         val index = runCatching { memory.indexText() }.getOrElse { "Memory index unavailable: ${it.message ?: it.javaClass.simpleName}" }
         fragments += ContextFragment("memory.index", "\n\n$index", stability = Stability.VOLATILE)
     }
+    // What the document's self-describing panels show now: a web page's address, a slider's value.
+    outputAreaContext(ctx) { name -> afield.ai.tools.Ai4BackdoorTools.registry.isAvailable(ctx, name) }?.let(fragments::add)
     // What the document's own boxes want the agent to know this turn (agentExtension { context(...) }).
     fragments += AgentExtensionRegistry.contextFragments(ctx.extensionDocumentKey(),
         ContextTurnView(mode.name.lowercase(), userPrompt.orEmpty(), ctx.focus?.box?.name))
