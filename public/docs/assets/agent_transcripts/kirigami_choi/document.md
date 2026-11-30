@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="kirigami_inverse_circle" index="0" -->
 
 ```edn [field-box id="kirigami_inverse_circle" role="properties"]
-{"id" "kirigami_inverse_circle" "index" 0 "name" "2 - Inverse design, a square that opens into a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Inverse design, a square that opens into a circle" "_tombstone" false "frame" #afield/rect [60.0 1000.0 460.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_inverse_circle_code_.kt" "lines" 124 "characters" 5224 "sha256" "bfebc8091541b0f8fb95fd04d35ef561653d8a8b663932951f8afc55ef959369"}]}
+{"id" "kirigami_inverse_circle" "index" 0 "name" "2 - Inverse design, a square that opens into a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Inverse design, a square that opens into a circle" "_tombstone" false "frame" #afield/rect [60.0 1000.0 460.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_inverse_circle_code_.kt" "lines" 125 "characters" 5297 "sha256" "95ede8ea4b7ac14b7735cbc7d6493a0069399ffaadb605e59917da0c77d59e0b"}]}
 ```
 
 ```kotlin [field-property box="kirigami_inverse_circle" name="code" path="kirigami_inverse_circle_code_.kt"]
@@ -112,7 +112,8 @@ fun show(open: Double) {
 }
 
 showPlaneGrid(
-    "cut pattern (closed)" to drawFrame(frames.first()),
+    "cut pattern (closed)\nrigid, asked for 0.05 rad, opens ${"%.0e".format(rigidOpening)}" to
+        drawFrame(frames.first()),
     "halfway\ntile strain up to ${(100 * strain).f1}%" to drawFrame(frames[steps / 2]),
     "opened, on the target\nconstraint residual ${"%.0e".format(worst)}" to drawFrame(frames.last()) + targetLine(),
     channel = "stages",

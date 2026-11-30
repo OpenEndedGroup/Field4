@@ -18,7 +18,7 @@ bore's top rim rounded at 1.5 mm. Faces are named `feature.role`, and `fillet` p
 the two faces that meet there: `plate.end` is the top of the plate, `bore.side` the wall of the
 hole.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bracket.png" embed=true capture="editor" outputs="inline" w="760" h="360" padding="10" wait="3" timeout="120" name="springrep-bracket" alt="The bracket code in Field's editor, with inline output under the println lines reading volume 18276.001643 mm³, area 6452.128187 mm², and the STEP file written with 8 faces"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bracket.png" embed=true capture="editor" outputs="inline" w="760" h="360" padding="10" wait="3" timeout="120" name="springrep-bracket" alt="The bracket code in Field's editor, with inline output under the println lines reading volume 18276.001643 mm³, area 6452.128187 mm², and the STEP file written with 8 faces" embed=true}
 import afield.geometry.brep.Brep
 
 val plate = Brep.extrudeRect(60, 40, 8, feature = "plate")
@@ -42,7 +42,7 @@ is a torus, the bore a cylinder.
 part into a `TriMesh` within `tolerance` of its surfaces, which `showMesh`, the
 [Three.js viewer](three_output.md) and the [path tracer](chain_rhino_render.md) all draw.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/block.png" embed=true capture="box" open-outputs="true" padding="16" wait="4" timeout="180" name="springrep-block" alt="A grey block seen from above and to one side, with two round holes whose top rims are smoothly rounded and a straight slot cut across its middle"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/block.png" embed=true capture="box" open-outputs="true" padding="16" wait="4" timeout="180" name="springrep-block" alt="A grey block seen from above and to one side, with two round holes whose top rims are smoothly rounded and a straight slot cut across its middle" embed=true}
 import afield.geometry.brep.Brep
 
 val block = Brep.extrudeRect(80, 50, 20, feature = "block")
@@ -89,7 +89,7 @@ fillet, so it builds only the plain cut, whose volume is exact by hand, at three
 resolutions. The box prints each kernel's exact volume, area and wall time, then each B-rep
 kernel's mesh measured as a mesh, and draws the two filleted parts side by side.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/compare.png" embed=true capture="box" open-outputs="true" padding="16" wait="4" timeout="300" requires="solidcraft,manifold" name="springrep-compare" alt="A table of volume, area and time for springrep, SolidCraft and Manifold, then two grey plates side by side, each with a bore whose top rim is rounded, labelled springrep and SolidCraft, both watertight genus 1"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/compare.png" embed=true capture="box" open-outputs="true" padding="16" wait="4" timeout="300" requires="solidcraft,manifold" name="springrep-compare" alt="A table of volume, area and time for springrep, SolidCraft and Manifold, then two grey plates side by side, each with a bore whose top rim is rounded, labelled springrep and SolidCraft, both watertight genus 1" embed=true}
 import afield.geometry.brep.Brep
 import afield.geometry.solid.manifold.Solid
 import afield.geometry.solid.solidcraft.SolidCraftOperation
@@ -195,7 +195,7 @@ is the median and the minimum of 10 runs after 2 discarded ones. The scaling cas
 from a plate one after another. The box runs off Field's main loop, so Field stays responsive
 while it measures, and its first line names the GraalWasm runtime and the machine's load.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bench.png" embed=true capture="box" scale="1.5" open-outputs="true" padding="16" wait="2" wait-output=true wait-output-contains="GraalWasm runtime" timeout="1500" requires="solidcraft,manifold" name="springrep-bench" alt="Two tables of milliseconds, cold, median and minimum, for each operation on springrep, SolidCraft and Manifold, and for a plate with 1, 4, 16 and 64 holes, with a line chart of median milliseconds against the number of holes for the three kernels"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/springrep/bench.png" embed=true capture="box" scale="1.5" open-outputs="true" padding="16" wait="2" wait-output=true wait-output-contains="GraalWasm runtime" timeout="1500" requires="solidcraft,manifold" name="springrep-bench" alt="Two tables of milliseconds, cold, median and minimum, for each operation on springrep, SolidCraft and Manifold, and for a plate with 1, 4, 16 and 64 holes, with a line chart of median milliseconds against the number of holes for the three kernels" embed=true}
 import afield.geometry.brep.Brep
 import afield.geometry.brep.Springrep
 import afield.geometry.solid.manifold.Solid

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T23:27:37.322Z",
+  "capturedAt": "2026-11-30T10:11:22.954Z",
   "documentName": "solidsl_gallery",
   "outputs": [
     {
@@ -40,6 +40,30 @@
       "path": "outputs/2.html"
     },
     {
+      "uid": "space_folds",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "space_folds",
+      "channel": "Menger and Sierpinski",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/4.html"
+    },
+    {
       "uid": "cross_check",
       "channel": "exact",
       "open": true,
@@ -49,7 +73,7 @@
       ],
       "width": 700,
       "height": 440,
-      "path": "outputs/3.html"
+      "path": "outputs/5.html"
     },
     {
       "uid": "cross_check",
@@ -61,7 +85,7 @@
       ],
       "width": 700,
       "height": 440,
-      "path": "outputs/4.html"
+      "path": "outputs/6.html"
     }
   ]
 }

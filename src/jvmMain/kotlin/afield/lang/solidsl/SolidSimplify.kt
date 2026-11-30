@@ -133,6 +133,22 @@ private fun simplifyOnce(e: SolidExpr): SolidExpr = when (e) {
         if (c is SolidExpr.Empty) c else e.copy(child = c)
     }
 
+    is SolidExpr.Fold -> {
+        val c = simplifyOnce(e.child)
+        if (c is SolidExpr.Empty) c else e.copy(child = c)
+    }
+
+    is SolidExpr.Repeat -> {
+        val c = simplifyOnce(e.child)
+        // A repeat with no repeated axis, or with zero copies either side on every one, is its child.
+        val idle = listOf(e.x to e.countX, e.y to e.countY, e.z to e.countZ).all { (s, n) -> s == 0.0 || n == 0 }
+        when {
+            c is SolidExpr.Empty -> c
+            idle -> c
+            else -> e.copy(child = c)
+        }
+    }
+
     is SolidExpr.Round -> {
         val c = simplifyOnce(e.child)
         // Not just tidiness: Round has no exact CSG form, so a zero one is a refusal that need not
@@ -245,6 +261,11 @@ private fun simplifyProfileOnce(p: Profile): Profile = when (p) {
     }
 
     is Profile.Fold -> p.copy(child = simplifyProfileOnce(p.child))
+
+    is Profile.Repeat -> {
+        val c = simplifyProfileOnce(p.child)
+        if (c is Profile.Empty || ((p.x == 0.0 || p.countX == 0) && (p.y == 0.0 || p.countY == 0))) c else p.copy(child = c)
+    }
 
     is Profile.Scale -> {
         val c = simplifyProfileOnce(p.child)

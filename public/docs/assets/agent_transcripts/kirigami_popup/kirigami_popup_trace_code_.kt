@@ -51,9 +51,10 @@ fun trace(): PathTracingRenderer {
         floor,
     )
     val camera = Camera(renderer).also {
-        it.at.set(8.0f, 8.5f, 11.5f)
-        it.target.set(0f, -0.6f, 0.4f)
-        it.p.fov = 0.62
+        // Low and grazing, so tiles standing out of the plane read against the floor.
+        it.at.set(9.0f, 2.6f, 11.0f)
+        it.target.set(0f, -0.5f, 0f)
+        it.p.fov = 0.6
     }
     return PathTracingRenderer(renderer, scene, environment, 1200, 736, camera, name = "kirigami-popup")
         .install()
@@ -72,10 +73,10 @@ fun report(state: KirigamiPopUp.State) = markdown(
         .format(100 * state.strain, state.meanTilt, state.maxTilt, state.stress),
 )
 
-// Launching stretches the sheet from flat to 6%, tracing each pose; then it holds. The slider moves it anywhere.
-val ramp = (0..24).map { it * 0.0025 }.toMutableList()
+// Launching stretches the sheet from flat to 15%, tracing each pose; then it holds. The slider moves it anywhere.
+val ramp = (0..30).map { it * 0.005 }.toMutableList()
 var wanted = ramp.last()
-slider("stretch (%)", min = 0.0, max = 6.0, step = 0.25, initialValue = 6.0) {
+slider("stretch (%)", min = 0.0, max = 15.0, step = 0.25, initialValue = 15.0) {
     ramp.clear()
     wanted = it / 100
 }

@@ -134,6 +134,15 @@ claim metadata to be reclaimed without guessing from PID or age. This is deliber
 Zero planned growth means no
 growth estimate was supplied, not that the run is expected to allocate nothing.
 
+**Node for the JS harnesses.** A Python tool or test under `tools/` that runs JavaScript takes its
+`node` from `verification_runtime.field_node(repo)`, never `shutil.which("node")` or a bare
+`"node"`. `AFIELD_NODE` / `NODE` is honoured verbatim; otherwise it takes the first candidate that
+starts and reports at least `NODE_MINIMUM_MAJOR` (16): every `node` on `PATH` in order, Gradle's
+`.gradle/nodejs` downloads, nvm installs, then Homebrew. With none it returns `None` and a reason
+naming the floor and each rejected binary, which tests pass to `skipTest`. So an nvm default of
+v10 first on `PATH` no longer fails the JS suites with a `SyntaxError` in a temp file.
+`run_field_tests.py` exports what it finds as `AFIELD_NODE`, which the JVM's `NodeTool` honours.
+
 Budget the expected **whole-run volume loss**, including build outputs, downloads,
 temporary files and concurrent writers, not merely the checkout footprint. The
 2026-09-21 nightly observed about 22 GiB of volume loss against 6.82 GiB in its three
@@ -730,6 +739,24 @@ Add or update executable docs examples when:
 - the behavior is part of user-facing documentation
 - the screenshot/video is documentation and regression evidence
 - the example should stay visible on the public docs page
+
+### A JVM test of a program a docs page prints
+
+When a unit test exercises a program that a page also shows (a Datalog program, a Petri net, a
+shader), the test reads it from the page instead of keeping a copy. Give the fence a `name="..."`
+and call `DocsFences.string("<page>.md", "<fence-name>")`
+(`src/jvmTest/kotlin/afield/tools/docs/DocsFences.kt`): it returns the fence's first
+triple-quoted string, `trimIndent`ed, the value the box passes on (`index =` for a later one;
+`DocsFences.body(...)` for the whole fence without its `:::` markers). Now an edit to the page is
+an edit to the test's input, and the test's assertions say whether the page still does what its
+prose claims. A copy cannot do that: it stays green on the old text while the page shows new text.
+When the same program sits in several fences of a page (a `:::before`/`:::after` sequence), assert
+they agree, as `DatalogLinearScanTest` does over the four register-allocation fences.
+
+Keep a copy only when the test deliberately varies the program; then it is a different program and
+should not look like the page's. Current users: `DatalogLinearScanTest` (`datalog.md`),
+`PetriNotationTest` (`petri_nets.md`). `FieldMLSmokeExamplesTest` and `MarfDocsGuardTest` are the
+older, page-wide forms of the same idea (compile every fence; require a snippet verbatim).
 
 Use a one-off backdoor command when:
 - you are diagnosing a bug

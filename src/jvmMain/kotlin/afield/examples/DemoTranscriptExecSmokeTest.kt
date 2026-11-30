@@ -108,6 +108,8 @@ object DemoTranscriptExecSmokeTest {
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
+        // fline_examples.md, String art: pin-pair Möbius strip and generatrix families; pure CPU.
+        "mobius_string_art",
         "fieldml_reactive_bridge",
         "shader_study_region_checks",
         "polytope_pick_lineage",
@@ -175,6 +177,7 @@ object DemoTranscriptExecSmokeTest {
         // audio device is opened; the audio is an offline buffer displayed as a data: URI.
         "drawn_score",
         "stroke_playheads",
+        "stroke_playheads_live",
         // Two CPU boxes: a recorded mediapipe pose stream into BodyGeometry, drawn with FLine and played
         // through patTimed into an audio player. Offline buffers only; no headset, Window or Renderer.
         "chain_tracked_body",
@@ -279,9 +282,14 @@ object DemoTranscriptExecSmokeTest {
         // FLines, two knight-tour workshop views fed by them, a plotter SVG, and a box that reads the
         // drawing layer through `notation` (it draws its own demonstration stroke). CPU only.
         "uncrossed_leapers",
+        // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
+        // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
+        "engraved_atlas",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
+        "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.
         "ai4_cold_reader",
         // Two boxes, no Window: the rates box's variables and the sheet box, whose `sheet { }` seeds
@@ -899,6 +907,9 @@ object DemoTranscriptExecSmokeTest {
         "gpu_probe_bench",
         // These open a native Vulkan renderer; real pixels and reloads are checked separately.
         "path_tracing_materials",
+        // Opens a native renderer window and path traces the photo cube on the GPU; the fold model itself is
+        // unit-tested by HingedCellsTest.
+        "hinged_photo_cube",
         "path_tracing_camera",
         "path_tracing_glass",
         "path_tracing_subsurface",
@@ -1042,6 +1053,9 @@ object DemoTranscriptExecSmokeTest {
         // stroke modes and a spatial rules scene. Needs a native Window and a GPU; the
         // fline-layers-* captures in afield_four_graphics.md check the pixels.
         "fline_gpu_layers",
+        // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
+        // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
+        "engraved_terrain_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",

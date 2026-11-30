@@ -81,6 +81,8 @@ class SolidSLGradientTest {
         Subject("rotate", cuboid(1.1, 0.6, 0.4).turned(21.0, 13.0, 34.0)),
         Subject("scale", sphere(0.6).sized(1.3, 0.85, 1.05)),
         Subject("mirror", cuboid(0.8, 0.5, 0.4).at(0.5, 0.2, 0.0).mirrored(1.0, 0.35, 0.0)),
+        Subject("fold", cuboid(0.6, 0.5, 0.4).at(-0.4, 0.1, 0.0).folded(1.0, 0.3, 0.0, 0.05)),
+        Subject("repeat", sphere(0.25).repeated(0.8, 0.0, 0.0, 1)),
         Subject("round", cuboid(0.9, 0.7, 0.5).rounded(0.14)),
         Subject("shell", sphere(0.75).shelled(0.11)),
         Subject("union", sphere(0.6) + cuboid(0.9, 0.5, 0.5).at(0.4, 0.0, 0.0)),
@@ -93,6 +95,7 @@ class SolidSLGradientTest {
         Subject("profileOffset", Profile.rect(0.7, 0.5).offset(0.16).extruded(0.8).at(0.0, 0.0, -0.4)),
         Subject("profileRotate", Profile.rect(0.9, 0.4).turned(27.0).extruded(0.7).at(0.0, 0.0, -0.35)),
         Subject("profileScale", Profile.circle(0.5).sized(1.4, 0.8).extruded(0.7).at(0.0, 0.0, -0.35)),
+        Subject("profileRepeat", Profile.circle(0.2).repeated(0.6, 0.0, 1, 0).extruded(0.6).at(0.0, 0.0, -0.3)),
         Subject("profileFold", Profile.circle(0.3).translated(0.35, -0.25).folded(30.0).extruded(0.7).at(0.0, 0.0, -0.35)),
         Subject(
             "profileBooleans",
@@ -575,6 +578,7 @@ class SolidSLGradientTest {
         is Profile.Translate -> names(p.child)
         is Profile.Rotate -> names(p.child)
         is Profile.Fold -> names(p.child)
+        is Profile.Repeat -> names(p.child)
         is Profile.Scale -> names(p.child)
         is Profile.Union -> p.children.flatMap { names(it) }
         is Profile.Intersect -> p.children.flatMap { names(it) }

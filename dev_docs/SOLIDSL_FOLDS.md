@@ -30,3 +30,36 @@ visual capture); Keeter's domain-repetition variant (Profile has no `mod`).
 
 The heavy constant per fold level is the hexagram polygon (12 unrolled edges, ~8 kB of GLSL); the
 emitter does not share it across levels because each level's copy sees different coordinates.
+
+## 3D: Fold, Repeat, Menger, Sierpinski (2026-11-29)
+
+`SolidExpr.Fold(child, n, offset)` is `p - 2 max(n·p - offset, 0) n`; `SolidExpr.Repeat` and
+`Profile.Repeat` evaluate the child in the nearest cell, `p - s clamp(floor(p/s + 0.5), -n, n)`
+(`repeatCell` in `SolidExpr.kt`, the same expression in GLSL and AD). Builders `folded`,
+`octantFolded`, `tetraFolded`, `repeated`; fractals and naive twins in `SolidFolds.kt`.
+Measured by `src/jvmTest/kotlin/afield/lang/solidsl/SolidSLSpaceFoldTest.kt`:
+
+| level | Menger nodes | naive Menger | Sierpinski nodes | naive Sierpinski |
+| --- | --- | --- | --- | --- |
+| 1 | 7 | 7 | 18 | 61 |
+| 2 | 12 | 142 | 23 | 253 |
+| 3 | 17 | 3,787 | 28 | 1,021 |
+| 4 | 22 | — | 33 | 4,093 |
+| 5 | 27 | — | 38 | 16,381 |
+
+- Menger `2 + 5N`, Sierpinski `13 + 5N`. GLSL statements: Menger 40/70/100/130/160 (levels 1–5),
+  Sierpinski 58 + 19N.
+- Region vs naive, 20,000 samples in [-1.3, 1.3]³: 0 sign disagreements; worst outside
+  (folded/repeated − naive) 1.1e-16 (Menger 1–3), 1.8e-15 (Sierpinski 1–4).
+- GLSL via `GlslInterpreter`: worst |Kotlin − GLSL| 0.0 for Menger 1–4 and Sierpinski 1–5,
+  2.2e-16 for a profile repeat; shaderc compiles every `toRaymarchFragment()`.
+- Distance bound: from 3,355 outside points (Menger 3) and 3,963 (Sierpinski 4), 60 probes each into
+  the claimed-empty ball found 0 inside points (naive field as oracle); the largest `d / hit distance`
+  was 0.995 and 0.996; the finite-difference slope never exceeded 1 (0.99975, 0.99995). Folds are
+  1-Lipschitz, so they keep a lower bound; repeats keep it while the child stays in its cell
+  (`fieldNotes` flags a child that does not). stepScale is 0.7 because of `Difference`/`Intersect`.
+- Exact: bounded repeat lowers as the union of copies; `Fold` refuses (closable: needs a half-space
+  on an arbitrary plane); unbounded repeat refuses.
+
+Not measured: GPU single-precision values read back against the CPU. The GPU evidence is the two
+native-window captures `menger_gpu.png`, `sierpinski_gpu.png` (looked at: correct shapes).
