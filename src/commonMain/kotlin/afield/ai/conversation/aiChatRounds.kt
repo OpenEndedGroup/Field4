@@ -14,6 +14,9 @@ class AiChatRound(val blocks: List<AiChatBlock>, families: AiChatToolFamilies?) 
     /** Time in top-level calls; a program's own time already covers the calls inside it. */
     val ms: Long = blocks.sumOf { it.toolCall()?.ms ?: 0L }
 
+    /** Each top-level call's time, in order: what the panel's sparkline draws. Not in [line], which agents read. */
+    val callMs: List<Long> = blocks.mapNotNull { it.toolCall()?.ms }
+
     val failed: Int = calls.count { !it.ok } + blocks.count { it.title.startsWith("Failed") || it.title.startsWith("Error") }
 
     /** Families that have a `count` noun, in catalog order, with how many calls fell in each. */

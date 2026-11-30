@@ -1099,6 +1099,12 @@ println(sparkline((0 until 40).map { sin(it * 0.3) }, SparkStyle.LINE))
 Each value takes half a character, so 40 values fit in 20 columns. The glyphs come from a small font
 of Field's own that is part of its Iosevka; text copied out of Field shows them as empty boxes.
 
+Field draws its own numbers this way too: each frame lane in the [profiler](profiling_timeline.md)
+has a spark of its frame times, the runtime details on the welcome page show the run loop's recent
+interval and work times, and an AI4 chat round shows how long each tool call took. When a box
+prints a sparkline, AI4 reads it as a description such as `[sparkline: 40 bars]`, since a model
+cannot see the glyphs.
+
 ### Which lines ran
 
 Live line heat colours the editor's line numbers by how often each line of the box ran. It needs no

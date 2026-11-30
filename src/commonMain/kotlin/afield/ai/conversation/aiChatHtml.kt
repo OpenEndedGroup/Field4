@@ -1,5 +1,6 @@
 package afield.ai.conversation
 
+import afield.ui.visualization.sparkline
 import afield.app.protocol.send
 
 /*
@@ -630,6 +631,10 @@ private fun renderRound(run: List<AiChatBlock>, ordinal: Int, toolFamilies: AiCh
     val round = AiChatRound(run, toolFamilies)
     val parts = mutableListOf(round.callsText())
     if (round.ms > 0) parts += formatAiChatDuration(round.ms)
+    // Where the round's time went, call by call (Field Spark glyphs; the panel is set in Iosevka Web).
+    if (round.callMs.size >= 3 && round.callMs.any { it > 0 }) {
+        parts += "<span class=\"ai-chat-round-spark\" title=\"each tool call's time, in order\">${sparkline(round.callMs, min = 0)}</span>"
+    }
     if (round.failed > 0) parts += "<span class=\"ai-chat-round-failed\">${round.failedText()}</span>"
     for ((family, n) in round.families) {
         parts += "<span class=\"ai-chat-round-family\" data-family=\"${escapeHtml(family.name)}\" title=\"${escapeHtml(family.label)}\">" +
