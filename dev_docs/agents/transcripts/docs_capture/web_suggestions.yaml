@@ -1,0 +1,14 @@
+name: web_suggestions
+description: >
+  Capture for public/docs/web.md, "History": a box with one web() page, whose address bar the
+  page's drive script then types into, so the bar's list of recent addresses is the real one.
+operations:
+  - create:
+      box: web_suggestions_box
+      name: "A page to type into"
+      frame: { x: 60.0, y: 40.0, w: 300.0, h: 90.0 }
+      properties:
+        code: |
+          web("en.wikipedia.org/wiki/Iframe", width = 760, height = 360)
+  - execute: { box: web_suggestions_box, property: code }
+  - wait: { millis: 4000 }
