@@ -774,7 +774,7 @@ fun FLine.stringArtGeneratrix(
     families: Int = 3,
     pins: Int = 200,
     frame: FLine? = null,
-    resolution: Int = 200,
+    resolution: Int = 400,
     lineWidth: Double? = null,
     filled: Boolean = false,
     stringWeight: Double = 0.2,

@@ -3147,7 +3147,7 @@ lines(
         samples.map { it + vec(220.0, 0.0) } +
         samples.map { it + vec(440.0, 0.0) },
     w = 900.0,
-    h = 300.0,
+    h = 280.0,
     fitToSize = true,
 )
 ```
@@ -4294,7 +4294,7 @@ fun StringArt.stripDots(width: Double = 400.0, height: Double = 400.0, upTo: Int
 val m = layoutText("m", typeface("Helvetica", 400.0)).toFLine()
 val art = m.stringArt(strings = 1500, pins = 200)
 
-val side = art.pins.maxOf { it.y } - art.pins.minOf { it.y }
+val side = (art.pins.maxOf { it.y } - art.pins.minOf { it.y }).d
 val corner = vec(art.pins.maxOf { it.x } + 60.0, art.pins.minOf { it.y })
 val strip = pinPairStrip(width = side, height = side) + art.stripDots(width = side, height = side, size = 0.5)
 
@@ -4323,7 +4323,7 @@ fun FLine.stringArtGeneratrix(
     families: Int = 3,
     pins: Int = 200,
     frame: FLine? = null,
-    resolution: Int = 200,
+    resolution: Int = 400,
     lineWidth: Double? = null,
     filled: Boolean = false,
     stringWeight: Double = 0.2,
@@ -4337,9 +4337,9 @@ fun FLine.stringArtGeneratrix(
 
 `shape.stringArtGeneratrix(strings, families)` fits `families` generatrices to a shape, `strings` chords between them. It fits them one after another, each against what the earlier ones left uncovered, scoring a family the way `stringArt` scores a chord. A coarse search tries each of `multipliers` at many offsets, round the whole ring and over arcs of it; then coordinate descent nudges every parameter in turn with shrinking steps. The paper fits its curves with a differentiable renderer; this is the plain version of the same idea, on the raster `stringArt` uses, so `remaining` means the same for both. The result has `chordLines()` and `pinDots()` like `StringArt`, a colour per family if you pass `colors`, and `stripCurves()` for the fitted curves. Its chords are not one wound string: each family is a set of strings.
 
-Here is the heart outline with 900 strings both ways. On the left, the greedy string. In the middle, six families of 150 strings, one colour each; their envelopes are smooth, and the heart is made of a few clean sweeps instead of a haze. On the right are the six curves on the strip, over the greedy string's chords as grey dots.
+Here is the heart outline with 900 strings both ways. On the left, the greedy string. In the middle, six families of 150 strings, one colour each. On the right are the six curves on the strip, drawn over the greedy string's chords as grey dots. The fitted curves are short arcs with a few wiggles, running along the streaks the greedy chords make.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/string_art_families.png" embed=true alt="Three panels. Left, a disc of faint white chords in which a heart outline shows. Middle, a disc of chords in six colours that sweep in bundles, their envelopes tracing the heart's two lobes and the V of its point. Right, the Möbius strip square with faint grey dots and six coloured curves, short arcs that cross it."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/fline_examples/string_art_families.png" embed=true alt="Three panels. Left, a disc of faint white chords in which a heart outline shows clearly. Middle, a disc of chords in six colours that fan out in bundles; their envelopes make a lopsided loop that only loosely follows the heart. Right, the Möbius strip square with faint grey dots and six coloured curves, short slanting arcs that follow the streaks of dots."}
 :::static
 val heart = fline {
     moveTo(0, -60)
@@ -4363,7 +4363,7 @@ println("families $families")
 
 val left = greedy.pins.minOf { it.x }
 val top = greedy.pins.minOf { it.y }
-val side = greedy.pins.maxOf { it.y } - top
+val side = (greedy.pins.maxOf { it.y } - top).d
 val middle = vec(side + 30.0, 0.0)
 val right = vec(left + 2 * (side + 30.0), top)
 val solid = colors.map { vec(it.x, it.y, it.z, 0.95) }
@@ -4376,12 +4376,12 @@ lines(
         (families.chordLines(colors = colors) + families.pinDots()).map { it + middle } +
         strip.map { it + right },
     w = 900.0,
-    h = 300.0,
+    h = 280.0,
     fitToSize = true,
 )
 ```
 
-Families win where a shape is made of smooth curves, like the heart's lobes. A shape of straight strokes, like the "m", needs many more of them: an envelope of chords bends everywhere, so a straight stem is only ever a tangent, and with a handful of families the greedy string's version reads better.
+The two pictures differ the way the methods do. On the shared raster the greedy string leaves about 15% of the outline uncovered and the six families about 19%, so at this budget the greedy string is the better tracer by its own measure as well as by eye: it spends its chords one at a time where the outline still needs them. Each family is a fan of chords whose envelope is one smooth sweep, and where six sweeps meet they leave bold edges and stray tangents. A shape of straight strokes, like the "m", suits families even less: an envelope of chords bends everywhere, so a straight stem is only ever touched by tangents. Families come into their own as a pattern you design, with the curves on the strip as handles, rather than as a better tracer.
 
 ## Advanced / experimental curves (FLineGeometry)
 
