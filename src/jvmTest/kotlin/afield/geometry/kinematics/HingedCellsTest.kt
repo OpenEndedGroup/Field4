@@ -144,6 +144,15 @@ class HingedCellsTest {
         val ring = Kaleidocycle()
         assertEquals(6, ring.cells.cells.size); assertEquals(6, ring.cells.hinges.size)
         assertTrue(ring.cells.cells.none { it.isCube })
+        // Four triangular faces per tetrahedron, wound so the normal points away from the cell's centre.
+        val faces = ring.at(10.0).facePolygons(0)
+        assertEquals(4, faces.size)
+        val centre = ring.at(10.0).centre(0)
+        for (f in faces) {
+            val u = Vector3d(f[1]).sub(f[0]); val w = Vector3d(f[2]).sub(f[0])
+            val n = Vector3d(u.y() * w.z() - u.z() * w.y(), u.z() * w.x() - u.x() * w.z(), u.x() * w.y() - u.y() * w.x())
+            assertTrue(n.dot(Vector3d(f[0]).sub(centre)) > 0)
+        }
         var worst = 0.0
         val collisions = ArrayList<String>()
         for (k in 0 until 360 step 3) {

@@ -250,7 +250,7 @@ the checkerboard and of the neighbouring cubes in every face. The scene is built
 `faceCorners`, four corners per cell face, at the start, half way through the green stage, and
 folded:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/path_traced.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="photo cube trace converged" embed=true hidden=true timeout="300" name="hinged-cubes-path-traced" alt="Three photo cubes path traced in copper, gold, iron, silver, aluminium, bronze and two lacquers on a checkerboard under a Venice sunset: closed, half way through a fold with one tower swung open, and folded shut showing other cells. The checkerboard is reflected in the metal faces" macro-file="../../dev_docs/agents/transcripts/hinged_photo_cube.yaml" capture-box="photo_cube_trace"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/hinged_cubes/path_traced.png" capture="native-window" native-wait-frames="3" wait-output=true wait-output-kind="all" wait-output-contains="photo cube trace converged" embed=true hidden=true timeout="300" name="hinged-cubes-path-traced" max-width=1600 alt="Three photo cubes path traced in copper, gold, iron, silver, aluminium, bronze and two lacquers on a checkerboard under a Venice sunset: closed, half way through a fold with one tower swung open, and folded shut showing other cells. The checkerboard is reflected in the metal faces" macro-file="../../dev_docs/agents/transcripts/hinged_photo_cube.yaml" capture-box="photo_cube_trace"}
 // Built and launched from dev_docs/agents/transcripts/hinged_photo_cube.yaml.
 ```
 
