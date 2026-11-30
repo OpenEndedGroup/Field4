@@ -1678,13 +1678,13 @@
     },
     "assets/agent_transcripts/engraved_atlas/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-30T08:27:37.207Z",
+      "capturedAt": "2026-11-30T10:47:18.966Z",
       "channels": 8,
       "file": "assets/web_publications/engraved_atlas/document/metadata.edn",
       "files": {
-        "assets/web_publications/engraved_atlas/document/metadata.edn": "dd939f0ea1c09b32bc9bc44c68560eaf9e60a4f6a973bfd9b498e7ce3c48bb0c",
-        "assets/web_publications/engraved_atlas/document/outputs.json": "586e6ddb03c6c444a688b68a66846194dfd1e6debfefd3a293ee8f4aadbde949",
-        "assets/web_publications/engraved_atlas/outputs/0.html": "1ffd131b76be7cd1d97b17c3072434f4106bf6a6e42eb8b6eb15c0b2e6d65d1a",
+        "assets/web_publications/engraved_atlas/document/metadata.edn": "635252dfad378dc6b39de81b6a995d4fd237e8af1baf7671801f154c711272dd",
+        "assets/web_publications/engraved_atlas/document/outputs.json": "d40d5867e7323c9ffb015b9751214e867ac66df8db76ad4bc7ce0ee9b6c28fc7",
+        "assets/web_publications/engraved_atlas/outputs/0.html": "008d4809797ea72ae85ef2843acb2a36824279bc3f8fa827abdff66046a2513c",
         "assets/web_publications/engraved_atlas/outputs/1.html": "6a088fde0ed18b0395f6e9dc5c0532c4dd72a50992c02fb4d509c18b0cc47ff5",
         "assets/web_publications/engraved_atlas/outputs/2.html": "b6271791840ea191357b24b75d1277235e95420c0d89fd7e7295e99759288384",
         "assets/web_publications/engraved_atlas/outputs/3.html": "622eff20a3a0462ec22dc3a9221750e5377baa2a2de7d786e4ed853a3900d181",
@@ -1698,26 +1698,26 @@
       ],
       "outputs": "assets/web_publications/engraved_atlas/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/engraved_atlas.yaml": "1b9a9a3f0b70f134e8fc44fab54525969587c3948f81b87f174d5345de64e6d6",
-        "public/docs/assets/agent_transcripts/engraved_atlas/01c9440a-9660-50c5-bcbd-85c46ecdefbd_code_.kt": "569138b7f52e930405105841d9c73eb6e94502793831972a7a48cf35bb77bd65",
-        "public/docs/assets/agent_transcripts/engraved_atlas/02bd3fa3-2006-59c0-9486-afeeb61b7de9_code_.kt": "0a7cc9c2892868f21d76b50308875d005de4d746bba971e2b8ee47ed3650d58d",
-        "public/docs/assets/agent_transcripts/engraved_atlas/325263fb-75ce-5909-8c2b-45f5045eddf5_code_.kt": "7916943ca7e1621da0a9fd7a78e24bb330129e0b7474cb6cdbe97e035e414bb9",
-        "public/docs/assets/agent_transcripts/engraved_atlas/549d225a-e7ce-5daa-8e86-771c4a19f1fd_code_.kt": "d5ea0b4fce7e1a85f4bb6b88768213460c55dd80acfa0a5fc4aa56e12bafa873",
+        "dev_docs/agents/transcripts/engraved_atlas.yaml": "3f746ca8d6b19e95a468808ff4028e4208bd2032d09ed6828888729bbc32a4fa",
+        "public/docs/assets/agent_transcripts/engraved_atlas/01c9440a-9660-50c5-bcbd-85c46ecdefbd_code_.kt": "5c2bf400b13cdef90df3a7bddc0687e9796e29272e3a29677ba1b053acce48e6",
+        "public/docs/assets/agent_transcripts/engraved_atlas/02bd3fa3-2006-59c0-9486-afeeb61b7de9_code_.kt": "d0d672d17151e40d40dd8bd701eb19a4c3e43fa860c32ef04b90c74a408ccfde",
+        "public/docs/assets/agent_transcripts/engraved_atlas/325263fb-75ce-5909-8c2b-45f5045eddf5_code_.kt": "5bef1c243c18b4219cf58a8555e008d76901c9cbdccc4bb39694ac392ddfbc62",
+        "public/docs/assets/agent_transcripts/engraved_atlas/549d225a-e7ce-5daa-8e86-771c4a19f1fd_code_.kt": "02fb86a476c5883f6586c05cc57cad6ae45e5be5222e33733d6ae5d28352ac5e",
         "public/docs/assets/agent_transcripts/engraved_atlas/94f6ec32-ee34-528d-8367-176c22cc321c_code_.kt": "0d45a28d746b90f6fa70ef1762309571b7ffa143e8929d42404cea96907061ed",
-        "public/docs/assets/agent_transcripts/engraved_atlas/b985a364-961c-5de9-b15a-a415739d796b_code_.kt": "0091a129fb65f363f32d4b352fd5931f43e0731919852b7c3b610b6b661d8df3",
+        "public/docs/assets/agent_transcripts/engraved_atlas/b985a364-961c-5de9-b15a-a415739d796b_code_.kt": "1ea212f8e18300f4ad86a790bd8dd6c525f0005574645103db750851fd9adf55",
         "public/docs/assets/agent_transcripts/engraved_atlas/fdd12739-808a-5b26-9e6a-d7e1abdae8b9_code_.kt": "98c8f5766145b09f8063ff104bdd2d2c67ca85200282dbe01e2d51c8da57e3c6",
         "public/docs/assets/agent_transcripts/engraved_atlas/guides/engraved_atlas.md": "000779e92924be7dead512b19a94651aedeb813a491f2e6b5462bfcd7be239e2",
-        "public/docs/assets/agent_transcripts/engraved_atlas/metadata.edn": "cfd20ad8cd63fb59594e1de39605424877e93b54cf4f06e286e7dc0f4ee4219d"
+        "public/docs/assets/agent_transcripts/engraved_atlas/metadata.edn": "2c4d930faec4e389396f896df510536b05b4ae61680affb0377ece4a12ee712b"
       }
     },
     "assets/agent_transcripts/engraved_terrain_3d/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-30T08:27:46.024Z",
+      "capturedAt": "2026-11-30T10:47:27.858Z",
       "channels": 1,
       "file": "assets/web_publications/engraved_terrain_3d/document/metadata.edn",
       "files": {
-        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "3a39cb9cb42d6038ee96103e1ab627d9d1b0b4de912910b75eb7a5a091132acd",
-        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "e70d708569dc4075fc88e070c4cb6071dce53a300bc35509c9d1efab15b90b8a",
+        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "b4590b5488a7f7a6d68d99c3d7ecf99c143cf822337e9882f2179b1af7bb63d2",
+        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "c5644b7ddff54b9998ac7c5a8c4df7b54940cce39bf6e30ad84854cf7a261493",
         "assets/web_publications/engraved_terrain_3d/outputs/0.html": "4655d5bdb74ca5515956af9308deadf6d73432c68ee63bfcbff2b0cb072ef675"
       },
       "kinds": [
@@ -1727,16 +1727,16 @@
       "sources": {
         "dev_docs/agents/transcripts/engraved_terrain_3d.yaml": "b526eca02d2c9e974c1f780586ca4ceab5cdc7a1dd8757adbfd2319d500176a2",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_layers_code_.kt": "f68ab3dd6bf683a98d5597d36b3968e1d53b375089e05ed7f04c6196bbd0e269",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_plate_code_.kt": "b4c1f9a559854109c2ede379f8e629a8c02b6840bf7b33364e7bfa9aafbddc34",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_plate_code_.kt": "76b569cb8c19efd3a58d8d5b603b1ee372d48e652a6b99c9de5f0309fcb955b4",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_renderer_code_.kt": "8e3a2670b232906acd2bc4c2da767445c4657fa09638013bc561bf05bc85dbdb",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_code_.kt": "a7de9416cd9b90a62c0fe27cdf6b79506aa7084f99a4bd071a66b20d30a5879a",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_code_.kt": "a4d29928a5adfbf5e1e0966ec6f49ac4adf1e3df8694980cd09200acad47c218",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_fragment_.glsl": "bb8aaf7551509978bd6b225ffc6a1233f6c64ae4d4c26f9410807867abdc7a9a",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_vertex_.glsl": "44063a363104ecc8851efa66beaba4bec0b3c9e8cd901c26a248758fc4e751a6",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_code_.kt": "22a6f76bf953a738efe94f6710abdf4be1a2cad74a2b5701ad7dcc12da8c85fd",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_vertex_.glsl": "fdf353f0758ebb1b3ae83e558fc0492c0bcb2766c7973d9e989f1c3633b7ab92",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_code_.kt": "39b1bfd305502962a9728d297369383899f8c7ed998f4658ec461dadf95e574e",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_fragment_.glsl": "0d9ef806f590a339e7d9b750d7dd70064a3355e5bd95a92ee08d2ad9ec88cbd3",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_vertex_.glsl": "80c1dc6f5270523b6151f44192efc30acdf4388a20e9c7b9f3bf7ef1527cf9da",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/guides/engraved_atlas.md": "000095f9f1a02c0b71842293ee61e12c177cac3eb3e4658cf3c0ac143ac43da0",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "af8b4af12e272197763780d73bcde65fa070c17d9714dc799ccb44abb1e4b86c",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "2d162b45acd717ed9792545ea56910d4169cd1191b1ef829124d9f42f63d29b3",
         "public/docs/assets/engraved_atlas/terrain3d.png": "d40dcc94c3e277c8a9bf939518830058bb0216a095bd6f17900a38317ffdea89",
         "public/docs/engraved_atlas.md#capture-box=eat_renderer": "2c5a06c31b2be067056b1c61055550b7dea03001df15656034a535741d4e4354"
       },
