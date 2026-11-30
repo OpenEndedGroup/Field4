@@ -157,7 +157,7 @@ data class ReadBoxOutputRequest(
     val maxEntries: Int = 60,
 )
 
-@JsonClassDescription("Look at what a box SHOWS: capture its output area (the panels its display(...) calls fill) as a picture. Returns the picture, attached for you to inspect, plus measured facts (size, dominant colours, how much of it is not background) and viewerStates, the geometry state actually captured. It uses an independent browser, so its camera, visibility and interactive state may differ from the user's. Use it after RunBox/LaunchBox whenever a box displays HTML, SVG, a table, a chart or any drawing, to check that it looks the way it was asked to; fix it if it does not. This, not CaptureRenderWindowRequest, is the tool for display(...) output. Printed text is not in the picture: read that with ReadBoxOutputRequest. A box with no panel fails with that said, and a mostly empty capture says BLANK. e.g. box = `Swatch`, note = `is the square red?`")
+@JsonClassDescription("Look at what a box SHOWS: capture its output area (the panels its display(...) calls fill) as a picture. Returns the picture, attached for you to inspect, plus measured facts (size, dominant colours, how much of it is not background) and viewerStates, the geometry state actually captured. It uses an independent browser, so its camera, visibility and interactive state may differ from the user's; a web page the box shows with web(...) is instead pictured from the user's own Field window, at the address they have browsed to (read its words with ReadWebPageRequest). Use it after RunBox/LaunchBox whenever a box displays HTML, SVG, a table, a chart or any drawing, to check that it looks the way it was asked to; fix it if it does not. This, not CaptureRenderWindowRequest, is the tool for display(...) output. Printed text is not in the picture: read that with ReadBoxOutputRequest. A box with no panel fails with that said, and a mostly empty capture says BLANK. e.g. box = `Swatch`, note = `is the square red?`")
 @afield.ai.tools.AgentToolMeta("graph", effects = [afield.ai.tools.ToolEffect.CAPTURE_IMAGE])
 data class ViewBoxOutputRequest(
     @param:JsonPropertyDescription("Box uid or unique name, e.g. `Plot`.") val box: String,
@@ -231,16 +231,25 @@ data class BoxOutputView(
     val dataUrl: String = "",
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     val note: String = "",
+    /** The `web(...)` pages in the box's output, and whether each was pictured from the user's window. */
+    val webPages: List<WebPageFact> = emptyList(),
+    /** Pictures of those pages from the user's window, attached before the independent capture. */
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    val liveImages: List<afield.ai.tools.ToolImage> = emptyList(),
 ) : afield.ai.tools.CarriesToolImages, afield.ai.tools.SummarisesForToolLog {
     @get:com.fasterxml.jackson.annotation.JsonIgnore
     override val toolImages: List<afield.ai.tools.ToolImage>
-        get() = if (dataUrl.isBlank()) emptyList() else listOf(afield.ai.tools.ToolImage(dataUrl,
+        get() = liveImages + (if (dataUrl.isBlank()) emptyList() else listOf(afield.ai.tools.ToolImage(dataUrl,
             "Output of box '$name' (${channels.joinToString()}), ${width}x$height, captured in an independent browser. " +
-                captureReadingInstruction(note)))
+                (if (webPages.isEmpty()) "" else "Web pages are not shown in this one; " +
+                    (if (liveImages.isEmpty()) "they could not be pictured. " else "they are in the picture(s) before it. ")) +
+                captureReadingInstruction(note))))
 
     override fun toolLogSummary(): String =
         "success=$success images=${toolImages.size} box=$name ${width}x$height ink=${"%.3f".format(inkFraction)} " +
-            "colours=${dominantColours.take(3)} path=$path" + (if (!success) " message=${message.take(160)}" else "")
+            "colours=${dominantColours.take(3)} path=$path" +
+            (if (webPages.isEmpty()) "" else " web=" + webPages.joinToString { "${it.channel}:${if (it.live) "live" else "unseen(${it.problem.take(60)})"}" }) +
+            (if (!success) " message=${message.take(160)}" else "")
 }
 
 /**
@@ -286,6 +295,15 @@ interface FieldGraphHost {
      */
     fun captureRegion(info: SessionInformation, world: Rect, showBoxes: Boolean, liveMarks: Int): RegionShot =
         RegionShot.failed("This Field host cannot capture the canvas.")
+    /**
+     * The `web(...)` page in [channel] of [box] as the user's window has it ([WEB_PAGE_READ_SCRIPT]'s
+     * object). Throws with the reason when the page cannot be reached; the default host never can.
+     */
+    fun readWebPage(info: SessionInformation, box: Box, channel: String): JsonElement =
+        throw IllegalStateException("this Field host has no Electron window to read web pages from")
+    /** A `data:image/...` picture of that page as the user's window shows it; throws like [readWebPage]. */
+    fun screenshotWebPage(info: SessionInformation, box: Box, channel: String): String =
+        throw IllegalStateException("this Field host has no Electron window to picture web pages in")
 }
 
 object LiveFieldGraphHost : FieldGraphHost {
@@ -330,6 +348,12 @@ object LiveFieldGraphHost : FieldGraphHost {
 
     override fun captureRegion(info: SessionInformation, world: Rect, showBoxes: Boolean, liveMarks: Int): RegionShot =
         BoxOutputCapture.captureRegion(info, world, showBoxes, liveMarks)
+
+    override fun readWebPage(info: SessionInformation, box: Box, channel: String): JsonElement =
+        LiveWebPages.read(info, box, channel)
+
+    override fun screenshotWebPage(info: SessionInformation, box: Box, channel: String): String =
+        LiveWebPages.screenshot(info, box, channel)
 }
 
 // ---- the tools ---------------------------------------------------------------------------------
@@ -782,23 +806,69 @@ class FieldGraphTools(
     fun <T> onOwner(action: () -> T): T = host.onOwner(info, action)
 
     fun viewOutput(req: ViewBoxOutputRequest): BoxOutputView {
-        val box = host.onOwner(info) { resolve(req.box) }
-        val shot = captureOutput(box, if (req.settleMs <= 0) 300 else req.settleMs.coerceIn(0, 5000))
-        val image = shot.image
-        if (!shot.success || image == null) return BoxOutputView(false, shot.message, uid = box.id, name = box.name, channels = shot.channels)
-        val stats = PictureStats.of(image)
+        val (box, webChannels) = host.onOwner(info) { resolve(req.box).let { it to webPageChannels(it) } }
+        // A web(...) page lives in Field's Electron window: the independent browser would load the
+        // box's first address, not the one the user browsed to, and paint a framed site black. Look
+        // at it where the user does.
+        val web = webChannels.map { channel -> liveWebPicture(box, channel) }
+        val liveShots = web.mapNotNull { it.second }
+        val everyPageLive = webChannels.isNotEmpty() && liveShots.size == webChannels.size
+        val onlyPages = everyPageLive && host.onOwner(info) { box.output.retainedAreas.channels() }.all { it in webChannels }
+        val facts = web.map { it.first }
+        val pageNote = webPageNote(facts)
+        val shot = if (onlyPages) null else captureOutput(box, if (req.settleMs <= 0) 300 else req.settleMs.coerceIn(0, 5000))
+        val independent = shot?.image?.takeIf { shot.success }
+        val primary = liveShots.firstOrNull()?.second ?: independent
+        if (primary == null) return BoxOutputView(false, (shot?.message ?: "No picture.") + pageNote, uid = box.id, name = box.name,
+            channels = shot?.channels.orEmpty(), webPages = facts)
+        val stats = PictureStats.of(primary)
         val blank = stats.inkFraction < 0.002
+        val liveImages = liveShots.map { (fact, image) ->
+            afield.ai.tools.ToolImage(jpegDataUrl(image), "Web page in box '${box.name}' (${fact.channel}) as the user's Field window shows it now: " +
+                "${fact.url}${if (fact.title.isNotBlank()) " — \"${fact.title}\"" else ""}. " + captureReadingInstruction(req.note))
+        }
+        val channels = (shot?.channels.orEmpty() + liveShots.map { it.first.channel }).distinct()
         return BoxOutputView(
             success = true,
-            message = "Captured the output of '${box.name}' (${shot.channels.joinToString()}), ${image.width}x${image.height}" +
-                (if (blank) ". It looks BLANK: almost every pixel is the background colour ${stats.dominant.firstOrNull()?.first ?: ""}." else ".") +
-                " The picture is attached. This is an independent browser; viewerStates records its geometry view, which may differ from the user's.",
-            uid = box.id, name = box.name, channels = shot.channels, width = image.width, height = image.height,
+            message = buildString {
+                append(if (independent == null) "Captured the web page${if (liveShots.size > 1) "s" else ""} of '${box.name}' from the user's Field window"
+                    else "Captured the output of '${box.name}' (${shot.channels.joinToString()})")
+                append(", ${primary.width}x${primary.height}")
+                append(if (blank) ". It looks BLANK: almost every pixel is the background colour ${stats.dominant.firstOrNull()?.first ?: ""}." else ".")
+                append(" The picture is attached.")
+                if (independent != null) append(" Panels other than web pages come from an independent browser; viewerStates records its geometry view, which may differ from the user's.")
+                append(pageNote)
+            },
+            uid = box.id, name = box.name, channels = channels, width = primary.width, height = primary.height,
             inkFraction = stats.inkFraction,
             dominantColours = stats.dominant.map { (hex, share) -> "$hex ${"%.1f".format(share * 100)}%" },
-            path = shot.path, imageAttached = true, viewerStates = shot.viewerStates, dataUrl = jpegDataUrl(image), note = req.note,
+            path = shot?.path.orEmpty(), imageAttached = true, viewerStates = shot?.viewerStates.orEmpty(),
+            dataUrl = independent?.let { jpegDataUrl(it) }.orEmpty(), note = req.note,
+            webPages = facts, liveImages = liveImages,
         )
     }
+
+    /** The page in [channel] of [box], pictured and named by the user's window, or why it could not be. */
+    private fun liveWebPicture(box: Box, channel: String): Pair<WebPageFact, Pair<WebPageFact, java.awt.image.BufferedImage>?> {
+        val about = runCatching { host.readWebPage(info, box, channel) }
+        val image = runCatching { decodeDataUrl(host.screenshotWebPage(info, box, channel)) ?: error("Field's window sent an unreadable picture") }
+        val problem = (image.exceptionOrNull() ?: about.exceptionOrNull())?.let(::liveProblem).orEmpty()
+        val fact = WebPageFact(channel, about.getOrNull().field("url"), about.getOrNull().field("title"), live = image.isSuccess, problem = problem)
+        return fact to image.getOrNull()?.let { fact to it }
+    }
+
+    /** What the model must know about [facts]: where each page was seen, and how to read its words. */
+    private fun webPageNote(facts: List<WebPageFact>): String = if (facts.isEmpty()) "" else buildString {
+        for (fact in facts) {
+            if (fact.live) append(" The web page in '${fact.channel}' is pictured from the user's Field window: ${fact.url}.")
+            else append(" The web page in '${fact.channel}' could NOT be pictured (${fact.problem}); an independent browser cannot show it, " +
+                "so any empty or black area where it should be is not what the user sees — do not describe it as the page.")
+        }
+        append(" Read a page's words with ReadWebPageRequest(box, find = ...).")
+    }
+
+    /** [ReadWebPageRequest]: the words of a box's `web(...)` page, from the user's window. */
+    fun readWebPage(req: ReadWebPageRequest): WebPageView = readWebPageWith(req, host)
 
     fun readOutput(req: ReadBoxOutputRequest): FieldGraphResult {
         val box = host.onOwner(info) { resolve(req.box) }
@@ -854,6 +924,7 @@ internal fun registerFieldGraphTools(tools: ToolRegistry) {
     tools.register(ReadBoxOutputRequest::class.java, on) { ctx, req -> ctx.fieldGraph!!.readOutput(req) }
     tools.register(SymbolAtRequest::class.java, on) { ctx, req -> ctx.fieldGraph!!.symbolAt(req) }
     tools.register(ViewBoxOutputRequest::class.java, { ctx -> ctx.fieldGraph?.seesOutput == true }) { ctx, req -> ctx.fieldGraph!!.viewOutput(req) }
+    tools.register(ReadWebPageRequest::class.java, on) { ctx, req -> ctx.fieldGraph!!.readWebPage(req) }
     registerNotationTools(tools)
     registerTextPassageTools(tools)
     registerTextReviewTools(tools)
@@ -863,7 +934,7 @@ internal fun registerFieldGraphTools(tools: ToolRegistry) {
 val fieldGraphToolNames: List<String> = listOf(
     ListBoxesRequest::class, NewBoxRequest::class, DeleteBoxRequest::class, SetBoxPropertyRequest::class,
     GetBoxPropertyRequest::class, PatchBoxTextRequest::class, ConnectBoxesRequest::class, DisconnectBoxesRequest::class, RunBoxRequest::class,
-    LaunchBoxRequest::class, StopBoxRequest::class, ReadBoxOutputRequest::class, ViewBoxOutputRequest::class, SymbolAtRequest::class
+    LaunchBoxRequest::class, StopBoxRequest::class, ReadBoxOutputRequest::class, ViewBoxOutputRequest::class, ReadWebPageRequest::class, SymbolAtRequest::class
 ).map { it.java.simpleName } + notationToolNames + textPassageToolNames +
     listOf(SuggestTextEditsRequest::class.java.simpleName, ListTextReviewRequest::class.java.simpleName)
 
