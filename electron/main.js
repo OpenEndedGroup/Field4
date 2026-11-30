@@ -2257,10 +2257,14 @@ function createMainWindow() {
             rect.width <= 0 || rect.height <= 0 || rect.width > 8192 || rect.height > 8192) {
           throw new Error("Invalid live iframe screenshot rectangle");
         }
-        const image = await contents.capturePage({
-          x: Math.floor(rect.x), y: Math.floor(rect.y),
-          width: Math.ceil(rect.width), height: Math.ceil(rect.height),
-        });
+        // A <webview> (a page with a web profile) is its own webContents, composited apart from
+        // this tab: capture it directly, or the picture may hold the tab's pixels around it only.
+        const image = guest
+          ? await guest.capturePage()
+          : await contents.capturePage({
+            x: Math.floor(rect.x), y: Math.floor(rect.y),
+            width: Math.ceil(rect.width), height: Math.ceil(rect.height),
+          });
         if (!image || image.isEmpty()) throw new Error("Electron captured no visible iframe pixels");
         const size = image.getSize();
         const scale = Math.min(1, 1600 / Math.max(size.width, size.height));
