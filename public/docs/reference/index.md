@@ -691,7 +691,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45105 public symbols across 1985 source files**, 27138 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45134 public symbols across 1986 source files**, 27151 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -720,7 +720,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3414 | 1736 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3726 | 1598 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 104 | 2309 | 866 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 105 | 2338 | 879 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 35 | 934 | 569 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -1271,7 +1271,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [FieldBrowserHosts.kt](internal.md#fieldbrowserhosts-kt) | Internal · internal | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [FieldCheckoutRepo.kt](ai4.md#fieldcheckoutrepo-kt) | AI4 | 5 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>stream/<wbr></small> [FieldEncodeProcess.kt](imaging.md#fieldencodeprocess-kt) | Imaging | 15 | 9 | The JVM side of the `field-encode` helper, which encodes Field render targets (VideoToolbox on macOS, the `field-encode-linux` build on Linux) and streams them to the visionOS app. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [FieldGraphTools.kt](ai4.md#fieldgraphtools-kt) | AI4 | 141 | 27 | The box graph and execution tools of Field's own agent: list, create, delete, edit, connect, run, launch, stop and read the output of boxes in the current document. | [AI4's built-in tools](../ai4_tools.md), [Experimenting with AI4](../ai4_experiments.md), [Writing on the canvas](../text_frames.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [FieldGraphTools.kt](ai4.md#fieldgraphtools-kt) | AI4 | 148 | 32 | The box graph and execution tools of Field's own agent: list, create, delete, edit, connect, run, launch, stop and read the output of boxes in the current document. | [AI4's built-in tools](../ai4_tools.md), [Experimenting with AI4](../ai4_experiments.md), [Writing on the canvas](../text_frames.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [FieldKtParser.kt](workspace.md#fieldktparser-kt) | Workspace · internal | 5 | 4 | Kotlin source to a parse tree, without compiling it. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [FieldLanDiscovery.kt](workspace.md#fieldlandiscovery-kt) | Workspace · internal | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>fieldml/<wbr></small> [FieldMLCompiler.kt](languages.md#fieldmlcompiler-kt) | Languages | 10 | 10 | FieldML's front end behind one call: source text in, and whatever its four stages managed to produce out. | [FieldML stage by stage](../fieldml_stages.md) |
@@ -2695,6 +2695,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [WebDownloads.kt](visualization.md#webdownloads-kt) | Visualization | 10 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [WebHistory.kt](visualization.md#webhistory-kt) | Visualization | 19 | 8 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>remotejs/<wbr></small> [WebPageHeads.kt](languages.md#webpageheads-kt) | Languages | 0 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [WebPageTools.kt](ai4.md#webpagetools-kt) | AI4 | 22 | 8 | What AI4 can know about a web page a box shows with `afield.ui.output.web`: the page lives in Field's Electron window, where the user browses it, so it is read and pictured there and nowhere else. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [WebProfile.kt](visualization.md#webprofile-kt) | Visualization | 24 | 14 |  | [A Web Page in a Box](../web.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>workspace/<wbr></small> [WebPublication.kt](workspace.md#webpublication-kt) | Workspace | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>webrtc/<wbr></small> [WebRTC.kt](imaging.md#webrtc-kt) | Imaging | 35 | 28 | WebRTC video for Field 4 graphics: publish a render target to a classroom, and sample anyone's published stream as a texture. | [WebRTC Streams](../webrtc.md) |
