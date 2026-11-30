@@ -380,8 +380,8 @@ operations:
           */
           fun slice(shape: SolidExpr, z: Double, dx: Double): List<FLine> {
               val d = shape.toField3()
-              return [-0.04, 0.0, 0.04, 0.1].flatMap { iso ->
-                  generateIsoContours({ x, y -> d.at(x, y, z) }, -1.2, 1.2, -1.2, 1.2, 300, 300, iso).map { c ->
+              return [-0.04, 0.0, 0.06].flatMap { iso ->
+                  generateIsoContours({ x, y -> d.at(x, y, z) }, -1.2, 1.2, -1.2, 1.2, 170, 170, iso).map { c ->
                       fline {
                           moveTo(c[0].x * 120 + dx, -c[0].y * 120)
                           c.drop(1).forEach { lineTo(it.x * 120 + dx, -it.y * 120) }

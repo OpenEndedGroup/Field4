@@ -174,7 +174,7 @@ run {
 <!-- field-box id="space_folds" index="2" -->
 
 ```edn [field-box id="space_folds" role="properties"]
-{"id" "space_folds" "index" 2 "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "_tombstone" false "frame" #afield/rect [3380.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "space_folds_code_.kt" "lines" 45 "characters" 1849 "sha256" "51a37b3c2425f6e04c6d499827d81cfcba537a8ccd99aba9d3b720513c4f7597"}]}
+{"id" "space_folds" "index" 2 "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Solid notation — folds and repeats in 3D: Menger and Sierpinski" "_tombstone" false "frame" #afield/rect [3380.0 80.0 380.0 50.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "space_folds_code_.kt" "lines" 45 "characters" 1844 "sha256" "c7ab94d9dba081fd31e400a84a52c8080b8f9346d4e84e3493034b59164d7728"}]}
 ```
 
 ```kotlin [field-property box="space_folds" name="code" path="space_folds_code_.kt"]
@@ -188,8 +188,8 @@ is a slice through each (the sponge at z = 0.8, the tetrahedron at z = 0.05), it
 */
 fun slice(shape: SolidExpr, z: Double, dx: Double): List<FLine> {
     val d = shape.toField3()
-    return [-0.04, 0.0, 0.04, 0.1].flatMap { iso ->
-        generateIsoContours({ x, y -> d.at(x, y, z) }, -1.2, 1.2, -1.2, 1.2, 300, 300, iso).map { c ->
+    return [-0.04, 0.0, 0.06].flatMap { iso ->
+        generateIsoContours({ x, y -> d.at(x, y, z) }, -1.2, 1.2, -1.2, 1.2, 170, 170, iso).map { c ->
             fline {
                 moveTo(c[0].x * 120 + dx, -c[0].y * 120)
                 c.drop(1).forEach { lineTo(it.x * 120 + dx, -it.y * 120) }
