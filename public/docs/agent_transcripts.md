@@ -229,6 +229,7 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 
 ![Engraved Corsica in brown ink on cream paper, hachures dense on the south-east slopes and broken ripple lines around the coast](assets/engraved_atlas/plate.png)
 
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
 
 ### physical_piano
