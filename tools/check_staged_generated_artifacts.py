@@ -438,16 +438,88 @@ _PYTHON_CORPUS_SCOPES: tuple[tuple[PathPredicate, tuple[str, ...]], ...] = (
 )
 
 
+def _local_imports(source: str, tools_root: Path) -> list[Path]:
+    """The `tools/` modules [source] imports directly: `import x`, `from x import y`, `import x as z`."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module)
+    found: list[Path] = []
+    for name in sorted(names):
+        rel = Path(*name.removeprefix("tools.").split("."))
+        for candidate in (tools_root / rel.with_suffix(".py"), tools_root / rel / "__init__.py"):
+            if candidate.is_file():
+                found.append(candidate)
+                break
+    return found
+
+
+@functools.lru_cache(maxsize=4)
+def _suite_sources(tools_root: Path) -> tuple[tuple[str, str, str], ...]:
+    """Each `tools/test_*.py` as (module, its own source, the `tools/` modules it imports directly).
+
+    A suite usually tests a checker it imports, and the checker, not the test, names the file it
+    reads. `test_check_transcript_gallery_figures` never says `agent_transcripts.md`;
+    `check_transcript_gallery_figures` does. Matching the test file alone missed it, so on
+    2026-11-30 a gallery entry without a figure landed through a guard that never ran the
+    gallery check, and the next two branches to run the whole suite bounced for it.
+    """
+    suites: list[tuple[str, str, str]] = []
+    for test in sorted(tools_root.glob("test_*.py")):
+        own = test.read_text(errors="replace")
+        # Not this module: its guard predicates name a hundred paths it routes on, not reads.
+        imported = [module.read_text(errors="replace") for module in _local_imports(own, tools_root)
+                    if not module.name.startswith("test_") and module.name != Path(__file__).name]
+        suites.append((f"tools.{test.stem}", own, "\n".join(imported)))
+    return tuple(suites)
+
+
+# A string literal that is a repo-relative path to one file, e.g. "public/docs/agent_transcripts.md".
+_REPO_FILE_LITERAL = re.compile(r"^(?:public|dev_docs|src|templates|routines|python|native)/[\w./-]+\.\w+$")
+
+
+@functools.lru_cache(maxsize=4)
+def _files_named_by_suites(tools_root: Path) -> frozenset[str]:
+    """Every repo file a `tools/` module that some suite imports names by its full relative path.
+
+    The imported checker, not the test: a test's own path literals are mostly fixtures for
+    constructed trees, and harvesting them would tie a suite to files it never reads.
+    """
+    named: set[str] = set()
+    for _, _, text in _suite_sources(tools_root):
+        for literal in re.findall(r"""["']([^"'\n]+)["']""", text):
+            if _REPO_FILE_LITERAL.match(literal):
+                named.add(literal)
+    return frozenset(named)
+
+
+def _python_tool_guard_input(path: str) -> bool:
+    """Starts `checkPythonTools`: a corpus or tooling input, or a file some suite reads by name."""
+    return _python_tool_input(path) or path in _files_named_by_suites(Path(__file__).resolve().parent)
+
+
 def python_tool_modules_for_paths(paths: Iterable[str], tools_root: Path | None = None) -> list[str] | None:
     """The `tools.test_*` modules a change to [paths] needs, or None for the whole suite.
 
     None whenever a path is Python tooling, the refactor engine or a build/dependency file, since
-    anything may import those. Otherwise each corpus path selects the modules whose source names
-    that corpus (`_PYTHON_CORPUS_SCOPES`); a path `_python_tool_input` does not match selects nothing.
+    anything may import those. Otherwise each corpus path selects the modules that name that
+    corpus (`_PYTHON_CORPUS_SCOPES`) in their own source or a `tools/` module they import, and a
+    file such an imported module names by its full repo-relative path selects that suite
+    (`_files_named_by_suites`). A path nothing names selects nothing.
     """
-    root = tools_root or Path(__file__).resolve().parent
+    root = (tools_root or Path(__file__).resolve().parent).resolve()
+    named_files = _files_named_by_suites(root)
     needles: set[str] = set()
+    files: set[str] = set()
     for path in paths:
+        if path in named_files:
+            files.add(path)
         if not _python_tool_input(path):
             continue
         scoped = [marks for matches, marks in _PYTHON_CORPUS_SCOPES if matches(path)]
@@ -455,8 +527,9 @@ def python_tool_modules_for_paths(paths: Iterable[str], tools_root: Path | None 
             return None
         for marks in scoped:
             needles.update(marks)
-    return [f"tools.{test.stem}" for test in sorted(root.glob("test_*.py"))
-            if any(needle in test.read_text(errors="replace") for needle in needles)]
+    return [name for name, own, imported in _suite_sources(root)
+            if any(needle in own or needle in imported for needle in needles)
+            or any(f'"{file}"' in imported or f"'{file}'" in imported for file in files)]
 
 
 def _transcript_registration_input(path: str) -> bool:
@@ -527,7 +600,7 @@ GUARDS = (
     Guard("checkDocAssetBudget", "docs asset size budget", _doc_asset_budget_input),
     Guard("checkAgentTranscriptLayouts", "agent transcript and demo layouts", _transcript_layout_input),
     Guard("checkAgentDemos", "saved document inline copies", _saved_document_input),
-    Guard("checkPythonTools", "Python tools and their corpus contracts", _python_tool_input),
+    Guard("checkPythonTools", "Python tools and their corpus contracts", _python_tool_guard_input),
     Guard(
         "checkCompletionCorpusFixtures",
         "completion-corpus fixtures",
