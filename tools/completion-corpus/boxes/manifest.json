@@ -1409,7 +1409,7 @@
   {"doc": "text_one_vr", "box": "text1_example4", "codeSha256": "68b46ddae7b55cfb", "codeLines": 86, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_example4.preamble.kt"},
   {"doc": "text_one_vr", "box": "text1_frustum_readings", "codeSha256": "a1194184fa8b5d53", "codeLines": 56, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_frustum_readings.preamble.kt"},
   {"doc": "text_one_vr", "box": "text1_frustum_two_faces", "codeSha256": "a5ae49ee00cd066c", "codeLines": 66, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_frustum_two_faces.preamble.kt"},
-  {"doc": "text_one_vr", "box": "text1_global_keys", "codeSha256": "9f1abe03d316f1a1", "codeLines": 803, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_global_keys.preamble.kt"},
+  {"doc": "text_one_vr", "box": "text1_global_keys", "codeSha256": "2f8c2bdc12cb2f35", "codeLines": 803, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_global_keys.preamble.kt"},
   {"doc": "text_one_vr", "box": "text1_navigation", "codeSha256": "dd79f1b97c9e42f9", "codeLines": 44, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_navigation.preamble.kt"},
   {"doc": "text_one_vr", "box": "text1_overstroke_rectangle", "codeSha256": "09780587b5bdc280", "codeLines": 54, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_overstroke_rectangle.preamble.kt"},
   {"doc": "text_one_vr", "box": "text1_overstroke_union", "codeSha256": "09712b13561483f9", "codeLines": 58, "receivers": ["afield.document.graph.Box"], "preamble": "text_one_vr__text1_overstroke_union.preamble.kt"},
