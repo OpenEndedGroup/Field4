@@ -50,6 +50,9 @@ class SolidSLGlslTest {
         "rotate" to cuboid(2.0, 1.0, 0.5).turned(30.0, 40.0, 50.0),
         "scale" to sphere(1.0).sized(2.0, 1.0, 0.5),
         "mirror" to cuboid(1.0, 1.0, 1.0).at(0.7, 0.3, 0.0).mirrored(1.0, 1.0, 0.0),
+        "fold" to cuboid(1.0, 0.6, 0.6).at(-0.6, 0.2, 0.0).folded(1.0, 0.5, 0.2, 0.1),
+        "repeat" to sphere(0.3).repeated(0.9, 0.9, 0.0, 1),
+        "profileRepeat" to Profile.circle(0.25).repeated(0.7, 0.7, 1, 2).extruded(0.8),
         "rounded" to cuboid(1.4, 1.0, 0.6).rounded(0.2),
         "shell" to sphere(1.0).shelled(0.1),
         "extrudeRect" to Profile.rect(2.0, 1.0).extruded(1.5),
@@ -294,6 +297,7 @@ class GlslInterpreter private constructor(
                     "sin" -> sin(v[0])
                     "cos" -> cos(v[0])
                     "clamp" -> v[0].coerceIn(v[1], v[2])
+                    "floor" -> kotlin.math.floor(v[0])
                     else -> error("the shader calls '$name', which is outside the emitted subset")
                 }
             }

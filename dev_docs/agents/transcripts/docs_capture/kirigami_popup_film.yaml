@@ -1,0 +1,126 @@
+name: kirigami_popup_film
+description: >
+  The stretched kirigami sheet of chain_kirigami_solid.md, filmed one converged frame at a time for
+  the page's pop-up movie. Each frame is the 0.06 sheet relaxed to one strain, path traced to a fixed
+  sample count and read back; the box encodes the frames at 30 fps. The scene, materials and camera
+  are those of kirigami_popup_trace in ../kirigami_popup.yaml.
+operations:
+  - create:
+      box: kirigami_popup_renderer
+      name: path tracing renderer
+      frame: { x: 40.0, y: 40.0, w: 220.0, h: 60.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          once.renderer {
+              window = Window("Field · Kirigami, filmed")
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: kirigami_popup_film
+      name: the sheet stretching, one converged frame per strain
+      frame: { x: 320.0, y: 40.0, w: 300.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.examples.chain.KirigamiPopUp
+          import afield.graphics.scene.fabricated.PathTraceEnvironment
+          import afield.graphics.scene.fabricated.PathTraceMaterial
+          import afield.graphics.scene.fabricated.PathTraceScene
+          import afield.graphics.scene.fabricated.PathTracingRenderer
+          import afield.graphics.scene.fabricated.importTriMesh
+          import afield.graphics.vulkan.util.Camera
+          import afield.media.image.saveHdrPng
+          import java.io.File
+          import kotlinx.coroutines.delay
+
+          watchdog = 3600
+
+          val steps = 180 // 0 to 15% strain, about 0.083% a frame
+          val samples = 256 // every frame is traced to this many samples before it is read back
+          val width = 800
+          val height = 490
+          val film = File("/tmp/field-docs-kirigami-popup-film.mp4")
+          val framesDir = kotlin.io.path.createTempDirectory("kirigami-popup-film").toFile()
+
+          val sheet = KirigamiPopUp.sheet(thickness = 0.06)
+          val environment =
+              PathTraceEnvironment.fromFile(File("public/docs/assets/fabricate_demo/venice_sunset_1k.exr").absolutePath)
+          val r = renderer
+
+          fun scene(): PathTraceScene {
+              val posed = sheet.mesh()
+              val scene = PathTraceScene()
+              val even = scene.material(PathTraceMaterial.plastic(0.95f, 0.42f, 0.10f, 0.3f))
+              val odd = scene.material(PathTraceMaterial.plastic(0.10f, 0.38f, 0.85f, 0.3f))
+              val ligament = scene.material(PathTraceMaterial.plastic(0.93f, 0.91f, 0.86f, 0.45f))
+              val floor = scene.material(PathTraceMaterial.plastic(0.55f, 0.56f, 0.58f, 0.6f))
+              scene.importTriMesh(
+                  posed.mesh,
+                  { t ->
+                      when (posed.parts[t]) {
+                          KirigamiPopUp.Part.EVEN_TILE -> even
+                          KirigamiPopUp.Part.ODD_TILE -> odd
+                          KirigamiPopUp.Part.LIGAMENT -> ligament
+                      }
+                  },
+              )
+              val reach = 30f
+              val y = -0.9f
+              scene.quad(
+                  Vector3f(-reach, y, -reach),
+                  Vector3f(reach, y, -reach),
+                  Vector3f(reach, y, reach),
+                  Vector3f(-reach, y, reach),
+                  floor,
+              )
+              return scene
+          }
+
+          val camera = Camera(r).also {
+              it.at.set(9.0f, 2.6f, 11.0f)
+              it.target.set(0f, -0.5f, 0f)
+              it.p.fov = 0.6
+          }
+
+          val filmIt: suspend () -> Unit = {
+              for (i in 0..steps) {
+                  // Each step is under the 0.25% the trace box moves at a time, so the sheet stays on one branch.
+                  sheet.stretch(0.15 * i / steps)
+                  val tracer = PathTracingRenderer(r, scene(), environment, width, height, camera, name = "kirigami-popup-film")
+                  tracer.samplesPerFrame = 8
+                  tracer.maxBounces = 6
+                  tracer.exposure = 1.1f
+                  tracer.environmentRotation = 2.1f
+                  tracer.indirectClamp = 10f
+                  tracer.install()
+                  while (tracer.samples < samples) delay(5)
+                  tracer.paused = true
+                  val pixels = tracer.readLinear()
+                  saveHdrPng(File(framesDir, "frame_%04d.png".format(i)), pixels, width, height, tracer.exposure, divideByAlpha = true)
+                  tracer.close()
+                  display("progress", "frame ${i + 1} of ${steps + 1}, strain %.2f%%".format(100 * sheet.strain))
+              }
+              val partial = File(film.parentFile, film.name + ".part.mp4")
+              val ffmpeg = ProcessBuilder(
+                  "ffmpeg", "-loglevel", "error", "-y", "-framerate", "30",
+                  "-i", File(framesDir, "frame_%04d.png").absolutePath,
+                  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-movflags", "+faststart",
+                  partial.absolutePath,
+              ).redirectErrorStream(true).start()
+              val log = ffmpeg.inputStream.bufferedReader().readText()
+              check(ffmpeg.waitFor() == 0) { "ffmpeg failed: $log" }
+              check(partial.renameTo(film)) { "could not move ${partial.name} to ${film.name}" }
+              framesDir.deleteRecursively()
+              println("kirigami film written: ${steps + 1} frames at 30 fps")
+          }
+          start(filmIt)
+  - connect: { parent: kirigami_popup_renderer, child: kirigami_popup_film }
+  - launch: { box: kirigami_popup_renderer, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: kirigami_popup_film, property: code }

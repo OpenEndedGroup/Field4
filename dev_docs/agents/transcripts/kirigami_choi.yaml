@@ -20,9 +20,9 @@ description: >
 
   The hinge layout, constraint set and target come from Gary Choi's inverse-kirigami-design code
   (github.com/garyptchoi/inverse-kirigami-design, Apache-2.0), re-derived in Kotlin over Field's own
-  solvers. Written up in kirigami.md. Executed end-to-end by examples.demo-transcript.exec.
+  solvers. Written up in chain_kirigami_solid.md. Executed end-to-end by examples.demo-transcript.exec.
 docs:
-  - page: kirigami.md
+  - page: chain_kirigami_solid.md
     why: "The page these two boxes come from, with the captures and the deployment movie."
 operations:
   - create:
@@ -249,7 +249,8 @@ operations:
           }
 
           showPlaneGrid(
-              "cut pattern (closed)" to drawFrame(frames.first()),
+              "cut pattern (closed)\nrigid, asked for 0.05 rad, opens ${"%.0e".format(rigidOpening)}" to
+                  drawFrame(frames.first()),
               "halfway\ntile strain up to ${(100 * strain).f1}%" to drawFrame(frames[steps / 2]),
               "opened, on the target\nconstraint residual ${"%.0e".format(worst)}" to drawFrame(frames.last()) + targetLine(),
               channel = "stages",

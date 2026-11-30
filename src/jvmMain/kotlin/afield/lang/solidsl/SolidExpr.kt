@@ -209,6 +209,40 @@ sealed interface SolidExpr {
     data class Mirror(val child: SolidExpr, val x: Double, val y: Double, val z: Double) : SolidExpr
 
     /**
+     * A reflect-and-union fold across the plane `n·p = offset`, `n` the normalised ([x], [y], [z]):
+     * a point on the side `n` points to is reflected onto the other before [child] is asked,
+     * `p - 2 max(n·p - offset, 0) n`.
+     *
+     * [Profile.Fold] in 3D. The solid is the child's part on the far side of the plane unioned with
+     * its mirror image, for **one** child evaluation, so a stack of folds is how a kaleidoscopic
+     * fractal stays O(1) nodes per level ([sierpinskiTetrahedron]). The map is 1-Lipschitz, so a
+     * child field that never over-estimates distance gives a folded field that never does either;
+     * it is exact when the child's kept part is a distance field of its own region.
+     */
+    data class Fold(val child: SolidExpr, val x: Double, val y: Double, val z: Double, val offset: Double = 0.0) : SolidExpr
+
+    /**
+     * Domain repetition: copies of [child] every ([x], [y], [z]) along each axis, with up to
+     * [countX], [countY], [countZ] copies on each side of the original (`-1`, the default, is
+     * unbounded). A spacing of `0` leaves that axis alone.
+     *
+     * The field evaluates the child once, in the nearest cell's frame:
+     * `q = p - s clamp(round(p / s), -n, n)`. That is the distance to the *nearest cell's* copy,
+     * which is the distance to the nearest copy only while the child stays inside its own cell;
+     * a child that reaches into the next cell can be over-estimated near the cell wall, and
+     * [fieldNotes] says so. An unbounded repeat has no bounds and no exact form.
+     */
+    data class Repeat(
+        val child: SolidExpr,
+        val x: Double,
+        val y: Double,
+        val z: Double,
+        val countX: Int = -1,
+        val countY: Int = -1,
+        val countZ: Int = -1,
+    ) : SolidExpr
+
+    /**
      * This shape grown outward by [radius], rounding every convex edge — `f(p) - r`.
      *
      * **Refused by the exact lowering**, and this is the more interesting of the two refusal flavours
@@ -321,6 +355,22 @@ sealed interface Profile {
      * the folded field is exact too (Alexa Schor's construction, after Matt Keeter's snowflake post).
      */
     data class Fold(val child: Profile, val degrees: Double) : Profile
+
+    /**
+     * Bounded domain repetition: copies of [child] every [x] along x and [y] along y, [countX] and
+     * [countY] copies on each side of the original — `(2 countX + 1)(2 countY + 1)` in all, for one
+     * child evaluation in the nearest cell's frame, `q = p - s clamp(round(p / s), -n, n)`. A
+     * spacing of `0` leaves that axis alone.
+     *
+     * Bounded only, so that every profile keeps a bound and an exact lowering (the union of the
+     * copies). The field is the distance to the nearest *cell's* copy, which is the nearest copy
+     * while the child stays inside its cell.
+     */
+    data class Repeat(val child: Profile, val x: Double, val y: Double, val countX: Int, val countY: Int) : Profile {
+        init {
+            require(countX >= 0 && countY >= 0) { "a profile repeat is bounded: counts must be >= 0, got ($countX, $countY)" }
+        }
+    }
 
     data class Union(val children: List<Profile>) : Profile
 
@@ -471,6 +521,30 @@ fun SolidExpr.sized(x: Number, y: Number, z: Number): SolidExpr =
 fun SolidExpr.mirrored(x: Number, y: Number, z: Number): SolidExpr =
     SolidExpr.Mirror(this, x.toDouble(), y.toDouble(), z.toDouble())
 
+/** Folded across the plane `n·p = offset`, `n` = ([x], [y], [z]) — see [SolidExpr.Fold]. */
+fun SolidExpr.folded(x: Number, y: Number, z: Number, offset: Number = 0.0): SolidExpr =
+    SolidExpr.Fold(this, x.toDouble(), y.toDouble(), z.toDouble(), offset.toDouble())
+
+/**
+ * Folded by the three coordinate planes, `p -> (|x|, |y|, |z|)`: the part in the positive octant
+ * repeated eight times with the symmetry of a box. Three [SolidExpr.Fold]s, one child evaluation.
+ */
+fun SolidExpr.octantFolded(): SolidExpr = folded(-1, 0, 0).folded(0, -1, 0).folded(0, 0, -1)
+
+/**
+ * Folded by the planes `x + y = 0`, `x + z = 0`, `y + z = 0`, so that whatever sits at the corner
+ * (1, 1, 1) is repeated at the other three vertices of the tetrahedron (1, 1, 1), (1, -1, -1),
+ * (-1, 1, -1), (-1, -1, 1). The `x + y` fold is applied to the point first.
+ */
+fun SolidExpr.tetraFolded(): SolidExpr = folded(0, -1, -1).folded(-1, 0, -1).folded(-1, -1, 0)
+
+/**
+ * Repeated every ([x], [y], [z]), [count] copies each side of the original on every repeated axis
+ * (`-1`, the default, is unbounded) — see [SolidExpr.Repeat]. A spacing of `0` leaves that axis alone.
+ */
+fun SolidExpr.repeated(x: Number, y: Number, z: Number, count: Int = -1): SolidExpr =
+    SolidExpr.Repeat(this, x.toDouble(), y.toDouble(), z.toDouble(), count, count, count)
+
 /** Grown outward by [radius], rounding every convex edge. See [SolidExpr.Round] — the exact path refuses. */
 fun SolidExpr.rounded(radius: Number): SolidExpr = SolidExpr.Round(this, radius.toDouble())
 
@@ -521,6 +595,13 @@ fun Profile.translated(x: Number, y: Number): Profile =
 
 /** Rotated about the origin, **in degrees**, counter-clockwise. */
 fun Profile.turned(degrees: Number): Profile = Profile.Rotate(this, degrees.toDouble())
+
+/**
+ * Repeated every [x] along x and [y] along y, [countX] and [countY] copies each side of the
+ * original — see [Profile.Repeat]. A spacing of `0` leaves that axis alone.
+ */
+fun Profile.repeated(x: Number, y: Number, countX: Int, countY: Int = countX): Profile =
+    Profile.Repeat(this, x.toDouble(), y.toDouble(), countX, countY)
 
 /** This region folded across the line through the origin at [degrees] — see [Profile.Fold]. */
 fun Profile.folded(degrees: Number): Profile = Profile.Fold(this, degrees.toDouble())
@@ -616,6 +697,23 @@ fun SolidExpr.bounds(): AxisAlignedBoundingBox3D? = when (this) {
             Triple(p.first - d * n.first, p.second - d * n.second, p.third - d * n.third)
         }
     }
+    is SolidExpr.Fold -> child.bounds()?.let { b ->
+        // The kept part and its image: the child's bound unioned with the bound's reflection.
+        val n = normalize3(x, y, z)
+        unionBounds(
+            b,
+            boundsOfCorners(b) { p ->
+                val d = 2.0 * (p.first * n.first + p.second * n.second + p.third * n.third - offset)
+                Triple(p.first - d * n.first, p.second - d * n.second, p.third - d * n.third)
+            },
+        )
+    }
+    is SolidExpr.Repeat -> if (listOf(x to countX, y to countY, z to countZ).any { (s, n) -> s != 0.0 && n < 0 }) null
+    else child.bounds()?.let { b ->
+        fun reach(s: Double, n: Int) = if (s == 0.0) 0.0 else abs(s) * n
+        val rx = reach(x, countX).toFloat(); val ry = reach(y, countY).toFloat(); val rz = reach(z, countZ).toFloat()
+        AxisAlignedBoundingBox3D(Vec3(b.min).add(-rx, -ry, -rz), Vec3(b.max).add(rx, ry, rz))
+    }
     is SolidExpr.Round -> child.bounds()?.expandedBy(abs(radius))
     is SolidExpr.Shell -> child.bounds()?.expandedBy(abs(thickness))
     is SolidExpr.Union -> {
@@ -662,6 +760,10 @@ fun Profile.bounds(): Rect2? = when (this) {
         val xs = listOf(b.minX, b.maxX); val ys = listOf(b.minY, b.maxY)
         val pts = xs.flatMap { px -> ys.map { py -> P2(c * px + s * py, s * px - c * py) } }
         b.union(Rect2(pts.minOf { it.x }, pts.minOf { it.y }, pts.maxOf { it.x }, pts.maxOf { it.y }))
+    }
+    is Profile.Repeat -> child.bounds()?.let { b ->
+        val rx = abs(x) * countX; val ry = abs(y) * countY
+        Rect2(b.minX - rx, b.minY - ry, b.maxX + rx, b.maxY + ry)
     }
     is Profile.Union -> {
         val bs = children.map { it.bounds() }
@@ -775,6 +877,19 @@ internal fun applyMatrix(m: DoubleArray, p: Triple<Double, Double, Double>) = Tr
     m[3] * p.first + m[4] * p.second + m[5] * p.third,
     m[6] * p.first + m[7] * p.second + m[8] * p.third,
 )
+
+/**
+ * The coordinate [p] in the frame of its nearest repeat cell of spacing [s], at most [n] cells
+ * from the origin (`n < 0` is unbounded): `p - s clamp(floor(p / s + 0.5), -n, n)`. A spacing of `0` is
+ * no repeat. The one place the cell rule is written for both CPU lowerings; the GLSL emitter writes
+ * the same expression.
+ */
+internal fun repeatCell(p: Double, s: Double, n: Int): Double {
+    if (s == 0.0) return p
+    var k = kotlin.math.floor(p / s + 0.5)
+    if (n >= 0) k = k.coerceIn(-n.toDouble(), n.toDouble())
+    return p - s * k
+}
 
 internal fun normalize3(x: Double, y: Double, z: Double): Triple<Double, Double, Double> {
     val l = kotlin.math.sqrt(x * x + y * y + z * z)

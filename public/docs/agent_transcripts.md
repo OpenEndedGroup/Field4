@@ -1836,7 +1836,7 @@ middle of the chord and re-run to watch the two columns converge.
 
 ### kirigami_choi
 
-**Kirigami that programs its own shape**, the two boxes of [Kirigami](kirigami.md), after Gary P. T.
+**Kirigami that programs its own shape**, the two boxes that open [Kirigami: a Sheet That Opens Into a Shape](chain_kirigami_solid.md), after Gary P. T.
 Choi, Levi H. Dudte and L. Mahadevan,
 [Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y) (Nature
 Materials, 2019). *Rotating squares* opens the classic cut sheet under a slider, placing every square
@@ -2685,7 +2685,8 @@ box prints both; read apart, that pair of lines looks like a contradiction.
 The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One shape, two evaluations*
 puts one part through both lowerings and shows the meshes side by side; *the same source as a GLSL
 raymarcher* prints the emitted shader and what the simplifier drops; *refusals, and the hybrid build*
-lists every refusal with its reason. The first and third fall back to the field lowering when
+lists every refusal with its reason. Two more draw the fold fractals: the Koch snowflake, and a
+slice through the Menger sponge and the Sierpinski tetrahedron. The first and third fall back to the field lowering when
 Manifold is not installed, and say so.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn)
@@ -3078,6 +3079,8 @@ records the size slider into a keyframe curve. The second box binds a log-law cu
 checkbox to MIDI controller numbers and feeds them stand-in knob values, printing the cutoff as the
 knob goes from 0 to 127. These are the two examples from
 [Presets and morphing](visualizers.md#presets-and-morphing) and [MIDI learn](visualizers.md#midi-learn).
+
+![A control group with a size slider, an offset pad, a tint colour picker and a ring checkbox, then a preset name field with store and recall buttons, calm and storm buttons, a preset morph slider, a rec size button and a MIDI learn button, above a dark square holding a blue circle](assets/visualizers-preset-bar.png)
 
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
 
