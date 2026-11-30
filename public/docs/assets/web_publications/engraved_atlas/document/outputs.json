@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-30T08:27:37.207Z",
+  "documentName": "engraved_atlas",
+  "outputs": [
+    {
+      "uid": "549d225a-e7ce-5daa-8e86-771c4a19f1fd",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "549d225a-e7ce-5daa-8e86-771c4a19f1fd",
+      "channel": "plate",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "01c9440a-9660-50c5-bcbd-85c46ecdefbd",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 602,
+      "height": 498,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "325263fb-75ce-5909-8c2b-45f5045eddf5",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1014,
+      "height": 296,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "b985a364-961c-5de9-b15a-a415739d796b",
+      "channel": "Engraving",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 154,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "b985a364-961c-5de9-b15a-a415739d796b",
+      "channel": "plate",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "94f6ec32-ee34-528d-8367-176c22cc321c",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 958,
+      "height": 405,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "02bd3fa3-2006-59c0-9486-afeeb61b7de9",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 918,
+      "height": 389,
+      "path": "outputs/7.html"
+    }
+  ]
+}

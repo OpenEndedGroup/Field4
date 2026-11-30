@@ -222,8 +222,8 @@ The glued view reports join lengths; its nearest-neighbour/2-opt route is not a 
 
 **A heightmap engraved as an atlas plate.** Seven CPU-only FLine boxes: Corsica from the public
 Terrain Tiles drawn with a heavy coast, contours, hachures down the slopes and ripple lines on the
-sea; the same plate over limned, full-wash and heightened colour; a close-up of the hatching with
-its cross-hatches picked out in red; a made-up island from ridged noise; sliders for hatch spacing,
+sea; the same plate over limned, full-wash and heightened colour; a close-up of the hachures written out
+row by row between the contours; a made-up island from ridged noise; sliders for hatch spacing,
 relief and light direction; a slider from the bare engraving to full colour; and a pen-plotter SVG. The Corsica boxes download two tiles once and
 read them from `~/.afield/cache/terrarium/` afterwards.
 

@@ -27,9 +27,13 @@ m.viewport = {
     val extent = renderer.swapChain.swapChainExtent
     vec(extent.width(), extent.height())
 }
-// the plate's hairlines are under a pixel wide, so draw them a little heavier
-var widthScale = 2.0f
+// the plate's hairlines are under a pixel wide, so draw them heavier
+var widthScale = 3.5f
 m.widthScale = { widthScale }
+// pull every stroke 0.4% of its distance towards the eye, so the terrain it is draped on
+// cannot hide it
+var depthBias = 0.004f
+m.depthBias = { depthBias }
 
 // Six vertices for every segment, i.e. for every vertex but the last. The shader drops
 // the ones that would join two runs.

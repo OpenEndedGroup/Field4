@@ -106,6 +106,25 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
         return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel)
     }
 
+    /**
+     * A copy blurred [passes] times by a 3 × 3 box: contours come out smooth instead of following
+     * the grid, and the slope changes gradually, so strokes that follow it do not zig-zag.
+     */
+    fun smoothed(passes: Int = 1): Heightmap {
+        var d = data
+        repeat(passes) {
+            val src = d
+            d = FloatArray(src.size) { k ->
+                val i = k % width
+                val j = k / width
+                var sum = 0f
+                for (dj in -1..1) for (di in -1..1) sum += src[(j + dj).coerceIn(0, height - 1) * width + (i + di).coerceIn(0, width - 1)]
+                sum / 9f
+            }
+        }
+        return Heightmap(width, height, d, seaLevel)
+    }
+
     /** A copy with every height below [floor] raised to it: shallows the sea so land gets the whole range after [normalized]. */
     fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel)
 
@@ -213,22 +232,23 @@ private val NEIGHBOURS = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
  * The knobs of [engrave]. Lengths are in grid units of the heightmap; every one is safe to drive
  * from a slider.
  *
- * @param contourInterval height between contour strokes, in normalised height; 0 draws none.
- * @param hatchSpacing distance between hachure seeds on flat-lit ground; strokes crowd closer where
- *   the ground is darker.
- * @param hatchLength the longest a hachure may run down the fall line.
+ * @param contourInterval height between contour strokes, in normalised height; 0 draws none (the
+ *   hachures still stand in rows this far apart, at 0.08 when it is 0).
+ * @param hatchSpacing distance between neighbouring hachures along a contour.
+ * @param hatchLength a quarter of the longest a hachure may run before it reaches the next contour,
+ *   which bounds the strokes on gentle ground where the contours are far apart.
  * @param light the direction the light comes *from*, in the plate (x right, y down); the default is
  *   the engraver's north-west.
  * @param relief how much heights are exaggerated before the slope is lit.
  * @param minDarkness ground lit brighter than this gets no hachures.
- * @param crossHatchSlope slopes steeper than this (height per grid unit, after [relief]) also get a
- *   stroke across the fall line.
+ * @param crossHatchSlope slopes steeper than this (height per grid unit, after [relief]) and in
+ *   shadow also get cross-hatching: contour lines at the thirds between the real ones.
  * @param ripples how many ripple lines follow the coast out to sea, [rippleSpacing] apart.
  * @param ink the colour of every stroke.
  */
 data class EngravingStyle(
-    val contourInterval: Double = 0.08,
-    val hatchSpacing: Double = 3.0,
+    val contourInterval: Double = 0.06,
+    val hatchSpacing: Double = 1.5,
     val hatchLength: Double = 6.0,
     val light: Vec2 = vec(-1.0, -1.0),
     val relief: Double = 20.0,
@@ -257,9 +277,67 @@ class Engraving(
 
 private fun FLine.inked(c: Vector4f, w: Double) = apply { color = vec(c.x, c.y, c.z, c.w); thickness = w }
 
-private fun levels(map: Heightmap, iso: Double): List<List<Vec2>> =
-    generateIsoContours(map.field(), -1.0, map.width.toDouble(), -1.0, map.height.toDouble(), map.width + 1, map.height + 1, iso)
+/**
+ * The closed level sets of the heights at [iso], as point lists in grid units: the coast at
+ * [seaLevel], a contour above it. Marching squares, by [generateIsoContours].
+ */
+fun Heightmap.levels(iso: Double): List<List<Vec2>> =
+    generateIsoContours(field(), -1.0, width.toDouble(), -1.0, height.toDouble(), width + 1, height + 1, iso)
         .filter { it.size >= 3 }
+
+/**
+ * Points [spacing] apart along the polyline [points], measured along it, starting half a spacing
+ * in: where the strokes of one row of hachures start.
+ */
+fun everyAlong(points: List<Vec2>, spacing: Double): List<Vec2> {
+    val out = ArrayList<Vec2>()
+    var next = spacing * 0.5
+    var walked = 0.0
+    for (k in 1 until points.size) {
+        val a = points[k - 1]
+        val b = points[k]
+        val d = hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble())
+        while (next <= walked + d && d > 0) {
+            val t = (next - walked) / d
+            out += vec(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+            next += spacing
+        }
+        walked += d
+    }
+    return out
+}
+
+/**
+ * The path water would take from [start]: steps of [step] straight down the gradient until the
+ * ground falls to [stopBelow], reaches the sea, flattens out, or the path is [maxLength] long.
+ */
+fun Heightmap.downhill(start: Vec2, stopBelow: Double, maxLength: Double, step: Double = 0.4): List<Vec2> {
+    val pts = arrayListOf(start)
+    var x = start.x.toDouble()
+    var y = start.y.toDouble()
+    var walked = 0.0
+    var dx = 0.0
+    var dy = 0.0
+    while (walked < maxLength) {
+        val g = gradient(x, y)
+        val gl = hypot(g.x.toDouble(), g.y.toDouble())
+        if (gl < 1e-6) break
+        val nx = -g.x / gl
+        val ny = -g.y / gl
+        // a turn of more than about 45° means the path has reached a valley floor and would
+        // zig-zag down it; stop there
+        if (walked > 0 && nx * dx + ny * dy < 0.7) break
+        dx = nx
+        dy = ny
+        x += nx * step
+        y += ny * step
+        walked += step
+        val h = at(x, y)
+        if (h <= seaLevel || h <= stopBelow) break
+        pts += vec(x, y)
+    }
+    return pts
+}
 
 /**
  * How dark the ground at ([x], [y]) is under [style]'s light, `0` (fully lit or flat) to `1`
@@ -282,60 +360,46 @@ fun Heightmap.darkness(x: Double, y: Double, style: EngravingStyle = EngravingSt
 }
 
 /**
- * Hachures: short strokes that start on a jittered grid and run downhill along the fall line,
- * only on land and only where [darkness] passes a threshold; a darker spot gets a denser, longer,
- * heavier stroke, and a slope steeper than [EngravingStyle.crossHatchSlope] a second stroke across
- * it. Returns `(hachures, crossHatches)`.
+ * Hachures in ordered rows, as an engraver cuts them: in every band between two contours
+ * [EngravingStyle.hatchSpacing] apart along the upper contour, one stroke runs [downhill] to just
+ * above the next contour down. Where the ground is lit the stroke is left out; the darker it is, the
+ * heavier the stroke. Ground steeper than [EngravingStyle.crossHatchSlope] also gets cross-hatching:
+ * extra contour lines between the real ones, kept only where it is that steep. Returns
+ * `(hachures, crossHatches)`.
  */
 fun hatch(map: Heightmap, style: EngravingStyle = EngravingStyle()): Pair<List<FLine>, List<FLine>> {
-    val r = Random(style.seed)
     val strokes = ArrayList<FLine>()
     val cross = ArrayList<FLine>()
-    val s = style.hatchSpacing * 0.5
-    var y = 0.0
-    while (y < map.height - 1) {
-        var x = 0.0
-        while (x < map.width - 1) {
-            val px = x + r.nextDouble() * s
-            val py = y + r.nextDouble() * s
-            val keep = r.nextDouble()
-            x += s
-            if (map.at(px, py) <= map.seaLevel) continue
-            val dark = map.darkness(px, py, style)
-            // stochastic screening: a seed survives in proportion to how dark the ground is, so a
-            // half-tone falls out of a uniform grid
-            if (dark < style.minDarkness || keep > (dark - style.minDarkness) / (1 - style.minDarkness) * 2.2) continue
-            val pts = ArrayList<Vec2>()
-            var cx = px
-            var cy = py
-            pts += vec(cx, cy)
-            val len = style.hatchLength * (0.45 + 0.55 * dark)
-            var walked = 0.0
-            while (walked < len) {
-                val g = map.gradient(cx, cy)
-                val gl = hypot(g.x.toDouble(), g.y.toDouble())
-                if (gl < 1e-6) break
-                cx -= g.x / gl * 0.5
-                cy -= g.y / gl * 0.5
-                walked += 0.5
-                if (map.at(cx, cy) <= map.seaLevel) break
-                pts += vec(cx, cy)
-            }
-            if (pts.size < 2) continue
-            strokes += polylineFrom(pts).inked(style.ink, 0.35 + 0.75 * dark)
-            val slope = map.gradient(px, py).let { hypot(it.x.toDouble(), it.y.toDouble()) } * style.relief
-            if (slope > style.crossHatchSlope && keep < 0.7) {
-                val g = map.gradient(px, py)
-                val gl = hypot(g.x.toDouble(), g.y.toDouble())
-                // across the fall line is along the contour
-                val tx = -g.y / gl * len * 0.4
-                val ty = g.x / gl * len * 0.4
-                val mx = (px + cx) / 2
-                val my = (py + cy) / 2
-                cross += polylineFrom(listOf(vec(mx - tx, my - ty), vec(mx + tx, my + ty))).inked(style.ink, 0.35 + 0.4 * dark)
+    val interval = if (style.contourInterval > 0) style.contourInterval else 0.08
+    var level = map.seaLevel + interval
+    while (level < 1.0) {
+        for (contour in map.levels(level)) for (p in everyAlong(contour, style.hatchSpacing)) {
+            val dark = map.darkness(p.x.toDouble(), p.y.toDouble(), style)
+            if (dark < style.minDarkness) continue
+            // stop a little short of the next contour, so each row reads as a row
+            val pts = map.downhill(p, level - interval * 0.85, style.hatchLength * 4)
+            if (pts.size >= 2) strokes += polylineFrom(pts).inked(style.ink, 0.3 + 0.9 * dark)
+        }
+        // cross-hatching: the two thirds between this contour and the next, only on steep ground
+        for (third in 1..2) {
+            for (c in map.levels(level - interval * third / 3.0)) {
+                var run = ArrayList<Vec2>()
+                fun flush() {
+                    if (run.size >= 3) {
+                        val m = run[run.size / 2]
+                        cross += polylineFrom(run).inked(style.ink, 0.3 + 0.5 * map.darkness(m.x.toDouble(), m.y.toDouble(), style))
+                    }
+                    run = ArrayList()
+                }
+                for (q in c) {
+                    val g = map.gradient(q.x.toDouble(), q.y.toDouble())
+                    val steep = hypot(g.x.toDouble(), g.y.toDouble()) * style.relief > style.crossHatchSlope
+                    if (steep && map.darkness(q.x.toDouble(), q.y.toDouble(), style) >= style.minDarkness) run += q else flush()
+                }
+                flush()
             }
         }
-        y += s
+        level += interval
     }
     return strokes to cross
 }
@@ -381,12 +445,12 @@ fun seaDistance(map: Heightmap): Heightmap {
  */
 fun engrave(map: Heightmap, style: EngravingStyle = EngravingStyle()): Engraving {
     val ink = style.ink
-    val coast = levels(map, map.seaLevel).map { polylineFrom(it, closed = true).inked(ink, 1.6) }
+    val coast = map.levels(map.seaLevel).map { polylineFrom(it, closed = true).inked(ink, 1.6) }
     val contours = ArrayList<FLine>()
     if (style.contourInterval > 0) {
         var level = map.seaLevel + style.contourInterval
         while (level < 1.0) {
-            contours += levels(map, level).map { polylineFrom(it, closed = true).inked(vec(ink.x, ink.y, ink.z, ink.w * 0.55), 0.45) }
+            contours += map.levels(level).map { polylineFrom(it, closed = true).inked(vec(ink.x, ink.y, ink.z, ink.w * 0.55), 0.45) }
             level += style.contourInterval
         }
     }
@@ -446,7 +510,7 @@ fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6,
         }, closed = true)
     }
     out += paper(map, unevenness, seed)
-    val coast = levels(map, map.seaLevel)
+    val coast = map.levels(map.seaLevel)
     when (style) {
         WashStyle.LIMNED -> {
             // a band of green inside the coast and of blue outside it, nothing more
@@ -461,7 +525,7 @@ fun wash(map: Heightmap, style: WashStyle = WashStyle.FULL_WASH, bands: Int = 6,
             for (b in 0 until bands) {
                 val level = map.seaLevel + (1.0 - map.seaLevel) * b / bands
                 val c = palette[(b * palette.size / bands).coerceIn(0, palette.size - 1)]
-                for (ring in if (b == 0) coast else levels(map, level)) out += fill(jitter(c), wobble(ring, 0.5 + 0.3 * b))
+                for (ring in if (b == 0) coast else map.levels(level)) out += fill(jitter(c), wobble(ring, 0.5 + 0.3 * b))
             }
         }
     }

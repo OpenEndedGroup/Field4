@@ -19,6 +19,7 @@ layout(push_constant) uniform StrokePC {
     uint count; // vertices in the layer
     vec2 viewport; // framebuffer size, pixels
     float widthScale; // multiplies every thickness
+    float depthBias; // fraction of its distance each stroke is pulled towards the eye
 } pc;
 
 layout(location = 0) out vec4 color;
@@ -51,10 +52,17 @@ void main() {
         return;
     }
 
+    // Polygon offset: slide each end a little along its line of sight, towards the eye.
+    // It lands on the same pixel but in front of the surface it lies on, by an amount that
+    // grows with distance, as depth precision shrinks.
+    vec4 ea = pc.m * vec4(a.position.xyz, 1);
+    vec4 eb = pc.m * vec4(b.position.xyz, 1);
+    ea.xyz *= 1.0 - pc.depthBias;
+    eb.xyz *= 1.0 - pc.depthBias;
+
     // Clip both ends, then pull an end that is behind the camera onto the near side.
-    mat4 pm = pc.p * pc.m;
-    vec4 ca = pm * vec4(a.position.xyz, 1);
-    vec4 cb = pm * vec4(b.position.xyz, 1);
+    vec4 ca = pc.p * ea;
+    vec4 cb = pc.p * eb;
     const float nearW = 1e-4;
     if (ca.w < nearW && cb.w < nearW) {
         collapse();

@@ -96,6 +96,7 @@ operations:
             uint count; // vertices in the layer
             vec2 viewport; // framebuffer size, pixels
             float widthScale; // multiplies every thickness
+            float depthBias; // fraction of its distance each stroke is pulled towards the eye
         } pc;
 
         layout(location = 0) out vec4 color;
@@ -128,10 +129,17 @@ operations:
                 return;
             }
 
+            // Polygon offset: slide each end a little along its line of sight, towards the eye.
+            // It lands on the same pixel but in front of the surface it lies on, by an amount that
+            // grows with distance, as depth precision shrinks.
+            vec4 ea = pc.m * vec4(a.position.xyz, 1);
+            vec4 eb = pc.m * vec4(b.position.xyz, 1);
+            ea.xyz *= 1.0 - pc.depthBias;
+            eb.xyz *= 1.0 - pc.depthBias;
+
             // Clip both ends, then pull an end that is behind the camera onto the near side.
-            mat4 pm = pc.p * pc.m;
-            vec4 ca = pm * vec4(a.position.xyz, 1);
-            vec4 cb = pm * vec4(b.position.xyz, 1);
+            vec4 ca = pc.p * ea;
+            vec4 cb = pc.p * eb;
             const float nearW = 1e-4;
             if (ca.w < nearW && cb.w < nearW) {
                 collapse();
@@ -216,9 +224,13 @@ operations:
             val extent = renderer.swapChain.swapChainExtent
             vec(extent.width(), extent.height())
         }
-        // the plate's hairlines are under a pixel wide, so draw them a little heavier
-        var widthScale = 2.0f
+        // the plate's hairlines are under a pixel wide, so draw them heavier
+        var widthScale = 3.5f
         m.widthScale = { widthScale }
+        // pull every stroke 0.4% of its distance towards the eye, so the terrain it is draped on
+        // cannot hide it
+        var depthBias = 0.004f
+        m.depthBias = { depthBias }
 
         // Six vertices for every segment, i.e. for every vertex but the last. The shader drops
         // the ones that would join two runs.
@@ -243,7 +255,7 @@ operations:
         import afield.geometry.terrain.*
 
         val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
         val zScale = 40.0
         var style = WashStyle.HEIGHTENED
         var colour = 1.0
@@ -322,9 +334,11 @@ operations:
         import afield.geometry.terrain.*
 
         val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
 
-        val plate = engrave(map, EngravingStyle(contourInterval = 0.12, crossHatchSlope = 1.2))
+        // in 3D the shading already shows the light, so hachure every slope that is not flat, the
+        // shadowed side still heavier, a little closer together than on the flat plate
+        val plate = engrave(map, EngravingStyle(crossHatchSlope = 1.2, minDarkness = 0.06, hatchSpacing = 1.2))
         val draped = drape(plate.all(), map, zScale = 40.0)
 
         flineLayers.lines.clear()

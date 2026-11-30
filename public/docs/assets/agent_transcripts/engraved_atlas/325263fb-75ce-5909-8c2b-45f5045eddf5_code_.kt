@@ -1,8 +1,8 @@
 import afield.geometry.terrain.*
 
 val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(120)
-val plate = engrave(map, EngravingStyle(contourInterval = 0.12, ripples = 5)).all()
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(110).smoothed(1)
+val plate = engrave(map, EngravingStyle(ripples = 5)).all()
 
 // the same plate over three washes, each with the paper's tooth showing through
 val styles = [WashStyle.LIMNED, WashStyle.FULL_WASH, WashStyle.HEIGHTENED]

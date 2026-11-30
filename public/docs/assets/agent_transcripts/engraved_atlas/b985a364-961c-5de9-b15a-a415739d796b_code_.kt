@@ -10,7 +10,7 @@ fun draw() {
 }
 
 controlGroup("Engraving") {
-    slider("hatch spacing", min = 1.5, max = 6.0, initialValue = style.hatchSpacing) {
+    slider("hatch spacing", min = 0.8, max = 4.0, initialValue = style.hatchSpacing) {
         style = style.copy(hatchSpacing = it)
         draw()
     }

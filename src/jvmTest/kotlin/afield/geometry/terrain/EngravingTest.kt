@@ -52,6 +52,29 @@ class EngravingTest {
     }
 
     @Test
+    fun hachuresStandInRowsOnTheContours() {
+        val map = cone()
+        val style = EngravingStyle()
+        val (h, _) = hatch(map, style)
+        // every stroke starts on a contour and ends within one interval below it
+        for (f in h) {
+            val p = points(f)
+            val top = map.at(p.first().x.toDouble(), p.first().y.toDouble())
+            val k = Math.round((top - map.seaLevel) / style.contourInterval)
+            assertEquals(map.seaLevel + k * style.contourInterval, top, 0.01, "a hachure starts on a contour")
+            val bottom = map.at(p.last().x.toDouble(), p.last().y.toDouble())
+            assertTrue(top - bottom <= style.contourInterval, "a hachure ends before the next contour down")
+        }
+    }
+
+    @Test
+    fun everyAlongSpacesPointsEvenly() {
+        val line = [afield.math.linalg.vec(0.0, 0.0), afield.math.linalg.vec(10.0, 0.0)]
+        val pts = everyAlong(line, 2.0)
+        assertEquals([1.0, 3.0, 5.0, 7.0, 9.0], pts.map { it.x.toDouble() })
+    }
+
+    @Test
     fun crossHatchingOnlyOnSteepSlopes() {
         val map = cone()
         // the cone's slope is 1/50 per unit, 0.4 after relief 20: below the default threshold of 2.5

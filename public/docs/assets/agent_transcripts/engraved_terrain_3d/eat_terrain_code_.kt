@@ -6,7 +6,7 @@ to the full style. Needs "atlas layers" as its parent.
 import afield.geometry.terrain.*
 
 val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
 val zScale = 40.0
 var style = WashStyle.HEIGHTENED
 var colour = 1.0

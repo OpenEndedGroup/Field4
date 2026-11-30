@@ -88,7 +88,7 @@ draped plate: the engraving of the same heightmap, lifted onto the terrain and d
 strokes box into the shared FLineLayers. Needs "atlas layers" as its parent.
 
 ```edn [field-box id="eat_plate" role="properties"]
-{"id" "eat_plate" "index" 2 "name" "draped plate" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "draped plate" "_tombstone" false "frame" #afield/rect [480.0 360.0 200.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_plate_code_.kt" "lines" 15 "characters" 609 "sha256" "b4c1f9a559854109c2ede379f8e629a8c02b6840bf7b33364e7bfa9aafbddc34"}]}
+{"id" "eat_plate" "index" 2 "name" "draped plate" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "draped plate" "_tombstone" false "frame" #afield/rect [480.0 360.0 200.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_plate_code_.kt" "lines" 17 "characters" 808 "sha256" "76b569cb8c19efd3a58d8d5b603b1ee372d48e652a6b99c9de5f0309fcb955b4"}]}
 ```
 
 ```kotlin [field-property box="eat_plate" name="code" path="eat_plate_code_.kt"]
@@ -99,9 +99,11 @@ strokes box into the shared FLineLayers. Needs "atlas layers" as its parent.
 import afield.geometry.terrain.*
 
 val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
 
-val plate = engrave(map, EngravingStyle(contourInterval = 0.12, crossHatchSlope = 1.2))
+// in 3D the shading already shows the light, so hachure every slope that is not flat, the
+// shadowed side still heavier, a little closer together than on the flat plate
+val plate = engrave(map, EngravingStyle(crossHatchSlope = 1.2, minDarkness = 0.06, hatchSpacing = 1.2))
 val draped = drape(plate.all(), map, zScale = 40.0)
 
 flineLayers.lines.clear()
@@ -122,7 +124,7 @@ terrainColour (the wash style, lit from the north-west). The "colour" slider run
 to the full style. Needs "atlas layers" as its parent.
 
 ```edn [field-box id="eat_terrain" role="properties"]
-{"id" "eat_terrain" "index" 3 "name" "terrain" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "terrain" "_tombstone" false "frame" #afield/rect [260.0 360.0 200.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_terrain_code_.kt" "lines" 45 "characters" 1430 "sha256" "22a6f76bf953a738efe94f6710abdf4be1a2cad74a2b5701ad7dcc12da8c85fd"} {"name" "vertex" "language" "glsl" "path" "eat_terrain_vertex_.glsl" "lines" 16 "characters" 412 "sha256" "80c1dc6f5270523b6151f44192efc30acdf4388a20e9c7b9f3bf7ef1527cf9da"} {"name" "fragment" "language" "glsl" "path" "eat_terrain_fragment_.glsl" "lines" 7 "characters" 130 "sha256" "0d9ef806f590a339e7d9b750d7dd70064a3355e5bd95a92ee08d2ad9ec88cbd3"}]}
+{"id" "eat_terrain" "index" 3 "name" "terrain" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "terrain" "_tombstone" false "frame" #afield/rect [260.0 360.0 200.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_terrain_code_.kt" "lines" 45 "characters" 1442 "sha256" "39b1bfd305502962a9728d297369383899f8c7ed998f4658ec461dadf95e574e"} {"name" "vertex" "language" "glsl" "path" "eat_terrain_vertex_.glsl" "lines" 16 "characters" 412 "sha256" "80c1dc6f5270523b6151f44192efc30acdf4388a20e9c7b9f3bf7ef1527cf9da"} {"name" "fragment" "language" "glsl" "path" "eat_terrain_fragment_.glsl" "lines" 7 "characters" 130 "sha256" "0d9ef806f590a339e7d9b750d7dd70064a3355e5bd95a92ee08d2ad9ec88cbd3"}]}
 ```
 
 ```kotlin [field-property box="eat_terrain" name="code" path="eat_terrain_code_.kt"]
@@ -134,7 +136,7 @@ to the full style. Needs "atlas layers" as its parent.
 import afield.geometry.terrain.*
 
 val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(180)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
 val zScale = 40.0
 var style = WashStyle.HEIGHTENED
 var colour = 1.0
@@ -218,7 +220,7 @@ a capsule out of it. Open them with the property switcher (`f1` or `ctrl-P`). Ne
 "FLine layers" as its parent.
 
 ```edn [field-box id="eat_strokes" role="properties"]
-{"id" "eat_strokes" "index" 4 "name" "strokes" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "strokes" "_tombstone" false "frame" #afield/rect [40.0 360.0 200.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "eat_strokes_vertex_.glsl" "lines" 90 "characters" 3181 "sha256" "44063a363104ecc8851efa66beaba4bec0b3c9e8cd901c26a248758fc4e751a6"} {"name" "fragment" "language" "glsl" "path" "eat_strokes_fragment_.glsl" "lines" 20 "characters" 764 "sha256" "bb8aaf7551509978bd6b225ffc6a1233f6c64ae4d4c26f9410807867abdc7a9a"} {"name" "code" "language" "kotlin" "path" "eat_strokes_code_.kt" "lines" 38 "characters" 1277 "sha256" "a7de9416cd9b90a62c0fe27cdf6b79506aa7084f99a4bd071a66b20d30a5879a"}]}
+{"id" "eat_strokes" "index" 4 "name" "strokes" "parents" ["root" "eat_layers"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "eat_layers"} "name" "strokes" "_tombstone" false "frame" #afield/rect [40.0 360.0 200.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "eat_strokes_vertex_.glsl" "lines" 98 "characters" 3601 "sha256" "fdf353f0758ebb1b3ae83e558fc0492c0bcb2766c7973d9e989f1c3633b7ab92"} {"name" "fragment" "language" "glsl" "path" "eat_strokes_fragment_.glsl" "lines" 20 "characters" 764 "sha256" "bb8aaf7551509978bd6b225ffc6a1233f6c64ae4d4c26f9410807867abdc7a9a"} {"name" "code" "language" "kotlin" "path" "eat_strokes_code_.kt" "lines" 42 "characters" 1427 "sha256" "a4d29928a5adfbf5e1e0966ec6f49ac4adf1e3df8694980cd09200acad47c218"}]}
 ```
 
 ```glsl [field-property box="eat_strokes" name="vertex" path="eat_strokes_vertex_.glsl"]
@@ -243,6 +245,7 @@ layout(push_constant) uniform StrokePC {
     uint count; // vertices in the layer
     vec2 viewport; // framebuffer size, pixels
     float widthScale; // multiplies every thickness
+    float depthBias; // fraction of its distance each stroke is pulled towards the eye
 } pc;
 
 layout(location = 0) out vec4 color;
@@ -275,10 +278,17 @@ void main() {
         return;
     }
 
+    // Polygon offset: slide each end a little along its line of sight, towards the eye.
+    // It lands on the same pixel but in front of the surface it lies on, by an amount that
+    // grows with distance, as depth precision shrinks.
+    vec4 ea = pc.m * vec4(a.position.xyz, 1);
+    vec4 eb = pc.m * vec4(b.position.xyz, 1);
+    ea.xyz *= 1.0 - pc.depthBias;
+    eb.xyz *= 1.0 - pc.depthBias;
+
     // Clip both ends, then pull an end that is behind the camera onto the near side.
-    mat4 pm = pc.p * pc.m;
-    vec4 ca = pm * vec4(a.position.xyz, 1);
-    vec4 cb = pm * vec4(b.position.xyz, 1);
+    vec4 ca = pc.p * ea;
+    vec4 cb = pc.p * eb;
     const float nearW = 1e-4;
     if (ca.w < nearW && cb.w < nearW) {
         collapse();
@@ -367,9 +377,13 @@ m.viewport = {
     val extent = renderer.swapChain.swapChainExtent
     vec(extent.width(), extent.height())
 }
-// the plate's hairlines are under a pixel wide, so draw them a little heavier
-var widthScale = 2.0f
+// the plate's hairlines are under a pixel wide, so draw them heavier
+var widthScale = 3.5f
 m.widthScale = { widthScale }
+// pull every stroke 0.4% of its distance towards the eye, so the terrain it is draped on
+// cannot hide it
+var depthBias = 0.004f
+m.depthBias = { depthBias }
 
 // Six vertices for every segment, i.e. for every vertex but the last. The shader drops
 // the ones that would join two runs.
