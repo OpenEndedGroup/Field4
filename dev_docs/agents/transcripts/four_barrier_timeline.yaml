@@ -1,0 +1,174 @@
+name: four_barrier_timeline
+description: |
+  What a frame of Field's Vulkan renderer asks the GPU to wait for. The pass chain from
+  `four_pass_chain` (a renderer, a grid of lit spheres, a five-pass aperture blur) with two boxes
+  under the renderer: **capture** arms `BarrierRecorder` for three frames, and **timeline** draws
+  what it caught, one column per `vkCmdPipelineBarrier2` call and one square per barrier in it,
+  with the work between them as grey rules. The strip underneath is the schedule a render graph
+  would derive from the same timeline: one call per run of barriers with no work between.
+
+  Run **capture**, give it a moment, then run **timeline**. Run both again after
+  `BarrierRecorder.batchImageBarriers = false` to see the frame before RenderToTexture batched its
+  attachment transitions.
+
+  The method is Patrick Ahrens' "Practical, efficient render graphs"
+  (https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/).
+  `dev_docs/BARRIER_RECORDER.md` has the numbers.
+docs:
+  - page: "afield_four_graphics.md#what-a-frame-waits-for"
+    why: "Count the barriers a pass chain issues against the ones a render graph would."
+operations:
+  - create:
+      box: bt_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          once.renderer {
+              window = Window("Pass chain")
+              Renderer(window)
+          }
+          println("renderer ready")
+          start(renderer::run)
+  - create:
+      box: bt_scene
+      name: scene
+      frame: { x: 340.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // `afield.graphics.scene.fabricated` is not among a box's automatic imports, unlike `afield.graphics.scene`.
+          import afield.graphics.scene.fabricated.StandardRenderer
+          import afield.graphics.scene.fabricated.applyScenePlan
+
+          prop<StandardRenderer.Bundle>(bundle)
+
+          once.bundle {
+              val b = StandardRenderer.build(
+                  renderer,
+                  StandardRenderer.Config(
+                      renderWidth = 1024,
+                      renderHeight = 1024,
+                      backgroundColor = Vector3f(0.09f, 0.10f, 0.13f),
+                  ),
+              )
+              b.scene.camera.at.set(0f, 1.5f, -4.2f)
+              b.scene.camera.target.set(0f, 0f, 0f)
+              b.scene.lightDirection.set(Vector3f(-0.5f, -1f, -0.3f).normalize())
+              b.scene.lightIntensity = 3.4f
+              b.scene.shadowStrength = 1f
+              b.scene.aoStrength = 0.8f
+
+              for (ix in -2..2) {
+                  for (iz in -2..2) {
+                      b.registerSphere(name = "ball-$ix-$iz", radius = 0.3f, slices = 24, stacks = 24, renderer = renderer)
+                          .setModel(Matrix4f().translate(ix * 0.85f, 0f, iz * 0.85f))
+                  }
+              }
+              b.applyScenePlan()
+              b.present(renderer = renderer)
+              b.attachTo(renderer)
+              b
+          }
+          println("scene ready: ${bundle.postStack.names()}")
+  - create:
+      box: bt_chain
+      name: pass chain
+      frame: { x: 640.0, y: 40.0, w: 320.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.scene.fabricated.FabricateBuiltChain
+          import afield.graphics.scene.fabricated.FabricatePassLibrary
+          import afield.graphics.scene.fabricated.addPassChain
+
+          prop<FabricateBuiltChain>(chain)
+
+          /*
+          Declared once. Five passes, each with its own resolution: reduce to a half, reduce to a
+          quarter, two aperture discs on the cheap quarter-resolution image, and a composite that
+          rejoins at full resolution while sampling the small blur. `printReport` prints the plan
+          — sizes, sampler wiring, shared targets, and the memory cost against one full-resolution
+          target per pass. Read it before believing the picture: a chain planned at the wrong
+          resolution renders something that looks perfectly plausible.
+          */
+          once.chain {
+              val c = bundle.addPassChain(
+                  FabricatePassLibrary.apertureChain(
+                      nearRadius = 4f,
+                      farRadius = 12f,
+                      taps = 40,
+                      blend = 0.92f,
+                  ),
+                  renderer = renderer,
+                  printReport = true,
+              )
+              bundle.attachTo(renderer)
+              bundle.present(renderer = renderer)
+              c
+          }
+
+          // ── live knobs. Edit a number, hit run. No rebuild, no reallocation. ──
+          chain.setPush("aperture-near", "radius", 4f)
+          chain.setPush("aperture-far", "radius", 14f)
+          chain.setPush("composite", "blend", 0.92f)
+
+          println(chain.plan.report())
+  - create:
+      box: bt_capture
+      name: capture
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.device.BarrierRecorder
+
+          // Record every pipeline barrier the next three frames issue, and the work between them.
+          // Nothing is recorded until this runs; the next box reads what it caught.
+          BarrierRecorder.capture(frames = 3)
+          println("recording 3 frames")
+  - create:
+      box: bt_timeline
+      name: timeline
+      frame: { x: 340.0, y: 200.0, w: 620.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.device.BarrierRecorder
+          import afield.graphics.vulkan.device.BarrierTimeline
+
+          val report = BarrierRecorder.analyze()
+          println(report.summary())
+          println("issued per site: ${report.bySite}")
+
+          /*
+          One frame, left to right: a column per barrier call, a square per barrier in it, coloured by
+          the code that issued it; grey rules are the work between. The strip underneath is a render
+          graph's schedule, one bar per call it would issue.
+          */
+          lines(BarrierTimeline.lines(), w = 900.0, h = 160.0, fitToSize = true)
+
+          val legend =
+              BarrierTimeline.siteColors(BarrierRecorder.entries()).entries.joinToString("") { (site, c) ->
+                  val rgb = "rgb(${(c.x * 255).toInt()},${(c.y * 255).toInt()},${(c.z * 255).toInt()})"
+                  "<span style='display:inline-block;width:10px;height:10px;background:$rgb;margin:0 4px 0 12px'></span>$site"
+              }
+          display("legend", "<div style='font:12px monospace'>$legend</div>")
+  - connect: { parent: bt_renderer, child: bt_scene }
+  - connect: { parent: bt_scene, child: bt_chain }
+  - connect: { parent: bt_renderer, child: bt_capture }
+  - connect: { parent: bt_renderer, child: bt_timeline }
+  - launch: { box: bt_renderer, property: code, strand: renderer }
+  - await: {}
+  - execute: { box: bt_scene, property: code }
+  - await: {}
+  - execute: { box: bt_chain, property: code }
+  - await: {}
+  - wait: { frames: 12 }
+  - execute: { box: bt_capture, property: code }
+  - await: {}
+  - wait: { frames: 12 }
+  - execute: { box: bt_timeline, property: code }
+  - await: {}

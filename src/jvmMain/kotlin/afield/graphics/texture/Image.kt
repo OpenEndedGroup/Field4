@@ -10,6 +10,8 @@
 
 package afield.graphics.texture
 
+import afield.graphics.vulkan.device.BarrierRecorder
+import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.device.nameObject
 import org.lwjgl.system.MemoryStack
@@ -538,6 +540,110 @@ fun vkFormatBytesPerPixel(format: Int, usage: String): Int =
 
 // --- barrier util (now sync2) ---
 
+/**
+ * Collects [image_layout_transition] calls on one command buffer into a single
+ * `vkCmdPipelineBarrier2`. Open one with [imageBarrierBatch] around code that records image
+ * transitions and nothing else; [ImageBarrierBatch.flush] issues what is pending early, for code that
+ * must record a command (a blit, a copy) between transitions.
+ */
+class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer, internal var site: String) {
+    private class Pending(
+        val image: Long, val srcStage: Long, val dstStage: Long, val srcAccess: Long, val dstAccess: Long,
+        val oldLayout: Int, val newLayout: Int, val aspect: Int, val baseMip: Int, val mips: Int, val baseLayer: Int, val layers: Int,
+        val srcQueue: Int, val dstQueue: Int,
+    )
+
+    private val pending = ArrayList<Pending>()
+
+    internal fun add(
+        image: Long, srcStage: Long, dstStage: Long, srcAccess: Long, dstAccess: Long, oldLayout: Int, newLayout: Int,
+        range: VkImageSubresourceRange, srcQueue: Int, dstQueue: Int,
+    ) {
+        pending += Pending(
+            image, srcStage, dstStage, srcAccess, dstAccess, oldLayout, newLayout,
+            range.aspectMask(), range.baseMipLevel(), range.levelCount(), range.baseArrayLayer(), range.layerCount(), srcQueue, dstQueue,
+        )
+    }
+
+    /** Issue every pending transition as one barrier call. */
+    fun flush() {
+        if (pending.isEmpty()) return
+        MemoryStack.stackPush().use { stack ->
+            val barriers = VkImageMemoryBarrier2.calloc(pending.size, stack)
+            pending.forEachIndexed { i, p ->
+                barriers[i]
+                    .sType(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2)
+                    .srcStageMask(p.srcStage).srcAccessMask(p.srcAccess)
+                    .dstStageMask(p.dstStage).dstAccessMask(p.dstAccess)
+                    .oldLayout(vkLayout(p.oldLayout)).newLayout(vkLayout(p.newLayout))
+                    .srcQueueFamilyIndex(p.srcQueue).dstQueueFamilyIndex(p.dstQueue)
+                    .image(p.image)
+                barriers[i].subresourceRange()
+                    .aspectMask(p.aspect).baseMipLevel(p.baseMip).levelCount(p.mips).baseArrayLayer(p.baseLayer).layerCount(p.layers)
+            }
+            val dep = VkDependencyInfo.calloc(stack).sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO).pImageMemoryBarriers(barriers)
+            BarrierRecorder.batchBarrier2(commandBuffer, dep, site)
+        }
+        pending.clear()
+    }
+
+    /** True when nothing is waiting to be issued. */
+    val isEmpty: Boolean get() = pending.isEmpty()
+
+    internal companion object {
+        val open = ThreadLocal<ImageBarrierBatch?>()
+        val carried = ThreadLocal<ImageBarrierBatch?>()
+    }
+}
+
+/**
+ * Run [body] with [image_layout_transition] calls on [commandBuffer] gathered into one barrier call,
+ * issued when [body] returns. Transitions on another command buffer, or on another thread, are
+ * issued immediately as before.
+ */
+inline fun <T> imageBarrierBatch(commandBuffer: VkCommandBuffer, site: String, body: (ImageBarrierBatch) -> T): T {
+    val batch = beginImageBarrierBatch(commandBuffer, site)
+    try {
+        return body(batch)
+    } finally {
+        endImageBarrierBatch(batch)
+    }
+}
+
+@PublishedApi
+internal fun beginImageBarrierBatch(commandBuffer: VkCommandBuffer, site: String): ImageBarrierBatch {
+    ImageBarrierBatch.open.get()?.let { endImageBarrierBatch(it) }
+    val address = commandBuffer.address()
+    val carried = ImageBarrierBatch.carried.get()
+    val batch = if (carried != null && carried.commandBuffer.address() == address && BarrierBatchState.takeCarried(address)) {
+        // The previous pass's post-render transitions are still held, with nothing recorded since: join them.
+        ImageBarrierBatch.carried.set(null)
+        carried.also { it.site = "${it.site}+$site" }
+    } else {
+        BarrierBatchState.beforeCommand(address, site)
+        ImageBarrierBatch(commandBuffer, site)
+    }
+    ImageBarrierBatch.open.set(batch)
+    BarrierBatchState.open(address)
+    return batch
+}
+
+@PublishedApi
+internal fun endImageBarrierBatch(batch: ImageBarrierBatch, carry: Boolean = false) {
+    if (ImageBarrierBatch.open.get() === batch) ImageBarrierBatch.open.set(null)
+    val address = batch.commandBuffer.address()
+    BarrierBatchState.close(address)
+    if (carry && BarrierRecorder.carryPostRenderBarriers && !batch.isEmpty) {
+        ImageBarrierBatch.carried.set(batch)
+        BarrierBatchState.carry(address) {
+            ImageBarrierBatch.carried.set(null)
+            batch.flush()
+        }
+    } else {
+        batch.flush()
+    }
+}
+
 fun image_layout_transition(
     command_buffer: VkCommandBuffer,
     image: Long,
@@ -551,6 +657,13 @@ fun image_layout_transition(
     src_queue_family_index: Int = VK_QUEUE_FAMILY_IGNORED,
     dst_queue_family_index: Int = VK_QUEUE_FAMILY_IGNORED
 ) {
+    val batch = ImageBarrierBatch.open.get()
+        ?: ImageBarrierBatch.carried.get()?.takeIf { BarrierBatchState.isCarried(command_buffer.address()) }
+    if (batch != null && batch.commandBuffer.address() == command_buffer.address()) {
+        batch.add(image, src_stage_mask, dst_stage_mask, src_access_mask, dst_access_mask, old_layout, new_layout,
+            sub_resource_range, src_queue_family_index, dst_queue_family_index)
+        return
+    }
     MemoryStack.stackPush().use { stack ->
         val barrier2 = VkImageMemoryBarrier2.calloc(1, stack)
         barrier2[0]
@@ -570,7 +683,7 @@ fun image_layout_transition(
             .sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
             .pImageMemoryBarriers(barrier2)
 
-        vkCmdPipelineBarrier2(command_buffer, dep)
+        BarrierRecorder.pipelineBarrier2(command_buffer, dep, "Image.image_layout_transition")
     }
 }
 
