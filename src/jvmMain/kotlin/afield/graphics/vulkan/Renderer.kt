@@ -1,5 +1,6 @@
 package afield.graphics.vulkan
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.app.diagnostics.LatencySpans
 import afield.graphics.scene.*
 import afield.graphics.vulkan.device.vkLayout
@@ -1889,6 +1890,7 @@ class Renderer(
                 synchronized(queueLock) {
                     currentFence.reset()
                     vkCheck(vkQueueSubmit2(queue.vkQueue, submit2, currentFence.vkFence), "Failed to submit graphics frame")
+                    BarrierRecorder.frameSubmitted()
                 }
             }
         }

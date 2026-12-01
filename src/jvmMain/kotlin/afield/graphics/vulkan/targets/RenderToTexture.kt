@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.runtime.lifecycle.Runloop
@@ -1686,6 +1687,7 @@ open class RenderToTexture(
                 probe?.beginStatistics(command)
                 command.inRenderPassInstance = true
                 KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
+                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
 
                 val targetViewports = if (parameters.viewports.isNotEmpty()) parameters.viewports
                 else listOf(Rect(0.0, 0.0, width.toDouble(), height.toDouble()))

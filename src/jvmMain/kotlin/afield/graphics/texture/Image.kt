@@ -10,6 +10,7 @@
 
 package afield.graphics.texture
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.device.nameObject
 import org.lwjgl.system.MemoryStack
@@ -570,7 +571,7 @@ fun image_layout_transition(
             .sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
             .pImageMemoryBarriers(barrier2)
 
-        vkCmdPipelineBarrier2(command_buffer, dep)
+        BarrierRecorder.pipelineBarrier2(command_buffer, dep, "Image.image_layout_transition")
     }
 }
 

@@ -1,6 +1,7 @@
 // ComputeMesh.kt (sync2 version)
 package afield.graphics.render
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.document.context.fromContext
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.MissingRefException
@@ -107,7 +108,7 @@ fun transferMemoryBarrier(cmd: CommandBuffer, buffer: VulkanBuffer? = null) {
             dep.pMemoryBarriers(m)
         }
 
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.transferMemoryBarrier")
     }
 }
 
@@ -141,7 +142,7 @@ fun computeMemoryBarrier(cmd: CommandBuffer, buffer: VulkanBuffer? = null) {
 
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.computeMemoryBarrier")
     }
 }
 
@@ -175,7 +176,7 @@ fun graphicsMemoryBarrier(cmd: CommandBuffer, buffer: VulkanBuffer? = null) {
 
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.graphicsMemoryBarrier")
     }
 }
 
@@ -208,7 +209,7 @@ fun computeMemoryBarrier(cmd: CommandBuffer, buffer: Long? = null, size: Long = 
 
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.computeMemoryBarrier")
     }
 }
 
@@ -241,7 +242,7 @@ fun graphicsMemoryBarrier(cmd: CommandBuffer, buffer: Long? = null, size: Long =
 
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.graphicsMemoryBarrier")
     }
 }
 
@@ -274,7 +275,7 @@ fun hostReadBarrier(cmd: CommandBuffer, buffer: VulkanBuffer? = null) {
                 .dstAccessMask(VK_ACCESS_2_HOST_READ_BIT)
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.hostReadBarrier")
     }
 }
 
@@ -311,7 +312,7 @@ fun graphicsHostReadBarrier(cmd: CommandBuffer, buffer: VulkanBuffer? = null) {
                 .dstAccessMask(VK_ACCESS_2_HOST_READ_BIT)
             dep.pMemoryBarriers(m)
         }
-        vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+        BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "ComputeMesh.graphicsHostReadBarrier")
     }
 }
 
@@ -418,6 +419,7 @@ class ComputeMesh(var renderer: Renderer = fromContext()) : ComputeTask {
                     it.getGPUAddress(cmd)
                     require(indirectOffset + 12L <= it.getLastWritten().requestedSize)
                     vkCmdDispatchIndirect(cmd.vkCommandBuffer, it.getLastWritten().buffer, indirectOffset)
+                    BarrierRecorder.work(cmd.vkCommandBuffer, "ComputeMesh.dispatchIndirect")
                     return
                 }
                 val xx = dispatchX ?: x
@@ -425,6 +427,7 @@ class ComputeMesh(var renderer: Renderer = fromContext()) : ComputeTask {
                 val zz = dispatchZ ?: z
                 if (xx * yy * zz > 0) {
                     vkCmdDispatch(cmd.vkCommandBuffer, xx, yy, zz)
+                    BarrierRecorder.work(cmd.vkCommandBuffer, "ComputeMesh.dispatch")
                 } else {
                     lprintln("warning,graphics", "ComputeMesh has no work to do $xx $yy $zz")
                 }

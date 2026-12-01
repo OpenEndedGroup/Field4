@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.graphics.vulkan.Renderer
@@ -282,6 +283,7 @@ class RenderTarget(
 
             command.inRenderPassInstance = true
             KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
+            BarrierRecorder.work(command.vkCommandBuffer, "RenderTarget.rendering")
 
             val fullRect = Rect(0.0, 0.0, width.toDouble(), height.toDouble())
 
