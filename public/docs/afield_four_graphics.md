@@ -1478,7 +1478,7 @@ opposite direction. The shader estimates the mip level it needs on screen, and t
 that demand to decide which tiles to load. Connect the wall to a renderer and point it at
 your own image directory.
 
-## What a frame waits for { #what-a-frame-waits-for }
+## What a frame waits for
 
 Every pass in a chain ends by telling the GPU what the next pass must wait for: a
 `vkCmdPipelineBarrier2` call naming which stages and memory a later stage depends on. Field writes
@@ -1490,7 +1490,9 @@ Open [the barrier timeline](agent_transcripts.md#four_barrier_timeline). It is t
 from `four_pass_chain` with two boxes under the renderer. Run **capture**, which records the next
 three frames:
 
-```kotlin
+```diffstatic {data-lang=kotlin}
+import afield.graphics.vulkan.device.BarrierRecorder
+
 BarrierRecorder.capture(frames = 3)
 ```
 
