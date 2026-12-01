@@ -75,8 +75,8 @@ internal fun readingFlatten(line: FLine, tolerance: Float): List<List<Vector3f>>
     var contour = ArrayList<Vector3f>()
     fun finish() {
         val kept = ArrayList<Vector3f>()
-        for (p in contour) if (kept.isEmpty() || kept.last().distanceSquared(p) > 1e-16f) kept.add(p)
-        if (kept.size > 1 && kept.first().distanceSquared(kept.last()) <= 1e-16f) kept.removeAt(kept.lastIndex)
+        for (p in contour) if (kept.isEmpty() || kept[kept.lastIndex].distanceSquared(p) > 1e-16f) kept.add(p)
+        if (kept.size > 1 && kept[0].distanceSquared(kept[kept.lastIndex]) <= 1e-16f) kept.removeAt(kept.lastIndex)
         if (kept.size >= 3) out.add(kept)
         contour = ArrayList()
     }
@@ -103,7 +103,7 @@ internal fun readingFlatten(line: FLine, tolerance: Float): List<List<Vector3f>>
                 split(a, ab, abc, mid, depth + 1)
                 split(mid, bcd, cd, d, depth + 1)
             }
-            split(contour.last(), node.c1, node.c2, node.to, 0)
+            split(contour[contour.lastIndex], node.c1, node.c2, node.to, 0)
         }
         is FLine.Close -> finish()
     }
