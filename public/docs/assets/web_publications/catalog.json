@@ -3904,12 +3904,12 @@
     },
     "assets/agent_transcripts/noiselang_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:14:30.106Z",
+      "capturedAt": "2026-12-01T11:36:28.958Z",
       "channels": 1,
       "file": "assets/web_publications/noiselang_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/noiselang_gpu/document/metadata.edn": "dde3653341580d7b3f0715db10d5ffd1c0c7a6fb82c63b3ea6652e84bb3eb6c4",
-        "assets/web_publications/noiselang_gpu/document/outputs.json": "0dbd208c21831cf42ea1656659efac84cee741ff89e08bd3e18d2e2465923f89",
+        "assets/web_publications/noiselang_gpu/document/metadata.edn": "ee1256694658f3e14083df6abe8e9b2006c71293e1cc0da23202c781e0122356",
+        "assets/web_publications/noiselang_gpu/document/outputs.json": "e09f9ff01e6a5ca98c1897ce4b425da61a365a33bd7f9ade01c28a2e93a397d6",
         "assets/web_publications/noiselang_gpu/outputs/0.html": "2b701e1164e032e2aeacedb196ed636096b0a65537ba915849507f664c59c185"
       },
       "kinds": [
@@ -3917,13 +3917,13 @@
       ],
       "outputs": "assets/web_publications/noiselang_gpu/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/noiselang_gpu.yaml": "34506b207f7585a459dd730bfe0b04a0fb7265d1fb03e0f3c3e9473b46489aa9",
+        "dev_docs/agents/transcripts/noiselang_gpu.yaml": "1935a5df8598f8edda5951d1b34f851168afd56c27670dedfb7220bdb71f403f",
         "public/docs/assets/agent_transcripts/noiselang_gpu/agent_graphics_context_code_.kt": "e90393b044932ad7e022f5505bec768466f0d819aaa553c877bfe061d981c6d2",
         "public/docs/assets/agent_transcripts/noiselang_gpu/guides/distributions.md": "b108cdf237f4431ee00c84d91a4f416b15e8a31f7aa650ac4195392bba2da53c",
-        "public/docs/assets/agent_transcripts/noiselang_gpu/metadata.edn": "4b5ce4cd479718b1c61d45ffcb8028fd311a25dba160dd0a3a3ee67814500079",
+        "public/docs/assets/agent_transcripts/noiselang_gpu/metadata.edn": "edb79f1472238a580bfa9ebe71e7b3bc32b5ab2374feb7649d95281baf11eb8b",
         "public/docs/assets/agent_transcripts/noiselang_gpu/noiselang_gpu_code_.kt": "c94e1715efb0c1b9a1a26776d6b527610b44e6cc843c4ae76b44319d6b2ec9de",
         "public/docs/assets/agent_transcripts/noiselang_gpu/noiselang_gpu_dists_code_.kt": "dedff760ce283f1d000ea7945cafaee1fdc6f20e66e67b9d440da8387748f946",
-        "public/docs/assets/agent_transcripts/noiselang_gpu/noiselang_gpu_fragment_.glsl": "9c2692e4d8720635a1ab909b730c26a3f31823a1a234b3ad650401639e42878b",
+        "public/docs/assets/agent_transcripts/noiselang_gpu/noiselang_gpu_fragment_.glsl": "718983ca33860884a8fbc47c16dee392f251814966083c3cf8e1975c965e1796",
         "public/docs/assets/agent_transcripts/noiselang_gpu/noiselang_gpu_vertex_.glsl": "5e1454a95ae92889d518e7fe40701f239953bc9cca43d2160eda79632fbae195",
         "public/docs/assets/distributions-gpu.png": "6a8b7d6a95ffd099aa1048567e7dae7adba22f742357c93c01cbb1af795b3dd0",
         "public/docs/distributions.md#capture-box=noiselang_gpu": "76c3296322fc8050294b0aac04e598884d7b12c2a28c43aec2bf52c2232e2262"
