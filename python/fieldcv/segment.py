@@ -68,8 +68,18 @@ class _Transformers:
         repo, cls = MODELS.get(model, (model, "EdgeTamVideoModel" if "edgetam" in model.lower() else "Sam2VideoModel"))
         self.torch = torch
         self.device = _device(device)
-        self.model = getattr(transformers, cls).from_pretrained(repo).to(self.device).eval()
-        self.processor = transformers.Sam2VideoProcessor.from_pretrained(repo)
+        # loading prints a config deprecation notice and a progress bar on stderr, which a Field box
+        # shows as an error; keep only real errors while loading
+        log = transformers.utils.logging
+        verbosity = log.get_verbosity()
+        log.set_verbosity_error()
+        log.disable_progress_bar()
+        try:
+            self.model = getattr(transformers, cls).from_pretrained(repo).to(self.device).eval()
+            self.processor = transformers.Sam2VideoProcessor.from_pretrained(repo)
+        finally:
+            log.set_verbosity(verbosity)
+            log.enable_progress_bar()
         self.repo = repo
         self.reset()
 
