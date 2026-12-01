@@ -1115,8 +1115,10 @@ of Field's own that is part of its Iosevka; text copied out of Field shows them 
 Field draws its own numbers this way too: each frame lane in the [profiler](profiling_timeline.md#complete-frames-and-named-scopes)
 has a spark of its frame times, the runtime details on the welcome page show the run loop's recent
 interval and work times, and an AI4 chat round shows how long each tool call took. When a box
-prints a sparkline, AI4 reads it as a description such as `[sparkline: 40 bars]`, since a model
-cannot see the glyphs.
+prints a sparkline, AI4 reads it as its shape and trend, such as
+`[sparkline: 40 bars, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range]`, since a model
+cannot see the glyphs; a marker's sparkline also reaches AI4 as a line with its latest value and
+range ([AI4 tools](ai4_tools.md)).
 
 ### Which lines ran
 
