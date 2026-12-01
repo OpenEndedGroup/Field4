@@ -404,6 +404,23 @@ class FieldNodeSelectionTests(unittest.TestCase):
                 self.assertEqual(field_node(root / "repo")[0], str(old))
 
 
+class NodeFloorAgreementTests(unittest.TestCase):
+    def test_python_and_jvm_node_floors_are_one_number(self) -> None:
+        """`NODE_MINIMUM_MAJOR` and `NodeTool.DEFAULT_MIN_MAJOR` are the same floor, stated twice.
+
+        They disagreed (16 vs 14) until 2026-12-01: a Node 14 passed the JVM's lookup and then
+        failed the tools' harnesses. Parsing the Kotlin constant keeps the two from drifting again.
+        """
+        import re
+        kotlin = Path(__file__).resolve().parents[1] / "src/jvmMain/kotlin/afield/media/image/util/NodeTool.kt"
+        match = re.search(r"const val DEFAULT_MIN_MAJOR: Int = (\d+)", kotlin.read_text())
+        self.assertIsNotNone(match, f"no DEFAULT_MIN_MAJOR constant found in {kotlin}")
+        self.assertEqual(
+            NODE_MINIMUM_MAJOR, int(match.group(1)),
+            "tools/verification_runtime.py NODE_MINIMUM_MAJOR and NodeTool.DEFAULT_MIN_MAJOR disagree; "
+            "change both to the one floor every caller needs")
+
+
 class LoadScaledBudgets(unittest.TestCase):
     """A hang guard sized on an idle machine stretches with load, up to MAX_LOAD_FACTOR."""
 

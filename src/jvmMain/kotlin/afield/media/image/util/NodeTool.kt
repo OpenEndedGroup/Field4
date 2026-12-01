@@ -31,8 +31,12 @@ import java.io.File
  */
 object NodeTool {
 
-    /** Node major version required to run this repository's generated JavaScript. */
-    const val DEFAULT_MIN_MAJOR: Int = 14
+    /**
+     * Node major version required to run this repository's generated JavaScript and its `tools/`
+     * harnesses (which need 16; the generated JavaScript alone needs 14). Python's
+     * `NODE_MINIMUM_MAJOR` in `tools/verification_runtime.py` must equal it; a test compares the two.
+     */
+    const val DEFAULT_MIN_MAJOR: Int = 16
 
     /** A `node` candidate found on disk, with whatever `--version` reported. */
     data class Candidate(val path: String, val major: Int?, val version: String?)

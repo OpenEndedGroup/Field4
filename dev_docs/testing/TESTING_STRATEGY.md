@@ -142,6 +142,12 @@ starts and reports at least `NODE_MINIMUM_MAJOR` (16): every `node` on `PATH` in
 naming the floor and each rejected binary, which tests pass to `skipTest`. So an nvm default of
 v10 first on `PATH` no longer fails the JS suites with a `SyntaxError` in a temp file.
 `run_field_tests.py` exports what it finds as `AFIELD_NODE`, which the JVM's `NodeTool` honours.
+`NodeTool.DEFAULT_MIN_MAJOR` is the same floor (16), and
+`test_verification_runtime.NodeFloorAgreementTests` fails if the two numbers part.
+
+Generated blocks are checked, not only written: `python tools/guard_corpora.py --check` exits 1
+without printing when `dev_docs/GUARD_CORPORA.md` is stale (`tools/test_guard_corpora.py` asserts
+the same in `checkPythonTools`, and `land.py precheck` / the lander regenerate it with `--write`).
 
 Budget the expected **whole-run volume loss**, including build outputs, downloads,
 temporary files and concurrent writers, not merely the checkout footprint. The
