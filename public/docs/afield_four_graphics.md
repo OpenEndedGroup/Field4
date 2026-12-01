@@ -1515,16 +1515,23 @@ begins with a separate call that makes its target writable (blue). Nothing is re
 two, so a scheduler that saw both passes would issue them as one call. On an M-series Mac with
 KosmicKrisp, over three frames:
 
-| Scene | Calls issued (before) | Calls issued (now) | Render-graph calls | Barriers |
+| Scene | Calls, unbatched | Batched per pass | Carried across passes | Render-graph calls |
 | --- | --- | --- | --- | --- |
-| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 110 |
-| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 153 | 330 |
+| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 42 |
+| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 155 | 153 |
+| particles (`gpu_state`, a ComputeMesh) | 12 | 14 | 14 | 9 |
 
 "Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
 this section was written. It now gathers one pass's transitions into a single call, which removed a
-quarter of the calls in the aperture chain. The remaining gap is between passes, and closing it
-needs something that knows the order of passes ahead of time, which is what a render graph is.
-Frame time did not change measurably: 9.6 ms per frame with and without batching. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
+quarter of the calls in the aperture chain. The remaining gap is between passes. Setting
+`BarrierRecorder.carryPostRenderBarriers = true` closes it: a pass's closing transitions are held
+until the next pass's opening ones join them, and anything else recorded first sends them out
+early. That reaches the render-graph count on both chains and leaves the picture pixel-identical.
+It is off by default. Code that records a Vulkan command between two passes without reporting it
+would run ahead of the held barriers, and a render graph would know the pass order instead of
+guessing it. The particle scene barely uses render targets, so batching does nothing there: its
+call count changes from frame to frame with what the frame happens to record.
+Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
 one is needed; the only waste is in how they are grouped into calls.
 
 The method is Patrick Ahrens' [Practical, efficient render
