@@ -2836,15 +2836,15 @@ never both, never neither, and the two meet their neighbours along the same lock
 One dot per cluster, original clusters at the top; grey lines join each group's members to the
 clusters it became, and the orange dots are the cut at the median group error, the "water line":
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-dag.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-dag" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_dag" alt="Rows of dots, one row per level, wide at the top and narrowing downward, joined by faint grey lines between levels. Orange dots, the clusters of the cut, sit in a band across the middle levels, with an orange line through them."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-dag.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-dag" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_dag" alt="Rows of dots, one row per level, wide at the top and narrowing downward, joined by faint grey lines between levels. Orange dots, the clusters of the cut, fill most of the second row and two dots of the third, with an orange line between them."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "the cluster DAG"
 val cut = dag.cut(threshold).map { it.id }.toSet()
 ```
 
-The triangles a cut draws fall steadily as the threshold rises, from the full mesh to the single
-last group:
+The triangles a cut draws fall steadily as the threshold rises: on a 147,456-triangle torus, all of
+them below an error of about 2e-4, and 4,826 at 0.1:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling in steps to a few hundred triangles."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling steadily to about five thousand triangles."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "triangles against threshold"
 val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount } }
 ```

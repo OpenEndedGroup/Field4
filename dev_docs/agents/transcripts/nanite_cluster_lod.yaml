@@ -104,7 +104,7 @@ operations:
       name: the cluster DAG
       frame:
         x: 40.0
-        y: 340.0
+        y: 1400.0
         w: 300.0
         h: 100.0
       properties:
@@ -162,7 +162,7 @@ operations:
       name: triangles against threshold
       frame:
         x: 40.0
-        y: 480.0
+        y: 2600.0
         w: 300.0
         h: 100.0
       properties:
@@ -232,7 +232,7 @@ operations:
       box: lod_draw
       name: clusters on the GPU
       frame:
-        x: 400.0
+        x: 2400.0
         y: 40.0
         w: 320.0
         h: 100.0
