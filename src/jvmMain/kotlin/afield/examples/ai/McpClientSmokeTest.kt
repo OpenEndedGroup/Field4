@@ -38,7 +38,8 @@ expect:
  *  - a call past `timeoutSec` fails without killing the server; a crash fails the call with the exit
  *    code and stderr, and the next call starts the server again;
  *  - a server that cannot start is reported in the instructions rather than missing in silence;
- *  - [McpServers.shutdown] ends the process.
+ *  - [McpServers.shutdown] ends the process;
+ *  - the starter file the "Open MCP Servers" command writes parses with no problems and starts nothing.
  */
 object McpClientSmokeTest {
     @JvmStatic
@@ -62,6 +63,13 @@ object McpClientSmokeTest {
         System.setProperty("afield.mcp.config", config.path)
 
         try {
+            // The starter "Open MCP Servers" writes: every key valid, nothing started.
+            val starter = File(dir, "starter/mcp.json")
+            check(afield.ai.mcp.ensureMcpConfigFile(starter) && !afield.ai.mcp.ensureMcpConfigFile(starter), "starter not written exactly once")
+            val parsed = afield.ai.mcp.readMcpConfig(starter.readText())
+            check(parsed.problems.isEmpty() && parsed.servers.size == 2 && parsed.servers.all { it.disabled },
+                "starter mcp.json: ${parsed.problems} ${parsed.servers.map { it.name to it.disabled }}")
+
             val registry = ToolRegistry().also { registerBuiltInAgentTools(it) }
             val ctx = ToolExecutionContext(mcp = true)
             fun names(c: ToolExecutionContext, face: ToolFace) =

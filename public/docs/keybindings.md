@@ -389,6 +389,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `new-text-frame` | `shift+n` | canvas | New Text Frame |
 | `normalize-nested-pan` | *(none)* | both | Normalize Nested contents |
 | `open-user-keybindings` | *(none)* | both | Open Keybindings |
+| `open-user-mcp-servers` | *(none)* | both | Open MCP Servers |
 | `open-user-theme` | *(none)* | both | Open User Theme |
 | `pack-boxes` | *(none)* | both | Pack Boxes |
 | `paste-selection` | `cmd+v` | canvas | Paste Selection |

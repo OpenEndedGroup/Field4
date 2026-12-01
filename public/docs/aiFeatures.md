@@ -838,7 +838,12 @@ answering with pictures.
 
 AI4 can use the tools of any [MCP](https://modelcontextprotocol.io) server: the
 programs Claude Code, Codex and Cursor connect to. List the servers in
-`~/.afield/mcp.json`, in the same `mcpServers` shape those programs read:
+`~/.afield/mcp.json`, in the same `mcpServers` shape those programs read.
+
+Run **Open MCP Servers** from the command palette (++cmd+shift+p++) and Field opens
+the file as a box on the canvas, so you can edit it in Field. When there is no file
+yet, Field writes one first, holding two disabled examples, one per kind of server,
+with every key at its default. Remove `"disabled": true` from an entry, or add your own:
 
 ```diffstatic {data-lang=json}
 {

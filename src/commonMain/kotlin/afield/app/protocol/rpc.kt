@@ -301,6 +301,14 @@ data class DocumentLoadStatus(
     val terminal: Boolean = false
 )
 
+/** Reply to `open-user-mcp-config`: where `~/.afield/mcp.json` is, and whether Field just wrote its starter. */
+@Serializable
+data class UserMcpConfigFile(
+    val path: String,
+    val created: Boolean = false,
+    val error: String = ""
+)
+
 @Serializable
 data class UserTheme(
     val css: String,
