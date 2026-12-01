@@ -127,6 +127,124 @@ class HolderDitherTest {
     }
 
     @Test
+    fun paperOrientationPicksTheGradientAxis() {
+        // A vertical edge: the gradient is along x, so the normal is 0 or π.
+        val tone = Tone.of(40, 40) { x, _ -> if (x < 20) 0.0 else 1.0 }
+        val field = HolderEngraving.paperOrientation(tone, directions = 30, radius = 6.0)
+        assertEquals(0.0, Math.floorMod(Math.round(field[18, 20] / PI * 1000).toInt(), 1000).toDouble(), eps)
+        // Flat: every contrast is 0, the first candidate is kept.
+        assertEquals(0.0, HolderEngraving.paperOrientation(Tone.of(8, 8) { _, _ -> 0.5 })[3, 3], eps)
+    }
+
+    @Test
+    fun structureTensorFollowsARadialGradient() {
+        // A radial gradient: the gradient axis at each point is the direction from the centre.
+        val tone = Tone.of(80, 80) { x, y -> kotlin.math.hypot(x - 40.0, y - 40.0) / 60 }
+        val field = HolderEngraving.structureTensorOrientation(tone, tensorRadius = 2)
+        for ((x, y) in listOf(70 to 40, 40 to 70, 61 to 61, 19 to 61)) {
+            val want = kotlin.math.atan2(y - 40.0 + 0.0, x - 40.0)
+            val diff = abs(sin(field[x, y] - want))
+            assertTrue(diff < 0.1, "axis at $x,$y off by $diff")
+        }
+        // Lines run along the tangent: perpendicular to the radius.
+        val (tx, ty) = field.tangent(70.5, 40.5)
+        assertTrue(abs(tx) < 0.1 && abs(ty) > 0.99)
+        val q = field.quantized(4)
+        assertEquals(0.0, Math.IEEEremainder(q[61, 61], PI / 4), 1e-9)
+    }
+
+    @Test
+    fun singlePencilStrokeWidthFollowsTone() {
+        // Fig. 12: a single pencil on constant a leaves black bands (1 - a) T wide.
+        val pencil = listOf(Pencil(0.0, 20.0))
+        for (a in listOf(0.3, 0.5, 0.8)) {
+            val ink = HolderDither.inkFraction(HolderDither.dither(Tone.of(100, 4) { _, _ -> a }, 1.0, pencil))
+            assertEquals(1 - a, ink, 0.03)
+        }
+    }
+
+    @Test
+    fun streamlinesBendWithTheFieldAndKeepTheirSpacing() {
+        // Circles about the centre: normals radial, lines tangential.
+        val size = 120
+        val field = OrientationField(size, size, DoubleArray(size * size) {
+            kotlin.math.atan2(it / size + 0.5 - 60.0, it % size + 0.5 - 60.0)
+        })
+        val lines = HolderEngraving.streamlines(field, spacing = 6.0)
+        assertTrue(lines.size > 10)
+        // Along the longest line the distance from the centre barely changes: it bends round.
+        val longest = lines.maxBy { it.nodes.size }
+        val radii = longest.nodes.map { kotlin.math.hypot(it.to.x - 60.0, it.to.y - 60.0) }
+        assertTrue(radii.max() - radii.min() < 2.0, "radius ranges ${radii.min()}..${radii.max()}")
+        assertTrue(HolderDither.length(listOf(longest)) > 60)
+        // No two points of different lines closer than half the spacing.
+        val pts = lines.mapIndexed { i, l -> l.nodes.map { Triple(i, it.to.x.toDouble(), it.to.y.toDouble()) } }.flatten()
+        val sample = pts.filterIndexed { i, _ -> i % 7 == 0 }
+        for (a in sample) for (b in sample) if (a.first != b.first) {
+            assertTrue(kotlin.math.hypot(a.second - b.second, a.third - b.third) >= 2.9)
+        }
+    }
+
+    @Test
+    fun engravingWidthsTrackTone() {
+        val field = OrientationField(100, 100, DoubleArray(100 * 100) { PI / 2 })
+        val lines = HolderEngraving.streamlines(field, spacing = 8.0)
+        val dark = HolderDither.inkFraction(HolderEngraving.engrave(Tone.of(100, 100) { _, _ -> 0.2 }, lines, 8.0))
+        val light = HolderDither.inkFraction(HolderEngraving.engrave(Tone.of(100, 100) { _, _ -> 0.7 }, lines, 8.0))
+        assertTrue(dark > light && light > 0.15, "dark $dark light $light")
+        assertEquals(0.0, HolderDither.inkFraction(HolderEngraving.engrave(Tone.of(100, 100) { _, _ -> 1.0 }, lines, 8.0)), eps)
+        // The plotter version adds parallel passes where it is darker.
+        val pen = { t: Double -> HolderDither.length(listOf(HolderEngraving.engraveLines(Tone.of(100, 100) { _, _ -> t }, lines, 8.0, 1.0))) }
+        assertTrue(pen(0.1) > 3 * pen(0.8), "dark ${pen(0.1)} light ${pen(0.8)}")
+        assertEquals(0.0, pen(1.0), eps)
+    }
+
+    @Test
+    fun cmykSeparatesAndCompositesSubtractively() {
+        fun rgb(r: Double, g: Double, b: Double) =
+            RgbTone(Tone.of(1, 1) { _, _ -> r }, Tone.of(1, 1) { _, _ -> g }, Tone.of(1, 1) { _, _ -> b })
+        val grey = CmykTone.from(rgb(0.4, 0.4, 0.4))
+        assertEquals(0.6, grey.black.values[0], eps)
+        assertEquals(0.0, grey.cyan.values[0], eps)
+        val noBlack = CmykTone.from(rgb(0.4, 0.4, 0.4), blackGeneration = 0.0)
+        assertEquals(0.6, noBlack.cyan.values[0], eps)
+        assertEquals(0.0, noBlack.black.values[0], eps)
+        val red = CmykTone.from(rgb(1.0, 0.0, 0.0))
+        assertEquals(listOf(0.0, 1.0, 1.0, 0.0), Ink.entries.map { red[it].values[0] })
+        val white = 0xffffffff.toInt()
+        val px = HolderEngraving.composite(3, mapOf(Ink.CYAN to booleanArrayOf(false, true, false), Ink.YELLOW to booleanArrayOf(true, true, false)))
+        assertEquals(Ink.CYAN.argb, px[0])
+        assertEquals(white, px[1])
+        // Cyan over yellow is green: red gone, green and some blue kept.
+        assertEquals(0, px[2] shr 16 and 255)
+        assertTrue((px[2] shr 8 and 255) > 150 && (px[2] and 255) < 10)
+        // A full CMYK dither of a mid grey prints only black, on the 45 degree screen.
+        val image = CmykTone.from(RgbTone(Tone.of(64, 64) { _, _ -> 0.5 }, Tone.of(64, 64) { _, _ -> 0.5 }, Tone.of(64, 64) { _, _ -> 0.5 }))
+        val out = HolderEngraving.ditherCmyk(image, 1.0, HolderEngraving.screens(6.0))
+        assertTrue(out.all { it == white || it == Ink.BLACK.argb })
+        assertTrue(out.count { it == Ink.BLACK.argb } in 1500..2600)
+        val oriented = HolderEngraving.orientedScreens(OrientationField(4, 4, DoubleArray(16)), 5.0)
+        assertEquals(Ink.MAGENTA.screenAngle, oriented(Ink.MAGENTA, 1, 1)[0].angle, eps)
+    }
+
+    @Test
+    fun levelsAddGreyAndNoise() {
+        val pencils = HolderDither.pencils(2, spacing = 6.0)
+        val tone = Tone.of(60, 60) { _, _ -> 0.45 }
+        // One layer at A = 2 without noise is the binary dither.
+        val binary = HolderEngraving.levels(tone, 1.0) { _, _ -> pencils }
+        val bits = HolderDither.dither(tone, 1.0, pencils)
+        assertTrue(binary.values.indices.all { (binary.values[it] == 1.0) == bits[it] })
+        // Four layers give intermediate greys; noise moves some pixels but keeps the mean.
+        val four = HolderEngraving.levels(tone, 1.0, layers = 4.0) { _, _ -> pencils }
+        assertTrue(four.values.toSet().size >= 3)
+        val noisy = HolderEngraving.levels(tone, 1.0, noise = 0.4) { _, _ -> pencils }
+        assertTrue(noisy.values.indices.count { noisy.values[it] != binary.values[it] } > 50)
+        assertEquals(binary.values.average(), noisy.values.average(), 0.08)
+        assertTrue(HolderEngraving.hash(3, 4) in 0.0..1.0)
+    }
+
+    @Test
     fun montageAndMapLayOutResults() {
         val black = IntArray(4) { 0xff000000.toInt() }
         val (pixels, w, h) = HolderDither.montage(listOf(black, black, black), 2, 2, columns = 2, gap = 1)

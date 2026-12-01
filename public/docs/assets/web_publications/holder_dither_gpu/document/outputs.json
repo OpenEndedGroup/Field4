@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-01T20:52:14.835Z",
+  "capturedAt": "2026-12-01T22:15:34.944Z",
   "documentName": "holder_dither_gpu",
   "outputs": [
     {
@@ -9,7 +9,7 @@
       "open": true,
       "path": "outputs/0.html",
       "width": 1200,
-      "height": 737,
+      "height": 1516,
       "kinds": [
         "native-image"
       ],
