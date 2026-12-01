@@ -107,10 +107,10 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
             val wx = cx + w / 2
             val up = if (calc.carryArmed[c]) 10.0 else 0.0
             out += FLine().also {
-                it.moveTo(wx - 6, digitY - 32 + up)
-                it.lineTo(wx + 6, digitY - 32 + up)
-                it.lineTo(wx, digitY - 20 + up)
-                it.lineTo(wx - 6, digitY - 32 + up)
+                it.moveTo(wx - 6, -(digitY - 32 + up))
+                it.lineTo(wx + 6, -(digitY - 32 + up))
+                it.lineTo(wx, -(digitY - 20 + up))
+                it.lineTo(wx - 6, -(digitY - 32 + up))
                 it.color = if (calc.carryArmed[c]) carryInk else carryInk.withAlpha(0.35f)
                 it.filled = calc.carryArmed[c]
                 it.thickness = 1.2
@@ -127,10 +127,10 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
     }
     out += FLine().also {
         val mx = accX(calc.carriage)
-        it.moveTo(mx - 6, counterY + 30)
-        it.lineTo(mx + 6, counterY + 30)
-        it.lineTo(mx, counterY + 22)
-        it.lineTo(mx - 6, counterY + 30)
+        it.moveTo(mx - 6, -(counterY + 30))
+        it.lineTo(mx + 6, -(counterY + 30))
+        it.lineTo(mx, -(counterY + 22))
+        it.lineTo(mx - 6, -(counterY + 30))
         it.color = ink
         it.filled = true
     }
@@ -149,9 +149,10 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
 
 private fun Vec4.withAlpha(a: Float) = Vec4(x, y, z, a)
 
+// Drawn with y up and flipped on output, because `lines` draws with y down.
 private fun line(x0: Double, y0: Double, x1: Double, y1: Double, c: Vec4, t: Double) = FLine().also {
-    it.moveTo(x0, y0)
-    it.lineTo(x1, y1)
+    it.moveTo(x0, -y0)
+    it.lineTo(x1, -y1)
     it.color = c
     it.thickness = t
 }
@@ -159,7 +160,7 @@ private fun line(x0: Double, y0: Double, x1: Double, y1: Double, c: Vec4, t: Dou
 private fun circle(cx: Double, cy: Double, r: Double, c: Vec4, t: Double) = FLine().also {
     for (i in 0..48) {
         val a = i * 2 * PI / 48
-        if (i == 0) it.moveTo(cx + r * cos(a), cy + r * sin(a)) else it.lineTo(cx + r * cos(a), cy + r * sin(a))
+        if (i == 0) it.moveTo(cx + r * cos(a), -(cy + r * sin(a))) else it.lineTo(cx + r * cos(a), -(cy + r * sin(a)))
     }
     it.color = c
     it.thickness = t
@@ -189,3 +190,20 @@ fun sevenSegment(d: Int, cx: Double, cy: Double, size: Double, c: Vec4, t: Doubl
             cx + (g[2] - dx - 0.5) * size, cy + (g[3] - dy - 1.0) * size, c, t,
         )
     }
+
+/**
+ * Lays out several [pinwheelDrawing]s of the same machine as a grid, [columns] across, read left
+ * to right and top to bottom, [gap] apart. Every drawing shares one frame, so parts line up from
+ * one drawing to the next.
+ */
+fun pinwheelGrid(drawings: List<List<FLine>>, columns: Int = drawings.size, gap: Double = 50.0): List<FLine> {
+    val all = drawings.flatten().filter { it.nodes.isNotEmpty() }.map { it.fast2DBounds() }
+    if (all.isEmpty()) return emptyList()
+    val w = all.maxOf { it.x + it.w } - all.minOf { it.x } + gap
+    val h = all.maxOf { it.y + it.h } - all.minOf { it.y } + gap
+    return drawings.flatMapIndexed { i, d ->
+        val dx = (i % columns) * w
+        val dy = (i / columns) * h
+        d.map { it + afield.math.linalg.vec(dx, dy, 0.0) }
+    }
+}

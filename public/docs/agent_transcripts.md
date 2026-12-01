@@ -5348,6 +5348,16 @@ See [Folding Hinged Cubes](hinged_cubes.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/hinged_photo_cube/metadata.edn)
 
+### pinwheel_calculator
+
+A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples
+from column to column, and a second box multiplies 79 by 123 with carriage shifts.
+See [The Pinwheel Calculator](pinwheel_calculator.md).
+
+![The pinwheel calculator drawn mid-turn: steel disks with pins, brass gears, seven-segment accumulator digits and an orange carry wedge raised](assets/pinwheel_calculator/scrub.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pinwheel_calculator/metadata.edn)
+
 ### oidn_raster_particles
 
 **Open Image Denoise on a raster render.** A spiral of 3,000 particles drawn with stochastic

@@ -1,0 +1,56 @@
+name: pinwheel_calculator
+description: A pinwheel calculator you can crank - a crank-angle slider scrubbing 9999 + 1 so the carry ripples column by column, and a box that multiplies 79 by 123 with carriage shifts.
+docs:
+  - page: pinwheel_calculator.md#scrub-the-crank
+    why: "The crank-angle slider this document builds."
+  - page: pinwheel_calculator.md#multiplying-is-cranking-and-shifting
+    why: "The multiplication by cranking and shifting this document draws."
+operations:
+  - create:
+      box: pinwheel_crank
+      name: crank 9999 + 1
+      frame: { x: 40.0, y: 200.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.simulation.machines.*
+
+          var start = 9999L
+          var add = 1L
+
+          fun at(angle: Double): PinwheelCalculator {
+              // Replay the turn up to this angle, so dragging back works too.
+              val calc = PinwheelCalculator()
+              calc.setAccumulator(start)
+              calc.setInput(add)
+              calc.beginTurn()
+              calc.advanceTo(angle)
+              return calc
+          }
+
+          fun draw(angle: Double) = lines(pinwheelDrawing(at(angle)), w = 640.0, h = 300.0, fitToSize = true)
+
+          controlGroup("Crank") {
+              slider("crank angle", min = 0.0, max = 360.0, initialValue = 0.0) { draw(it) }
+          }
+          displayOpen("Crank")
+          draw(0.0)
+  - execute: { box: pinwheel_crank, property: code }
+  - create:
+      box: pinwheel_multiply
+      name: 79 x 123
+      frame: { x: 40.0, y: 360.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.simulation.machines.*
+
+          val calc = PinwheelCalculator()
+          calc.setInput(79)
+          // Three turns, shift, two turns, shift, one turn: a drawing after each.
+          val stages = [0 to 3, 1 to 2, 1 to 1].map { (shift, turns) ->
+              calc.shiftCarriage(shift)
+              calc.crank(turns)
+              pinwheelDrawing(calc)
+          }
+          lines(pinwheelGrid(stages), w = 760.0, h = 160.0, fitToSize = true)
+          println("79 × 123 = ${calc.accumulatorValue}, counter ${calc.counterValue}")
+  - execute: { box: pinwheel_multiply, property: code }

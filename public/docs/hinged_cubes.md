@@ -557,6 +557,8 @@ whether two results are the same object.
   a moving part comes to its neighbours.
 * [Progressive path tracing](path_tracing.md) for materials, environments and the tracer's
   settings.
+* [The Pinwheel Calculator](pinwheel_calculator.md) for a mechanical calculator modelled as a
+  register state and drawn, carry by carry, as it is cranked.
 * [Three.js scenes](three_output.md) for the viewer, its panels and its own browser path tracer.
 * The paper, [arXiv:2611.33505](https://arxiv.org/abs/2611.33505), for cell complexes,
   connectivity graphs and the photo cube's picture tiles.
