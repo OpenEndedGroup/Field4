@@ -794,6 +794,19 @@ run and every frame. A visualizer keeps its values there (the last 120 values of
 which is how it fills up across frames. A marker lives in memory only and is not saved
 with the document.
 
+Everything a marker draws goes into the editor beside its own line of code, and the code itself
+does not move:
+
+- a [histogram, a history or a one-line summary](#histogram-history-and-summary-stats) of the
+  values it has seen;
+- a [piano roll](#piano-rolls-in-the-editor) of the notes coming up;
+- a line over, or a box around, the note of a [pattern](#patterns-played-out-in-their-own-text)
+  that is sounding;
+- [glyphs above characters](#glyphs-above-a-string-bop) of a string of your own (`bop`);
+- a [sparkline](#sparklines) of recent values after the end of the line.
+
+[Which lines ran](#which-lines-ran) colours the line numbers too, but needs no marker.
+
 The editor will write one for you. Press ++cmd+shift+period++, or ++f1++ and **Insert Stack
 Mark**, and Field inserts `__m("…")` at the cursor with a fresh, unique id, such as
 `__m("Zq3kH0B-a7")`. The editor draws that text as a single rune, ᛟ, and the cursor steps over it
@@ -1099,7 +1112,7 @@ println(sparkline((0 until 40).map { sin(it * 0.3) }, SparkStyle.LINE))
 Each value takes half a character, so 40 values fit in 20 columns. The glyphs come from a small font
 of Field's own that is part of its Iosevka; text copied out of Field shows them as empty boxes.
 
-Field draws its own numbers this way too: each frame lane in the [profiler](profiling_timeline.md)
+Field draws its own numbers this way too: each frame lane in the [profiler](profiling_timeline.md#complete-frames-and-named-scopes)
 has a spark of its frame times, the runtime details on the welcome page show the run loop's recent
 interval and work times, and an AI4 chat round shows how long each tool call took. When a box
 prints a sparkline, AI4 reads it as a description such as `[sparkline: 40 bars]`, since a model

@@ -15,7 +15,7 @@ The first page of Field is the Welcome page: the first tab in our desktop app, a
 
 ![The welcome page in a fresh workspace: a document list with a search box and the Starting points, Templates and Kits disclosures on the left, the Changelog and a stack of collapsible panels on the right](assets/welcome/welcome-page.png)
 
-On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime, Vulkan and Python status, AI settings, preferences, and the OSC editor. The search box does full-text search over the whole workspace:
+On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime (whose run-loop interval and work times end in a [sparkline](visualizers.md#sparklines) of recent ticks), Vulkan and Python status, AI settings, preferences, and the OSC editor. The search box does full-text search over the whole workspace:
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/welcoming.mp4" type="video/mp4">
@@ -224,6 +224,11 @@ Box code can also extend and decorate the text editor itself. In the video below
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/pat.mp4" type="video/mp4">
 </video>
+
+Most of this hangs off a [marker](visualizers.md#markers), `__m("name")`: the
+[pattern overline and highlight](visualizers.md#patterns-played-out-in-their-own-text) in the
+video, [glyphs above a string](visualizers.md#glyphs-above-a-string-bop),
+[sparklines](visualizers.md#sparklines), histograms and piano rolls. Visualizers lists them all.
 
 
 ## Other output-area-related things
