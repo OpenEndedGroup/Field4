@@ -126,10 +126,18 @@ val p = 4.0
 val fixed = HolderDither.dither(tone, p, HolderDither.pencils(2, angle = PI / 4, spacing = 6.0))
 // Orientations come from a blurred copy, so the render's grain does not turn the pencils.
 val guide = tone.blur(3)
-val following = HolderDither.dither(tone, p, HolderDither.gradientPencils(guide, count = 2, spacing = 6.0, radius = 8.0, minContrast = 0.04))
+val following = HolderDither.dither(
+    tone,
+    p,
+    HolderDither.gradientPencils(guide, count = 2, spacing = 6.0, radius = 8.0, minContrast = 0.04),
+)
 
-val (pixels, w, h) =
-    HolderDither.montage([HolderDither.toArgb(fixed), HolderDither.toArgb(following)], tone.width, tone.height, columns = 2)
+val (pixels, w, h) = HolderDither.montage(
+    [HolderDither.toArgb(fixed), HolderDither.toArgb(following)],
+    tone.width,
+    tone.height,
+    columns = 2,
+)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
@@ -152,7 +160,8 @@ val photo = RgbTone.load("public/docs/assets/holder_dither/spheres.jpg", width =
 val bright = RgbTone(photo.red.map { it.pow(0.6) }, photo.green.map { it.pow(0.6) }, photo.blue.map { it.pow(0.6) })
 
 // Three pencils, 5 pixels apart; green and blue sample the pattern 2 and 4 pixels further on.
-val pixels = HolderDither.ditherRgb(bright, p = 2.0, HolderDither.pencils(3, angle = PI / 4, spacing = 5.0), channelOffset = 2.0)
+val pixels =
+    HolderDither.ditherRgb(bright, p = 2.0, HolderDither.pencils(3, angle = PI / 4, spacing = 5.0), channelOffset = 2.0)
 display("main", PngEncoder.encode(pixels, bright.width, bright.height))
 ```
 
@@ -166,7 +175,7 @@ window pixels, and checkboxes for edge following and colour; each feeds a push c
 frame, so dragging a slider changes the picture immediately. Run it beneath a renderer, as the
 [texturing lesson](afield_four_graphics.md#texturing) does:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's black and white dither of the spheres at p = 4 with two pencils: a very fine diagonal dot lattice at window resolution whose dots grow into the shadows under the spheres and shrink to white on the lit wall and the spheres' highlights" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's black and white dither of the spheres at p = 4 with two pencils: a very fine diagonal dot lattice at window resolution whose dots grow into the shadows under the spheres and shrink to white on the lit wall and the spheres' highlights" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="1200" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it.
 prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/spheres.jpg")
 photo.transferNow()

@@ -29,12 +29,12 @@ operations:
           layout(set = 0, binding = 0) uniform sampler2D photo;
 
           layout(push_constant) uniform Push {
-              float power;   // Hölder exponent p: high draws crossing lines, low leaves dots
+              float power; // Hölder exponent p: high draws crossing lines, low leaves dots
               float pencils; // number of pencils, 1..4
-              float angle;   // the first pencil's line direction, radians
+              float angle; // the first pencil's line direction, radians
               float spacing; // distance between lines, window pixels
-              float follow;  // 1: pencils turn to follow the picture's edges (paper Sec. 4.1)
-              float colour;  // 1: dither red, green and blue separately; 0: grey
+              float follow; // 1: pencils turn to follow the picture's edges (paper Sec. 4.1)
+              float colour; // 1: dither red, green and blue separately; 0: grey
           } pc;
 
           layout(location = 0) in vec2 uv;
@@ -99,11 +99,12 @@ operations:
               if (pc.colour > 0.5) {
                   vec3 o = vec3(0.0, 1.0, 2.0) * pc.spacing / 3.0;
                   outColor = vec4(
-                      step(dither(x + o.r, normal, n, pc.power), c.r - 1e-4),
-                      step(dither(x + o.g, normal, n, pc.power), c.g - 1e-4),
-                      step(dither(x + o.b, normal, n, pc.power), c.b - 1e-4),
-                      1.0);
-              } else {
+                  step(dither(x + o.r, normal, n, pc.power), c.r - 1e-4),
+                  step(dither(x + o.g, normal, n, pc.power), c.g - 1e-4),
+                  step(dither(x + o.b, normal, n, pc.power), c.b - 1e-4),
+                  1.0);
+              }
+              else {
                   float grey = dot(c, vec3(0.33, 0.33, 0.34));
                   outColor = vec4(vec3(step(dither(x, normal, n, pc.power), grey - 1e-4)), 1.0);
               }
