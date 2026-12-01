@@ -172,10 +172,14 @@ object HolderDither {
 
     /**
      * [count] pencils, the first with its lines at [angle] (radians), the rest turned by π/count
-     * each — the paper's arrangement. Every pencil has the same [spacing] in pixels.
+     * each — the paper's arrangement. Every pencil has the same [spacing] in pixels, and one line of
+     * each passes through ([originX], [originY]), the paper's common reference point p_i.
      */
-    fun pencils(count: Int, angle: Double = PI / 4, spacing: Double = 8.0): List<Pencil> =
-        List(count) { Pencil(angle + PI / 2 + it * PI / count, spacing) }
+    fun pencils(count: Int, angle: Double = PI / 4, spacing: Double = 8.0, originX: Double = 0.0, originY: Double = 0.0): List<Pencil> =
+        List(count) {
+            val normal = angle + PI / 2 + it * PI / count
+            Pencil(normal, spacing, (cos(normal) * originX + sin(normal) * originY) / spacing)
+        }
 
     /**
      * Dithers [tone]: true (white) where the intensity is above g, Eq. 1.
@@ -397,17 +401,40 @@ built on those streamlines, where lines really bend with the form and tone sets 
  * @param width pixels across
  * @param height pixels down
  * @param normals `width * height` angles, row by row
+ * @param confidence how sure the estimate is at each pixel, in tone units (the winning contrast for
+ *   [HolderEngraving.paperOrientation], the coherent gradient for
+ *   [HolderEngraving.structureTensorOrientation]); `null` when unknown. [withFallback] reads it.
  */
-class OrientationField(val width: Int, val height: Int, val normals: DoubleArray) {
+class OrientationField(val width: Int, val height: Int, val normals: DoubleArray, val confidence: DoubleArray? = null) {
     init {
         require(normals.size == width * height) { "OrientationField needs width*height angles" }
+        require(confidence == null || confidence.size == normals.size) { "OrientationField confidence needs width*height values" }
+    }
+
+    /**
+     * Where this field is unsure, [fallback]'s direction instead. Each pixel is blended, in doubled-angle
+     * form, by w = smoothstep([low], [high], confidence): at or below [low] it takes [fallback] outright,
+     * at or above [high] it keeps its own. The paper's k* rule is near random where every contrast C_k
+     * is tiny, on a flat background or a smooth cheek; there a smooth field, or a constant direction
+     * ([constant]), gives the steady hatching an engraver would use. Snap the result with [quantized]
+     * so every region is a stationary pencil again. The result keeps this field's confidence.
+     */
+    fun withFallback(fallback: OrientationField, low: Double, high: Double = 2 * low): OrientationField {
+        val own = confidence ?: return this
+        return OrientationField(width, height, DoubleArray(normals.size) {
+            val t = ((own[it] - low) / (high - low).coerceAtLeast(1e-12)).coerceIn(0.0, 1.0)
+            val w = t * t * (3 - 2 * t)
+            val c = w * cos(2 * normals[it]) + (1 - w) * cos(2 * fallback.normals[it])
+            val s = w * sin(2 * normals[it]) + (1 - w) * sin(2 * fallback.normals[it])
+            0.5 * atan2(s, c)
+        }, own)
     }
 
     /** The normal angle at pixel ([x], [y]), clamped to the edge. */
     operator fun get(x: Int, y: Int): Double = normals[y.coerceIn(0, height - 1) * width + x.coerceIn(0, width - 1)]
 
     /** Every normal turned by [offset] radians; π/2 swaps lines along the tangent for lines along the gradient. */
-    fun rotated(offset: Double) = OrientationField(width, height, DoubleArray(normals.size) { normals[it] + offset })
+    fun rotated(offset: Double) = OrientationField(width, height, DoubleArray(normals.size) { normals[it] + offset }, confidence)
 
     /**
      * Every normal snapped to the nearest of [directions] axes k π / directions. Each region is then
@@ -415,7 +442,7 @@ class OrientationField(val width: Int, val height: Int, val normals: DoubleArray
      */
     fun quantized(directions: Int): OrientationField {
         val step = PI / directions
-        return OrientationField(width, height, DoubleArray(normals.size) { floor(normals[it] / step + 0.5) * step })
+        return OrientationField(width, height, DoubleArray(normals.size) { floor(normals[it] / step + 0.5) * step }, confidence)
     }
 
     /**
@@ -447,6 +474,12 @@ class OrientationField(val width: Int, val height: Int, val normals: DoubleArray
      */
     fun pencils(spacing: Double, count: Int = 1, offset: Double = 0.0): (Int, Int) -> List<Pencil> =
         { x, y -> List(count) { Pencil(get(x, y) + offset + it * PI / count, spacing) } }
+
+    companion object {
+        /** The same [normal] everywhere, with full confidence: a fixed hatching direction as a field. */
+        fun constant(width: Int, height: Int, normal: Double) =
+            OrientationField(width, height, DoubleArray(width * height) { normal }, DoubleArray(width * height) { 1.0 })
+    }
 }
 
 /** A printing ink, its colour on white paper and its classic halftone screen angle. */
@@ -486,17 +519,20 @@ class CmykTone(val cyan: Tone, val magenta: Tone, val yellow: Tone, val black: T
     companion object {
         /**
          * Separates [image] into inks. Black generation takes [blackGeneration] (0..1) of the grey
-         * component, min(c, m, y), into black; under-colour removal then takes that black back out of
-         * cyan, magenta and yellow, (c − k) / (1 − k), so the colour inks are not printed under it.
+         * component g = min(c, m, y) into black, but only above [blackStart]: k = blackGeneration ×
+         * (g − blackStart) / (1 − blackStart), so with a start of 0.5 black prints only in the real
+         * shadows and the colour inks carry the mid-tones. Under-colour removal then takes that black
+         * back out of cyan, magenta and yellow, (c − k) / (1 − k), so they are not printed under it.
          */
-        fun from(image: RgbTone, blackGeneration: Double = 1.0): CmykTone {
+        fun from(image: RgbTone, blackGeneration: Double = 1.0, blackStart: Double = 0.0): CmykTone {
             val n = image.width * image.height
             val out = Array(4) { DoubleArray(n) }
             for (i in 0 until n) {
                 val c = 1 - image.red.values[i]
                 val m = 1 - image.green.values[i]
                 val y = 1 - image.blue.values[i]
-                val k = (blackGeneration * minOf(c, m, y)).coerceIn(0.0, 1.0)
+                val grey = minOf(c, m, y)
+                val k = (blackGeneration * (grey - blackStart) / (1 - blackStart).coerceAtLeast(1e-9)).coerceIn(0.0, 1.0)
                 val rest = 1 - k
                 out[0][i] = if (rest > 1e-9) ((c - k) / rest).coerceIn(0.0, 1.0) else 0.0
                 out[1][i] = if (rest > 1e-9) ((m - k) / rest).coerceIn(0.0, 1.0) else 0.0
@@ -517,10 +553,12 @@ object HolderEngraving {
      * circle, the one whose asymmetric contrast C_k = s(x − 0.1 R v_k) − s(x + R v_k) is largest in
      * magnitude, R = [radius] pixels. The paper smooths its guide with mipmaps; blur [guide] with
      * [Tone.blur] first. Ties keep the first candidate, so a flat area takes direction 0.
-     * Returns the gradient axis as a normal, so a pencil on it has lines along the tangent (Fig. 18a).
+     * Returns the gradient axis as a normal, so a pencil on it has lines along the tangent (Fig. 18a),
+     * with the winning |C_k| as its confidence for [OrientationField.withFallback].
      */
-    fun paperOrientation(guide: Tone, directions: Int = 30, radius: Double = 6.0): OrientationField =
-        OrientationField(guide.width, guide.height, DoubleArray(guide.width * guide.height) {
+    fun paperOrientation(guide: Tone, directions: Int = 30, radius: Double = 6.0): OrientationField {
+        val contrast = DoubleArray(guide.width * guide.height)
+        val normals = DoubleArray(guide.width * guide.height) {
             val x = it % guide.width + 0.5
             val y = it / guide.width + 0.5
             var best = 0.0
@@ -535,8 +573,11 @@ object HolderEngraving {
                     best = a
                 }
             }
+            contrast[it] = bestContrast
             best
-        })
+        }
+        return OrientationField(guide.width, guide.height, normals, contrast)
+    }
 
     /**
      * A smoother gradient axis than [paperOrientation], not in the paper: the dominant eigenvector of
@@ -570,7 +611,13 @@ object HolderEngraving {
         val bxx = Tone(w, h, xx).blur(tensorRadius).values
         val bxy = Tone(w, h, xy).blur(tensorRadius).values
         val byy = Tone(w, h, yy).blur(tensorRadius).values
-        return OrientationField(w, h, DoubleArray(w * h) { 0.5 * atan2(2 * bxy[it], bxx[it] - byy[it]) })
+        // Confidence: sqrt(λ1) − sqrt(λ2), the part of the averaged gradient that agrees on one axis.
+        val confidence = DoubleArray(w * h) {
+            val tr = bxx[it] + byy[it]
+            val d = sqrt((bxx[it] - byy[it]) * (bxx[it] - byy[it]) + 4 * bxy[it] * bxy[it])
+            sqrt(max(0.0, (tr + d) / 2)) - sqrt(max(0.0, (tr - d) / 2))
+        }
+        return OrientationField(w, h, DoubleArray(w * h) { 0.5 * atan2(2 * bxy[it], bxx[it] - byy[it]) }, confidence)
     }
 
     /**
@@ -587,7 +634,25 @@ object HolderEngraving {
         testRatio: Double = 0.5,
         minLength: Double = spacing,
         maxLength: Double = 4.0 * (field.width + field.height),
+    ): List<FLine> = streamlines(field, spacing, { _, _ -> spacing }, step, testRatio, minLength, maxLength)
+
+    /**
+     * Streamlines whose separation changes over the picture: at each point the wanted distance to the
+     * neighbouring lines is [separation] (x, y), never less than [minSpacing]. This is Jobard and
+     * Lefer's variable-density variant; with a separation that grows with the tone, as in [toneSpacing],
+     * lines crowd together in the shadows and spread out in the light, so a pen of one width shows tone.
+     */
+    fun streamlines(
+        field: OrientationField,
+        minSpacing: Double,
+        separation: (Double, Double) -> Double,
+        step: Double = 0.5,
+        testRatio: Double = 0.5,
+        minLength: Double = minSpacing,
+        maxLength: Double = 4.0 * (field.width + field.height),
     ): List<FLine> {
+        val spacing = minSpacing
+        fun sep(x: Double, y: Double) = max(minSpacing, separation(x, y))
         val w = field.width
         val h = field.height
         val gw = (w / spacing).toInt() + 1
@@ -628,7 +693,7 @@ object HolderEngraving {
                 val (bx, by) = aligned(x + ax * step / 2, y + ay * step / 2, ax, ay)
                 val nx = x + bx * step
                 val ny = y + by * step
-                if (!inside(nx, ny) || near(nx, ny, testRatio * spacing)) break
+                if (!inside(nx, ny) || near(nx, ny, testRatio * sep(nx, ny))) break
                 x = nx
                 y = ny
                 dx = bx
@@ -653,19 +718,20 @@ object HolderEngraving {
             var since = 0.0
             for (i in 1 until points.size) {
                 since += step
-                if (since < spacing) continue
-                since = 0.0
                 val (px, py) = points[i]
+                val d = sep(px, py)
+                if (since < d) continue
+                since = 0.0
                 val tx = px - points[i - 1].first
                 val ty = py - points[i - 1].second
                 val l = hypot(tx, ty)
                 if (l <= 0) continue
-                seeds += (px - ty / l * spacing) to (py + tx / l * spacing)
-                seeds += (px + ty / l * spacing) to (py - tx / l * spacing)
+                seeds += (px - ty / l * d) to (py + tx / l * d)
+                seeds += (px + ty / l * d) to (py - tx / l * d)
             }
         }
         fun tryAt(x: Double, y: Double) {
-            if (!inside(x, y) || near(x, y, 0.9 * spacing)) return
+            if (!inside(x, y) || near(x, y, 0.9 * sep(x, y))) return
             val points = trace(x, y, -1.0).asReversed() + listOf(x to y) + trace(x, y, 1.0)
             if ((points.size - 1) * step >= minLength) accept(points)
         }
@@ -816,6 +882,99 @@ object HolderEngraving {
             b = b * (ink.argb and 255) / 255
         }
         (0xff shl 24) or (r shl 16) or (g shl 8) or b
+    }
+
+    /**
+     * A separation for [streamlines] that follows tone: [darkest] pixels apart where [tone] is 0,
+     * rising to [lightest] where it is 1, along tone^[gamma]. The guide is read blurred by [blur] so
+     * the spacing changes smoothly.
+     */
+    fun toneSpacing(tone: Tone, darkest: Double, lightest: Double, gamma: Double = 1.0, blur: Int = 2): (Double, Double) -> Double {
+        val guide = tone.blur(blur)
+        return { x, y -> darkest + (lightest - darkest) * guide.at(x, y).coerceIn(0.0, 1.0).pow(gamma) }
+    }
+
+    /**
+     * [lines] cut to where the pen should draw: a stroke is kept where [tone] is at or below [cutoff]
+     * and lifted where it is lighter, so the highlights are bare paper. Runs shorter than [minLength]
+     * pixels are dropped. Returns one FLine of strokes.
+     */
+    fun toneStrokes(tone: Tone, lines: List<FLine>, cutoff: Double = 0.9, minLength: Double = 2.0): FLine {
+        val out = FLine()
+        for (line in lines) for (stroke in strokes(line)) {
+            var run = ArrayList<Pair<Double, Double>>()
+            fun flush() {
+                var length = 0.0
+                for (i in 1 until run.size) length += hypot(run[i].first - run[i - 1].first, run[i].second - run[i - 1].second)
+                if (run.size >= 2 && length >= minLength) {
+                    out.moveTo(run[0].first, run[0].second)
+                    for (i in 1 until run.size) out.lineTo(run[i].first, run[i].second)
+                }
+                run = ArrayList()
+            }
+            for (pt in stroke) {
+                if (tone.at(pt.first, pt.second) <= cutoff) run += pt else flush()
+            }
+            flush()
+        }
+        return out
+    }
+
+    /**
+     * The paper's composite dithering function, Eq. 8, as used for its Fig. 18c:
+     * g = (1 − t) min_i g_i + t max_i g_i over the pencils at each pixel, with the weight t read from
+     * [weight] (by default the tone itself, blurred, so dark areas take the minimum's fine white lines
+     * and light areas the maximum's crossings). White where [tone] is above g.
+     */
+    fun ditherMinMax(tone: Tone, pencilsAt: (Int, Int) -> List<Pencil>, weight: Tone = tone.blur(2)): BooleanArray =
+        BooleanArray(tone.width * tone.height) {
+            val x = it % tone.width
+            val y = it / tone.width
+            var lo = 1.0
+            var hi = 0.0
+            for (pencil in pencilsAt(x, y)) {
+                val g = pencil.at(x + 0.5, y + 0.5)
+                lo = minOf(lo, g)
+                hi = maxOf(hi, g)
+            }
+            val t = weight.values[it].coerceIn(0.0, 1.0)
+            tone.values[it] > (1 - t) * lo + t * hi
+        }
+
+    /**
+     * The paper's colour rendering (Sec. 4.4): red, green and blue are each run through [levels]'
+     * Eq. 7 against one common geometric function, so the marks come out in the picture's own colours
+     * on white, like coloured pencil. The first layer's noise is shared by the channels; later layers
+     * read the noise at offset coordinates for green and blue, as the paper's shader does, which
+     * shifts their edges slightly apart. Returns ARGB pixels.
+     */
+    fun levelsRgb(
+        image: RgbTone,
+        p: Double,
+        layers: Double = 1.0,
+        scale: Double = 2.0,
+        noise: Double = 0.0,
+        pencilsAt: (Int, Int) -> List<Pencil>,
+    ): IntArray {
+        val m = max(1, floor(layers).toInt())
+        val channels = listOf(image.red, image.green, image.blue)
+        return IntArray(image.width * image.height) {
+            val x = it % image.width
+            val y = it / image.width
+            val g = HolderDither.value(x + 0.5, y + 0.5, pencilsAt(x, y), p) / 2
+            var argb = 0xff000000.toInt()
+            for ((c, channel) in channels.withIndex()) {
+                var sum = 0.0
+                for (j in 0 until m) {
+                    val wj = if (j == 0) 1.0 else j / layers
+                    val offset = if (j == 0) 0 else 17 * c
+                    val eta = noise * (hash(x + offset, y + offset, j) - 0.5)
+                    sum += ceil(channel.values[it] - scale * wj * g + eta).coerceIn(0.0, 1.0)
+                }
+                argb = argb or ((sum / m * 255).toInt() shl (16 - 8 * c))
+            }
+            argb
+        }
     }
 
     /** A deterministic pseudorandom u in [0, 1) for pixel ([x], [y]) and [layer]. */
