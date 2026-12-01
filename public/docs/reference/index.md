@@ -692,7 +692,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45296 public symbols across 2002 source files**, 27265 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45297 public symbols across 2003 source files**, 27266 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -722,7 +722,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 108 | 2378 | 905 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 38 | 977 | 589 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [Machine learning](machine-learning.md) | 39 | 978 | 590 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -1714,6 +1714,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [MavenClasspathManager.kt](workspace.md#mavenclasspathmanager-kt) | Workspace · internal | 10 | 0 | Adds Maven dependencies to the classpath that box code compiles against. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ai/<wbr></small> [McpClientSmokeTest.kt](examples.md#mcpclientsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpConfig.kt](machine-learning.md#mcpconfig-kt) | Machine learning | 18 | 10 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpConfigCommand.kt](machine-learning.md#mcpconfigcommand-kt) | Machine learning | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpServers.kt](machine-learning.md#mcpservers-kt) | Machine learning | 7 | 7 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpTool.kt](machine-learning.md#mcptool-kt) | Machine learning | 18 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>osc/<wbr>query/<wbr></small> [Mdns.kt](networking.md#mdns-kt) | Networking | 9 | 4 | A dependency-free multicast DNS and DNS-SD implementation, sized to advertise and find OSCQuery services on the local network. |  |

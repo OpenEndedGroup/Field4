@@ -4,7 +4,7 @@
 
 Models small enough to train inside a box, in plain Kotlin, while you watch. Flow matching carries one 2D or 3D point cloud onto another and hands back the deformation between them; the multi-output regression head it trains is usable on its own. See [Flow Matching](../flow_matching.md).
 
-38 source file(s), 977 public symbol(s), 589 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+39 source file(s), 978 public symbol(s), 590 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1399,6 +1399,16 @@ One MCP server from `~/.afield/mcp.json`. Either [`command`](machine-learning.md
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">McpConfig</span><span class="p">(</span><span class="k">val</span> <span class="n">servers</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">McpServerConfig</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">problems</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpConfig/#L50)
 
 What the file held: the servers it configures and anything wrong with it, said once per server.
+
+## McpConfigCommand.kt { #mcpconfigcommand-kt }
+
+`src/jvmMain/kotlin/afield/ai/mcp/McpConfigCommand.kt` — [read the source](source/jvmMain/afield/ai/mcp/McpConfigCommand/)
+
+### Top-level functions { #mcpconfigcommand-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpconfigcommand-kt--installmcpconfighandlers"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMcpConfigHandlers</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpConfigCommand/#L53) | `open-user-mcp-config`: make sure the file exists and say where it is, so the page can open it as a file proxy. |
 
 ## McpServers.kt { #mcpservers-kt }
 
