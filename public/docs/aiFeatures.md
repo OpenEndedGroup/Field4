@@ -840,7 +840,7 @@ AI4 can use the tools of any [MCP](https://modelcontextprotocol.io) server: the
 programs Claude Code, Codex and Cursor connect to. List the servers in
 `~/.afield/mcp.json`, in the same `mcpServers` shape those programs read:
 
-```json
+```diffstatic {data-lang=json}
 {
   "mcpServers": {
     "novelty": {
@@ -885,7 +885,7 @@ undeclared: never read-only, and on the HTTP servers also `network`. Declare
 effects for a server you trust, for all its tools or tool by tool, using the
 names in the Effects column on [AI4's built-in tools](ai4_tools.md#every-built-in-tool):
 
-```json
+```diffstatic {data-lang=json}
 "novelty": {
   "command": "/path/to/novelty/.venv/bin/novelty",
   "args": ["mcp"],
