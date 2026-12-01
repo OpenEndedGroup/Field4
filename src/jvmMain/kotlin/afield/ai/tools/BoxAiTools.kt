@@ -6,8 +6,6 @@ import afield.document.graph.Box
 import afield.runtime.lifecycle.Runloop
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.databind.JsonNode
-import com.openai.core.JsonValue
-import com.openai.models.responses.FunctionTool
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.delay as coroutineDelay
 import kotlinx.coroutines.runBlocking
@@ -313,17 +311,17 @@ internal fun boxToolWireName(name: String): String {
 // -- The tool --------------------------------------------------------------------
 
 class BoxTool internal constructor(
-    val name: String,
-    val description: String,
+    override val name: String,
+    override val description: String,
     val boxId: String,
     internal val box: Box,
     internal val params: List<BoxToolArg<*>>,
     internal val tests: List<BoxToolTest> = emptyList(),
     internal val body: suspend BoxToolScope.() -> Any?,
-    val meta: ToolMeta = ToolMeta(namespace = name.substringBefore('.', "doc").ifBlank { "doc" }),
+    override val meta: ToolMeta = ToolMeta(namespace = name.substringBefore('.', "doc").ifBlank { "doc" }),
     /** A hash of the registering box's code when it registered this, for capability checkpoints. */
     val sourceRevision: String = "",
-) {
+) : DynamicAgentTool {
     /** Exact provider source at registration; a later source edit cannot relabel old evidence. */
     val source: String = box.getPropertyRaw("code") as? String ?: ""
     val sourceHash: String = ToolPool.hash(source)
@@ -331,27 +329,9 @@ class BoxTool internal constructor(
     val diagnostics: ToolDiagnostics = ToolDiagnostics(this)
 
     /** JSON-Schema for the parameters (kotlinx form), reusing the static-tool emitter. */
-    val parametersSchema: JsonObject by lazy { buildParamsSchema(params) }
+    override val parametersSchema: JsonObject by lazy { buildParamsSchema(params) }
 
-    val wireName: String get() = boxToolWireName(name)
-
-    /** Build the SDK descriptor, using a portable alias when the authored name needs one. */
-    fun toFunctionTool(): FunctionTool {
-        val paramsBuilder = FunctionTool.Parameters.builder()
-        // Iterate the kotlinx schema object directly (it is a Map<String, JsonElement>), converting
-        // each top-level entry (type/properties/required) to a JsonValue via its JSON text.
-        parametersSchema.forEach { (key, element) ->
-            paramsBuilder.putAdditionalProperty(key, JsonValue.fromJsonNode(aiToolMapper.readTree(element.toString())))
-        }
-        val builder = FunctionTool.builder()
-            .name(wireName)
-            .parameters(paramsBuilder.build())
-            // Optional/defaulted parameters mean this is not an all-required strict schema.
-            .strict(false)
-        val transportDescription = if (wireName != name) "Field tool: $name. $description" else description
-        if (transportDescription.isNotBlank()) builder.description(transportDescription)
-        return builder.build()
-    }
+    override val wireName: String get() = boxToolWireName(name)
 
     /** Core execution: bind+coerce [argsJson], then run the body. `suspend`. */
     suspend fun call(argsJson: String, ctx: ToolExecutionContext? = null): Any =
@@ -372,6 +352,8 @@ class BoxTool internal constructor(
     /** Bridge for the synchronous agent tool loop (runs off the runloop, on an IO thread). */
     internal fun runBlockingFromToolLoop(ctx: ToolExecutionContext, argsJson: String): Any =
         runBlocking { call(argsJson, ctx) }
+
+    override fun callFromToolLoop(ctx: ToolExecutionContext, argsJson: String): Any = runBlockingFromToolLoop(ctx, argsJson)
 
     private suspend fun runBody(bound: Map<String, Any?>, ctx: ToolExecutionContext?): Any {
         checkToolRunloopDispatch()

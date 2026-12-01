@@ -834,6 +834,91 @@ box handing one of its own properties to `registerStudyTools`, which gives the
 chat ten tools for inspecting, editing, comparing and trying variants of it, each
 answering with pictures.
 
+## Tools from an MCP server
+
+AI4 can use the tools of any [MCP](https://modelcontextprotocol.io) server: the
+programs Claude Code, Codex and Cursor connect to. List the servers in
+`~/.afield/mcp.json`, in the same `mcpServers` shape those programs read:
+
+```json
+{
+  "mcpServers": {
+    "novelty": {
+      "command": "/path/to/novelty/.venv/bin/novelty",
+      "args": ["mcp"]
+    },
+    "docs": {
+      "url": "https://example.org/mcp",
+      "headers": { "Authorization": "Bearer …" }
+    }
+  }
+}
+```
+
+A server with `command` runs as a child process of Field and speaks over its
+standard input and output; `args`, `env` and `cwd` are passed as given. A server
+with `url` is reached over streamable HTTP. Give `command` as an absolute path:
+Field started from the Dock does not have your shell's `PATH`.
+
+The chat panel on a box, the document chat and `agent-task` get the servers'
+tools. The first turn that needs them starts the servers and lists their
+tools; they keep running until Field exits. Each tool is named after its
+server, so `rank` on the `novelty` server is `novelty.rank` in Field and
+`novelty__rank` to the model, and it keeps the server's own description and
+argument schema. A server's instructions go into the model's instructions.
+
+Text a tool returns reaches the model as text. Images reach it as images, the
+way a render capture does, and show in the chat. A result the server marks as an
+error counts as a failed call. A call that runs past `timeoutSec` fails and leaves
+the server running; a server that exits fails the call it was in, with its exit
+code and the end of its stderr, and starts again on the next call. A server that
+will not start is named in the instructions, so the model can say why its tools
+are missing; Field tries it again a little later.
+
+An edit to `mcp.json` applies on the next turn. A server whose entry changed is
+restarted; one that was removed is stopped.
+
+### What a server's tools are allowed to do
+
+Field does not know what an outside tool does, so it treats each one as
+undeclared: never read-only, and on the HTTP servers also `network`. Declare
+effects for a server you trust, for all its tools or tool by tool, using the
+names in the Effects column on [AI4's built-in tools](ai4_tools.md#every-built-in-tool):
+
+```json
+"novelty": {
+  "command": "/path/to/novelty/.venv/bin/novelty",
+  "args": ["mcp"],
+  "effects": ["FILESYSTEM_WRITE"],
+  "toolEffects": { "look": ["CAPTURE_IMAGE"], "rank": ["FILESYSTEM_READ"] }
+}
+```
+
+A server's own `readOnlyHint` and `destructiveHint` are ignored: they are claims
+by the server about itself.
+
+### Every key
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `command`, `args`, `env`, `cwd` | | A stdio server: the program, its arguments, extra environment, working directory. |
+| `url`, `headers` | | A streamable HTTP server and the headers sent with every request. |
+| `timeoutSec` | `120` | How long one call may take. |
+| `startupTimeoutSec` | `30` | How long starting, the handshake and listing tools may take. |
+| `exposure` | `direct` | `deferred` lists the tools by name only; the model loads their schemas when it needs them. Worth it for a server with many tools. |
+| `tools` | all | Only these tools, by the server's names. |
+| `effects`, `toolEffects` | undeclared | What the tools do; see above. |
+| `disabled` | `false` | Keep the entry but do not start the server. |
+
+`AFIELD_MCP_CONFIG` (or `-Dafield.mcp.config`) points Field at another file.
+
+??? aside "Agents: where this lives"
+    The client is `afield.ai.mcp` (`McpServers`, `McpTool`, `McpConfig`), on the
+    official Kotlin MCP SDK. Its tools join box `aiTool`s on `ToolRegistry`'s dynamic
+    path (`DynamicAgentTool`), gated by `ToolExecutionContext.mcp`. The smoke test
+    `ai.mcp.client` runs it against `FakeMcpServer` in a child JVM. Field's own MCP
+    server, the other direction, is `dev_docs/agents/FIELD_MCP.md`.
+
 ## Provider and key settings
 
 The simplest setup is the AI settings card on `/welcome`, where you can select

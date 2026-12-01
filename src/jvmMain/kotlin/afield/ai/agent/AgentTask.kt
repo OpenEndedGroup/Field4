@@ -335,6 +335,9 @@ object AgentTaskRunner {
         return try {
             remoteProviderRefusal(request.mode, afield.ai.models.configuredAiProvider(), request.allowRemote)?.let { return failure(it) }
             val ctx = contextFor(info, graph, request.focusBox.ifBlank { null }).let { base ->
+                // A live task is the general chat run headless, MCP servers included; a scripted one starts none.
+                if (request.mode == "live") base.copy(mcp = true) else base
+            }.let { base ->
                 val off = (if (request.programs == "off") setOf(afield.ai.tools.program.RUN_TOOL_PROGRAM) else emptySet()) + request.withhold
                 if (off.isNotEmpty()) base.copy(withheld = base.withheld + off) else base
             }.let { base ->
