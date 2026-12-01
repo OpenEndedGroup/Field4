@@ -6,10 +6,7 @@ import java.io.File
  * Locates a `node` binary new enough to run the JavaScript this repository generates, for the tests
  * and tools that shell out to Node.
  *
- * Generated Kotlin/JS uses `globalThis` (Node 12+) and optional chaining (Node 14+); the JS
- * harnesses under `tools/` that resolve Node the same way need Node 16, so the one floor both sides
- * use is 16 (`tools/verification_runtime.py` `NODE_MINIMUM_MAJOR`, pinned equal to
- * [NodeTool.DEFAULT_MIN_MAJOR] by `tools/test_verification_runtime.py`). A shell that
+ * Generated Kotlin/JS uses `globalThis` (Node 12+) and optional chaining (Node 14+). A shell that
  * inherits several `nvm` bin directories can put an old Node first on `PATH`, and taking the first
  * match then fails inside a temporary `.js` file with a `SyntaxError` that says nothing about the
  * binary. [NodeTool.resolveNode] therefore scans `PATH` for a candidate that meets the version floor
@@ -36,7 +33,8 @@ object NodeTool {
 
     /**
      * Node major version required to run this repository's generated JavaScript and its `tools/`
-     * harnesses. Python's `NODE_MINIMUM_MAJOR` must equal it; a test compares the two.
+     * harnesses (which need 16; the generated JavaScript alone needs 14). Python's
+     * `NODE_MINIMUM_MAJOR` in `tools/verification_runtime.py` must equal it; a test compares the two.
      */
     const val DEFAULT_MIN_MAJOR: Int = 16
 
