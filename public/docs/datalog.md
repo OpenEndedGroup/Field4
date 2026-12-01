@@ -528,23 +528,30 @@ Their agents reused a kept relation in 179 of 180 cases, and agents working in S
 on each call rather than maintaining it incrementally. For a document's few hundred boxes that
 takes milliseconds.
 
-Measured in Field it does not save anything yet. Four related questions about a document were each
+Measured in Field it has not yet paid for itself. Four related questions about a document were
 asked in one conversation, through `agent-task` on OpenAI `gpt-6.1-sol`, with the tool offered and
-with it withheld (`--withhold DatalogSessionRequest`):
+with it withheld (`--withhold DatalogSessionRequest`). Each document is a tree under `loader` and a
+second root. The 400 and 1000 box documents are mostly text frames, because a code box starts its
+own Kotlin REPL and about 250 of them filled Field's 8 GB heap.
 
 | document | arm | rounds | input tokens | output tokens |
 | --- | --- | --- | --- | --- |
-| 9 boxes, 2 runs per arm | session | 8, 8 | 216k, 215k | 600, 605 |
-| 9 boxes, 2 runs per arm | withheld | 4, 3 | 143k, 123k | 232, 206 |
-| 60 boxes, 1 run per arm | session | 7 | 225k | 786 |
-| 60 boxes, 1 run per arm | withheld | 1 | 100k | 720 |
+| 9 boxes | session | 8, 8 | 216k, 215k | 600, 605 |
+| 9 boxes | withheld | 4, 3 | 143k, 123k | 232, 206 |
+| 60 boxes | session | 7 | 225k | 786 |
+| 60 boxes | withheld | 1 | 100k | 720 |
+| 400 boxes | session | 7, 7 | 324k, 295k | 1048, 1384 |
+| 400 boxes | withheld | 5, 5 | 222k, 223k | 932, 1103 |
+| 1000 boxes | session | 7, 6 | 254k, 209k | 1254, 1019 |
+| 1000 boxes | withheld | 5, 5 | 701k, 238k | 1093, 1141 |
 
-Every run gave the same answers. With the session the model defined a relation once and named it
-again in 12 of its 16 later queries. Without the session it called `ListBoxesRequest`, which
-returns the whole graph, and answered from that listing in its head. On documents this small the
-listing fits in context, so a kept relation is extra work. The paper's knowledge graphs were far
-too large to hold in context. These are three runs on one model and two documents, chosen to
-need recursion.
+Every run answered every question correctly. With the session the model defined a relation once
+and named it again in most later queries. Without it, the model used `ListBoxesRequest`, from 60
+boxes on together with a [tool program](ai4_tools.md#many-calls-at-once) that walks the listing in
+JavaScript, which is the Python agent of the paper. Only at 1000 boxes did the session use fewer
+input tokens, and only in one of the two pairs. So the tool is deferred: a chat sees its name and
+loads it when a question needs it. These are a few runs on one model, on questions chosen to need
+recursion.
 
 [Keeping a Datalog session](ai4_tools.md#keeping-a-datalog-session) shows the calls and what they
 return.

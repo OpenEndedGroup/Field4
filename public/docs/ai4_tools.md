@@ -186,10 +186,10 @@ output area and hands the model the picture.
   ],
   "width": 430,
   "height": 172,
-  "inkFraction": 0.03980530016224987,
+  "inkFraction": 0.04012979989183342,
   "dominantColours": [
-    "#050505 74.1%",
-    "#151515 21.9%",
+    "#050505 72.7%",
+    "#151515 23.3%",
     "#3a6ea5 2.4%",
     "#203a56 0.7%",
     "… 2 more"
@@ -904,7 +904,7 @@ A Datalog session kept for the chat over the live document (see [Datalog](datalo
 
 | Tool | What it does | Effects |
 | --- | --- | --- |
-| [`DatalogSessionRequest`](#tool-datalogsessionrequest) | A Datalog session kept for this conversation over the live document, re-read on every call: box(Id), name(Id, N), child(Parent, Child), nested(Outer, Inner), frame(Id, X, Y, W, H), prop(Id, Key, Value), running(Id, Strand), ran(Id, ok\|failed), error(Id, Text). | agent state, read document |
+| [`DatalogSessionRequest` \*](#tool-datalogsessionrequest) | A Datalog session kept for this conversation over the live document, re-read on every call: box(Id), name(Id, N), child(Parent, Child), nested(Outer, Inner), frame(Id, X, Y, W, H), prop(Id, Key, Value), running(Id, Strand), ran(Id, ok\|failed), error(Id, Text). | agent state, read document |
 
 ### `program`
 
@@ -1750,7 +1750,7 @@ Update this chat's in-memory scratchpad. Use append, replace or clear. Use docum
 
 #### `DatalogSessionRequest` { #tool-datalogsessionrequest }
 
-*Effects: agent state, read document. Schema sent with every request.*
+*Effects: agent state, read document. Schema loaded on request.*
 
 A Datalog session kept for this conversation over the live document, re-read on every call: box(Id), name(Id, N), child(Parent, Child), nested(Outer, Inner), frame(Id, X, Y, W, H), prop(Id, Key, Value), running(Id, Strand), ran(Id, ok|failed), error(Id, Text). Rules and facts you assert stay until retracted, and what they derive follows the document, so define a relation once and reuse it in later questions instead of re-deriving it. Use it for recursive or multi-box questions (what is downstream of a box, which failing boxes feed another). Returns rows as a table (query), a proof or the reason it fails (why), or the kept relations with row counts (assert, retract, relations). Fails, keeping the session unchanged, on a parse, safety or stratification error. e.g. op = `assert`, program = `down(A, B) :- child(A, B). down(A, C) :- down(A, B), child(B, C).`; then op = `query`, program = `down(L, X), name(L, "loader"), name(X, N)`.
 

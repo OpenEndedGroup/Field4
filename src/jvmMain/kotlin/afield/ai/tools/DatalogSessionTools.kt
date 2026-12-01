@@ -165,7 +165,7 @@ internal object DatalogSessions {
     "counts (assert, retract, relations). Fails, keeping the session unchanged, on a parse, safety or stratification error. " +
     "e.g. op = `assert`, program = `down(A, B) :- child(A, B). down(A, C) :- down(A, B), child(B, C).`; then op = `query`, " +
     "program = `down(L, X), name(L, \"loader\"), name(X, N)`.")
-@AgentToolMeta("datalog", effects = [ToolEffect.READ_DOCUMENT, ToolEffect.AGENT_STATE])
+@AgentToolMeta("datalog", ToolExposure.DEFERRED, effects = [ToolEffect.READ_DOCUMENT, ToolEffect.AGENT_STATE])
 data class DatalogSessionRequest(
     @JsonPropertyDescription("assert (keep rules/facts), retract (take them back), query (a goal, as the body of a rule), why (prove one fact or say why not), relations (list what is kept), reset.")
     val op: String,

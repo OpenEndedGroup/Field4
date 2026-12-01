@@ -11,15 +11,23 @@ Source: arXiv:2611.29709 (Carneiro Alves de Lima, Cabral Pinheiro).
 
 ## Experiment
 
-`.nightly-tmp/exp.sh` drove four follow-up questions through
-`field_backdoor.py agent-task --follow-up ...`. The withheld arm adds the new `--withhold
-DatalogSessionRequest`. Model: openai gpt-6.1-sol. Results are in `public/docs/datalog.md#a-session-ai4-keeps`.
-In summary, the session arm used about 2x the rounds and input tokens of the withheld arm, at
-about the same output tokens, on 9- and 60-box documents. The withheld arm answered from a single
-`ListBoxesRequest`. Reuse was 12 of 16 later queries naming a kept relation. Answers were identical.
+`.nightly-tmp/exp400.sh <on|off> <rep> <N> <cut>` drove four follow-up questions through
+`field_backdoor.py agent-task --follow-up ...`. The withheld arm adds `--withhold DatalogSessionRequest`.
+The model was openai gpt-6.1-sol. The table is in `public/docs/datalog.md#a-session-ai4-keeps`.
 
-The next thing to try is a document too large for ListBoxes to fit in context (hundreds of boxes
-with properties), or making the tool DEFERRED until that size.
+- From 9 to 400 boxes, the session arm took about 1.3 to 2x the input tokens of the withheld arm.
+  The withheld arm used ListBoxes, plus a JavaScript tool program from 60 boxes on.
+- At 1000 boxes the session arm used 254k and 209k input tokens, against 701k and 238k withheld.
+  It was cheaper in both pairs, but the clear gap was in one pair only.
+- No clear crossover was seen. The tool was made DEFERRED.
+- Every answer was graded against ground truth computed in Python from the setup, and all were correct.
 
-The 60-box setup made b16 `error("boom")`, yet both arms reported it as not failed. This was not
-investigated (it could be a setup RunBox or ExecutionReports detail).
+Large documents use CreateTextNoteRequest frames for most boxes, because each code box starts a K2
+REPL and about 250 of them exhausted the 8 GB heap.
+
+## The b16 "not failed" (fixed)
+
+`agent-task`'s scripted setup ran with `maxToolRounds = 64`, so a 64-plus-step setup silently
+dropped its tail. RunBox b16 was step 65. The ran/error facts were correct. The cap is now one
+round per step (`AgentTask.kt`), and `DatalogSessionToolsTest.ranAndErrorComeFromEachBoxsLastRun`
+covers the facts.
