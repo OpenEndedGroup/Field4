@@ -77,8 +77,8 @@ class DatalogSessionToolsTest {
         val shallow = s.op("query", "down(loader, X)")
         assertFalse("blur" in shallow.text || "draw" in shallow.text, shallow.text)
         assertTrue("mesh" in shallow.text, shallow.text)
-        assertEquals(4, s.questions)
-        assertEquals(4, s.keptUses)
+        assertEquals(5, s.questions)
+        assertEquals(5, s.keptUses)
     }
 
     @Test
