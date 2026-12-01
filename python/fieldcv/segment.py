@@ -80,15 +80,25 @@ class _Transformers:
     def step(self, rgb: np.ndarray, prompts: list) -> dict[int, np.ndarray]:
         h, w = rgb.shape[:2]
         inputs = self.processor(images=rgb, device=self.device, return_tensors="pt")
+        # one call per prompt kind, every object at once: separate calls for objects on the same
+        # frame leave the model without memory for the earlier ones
+        points: dict[int, list] = {}
         for oid, point, box, label in prompts:
-            kw = dict(inference_session=self.session, frame_idx=self.index, obj_ids=oid,
-                      original_size=inputs.original_sizes[0])
-            if box is not None:
-                kw["input_boxes"] = [[[box[0] * w, box[1] * h, box[2] * w, box[3] * h]]]
-            else:
-                kw["input_points"] = [[[[point[0] * w, point[1] * h]]]]
-                kw["input_labels"] = [[[label]]]
-            self.processor.add_inputs_to_inference_session(**kw)
+            if point is not None and box is None:
+                points.setdefault(oid, []).append((point, label))
+        boxes = {oid: box for oid, _, box, _ in prompts if box is not None}
+        common = dict(inference_session=self.session, frame_idx=self.index, original_size=inputs.original_sizes[0])
+        if points:
+            ids = list(points)
+            self.processor.add_inputs_to_inference_session(
+                obj_ids=ids,
+                input_points=[[[[p[0] * w, p[1] * h] for p, _ in points[i]] for i in ids]],
+                input_labels=[[[lab for _, lab in points[i]] for i in ids]], **common)
+        if boxes:
+            ids = list(boxes)
+            self.processor.add_inputs_to_inference_session(
+                obj_ids=ids, input_boxes=[[[b[0] * w, b[1] * h, b[2] * w, b[3] * h] for b in (boxes[i] for i in ids)]],
+                **common)
         if not self.session.obj_ids:
             self.index += 1
             return {}

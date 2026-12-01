@@ -1,0 +1,165 @@
+name: fieldcv_segment_tracking
+description: 'fieldcv click-to-track: a Python box seeds EdgeTAM (fieldcv.Segment) on the dancer in the serpentine-dance
+  sample and publishes the video and each tracked object''s outline through shared memory; two graphics boxes under
+  agent_graphics_context draw them. A second box seeds another object while it runs. Run graphics_renderer_launch
+  first; needs the optional track dependency group.'
+operations:
+- create:
+    box: seg_python_root
+    name: python
+    frame:
+      x: 40.0
+      y: 200.0
+      w: 200.0
+      h: 60.0
+    properties:
+      mainLanguage: python
+- create:
+    box: seg_source
+    name: click to track
+    frame:
+      x: 40.0
+      y: 300.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: "import numpy as np\nimport fieldcv as cv4\nfrom fieldcv import field\n\n# EdgeTAM on the GPU (MPS)\
+        \ when it can; needs the optional track group: uv sync --inexact --group track\nseg = cv4.Segment()\ndancer\
+        \ = seg.add(point=(0.5, 0.5))  # seed: the dancer, at the middle of the first frame\ncamera = field.image(\"\
+        camera\", 360, 480)\noutlines = field.lines(\"outlines\")\n\n\ndef publish(r):\n    camera.write(r[\"frame\"\
+        ].image)\n    # close each outline, so the overlay draws its last edge too\n    outlines.publish([np.vstack([c,\
+        \ c[:1]]) for c in r[\"outlines\"]])\n\n\np = cv4.Pipeline(cv4.sample(\"serpentine\"), seg, on_result=publish).start()\n"
+- connect:
+    parent: seg_python_root
+    child: seg_source
+- wait:
+    seconds: 2
+- execute:
+    box: seg_source
+    property: code
+    type: fragment
+    code: "import numpy as np\nimport fieldcv as cv4\nfrom fieldcv import field\n\n# EdgeTAM on the GPU (MPS) when\
+      \ it can; needs the optional track group: uv sync --inexact --group track\nseg = cv4.Segment()\ndancer = seg.add(point=(0.5,\
+      \ 0.5))  # seed: the dancer, at the middle of the first frame\ncamera = field.image(\"camera\", 360, 480)\n\
+      outlines = field.lines(\"outlines\")\n\n\ndef publish(r):\n    camera.write(r[\"frame\"].image)\n    # close\
+      \ each outline, so the overlay draws its last edge too\n    outlines.publish([np.vstack([c, c[:1]]) for c\
+      \ in r[\"outlines\"]])\n\n\np = cv4.Pipeline(cv4.sample(\"serpentine\"), seg, on_result=publish).start()\n"
+- wait:
+    seconds: 8
+- create:
+    box: seg_add
+    name: add an object
+    frame:
+      x: 40.0
+      y: 440.0
+      w: 300.0
+      h: 60.0
+    properties:
+      code: '# a second object, seeded while the pipeline runs: the white block at the right of the stage
+
+        box_id = seg.add(point=(0.79, 0.73))
+
+        print("tracking", box_id, "with", seg.description)
+
+        '
+- connect:
+    parent: seg_python_root
+    child: seg_add
+- wait:
+    seconds: 2
+- execute:
+    box: seg_add
+    property: code
+    type: fragment
+    code: '# a second object, seeded while the pipeline runs: the white block at the right of the stage
+
+      box_id = seg.add(point=(0.79, 0.73))
+
+      print("tracking", box_id, "with", seg.description)
+
+      '
+- wait:
+    seconds: 2
+- create:
+    box: seg_camera_quad
+    name: camera quad
+    frame:
+      x: 380.0
+      y: 80.0
+      w: 280.0
+      h: 100.0
+    properties:
+      vertex: "#version 450\nlayout(location = 0) in vec3 pos;\nlayout(location = 1) in vec2 tc;\nlayout(location\
+        \ = 0) out vec2 ftc;\nvoid main() {\n    ftc = tc;\n    gl_Position = vec4(pos, 1);\n}\n"
+      fragment: "#version 450\nlayout(location = 0) in vec2 ftc;\nlayout(location = 0) out vec4 uFragColor;\nlayout(set\
+        \ = 0, binding = 0) uniform sampler2D camera;\nvoid main() {\n    uFragColor = vec4(texture(camera, ftc).rgb,\
+        \ 1.0);\n}\n"
+      code: "prop<LoadedTexture>(camera) = NumpyShared.image(\"camera\").texture()\n\nvar module = moduleHere {}\n\
+        var m = Mesh()\nmodule += m named \"camera quad\"\nrenderer += module\n\n// the image fills the window.\
+        \ Field's NDC is y-up, image v is y-down: v = 0 is the top edge\nm.set(4, 6) {\n    pos.add(-1, -1, 0.9,\
+        \ 1, -1, 0.9, 1, 1, 0.9, -1, 1, 0.9)\n    tc.add(0, 1, 1, 1, 1, 0, 0, 0)\n    tri.add(0, 1, 2, 0, 2, 3)\n\
+        }\n"
+- connect:
+    parent: agent_graphics_context
+    child: seg_camera_quad
+- execute:
+    box: seg_camera_quad
+    property: code
+    type: fragment
+    code: "prop<LoadedTexture>(camera) = NumpyShared.image(\"camera\").texture()\n\nvar module = moduleHere {}\n\
+      var m = Mesh()\nmodule += m named \"camera quad\"\nrenderer += module\n\n// the image fills the window. Field's\
+      \ NDC is y-up, image v is y-down: v = 0 is the top edge\nm.set(4, 6) {\n    pos.add(-1, -1, 0.9, 1, -1, 0.9,\
+      \ 1, 1, 0.9, -1, 1, 0.9)\n    tc.add(0, 1, 1, 1, 1, 0, 0, 0)\n    tri.add(0, 1, 2, 0, 2, 3)\n}\n"
+- create:
+    box: seg_outlines
+    name: outlines
+    frame:
+      x: 380.0
+      y: 220.0
+      w: 280.0
+      h: 100.0
+    properties:
+      vertex: "#version 450\nlayout(location = 0) in vec3 pos;\nlayout(location = 1) in vec4 col;\nlayout(location\
+        \ = 0) out vec4 fcol;\nvoid main() {\n    fcol = col;\n    gl_Position = vec4(pos, 1);\n}\n"
+      fragment: "#version 450\nlayout(location = 0) in vec4 fcol;\nlayout(location = 0) out vec4 uFragColor;\nvoid\
+        \ main() {\n    uFragColor = fcol;\n}\n"
+      code: "val outlines = NumpyShared.lines(\"outlines\")\n\nvar module = moduleHere {}\nvar m = Mesh()\nmodule\
+        \ += m named \"overlay\"\nrenderer += module\n\nval width = 0.004 // half the line's width, in NDC: about\
+        \ four pixels across a 1000-pixel window\n\nfun segments(l: List<FLine>) = l.flatMap { it.nodes.zipWithNext()\
+        \ }\n\nframes {\n    while (frame()) {\n        val segs =\n            segments(outlines.lines()).map {\
+        \ it to vec(1.0, 0.85, 0.2, 1.0) }\n        if (segs.isEmpty()) {\n            // Empty detections must\
+        \ clear the previous frame's overlay.\n            m.resize(0, 0)\n            continue\n        }\n   \
+        \     // each segment is a thin quad, two triangles, since GPU lines are a single pixel wide\n        m.set(4\
+        \ * segs.size, 2 * segs.size) {\n            for ((i, s) in segs.withIndex()) {\n                val (ab,\
+        \ c) = s\n                // image (u, v), v down, to Field's y-up NDC (2u - 1, 1 - 2v)\n              \
+        \  val ax = 2 * ab.first.to.x - 1\n                val ay = 1 - 2 * ab.first.to.y\n                val bx\
+        \ = 2 * ab.second.to.x - 1\n                val by = 1 - 2 * ab.second.to.y\n                val len = maxOf(Math.hypot((bx\
+        \ - ax).toDouble(), (by - ay).toDouble()), 1e-6)\n                val nx = -(by - ay) / len * width\n  \
+        \              val ny = (bx - ax) / len * width\n                pos.add(ax + nx, ay + ny, 0.1)\n      \
+        \          pos.add(ax - nx, ay - ny, 0.1)\n                pos.add(bx - nx, by - ny, 0.1)\n            \
+        \    pos.add(bx + nx, by + ny, 0.1)\n                4 { col.add(c.x, c.y, c.z, c.w) }\n               \
+        \ tri.add(4 * i, 4 * i + 1, 4 * i + 2)\n                tri.add(4 * i, 4 * i + 2, 4 * i + 3)\n         \
+        \   }\n        }\n    }\n}\n"
+- connect:
+    parent: agent_graphics_context
+    child: seg_outlines
+- launch:
+    box: seg_outlines
+    property: code
+    strand: overlay
+    code: "val outlines = NumpyShared.lines(\"outlines\")\n\nvar module = moduleHere {}\nvar m = Mesh()\nmodule\
+      \ += m named \"overlay\"\nrenderer += module\n\nval width = 0.004 // half the line's width, in NDC: about\
+      \ four pixels across a 1000-pixel window\n\nfun segments(l: List<FLine>) = l.flatMap { it.nodes.zipWithNext()\
+      \ }\n\nframes {\n    while (frame()) {\n        val segs =\n            segments(outlines.lines()).map { it\
+      \ to vec(1.0, 0.85, 0.2, 1.0) }\n        if (segs.isEmpty()) {\n            // Empty detections must clear\
+      \ the previous frame's overlay.\n            m.resize(0, 0)\n            continue\n        }\n        // each\
+      \ segment is a thin quad, two triangles, since GPU lines are a single pixel wide\n        m.set(4 * segs.size,\
+      \ 2 * segs.size) {\n            for ((i, s) in segs.withIndex()) {\n                val (ab, c) = s\n    \
+      \            // image (u, v), v down, to Field's y-up NDC (2u - 1, 1 - 2v)\n                val ax = 2 * ab.first.to.x\
+      \ - 1\n                val ay = 1 - 2 * ab.first.to.y\n                val bx = 2 * ab.second.to.x - 1\n \
+      \               val by = 1 - 2 * ab.second.to.y\n                val len = maxOf(Math.hypot((bx - ax).toDouble(),\
+      \ (by - ay).toDouble()), 1e-6)\n                val nx = -(by - ay) / len * width\n                val ny\
+      \ = (bx - ax) / len * width\n                pos.add(ax + nx, ay + ny, 0.1)\n                pos.add(ax -\
+      \ nx, ay - ny, 0.1)\n                pos.add(bx - nx, by - ny, 0.1)\n                pos.add(bx + nx, by +\
+      \ ny, 0.1)\n                4 { col.add(c.x, c.y, c.z, c.w) }\n                tri.add(4 * i, 4 * i + 1, 4\
+      \ * i + 2)\n                tri.add(4 * i, 4 * i + 2, 4 * i + 3)\n            }\n        }\n    }\n}\n"
