@@ -1031,6 +1031,15 @@ played (the proof ends in the fact `euc(20, 4, 16, 0)`) and shows that the snare
 
 [Open →](offline.html?file=assets/agent_transcripts/datalog_rhythm_rules/metadata.edn)
 
+### ai4_datalog_session
+
+[A session AI4 keeps](datalog.md#a-session-ai4-keeps): **the Datalog session behind AI4's
+`DatalogSessionRequest`, run from a box.** Three boxes, `loader`, `mesh` and `draw`, form a chain.
+The fourth asserts a `down` relation once, asks two questions that reuse it, then retracts the
+recursive rule and asks again, printing each turn's answer and the kept relations' row counts.
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_datalog_session/metadata.edn)
+
 ### frames_lifecycle
 
 **A frame loop, from start to cleanup.** The companion to

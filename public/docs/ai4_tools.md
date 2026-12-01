@@ -433,6 +433,64 @@ ran, which is how the model knows the edit has not taken effect yet.
 }
 ```
 
+## Keeping a Datalog session
+
+For a question that follows edges, such as everything below a box or which failing boxes feed another, the model can keep a [Datalog](datalog.md#a-session-ai4-keeps) session for the chat. The document's boxes, edges, properties and last runs are read again on every call. The rules it asserts stay until it retracts them. Here it defines what lies downstream of a box once:
+
+<!-- ai4-call DatalogSessionRequest -->
+```diffstatic {data-lang=json}
+{
+  "op": "assert",
+  "program": "down(A, B) :- child(A, B). down(A, C) :- down(A, B), child(B, C). failedBelow(A, X) :- down(A, X), ran(X, failed)."
+}
+```
+
+```diffstatic {data-lang=json}
+{}
+```
+
+A later question uses the kept relation instead of deriving it again. The result names the kept relations the question used:
+
+<!-- ai4-call DatalogSessionRequest -->
+```diffstatic {data-lang=json}
+{
+  "op": "query",
+  "program": "down(S, X), name(S, \"Settings\"), name(X, N), ran(X, R)"
+}
+```
+
+```diffstatic {data-lang=json}
+{}
+```
+
+`why` gives the derivation of one fact:
+
+<!-- ai4-call DatalogSessionRequest -->
+```diffstatic {data-lang=json}
+{
+  "op": "why",
+  "program": "down({{uid:Settings}}, {{uid:Wave}})"
+}
+```
+
+```diffstatic {data-lang=json}
+{}
+```
+
+Retracting a rule takes what it derived with it, and the result lists what is still kept:
+
+<!-- ai4-call DatalogSessionRequest -->
+```diffstatic {data-lang=json}
+{
+  "op": "retract",
+  "program": "failedBelow(A, X) :- down(A, X), ran(X, failed)."
+}
+```
+
+```diffstatic {data-lang=json}
+{}
+```
+
 ## Many calls at once
 
 When a step means several similar calls, the model can write them as one short JavaScript

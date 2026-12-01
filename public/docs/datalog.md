@@ -506,6 +506,31 @@ The session commands are `#help`, `#boxes` (load the live document into the base
 `#relations`, `#facts <relation>`, `#program`, `#why <goal>`, `#whynot <goal>` and `#reset`. A `#why`
 about a fact that is not there points you at `#whynot`, which is where you wanted to be.
 
+## A session AI4 keeps
+
+AI4 gets the same model as a tool, `DatalogSessionRequest`, and keeps it for the length of a chat.
+The document relations above are read again on every call, with two more from each box's last
+run: `ran(Id, ok)` or `ran(Id, failed)`, and `error(Id, Text)` for a failed one. Rules and facts
+the agent asserts stay until it retracts them. So a relation defined to answer the first question
+is still there for the second, and its rows follow the document. A box connected between two
+questions shows up in the second answer without the rule being asserted again.
+
+The operations are `assert`, `retract`, `query`, `why` (a derivation, or the narrowing walk when the
+fact does not hold), `relations` (what is kept, with how many rows each has now) and `reset`. An
+assert that would leave the program unsafe or unstratifiable is refused and the session stays as
+it was. Retracting a rule takes what it derived with it. Each chat focused on a box has its own
+session, and the document chat has one more.
+
+The idea comes from Carneiro Alves de Lima and Cabral Pinheiro,
+[*Cache the Knowledge, Not Just the Prompt: Dynamic Datalog as the Action Language for LLM Agents*](https://arxiv.org/abs/2611.29709).
+Their agents reused a kept relation in 179 of 180 cases, and agents working in SQL or Python wrote
+23–82% more output tokens for the same chains of questions. Field's version recomputes the model
+on each call rather than maintaining it incrementally. For a document's few hundred boxes that
+takes milliseconds.
+
+[Keeping a Datalog session](ai4_tools.md#keeping-a-datalog-session) shows the calls and what they
+return.
+
 ## Rules that decide when notes play
 
 A program can also be a score. Write `event(Instrument, Note, Velocity, T)` rules, where `T` is a

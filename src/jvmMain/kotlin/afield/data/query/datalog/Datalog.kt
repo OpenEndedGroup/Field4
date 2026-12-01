@@ -126,6 +126,35 @@ class Datalog {
         if (relation.add(row, 0)) cached = null
     }
 
+    /**
+     * Take back what [add] put in: every rule in [source] whose text matches a rule present, and every
+     * ground fact in it. Rules are matched by their printed form, so `p(X) :- q(X).` retracts the rule
+     * however it was spaced when added. Derived facts follow on the next [solve], since the model is
+     * recomputed from what remains. Returns how many rules and facts were removed.
+     */
+    fun retract(source: String): Int {
+        var removed = 0
+        DatalogParser.parse(source).rules.forEach { rule ->
+            if (rule.isFact && rule.head.terms.all { it is DlConst }) {
+                val relation = edb[rule.head.pred] ?: return@forEach
+                if (relation.remove(rule.head.terms.map { dlNormalize((it as DlConst).value) })) {
+                    removed++
+                    if (relation.size == 0) edb.remove(rule.head.pred)
+                }
+            } else {
+                val text = rule.toString()
+                val present = ruleList.filter { it.toString() == text }
+                if (present.isNotEmpty()) {
+                    ruleList.removeAll(present)
+                    ruleKeys.removeAll(present.toSet())
+                    removed += present.size
+                }
+            }
+        }
+        if (removed > 0) cached = null
+        return removed
+    }
+
     /** Forget everything — facts, rules, queries, and the cached model. */
     fun reset() {
         ruleList.clear()

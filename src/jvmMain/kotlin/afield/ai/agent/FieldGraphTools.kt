@@ -388,6 +388,9 @@ class FieldGraphTools(
     var onTextEdit: ((Box, String, String, String) -> Unit)? = null
     var gardenOwner: Box? = null
 
+    /** Run [action] where the box graph may be read, with this session bound; other tools' read path. */
+    fun <T> onOwnerThread(action: () -> T): T = host.onOwner(info, action)
+
     fun readGarden(req: ReadConversationGardenRequest): String = host.onOwner(info) {
         val owner = gardenOwner ?: error("This turn has no conversation garden.")
         val garden = afield.ai.conversation.AiConversationGarden.read(owner)

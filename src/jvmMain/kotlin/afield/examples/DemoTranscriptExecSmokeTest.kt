@@ -361,6 +361,9 @@ object DemoTranscriptExecSmokeTest {
         // Two pure-compute Datalog rhythm boxes: grids as text and an offline Pat render to a
         // <audio> data URL (showPatAudio), plus a why() proof. No Window, no audio device.
         "datalog_rhythm_rules",
+        // Four pure-compute boxes: three print a line, the fourth drives a DatalogSession (the
+        // session AI4 keeps) over the document's box graph. No Window, no Renderer, no model.
+        "ai4_datalog_session",
         // Eight pure-compute pattern boxes; showPatRoll is drawToSVG -> display, so no Window, no
         // Renderer, no GPU and no audio device.
         "pattern_language_composition",
