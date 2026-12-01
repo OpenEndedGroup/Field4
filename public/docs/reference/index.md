@@ -319,6 +319,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [knowledge](ai4.md#ai4filestorecli-kt)
 - [learning](machine-learning.md#deepsets-kt)
     - [pen](machine-learning.md#corpora-kt)
+- [mcp](machine-learning.md#mcpconfig-kt)
 - [memory](machine-learning.md#chathistory-kt)
 - [models](ai4.md#ai4installer-kt)
 - [planning](machine-learning.md#cem-kt)
@@ -418,7 +419,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 - [Examples](examples.md#agenttooldemoevidence-kt)
 - [Internal](internal.md#collectionliteralcompileaudit-kt)
-- <span class="reference-internal">[ai](examples.md#boxaitoolssmoketest-kt)</span>
+- [ai](examples.md#boxaitoolssmoketest-kt)
 - [audio](examples.md#trackingresonatorresynthesisexample-kt)
 - [brief](examples.md#briefeditorextensionworkout-kt)
 - [ceres](examples.md#ceresarchitecturaldslsmoke-kt)
@@ -691,13 +692,13 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45219 public symbols across 1995 source files**, 27225 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45275 public symbols across 2001 source files**, 27253 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 246 | 795 | 360 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 248 | 799 | 362 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
@@ -720,8 +721,8 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 107 | 2367 | 897 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
-| [Machine learning](machine-learning.md) | 35 | 934 | 569 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
+| [AI4](ai4.md) | 108 | 2376 | 903 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [Machine learning](machine-learning.md) | 38 | 977 | 589 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
 | [Output](output.md) | 1 | 25 | 25 (100%) |  |
@@ -892,7 +893,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [BooleanNetworkSoundDocs.kt](audio.md#booleannetworksounddocs-kt) | Audio | 15 | 13 | The clips on `boolean_network_music_examples.md`: each figure's note stream played through the pinned Tidal Dirt-Samples. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [BooleanNetworksSmokeTest.kt](examples.md#booleannetworkssmoketest-kt) | Examples · internal | 3 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [BoxAgentTask.kt](ai4.md#boxagenttask-kt) | AI4 | 2 | 2 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [BoxAiTools.kt](ai4.md#boxaitools-kt) | AI4 | 58 | 35 | A box contributes tools to its document's AI agents with `aiTool(name) { }`, an idempotent Kotlin DSL that serves both the in-app chat and external MCP agents. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [BoxAiTools.kt](ai4.md#boxaitools-kt) | AI4 | 58 | 34 | A box contributes tools to its document's AI agents with `aiTool(name) { }`, an idempotent Kotlin DSL that serves both the in-app chat and external MCP agents. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ai/<wbr></small> [BoxAiToolsSmokeTest.kt](examples.md#boxaitoolssmoketest-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>execution/<wbr></small> [BoxBodyRun.kt](workspace.md#boxbodyrun-kt) | Workspace | 3 | 3 | Which boxes are executing their body right now, as distinct from a frame loop or callback the body started: `BoxBodyRun` counts each box's nested body runs, and a source-backed block reads it to refuse re-entering its own box. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [BoxBytecode.kt](workspace.md#boxbytecode-kt) | Workspace | 61 | 28 | The rewrite of a freshly compiled Kotlin box snippet: a list of passes, each a method visitor, run over every class the compiler emitted for the snippet, just before it is evaluated. |  |
@@ -1184,6 +1185,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr></small> [Dyn4jScene.kt](simulation.md#dyn4jscene-kt) | Simulation | 44 | 18 | A 2D rigid-body scene: dyn4j's `World` behind a Kotlin surface that addresses bodies by handle, with a converter from Field's own drawing into collision geometry. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>data/<wbr>graph/<wbr></small> [dynamic_graph_field.kt](data.md#dynamic-graph-field-kt) | Data | 11 | 11 | The two useful ways to *look at* `dynamic_graph_systems.kt` — the point cloud and the weighted edges joining it, so a time-varying graph can be watched rather than described. | [Graphs that change while you watch](../dynamic_graph_systems_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>data/<wbr>graph/<wbr></small> [dynamic_graph_systems.kt](data.md#dynamic-graph-systems-kt) | Data | 157 | 32 | Time-varying point-and-edge systems: point clouds that move every frame while the graph joining them is continually reinforced and decayed. | [Graphs that change while you watch](../dynamic_graph_systems_examples.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [DynamicAgentTool.kt](ai4.md#dynamicagenttool-kt) | AI4 | 8 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>buffers/<wbr></small> [DynamicBuffer.kt](graphics.md#dynamicbuffer-kt) | Graphics | 22 | 16 | The cursor a Vulkan buffer is written through: std430 padding, integers packed into float slots, and a buffer that grows under a write that would run past its end. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>stdlib/<wbr></small> [DynamicGraphSystemsExample.kt](examples.md#dynamicgraphsystemsexample-kt) | Examples | 4 | 4 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [dynamicRouting.kt](workspace.md#dynamicrouting-kt) | Workspace · internal | 4 | 1 | A registry that maps URI prefixes to directories, so the server can serve files from folders chosen at runtime. |  |
@@ -1249,6 +1251,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [FabricateSimulationChainDemo.kt](examples.md#fabricatesimulationchaindemo-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>fabricated/<wbr></small> [FabricateVirtualShadowMap.kt](renderers.md#fabricatevirtualshadowmap-kt) | Renderers | 32 | 32 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [FaceInset.kt](graphics.md#faceinset-kt) | Graphics | 4 | 4 | Moving some faces of a solid inward and leaving the rest where they are: a clearance between parts that meet, without thinning them. | [Solids that cannot fail: Manifold in Field](../manifold.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ai/<wbr></small> [FakeMcpServer.kt](examples.md#fakemcpserver-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>distribution/<wbr></small> [Families.kt](math.md#families-kt) | Math | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [FanOutDispatch.kt](graphics.md#fanoutdispatch-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr>pressure/<wbr></small> [FastMechanics.kt](simulation.md#fastmechanics-kt) | Simulation | 2 | 1 | The packed kernel for the membrane energy: `FastMechanics` computes the same energy and gradient as `Mechanics` from flat arrays prepacked once per solve. |  |
@@ -1709,6 +1712,10 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>functions/<wbr></small> [math.kt](math.md#math-kt) | Math | 13 | 13 | `Number`-taking overloads of the trigonometric functions, so `sin(1)` and `sin(1f)` work without writing `.toDouble()` at every call site. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>matrixprofile/<wbr></small> [MatrixProfile.kt](math.md#matrixprofile-kt) | Math | 29 | 25 | Matrix profiles of a single series: for every subsequence, the distance to its nearest neighbour. | [Motifs, Discords and Contrast: the Matrix Profile](../matrix_profile.md), [Agent transcript gallery](../agent_transcripts.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [MavenClasspathManager.kt](workspace.md#mavenclasspathmanager-kt) | Workspace · internal | 10 | 0 | Adds Maven dependencies to the classpath that box code compiles against. |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ai/<wbr></small> [McpClientSmokeTest.kt](examples.md#mcpclientsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpConfig.kt](machine-learning.md#mcpconfig-kt) | Machine learning | 18 | 10 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpServers.kt](machine-learning.md#mcpservers-kt) | Machine learning | 7 | 7 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>mcp/<wbr></small> [McpTool.kt](machine-learning.md#mcptool-kt) | Machine learning | 18 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>osc/<wbr>query/<wbr></small> [Mdns.kt](networking.md#mdns-kt) | Networking | 9 | 4 | A dependency-free multicast DNS and DNS-SD implementation, sized to advertise and find OSCQuery services on the local network. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>mesh/<wbr></small> [MeasurementHelpers.kt](graphics.md#measurementhelpers-kt) | Graphics | 4 | 4 | Small helpers for checking a mesh measurement against a known answer in a box. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>physics/<wbr>pressure/<wbr></small> [Mechanics.kt](simulation.md#mechanics-kt) | Simulation | 13 | 3 | The membrane energy and its gradient: `Mechanics` evaluates film, tape, tether, gravity, ground contact and gas work for one set of node positions under a `LoadCase`. | [Pressure membranes](../pressure_membranes.md) |
@@ -2600,7 +2607,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr>program/<wbr></small> [ToolProgramRunner.kt](ai4.md#toolprogramrunner-kt) | AI4 | 0 | 0 | The sandbox a tool program runs in: one `RunToolProgramRequest`'s JavaScript, in a fresh GraalJS context that can reach the conversation's tools and nothing else. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr>program/<wbr></small> [ToolProgramTools.kt](ai4.md#toolprogramtools-kt) | AI4 | 42 | 12 | `RunToolProgramRequest` is one tool whose argument is a short JavaScript program, so a model that would have spent twelve rounds calling twelve tools spends one. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [ToolRunloopDispatch.kt](ai4.md#toolrunloopdispatch-kt) | AI4 | 0 | 0 | The check that turns a deadlocking `aiTool` call into an error message. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [Tools.kt](ai4.md#tools-kt) | AI4 | 374 | 122 | The request and result classes of the tools Field's AI agent can call, and the registry that dispatches a call by name to its handler. | [AI4's built-in tools](../ai4_tools.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [Tools.kt](ai4.md#tools-kt) | AI4 | 375 | 123 | The request and result classes of the tools Field's AI agent can call, and the registry that dispatches a call by name to its handler. | [AI4's built-in tools](../ai4_tools.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>polytope/<wbr></small> [Topology.kt](polytopes.md#topology-kt) | Polytopes | 91 | 63 | The abstract incidence complex — the authoritative value in `afield.geometry.polytope`, and the one layer that knows nothing about coordinates. | [Polytopes: topology first, coordinates later](../polytope_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [TptFilterDocs.kt](audio.md#tptfilterdocs-kt) | Audio | 4 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>ai/<wbr></small> [TrackedAnalysis.kt](audio-ai.md#trackedanalysis-kt) | Audio AI | 1 | 1 | One explicit analysis request, followed from submission to durable result. |  |

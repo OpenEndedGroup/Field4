@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-246 source file(s), 795 public symbol(s), 360 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+248 source file(s), 799 public symbol(s), 362 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1152,6 +1152,34 @@ A document defines a study as capable as a library one, from box code alone.
 | Declaration | Summary |
 | --- | --- |
 | <a id="documentstudysmoketest-kt--documentstudysmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L83) |  |
+
+## FakeMcpServer.kt { #fakemcpserver-kt }
+
+`src/jvmMain/kotlin/afield/examples/ai/FakeMcpServer.kt` — [read the source](source/jvmMain/afield/examples/ai/FakeMcpServer/)
+
+### FakeMcpServer { #fakemcpserver-kt-fakemcpserver }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">FakeMcpServer</span></code>](source/jvmMain/afield/examples/ai/FakeMcpServer/#L27)
+
+A stdio MCP server for [`McpClientSmokeTest`](examples.md#mcpclientsmoketest-kt-mcpclientsmoketest), written against the wire format rather than an SDK so the client is tested against something it did not produce. Tools: `echo`, `picture` (a PNG image block), `fail` (`isError`), `sleep` (for timeouts) and `crash` (exits with code 3 after a line on stderr).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="fakemcpserver-kt--fakemcpserver--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/FakeMcpServer/#L29) |  |
+
+## McpClientSmokeTest.kt { #mcpclientsmoketest-kt }
+
+`src/jvmMain/kotlin/afield/examples/ai/McpClientSmokeTest.kt` — [read the source](source/jvmMain/afield/examples/ai/McpClientSmokeTest/)
+
+### McpClientSmokeTest { #mcpclientsmoketest-kt-mcpclientsmoketest }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">McpClientSmokeTest</span></code>](source/jvmMain/afield/examples/ai/McpClientSmokeTest/#L43)
+
+AI4's MCP client ([`McpServers`](machine-learning.md#mcpservers-kt-mcpservers)) against a real stdio server, [`FakeMcpServer`](examples.md#fakemcpserver-kt-fakemcpserver), run in a child JVM from this one's classpath. No model: it goes through `ToolRegistry` the way both bridges do, and checks - tools appear only where [`ToolExecutionContext.mcp`](ai4.md#tools-kt--toolexecutioncontext--mcp) is set, as `fake__echo` to a model and `fake.echo` on the MCP face, with the server's schema; - undeclared tools carry UNDECLARED and are not read-only, and an `mcp.json` declaration is honoured; - text comes back as text, an image block as an image the Anthropic bridge nests in its tool_result, and `isError` as `error: true`; - a call past `timeoutSec` fails without killing the server; a crash fails the call with the exit code and stderr, and the next call starts the server again; - a server that cannot start is reported in the instructions rather than missing in silence; - [`McpServers.shutdown`](machine-learning.md#mcpservers-kt--mcpservers--shutdown) ends the process.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpclientsmoketest-kt--mcpclientsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/McpClientSmokeTest/#L45) |  |
 
 ## RectslBoxToolsSmokeTest.kt { #rectslboxtoolssmoketest-kt }
 
