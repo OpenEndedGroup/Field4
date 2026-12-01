@@ -2812,6 +2812,7 @@ fun registerBuiltinCommands() {
     w.refreshLayerShortcutActions = ::refreshLayerShortcutActions
     w.openUserThemeProxyBox = ::openUserThemeProxyBox
     w.openUserKeybindingsProxyBox = ::openUserKeybindingsProxyBox
+    w.openUserMcpConfigProxyBox = ::openUserMcpConfigProxyBox
     w.reloadUserKeybindings = ::reloadUserKeybindings
     w.macroTranscriptMarkStart = ::macroTranscriptMarkStart
     w.macroTranscriptMarkEndAndSave = ::macroTranscriptMarkEndAndSave
@@ -3009,6 +3010,13 @@ fun registerBuiltinCommands() {
             detail:"Open ~/.afield/keybindings.yaml as an absolute file proxy",
             run: () => {
                 window.openUserKeybindingsProxyBox()
+            }
+        },{
+            id:'open-user-mcp-servers',
+            label:"Open MCP Servers",
+            detail:"Open ~/.afield/mcp.json, the MCP servers AI4 uses, as an absolute file proxy",
+            run: () => {
+                window.openUserMcpConfigProxyBox()
             }
         },{
             id:'reload-user-keybindings',
