@@ -10,6 +10,9 @@ the operation-transcript op vocabulary, runtime-specific launch behavior, settle
 barrier, and output capture — live in the JVM and are reused verbatim. See
 [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md) and [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md).
 
+The other direction, Field's AI4 as an MCP *client* of other servers (`~/.afield/mcp.json`), is
+`afield.ai.mcp`; see "Tools from an MCP server" in `public/docs/aiFeatures.md`.
+
 The bridge talks to an **already-running** Field; it never launches the JVM. The point
 is to converse about the document you already have open. If Field is not running (or has
 no document open) tools return a friendly error telling you to open it.

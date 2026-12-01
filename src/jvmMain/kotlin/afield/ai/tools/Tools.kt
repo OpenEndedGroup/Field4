@@ -1105,6 +1105,12 @@ data class ToolExecutionContext(
      * (the editor kinds, the document chat, a headless task, MCP) the waiting tools are not offered.
      */
     val suspendable: Boolean = false,
+    /**
+     * Whether this conversation gets the tools of the MCP servers configured in `~/.afield/mcp.json`
+     * ([afield.ai.mcp.McpServers]). Only AI4's general chat and a live agent task say so: offering them
+     * starts the servers, which a test context or an inline edit has no reason to do.
+     */
+    val mcp: Boolean = false,
 ) {
     /** Whether the document this conversation acts on refuses edits: the session's flag, or Field's global one. */
     fun documentReadOnly(): Boolean = afield.app.server.ReadOnlyDocuments.global || fieldGraph?.info?.readOnly == true
@@ -1356,7 +1362,7 @@ internal class ToolRegistry {
                 handler.fn(ctx, typedArgs(handler.cls))
             } else {
                 // Fall through to a document-authored tool with this name.
-                dynamicTool(dynamicToolsIn(ctx), name)!!.runBlockingFromToolLoop(ctx, rawArgs())
+                dynamicTool(dynamicToolsIn(ctx), name)!!.callFromToolLoop(ctx, rawArgs())
             }
         } catch (e: Throwable) {
             // A class rewritten under this Field is not the call's fault and no retry fixes it: an answer, not a throw.
@@ -1378,19 +1384,25 @@ internal class ToolRegistry {
     }
 
     /** The box tool called [name], by its own name or the [BoxTool.wireName] a model calls it by. */
-    private fun dynamicTool(tools: List<BoxTool>, name: String): BoxTool? =
+    private fun dynamicTool(tools: List<DynamicAgentTool>, name: String): DynamicAgentTool? =
         tools.firstOrNull { it.name == name } ?: tools.firstOrNull { it.wireName == name }
 
-    /** Dynamic tools visible under [ctx], excluding any whose name or wire name a built-in has. */
-    private fun dynamicToolsIn(ctx: ToolExecutionContext): List<BoxTool> {
+    /**
+     * Dynamic tools visible under [ctx], excluding any whose name or wire name a built-in has: the document's
+     * box tools, then, where [ToolExecutionContext.mcp] says so, the MCP servers' tools. An MCP tool whose name
+     * a box tool already has is left out rather than refused, because the server, not the document, chose it.
+     */
+    private fun dynamicToolsIn(ctx: ToolExecutionContext): List<DynamicAgentTool> {
         val tools = (ctx.focus?.document?.takeIf { it.isNotBlank() }?.let(DocumentToolRegistry::toolsFor) ?: ctx.dynamicTools)
             .filter { it.name !in handlers.keys && it.wireName !in handlers.keys && it.name !in ctx.withheld && it.wireName !in ctx.withheld }
         val collisions = tools.groupBy { it.wireName }.values.filter { it.size > 1 }
         require(collisions.isEmpty()) { "Conflicting tool identities: ${collisions.flatten().joinToString { it.name }}" }
-        return tools
+        if (!ctx.mcp) return tools
+        val taken = handlers.keys + ctx.withheld + tools.flatMap { listOf(it.name, it.wireName) }
+        return tools + afield.ai.mcp.McpServers.tools().filter { it.name !in taken && it.wireName !in taken }
     }
 
-    internal fun openAiDynamicToolsIn(ctx: ToolExecutionContext): Map<String, BoxTool> =
+    internal fun openAiDynamicToolsIn(ctx: ToolExecutionContext): Map<String, DynamicAgentTool> =
         dynamicToolsIn(ctx).associateBy { it.wireName }
 
     // --- Provider-neutral face (used by the MCP backdoor bridge) -----------

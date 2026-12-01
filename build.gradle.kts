@@ -1126,6 +1126,8 @@ kotlin {
 
 //                implementation("io.insert-koin:koin-ktor:4.0.4")
                 implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
+                // AI4's MCP client (afield.ai.mcp): stdio and streamable-HTTP servers become AI4 tools.
+                implementation("io.modelcontextprotocol:kotlin-sdk-client:0.16.0")
 
                 implementation("org.jetbrains.trove4j:trove4j:20160824")
                 implementation("org.json:json:20240303")

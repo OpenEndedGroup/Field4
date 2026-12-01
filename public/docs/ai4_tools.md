@@ -12,7 +12,9 @@ next. Neither appears in your chat as JSON: you see the boxes change and the mod
 shortened here, and box IDs are shown as `<uid of Name>`.
 
 Your own tools join these when you register them; see
-[Give the AI a tool of your own](aiFeatures.md#give-the-ai-a-tool-of-your-own). Each tool is a
+[Give the AI a tool of your own](aiFeatures.md#give-the-ai-a-tool-of-your-own). So do the tools of
+any MCP server you list in `~/.afield/mcp.json`; see
+[Tools from an MCP server](aiFeatures.md#tools-from-an-mcp-server). Each tool is a
 request class in Field's source, and the [AI4 codebase reference](reference/ai4.md) carries its
 KDoc: start from [`Tools.kt`](reference/ai4.md#tools-kt) for the core set and
 [`ToolMeta.kt`](reference/ai4.md#toolmeta-kt) for what the Effects column means.

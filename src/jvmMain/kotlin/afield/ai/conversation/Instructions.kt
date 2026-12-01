@@ -249,6 +249,8 @@ ${ctx.documentGuides.catalogueContext()}
     // What the schemas cannot tell the model: deferred tools (by name, to load), program-only tools, and every
     // tool from outside core — extensions and box-authored aiTools, which the adverts above never mention.
     Ai4BackdoorTools.registry.catalogue(ctx).takeIf { it.isNotEmpty() }?.let { ad("tools.catalogue", it) }
+    // Each MCP server's own instructions, or why its tools are missing (afield.ai.mcp.McpServers).
+    if (ctx.mcp) afield.ai.mcp.McpServers.instructions().takeIf { it.isNotEmpty() }?.let { ad("tools.mcp", it) }
 
     val hasGlslIncludeManifest = ctx.attachments.any { it.fileName == "afield://glsl-includes/manifest" }
     val includeGuidance = if (hasGlslIncludeManifest || lang.name.startsWith("GLSL", ignoreCase = true)) {
