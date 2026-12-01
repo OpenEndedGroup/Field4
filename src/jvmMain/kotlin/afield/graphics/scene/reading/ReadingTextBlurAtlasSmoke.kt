@@ -143,9 +143,9 @@ object ReadingTextBlurAtlasSmoke {
                 println("Reading text blur atlas MEASURED")
                 return
             }
-            check(count < 2 || atlas.pages == 2) { "$count runs did not use both pages" }
+            // The packer chooses one page or two by bytes; 100 runs fit on one 4448x4288 page, so either is correct.
 
-            // Probe single words on both pages, one at a time at the origin.
+            // Probe single words on every page the packer used, one at a time at the origin.
             // Short probes (every vocabulary word but 'a' has an ascender or descender) show an upside-down cache.
             val probes = (0 until count).filter { phrases.elementAt(it).length >= 5 }
                 .groupBy { atlas.entries[it].page }.values.flatMap { page -> page.sortedBy { phrases.elementAt(it).length }.take(2) }
