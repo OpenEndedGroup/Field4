@@ -5719,6 +5719,21 @@ macro run exact_triangle_coverage
 
 [Open →](offline.html?file=assets/agent_transcripts/exact_triangle_coverage/metadata.edn)
 
+### nanite_cluster_lod
+
+**Nanite-style cluster level of detail, crack free.** CPU boxes build a cluster DAG over a bumpy torus
+with `ClusterLod`, show the crack two separately simplified halves open and the locked border that
+closes it, the DAG with its cut, and triangles drawn against the error threshold; beneath a renderer, a
+box draws the view-dependent cut coloured by cluster id at two thresholds. See
+[Cluster level of detail](afield_four_graphics.md#cluster-lod).
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod --file dev_docs/agents/transcripts/nanite_cluster_lod.yaml
+macro run nanite_cluster_lod
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod/metadata.edn)
+
 ### atmospheric_sky
 
 **A sky made from sunlight and air, with the sun on a slider.** Beneath a renderer, one fullscreen box

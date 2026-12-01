@@ -2792,6 +2792,87 @@ do that.
   [GPU tiger's](#gezira-gpu-tiger) `GeziraGpuScene`; for one exact filled path,
   [Slug](slug_paths.md).
 
+## Cluster level of detail { #cluster-lod }
+
+A dense mesh seen from far away spends most of its triangles on detail smaller than a pixel.
+Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 2021
+([talk video](https://www.youtube.com/watch?v=uvHhrPY8bwY)), picks a level of detail per cluster of
+128 triangles rather than per object, so the near side of a mesh can be dense while the far side is
+coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
+
+`ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
+four at a time, simplifies each group to half its triangles, and cuts the result into clusters
+again, repeating until one group is left. Simplification and clustering are meshoptimizer's
+(`meshopt_simplify`, `meshopt_buildMeshlets`), through LWJGL.
+
+### Why the borders are locked
+
+Two neighbouring pieces simplified on their own each move their shared edge in their own way, and
+the edge no longer matches: a crack opens between them. Below, a strip of a torus cut into two
+halves, each simplified to a quarter of its triangles. On the left the halves were simplified
+freely; on the right with their borders locked (`meshopt_SimplifyLockBorder`), so the seam keeps
+every vertex it started with:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "locked borders"
+val (freeL, freeR) = simplifyBoth(false)
+val (lockL, lockR) = simplifyBoth(true)
+```
+
+Locking would freeze the mesh if the borders stayed in the same place. They do not: at the next
+level the groups are formed from different clusters, so last level's locked border is this level's
+interior and gets simplified then.
+
+### The DAG and the cut
+
+Every cluster carries two errors: `selfError`, the error of the simplification that made it (zero
+for the original clusters), and `parentError`, the error of the simplification its group went
+through. Each group's error is at least the largest error of its members, so errors only rise up
+the DAG. `dag.cut(t)` draws the clusters with `selfError <= t < parentError`. The members of a group
+share one `parentError`, and the clusters the group became share that same number as their
+`selfError`, so at any threshold a group is drawn either as its members or as its replacement:
+never both, never neither, and the two meet their neighbours along the same locked edges.
+
+One dot per cluster, original clusters at the top; grey lines join each group's members to the
+clusters it became, and the orange dots are the cut at the median group error, the "water line":
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-dag.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-dag" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_dag" alt="Rows of dots, one row per level, wide at the top and narrowing downward, joined by faint grey lines between levels. Orange dots, the clusters of the cut, sit in a band across the middle levels, with an orange line through them."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "the cluster DAG"
+val cut = dag.cut(threshold).map { it.id }.toSet()
+```
+
+The triangles a cut draws fall steadily as the threshold rises, from the full mesh to the single
+last group:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling in steps to a few hundred triangles."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "triangles against threshold"
+val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount } }
+```
+
+### Drawn beneath the renderer
+
+`dag.cutView(pixels, eyeX, eyeY, eyeZ, projScale)` projects each error to pixels from the
+camera, dividing by the distance to the nearest point of a bounding sphere. A group's sphere
+encloses its members' spheres, so projected errors still rise up the DAG and the cut stays crack
+free. The box below draws the same torus twice, each cluster in its own colour from
+`dag.coloredSoup(cut)`: the left one at the slider's threshold, the right one at eight times it.
+The near side of each torus is finer than the far side:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-render.png" capture="native-window" native-wait-frames="30" timeout="240" max-width="1600" embed=true name="cluster-lod-render" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_draw" alt="Two bumpy tori in a native window, their surfaces a patchwork of coloured clusters. The left torus has many small patches; the right, at eight times the error threshold, far fewer and larger ones, finest on the side nearest the camera."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "clusters on the GPU"
+```
+
+This Mac has no mesh shaders, so the box rebuilds an ordinary `Mesh` whenever the cut changes,
+three vertices per triangle so each cluster can have its own colour. Nanite selects clusters on the
+GPU and draws them with mesh shaders (or a software rasteriser for tiny triangles); doing that
+here, with the cut in a compute or task shader, is future work for a machine with mesh shaders.
+
+`ClusterLodTest` checks, over a 9,216-triangle torus, that every group's border is the same before
+and after simplification, that errors and bounding spheres rise up the DAG, and that every cut, by
+object-space error and from several eye positions, is closed (on the torus every edge is used by
+exactly two triangles) with no group drawn twice. Open the
+[starting point](agent_transcripts.md#nanite_cluster_lod) to try it.
+
 ## Stopping the renderer
 
 Stopping the box that owns `renderer` also stops every running box connected beneath it, then

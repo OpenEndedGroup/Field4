@@ -1,0 +1,336 @@
+name: nanite_cluster_lod
+description: >-
+  A Nanite-style cluster level-of-detail DAG (Karis, Stubbe, Wihlidal, SIGGRAPH 2021) built with
+  afield.geometry.mesh.ClusterLod over a bumpy torus: 128-triangle clusters, groups of four simplified
+  with meshoptimizer under a locked border, re-split and repeated. CPU boxes show the crack two
+  separately simplified halves open and the locked border that closes it, the DAG with the cut's
+  water line, and triangles drawn against the error threshold. Beneath a renderer, a box draws the
+  cut coloured by cluster id, with the screen-space error threshold on a slider.
+docs:
+  - page: afield_four_graphics.md
+    why: "The page's cluster level-of-detail captures replay this transcript."
+operations:
+  - create:
+      box: lod_crack
+      name: locked borders
+      frame:
+        x: 40.0
+        y: 200.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          // A strip of the torus cut in two halves along a seam, each half simplified to a quarter on its own.
+          val (pos, idx) = ClusterLod.torus(48, 24)
+          val half = idx.size / 2
+          val left = idx.copyOfRange(0, half)
+          val right = idx.copyOfRange(half, idx.size)
+
+          // Unrolled (u, v) grid coordinates of a vertex, for drawing the mesh flat.
+          fun uv(v: Int) = vec((v / 24) * 20.0, (v % 24) * 20.0)
+
+          fun wire(tris: IntArray, color: Vec4, dx: Double) = fline {
+              for (t in 0 until tris.size / 3) {
+                  val a = uv(tris[3 * t])
+                  val b = uv(tris[3 * t + 1])
+                  val c = uv(tris[3 * t + 2])
+                  // skip the triangles that wrap round the torus
+                  if (a.distance(b) > 100 || b.distance(c) > 100 || a.distance(c) > 100) continue
+                  moveTo(a.x + dx, a.y)
+                  lineTo(b.x + dx, b.y)
+                  lineTo(c.x + dx, c.y)
+                  lineTo(a.x + dx, a.y)
+              }
+              this.color = color
+              thickness = 1.0
+          }
+
+          fun simplifyBoth(lock: Boolean) = ClusterLod.simplify(pos, left, left.size / 4 / 3 * 3, lock).first to
+                  ClusterLod.simplify(pos, right, right.size / 4 / 3 * 3, lock).first
+
+          val (freeL, freeR) = simplifyBoth(false)
+          val (lockL, lockR) = simplifyBoth(true)
+          val orange = vec(0.95, 0.55, 0.2, 1.0)
+          val blue = vec(0.3, 0.65, 1.0, 1.0)
+
+          // Edges used by only one triangle of the two halves together: on a closed torus, every one is a crack.
+          fun crackEdges(a: IntArray, b: IntArray): List<Pair<Int, Int>> {
+              val count = HashMap<Pair<Int, Int>, Int>()
+              val all = a + b
+              for (t in 0 until all.size / 3) for (e in 0 until 3) {
+                  val p = all[3 * t + e]
+                  val q = all[3 * t + (e + 1) % 3]
+                  count.merge(minOf(p, q) to maxOf(p, q), 1, Int::plus)
+              }
+              return count.filterValues { it != 2 }.keys.toList()
+          }
+
+          fun red(edges: List<Pair<Int, Int>>, dx: Double) = fline {
+              for ((p, q) in edges) {
+                  val a = uv(p)
+                  val b = uv(q)
+                  if (a.distance(b) > 100) continue
+                  moveTo(a.x + dx, a.y)
+                  lineTo(b.x + dx, b.y)
+              }
+              color = vec(1.0, 0.15, 0.2, 1.0)
+              thickness = 4.0
+          }
+
+          val freeCracks = crackEdges(freeL, freeR)
+          val lockCracks = crackEdges(lockL, lockR)
+          lines(
+              [
+                  wire(freeL, orange, 0.0),
+                  wire(freeR, blue, 0.0),
+                  red(freeCracks, 0.0),
+                  wire(lockL, orange, 1080.0),
+                  wire(lockR, blue, 1080.0),
+                  red(lockCracks, 1080.0),
+              ],
+              channel = "seams",
+              w = 2060.0,
+              h = 470.0,
+              fitToSize = true,
+          )
+
+          println("simplified separately: ${freeCracks.size} cracked edges")
+          println("with locked borders:   ${lockCracks.size} cracked edges")
+  - execute:
+      box: lod_crack
+      property: code
+  - create:
+      box: lod_dag
+      name: the cluster DAG
+      frame:
+        x: 40.0
+        y: 340.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          val (pos, idx) = ClusterLod.torus(96, 48)
+          val dag = ClusterLod.build(pos, idx)
+          println("${idx.size / 3} triangles, ${dag.clusters.size} clusters in ${dag.levels} levels, ${dag.groups.size} groups")
+
+          // One dot per cluster, a row per level; a line from each group member to each cluster the group became.
+          val threshold = dag.groups.map { it.error }.sorted()[dag.groups.size / 2]
+          val cut = dag.cut(threshold).map { it.id }.toSet()
+          val byLevel = dag.clusters.groupBy { it.level }
+          val width = 1200.0
+          fun at(c: LodCluster): Vec2 {
+              val row = byLevel[c.level]!!
+              return vec((row.indexOf(c) + 0.5) * width / row.size, 80.0 + c.level * 110.0)
+          }
+
+          val edges = fline {
+              for (g in dag.groups) for (m in g.members) for (o in g.outputs) {
+                  val a = at(dag.clusters[m])
+                  val b = at(dag.clusters[o])
+                  moveTo(a.x, a.y)
+                  lineTo(b.x, b.y)
+              }
+              color = vec(0.6, 0.6, 0.6, 0.18)
+              thickness = 0.6
+          }
+          val dots = dag.clusters.map { c ->
+              val p = at(c)
+              fline {
+                  circle(p.x, p.y, if (c.id in cut) 6.0 else 3.0)
+                  filled = true
+                  color = if (c.id in cut) vec(0.95, 0.55, 0.2, 1.0) else vec(0.45, 0.6, 0.8, 1.0)
+              }
+          }
+          // The water line: the cut runs through every level whose clusters have selfError <= t < parentError.
+          val water = fline {
+              val pts = (0 until dag.levels).mapNotNull { l ->
+                  val row = byLevel[l]!!.filter { it.id in cut }
+                  if (row.isEmpty()) null else l
+              }
+              moveTo(0.0, 80.0 + pts.average() * 110.0)
+              lineTo(width, 80.0 + pts.average() * 110.0)
+              color = vec(0.95, 0.55, 0.2, 0.5)
+              thickness = 2.0
+          }
+          lines([edges, water] + dots, channel = "dag", w = width, h = 80.0 + dag.levels * 110.0, fitToSize = true)
+          println("cut at error ${"%.4f".format(threshold)}: ${cut.size} clusters, ${dag.cut(threshold).sumOf { it.triangleCount }} triangles")
+  - execute:
+      box: lod_dag
+      property: code
+  - create:
+      box: lod_counts
+      name: triangles against threshold
+      frame:
+        x: 40.0
+        y: 480.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          val (pos, idx) = ClusterLod.torus(384, 192)
+          val dag = ClusterLod.build(pos, idx)
+          val thresholds = (0..40).map { 1e-5 * Math.pow(10.0, it / 10.0) }
+          val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount } }
+          val chart = Chart(title = "triangles drawn", xLabel = "object-space error threshold", yLabel = "triangles")
+          chart.xKind = ScaleKind.LOG
+          chart.yKind = ScaleKind.LOG
+          chart.line("cut", thresholds, tris)
+          showChart(chart)
+          println("${idx.size / 3} triangles, ${dag.levels} levels; ${tris.first()} at ${thresholds.first()}, ${tris.last()} at ${thresholds.last()}")
+  - execute:
+      box: lod_counts
+      property: code
+  - create:
+      box: agent_graphics_context
+      name: renderer
+      frame:
+        x: 40.0
+        y: 40.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field")
+              Renderer(window)
+          }
+
+          println("agent graphics renderer ready")
+          start(renderer::run)
+  - launch:
+      box: agent_graphics_context
+      property: code
+      type: code
+      strand: renderer
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field")
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+  - wait:
+      frames: 3
+  - create:
+      box: lod_draw
+      name: clusters on the GPU
+      frame:
+        x: 400.0
+        y: 40.0
+        w: 320.0
+        h: 100.0
+      properties:
+        code: |
+          /*
+          The cluster DAG's cut drawn beneath the renderer, each cluster in its own colour, twice: the
+          left torus at the slider's screen-space error threshold, the right at eight times it. A
+          cluster is drawn when its error, projected to pixels from the camera, is at most the
+          threshold and its group's error is above it. A torus's triangles are rebuilt whenever its
+          cut changes.
+          */
+          val (torusPos, torusIdx) = ClusterLod.torus(384, 192)
+          val dag = ClusterLod.build(torusPos, torusIdx)
+
+          val module = moduleHere()
+          renderer += "cluster-lod" to module
+          val camera = Camera()
+          camera.at = vec(0.0, 2.0, 3.6)
+
+          var pixels = 1.0
+          controlGroup("Cluster LOD") {
+              slider("Error threshold (pixels), left", min = 0.1, max = 10.0, initialValue = pixels) { pixels = it }
+          }
+          displayOpen("Cluster LOD")
+
+          // one Mesh per torus, offset left and right
+          class Copy(val dx: Float, val scale: Double) {
+              val mesh = Mesh()
+              var shown = listOf<Int>()
+          }
+          val copies = [Copy(-1.5f, 1.0), Copy(1.5f, 8.0)]
+          for ((i, c) in copies.withIndex()) {
+              module += "torus$i" to c.mesh
+              c.mesh.p = camera.p
+              c.mesh.m = camera.m
+          }
+
+          loop {
+              val eye = camera.at
+              val projScale = (window.height / (2 * Math.tan(Math.toRadians(30.0)))).toFloat()
+              for (c in copies) {
+                  // the eye relative to this copy, since the DAG lives at the origin
+                  val cut = dag.cutView((pixels * c.scale).toFloat(), eye.x - c.dx, eye.y, eye.z, projScale)
+                  val ids = cut.map { it.id }
+                  if (ids == c.shown) continue
+                  c.shown = ids
+                  val (p, col4) = dag.coloredSoup(cut)
+                  val n = p.size / 3
+                  c.mesh.set(n, n / 3) {
+                      for (i in 0 until n) {
+                          pos.add(p[3 * i] + c.dx, p[3 * i + 1], p[3 * i + 2])
+                          col.add(col4[4 * i], col4[4 * i + 1], col4[4 * i + 2], 1.0)
+                      }
+                      for (t in 0 until n / 3) tri.add(3 * t, 3 * t + 1, 3 * t + 2)
+                  }
+                  println("threshold ${"%.1f".format(pixels * c.scale)} px: ${cut.size} clusters, ${n / 3} triangles")
+              }
+              frame()
+              true
+          }
+        vertex: |
+          #version 450
+          layout(location = 0) in vec3 pos;
+          layout(location = 1) in vec4 col;
+          layout(location = 0) out vec4 fcol;
+          layout(location = 1) out vec3 wpos;
+
+          // camera matrices from the box, through m.p and m.m
+          layout(push_constant) uniform matrices {
+              mat4 p;
+              mat4 m;
+          } pc;
+
+          void main() {
+              gl_Position = pc.p * pc.m * vec4(pos, 1);
+              fcol = col;
+              wpos = pos;
+          }
+        fragment: |
+          #version 450
+          layout(location = 0) in vec4 fcol;
+          layout(location = 1) in vec3 wpos;
+          layout(location = 0) out vec4 color;
+
+          void main() {
+              // flat facets from screen-space derivatives, so each triangle reads on top of its cluster colour
+              vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
+              float light = 0.35 + 0.65 * abs(dot(n, normalize(vec3(0.4, 0.8, 0.3))));
+              color = vec4(fcol.rgb * light, 1.0);
+          }
+  - connect:
+      parent: agent_graphics_context
+      child: lod_draw
+  - launch:
+      box: lod_draw
+      property: code
+  - await:
+      wait: pending
+  - wait:
+      frames: 30
