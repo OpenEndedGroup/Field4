@@ -1091,6 +1091,7 @@ kotlin {
                 implementation("org.lwjgl:lwjgl-openal:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-opengl:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-par:$lwjglVersion")
+                implementation("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion")
                 //                implementation("org.lwjgl:lwjgl-openvr:${lwjglVersion}")
                 implementation("org.lwjgl:lwjgl-openxr:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-stb:$lwjglVersion")
@@ -1115,6 +1116,7 @@ kotlin {
                     implementation("org.lwjgl:lwjgl-opengl::$classifier")
                     if (!classifier.contains("macos")) implementation("org.lwjgl:lwjgl-openxr::$classifier")
                     implementation("org.lwjgl:lwjgl-par::$classifier")
+                    implementation("org.lwjgl:lwjgl-meshoptimizer::$classifier")
                     implementation("org.lwjgl:lwjgl-vma::$classifier")
                     if (classifier.contains("macos")) implementation("org.lwjgl:lwjgl-vulkan::$classifier")
                 }
