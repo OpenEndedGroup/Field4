@@ -12,7 +12,7 @@ AI4 is the agent that lives inside Field: the chat panel on every box, the docum
 
 Start from [AI features](../aiFeatures.md) and [AI4's built-in tools](../ai4_tools.md), which show these at work. The other user pages: [Let AI4 wait for long builds](../ai4_long_builds.md), [Experimenting with AI4](../ai4_experiments.md), [Let AI4 drive a live webpage](../ai4_live_iframe.md), [AI4 Paints](../ai4_painting.md) and [Reading saved AI4 chats](../ai4_chat_archive.md). Model training, ONNX inference and semantic retrieval are under [Machine learning](machine-learning.md).
 
-106 source file(s), 2346 public symbol(s), 885 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+106 source file(s), 2347 public symbol(s), 886 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -2538,6 +2538,12 @@ Constants: `General`, `Inline`, `Error`, `Chat`.
 ## OutputAreaContext.kt { #outputareacontext-kt }
 
 `src/jvmMain/kotlin/afield/ai/conversation/OutputAreaContext.kt` — [read the source](source/jvmMain/afield/ai/conversation/OutputAreaContext/)
+
+### Top-level functions { #outputareacontext-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="outputareacontext-kt--agentoutputarealines"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">agentOutputAreaLines</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/conversation/OutputAreaContext/#L43) | The lines AI4 reads at the start of a turn about this document's output areas and editor markers, with this box as the current one: what a person can print to see what the agent is told. |
 
 ## TurnSuspension.kt { #turnsuspension-kt }
 
