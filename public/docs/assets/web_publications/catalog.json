@@ -2524,6 +2524,36 @@
         "public/docs/assets/agent_transcripts/gp_instruments/metadata.edn": "052d757f91aa48f5ffe65537db158a366aa335246f8ecc97416c312dd3e7585c"
       }
     },
+    "assets/agent_transcripts/gp_uncertainty/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-01T06:37:36.087Z",
+      "channels": 8,
+      "file": "assets/web_publications/gp_uncertainty/document/metadata.edn",
+      "files": {
+        "assets/web_publications/gp_uncertainty/document/metadata.edn": "1afa7b3b60c4c5e6b86d21a0b21c3358a12dd306543b08e630ac83042cf8ec5a",
+        "assets/web_publications/gp_uncertainty/document/outputs.json": "771d522f9f9b749392e69356518b1a0a26d261fdddf559b4e21afb0657c3d216",
+        "assets/web_publications/gp_uncertainty/outputs/0.html": "188677d81c110d72c06b1dd2aa7047f5c3e37eb1a7af532e8a36296eb9e1fb53",
+        "assets/web_publications/gp_uncertainty/outputs/1.html": "c2ce1b5966d344a79b4501e5719757c44bf36705d54643ff8493433acb996a5d",
+        "assets/web_publications/gp_uncertainty/outputs/2.html": "16f5434b22fb6a3f628d84db5d1bbe02acb7068ff6be0dde1aa5ff0982ab7e7c",
+        "assets/web_publications/gp_uncertainty/outputs/3.html": "3cdc5b1c6f268dc2ccd9b42b7217da3124759c9001e8eb17bc31875707ac2ce8",
+        "assets/web_publications/gp_uncertainty/outputs/4.html": "a9dc2ba4197ba12355ba3b2798d35d77953fe7e1dfc2a8687063bfccaac5c92a",
+        "assets/web_publications/gp_uncertainty/outputs/5.html": "968428de9eb8bda3a05c439c509d53936ec30d476e0c9a1a3907ea78627ed7d8",
+        "assets/web_publications/gp_uncertainty/outputs/6.html": "63ebebf297f990aad10829c3ffb4c07cbbfb382924ae6317456e3e316b72ee51",
+        "assets/web_publications/gp_uncertainty/outputs/7.html": "247bb3d0aa3df5a5f1fd3e2a3c8a13a908afec7ca6683985a99b319ab10a7ce6"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/gp_uncertainty/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/gp_uncertainty.yaml": "60fac5f1b3655907a5fecbed8eac947f73a88102b11993b52e30509ae3a372e3",
+        "public/docs/assets/agent_transcripts/gp_uncertainty/gp_conformal_code_.kt": "74a34e5257726de47f86c97a33580664fcc556bb26c35cf194a976b1b10dd2b7",
+        "public/docs/assets/agent_transcripts/gp_uncertainty/gp_reserve_code_.kt": "1c760d32709ae712b11291ba63e0ad60e1a3c37cf07539bdaa6b7ee7a2e96f34",
+        "public/docs/assets/agent_transcripts/gp_uncertainty/gp_two_uncertainties_code_.kt": "f6f75a36aaee4c1535f5e8210f7b4c9ed0b352fe4d9d68c72185699b88994c85",
+        "public/docs/assets/agent_transcripts/gp_uncertainty/guides/gaussian_processes.md": "5b9190c05dd6e1aa15da9ebb50cccc5a8331e755f23334eb25837a7b3710dee7",
+        "public/docs/assets/agent_transcripts/gp_uncertainty/metadata.edn": "f0f5d635094971c2e017440858c00f456dc15a88f90096ae29038b622583fdf0"
+      }
+    },
     "assets/agent_transcripts/gpu_state/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:02:14.490Z",
