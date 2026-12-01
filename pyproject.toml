@@ -50,6 +50,15 @@ cv = [
     # helper) when any landmarker is created, CPU delegate or not; inside Field that kills the JVM.
     "mediapipe>=0.10.14,<1.0",
 ]
+track = [
+    # Optional click-to-track segmentation for fieldcv (`fieldcv.Segment`): EdgeTAM / SAM 2.1 tiny
+    # through transformers' streaming video session. Large (torch); never part of a default gate.
+    # Install with `uv sync --inexact --group cv --group track` into the venv Field's JEP is bound to.
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "transformers>=4.57",
+    "timm>=1.0",
+]
 manim = [
     # Optional Manim Community scenes in Python boxes (`python/fieldmanim`): manim computes the
     # animation, Field draws its Bézier paths. Nothing is rendered by Cairo or encoded to video.
