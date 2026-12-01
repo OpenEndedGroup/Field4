@@ -24,6 +24,7 @@ the same answer, which is the only property that makes the page checkable by a h
 Usage:
     python tools/guard_corpora.py            # print the block, and diff it against the page
     python tools/guard_corpora.py --write    # rewrite the block in place
+    python tools/guard_corpora.py --check    # exit 1 if the block is stale, print nothing else
 """
 
 from __future__ import annotations
@@ -205,10 +206,12 @@ def current_block(text: str) -> str:
     return text[start : end + len(END)] + "\n"
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="rewrite the block in dev_docs/GUARD_CORPORA.md")
-    args = parser.parse_args()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the block in dev_docs/GUARD_CORPORA.md")
+    mode.add_argument("--check", action="store_true", help="exit 1 when the block is stale, without printing it")
+    args = parser.parse_args(argv)
 
     fresh = render()
     text = PAGE.read_text()
@@ -222,7 +225,8 @@ def main() -> int:
         print("guard_corpora: rewrote the generated block in dev_docs/GUARD_CORPORA.md")
         return 0
 
-    sys.stdout.write(fresh)
+    if not args.check:
+        sys.stdout.write(fresh)
     if have != fresh:
         print(
             "\nguard_corpora: dev_docs/GUARD_CORPORA.md is STALE — run "

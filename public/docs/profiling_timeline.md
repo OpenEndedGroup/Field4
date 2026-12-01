@@ -119,7 +119,10 @@ boundary establishes a baseline; subsequent boundaries complete intervals. Stopp
 discards its unfinished final interval.
 
 Choose **Frame budgets** to see mean, p50, p95, p99 and maximum interval, mean thread CPU,
-allocated bytes per frame, and counts exceeding your interval or allocation guide. Select
+allocated bytes per frame, and counts exceeding your interval or allocation guide. Under each
+frame lane's numbers a [sparkline](visualizers.md#sparklines) draws its frame times oldest first;
+past 80 frames each glyph shows the longest frame in its slice, so a single hitch still stands
+out. Select
 one of the slowest intervals, then switch to **Coroutines & scopes** or **Hot code**: the
 brush stays on that interval. **Frame interval** and **Bytes per frame** also work as
 overview metrics; each time bin shows its largest frame value so a rare hitch stays
