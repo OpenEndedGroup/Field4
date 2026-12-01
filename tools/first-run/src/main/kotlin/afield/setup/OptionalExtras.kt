@@ -158,6 +158,7 @@ internal fun artifactCandidates(root: File, id: String, platform: String, enviro
         "morse-smale" -> "AFIELD_MORSE_SMALE_LIBRARY" to listOf("build/field-morse-smale/build/${library("field_morse_smale")}", "build/field-morse-smale/build/Release/${library("field_morse_smale")}")
         "principal-curves" -> "AFIELD_PRINCIPAL_CURVES_LIBRARY" to listOf("build/field-principal-curves/build/${library("field_principal_curves")}", "build/field-principal-curves/build/Release/${library("field_principal_curves")}")
         "polyvector" -> "AFIELD_POLYVECTOR_LIBRARY" to listOf("build/field-polyvector/build/${library("field_polyvector")}")
+        "novelty" -> "" to listOf(if (platform == "windows") "optional/novelty/.venv/Scripts/novelty.exe" else "optional/novelty/.venv/bin/novelty")
         else -> return emptyList()
     }
     // libpd's Windows target keeps its lib prefix, unlike the other native wrappers.

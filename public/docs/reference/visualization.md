@@ -4,7 +4,7 @@
 
 Turning a value into something you can look at, without leaving the box.
 
-81 source file(s), 2176 public symbol(s), 1549 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+82 source file(s), 2195 public symbol(s), 1559 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -3292,6 +3292,50 @@ Markdown for output areas — the compact way to put a *figure* in a box's outpu
 ## MarkerNotes.kt { #markernotes-kt }
 
 `src/jvmMain/kotlin/afield/ui/output/MarkerNotes.kt` — [read the source](source/jvmMain/afield/ui/output/MarkerNotes/)
+
+## Novelty.kt { #novelty-kt }
+
+`src/jvmMain/kotlin/afield/ui/output/Novelty.kt` — [read the source](source/jvmMain/afield/ui/output/Novelty/)
+
+### Top-level functions { #novelty-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="novelty-kt--novelty"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">novelty</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="nc">System</span><span class="p">.</span><span class="nf">getenv</span><span class="p">(</span><span class="s">&quot;NOVELTY&#95;URL&quot;</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">takeIf</span> <span class="p">{</span> <span class="kc">it</span><span class="p">.</span><span class="nf">isNotBlank</span><span class="p">(</span><span class="p">)</span> <span class="p">}</span> <span class="o">?</span><span class="p">:</span> <span class="s">&quot;http://127.0.0.1:8077&quot;</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;novelty&quot;</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">1100</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">680</span><span class="p">,</span> <span class="n">view</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">side</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="s">&quot;novelty&quot;</span><span class="p">)</span><span class="p">:</span> <span class="nc">NoveltyExplorer</span></code>](source/jvmMain/afield/ui/output/Novelty/#L58) | The novelty image-corpus explorer (`optional/novelty`) in this box's output area, with its tools in this document's AI4 chat. |
+
+### NoveltyExplorer { #novelty-kt-noveltyexplorer }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">NoveltyExplorer</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">private</span> <span class="k">val</span> <span class="n">client</span><span class="p">:</span> <span class="nc">NoveltyClient</span><span class="p">,</span> <span class="k">val</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">page</span><span class="p">:</span> <span class="nc">LiveOutputIframe</span><span class="o">?</span><span class="p">,</span> <span class="k">val</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">BoxTool</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Novelty/#L102)
+
+What [`novelty`](visualization.md#novelty-kt--novelty) returned: the explorer's page, the tools it registered, and calls of your own.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="novelty-kt--noveltyexplorer--channel"></a><code class="highlight"><span class="k">val</span> <span class="n">channel</span><span class="p">:</span> <span class="nc">String</span></code> | The output area it is in. |
+| <a id="novelty-kt--noveltyexplorer--page"></a><code class="highlight"><span class="k">val</span> <span class="n">page</span><span class="p">:</span> <span class="nc">LiveOutputIframe</span><span class="o">?</span></code> | The live page, for `evaluate` and the rest; null when the server was not reachable. |
+| <a id="novelty-kt--noveltyexplorer--tools"></a><code class="highlight"><span class="k">val</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">BoxTool</span><span class="p">&gt;</span></code> | The AI4 tools registered for this page. |
+| <a id="novelty-kt--noveltyexplorer--images"></a><code class="highlight"><span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span></code> | How many images the corpus held when the box ran. |
+| <a id="novelty-kt--noveltyexplorer--url"></a>[<code class="highlight"><span class="k">val</span> <span class="n">url</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/output/Novelty/#L114) | The novelty server. |
+| <a id="novelty-kt--noveltyexplorer--pageid"></a>[<code class="highlight"><span class="k">val</span> <span class="n">pageId</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/output/Novelty/#L117) | The page's name on the server, `field-<box uid>`. |
+| <a id="novelty-kt--noveltyexplorer--call"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">call</span><span class="p">(</span><span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">vararg</span> <span class="n">arguments</span><span class="p">:</span> <span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Any</span><span class="o">?</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">CompletableFuture</span><span class="p">&lt;</span><span class="nc">NoveltyResult</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ui/output/Novelty/#L123) | Call one of novelty's tools on this page, as AI4 would: `call("rank", "n" to 5)`. The future completes off the runloop with the tool's text and pictures. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">call</span><span class="p">(</span><span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">arguments</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Any</span><span class="o">?</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">CompletableFuture</span><span class="p">&lt;</span><span class="nc">NoveltyResult</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ui/output/Novelty/#L126) |  |
+| <a id="novelty-kt--noveltyexplorer--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Novelty/#L129) |  |
+
+### NoveltyResult { #novelty-kt-noveltyresult }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">NoveltyResult</span><span class="p">(</span><span class="k">val</span> <span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">error</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="p">@</span><span class="n">get</span><span class="p">:</span><span class="nc">JsonIgnore</span> <span class="k">val</span> <span class="n">imageUrls</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span> <span class="p">:</span> <span class="nc">CarriesToolImages</span><span class="p">,</span> <span class="nc">SummarisesForToolLog</span></code>](source/jvmMain/afield/ui/output/Novelty/#L136)
+
+One novelty tool's answer: its text blocks, in order, and its pictures (contact sheets, view captures), which reach the model as images rather than as text.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="novelty-kt--noveltyresult--tool"></a><code class="highlight"><span class="k">val</span> <span class="n">tool</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="novelty-kt--noveltyresult--error"></a><code class="highlight"><span class="k">val</span> <span class="n">error</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="novelty-kt--noveltyresult--text"></a><code class="highlight"><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="novelty-kt--noveltyresult--images"></a><code class="highlight"><span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="novelty-kt--noveltyresult--toolimages"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">toolImages</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">ToolImage</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ui/output/Novelty/#L144) |  |
+| <a id="novelty-kt--noveltyresult--toollogsummary"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toolLogSummary</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ui/output/Novelty/#L147) |  |
+| <a id="novelty-kt--noveltyresult--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ui/output/Novelty/#L149) |  |
 
 ## NumericFormatting.kt { #numericformatting-kt }
 

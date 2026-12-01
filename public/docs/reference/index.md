@@ -692,7 +692,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45275 public symbols across 2001 source files**, 27253 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45296 public symbols across 2002 source files**, 27265 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -714,14 +714,14 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [ALife](alife.md) | 24 | 1381 | 1252 (90%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
 | [Search](search.md) | 11 | 509 | 503 (98%) | Optimisation over a space you can only sample. |
-| [Visualization](visualization.md) | 81 | 2176 | 1549 (71%) | Turning a value into something you can look at, without leaving the box. |
+| [Visualization](visualization.md) | 82 | 2195 | 1559 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 56 | 2060 | 1160 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 41 | 1360 | 750 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 103 | 2720 | 1466 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 108 | 2376 | 903 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 108 | 2378 | 905 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 38 | 977 | 589 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -893,7 +893,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [BooleanNetworkSoundDocs.kt](audio.md#booleannetworksounddocs-kt) | Audio | 15 | 13 | The clips on `boolean_network_music_examples.md`: each figure's note stream played through the pinned Tidal Dirt-Samples. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [BooleanNetworksSmokeTest.kt](examples.md#booleannetworkssmoketest-kt) | Examples · internal | 3 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [BoxAgentTask.kt](ai4.md#boxagenttask-kt) | AI4 | 2 | 2 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [BoxAiTools.kt](ai4.md#boxaitools-kt) | AI4 | 58 | 34 | A box contributes tools to its document's AI agents with `aiTool(name) { }`, an idempotent Kotlin DSL that serves both the in-app chat and external MCP agents. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [BoxAiTools.kt](ai4.md#boxaitools-kt) | AI4 | 60 | 36 | A box contributes tools to its document's AI agents with `aiTool(name) { }`, an idempotent Kotlin DSL that serves both the in-app chat and external MCP agents. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>ai/<wbr></small> [BoxAiToolsSmokeTest.kt](examples.md#boxaitoolssmoketest-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>execution/<wbr></small> [BoxBodyRun.kt](workspace.md#boxbodyrun-kt) | Workspace | 3 | 3 | Which boxes are executing their body right now, as distinct from a frame loop or callback the body started: `BoxBodyRun` counts each box's nested body runs, and a source-backed block reads it to refuse re-entering its own box. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>bytecode/<wbr></small> [BoxBytecode.kt](workspace.md#boxbytecode-kt) | Workspace | 61 | 28 | The rewrite of a freshly compiled Kotlin box snippet: a list of passes, each a method visitor, run over every class the compiler emitted for the snippet, just before it is evaluated. |  |
@@ -1847,6 +1847,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [NotationTools.kt](ai4.md#notationtools-kt) | AI4 | 65 | 13 | AI4's two tools for the drawing layer (Alt+D): `ReadNotationRequest` reads the document's Excalidraw scene as compact mark summaries, and `ViewNotationRequest` takes a picture of one part of it, cropped to a mark, a box or a world rectangle. | [AI4's built-in tools](../ai4_tools.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [NotebookExportSmokeTest.kt](examples.md#notebookexportsmoketest-kt) | Examples · internal | 2 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr></small> [NotebookImportSmokeTest.kt](examples.md#notebookimportsmoketest-kt) | Examples · internal | 2 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [Novelty.kt](visualization.md#novelty-kt) | Visualization | 19 | 10 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>ai/<wbr></small> [NpyIntTensor.kt](audio-ai.md#npyinttensor-kt) | Audio AI | 8 | 8 | A dependency-free reader for the integer NPY tensors the audio service emits — the codec token grids, in practice. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [NumericFormatting.kt](visualization.md#numericformatting-kt) | Visualization | 10 | 10 | Fixed-point number formatting for string templates: `x.f2` is `x` with two decimal places, from `f0` to `f9`, always with a `.` decimal point regardless of the machine's locale. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [numpy.kt](data.md#numpy-kt) | Data | 39 | 34 | Reader for NumPy's `.npy` and `.npz` on-disk formats. |  |
