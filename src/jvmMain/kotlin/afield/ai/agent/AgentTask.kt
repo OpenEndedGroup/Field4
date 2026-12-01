@@ -361,8 +361,11 @@ object AgentTaskRunner {
             }
 
             if (request.setup.isNotBlank()) {
-                val setup = ScriptedLlmBridge(ScriptedLlmBridge.parse(request.setup), "setup")
-                val sent = setup.send(setup.startThread("setup", ""), "setup", ctx = ctx, maxToolRounds = 64)
+                val steps = ScriptedLlmBridge.parse(request.setup)
+                val setup = ScriptedLlmBridge(steps, "setup")
+                // One round per step: a fixed cap of 64 silently dropped the tail of a longer setup
+                // (2026-12-01: a 64-call setup lost its last RunBox, so a box meant to fail never ran).
+                val sent = setup.send(setup.startThread("setup", ""), "setup", ctx = ctx, maxToolRounds = maxOf(64, steps.size + 1))
                 setupLog = records(sent)
                 setupLog.firstOrNull { !it.ok && !it.tool.startsWith("RunBox") && !it.tool.startsWith("LaunchBox") }?.let {
                     // A setup run is allowed to fail — "fix the compile error" needs one — but a

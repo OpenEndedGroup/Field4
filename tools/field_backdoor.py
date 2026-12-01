@@ -3949,6 +3949,8 @@ def build_command_parser() -> argparse.ArgumentParser:
                                    help="off withholds RunToolProgramRequest (the tool-program A/B arm)")
     agent_task_parser.add_argument("--context", choices=("", "legacy"), default="",
                                    help="legacy sends instructions inside the stored message (the context-pipeline A/B arm)")
+    agent_task_parser.add_argument("--withhold", action="append", default=[],
+                                   help="A tool's simple name to withhold from the task, e.g. DatalogSessionRequest (an A/B arm); repeatable")
     agent_task_parser.add_argument("--follow-up", dest="follow_ups", action="append", default=[],
                                    help="A further user turn in the same conversation, after the goal's; repeatable")
     agent_task_parser.add_argument("--allow-remote-provider", action="store_true",
@@ -5274,6 +5276,7 @@ async def dispatch_command(
             "programs": args.programs,
             "context": args.context,
             "followUps": list(args.follow_ups),
+            "withhold": list(args.withhold),
             "allowRemote": agent_task_allow_remote(args.allow_remote_provider, os.environ),
         }
         if args.repo_root:

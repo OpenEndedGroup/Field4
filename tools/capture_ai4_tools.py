@@ -73,6 +73,7 @@ NAMESPACES = {
     "guides": "Markdown guides that live in the document and outlast the chat.",
     "context": "Files and references attached to the chat, read in bounded excerpts.",
     "memory": "The chat's own scratchpad and checklist, which last the session; notes kept across sessions and documents, and the saved chats they cite.",
+    "datalog": "A Datalog session kept for the chat over the live document (see [Datalog](datalog.md#a-session-ai4-keeps)).",
     "program": "One call that runs a short JavaScript program over the other tools.",
     "search": "Field's tutorials and the workspace's files, by what they do.",
     "symbols": "Declarations in Field and the workspace, with their KDoc.",
