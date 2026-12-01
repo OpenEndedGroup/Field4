@@ -24,7 +24,7 @@ import javax.imageio.ImageIO
  * code gave rather than the one the user went on to, and paints a framed site as an empty rectangle.
  */
 
-@JsonClassDescription("Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now: its address and title (after any links the user followed), the text visible on screen, what the user has selected, and the page's full text, a window of it at a time (offset, maxChars). With find, also every place that text occurs, with the words around it. Use it whenever the user asks about what a box's web page says or shows: ViewBoxOutputRequest gives its picture, this gives its words. Needs Field's Electron window showing the document; it fails saying so otherwise. e.g. box = `Web Page`, find = `Indian`")
+@JsonClassDescription("Read the web page a box shows with web(...) — the browser in its output area — as it is in the user's Field window right now. Returns its address and title (after any links the user followed), the text visible on screen, what the user has selected, and the page's full text, a window of it at a time (offset, maxChars). With find, also every place that text occurs, with the words around it. Use it whenever the user asks about what a box's web page says or shows: ViewBoxOutputRequest gives its picture, this gives its words. Needs Field's Electron window showing the document; it fails saying so otherwise. e.g. box = `Web Page`, find = `Indian`")
 @afield.ai.tools.AgentToolMeta("graph", effects = [afield.ai.tools.ToolEffect.READ_DOCUMENT])
 data class ReadWebPageRequest(
     @param:JsonPropertyDescription("Box uid or unique name, e.g. `Web Page`.") val box: String,

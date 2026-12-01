@@ -580,7 +580,11 @@ fun atlasLabel(text: String, x: Double, y: Double, size: Double = 10.0, font: St
             val py = p.y.toDouble()
             val qx = pen + gw / 2 + px * ca - py * sa
             val qy = y + dy + px * sa + py * ca
-            if (n is FLine.MoveTo) out.moveTo(qx, qy) else out.lineTo(qx, qy)
+            when (n) {
+                is FLine.MoveTo -> out.moveTo(qx, qy)
+                is FLine.Close -> out.close()
+                else -> out.lineTo(qx, qy)
+            }
         }
         pen += gw + size * 0.12
     }
