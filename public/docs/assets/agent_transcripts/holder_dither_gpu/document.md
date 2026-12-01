@@ -14,10 +14,11 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 
 From `code`
 
-The photograph the fragment shader dithers, bound by the shader's name for it.
+The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
+1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
 
 ```edn [field-box id="holder_dither_gpu" role="properties"]
-{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 85 "characters" 3302 "sha256" "bcf65e0c7a822e8f8d665a7caca274a09a944b59eb7935ebbe459817c6ea5209"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 36 "characters" 1344 "sha256" "9bac49df539f1a81d6f8229cd412ec1c4941e97087e40160966933bbf9b12e1d"}]}
+{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 148 "characters" 6537 "sha256" "52dde8ac240bcdb4fa304e26d0413c9e960115cbb557fe669c9c599ea581e344"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 50 "characters" 2226 "sha256" "b015da064bf44fdbbe56d69031741f79c58c1488a672bbbc484050c4698c1941"}]}
 ```
 
 ```glsl [field-property box="holder_dither_gpu" name="vertex" path="holder_dither_gpu_vertex_.glsl"]
@@ -39,11 +40,15 @@ layout(set = 0, binding = 0) uniform sampler2D photo;
 
 layout(push_constant) uniform Push {
     float power; // Hölder exponent p: high draws crossing lines, low leaves dots
-    float pencils; // number of pencils, 1..4
-    float angle; // the first pencil's line direction, radians
+    float pencils; // number of pencils, 1..4; 1 is single-pencil engraving
+    float angle; // the first pencil's line direction when nothing follows the picture, radians
     float spacing; // distance between lines, window pixels
-    float follow; // 1: pencils turn to follow the picture's edges (paper Sec. 4.1)
-    float colour; // 1: dither red, green and blue separately; 0: grey
+    float follow; // 0 fixed pencils; 1 lines along the tangent (paper Fig. 18a); 2 along the gradient (18b)
+    float directions; // K, candidate directions for the k* rule over the full circle (paper: 30)
+    float radius; // R, the contrast stencil's reach, window pixels
+    float colour; // 0 grey; 1 RGB on one shared screen (paper Sec. 4.4); 2 CMYK, each ink at its own angle
+    float layers; // L, multilevel threshold layers (paper Eq. 7); 1 is binary
+    float noise; // rho, threshold noise amplitude (paper Sec. 4.3)
 } pc;
 
 layout(location = 0) in vec2 uv;
@@ -57,10 +62,20 @@ float triangleWave(float t) {
 }
 
 // The photograph at a window position, the image's top row at the top of the window. The texture
-// reads back linear; ^(1/2.2) returns it to the file's tones and ^0.6 lifts this dark render, as the
+// reads back linear; ^(1/2.2) returns it to the file's tones and ^0.6 lifts a dark render, as the
 // CPU examples do.
 vec3 photoAt(vec2 at) {
     return pow(texture(photo, vec2(at.x, 1.0 - at.y)).rgb, vec3(0.6 / 2.2));
+}
+
+// The guide the k* rule reads: the photograph averaged over a 3 x 3 grid `blur` apart, standing in
+// for the paper's mipmap smoothing so the photograph's grain does not choose the directions.
+float guideAt(vec2 at, vec2 blur) {
+    float sum = 0.0;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        sum += dot(photoAt(at + vec2(i, j) * blur), vec3(1.0 / 3.0));
+    }
+    return sum / 9.0;
 }
 
 // g(x) = H_p(g_0 .. g_n-1) for n pencils whose first normal points along `normal` (Eq. 2).
@@ -79,66 +94,125 @@ float dither(vec2 x, float normal, int n, float p) {
     return pow(sum / float(n), 1.0 / p);
 }
 
+// Pseudorandom u in [0, 1) from a window position and layer, the same from frame to frame.
+float hash(vec2 x, float layer) {
+    return fract(sin(dot(x + layer * 17.0, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// Eq. 7: the mean over m = floor(L) layers of ceil(c - 2 w_j G/2 + eta), w_0 = 1, w_j = j/L, each
+// layer clamped to 0..1. One layer without noise is the binary rule: white where c > G.
+float shade(float c, float G, vec2 x, float channel) {
+    int m = max(1, int(pc.layers));
+    float total = 0.0;
+    for (int j = 0; j < m; j++) {
+        float w = j == 0 ? 1.0 : float(j) / pc.layers;
+        float eta = pc.noise * (hash(x + channel * 3.1, float(j)) - 0.5);
+        total += clamp(ceil(c - 1e-4 - w * G + eta), 0.0, 1.0);
+    }
+    return total / float(m);
+}
+
 void main() {
     int n = clamp(int(pc.pencils + 0.5), 1, 4);
-    vec3 c = photoAt(uv);
+    vec2 x = gl_FragCoord.xy;
 
-    // Pencils turned to the strongest edge: of 8 directions over 0..π, the one whose contrast
-    // s(x - 0.1 R v) - s(x + R v) is largest, R = 6 window pixels.
+    // Fit the photograph to the window's height, centred, keeping its aspect; paper outside it.
+    vec2 pixel = vec2(dFdx(uv.x), dFdy(uv.y));
+    vec2 tex = vec2(textureSize(photo, 0));
+    float stretch = (pixel.y / pixel.x) / (tex.x / tex.y);
+    vec2 at = vec2(0.5 + (uv.x - 0.5) * stretch, uv.y);
+    if (at.x < 0.0 || at.x > 1.0) {
+        outColor = vec4(1.0);
+        return;
+    }
+    pixel.x *= stretch;
+    vec3 c = photoAt(at);
+
+    // The paper's k* rule (Eq. 5): of K directions 2 pi k / K, the one whose contrast
+    // s(x - 0.1 R v) - s(x + R v) is largest in magnitude. It becomes the pencil's normal, so lines
+    // run along the tangent; follow = 2 turns them a quarter turn to run along the gradient.
     float normal = pc.angle + PI / 2.0;
-    if (pc.follow > 0.5) {
-        vec2 pixel = vec2(dFdx(uv.x), dFdy(uv.y));
-        float best = -1.0;
-        for (int k = 0; k < 8; k++) {
-            float a = float(k) * PI / 8.0;
-            vec2 v = vec2(cos(a), -sin(a)) * pixel * 6.0;
-            vec3 near = photoAt(uv - 0.1 * v);
-            vec3 far = photoAt(uv + v);
-            float contrast = abs(dot(near - far, vec3(1.0 / 3.0)));
+    bool following = pc.follow > 0.5;
+    if (following) {
+        vec2 blur = pixel * pc.radius * 0.5;
+        int K = clamp(int(pc.directions + 0.5), 2, 64);
+        float best = 0.0;
+        normal = 0.0;
+        for (int k = 0; k < K; k++) {
+            float a = 2.0 * PI * float(k) / float(K);
+            vec2 v = vec2(cos(a), -sin(a)) * pixel * pc.radius;
+            float contrast = abs(guideAt(at - 0.1 * v, blur) - guideAt(at + v, blur));
             if (contrast > best) {
                 best = contrast;
                 normal = a;
             }
         }
+        if (pc.follow > 1.5) normal += PI / 2.0;
     }
 
-    // White where the image is brighter than g (Eq. 1). Colour samples g a third of a spacing
-    // further on for green and two thirds for blue, so the channels' lines interleave.
-    vec2 x = gl_FragCoord.xy;
-    if (pc.colour > 0.5) {
+    if (pc.colour > 1.5) {
+        // CMYK: full black generation and under-colour removal, then each ink against its own
+        // pencils, turned by the ink's screen angle (C 15, M 75, Y 0, K 45 degrees), and the inks
+        // multiplied together on white paper.
+        vec3 cmy = 1.0 - c;
+        float k = min(cmy.r, min(cmy.g, cmy.b));
+        vec4 cover = vec4(k < 0.9999 ? (cmy - k) / (1.0 - k) : vec3(0.0), k);
+        vec4 screen = vec4(15.0, 75.0, 0.0, 45.0) * PI / 180.0;
+        vec3 inks[4] = vec3[4](vec3(0.0, 0.682, 0.937), vec3(0.925, 0.0, 0.549), vec3(1.0, 0.949, 0.0), vec3(0.137, 0.122, 0.125));
+        vec3 paper = vec3(1.0);
+        for (int i = 0; i < 4; i++) {
+            float inkNormal = following ? normal + screen[i] : screen[i] + PI / 2.0;
+            float white = shade(1.0 - cover[i], dither(x, inkNormal, n, pc.power), x, float(i));
+            paper *= mix(inks[i], vec3(1.0), white);
+        }
+        outColor = vec4(paper, 1.0);
+    }
+    else if (pc.colour > 0.5) {
+        // RGB on one geometric function; green and blue sample it a third and two thirds of a
+        // spacing further on, so the channels' lines interleave.
         vec3 o = vec3(0.0, 1.0, 2.0) * pc.spacing / 3.0;
         outColor = vec4(
-        step(dither(x + o.r, normal, n, pc.power), c.r - 1e-4),
-        step(dither(x + o.g, normal, n, pc.power), c.g - 1e-4),
-        step(dither(x + o.b, normal, n, pc.power), c.b - 1e-4),
+        shade(c.r, dither(x + o.r, normal, n, pc.power), x, 0.0),
+        shade(c.g, dither(x + o.g, normal, n, pc.power), x, 1.0),
+        shade(c.b, dither(x + o.b, normal, n, pc.power), x, 2.0),
         1.0);
     }
     else {
         float grey = dot(c, vec3(0.33, 0.33, 0.34));
-        outColor = vec4(vec3(step(dither(x, normal, n, pc.power), grey - 1e-4)), 1.0);
+        outColor = vec4(vec3(shade(grey, dither(x, normal, n, pc.power), x, 0.0)), 1.0);
     }
 }
 ```
 
 ```kotlin [field-property box="holder_dither_gpu" name="code" path="holder_dither_gpu_code_.kt"]
-// The photograph the fragment shader dithers, bound by the shader's name for it.
-prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/spheres.jpg")
+// The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
+// 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
+prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
 photo.transferNow()
 
-// The shader's controls; each push constant reads its variable every frame.
-var power = 4.0
-var pencils = 2.0
+// The shader's controls; each push constant reads its variable every frame. They start as
+// single-pencil engraving with lines along the tangent, the paper's Fig. 18a.
+var power = 1.0
+var pencils = 1.0
 var angle = 0.6
-var spacing = 14.0
-var follow = 0.0
+var spacing = 18.0
+var follow = 1.0
+var directions = 30.0
+var radius = 16.0
 var colour = 0.0
+var layers = 1.0
+var noise = 0.0
 
 slider("p", min = -8.0, max = 8.0, step = 0.1, initialValue = power) { power = it }
 slider("pencils", min = 1.0, max = 4.0, step = 1.0, initialValue = pencils) { pencils = it }
 slider("angle", min = 0.0, max = PI, step = 0.01, initialValue = angle) { angle = it }
 slider("spacing (px)", min = 3.0, max = 24.0, step = 0.5, initialValue = spacing) { spacing = it }
-checkbox("follow edges", follow > 0.5) { follow = if (it) 1.0 else 0.0 }
-checkbox("colour", colour > 0.5) { colour = if (it) 1.0 else 0.0 }
+slider("follow: fixed, tangent, gradient", min = 0.0, max = 2.0, step = 1.0, initialValue = follow) { follow = it }
+slider("directions K", min = 2.0, max = 64.0, step = 1.0, initialValue = directions) { directions = it }
+slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius) { radius = it }
+slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
+slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
+slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
 
 var module = moduleHere()
 var m = Mesh()
@@ -150,7 +224,11 @@ m.pencils = { pencils.toFloat() }
 m.angle = { angle.toFloat() }
 m.spacing = { spacing.toFloat() }
 m.follow = { follow.toFloat() }
+m.directions = { directions.toFloat() }
+m.radius = { radius.toFloat() }
 m.colour = { colour.toFloat() }
+m.layers = { layers.toFloat() }
+m.noise = { noise.toFloat() }
 
 // One triangle covering the window, so the fragment shader runs once per window pixel.
 m.set(3, 1) {
