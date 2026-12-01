@@ -2742,13 +2742,13 @@
     },
     "assets/agent_transcripts/holder_dither_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-01T22:15:34.944Z",
+      "capturedAt": "2026-12-01T22:42:16.694Z",
       "channels": 1,
       "file": "assets/web_publications/holder_dither_gpu/document/metadata.edn",
       "files": {
         "assets/web_publications/holder_dither_gpu/document/metadata.edn": "cf88e0c0a9a084ea6cecd433affca27b867c12250c9fbd733dbba48ee1faa6ca",
-        "assets/web_publications/holder_dither_gpu/document/outputs.json": "4b8e3646094c6e7bf03110e302b5cb214ab3318967783321d7690a47bdb4b096",
-        "assets/web_publications/holder_dither_gpu/outputs/0.html": "1ad1277703169e5b18ae538321135191787eb42564e27199d3e0b22d6c1b84e7"
+        "assets/web_publications/holder_dither_gpu/document/outputs.json": "6848df3235764ef1eb31a5ccd0ad935967607536978a9dcb9c3b0c0a4283ab3d",
+        "assets/web_publications/holder_dither_gpu/outputs/0.html": "9d0323716ac0a263f770a8714d7463e478173fb1a3259ee8eb46e0e5442bd19f"
       },
       "kinds": [
         "native-image"
@@ -2761,8 +2761,8 @@
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_fragment_.glsl": "bcf65e0c7a822e8f8d665a7caca274a09a944b59eb7935ebbe459817c6ea5209",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_vertex_.glsl": "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/metadata.edn": "207be60f438c4380ccf94df25ec6e9f28b86d055cf11809b1b3131da711ff4de",
-        "public/docs/assets/holder_dither/gpu.png": "39e0ed1efd7bb3aaf33a6fd2865c51007d857bab13b8b3d8b914fc8c951adc1d",
-        "public/docs/holder_dither.md#capture-box=holder_dither_gpu": "8edff5457c8e1c684503f4b1731905c9a1e1cac93abfc619416ef3bf0dd5e675"
+        "public/docs/assets/holder_dither/gpu.png": "126be1dfeca401d5d56ddc5f4eb21ac35f5323de87faa573b087749224dac02b",
+        "public/docs/holder_dither.md#capture-box=holder_dither_gpu": "4f28e367e273a88b3a0b07be354ed1562c5f94a887fba5d8da2d44abb3ebff1b"
       },
       "supplementalSources": [
         "public/docs/assets/holder_dither/gpu.png",

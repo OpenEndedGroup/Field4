@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-01T22:15:34.944Z",
+  "capturedAt": "2026-12-01T22:42:16.694Z",
   "documentName": "holder_dither_gpu",
   "outputs": [
     {
@@ -8,8 +8,8 @@
       "channel": "Vulkan window · still image",
       "open": true,
       "path": "outputs/0.html",
-      "width": 1200,
-      "height": 1516,
+      "width": 700,
+      "height": 884,
       "kinds": [
         "native-image"
       ],

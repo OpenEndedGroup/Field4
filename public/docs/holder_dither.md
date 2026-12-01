@@ -163,7 +163,7 @@ tangent, around the forehead and down the cheeks; `rotated(PI / 2)` turns every 
 turn so the lines run along the gradient instead. These are the two halves of the paper's
 Fig. 18, on the same 1863 portrait of Lincoln by Alexander Gardner:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of a bearded portrait of Lincoln side by side. Left, lines along the tangent: fine parallel black lines curve around the hair, the brow, the eye sockets and the beard, thick in the shadows and thin on the lit forehead and cheeks, with a grainy texture of short strokes on the grey background. Right, lines along the gradient: the same lines turned a quarter turn, so they radiate across the outlines of the head and beard like bristles" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of a bearded portrait of Lincoln side by side. Left, lines along the tangent: fine parallel black lines curve around the hair, the brow, the eye sockets and the beard, thick in the shadows and thin on the lit forehead and cheeks, with a grainy texture of short strokes on the grey background. Right, lines along the gradient: the same lines turned a quarter turn, so they radiate across the outlines of the head and beard like bristles" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -206,7 +206,7 @@ swell and scatter. Snapping the smooth axis to a set of directions with `quantiz
 region a stationary pencil again. The three panels are the paper's rule, the smooth axis used
 directly, and the smooth axis snapped to 15 directions:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's direction search: lines follow the head and beard but break into short grainy strokes on the background and in the hair. Middle, the smooth structure-tensor axis used directly: the face dissolves into swirls, blotches and fingerprint-like whorls of uneven width, with clean horizontal lines only on the flat background. Right, the same axis snapped to 15 directions: even, unbroken lines that sweep round the forehead, the eye sockets, the nose and the beard, thick in the shadows and thin in the light, over a background of horizontal lines" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's direction search: lines follow the head and beard but break into short grainy strokes on the background and in the hair. Middle, the smooth structure-tensor axis used directly: the face dissolves into swirls, blotches and fingerprint-like whorls of uneven width, with clean horizontal lines only on the flat background. Right, the same axis snapped to 15 directions: even, unbroken lines that sweep round the forehead, the eye sockets, the nose and the beard, thick in the shadows and thin in the light, over a background of horizontal lines" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true scale="1.6"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -216,9 +216,10 @@ val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 
 val paper = HolderEngraving.paperOrientation(face.blur(4), directions = 30, radius = 8.0)
 val smooth = HolderEngraving.structureTensorOrientation(face, tensorRadius = 8, bias = 2e-4)
 
-val panels = [paper, smooth, smooth.quantized(15)].map { field ->
-    HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 5.0)))
-}
+val panels =
+    [paper, smooth, smooth.quantized(15)].map { field ->
+        HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 5.0)))
+    }
 val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 3)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
@@ -373,13 +374,15 @@ val field = HolderEngraving.structureTensorOrientation(photo.grey(), gradientBlu
 
 // One pen per ink: streamlines turned by the ink's screen angle, inked where that ink is wanted.
 // Yellow goes down first, as the lightest ink, so the darker pens draw over it.
-val pens = [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
-    val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), spacing = 6.0, step = 1.0)
-    val pen = HolderEngraving.engraveLines(inks.lightness(ink), paths, spacing = 6.0, penWidth = 1.0)
-    pen.color = vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
-    pen.thickness = 1.0
-    pen
-}
+val pens =
+    [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
+        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), spacing = 6.0, step = 1.0)
+        val pen = HolderEngraving.engraveLines(inks.lightness(ink), paths, spacing = 6.0, penWidth = 1.0)
+        pen.color =
+            vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
+        pen.thickness = 1.0
+        pen
+    }
 
 val (pw, ph) = [photo.width.toDouble(), photo.height.toDouble()]
 val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).lineTo(0, 0)
@@ -402,7 +405,7 @@ multilevel thresholds. Each feeds a push constant, read every frame, so dragging
 the picture immediately. It starts as single-pencil engraving along the tangent; the per-pixel rule keeps clean lines at outlines and leaves grain where the picture is flat, which is where the CPU's smoothed orientation helps. Run it beneath a
 renderer, as the [texturing lesson](afield_four_graphics.md#texturing) does:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="1200" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="700" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
 // 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
 prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
