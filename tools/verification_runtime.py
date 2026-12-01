@@ -824,6 +824,9 @@ def verification_lock(
 #: (test_relative_pointer), `node:`-prefixed ESM imports and `--input-type=module`
 #: (test_field_publication), optional chaining and `globalThis` (the smoke JS tests).
 #: An nvm default of v10.8 on PATH failed seven suites with SyntaxErrors before this floor.
+#: It is also the JVM side's floor, `afield.media.image.util.NodeTool.DEFAULT_MIN_MAJOR` (raised
+#: from 14 to match): one floor for every Node the repo resolves. `test_verification_runtime`
+#: parses the Kotlin constant and fails if the two disagree.
 NODE_MINIMUM_MAJOR = 16
 
 _NODE = "node.exe" if os.name == "nt" else "node"
