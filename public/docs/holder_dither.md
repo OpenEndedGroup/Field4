@@ -24,7 +24,7 @@ ink appears only where all the pencils are far from their lines at once, which i
 This box loads a rendered photograph, turns it grey, and dithers it with the same two pencils at
 four values of p:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/p_sweep.png" alt="four black and white dithers of a photograph of a red, a gold and a blue sphere on a grey floor, in a two by two grid. Top left, p = -4: the picture is made of separate black dots on a diagonal grid, larger in the shadows. Top right, p = 0: the dots have grown and begun to join. Bottom left, p = 1: dots join into short diagonal dashes. Bottom right, p = 4: the picture is a crosshatch of continuous diagonal lines, thick under the spheres and thin on the lit wall" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-p-sweep" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/p_sweep.png" alt="four black and white dithers of a photograph of three spheres on a floor, in a two by two grid, all with the same two diagonal pencils. Top left, p = -4: white paper with separate black dots on a diagonal grid, larger and joined into a lattice in the shadows. Top right, p = 0: larger dots. Bottom left, p = 1: square checker-like cells. Bottom right, p = 4: black diagonal crosshatch lines with white diamonds between them, the diamonds shrinking in the shadows" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-p-sweep" embed=true}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -42,7 +42,6 @@ val (pixels, w, h) = HolderDither.montage(panels, tone.width, tone.height, colum
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
-![Four dithers of the same photograph, p = -4, 0, 1 and 4: dots, joining dots, dashes, crosshatch](assets/holder_dither/p_sweep.png)
 
 Nothing about the geometry changes between the four panels. The pencils are the same; only how
 their values are combined moves, and with it the shape that ink takes as the picture darkens.
@@ -56,7 +55,7 @@ tone curve you want first.
 High p turns every pencil into its own set of lines. With two the picture is crosshatched; a third
 pencil, turned by another π/3, adds a third set:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/crosshatch.png" alt="two black and white dithers of the spheres side by side. Left, two pencils: a square crosshatch of diagonal lines whose thickness follows the tone. Right, three pencils at 60 degrees to each other: a triangular weave of lines, densest in the shadows under the spheres" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-crosshatch" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/crosshatch.png" alt="two black and white dithers of the spheres side by side at p = 6. Left, two pencils: black crosshatch lines at right angles leaving white diamonds, large on the lit wall and floor and vanishing in the shadows. Right, three pencils at 60 degrees: a triangular weave of black lines leaving round white dots on a hexagonal grid" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-crosshatch" embed=true}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -73,7 +72,6 @@ val (pixels, w, h) =
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
-![Two-pencil and three-pencil crosshatching of the spheres](assets/holder_dither/crosshatch.png)
 
 ## Hatching as FLines, for a plotter
 
@@ -83,7 +81,7 @@ the picture, where the raster's ink is centred, and keeps the stretches that the
 ink. The result is one FLine per pencil, each a set of separate strokes, ready for `lines(...)` or
 an SVG export. Lower p breaks the strokes into dashes and then dots, as it does in the raster:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/hatch_lines.png" alt="the spheres drawn only with straight pen strokes on white: three families of thin parallel lines in dark blue, red and green at 60 degrees to each other. Strokes are long and dense in the shadows under the spheres and on the floor, short and sparse on the lit wall, and the lit tops of the spheres are left empty" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-hatch" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/hatch_lines.png" alt="the spheres drawn only with short straight pen strokes on a dark panel, in three pens, cream, red and light blue, at 60 degrees to each other forming a dashed triangular lattice. The lattice fills the darker wall, floor and spheres, and is left empty where the photograph is brightest: the glow on the wall behind the spheres and the lit floor at the left" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-hatch" embed=true}
 import afield.graphics.dither.*
 
 val photo = RgbTone.load("public/docs/assets/holder_dither/spheres.jpg", width = 360)
@@ -91,8 +89,9 @@ val tone = photo.grey().map { it.pow(0.6) }
 
 // Three pencils, 7 pixels apart; one FLine of strokes per pencil, coloured like three pens.
 val pencils = HolderDither.pencils(3, angle = PI / 4, spacing = 7.0)
-val strokes = HolderDither.hatch(tone, p = 3.0, pencils, minLength = 1.5)
-val pens = [vec(0.1, 0.2, 0.5, 1), vec(0.7, 0.1, 0.1, 1), vec(0.1, 0.45, 0.2, 1)]
+// At p = -1 a stroke breaks wherever another pencil's line crosses it, so strokes lengthen as the tone darkens.
+val strokes = HolderDither.hatch(tone, p = -1.0, pencils, minLength = 1.5)
+val pens = [vec(0.95, 0.9, 0.8, 1), vec(0.95, 0.4, 0.35, 1), vec(0.4, 0.8, 0.95, 1)]
 for ((stroke, pen) in strokes.zip(pens)) {
     stroke.color = pen
     stroke.thickness = 0.8
@@ -101,7 +100,6 @@ lines(*strokes.toTypedArray(), channel = "main", w = 720.0, h = 405.0, fitToSize
 println("${strokes.sumOf { it.nodes.size / 2 }} strokes, ${HolderDither.length(strokes).toInt()} pixels of pen travel")
 ```
 
-![The spheres as three pens' worth of straight strokes](assets/holder_dither/hatch_lines.png)
 
 The coordinates are the image's pixels, y downwards, so scale the FLines to your paper before
 plotting. `minLength` drops strokes too short for a pen to draw.
@@ -112,9 +110,11 @@ A pencil's angle and spacing can change from pixel to pixel. The paper's way to 
 the picture is to try a handful of directions at each pixel and take the one with the strongest
 contrast across it, s(x − 0.1 R v) − s(x + R v), so the first pencil's lines run along edges.
 [`HolderDither.gradientPencils`](reference/graphics.md#holderdither-kt) does that with eight directions over a half
-turn and hands [`dither`](reference/graphics.md#holderdither-kt) a function from pixel to pencils:
+turn and hands [`dither`](reference/graphics.md#holderdither-kt) a function from pixel to pencils.
+`minContrast` keeps the fixed direction where the picture is flat, so render noise on the wall
+does not scatter the strokes, and orientations are read from a blurred copy for the same reason:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gradient_pencils.png" alt="two dithers of the spheres side by side. Left, fixed diagonal pencils: a uniform diagonal hatch crosses the spheres' outlines without regard to them. Right, pencils following the picture: around each sphere the strokes bend to run along its curved rim, and the shadows' edges are traced by lines parallel to them" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-gradient" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gradient_pencils.png" alt="two dithers of the spheres side by side at p = 4. Left, fixed diagonal pencils: one uniform diagonal lattice of white dots over the whole picture. Right, pencils that follow the picture: the flat wall and floor keep an upright grid, while on and around the spheres and their shadows the lattice turns to run along the outlines, patchily inside the spheres where the shading changes direction from pixel to pixel" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-gradient" embed=true}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -124,14 +124,15 @@ val p = 4.0
 
 // Left: the same two pencils everywhere. Right: eight candidate orientations, the strongest edge's per pixel.
 val fixed = HolderDither.dither(tone, p, HolderDither.pencils(2, angle = PI / 4, spacing = 6.0))
-val following = HolderDither.dither(tone, p, HolderDither.gradientPencils(tone, count = 2, spacing = 6.0, radius = 6.0))
+// Orientations come from a blurred copy, so the render's grain does not turn the pencils.
+val guide = tone.blur(3)
+val following = HolderDither.dither(tone, p, HolderDither.gradientPencils(guide, count = 2, spacing = 6.0, radius = 8.0, minContrast = 0.04))
 
 val (pixels, w, h) =
     HolderDither.montage([HolderDither.toArgb(fixed), HolderDither.toArgb(following)], tone.width, tone.height, columns = 2)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
-![Fixed pencils beside pencils that follow the picture's edges](assets/holder_dither/gradient_pencils.png)
 
 The same choice works for hatching: `hatch(tone, p, HolderDither.candidatePencils(2), choose)` with
 `choose` reading [`orientation(tone)`](reference/graphics.md#holderdither-kt) draws each candidate's strokes only
@@ -143,7 +144,7 @@ For colour the paper compares each channel with the same geometric function. Her
 sample it a little further along, so the three channels' lines interleave and mix optically instead
 of landing on top of each other:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour.png" alt="a colour dither of the spheres using only the eight fully saturated colours: the red sphere is a mesh of red and black lines, the gold one yellow, red and black, the blue one blue and black, and the wall a fine weave of red, green and blue lines that reads as warm grey from a distance" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour.png" alt="a colour dither of the spheres using only fully saturated colours: a fine diagonal weave of magenta, green, yellow, red and blue dots and lines. The red sphere reads red, the gold sphere dark olive, the blue sphere blue, and the lit wall behind them yellow and white" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour" embed=true}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -155,7 +156,6 @@ val pixels = HolderDither.ditherRgb(bright, p = 2.0, HolderDither.pencils(3, ang
 display("main", PngEncoder.encode(pixels, bright.width, bright.height))
 ```
 
-![A colour Hölder dither of the spheres](assets/holder_dither/colour.png)
 
 ## On the GPU
 
@@ -166,7 +166,7 @@ window pixels, and checkboxes for edge following and colour; each feeds a push c
 frame, so dragging a slider changes the picture immediately. Run it beneath a renderer, as the
 [texturing lesson](afield_four_graphics.md#texturing) does:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by a black and white Hölder dither of the spheres photograph, drawn by the fragment shader at p = 4 with two pencils: diagonal crosshatching, dense in the shadows and on the floor, thin on the lit wall, with the spheres' highlights left white" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's black and white dither of the spheres at p = 4 with two pencils: a very fine diagonal dot lattice at window resolution whose dots grow into the shadows under the spheres and shrink to white on the lit wall and the spheres' highlights" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it.
 prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/spheres.jpg")
 photo.transferNow()
@@ -175,7 +175,7 @@ photo.transferNow()
 var power = 4.0
 var pencils = 2.0
 var angle = 0.6
-var spacing = 7.0
+var spacing = 14.0
 var follow = 0.0
 var colour = 0.0
 
@@ -205,7 +205,6 @@ m.set(3, 1) {
 }
 ```
 
-![The fragment shader's dither in a native window](assets/holder_dither/gpu.png)
 
 The box's **fragment** property holds the dither. The pattern is computed in window pixels from
 `gl_FragCoord`, so the line spacing stays the same as the window grows; the picture is sampled

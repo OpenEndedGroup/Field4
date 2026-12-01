@@ -47,9 +47,11 @@ operations:
               return 2.0 * abs(t - floor(t + 0.5));
           }
 
-          // The photograph at a window position, the image's top row at the top of the window.
+          // The photograph at a window position, the image's top row at the top of the window. The texture
+          // reads back linear; ^(1/2.2) returns it to the file's tones and ^0.6 lifts this dark render, as the
+          // CPU examples do.
           vec3 photoAt(vec2 at) {
-              return texture(photo, vec2(at.x, 1.0 - at.y)).rgb;
+              return pow(texture(photo, vec2(at.x, 1.0 - at.y)).rgb, vec3(0.6 / 2.2));
           }
 
           // g(x) = H_p(g_0 .. g_n-1) for n pencils whose first normal points along `normal` (Eq. 2).
@@ -115,7 +117,7 @@ operations:
           var power = 4.0
           var pencils = 2.0
           var angle = 0.6
-          var spacing = 7.0
+          var spacing = 14.0
           var follow = 0.0
           var colour = 0.0
 
@@ -159,7 +161,7 @@ operations:
         var power = 4.0
         var pencils = 2.0
         var angle = 0.6
-        var spacing = 7.0
+        var spacing = 14.0
         var follow = 0.0
         var colour = 0.0
 

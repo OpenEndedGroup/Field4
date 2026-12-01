@@ -3891,6 +3891,16 @@ A fourth checks the GPU's characters against the CPU's. The walkthrough is [Shap
 
 [Open →](offline.html?file=assets/agent_transcripts/ascii_shape/metadata.edn)
 
+### holder_dither_gpu
+
+**Hölder dither on the GPU.** One box beneath the renderer dithers a photograph in its fragment
+shader, after Ergun Akleman's [Hölder Dither](https://arxiv.org/abs/2611.39169): pencils of
+parallel lines combined by a power mean of exponent p, with sliders for p, the number of pencils,
+their angle and spacing, and checkboxes for edge-following pencils and colour. The walkthrough,
+with the CPU library and its plotter hatching, is [Hölder dither](holder_dither.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/holder_dither_gpu/metadata.edn)
+
 ### madp_chargrid
 
 **A picture as a grid of glyph indices.** A box's program writes numbers into a 40 × 25 grid with

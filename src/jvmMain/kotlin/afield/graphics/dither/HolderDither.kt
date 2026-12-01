@@ -60,6 +60,31 @@ class Tone(val width: Int, val height: Int, val values: DoubleArray) {
     /** The intensity at a point in pixel coordinates, nearest pixel. */
     fun at(x: Double, y: Double): Double = get(floor(x).toInt(), floor(y).toInt())
 
+    /**
+     * A box blur of [radius] pixels, run twice in each direction. Use it on the tone you pick
+     * orientations from, so per-pixel noise does not turn the pencils.
+     */
+    fun blur(radius: Int): Tone {
+        if (radius <= 0) return this
+        var current = values
+        repeat(2) {
+            for (horizontal in listOf(true, false)) {
+                val source = current
+                current = DoubleArray(source.size) {
+                    val x = it % width
+                    val y = it / width
+                    var sum = 0.0
+                    for (d in -radius..radius) {
+                        sum += if (horizontal) source[y * width + (x + d).coerceIn(0, width - 1)]
+                        else source[(y + d).coerceIn(0, height - 1) * width + x]
+                    }
+                    sum / (2 * radius + 1)
+                }
+            }
+        }
+        return Tone(width, height, current)
+    }
+
     /** A new tone with [f] applied to every intensity, for a tone curve before dithering. */
     fun map(f: (Double) -> Double): Tone = Tone(width, height, DoubleArray(values.size) { f(values[it]) })
 
@@ -200,9 +225,10 @@ object HolderDither {
      * The paper's piecewise-stationary orientation (Sec. 4.1): for each pixel, the one of
      * [directions] candidate angles over 0..π with the largest contrast
      * C_k = s(x − 0.1 R v_k) − s(x + R v_k), where s is [tone] and R is [radius] pixels.
-     * Returns the chosen candidate index per pixel.
+     * Returns the chosen candidate index per pixel. Where no direction reaches [minContrast] the
+     * picture is flat (or only noisy), and candidate 0 is kept so flat areas hatch evenly.
      */
-    fun orientation(tone: Tone, directions: Int = 8, radius: Double = 6.0): IntArray =
+    fun orientation(tone: Tone, directions: Int = 8, radius: Double = 6.0, minContrast: Double = 0.0): IntArray =
         IntArray(tone.width * tone.height) {
             val x = it % tone.width + 0.5
             val y = it / tone.width + 0.5
@@ -218,7 +244,7 @@ object HolderDither {
                     best = k
                 }
             }
-            best
+            if (bestContrast < minContrast) 0 else best
         }
 
     /**
@@ -232,8 +258,15 @@ object HolderDither {
      * Per-pixel pencils that follow the picture: [orientation] picks a candidate from
      * [candidatePencils] for every pixel. Pass the result to [dither] or [ditherRgb].
      */
-    fun gradientPencils(tone: Tone, count: Int, spacing: Double = 8.0, directions: Int = 8, radius: Double = 6.0): (Int, Int) -> List<Pencil> {
-        val chosen = orientation(tone, directions, radius)
+    fun gradientPencils(
+        tone: Tone,
+        count: Int,
+        spacing: Double = 8.0,
+        directions: Int = 8,
+        radius: Double = 6.0,
+        minContrast: Double = 0.0,
+    ): (Int, Int) -> List<Pencil> {
+        val chosen = orientation(tone, directions, radius, minContrast)
         val sets = candidatePencils(count, directions, spacing)
         return { x, y -> sets[chosen[y.coerceIn(0, tone.height - 1) * tone.width + x.coerceIn(0, tone.width - 1)]] }
     }

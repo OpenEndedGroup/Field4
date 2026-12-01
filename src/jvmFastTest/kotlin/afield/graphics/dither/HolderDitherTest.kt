@@ -93,6 +93,9 @@ class HolderDitherTest {
         val tone = Tone.of(40, 40) { x, _ -> if (x < 20) 0.0 else 1.0 }
         val chosen = HolderDither.orientation(tone, directions = 8, radius = 6.0)
         assertEquals(0, chosen[20 * 40 + 18])
+        // Far from the edge nothing reaches minContrast, so candidate 0 is kept.
+        val flat = HolderDither.orientation(Tone.of(40, 40) { x, y -> 0.5 + 0.001 * ((x * 7 + y * 3) % 5) }, minContrast = 0.05)
+        assertTrue(flat.all { it == 0 })
         val per = HolderDither.gradientPencils(tone, 2, spacing = 6.0)
         assertEquals(0.0, per(18, 20)[0].angle, eps)
     }
@@ -132,6 +135,10 @@ class HolderDitherTest {
         assertEquals(0xff000000.toInt(), pixels[0])
         assertEquals(0xffffffff.toInt(), pixels[2])
         assertEquals(0xffffffff.toInt(), pixels[4 * 5 + 4])
+        val step = Tone.of(20, 1) { x, _ -> if (x < 10) 0.0 else 1.0 }.blur(2)
+        assertEquals(0.0, step[0, 0], eps)
+        assertEquals(1.0, step[19, 0], eps)
+        assertTrue(step[9, 0] > 0.0 && step[10, 0] < 1.0)
         assertEquals(0.25, Tone.of(1, 1) { _, _ -> 0.5 }.map { it * it }.values[0], eps)
     }
 }
