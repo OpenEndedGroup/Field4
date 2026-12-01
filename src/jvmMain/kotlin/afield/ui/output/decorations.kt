@@ -288,18 +288,35 @@ class BoppableString(val s: String, val inside: Marker) : () -> String {
         val i = index.coerceIn(0, (s.length - 1).coerceAtLeast(0))
         inside.box.decorationState[bopKey(inside.name, index)] =
             bopGlyphDecoration(inside.name, at.line, textStart + i, index, color, filled)
+        synchronized(bopped) { bopped.add(i) }
+        inside.describeMarker("bop") { bopNote(s, synchronized(bopped) { bopped.toSortedSet() }) }
     }
+
+    /** The indices that carry a glyph now, for the agent's note ([bopNote]). */
+    private val bopped = mutableSetOf<Int>()
 
     /** Remove the glyph above [index], or every glyph this string has drawn. */
     fun clear(index: Int? = null) {
         val state = inside.box.decorationState
         if (index != null) state.remove(bopKey(inside.name, index))
         else state.keys.removeAll { it.startsWith(bopKey(inside.name, null)) }
+        synchronized(bopped) { if (index != null) bopped.remove(index.coerceIn(0, (s.length - 1).coerceAtLeast(0))) else bopped.clear() }
     }
 
     override fun invoke(): String {
         return s
     }
+}
+
+/**
+ * What a [BoppableString] tells the agent: the string, and which characters carry a glyph
+ * (`"x . x x" with glyphs over index 2 ('x')`). Null when none does.
+ */
+internal fun bopNote(s: String, indices: Set<Int>): String? {
+    if (indices.isEmpty()) return null
+    val shown = indices.take(8).joinToString(", ") { i -> "$i" + (s.getOrNull(i)?.let { " '$it'" } ?: "") }
+    val more = (indices.size - 8).takeIf { it > 0 }?.let { " and $it more" }.orEmpty()
+    return "bop string \"${s.take(80)}\" (${s.length} characters): glyph over index " + shown + more
 }
 
 private fun bopKey(name: String, index: Int?) = "__bop__${name}__" + (index?.toString() ?: "")

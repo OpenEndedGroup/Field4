@@ -72,8 +72,12 @@ class SparklinesTest {
     fun `a model reads a sparkline as a description, not as glyphs`() {
         val bars = sparkline((1..40).toList())
         val line = sparkline((1..40).toList(), SparkStyle.LINE)
-        assertEquals("cpu [sparkline: 40 bars] ok", sparklinesAsText("cpu $bars ok"))
-        assertEquals("[sparkline: line through 40 values]", sparklinesAsText(line))
+        assertEquals("cpu [sparkline: 40 bars, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range] ok", sparklinesAsText("cpu $bars ok"))
+        assertEquals("[sparkline: line through 40 values, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range]", sparklinesAsText(line))
+        // The glyphs decode back to their heights: a hump reads as one.
+        val hump = sparkline(listOf(0, 2, 5, 9, 10, 9, 5, 2, 0))
+        assertEquals("[sparkline: 9 bars, shape 0 2 5 8 9 8 5 2 0, rising then falling, latest 0 of its range]", sparklinesAsText(hump))
+        assertEquals(listOf(0.0, 8.0 / 15, 1.0), sparkLevels(sparkline(listOf(0, 1, 2), SparkStyle.LINE)))
         assertEquals("plain text", sparklinesAsText("plain text"))
         assertTrue(sparklinesAsText("$bars\n$line").none(::isSparkChar))
     }

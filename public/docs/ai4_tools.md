@@ -206,6 +206,31 @@ neighbour's output panel floating over this one cannot get into the picture. The
 panel is left out too. A box whose only panel is its chat has nothing to capture, and the call says
 so.
 
+### What the model hears without asking
+
+At the start of every turn the model gets one line for each panel and editor marker that describes
+itself, the current box's first. A `web(...)` page gives the address it shows now, a `controlGroup`
+its controls' values, a geometry viewer the solid it shows. Markers in the code say what they are drawing:
+a `__m("lfo").sparkline(v)` gives its samples as numbers, a pattern highlight the atom that is
+sounding, a `bop` string the characters that carry a glyph:
+
+```diffstatic {data-lang=text}
+Output areas and editor markers showing now (as this turn starts; the current box's first):
+- 'Synth' / controls: controls: 'gain' 0.7 (0.3 to 2), 'mute' off.
+- 'Synth' / line 3: `__m("lfo")` sparkline: 40 samples, latest 0.958, range -0.667..0.958, rising.
+- 'Synth' / line 4: `__m("steps")` bop string "x . x x" (7 characters): glyph over index 4 'x'.
+- 'Synth' / line 5: `__m("drums")` pattern highlight: sounding `sd` at characters 3..5 of "bd sd", value sd, cycle 0.
+```
+
+`println(agentOutputAreaLines())` in any box prints the same lines, without tool names, so you can
+see what the model is told.
+
+A line goes when what it describes does: a later display into the channel, a cleared sparkline, or a
+marker whose `__m("…")` text has left the code. A sparkline printed with `println(sparkline(xs))` reaches
+the model in tool results as its heights on a 0 to 9 scale and their trend,
+`[sparkline: 40 bars, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range]`, since the glyphs
+carry heights but not the numbers.
+
 ## Asking where a value comes from
 
 `WhyDoesThisResolve` answers why a name a box reads resolves where it does, without running

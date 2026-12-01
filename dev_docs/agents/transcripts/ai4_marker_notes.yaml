@@ -1,0 +1,50 @@
+name: ai4_marker_notes
+description: A box draws a marker sparkline and a bop string in its editor; a second box prints the lines AI4 reads about them at the start of a turn.
+docs:
+  - page: ai4_tools.md
+    why: "Shows the editor-marker lines of 'What the model hears without asking'."
+operations:
+  - create:
+      box: ai4_marker_wave
+      name: Wave markers · run me
+      frame:
+        x: 80.0
+        y: 80.0
+        w: 300.0
+        h: 60.0
+      properties:
+        code: |
+          var t = 0.0
+          var step = 0
+          val steps = __m("steps").bop("x . x x . x . .")
+          loop {
+              __m("lfo").sparkline(sin(t) + 0.3 * sin(3.1 * t))
+              if (step % 10 == 0) {
+                  steps.clear()
+                  steps.bop((step / 10) % steps.s.length)
+              }
+              t += 0.1
+              step++
+              frame()
+          }
+  - execute:
+      box: ai4_marker_wave
+      property: code
+      type: fragment
+  - wait:
+      millis: 1500
+  - create:
+      box: ai4_marker_heard
+      name: What AI4 hears
+      frame:
+        x: 80.0
+        y: 200.0
+        w: 300.0
+        h: 60.0
+      properties:
+        code: |
+          println(agentOutputAreaLines())
+  - execute:
+      box: ai4_marker_heard
+      property: code
+      type: fragment

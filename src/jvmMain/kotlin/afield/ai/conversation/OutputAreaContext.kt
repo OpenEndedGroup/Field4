@@ -4,6 +4,7 @@ import afield.ai.tools.ToolExecutionContext
 import afield.document.graph.Box
 import afield.document.graph.isTrue
 import afield.ui.output.OutputAreaNote
+import afield.ui.output.markerNotes
 import afield.ui.output.outputAreaNotes
 
 /**
@@ -13,6 +14,10 @@ import afield.ui.output.outputAreaNotes
  * asked about a `web(...)` page knew only the address in the box's code, not the page the person had
  * browsed to, nor that there was a page to read at all.
  *
+ * Editor markers that describe themselves (`afield.ui.output.describeMarker`: a marker sparkline, a
+ * pattern highlight, a `bop` string) follow each box's panels as `- 'Box' / line 12: …`, under the
+ * same cap.
+ *
  * [available] says whether this turn is offered a tool; a line never names one it is not.
  * [deferred] gives the namespace a tool must be loaded from with `DescribeToolsRequest`, or null when
  * its schema is already in the turn.
@@ -21,22 +26,40 @@ internal fun outputAreaContext(
     ctx: ToolExecutionContext, deferred: (String) -> String? = { null }, available: (String) -> Boolean,
 ): ContextFragment? {
     val info = ctx.fieldGraph?.info ?: return null
-    val focus = ctx.focus?.box
+    val text = outputAreaText(info, ctx.focus?.box, available, deferred) ?: return null
+    return ContextFragment("document.output-areas", text, stability = Stability.VOLATILE)
+}
+
+/**
+ * The lines AI4 reads at the start of a turn about this document's output areas and editor markers,
+ * with this box as the current one: what a person can print to see what the agent is told.
+ *
+ * ```kotlin
+ * println(agentOutputAreaLines())
+ * ```
+ *
+ * Tool names are left out, since which tools a turn has depends on the chat that asks.
+ */
+fun Box.agentOutputAreaLines(): String =
+    outputAreaText(inside, this, available = { false })?.trim() ?: "No output area or editor marker describes itself now."
+
+private fun outputAreaText(
+    info: afield.app.server.SessionInformation, focus: Box?, available: (String) -> Boolean, deferred: (String) -> String? = { null },
+): String? {
     val boxes = (info.boxes.values.toList() + info.root).filter { !it.getPropertyRaw("_tombstone").isTrue() }
         .sortedWith(compareBy<Box>({ it !== focus }, { it.name }))
     val lines = mutableListOf<String>()
     var more = 0
     var chars = 0
-    for (box in boxes) for ((channel, note) in outputAreaNotes(box)) {
+    for (box in boxes) for ((channel, note) in outputAreaNotes(box) + markerNotes(box)) {
         val line = outputAreaLine(box, channel, note, available, deferred)
         if (lines.size >= MAX_LINES || chars + line.length > MAX_CHARS) { more++; continue }
         lines += line
         chars += line.length
     }
     if (lines.isEmpty()) return null
-    val text = "\n\nOutput areas showing now (as this turn starts" + (if (focus != null) "; the current box's first" else "") + "):\n" +
+    return "\n\nOutput areas and editor markers showing now (as this turn starts" + (if (focus != null) "; the current box's first" else "") + "):\n" +
         lines.joinToString("\n") + (if (more > 0) "\n- … and $more more" else "")
-    return ContextFragment("document.output-areas", text, stability = Stability.VOLATILE)
 }
 
 /** One output area's line: `- 'Box' / channel: what it shows. Tools: …. Code: …`. */

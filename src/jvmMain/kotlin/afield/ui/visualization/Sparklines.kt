@@ -6,6 +6,7 @@ import afield.runtime.lifecycle.RateLimiter
 import afield.ui.output.RawDecoration
 import afield.ui.output.anchoredLocation
 import afield.ui.output.decorationState
+import afield.ui.output.describeMarker
 import java.util.Locale
 
 /**
@@ -57,6 +58,7 @@ fun Marker.sparkline(
         state.values.addLast(v.takeIf { it.isFinite() })
         while (state.values.size > size.coerceAtLeast(1)) state.values.removeFirst()
     }
+    describeMarker("sparkline") { synchronized(state) { sparklineNote(state.values.toList()) } }
     if (location == null) return v
     val line = box.code?.split("\n")?.getOrNull(location.line - 1) ?: return v
     val chart = synchronized(state) { sparkline(state.values.toList(), style, min, max) }
@@ -69,6 +71,18 @@ fun Marker.sparkline(
 fun Marker.clearSparkline() {
     (properties["__sparkline__"] as? MarkerSparkState)?.let { synchronized(it) { it.values.clear() } }
     box.decorationState.remove("__sparkline__$name")
+}
+
+/**
+ * What a [Marker.sparkline] tells the agent: how many samples it holds, the latest, the range and the
+ * trend, from the values themselves rather than the glyphs. Null once [Marker.clearSparkline] has
+ * emptied it.
+ */
+internal fun sparklineNote(values: List<Double?>): String? {
+    val xs = values.filterNotNull()
+    if (xs.isEmpty()) return null
+    return "sparkline: ${xs.size} sample" + (if (xs.size == 1) "" else "s") + ", latest ${formatSparkValue(xs.last())}" +
+        (if (xs.size > 1) ", range ${formatSparkValue(xs.min())}..${formatSparkValue(xs.max())}, ${sparkTrend(xs)}" else "")
 }
 
 internal fun formatSparkValue(v: Double): String = when {

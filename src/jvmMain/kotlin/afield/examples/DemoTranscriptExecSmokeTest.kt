@@ -288,6 +288,8 @@ object DemoTranscriptExecSmokeTest {
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // A marker sparkline and bop string, and a box printing the lines AI4 reads about them; CPU only.
+        "ai4_marker_notes",
         // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
         "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.

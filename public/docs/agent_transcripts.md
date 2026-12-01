@@ -408,6 +408,15 @@ explains the opt-in and the tools.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_iframe_hello/metadata.edn)
 
+### ai4_marker_notes
+
+One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A
+second box prints the lines AI4 reads about them when a turn starts: the sparkline's samples as
+numbers, and which step carries the glyph.
+[What the model hears without asking](ai4_tools.md#what-the-model-hears-without-asking) explains them.
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_marker_notes/metadata.edn)
+
 ### ai4_cold_reader
 
 One box gives AI4 two tools for reading this site as a newcomer: `cold_read_page` shows a page as it

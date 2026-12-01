@@ -10,7 +10,14 @@ import afield.document.graph.Box
 import afield.ui.output.OutputAreaNote
 import afield.ui.output.WebHistoryWriter
 import afield.ui.output.controlGroup
+import afield.ui.output.markerNotes
 import afield.ui.output.outputAreaNotes
+import afield.ui.output.bop
+import afield.document.graph.__m
+import afield.ui.visualization.sparkline
+import afield.ui.visualization.clearSparkline
+import afield.audio.synth.pat
+import afield.audio.synth.patHighlight
 import afield.ui.output.slider
 import afield.ui.output.web
 import kotlinx.serialization.json.JsonObject
@@ -125,7 +132,7 @@ class OutputAreaContextTest {
         val all = outputAreaContext(context(info, focus = synth)) { true }
         assertNotNull(all)
         val lines = all.text.trim().lines()
-        assertEquals("Output areas showing now (as this turn starts; the current box's first):", lines[0])
+        assertEquals("Output areas and editor markers showing now (as this turn starts; the current box's first):", lines[0])
         // The focused box first.
         assertTrue(lines[1].startsWith("- 'Synth' / controls: controls: 'gain' 0.5 (0 to 1)."), lines[1])
         assertTrue(lines[1].endsWith("Code: EvaluateKotlinExpressionRequest(target = 'Synth', `setControl(\"gain\", 1.0)`)."), lines[1])
@@ -152,5 +159,37 @@ class OutputAreaContextTest {
         val read = tools.readOutput(afield.ai.agent.ReadBoxOutputRequest("Synth"))
         val shown = read.entries.single { it.kind == "display" }.text
         assertEquals("[panel] controls: 'gain' 0.5 (0 to 1)", shown)
+    }
+
+    @Test
+    fun editorMarkersSayWhatTheyDraw() {
+        val info = document()
+        val box = box(info, "Synth")
+        box.code = "var t = 0.0\nloop {\n    __m(\"lfo\").sparkline(sin(t))\n    val steps = __m(\"steps\").bop(\"x . x x\")\n    pat(\"bd sd\").respond { e -> __m(\"drums\").patHighlight(e) }\n}"
+        val lfo = box.__m("lfo")
+        for (i in 0 until 48) lfo.sparkline(-1.0 + i / 24.0)
+        val steps = box.__m("steps").bop("x . x x")
+        steps.bop(4)
+        val event = pat("bd sd").scheduled(clock = null).first { it.sourceText == "sd" }
+        box.__m("drums").patHighlight(event)
+
+        val notes = markerNotes(box).map { it.first to it.second.text }
+        assertEquals("line 3" to "`__m(\"lfo\")` sparkline: 40 samples, latest 0.958, range -0.667..0.958, rising", notes[0])
+        assertEquals("line 4" to "`__m(\"steps\")` bop string \"x . x x\" (7 characters): glyph over index 4 'x'", notes[1])
+        assertEquals("line 5", notes[2].first)
+        assertTrue(notes[2].second.startsWith("`__m(\"drums\")` pattern highlight: sounding `sd` at characters 3..5 of \"bd sd\""), notes[2].second)
+
+        // They follow the box's panels in the turn's fragment, line by line.
+        val text = outputAreaContext(context(info, focus = box)) { true }!!.text
+        assertTrue("- 'Synth' / line 3: `__m(\"lfo\")` sparkline: 40 samples" in text, text)
+        // A person sees the same lines from a box, without tool names.
+        assertEquals(text.trim(), box.agentOutputAreaLines())
+
+        // Cleared state, and a marker whose text has left the code, retire their lines.
+        lfo.clearSparkline()
+        steps.clear()
+        assertEquals(listOf("line 5"), markerNotes(box).map { it.first })
+        box.code = "println(1)"
+        assertTrue(markerNotes(box).isEmpty())
     }
 }

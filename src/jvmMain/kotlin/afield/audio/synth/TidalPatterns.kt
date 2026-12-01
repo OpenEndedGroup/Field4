@@ -181,6 +181,7 @@
 
 package afield.audio.synth
 
+import afield.ui.output.describeMarker
 import afield.document.graph.Box
 import afield.runtime.kotlin.KotlinInterface
 import afield.runtime.kotlin.PreparedSnippet
@@ -2044,6 +2045,7 @@ fun <A> Marker.patHighlight(
     color: String = "#0af"
 ): PatScheduledEvent<A> {
     val hintLine = patHighlightHintLine()
+    describeMarker("pat:$key", patNote(event, if (key == "active") "highlight" else "highlight '$key'"))
 
     // Primary span
     val decorationKey = "__pat_highlight__${name}__$key"
@@ -2103,6 +2105,7 @@ fun <A> Marker.patHighlight(
 }
 
 fun Marker.clearPatHighlight(key: String = "active") {
+    describeMarker("pat:$key") { null }
     box.decorationState.remove("__pat_highlight__${name}__$key")
     for (i in 0 until 6) {
         box.decorationState.remove("__pat_highlight__${name}__${key}__x$i")
@@ -2135,6 +2138,7 @@ fun <A> Marker.patOverline(
 ): PatScheduledEvent<A> {
     val hintLine = patHighlightHintLine()
     val state = properties.computeIfAbsent("__pat_overline__$key") { PatOverlineState() } as PatOverlineState
+    describeMarker("pat:$key", patNote(event, if (key == "active") "overline" else "overline '$key'"))
     val sounding = event.allSpans.mapNotNull { findPatDecorationRange(box, it, hintLine = it.lineHint ?: hintLine) }
 
     // The callback can run early (respondAhead): hold the fill back until the note starts.
@@ -2163,8 +2167,22 @@ fun <A> Marker.patOverline(
 
 /** Remove the line and trail [patOverline] drew for [key]. */
 fun Marker.clearPatOverline(key: String = "active") {
+    describeMarker("pat:$key") { null }
     (properties["__pat_overline__$key"] as? PatOverlineState)?.trail?.clear()
     box.decorationState.keys.removeAll { it.startsWith(patOverlinePrefix(name, key)) }
+}
+
+/**
+ * What a [patHighlight] or [patOverline] tells the agent: the atom sounding last, where it sits in
+ * the pattern text, its value and cycle. Built once per event, so the note says the latest one.
+ */
+internal fun <A> patNote(event: PatScheduledEvent<A>, what: String): () -> String? {
+    val span = event.sourceSpan
+    val atom = span?.text?.let { "`${it.take(40)}`" } ?: "(no source span)"
+    val where = span?.let { " at characters ${it.start}..${it.endExclusive} of \"${it.source.take(80)}\"" }.orEmpty()
+    val extra = event.additionalSpans.take(4).joinToString { "`${it.text.take(20)}`" }.let { if (it.isEmpty()) "" else ", with $it" }
+    val text = "pattern $what: sounding $atom$where$extra, value ${synthPrettyValue(event.value).take(60)}, cycle ${event.cycleIndex}"
+    return { text }
 }
 
 private class PatOverlineState {
