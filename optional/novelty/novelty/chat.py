@@ -215,10 +215,12 @@ def tool_specs():
         ("view", "Switch view and/or set its options. view: grid map xy pcp tree. space: embedding space. "
          "map: {method: umap|tsne|pca, dim: 2|3, img, points, contours}. xy: {x, y, z (a third axis makes it a 3D box; null or empty for 2D), contours, points, img}. "
          "tree: {metric, method, k}. pcp_axes: axes to show in parallel coordinates (replaces pinned set). "
-         "frame: all | selection zooms the map or xy view to fit the visible images or the selection.",
+         "frame: all | selection zooms the map or xy view to fit the visible images or the selection. "
+         "side: inspect | target | chat opens that side tab, none folds the side away; rail: false folds the axis rail away.",
          S({"view": {"type": "string"}, "space": {"type": "string"}, "map": {"type": "object"}, "xy": {"type": "object"},
             "tree": {"type": "object"}, "pcp_axes": {"type": "array", "items": {"type": "string"}},
-            "frame": {"type": "string", "enum": ["all", "selection"]}}), "ui"),
+            "frame": {"type": "string", "enum": ["all", "selection"]},
+            "side": {"type": "string", "enum": ["inspect", "target", "chat", "none"]}, "rail": {"type": "boolean"}}), "ui"),
         ("axes_config", "Sort (axis, desc), colour-by axis, per-axis display transforms {axis: lin|log|rank}, pin/unpin axes.",
          S({"sort": {"type": "string"}, "desc": {"type": "boolean"}, "color": {"type": "string"},
             "transforms": {"type": "object"}, "pin": {"type": "array", "items": {"type": "string"}},

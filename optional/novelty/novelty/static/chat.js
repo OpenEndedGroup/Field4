@@ -93,6 +93,12 @@ const CMD = {
       T.frontier = null;
     }
     if (a.pcp_axes) { a.pcp_axes.forEach(axisOk); S.pinned = new Set(a.pcp_axes); PC.order = [...a.pcp_axes]; }
+    if (a.side != null || a.rail != null) {
+      need(a.side == null || ['inspect', 'target', 'chat', 'none'].includes(a.side), 'side: inspect | target | chat | none');
+      const [rail, side] = panes();
+      setPanes(a.rail ?? rail, a.side == null ? side : a.side !== 'none');
+      if (a.side && a.side !== 'none') setSide(a.side);
+    }
     setView(a.view || S.view);
     if (S.view === 'map') await drawMap();
     if (a.frame) {
@@ -104,7 +110,7 @@ const CMD = {
     if (S.view === 'tree') { await renderTree(); need(T.h, $('#tree-metric').title || 'tree failed'); }
     await settle(700);
     const st = viewState();
-    return { view: st.view, space: st.space, visible: st.visible, map: st.map, xy: st.xy, tree: st.tree, pcp_axes: st.pcp_axes };
+    return { view: st.view, space: st.space, visible: st.visible, map: st.map, xy: st.xy, tree: st.tree, pcp_axes: st.pcp_axes, side: panes()[1] ? curSide : 'none' };
   },
   async axes_config(a) {
     if (a.sort) { axisOk(a.sort); S.sortAxis = a.sort; }
