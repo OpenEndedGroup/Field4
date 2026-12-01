@@ -1478,6 +1478,66 @@ opposite direction. The shader estimates the mip level it needs on screen, and t
 that demand to decide which tiles to load. Connect the wall to a renderer and point it at
 your own image directory.
 
+## What a frame waits for { #what-a-frame-waits-for }
+
+Every pass in a chain ends by telling the GPU what the next pass must wait for: a
+`vkCmdPipelineBarrier2` call naming which stages and memory a later stage depends on. Field writes
+these by hand where each pass is recorded. `BarrierRecorder` lists the barriers a few frames
+actually issue, in order, with the work recorded between them, and counts how many calls a render
+graph would have issued for the same frame.
+
+Open [the barrier timeline](agent_transcripts.md#four_barrier_timeline). It is the aperture chain
+from `four_pass_chain` with two boxes under the renderer. Run **capture**, which records the next
+three frames:
+
+```kotlin
+BarrierRecorder.capture(frames = 3)
+```
+
+Then run **timeline**, which draws one of those frames:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/barrier-timeline.png" capture="box" open-outputs="true" padding="16" wait="2" timeout="240" embed=true name="four-barrier-timeline" macro-file="../../dev_docs/agents/transcripts/four_barrier_timeline.yaml" capture-box="bt_timeline" alt="A box's output on black: fourteen columns of small coloured squares, separated by thin grey rules, above a row of fourteen light grey bars. The first column is five blue squares, the second five orange squares beside two blue ones, and most of the rest are one orange square beside one blue square; a legend below names blue RenderToTexture.preRender, orange RenderToTexture.postRender and green Image.image_layout_transition"}
+// dev_docs/agents/transcripts/four_barrier_timeline.yaml, box "timeline"
+val report = BarrierRecorder.analyze()
+println(report.summary())
+lines(BarrierTimeline.lines(), w = 900.0, h = 160.0, fitToSize = true)
+```
+
+Each column is one barrier call and each square one barrier inside it, coloured by the code that
+issued it. The grey rules are work: a render pass or a dispatch. The bars underneath are what a
+render graph would issue, one call for each stretch with no work in it. Where two columns sit over
+one bar, two calls could have been one.
+
+Here, nearly every pass ends with a call that makes its output readable (orange) and the next pass
+begins with a separate call that makes its target writable (blue). Nothing is recorded between the
+two, so a scheduler that saw both passes would issue them as one call. On an M-series Mac with
+KosmicKrisp, over three frames:
+
+| Scene | Calls issued (before) | Calls issued (now) | Render-graph calls | Barriers |
+| --- | --- | --- | --- | --- |
+| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 110 |
+| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 153 | 330 |
+
+"Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
+this section was written. It now gathers one pass's transitions into a single call, which removed a
+quarter of the calls in the aperture chain. The remaining gap is between passes, and closing it
+needs something that knows the order of passes ahead of time, which is what a render graph is.
+Frame time did not change measurably: 9.6 ms per frame with and without batching. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
+one is needed; the only waste is in how they are grouped into calls.
+
+The method is Patrick Ahrens' [Practical, efficient render
+graphs](https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/), written for the
+Timberdoodle renderer and the Daxa task graph: record each resource's accesses, derive barriers from
+that, then batch, reorder and alias. Field records only the barriers and the work between them, not
+each dispatch's reads and writes, so its "render-graph calls" are an upper bound on what a full
+graph would issue.
+
+??? aside "How the numbers were taken"
+    The counts come from `tools/field_backdoor.py` on a live renderer: the transcript, then the
+    capture box run with `BarrierRecorder.batchImageBarriers` off and on, twice each, three frames
+    per capture. `dev_docs/BARRIER_RECORDER.md` has the method, the populations and what is not
+    routed through the recorder yet.
+
 ## Streaming a target over the network
 
 `FieldRTTStreamer` turns a render target into an encoded video stream, which is how a Field sketch drives a display it is not attached to. A render can also be streamed over WebRTC to other Field instances and to browser ShaderTrinkets ([WebRTC Streams](webrtc.md)), or shown in Field's own desktop app ([graphics in output areas](four_in_output_areas.md)). The largest consumer of `FieldRTTStreamer` is the Vision Pro front end; see [Apple Vision Pro](vision.md), which covers the stereo side-by-side layout, the media wire's pose tail, and `tagPosesFrom` for stamping a frame with the head pose it was rendered from:
