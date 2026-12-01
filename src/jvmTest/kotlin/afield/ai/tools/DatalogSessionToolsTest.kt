@@ -96,6 +96,21 @@ class DatalogSessionToolsTest {
     }
 
     @Test
+    fun ranAndErrorComeFromEachBoxsLastRun() {
+        val (info, s) = session()
+        val good = info.box("good", null)
+        val bad = info.box("bad", good)
+        info.box("never", good)
+        afield.runtime.execution.ExecutionReports.publish(good, afield.app.protocol.ExecutionReport(good.id, "code", "r1", success = true))
+        afield.runtime.execution.ExecutionReports.publish(bad, afield.app.protocol.ExecutionReport(bad.id, "code", "r1", stage = "failed", success = false, error = "boom"))
+        val failed = s.op("query", "ran(X, failed), error(X, E)")
+        assertTrue("bad" in failed.text && "boom" in failed.text && "good" !in failed.text, failed.text)
+        assertTrue(s.op("query", "ran(good, ok)").text.contains("1 row") || s.op("query", "ran(good, R)").text.contains("ok"))
+        // A box that never ran has no ran/2 row at all, so "not failed" must not be read as "ran fine".
+        assertFalse(s.op("query", "ran(never, R)").text.contains("never"))
+    }
+
+    @Test
     fun theToolIsOfferedOnlyWithADocument() {
         val tools = ToolRegistry()
         registerBuiltInAgentTools(tools)
