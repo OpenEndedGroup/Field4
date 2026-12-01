@@ -408,7 +408,7 @@ val gpOwn = testX.indices.count {
     val p = gp.predictObservation(doubleArrayOf(testX[it]), 0.3)
     abs(testY[it] - p.mean) <= 1.645 * sqrt(p.variance)
 }.toDouble() / testX.size
-fun pct(v: Double) = "%.1f%%".format(100 * v)
+fun pct(v: Double) = "${(100 * v).f1}%"
 display("coverage", "<div>measured on 400 test points (target 90%)<br>GP's own 90% band: ${pct(gpOwn)}<br>split conformal: ${pct(plain.coverage(testX, testY))}<br>GP-shaped conformal: ${pct(shaped.coverage(testX, testY))}</div>")
 ```
 
@@ -498,7 +498,7 @@ fun marker(r: Double, c: Vector4f) = plot(FLine().moveTo(r, cost(r))).apply {
 }
 val axis = plot(FLine().moveTo(0.0, 0.0).lineTo(8.0, 0.0)).apply { color = vec(0.4, 0.4, 0.4, 1) }
 lines([axis, curve, marker(best, vec(1, 0.5, 0.2, 1)), marker(oneFit, vec(1, 1, 1, 1))], w = 700.0, h = 320.0, fitToSize = true)
-display("decision", "<div>penalty $penalty per unit short<br>one fit: reserve ${"%.2f".format(oneFit)}, expected cost ${"%.2f".format(cost(oneFit))}<br>whole distribution: reserve ${"%.2f".format(best)}, expected cost ${"%.2f".format(cost(best))}</div>")
+display("decision", "<div>penalty $penalty per unit short<br>one fit: reserve ${oneFit.f2}, expected cost ${cost(oneFit).f2}<br>whole distribution: reserve ${best.f2}, expected cost ${cost(best).f2}</div>")
 ```
 
 ## A field over the plane
