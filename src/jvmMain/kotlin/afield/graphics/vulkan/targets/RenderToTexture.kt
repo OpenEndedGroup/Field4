@@ -1,6 +1,7 @@
 package afield.graphics.vulkan.targets
 
 import afield.graphics.vulkan.device.BarrierRecorder
+import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.texture.endImageBarrierBatch
 import afield.graphics.texture.beginImageBarrierBatch
 import afield.graphics.vulkan.device.vkLayout
@@ -477,6 +478,8 @@ open class RenderToTexture(
     protected fun recordPendingFileSaves(command: CommandBuffer) {
         val requests = dequeueFileSaves()
         if (requests.isEmpty()) return
+        // A save records copies, so held post-render barriers must go out first.
+        BarrierBatchState.flushCarried()
 
         val recorded = mutableListOf<RecordedFileSave>()
         MemoryStack.stackPush().use { stack ->
@@ -1791,7 +1794,8 @@ open class RenderToTexture(
                 } else if (parameters.useDepth) {
                     depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 }
-                postBatch?.let { endImageBarrierBatch(it) }
+                // Held, when carrying is on, so the next pass's pre-render transitions join this call.
+                postBatch?.let { endImageBarrierBatch(it, carry = true) }
 
                 recordPendingFileSaves(command)
             }

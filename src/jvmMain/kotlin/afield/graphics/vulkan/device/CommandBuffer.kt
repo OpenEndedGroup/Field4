@@ -149,6 +149,7 @@ class CommandBuffer(commandPool: CommandPool, primary: Boolean, oneTimeSubmit: B
      * primary to flush after `vkCmdEndRendering`.
      */
     fun endRecording() {
+        BarrierBatchState.beforeCommand(vkCommandBuffer.address(), "vkEndCommandBuffer")
         if (!inRenderPassInstance) {
             flushDeferredGraphicsHostReadBarriers()
         }

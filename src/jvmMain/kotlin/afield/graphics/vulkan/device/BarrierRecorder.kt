@@ -79,6 +79,15 @@ object BarrierRecorder {
     @Volatile
     var batchImageBarriers = true
 
+    /**
+     * Whether RenderToTexture holds a pass's post-render transitions so that the next pass's
+     * pre-render transitions join them in one call. Off by default: a raw `vkCmd…` recorded
+     * between passes without a [work] marker would run before the held barriers. See
+     * [BarrierBatchState].
+     */
+    @Volatile
+    var carryPostRenderBarriers = false
+
     /** Graphics frames submitted since start, recorder armed or not; for frame-time measurement. */
     @Volatile
     var submitted = 0L
@@ -134,12 +143,20 @@ object BarrierRecorder {
 
     /** Note that `cmd` recorded work (a dispatch, a rendering instance, a copy) named [label]. */
     fun work(cmd: VkCommandBuffer, label: String) {
+        BarrierBatchState.beforeCommand(cmd.address(), label)
         if (!armed) return
         synchronized(lock) { entries += Entry(frame, cmd.address(), call, label, "work") }
     }
 
     /** Record `dep` as issued by [site], then issue it. Every routed call site goes through here. */
     fun pipelineBarrier2(cmd: VkCommandBuffer, dep: VkDependencyInfo, site: String) {
+        BarrierBatchState.beforeCommand(cmd.address(), site)
+        if (armed) record(cmd.address(), dep, site)
+        vkCmdPipelineBarrier2(cmd, dep)
+    }
+
+    /** [pipelineBarrier2] for an image barrier batch issuing itself, which must not trip its own guard. */
+    internal fun batchBarrier2(cmd: VkCommandBuffer, dep: VkDependencyInfo, site: String) {
         if (armed) record(cmd.address(), dep, site)
         vkCmdPipelineBarrier2(cmd, dep)
     }

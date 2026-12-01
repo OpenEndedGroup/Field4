@@ -11,6 +11,7 @@
 package afield.graphics.texture
 
 import afield.graphics.vulkan.device.BarrierRecorder
+import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.device.nameObject
 import org.lwjgl.system.MemoryStack
@@ -545,7 +546,7 @@ fun vkFormatBytesPerPixel(format: Int, usage: String): Int =
  * transitions and nothing else; [ImageBarrierBatch.flush] issues what is pending early, for code that
  * must record a command (a blit, a copy) between transitions.
  */
-class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer, private val site: String) {
+class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer, internal var site: String) {
     private class Pending(
         val image: Long, val srcStage: Long, val dstStage: Long, val srcAccess: Long, val dstAccess: Long,
         val oldLayout: Int, val newLayout: Int, val aspect: Int, val baseMip: Int, val mips: Int, val baseLayer: Int, val layers: Int,
@@ -581,13 +582,17 @@ class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer,
                     .aspectMask(p.aspect).baseMipLevel(p.baseMip).levelCount(p.mips).baseArrayLayer(p.baseLayer).layerCount(p.layers)
             }
             val dep = VkDependencyInfo.calloc(stack).sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO).pImageMemoryBarriers(barriers)
-            BarrierRecorder.pipelineBarrier2(commandBuffer, dep, site)
+            BarrierRecorder.batchBarrier2(commandBuffer, dep, site)
         }
         pending.clear()
     }
 
+    /** True when nothing is waiting to be issued. */
+    val isEmpty: Boolean get() = pending.isEmpty()
+
     internal companion object {
         val open = ThreadLocal<ImageBarrierBatch?>()
+        val carried = ThreadLocal<ImageBarrierBatch?>()
     }
 }
 
@@ -607,14 +612,36 @@ inline fun <T> imageBarrierBatch(commandBuffer: VkCommandBuffer, site: String, b
 
 @PublishedApi
 internal fun beginImageBarrierBatch(commandBuffer: VkCommandBuffer, site: String): ImageBarrierBatch {
-    ImageBarrierBatch.open.get()?.flush()
-    return ImageBarrierBatch(commandBuffer, site).also { ImageBarrierBatch.open.set(it) }
+    ImageBarrierBatch.open.get()?.let { endImageBarrierBatch(it) }
+    val address = commandBuffer.address()
+    val carried = ImageBarrierBatch.carried.get()
+    val batch = if (carried != null && carried.commandBuffer.address() == address && BarrierBatchState.takeCarried(address)) {
+        // The previous pass's post-render transitions are still held, with nothing recorded since: join them.
+        ImageBarrierBatch.carried.set(null)
+        carried.also { it.site = "${it.site}+$site" }
+    } else {
+        BarrierBatchState.beforeCommand(address, site)
+        ImageBarrierBatch(commandBuffer, site)
+    }
+    ImageBarrierBatch.open.set(batch)
+    BarrierBatchState.open(address)
+    return batch
 }
 
 @PublishedApi
-internal fun endImageBarrierBatch(batch: ImageBarrierBatch) {
-    batch.flush()
-    ImageBarrierBatch.open.set(null)
+internal fun endImageBarrierBatch(batch: ImageBarrierBatch, carry: Boolean = false) {
+    if (ImageBarrierBatch.open.get() === batch) ImageBarrierBatch.open.set(null)
+    val address = batch.commandBuffer.address()
+    BarrierBatchState.close(address)
+    if (carry && BarrierRecorder.carryPostRenderBarriers && !batch.isEmpty) {
+        ImageBarrierBatch.carried.set(batch)
+        BarrierBatchState.carry(address) {
+            ImageBarrierBatch.carried.set(null)
+            batch.flush()
+        }
+    } else {
+        batch.flush()
+    }
 }
 
 fun image_layout_transition(
@@ -631,6 +658,7 @@ fun image_layout_transition(
     dst_queue_family_index: Int = VK_QUEUE_FAMILY_IGNORED
 ) {
     val batch = ImageBarrierBatch.open.get()
+        ?: ImageBarrierBatch.carried.get()?.takeIf { BarrierBatchState.isCarried(command_buffer.address()) }
     if (batch != null && batch.commandBuffer.address() == command_buffer.address()) {
         batch.add(image, src_stage_mask, dst_stage_mask, src_access_mask, dst_access_mask, old_layout, new_layout,
             sub_resource_range, src_queue_family_index, dst_queue_family_index)
