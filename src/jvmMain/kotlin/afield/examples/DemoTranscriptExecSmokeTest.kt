@@ -1026,6 +1026,9 @@ object DemoTranscriptExecSmokeTest {
         // fieldcv: the Python cells need JEP plus the optional cv group, and a camera; the Kotlin
         // graphics boxes are compiled.
         "fieldcv_webcam",
+        // fieldcv click-to-track: the Python cells need JEP plus the optional cv and track groups
+        // (torch, transformers) and model weights; the Kotlin graphics boxes are compiled.
+        "fieldcv_segment_tracking",
         // Pure Data: the Kotlin boxes need libpd built to run, which the build does not own, so their
         // Kotlin is compiled; the three Pd boxes are a guest language and skipped, as Python's are.
         "pure_data_demo",

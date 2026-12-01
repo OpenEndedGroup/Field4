@@ -3789,6 +3789,19 @@ and skips the Python.
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_webcam/metadata.edn)
 
+### fieldcv_segment_tracking
+
+**Click-to-track with EdgeTAM, outlines drawn by the GPU.** Five boxes under a render window and a
+Python root: a cell that seeds `fieldcv.Segment` with a point on the dancer in the *Serpentine Dance*
+sample and publishes each frame and every tracked object's outline through shared memory, a cell
+that seeds a second object (the white block on the stage) while the pipeline runs, and two Kotlin
+boxes that draw the frame as a texture and the outlines as GPU line geometry.
+`public/docs/python_cv.md` is the page; the Python cells need the optional `cv` and `track`
+dependency groups, which CI does not install, so `DemoTranscriptExecSmokeTest` compiles the two
+Kotlin boxes and skips the Python.
+
+[Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
+
 ### pure_data_demo
 
 **Pure Data inside Field.** Eight boxes: a Kotlin root whose `mainLanguage` makes three Pd boxes
