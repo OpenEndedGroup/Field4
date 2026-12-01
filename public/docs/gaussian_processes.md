@@ -237,6 +237,270 @@ val refined = gp.condition(
 )
 ```
 
+## Two kinds of uncertainty, calibration and decisions
+
+The interval above mixes two things that behave differently when you collect more data.
+**Epistemic** uncertainty is about the function: the model does not know it between and beyond
+the observations, and more observations there shrink it. **Aleatoric** uncertainty is the noise in
+each measurement; no amount of data removes it, because it belongs to the next measurement too.
+A Gaussian process keeps them apart. The posterior variance is the epistemic part, and
+`withObservationNoise` (or `predictObservation`) adds the aleatoric part back for a band that
+should contain new measurements. This section follows
+[Christian Henning's introduction to uncertainty in machine learning](https://chrhenning.com/blog/2026/introduction-to-uncertainty/),
+built here from the methods rather than from its figures.
+
+Below, the same noisy process (noise 0.25) seen through 8 and then 40 measurements, with a gap in
+the middle. The blue band is epistemic, the wider orange band adds the measurement noise. With
+more data the blue band collapses wherever there are measurements and stays open in the gap,
+while the orange band never narrows below the noise.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/aleatoric_epistemic.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-aleatoric-epistemic" alt="Two panels of noisy white dots along a wave, with a gap without dots in the middle. In each, an orange mean, a narrow blue band and a wider orange band around it. Left, 8 dots: the blue band is wide everywhere. Right, 40 dots: the blue band has shrunk to a thin line around the mean where there are dots and stays open in the gap, while the orange band around it keeps a width set by the noise"}
+:::static
+val noise = 0.25
+val grid = DoubleArray(201) { -2.0 + 4.0 * it / 200 }
+val rng = java.util.Random(11)
+
+// `count` measurements of sin(2x) with noise 0.25, none in the gap between -0.6 and 0.6
+fun measure(count: Int): Pair<DoubleArray, DoubleArray> {
+    val xs = DoubleArray(count) { if (it % 2 == 0) -1.9 + 1.3 * rng.nextDouble() else 0.6 + 1.3 * rng.nextDouble() }
+    return xs to DoubleArray(count) { sin(2 * xs[it]) + noise * rng.nextGaussian() }
+}
+
+fun panel(count: Int, dx: Double): List<FLine> {
+    val (xs, ys) = measure(count)
+    val gp = gp1D(xs, ys, kernel = GpKernels.rbf(lengthScale = 0.5), noiseStd = noise)
+    val function = gp.posterior(grid)
+    val measurement = function.withObservationNoise(DoubleArray(grid.size) { noise })
+    fun plot(line: FLine) = line.transform { vec(it.x * 100 + dx, -it.y * 90, 0) }
+    fun band(joint: GpJoint, c: Vector4f) = joint.intervalFLines(grid).toList().map {
+        plot(it).apply {
+            color = c
+            thickness = 2.0
+        }
+    }
+    val mean = plot(function.meanFLine(grid)).apply {
+        color = vec(1, 0.5, 0.2, 1)
+        thickness = 2.5
+    }
+    val dots = plot(FLine().apply { xs.indices.forEach { moveTo(xs[it], ys[it]) } }).apply {
+        stroked = false
+        pointed = true
+        pointSize = 3.0
+        color = vec(1, 1, 1, 1)
+    }
+    return band(measurement, vec(1, 0.5, 0.2, 0.45)) + band(function, vec(0.3, 0.65, 0.9, 1)) + mean + dots
+}
+
+lines(panel(8, 0.0) + panel(40, 450.0), w = 900.0, h = 300.0, fitToSize = true)
+```
+
+### One fit, or every fit the data allows
+
+A single fitted function is one answer; the posterior is all of them, weighted. Twenty
+measurements leave the model sure of the function where they crowd together and unsure where they
+thin out, and only the draws show it. `posterior(grid).samples(count, seed)` gives coherent whole
+functions, each one a fit the data does not rule out.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/one_fit_vs_posterior.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-one-fit-vs-posterior" alt="Two panels over the same twenty white dots, crowded on the left and sparse on the right. Left: one orange curve through them. Right: thirty thin blue curves that agree closely over the crowded dots and fan apart over the sparse ones and past the last dot"}
+:::static
+val rng = java.util.Random(3)
+val xs = DoubleArray(20) { -2.0 + 3.2 * rng.nextDouble().pow(1.8) }
+val ys = DoubleArray(20) { cos(1.7 * xs[it]) + 0.15 * rng.nextGaussian() }
+val grid = DoubleArray(201) { -2.0 + 4.0 * it / 200 }
+val posterior = gp1D(xs, ys, kernel = GpKernels.rbf(lengthScale = 0.45), noiseStd = 0.15).posterior(grid)
+
+fun plot(line: FLine, dx: Double) = line.transform { vec(it.x * 100 + dx, -it.y * 90, 0) }
+fun dots(dx: Double) = plot(FLine().apply { xs.indices.forEach { moveTo(xs[it], ys[it]) } }, dx).apply {
+    stroked = false
+    pointed = true
+    pointSize = 3.0
+    color = vec(1, 1, 1, 1)
+}
+
+val oneFit = plot(posterior.meanFLine(grid), 0.0).apply {
+    color = vec(1, 0.5, 0.2, 1)
+    thickness = 2.5
+}
+val draws = posterior.samples(30, seed = 4).map { draw ->
+    plot(FLine().apply { grid.indices.forEach { if (it == 0) moveTo(grid[it], draw[it]) else lineTo(grid[it], draw[it]) } }, 450.0).apply {
+        color = vec(0.3, 0.65, 0.9, 0.5)
+        thickness = 1.0
+    }
+}
+lines([oneFit, dots(0.0)] + draws + dots(450.0), w = 900.0, h = 300.0, fitToSize = true)
+```
+
+### Intervals you can check: split conformal prediction
+
+A GP's 95% band is 95% only if its assumptions hold: the kernel, the noise level, the
+Gaussian errors. When the noise grows with \(x\) and the model assumes it constant, the band is
+too wide in one place and too narrow in another. **Split conformal prediction** makes an interval
+whose coverage you can rely on whatever the model: fit on one part of the data, measure the
+absolute residuals on a held-out **calibration** part, and widen every prediction by the
+\(\lceil (n+1)(1-\alpha) \rceil\)-th smallest of those \(n\) residuals. If the calibration
+and future points come from the same distribution, a new measurement lands inside with probability
+at least \(1-\alpha\).
+
+```diffstatic {data-lang=kotlin}
+:::static
+val gp = gp1D(trainX, trainY, noiseStd = 0.3)
+// constant width, around any predictor
+val plain = splitConformal(calX, calY, alpha = 0.1) { gp.mean(it) }
+// width shaped by the GP's own predictive standard deviation, scaled by calibration
+val shaped = gp.conformal(calX, calY, alpha = 0.1, noiseStd = 0.3)
+val range = shaped.interval(0.5)
+val measured = shaped.coverage(testX, testY)
+```
+
+`splitConformal` takes any `(Double) -> Double`, so it works as well around a polynomial or a
+neural network as around a GP. `normalizedConformal` divides each residual by a scale you supply
+first; `GaussianProcess.conformal` uses the GP's predictive standard deviation as that scale, so
+the interval keeps the GP's shape (narrow near data, wide away from it) and calibration sets only
+how wide. Fewer than \(1/\alpha - 1\) calibration points cannot support the guarantee, and the
+interval is unbounded.
+
+Twenty training measurements whose noise grows away from the centre, sixty calibration
+measurements, and 400 fresh test measurements, drawn green inside the 90% interval and red
+outside. The output panel reports the fraction covered, measured on the test points.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/conformal_interval.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-conformal-interval" alt="Two panels of many small dots spreading wider towards both ends, with an orange mean and two thin orange interval lines. Green dots inside the interval, red outside, the red ones mostly at the noisy left and right ends. Left, constant-width split conformal. Right, the GP-shaped conformal interval, which flares slightly where the training data runs out. An output panel lists the coverage measured on the test points: 79.8% for the GP's own 90% band, 86.8% and 88.8% for the two conformal intervals"}
+:::static
+val rng = java.util.Random(21)
+// noise grows away from the centre; the GP assumes a constant 0.3
+fun measure(count: Int): Pair<DoubleArray, DoubleArray> {
+    val xs = DoubleArray(count) { -2.0 + 4.0 * rng.nextDouble() }
+    return xs to DoubleArray(count) { sin(2 * xs[it]) + (0.05 + 0.3 * abs(xs[it])) * rng.nextGaussian() }
+}
+val (trainX, trainY) = measure(20)
+val (calX, calY) = measure(60)
+val (testX, testY) = measure(400)
+val gp = gp1D(trainX, trainY, kernel = GpKernels.rbf(lengthScale = 0.6), noiseStd = 0.3)
+val plain = splitConformal(calX, calY, alpha = 0.1) { gp.mean(it) }
+val shaped = gp.conformal(calX, calY, alpha = 0.1, noiseStd = 0.3)
+val grid = DoubleArray(201) { -2.0 + 4.0 * it / 200 }
+
+fun panel(c: ConformalPredictor, dx: Double): List<FLine> {
+    fun plot(line: FLine) = line.transform { vec(it.x * 100 + dx, -it.y * 70, 0) }
+    fun edge(sign: Double) = plot(FLine().apply {
+        grid.forEachIndexed { i, x ->
+            val y = gp.mean(x) + sign * c.halfWidth(x)
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+    }).apply { color = vec(1, 0.5, 0.2, 0.7) }
+    val mean = plot(FLine().apply { grid.forEachIndexed { i, x -> if (i == 0) moveTo(x, gp.mean(x)) else lineTo(x, gp.mean(x)) } }).apply {
+        color = vec(1, 0.5, 0.2, 1)
+        thickness = 2.5
+    }
+    fun dots(inside: Boolean, rgb: Vector4f) = plot(FLine().apply {
+        testX.indices.filter { c.covers(testX[it], testY[it]) == inside }.forEach { moveTo(testX[it], testY[it]) }
+    }).apply {
+        stroked = false
+        pointed = true
+        pointSize = 2.0
+        color = rgb
+    }
+    return [edge(-1.0), edge(1.0), mean, dots(true, vec(0.4, 0.8, 0.4, 0.8)), dots(false, vec(1, 0.3, 0.3, 1))]
+}
+lines(panel(plain, 0.0) + panel(shaped, 450.0), w = 900.0, h = 320.0, fitToSize = true)
+
+// the GP's own 90% band for a new measurement, for comparison
+val gpOwn = testX.indices.count {
+    val p = gp.predictObservation(doubleArrayOf(testX[it]), 0.3)
+    abs(testY[it] - p.mean) <= 1.645 * sqrt(p.variance)
+}.toDouble() / testX.size
+fun pct(v: Double) = "%.1f%%".format(100 * v)
+display("coverage", "<div>measured on 400 test points (target 90%)<br>GP's own 90% band: ${pct(gpOwn)}<br>split conformal: ${pct(plain.coverage(testX, testY))}<br>GP-shaped conformal: ${pct(shaped.coverage(testX, testY))}</div>")
+```
+
+The guarantee is about the average over calibration sets, so one split can land a little under
+\(1-\alpha\). Repeating the split two hundred times, with fresh training, calibration and test
+data each time, and averaging the coverage at each \(\alpha\) puts the conformal points on the
+diagonal, while the GP's own band, whose constant-noise assumption is wrong here, falls short, which is what "at least \(1-\alpha\)" means.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/conformal_coverage_sweep.png" wait="2.0" capture="box" open-outputs="true" padding="20" embed=true name="gp-conformal-coverage-sweep" alt="A square plot with a grey diagonal from bottom left to top right. Blue dots for the GP-shaped conformal interval sit on the diagonal at every target coverage from 50% to 95%, almost hiding the orange dots for split conformal beneath them. White dots for the GP's own band fall further below the diagonal the higher the target"}
+:::static
+fun measure(count: Int, rng: java.util.Random): Pair<DoubleArray, DoubleArray> {
+    val xs = DoubleArray(count) { -2.0 + 4.0 * rng.nextDouble() }
+    return xs to DoubleArray(count) { sin(2 * xs[it]) + (0.05 + 0.3 * abs(xs[it])) * rng.nextGaussian() }
+}
+val targets = doubleArrayOf(0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95)
+val gaussianZ = doubleArrayOf(0.674, 0.842, 1.036, 1.282, 1.440, 1.645, 1.960)
+val plain = DoubleArray(targets.size)
+val shaped = DoubleArray(targets.size)
+val own = DoubleArray(targets.size)
+repeat(200) { seed ->
+    val rng = java.util.Random(seed.toLong())
+    val (trainX, trainY) = measure(20, rng)
+    val (calX, calY) = measure(60, rng)
+    val (testX, testY) = measure(100, rng)
+    val gp = gp1D(trainX, trainY, kernel = GpKernels.rbf(lengthScale = 0.6), noiseStd = 0.3)
+    targets.indices.forEach { k ->
+        val alpha = 1 - targets[k]
+        plain[k] += splitConformal(calX, calY, alpha) { gp.mean(it) }.coverage(testX, testY) / 200
+        shaped[k] += gp.conformal(calX, calY, alpha, noiseStd = 0.3).coverage(testX, testY) / 200
+        own[k] += testX.indices.count {
+            val p = gp.predictObservation(doubleArrayOf(testX[it]), 0.3)
+            abs(testY[it] - p.mean) <= gaussianZ[k] * sqrt(p.variance)
+        }.toDouble() / testX.size / 200
+    }
+}
+
+// target coverage across, measured coverage up, both from 0.45 to 1
+fun plot(line: FLine) = line.transform { vec((it.x - 0.45) * 600, -(it.y - 0.45) * 600, 0) }
+fun dots(values: DoubleArray, c: Vector4f) = plot(FLine().apply { targets.indices.forEach { moveTo(targets[it], values[it]) } }).apply {
+    stroked = false
+    pointed = true
+    pointSize = 4.0
+    color = c
+}
+val diagonal = plot(FLine().moveTo(0.45, 0.45).lineTo(1.0, 1.0)).apply { color = vec(0.5, 0.5, 0.5, 1) }
+val frame = plot(FLine().rect(0.45, 0.45, 0.55, 0.55)).apply { color = vec(0.3, 0.3, 0.3, 1) }
+lines([frame, diagonal, dots(own, vec(1, 1, 1, 1)), dots(plain, vec(1, 0.5, 0.2, 1)), dots(shaped, vec(0.3, 0.65, 0.9, 1))], w = 360.0, h = 360.0, fitToSize = true)
+```
+
+### From an interval to a decision
+
+Uncertainty earns its keep when something is decided from it. A wind farm forecasts tomorrow's
+output at one hour and must hold reserve \(r\) for any shortfall: each unit of reserve costs 1,
+and each unit of shortfall not covered costs \(b\). The expected cost is
+\(r + b\,\mathbb{E}[\max(0, D - r)]\), where \(D\) is the shortfall the forecast implies. Taking
+the single fit at its word sets the reserve to the expected shortfall; using the whole predictive
+distribution puts it at the \(1 - 1/b\) quantile, higher when penalties are steep. Move `penalty`
+and the best reserve moves with it.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/decision_reserve.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-decision-reserve" alt="An orange cost curve against reserve, falling steeply then rising slowly, with its minimum marked by an orange dot. A white dot on the same curve further left marks the reserve the single fit would choose, at a visibly higher cost. An output panel gives both reserves and their expected costs"}
+:::static
+val penalty = 6.0
+// yesterday's wind at a few hours; the forecast hour is 20, past the last measurement
+val hours = doubleArrayOf(4.0, 7.0, 9.0, 12.0, 14.0, 16.0, 17.0)
+val wind = doubleArrayOf(6.1, 5.2, 5.8, 4.1, 3.7, 3.9, 3.0)
+val gp = gp1D(hours, wind, kernel = GpKernels.rbf(lengthScale = 4.0, variance = 4.0), mean = { 4.5 }, noiseStd = 0.4)
+val forecast = gp.predictObservation(doubleArrayOf(20.0), noiseStd = 0.4)
+val demand = 6.0
+// shortfall draws from the predictive distribution
+val rng = java.util.Random(8)
+val shortfall = DoubleArray(20000) { demand - (forecast.mean + sqrt(forecast.variance) * rng.nextGaussian()) }
+fun cost(r: Double) = r + penalty * shortfall.sumOf { max(0.0, it - r) } / shortfall.size
+
+val reserves = DoubleArray(161) { 8.0 * it / 160 }
+val best = reserves.minBy { cost(it) }
+val oneFit = demand - forecast.mean
+fun plot(line: FLine) = line.transform { vec(it.x * 80, -it.y * 40, 0) }
+val curve = plot(FLine().apply { reserves.forEachIndexed { i, r -> if (i == 0) moveTo(r, cost(r)) else lineTo(r, cost(r)) } }).apply {
+    color = vec(1, 0.5, 0.2, 1)
+    thickness = 2.5
+}
+fun marker(r: Double, c: Vector4f) = plot(FLine().moveTo(r, cost(r))).apply {
+    stroked = false
+    pointed = true
+    pointSize = 5.0
+    color = c
+}
+val axis = plot(FLine().moveTo(0.0, 0.0).lineTo(8.0, 0.0)).apply { color = vec(0.4, 0.4, 0.4, 1) }
+lines([axis, curve, marker(best, vec(1, 0.5, 0.2, 1)), marker(oneFit, vec(1, 1, 1, 1))], w = 700.0, h = 320.0, fitToSize = true)
+display("decision", "<div>penalty $penalty per unit short<br>one fit: reserve ${"%.2f".format(oneFit)}, expected cost ${"%.2f".format(cost(oneFit))}<br>whole distribution: reserve ${"%.2f".format(best)}, expected cost ${"%.2f".format(cost(best))}</div>")
+```
+
 ## A field over the plane
 
 For a scalar field `f(x,y)`, observations are positions and scalar values. Give each axis its own
@@ -686,7 +950,7 @@ val launched = gp1D(
     slopes = [GpDerivativeObservation.slope(0.0, value = 1.5, noiseStd = 0.1)],
 )
 
-fun drawsOf(model: GaussianProcess, c: Vec4, offset: Double) =
+fun drawsOf(model: GaussianProcess, c: Vector4f, offset: Double) =
     model.posterior(grid).samples(4, seed = 7).map { ys ->
         FLine()
             .apply {
