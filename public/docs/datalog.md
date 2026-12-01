@@ -528,6 +528,24 @@ Their agents reused a kept relation in 179 of 180 cases, and agents working in S
 on each call rather than maintaining it incrementally. For a document's few hundred boxes that
 takes milliseconds.
 
+Measured in Field it does not save anything yet. Four related questions about a document were each
+asked in one conversation, through `agent-task` on OpenAI `gpt-6.1-sol`, with the tool offered and
+with it withheld (`--withhold DatalogSessionRequest`):
+
+| document | arm | rounds | input tokens | output tokens |
+| --- | --- | --- | --- | --- |
+| 9 boxes, 2 runs per arm | session | 8, 8 | 216k, 215k | 600, 605 |
+| 9 boxes, 2 runs per arm | withheld | 4, 3 | 143k, 123k | 232, 206 |
+| 60 boxes, 1 run per arm | session | 7 | 225k | 786 |
+| 60 boxes, 1 run per arm | withheld | 1 | 100k | 720 |
+
+Every run gave the same answers. With the session the model defined a relation once and named it
+again in 12 of its 16 later queries. Without the session it called `ListBoxesRequest`, which
+returns the whole graph, and answered from that listing in its head. On documents this small the
+listing fits in context, so a kept relation is extra work. The paper's knowledge graphs were far
+too large to hold in context. These are three runs on one model and two documents, chosen to
+need recursion.
+
 [Keeping a Datalog session](ai4_tools.md#keeping-a-datalog-session) shows the calls and what they
 return.
 
