@@ -691,7 +691,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45218 public symbols across 1994 source files**, 27224 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45219 public symbols across 1995 source files**, 27225 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -713,14 +713,14 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [ALife](alife.md) | 24 | 1381 | 1252 (90%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
 | [Search](search.md) | 11 | 509 | 503 (98%) | Optimisation over a space you can only sample. |
-| [Visualization](visualization.md) | 80 | 2176 | 1549 (71%) | Turning a value into something you can look at, without leaving the box. |
+| [Visualization](visualization.md) | 81 | 2176 | 1549 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 56 | 2060 | 1160 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 41 | 1360 | 750 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 103 | 2720 | 1466 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 107 | 2366 | 896 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 107 | 2367 | 897 (37%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 35 | 934 | 569 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -1705,6 +1705,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [MarkdownAppend.kt](visualization.md#markdownappend-kt) | Visualization | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>retrieval/<wbr></small> [MarkdownChunker.kt](machine-learning.md#markdownchunker-kt) | Machine learning | 0 | 0 | Markdown cut into the pieces semantic search indexes and an embedder can read whole. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [MarkdownOutput.kt](visualization.md#markdownoutput-kt) | Visualization | 11 | 11 | Markdown output for box output areas: `markdown` renders GitHub-flavoured markdown, with raw HTML, side-by-side `:::row` columns and `{role:text}` spans, into a styled card using Field's design tokens. | [Growing neural cellular automata](../growing_nca.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [Body and hand tracking](../body_tracking.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [MarkerNotes.kt](visualization.md#markernotes-kt) | Visualization | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>functions/<wbr></small> [math.kt](math.md#math-kt) | Math | 13 | 13 | `Number`-taking overloads of the trigonometric functions, so `sin(1)` and `sin(1f)` work without writing `.toDouble()` at every call site. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>matrixprofile/<wbr></small> [MatrixProfile.kt](math.md#matrixprofile-kt) | Math | 29 | 25 | Matrix profiles of a single series: for every subsequence, the distance to its nearest neighbour. | [Motifs, Discords and Contrast: the Matrix Profile](../matrix_profile.md), [Agent transcript gallery](../agent_transcripts.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [MavenClasspathManager.kt](workspace.md#mavenclasspathmanager-kt) | Workspace · internal | 10 | 0 | Adds Maven dependencies to the classpath that box code compiles against. |  |
@@ -1897,7 +1898,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>osc/<wbr>query/<wbr></small> [OscQueryCodec.kt](networking.md#oscquerycodec-kt) | Networking | 6 | 3 | Encodes and decodes the OSC 1.0 messages that OSCQuery sends in WebSocket binary frames. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>osc/<wbr>query/<wbr></small> [OscQueryRemote.kt](networking.md#oscqueryremote-kt) | Networking | 19 | 7 | The client side of OSCQuery: `OscQueryRemote` reads another application's namespace over HTTP, sets its parameters over OSC UDP, and follows changes over its WebSocket. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>osc/<wbr>query/<wbr></small> [OscQueryServer.kt](networking.md#oscqueryserver-kt) | Networking | 29 | 13 | The OSCQuery service Field publishes: a namespace of typed parameters served as JSON over HTTP, set over OSC UDP, and pushed to WebSocket listeners. | [OSCQuery: controls other tools can find](../oscquery.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>conversation/<wbr></small> [OutputAreaContext.kt](ai4.md#outputareacontext-kt) | AI4 | 0 | 0 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>conversation/<wbr></small> [OutputAreaContext.kt](ai4.md#outputareacontext-kt) | AI4 | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [OutputAreaNotes.kt](visualization.md#outputareanotes-kt) | Visualization | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [OutputAreaReplay.kt](visualization.md#outputareareplay-kt) | Visualization | 0 | 0 | The panels a live box has shown, kept so that a page attaching after the box ran still sees them. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>tools/<wbr></small> [OutputIframeAiTools.kt](ai4.md#outputiframeaitools-kt) | AI4 | 1 | 1 |  |  |

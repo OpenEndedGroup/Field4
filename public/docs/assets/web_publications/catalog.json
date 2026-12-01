@@ -7710,6 +7710,18 @@
         "public/docs/assets/agent_transcripts/ai4_datalog_session/metadata.edn": "acfb7085194201496affe960cd738058b4737c087bc19949422149bcb4e1a60b"
       }
     },
+    "assets/agent_transcripts/ai4_marker_notes/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "channels": 0,
+      "reason": "No output-area channels; the code remains available.",
+      "sources": {
+        "dev_docs/agents/transcripts/ai4_marker_notes.yaml": "97f2778d20bada094cce05c5b0b9e5138ee3e29028478e76ca9aa0cc90f3ffaf",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_heard_code_.kt": "ffb2a0aadb2dcf5a60b451b30c7f462c220ced76bf01b25ef0c2009490f41a60",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_wave_code_.kt": "f4d871fcd167d4c99eac3fc43f1b8209a22989f762ddcfb498dfa372b6fb78ff",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/guides/ai4_tools.md": "a66fdd4169d55ad9df166f5b439f54fd720be9a914daf3aaff571a85f9d4f8ef",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/metadata.edn": "78aa902ace21c66119fa7c353662a52592bc4168b125859cc68dd11e7be95c02"
+      }
+    },
     "assets/agent_transcripts/ai4_repo_tools/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "channels": 0,
