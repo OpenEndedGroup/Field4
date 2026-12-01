@@ -72,6 +72,35 @@ object BarrierRecorder {
                 "issuedEntries=$issuedEntries derivedEntries=$derivedEntries broad=$broadEntries work=$workMarkers"
     }
 
+    /**
+     * Whether [afield.graphics.vulkan.targets.RenderToTexture] gathers each pass's attachment
+     * transitions into one barrier call. On by default; turn it off to measure the difference.
+     */
+    @Volatile
+    var batchImageBarriers = true
+
+    /** Graphics frames submitted since start, recorder armed or not; for frame-time measurement. */
+    @Volatile
+    var submitted = 0L
+        private set
+
+    /** `System.nanoTime()` of the latest graphics submit. */
+    @Volatile
+    var lastSubmitNanos = 0L
+        private set
+
+    private var startNanos = 0L
+    private var startSubmitted = 0L
+
+    /** Mean wall milliseconds per graphics submit since the last [capture], or NaN before two submits. */
+    fun msPerFrameSinceCapture(): Double {
+        val n = submitted - startSubmitted
+        return if (n <= 0) Double.NaN else (lastSubmitNanos - startNanos) / 1e6 / n
+    }
+
+    /** Graphics submits since the last [capture]. */
+    val framesSinceCapture: Long get() = submitted - startSubmitted
+
     @Volatile
     private var framesLeft = 0
     private var frame = 0
@@ -85,6 +114,7 @@ object BarrierRecorder {
     /** Record the next [frames] graphics submits, discarding any earlier capture. */
     fun capture(frames: Int = 1) = synchronized(lock) {
         entries.clear(); frame = 0; call = 0
+        startNanos = System.nanoTime(); startSubmitted = submitted
         framesLeft = frames
     }
 
@@ -93,6 +123,8 @@ object BarrierRecorder {
 
     /** Called by the renderer as it submits a graphics frame. */
     fun frameSubmitted() {
+        submitted++
+        lastSubmitNanos = System.nanoTime()
         if (framesLeft <= 0) return
         synchronized(lock) { frame++; framesLeft-- }
     }
