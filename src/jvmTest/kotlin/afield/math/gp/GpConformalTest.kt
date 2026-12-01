@@ -30,6 +30,7 @@ class GpConformalTest {
                 total += splitConformal(cx, cy, alpha) { gp.mean(it) }.coverage(qx, qy)
             }
             val mean = total / 200
+            println("split conformal alpha=$alpha mean coverage over 200 splits: $mean")
             assertTrue(mean >= 1 - alpha - 0.01, "alpha=$alpha coverage=$mean")
             assertTrue(mean <= 1 - alpha + 1.0 / 61 + 0.02, "alpha=$alpha over-covers: $mean")
         }
@@ -44,6 +45,7 @@ class GpConformalTest {
             val (qx, qy) = data(200, rng)
             total += gp1D(tx, ty, GpKernels.rbf(0.6), noiseStd = 0.3).conformal(cx, cy, 0.1, noiseStd = 0.3).coverage(qx, qy)
         }
+        println("GP-shaped conformal alpha=0.1 mean coverage over 200 splits: ${total / 200}")
         assertTrue(total / 200 >= 0.89, "coverage=${total / 200}")
         val gp = gp1D(doubleArrayOf(-1.0, 0.0, 1.0), doubleArrayOf(0.0, 1.0, 0.0), GpKernels.rbf(0.5), noiseStd = 0.1)
         val c = gp.conformal(doubleArrayOf(-0.5, 0.5, 0.2), doubleArrayOf(0.5, 0.4, 0.9), 0.5)

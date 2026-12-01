@@ -415,7 +415,10 @@ display("coverage", "<div>measured on 400 test points (target 90%)<br>GP's own 9
 The guarantee is about the average over calibration sets, so one split can land a little under
 \(1-\alpha\). Repeating the split two hundred times, with fresh training, calibration and test
 data each time, and averaging the coverage at each \(\alpha\) puts the conformal points on the
-diagonal, while the GP's own band, whose constant-noise assumption is wrong here, falls short, which is what "at least \(1-\alpha\)" means.
+diagonal, which is what "at least \(1-\alpha\)" means. The GP's own band, whose constant-noise
+assumption is wrong here, falls short. The unit tests in `GpConformalTest` repeat the check on 200
+seeded splits: split conformal averages 95.3%, 91.0% and 80.6% at \(\alpha\) = 0.05, 0.1 and 0.2,
+and the GP-shaped interval 90.3% at 0.1.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/conformal_coverage_sweep.png" wait="2.0" capture="box" open-outputs="true" padding="20" embed=true name="gp-conformal-coverage-sweep" alt="A square plot with a grey diagonal from bottom left to top right. Blue dots for the GP-shaped conformal interval sit on the diagonal at every target coverage from 50% to 95%, almost hiding the orange dots for split conformal beneath them. White dots for the GP's own band fall further below the diagonal the higher the target"}
 :::static
@@ -457,6 +460,139 @@ val diagonal = plot(FLine().moveTo(0.45, 0.45).lineTo(1.0, 1.0)).apply { color =
 val frame = plot(FLine().rect(0.45, 0.45, 0.55, 0.55)).apply { color = vec(0.3, 0.3, 0.3, 1) }
 lines([frame, diagonal, dots(own, vec(1, 1, 1, 1)), dots(plain, vec(1, 0.5, 0.2, 1)), dots(shaped, vec(0.3, 0.65, 0.9, 1))], w = 360.0, h = 360.0, fitToSize = true)
 ```
+
+Sweeping \(\alpha\) on one split shows the same thing in motion. As the target coverage rises
+the interval widens, the red points outside it thin out, and the measured coverage tracks the
+target.
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/gaussian_processes/conformal_alpha_sweep.mp4" duration="6" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait="2" timeout="240" padding="20" embed=true name="gp-conformal-alpha-sweep" alt="The GP-shaped conformal interval around an orange mean through many dots, breathing wider and narrower as alpha sweeps between 0.5 and 0.02; dots outside it turn red and back to green, and an output panel shows the target and the measured coverage moving together"}
+:::static
+val rng = java.util.Random(21)
+fun measure(count: Int): Pair<DoubleArray, DoubleArray> {
+    val xs = DoubleArray(count) { -2.0 + 4.0 * rng.nextDouble() }
+    return xs to DoubleArray(count) { sin(2 * xs[it]) + (0.05 + 0.3 * abs(xs[it])) * rng.nextGaussian() }
+}
+val (trainX, trainY) = measure(20)
+val (calX, calY) = measure(60)
+val (testX, testY) = measure(400)
+val gp = gp1D(trainX, trainY, kernel = GpKernels.rbf(lengthScale = 0.6), noiseStd = 0.3)
+val grid = DoubleArray(121) { -2.0 + 4.0 * it / 120 }
+fun plot(line: FLine) = line.transform { vec(it.x * 150, -it.y * 100, 0) }
+
+// alpha runs from 0.5 down to 0.02 and back every six seconds
+val start = System.nanoTime()
+loop {
+    if (frameNumber % 3 == 0) {
+        val t = (System.nanoTime() - start) / 6e9
+        val alpha = 0.02 + 0.48 * (0.5 + 0.5 * cos(2 * Math.PI * t))
+        val c = gp.conformal(calX, calY, alpha, noiseStd = 0.3)
+        fun edge(sign: Double) = plot(FLine().apply {
+            grid.forEachIndexed { i, x ->
+                val y = gp.mean(x) + sign * c.halfWidth(x)
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
+        }).apply {
+            color = vec(1, 0.5, 0.2, 1)
+            thickness = 2.0
+        }
+        fun dots(inside: Boolean, rgb: Vector4f) = plot(FLine().apply {
+            testX.indices.filter { c.covers(testX[it], testY[it]) == inside }.forEach { moveTo(testX[it], testY[it]) }
+        }).apply {
+            stroked = false
+            pointed = true
+            pointSize = 2.0
+            color = rgb
+        }
+        val frame = plot(FLine().rect(-2.0, -3.0, 4.0, 6.0)).apply { color = vec(0.3, 0.3, 0.3, 1) }
+        lines([frame, dots(true, vec(0.4, 0.8, 0.4, 0.6)), dots(false, vec(1, 0.3, 0.3, 1)), edge(-1.0), edge(1.0)], w = 600.0, h = 400.0, fitToSize = true)
+        display("coverage", "<div>alpha ${alpha.f2}: target ${(100 * (1 - alpha)).f0}%, measured ${(100 * c.coverage(testX, testY)).f1}%</div>")
+    }
+}
+```
+
+### Right on average, wrong in places
+
+Coverage of \(1-\alpha\) is a promise about all points together, not about each region. When the
+noise grows away from the centre, a constant-width interval meets the promise by being too wide
+in the quiet middle and too narrow at the noisy ends. `normalizedConformal` fixes the shape if you
+can say where the predictor is less sure. Here the scale is learned from the training residuals
+alone: a straight line through \(|y - \text{mean}(x)|\) against \(|x|\). Calibration still sets
+the width, so the overall guarantee is unchanged.
+
+Left, split conformal; right, normalized with the learned scale, on the same data. The output
+panel averages coverage over 200 fresh splits, in the middle (\(|x| < 0.7\)) and at the ends
+(\(|x| > 1.3\)).
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/conformal_normalized.png" wait="2.0" capture="box" open-outputs="true" padding="20" embed=true name="gp-conformal-normalized" alt="Two panels of test dots that spread wider towards both ends, green inside the interval and red outside. Left, split conformal: a constant-width band, too wide in the middle, with the red dots crowded at the ends. Right, normalized conformal: a band pinched in the middle and flaring at the ends, with the red dots spread along its length. An output panel gives coverage in the middle and at the ends for each, averaged over 200 splits"}
+:::static
+fun measure(count: Int, rng: java.util.Random): Pair<DoubleArray, DoubleArray> {
+    val xs = DoubleArray(count) { -2.0 + 4.0 * rng.nextDouble() }
+    return xs to DoubleArray(count) { sin(2 * xs[it]) + (0.05 + 0.3 * abs(xs[it])) * rng.nextGaussian() }
+}
+
+// both rules from one split: the GP fitted on `train`, calibrated on `cal`
+fun rules(seed: Long): Triple<GaussianProcess, ConformalPredictor, ConformalPredictor> {
+    val rng = java.util.Random(seed)
+    val (trainX, trainY) = measure(40, rng)
+    val (calX, calY) = measure(60, rng)
+    val gp = gp1D(trainX, trainY, kernel = GpKernels.rbf(lengthScale = 0.6), noiseStd = 0.3)
+    // least-squares line through |residual| against |x|, from the training data only
+    val u = trainX.map { abs(it) }
+    val r = trainX.indices.map { abs(trainY[it] - gp.mean(trainX[it])) }
+    val uMean = u.average()
+    val rMean = r.average()
+    val slope = u.indices.sumOf { (u[it] - uMean) * (r[it] - rMean) } / u.sumOf { (it - uMean).pow(2) }
+    fun scale(x: Double) = max(0.05, rMean + slope * (abs(x) - uMean))
+    val plain = splitConformal(calX, calY, alpha = 0.1) { gp.mean(it) }
+    val shaped = normalizedConformal(calX, calY, alpha = 0.1, predict = { gp.mean(it) }, scale = ::scale)
+    return Triple(gp, plain, shaped)
+}
+
+// coverage in the middle and at the ends, averaged over 200 splits
+val sums = DoubleArray(4)
+repeat(200) { seed ->
+    val (_, plain, shaped) = rules(seed.toLong())
+    val (testX, testY) = measure(200, java.util.Random(10_000L + seed))
+    val middle = testX.indices.filter { abs(testX[it]) < 0.7 }
+    val ends = testX.indices.filter { abs(testX[it]) > 1.3 }
+    fun cover(c: ConformalPredictor, idx: List<Int>) = idx.count { c.covers(testX[it], testY[it]) }.toDouble() / idx.size / 200
+    sums[0] += cover(plain, middle)
+    sums[1] += cover(plain, ends)
+    sums[2] += cover(shaped, middle)
+    sums[3] += cover(shaped, ends)
+}
+
+val (gp, plain, shaped) = rules(21)
+val (testX, testY) = measure(400, java.util.Random(99))
+val grid = DoubleArray(201) { -2.0 + 4.0 * it / 200 }
+fun panel(c: ConformalPredictor, dx: Double): List<FLine> {
+    fun plot(line: FLine) = line.transform { vec(it.x * 100 + dx, -it.y * 70, 0) }
+    fun edge(sign: Double) = plot(FLine().apply {
+        grid.forEachIndexed { i, x ->
+            val y = gp.mean(x) + sign * c.halfWidth(x)
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+    }).apply {
+        color = vec(1, 0.5, 0.2, 1)
+        thickness = 2.0
+    }
+    fun dots(inside: Boolean, rgb: Vector4f) = plot(FLine().apply {
+        testX.indices.filter { c.covers(testX[it], testY[it]) == inside }.forEach { moveTo(testX[it], testY[it]) }
+    }).apply {
+        stroked = false
+        pointed = true
+        pointSize = 2.0
+        color = rgb
+    }
+    return [dots(true, vec(0.4, 0.8, 0.4, 0.6)), dots(false, vec(1, 0.3, 0.3, 1)), edge(-1.0), edge(1.0)]
+}
+lines(panel(plain, 0.0) + panel(shaped, 450.0), w = 900.0, h = 320.0, fitToSize = true)
+fun pct(v: Double) = "${(100 * v).f1}%"
+display("coverage", "<div>target 90%, averaged over 200 splits<br>split conformal: middle ${pct(sums[0])}, ends ${pct(sums[1])}<br>normalized conformal: middle ${pct(sums[2])}, ends ${pct(sums[3])}</div>")
+```
+
+Split conformal covers 99.8% of the quiet middle and only 77.8% of the noisy ends. With the learned
+scale the two regions come out at 91.6% and 88.3%, and the band stays narrow where it can.
 
 ### From an interval to a decision
 
