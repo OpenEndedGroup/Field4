@@ -4739,3 +4739,9 @@ tasks.register<Exec>("prepareSentenceParser") {
     description = "Install the separate Stanza parser environment, download English models and verify CPU inference."
     commandLine(nativeBuildPython, "tools/prepare_sentence_parser.py")
 }
+
+tasks.register<Exec>("prepareNovelty") {
+    group = "optional"
+    description = "Install the separate novelty image-explorer environment (optional/novelty) and verify a CPU ingest."
+    commandLine(nativeBuildPython, "tools/prepare_novelty.py")
+}

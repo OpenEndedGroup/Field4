@@ -119,6 +119,16 @@ class FirstRunTest {
             assertTrue("uv" in extraTools(setOf("sentences"), platform))
         }
     }
+    @Test fun noveltyPreparationIsExplicitAndAppended() {
+        assertEquals("novelty", extrasCatalog.last().id)
+        for (platform in listOf("linux", "mac", "windows")) {
+            assertEquals("prepareNovelty", preparationCommands(setOf("novelty"), platform).single().last())
+            assertTrue("uv" in extraTools(setOf("novelty"), platform))
+        }
+        val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
+        assertTrue(artifactCandidates(root, "novelty", "mac").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/bin/novelty"))
+        assertTrue(artifactCandidates(root, "novelty", "windows").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/Scripts/novelty.exe"))
+    }
     @Test fun nativeArtifactChecksHonorOverridesAndWindowsOutputLayouts() {
         val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
         val override = File(System.getProperty("java.io.tmpdir"), "external/custom-ceres.so").absoluteFile

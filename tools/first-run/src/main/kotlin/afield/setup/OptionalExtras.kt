@@ -69,6 +69,7 @@ internal val extrasCatalog = listOf(
         advice = "BUILD compiles the offline save-file reader using local Apple tools; no downloads. The iPad app needs full Xcode with the iPadOS SDK: open native/field-drawingon/DrawingOn.xcodeproj, choose your iPad and signing team, then Run. Open the drawing_on starting place in Field and connect the app to /drawingon/ws, target ipad. Field's server adapter is already included on every platform. Optional STT uses an existing local Whisper executable/model; setup does not install models or sign/install an iPad app.",
         preparation = listOf("/bin/zsh", "native/field-drawingon/tools/prepare")),
     Extra("opennurbs", "Rhino .3dm files (openNURBS)", "Native libraries", "public/docs/rhino_files.md", setOf("python3", "cmake", "compiler"), "buildOpenNurbsNative", advice = "Downloads pinned openNURBS source and builds the native wrapper (a few minutes). Reads layers, meshes, curves, text and blocks; Breps come in through the render meshes Rhino saved. Check with Rhino3dm.describe() in a box."),
+    Extra("novelty", "novelty image-corpus explorer", "Workers and models", "public/docs/novelty.md", setOf("python3", "uv"), "prepareNovelty", advice = "Creates a separate optional/novelty environment (Torch, CLIP, DINOv2, LPIPS; several GB) and verifies a CPU ingest of a synthetic keyframe sweep. Model weights download on first real ingest. No server is started: run optional/novelty/start-background.sh here, or on a GPU box reached through an SSH tunnel, then novelty() in a box."),
 )
 
 internal fun platformId(os: String): String = when {
@@ -157,6 +158,7 @@ internal fun artifactCandidates(root: File, id: String, platform: String, enviro
         "morse-smale" -> "AFIELD_MORSE_SMALE_LIBRARY" to listOf("build/field-morse-smale/build/${library("field_morse_smale")}", "build/field-morse-smale/build/Release/${library("field_morse_smale")}")
         "principal-curves" -> "AFIELD_PRINCIPAL_CURVES_LIBRARY" to listOf("build/field-principal-curves/build/${library("field_principal_curves")}", "build/field-principal-curves/build/Release/${library("field_principal_curves")}")
         "polyvector" -> "AFIELD_POLYVECTOR_LIBRARY" to listOf("build/field-polyvector/build/${library("field_polyvector")}")
+        "novelty" -> "" to listOf(if (platform == "windows") "optional/novelty/.venv/Scripts/novelty.exe" else "optional/novelty/.venv/bin/novelty")
         else -> return emptyList()
     }
     // libpd's Windows target keeps its lib prefix, unlike the other native wrappers.

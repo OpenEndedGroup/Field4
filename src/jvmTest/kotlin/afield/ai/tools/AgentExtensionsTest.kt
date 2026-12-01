@@ -169,6 +169,26 @@ class AgentExtensionsTest {
         Unit
     }
 
+    // A service that lists its own tools (novelty's /api/tools) hands Field a JSON Schema, not a Kotlin type.
+    @Test
+    fun aToolCanTakeItsArgumentSchemaFromAService() = inDocument { _, box, _ ->
+        val given = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"properties":{"n":{"type":"integer","description":"how many"}},"required":["n"]}""",
+        ) as kotlinx.serialization.json.JsonObject
+        val tool = box.aiTool("svc_rank") { schema(given); action { arguments["n"].toString() } }
+        assertEquals("\"object\"", tool.parametersSchema["type"].toString())
+        assertEquals(given["properties"], tool.parametersSchema["properties"])
+        assertEquals(given["required"], tool.parametersSchema["required"])
+        val both = assertFailsWith<IllegalArgumentException> {
+            box.aiTool("svc_both") { schema(given); val n by param<Int>("n"); action { n() } }
+        }
+        assertTrue(both.message!!.contains("not both"), both.message)
+        assertFailsWith<IllegalArgumentException> {
+            box.aiTool("svc_array") { schema(kotlinx.serialization.json.buildJsonObject { put("type", kotlinx.serialization.json.JsonPrimitive("array")) }); action { 1 } }
+        }
+        Unit
+    }
+
     @Test
     fun branchStateIsSnapshottedByContentAndRestored() = inDocument { _, box, _ ->
         var canvas = "blank"
