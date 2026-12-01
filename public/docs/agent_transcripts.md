@@ -2944,6 +2944,19 @@ plane: its mean, two whole-field draws and its standard deviation. See
 
 [Open →](offline.html?file=assets/agent_transcripts/gp_drawing/metadata.edn)
 
+### gp_uncertainty
+
+**Uncertainty on a Gaussian process**, in three boxes with a slider each. Add measurements and watch
+the function's band collapse where they land while the measurement band stays as wide as the noise.
+Calibrate a split conformal interval around the GP and read its coverage on fresh test points as
+you move alpha. Raise the penalty for a shortfall and the best reserve moves away from the one a
+single fit would choose. See
+[Drawing with Gaussian processes](gaussian_processes.md#two-kinds-of-uncertainty-calibration-and-decisions).
+
+![Two panels of noisy dots along a wave with a gap in the middle; with more dots the blue function band collapses where they are and stays open in the gap, while the wider orange measurement band keeps its width](assets/gaussian_processes/aleatoric_epistemic.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gp_uncertainty/metadata.edn)
+
 ### chart_primitive
 
 **`Chart` — the FLine plot primitive**, in four boxes, one per thing the primitive is for: a chart in
