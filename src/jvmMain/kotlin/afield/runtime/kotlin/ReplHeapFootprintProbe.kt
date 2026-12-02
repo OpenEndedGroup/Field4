@@ -27,7 +27,10 @@ expect:
  * delegate, as opening a box's editor does. The class histogram of the largest population is
  * printed, top 25 by bytes, so what dominates is visible. Each engine also runs `x * 10` and checks
  * it sees its own `x`, and the first a type error that must come back as a compile diagnostic.
- * `AFIELD_SHARED_REPL_ENV=1` measures [SharedReplEnvironment]. Results live in
+ * `AFIELD_SHARED_REPL_ENV=1` measures [SharedReplEnvironment]. After each population is disposed,
+ * the heap is measured again (`leftPerEngine`). `AFIELD_REPL_FOOTPRINT_TRACE=1` records a JFR
+ * old-object sample with reference chains to `AFIELD_REPL_FOOTPRINT_JFR` (read with `jfr print
+ * --events OldObjectSample`), which is how the shared mode's retainers were found. Results live in
  * `dev_docs/REPL_HEAP_FOOTPRINT.md`.
  */
 object ReplHeapFootprintProbe {
@@ -68,22 +71,38 @@ object ReplHeapFootprintProbe {
         return e
     }
 
+    // Its own function, so no engine stays on main's frame once disposed.
+    private fun population(n: Int, base: Long, completion: Boolean, histogram: Boolean) {
+        val t0 = System.nanoTime()
+        val engines = (0 until n).map { build(it, completion) }
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        val used = usedAfterGc()
+        val per = (used - base) / n
+        println("ReplHeapFootprint N=$n base=${base shr 20} MiB used=${used shr 20} MiB perEngine=${per / 1024} KiB build=${ms / n} ms/engine")
+        if (histogram) println(histogram(25))
+        engines.forEach { it.dispose() }
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
         val ns = ((System.getProperty("afield.replFootprint.n") ?: System.getenv("AFIELD_REPL_FOOTPRINT_N")) ?: "1,10,50").split(",").map { it.trim().toInt() }
         val completion = (System.getProperty("afield.replFootprint.completion") ?: System.getenv("AFIELD_REPL_FOOTPRINT_COMPLETION")) == "true"
         val keeper = build(-1, completion)
+        val jfr = if (System.getenv("AFIELD_REPL_FOOTPRINT_TRACE") == "1") jdk.jfr.Recording().apply {
+            enable("jdk.OldObjectSample").with("cutoff", "infinity")
+            start()
+        } else null
         println("ReplHeapFootprintProbe maxHeap=${Runtime.getRuntime().maxMemory() shr 20} MiB completion=$completion sharedReplEnvironment=${SharedReplEnvironment.enabled}")
         for ((index, n) in ns.withIndex()) {
             val base = usedAfterGc()
-            val t0 = System.nanoTime()
-            val engines = (0 until n).map { build(it, completion) }
-            val ms = (System.nanoTime() - t0) / 1_000_000
-            val used = usedAfterGc()
-            val per = (used - base) / n
-            println("ReplHeapFootprint N=$n base=${base shr 20} MiB used=${used shr 20} MiB perEngine=${per / 1024} KiB build=${ms / n} ms/engine")
-            if (index == ns.lastIndex) println(histogram(25))
-            engines.forEach { it.dispose() }
+            population(n, base, completion, histogram = index == ns.lastIndex)
+            // What disposed engines leave behind: a box's every run replaces its engine.
+            val after = usedAfterGc()
+            println("ReplHeapFootprint N=$n afterDispose=${after shr 20} MiB leftPerEngine=${(after - base) / n / 1024} KiB")
+        }
+        jfr?.let {
+            val out = java.nio.file.Path.of(System.getenv("AFIELD_REPL_FOOTPRINT_JFR") ?: "build/repl-footprint.jfr")
+            it.dump(out); it.close(); println("TRACE jfr dumped to ${out.toAbsolutePath()}")
         }
         keeper.dispose()
         println("ReplHeapFootprintProbe ok")

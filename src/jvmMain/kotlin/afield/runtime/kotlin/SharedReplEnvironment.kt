@@ -9,6 +9,7 @@ import kotlin.script.experimental.host.ScriptingHostConfiguration
 import kotlin.script.experimental.host.with
 import kotlin.script.experimental.jvm.util.scriptCompilationClasspathFromContext
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
+import org.jetbrains.kotlin.fir.FirModuleData
 import org.jetbrains.kotlin.fir.extensions.FirReplHistoryProvider
 import org.jetbrains.kotlin.fir.symbols.impl.FirReplSnippetSymbol
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompilationState
@@ -25,7 +26,7 @@ import org.jetbrains.kotlin.scripting.compiler.plugin.definitions.scriptRefinedC
  * `KotlinCoreEnvironment`, jar index and FIR library session, which deserializes the stdlib's and
  * Field's class metadata again: ~22–24 MiB per engine (`dev_docs/REPL_HEAP_FOOTPRINT.md`). With
  * `-Dafield.kotlin.sharedReplEnvironment=true` (or `AFIELD_SHARED_REPL_ENV=1`), engines whose
- * compile classpath matches build their state around one donor state's environment, module-data
+ * compile classpath, base loader and implicit receivers match build their state around one donor state's environment, module-data
  * provider and library session, keeping their own compilation configuration, host configuration
  * (so their own snippet history), message collector and evaluator.
  *
@@ -55,11 +56,74 @@ object SharedReplEnvironment {
     private val donors = HashMap<String, K2ReplCompilationState>()
     private val forever = Disposer.newDisposable("SharedReplEnvironment")
 
-    /** Runs [body] holding [lock], with [Router] forwarding to [history]. */
-    fun <T> entered(history: FirReplHistoryProvider, body: () -> T): T = lock.withLock {
+    /**
+     * One engine's part of a shared environment: its snippet history, and the snippet module data
+     * its compiles added to the shared module-data provider.
+     *
+     * The provider's `moduleDataHistory` is one list, and each new snippet module takes every
+     * snippet module in it as a friend dependency. Left alone, engine B's snippets would depend on
+     * engine A's and keep them (and A, through their sessions) alive: the release smoke test caught
+     * a disposed engine staying reachable. So between compiles the list holds only library module
+     * data, and [entered] puts this engine's own snippet modules back for the length of a compile.
+     */
+    class Lease(val history: FirReplHistoryProvider) {
+        internal val mine = ArrayList<FirModuleData>()
+        @Volatile internal var released = false
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun historyList(state: K2ReplCompilationState): MutableList<FirModuleData> {
+        val provider = field(state, "moduleDataProvider")!!
+        return provider.javaClass.getMethod("getModuleDataHistory").invoke(provider) as MutableList<FirModuleData>
+    }
+
+    private fun isSnippet(m: FirModuleData) = m.dependencies.isNotEmpty()
+
+    /** Runs [body] holding [lock], with [Router] forwarding to [lease]'s history and its snippet modules in place. */
+    fun <T> entered(state: K2ReplCompilationState, lease: Lease, body: () -> T): T = lock.withLock {
+        check(!lease.released) { "shared REPL environment entered by a released engine" }
+        val list = historyList(state)
         val previous = Router.current
-        Router.current = history
-        try { body() } finally { Router.current = previous }
+        list.addAll(lease.mine)
+        Router.current = lease.history
+        try { body() } finally {
+            Router.current = previous
+            val snippets = list.filter(::isSnippet)
+            list.removeAll(snippets)
+            lease.mine.clear(); lease.mine.addAll(snippets)
+        }
+    }
+
+    /**
+     * Forgets [lease]'s snippet modules; the engine is being disposed.
+     *
+     * Two caches of the shared environment also reach every engine that compiled in it (found with
+     * the footprint probe's JFR old-object trace): the scripting provider's refined configuration per
+     * script, whose refine handlers are bound to the engine, and the Java-enhancement cache of the
+     * shared session context, keyed by symbols from snippet sessions. Both are cleared here; they
+     * refill lazily, so a release costs the next compile some Java enhancement work.
+     */
+    fun release(lease: Lease) = lock.withLock {
+        lease.released = true; lease.mine.clear()
+        for (donor in donors.values) {
+            clearMap(field(donor, "scriptConfigurationsProvider"), "cache")
+            val components = path(field(donor, "sessionFactoryContext"), "predefinedJavaComponents")
+            clearMap(path(path(components, "enhancementStorage"), "cacheByOwner"), "map")
+        }
+    }
+
+    private fun path(o: Any?, name: String): Any? {
+        var c: Class<*>? = o?.javaClass ?: return null
+        while (c != null) {
+            c.declaredFields.firstOrNull { it.name == name }?.let { f -> f.isAccessible = true; return f.get(o) }
+            c = c.superclass
+        }
+        lprintln("warning,kotlin", "shared REPL environment: no field $name on ${o.javaClass.name}")
+        return null
+    }
+
+    private fun clearMap(o: Any?, name: String) {
+        (path(o, name) as? MutableMap<*, *>)?.clear()
     }
 
     private fun field(state: K2ReplCompilationState, name: String): Any? =
@@ -76,8 +140,12 @@ object SharedReplEnvironment {
         collector: ScriptDiagnosticsMessageCollector,
     ): K2ReplCompilationState = lock.withLock {
         val classpath = scriptCompilationClasspathFromContext(classLoader = classLoader, wholeClasspath = true, unpackJarCollections = true)
-        val key = classpath.joinToString(java.io.File.pathSeparator) + "\u0000" +
-            config[ScriptCompilationConfiguration.compilerOptions].orEmpty().joinToString(" ")
+        // The loader by identity: a donor's configuration names its base loader, and a document's
+        // loader carries that document's shared types. So each document gets its own donor.
+        val key = System.identityHashCode(classLoader).toString() + "\u0000" +
+            classpath.joinToString(java.io.File.pathSeparator) + "\u0000" +
+            config[ScriptCompilationConfiguration.compilerOptions].orEmpty().joinToString(" ") + "\u0000" +
+            config[ScriptCompilationConfiguration.implicitReceivers].orEmpty().joinToString(",") { it.typeName }
         val donor = donors.getOrPut(key) {
             lprintln("info,kotlin,startup", "shared REPL environment: new donor (${classpath.size} classpath entries, ${donors.size} before)")
             val donorHost = host.with { repl { firReplHistoryProvider(Router) } }
