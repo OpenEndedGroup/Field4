@@ -14,13 +14,22 @@ python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
-The page's **This machine** section, at the top, says what the routines you turned on still need
-before they can run with nobody there: is each agent installed, and can it sign in on its own.
-Claude Code's everyday sign-in lapses after a few days and a scheduled run cannot renew it, so
-Claude routines need a token that lasts a year. Run `claude setup-token` in a terminal, copy the
-token it prints (both lines, if it wraps), and paste it into **This machine**. Field stores it in
-the scheduler's job, readable only by you, and asks Claude Code for one word to show it works.
-**Test sign-in** asks again whenever you like. A run that could not sign in says so in its history.
+Before the first night, look at **This machine**, near the top of the page. It lists each agent
+the routines you turned on will use, and whether that agent can sign in with nobody there. Claude
+Code's everyday sign-in lapses after a few days, and a scheduled run cannot renew it, so a Claude
+routine needs a token that lasts a year:
+
+1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
+2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
+3. Paste it into **This machine** and choose **Save and test**.
+
+Field keeps the token in the scheduler's job file, readable only by you, and hands it to every run,
+including one you start with **Run now**. It then asks Claude Code for one word, the way a
+scheduled run would. If Claude Code refuses the token, the Claude row turns red, says when and
+why, and opens the field for a new one; it stays that way until a token passes. Codex signs in
+with what `codex login` stored. **Test sign-in** asks either agent again whenever you like; a Codex
+test is one short request, but Codex sends its whole instructions with it, about 20,000 tokens.
+A run that could not sign in reads "could not sign in" in its history, since it did nothing else.
 
 For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
 keeps the run's log, and leaves delivery to the landing queue.
@@ -48,14 +57,19 @@ details, and the rules each run must follow, are in that routine's `ROUTINE.md` 
 
 ## The Routines page
 
-The page lists every routine with how its recent runs went, whether it is due, overdue or running,
-what schedules it on this computer, and how many of its messages are waiting for you. Choose one to
-see it in full:
+At the top, the scheduler's line says which routines it runs, when it last woke, and which
+variables (names only) it hands their runs; **Reinstall** and **Stop the scheduler** are beside it.
+Below that are **This machine** and any schedule clashes. Then the page lists every routine with how
+its recent runs went, whether it is due, overdue or running, what schedules it on this computer,
+and how many of its messages are waiting for you. Choose one to see it in full:
 
 - **Schedule & runner.** Turn on **Field runs it**, and set the time if the suggested one does not
   suit you. Agent routines also take a runner (Claude Code, Codex or Field's own AI4), a model and
-  a reasoning effort. A routine can recommend all three in its `ROUTINE.md`; what you choose here
-  wins, for this computer. **Run now** starts it at once, and **Stop this run** ends it.
+  a reasoning effort. A routine can recommend all three in its `ROUTINE.md`; the recommendation
+  shows in an empty field, and what you type there wins, for this computer. **Save** and
+  **Run now** are at the top right; while a run is going, **Run now** becomes **Stop this run**.
+  Underneath, on black: what it runs as, when it runs next, how the last run went, what schedules
+  it, and what it takes and needs.
 - **Prompt.** What the agent is given, and a standing note of your own that is added to every run.
   Below it are the routine's `ROUTINE.md` and `PLAYBOOK.md`, which you can edit. **Land this edit**
   puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs

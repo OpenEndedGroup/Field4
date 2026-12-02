@@ -97,7 +97,8 @@ names, never values. For Claude runs, make the token once with `claude setup-tok
 interactive sign-in can lapse overnight. The page's **This machine** section takes the token
 (whitespace removed, since the terminal wraps it), stores it this way and tests it;
 `routines.py check-sign-in --runner claude|codex` is the same test: one short request, made the
-way a scheduled run makes it. A run whose log ends in a sign-in refusal reads "could not sign in"
+way a scheduled run makes it. Its answer is kept in `~/.afield/routines/sign-in/<runner>.json` until the
+job changes, so a refused token stays red on the page after a reload. A run whose log ends in a sign-in refusal reads "could not sign in"
 in its history.
 
 An older install that passed names (`install-scheduler docs-voice ... --agent codex`) keeps that
