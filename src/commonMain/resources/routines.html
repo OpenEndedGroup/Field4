@@ -555,7 +555,10 @@ function renderLog(container, text, state, readWhole = null) {
       body.push(lazyDetails(key, state, [item.title, field("model") ? ` · ${field("model")}` : "", field("reasoning effort") ? ` · ${field("reasoning effort")} effort` : ""], () => linesBlock(item.lines)));
     } else if (item.kind === "user") body.push(lazyDetails(key, state, [`the prompt · ${item.lines.length} lines`], () => markdownBlock(item.lines, "rendered")));
     else if (item.kind === "thinking") body.push(lazyDetails(key, state, [`thinking · ${item.lines.length} lines`], () => linesBlock(item.lines, { prose: true, head: 200 })));
-    else if (item.kind === "noise") body.push(lazyDetails(key, state, [`${item.lines.length} transport errors and warnings from Codex`], () => linesBlock(item.lines)));
+    // Codex's own housekeeping (a dropped connection, a model-list refresh that timed out, a helper
+    // agent it could not reach): logged with a timestamp, and not a failure of the run's commands.
+    else if (item.kind === "noise") body.push(lazyDetails(key, state,
+      [`${item.lines.length} ${item.lines.length === 1 ? "error" : "errors and warnings"} Codex logged about itself, not about the run's commands`], () => linesBlock(item.lines)));
     // Claude's log is its answer, in Markdown; a script's is plain text, its tail kept in view.
     else if (!codex && claude) body.push(markdownBlock(item.lines, "msg"));
     else body.push(linesBlock(item.lines, { head: codex ? 40 : 30, tail: codex ? 15 : 200 }));
