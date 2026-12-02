@@ -693,7 +693,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45357 public symbols across 2004 source files**, 27326 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45359 public symbols across 2005 source files**, 27327 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -721,7 +721,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio](audio.md) | 103 | 2720 | 1466 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
-| [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
+| [Workspace](workspace.md) | 266 | 3730 | 1601 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 108 | 2378 | 905 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 978 | 590 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
@@ -2194,6 +2194,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [RenderToTexture.kt](graphics.md#rendertotexture-kt) | Graphics | 80 | 61 | Offscreen rendering: `RenderToTexture` draws modules into its own color (and optional depth) images, which other modules then sample as textures. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr>templates/<wbr></small> [replacements.kt](visualization.md#replacements-kt) | Visualization | 4 | 1 | A small `{{placeholder}}` templating system: `filter` replaces each placeholder from `knownValues` or `templates`, and an unknown one becomes empty text. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [ReplBootstrapGateTest.kt](workspace.md#replbootstrapgatetest-kt) | Workspace · internal | 3 | 1 | Smoke test of the bootstrap ordering of a `KotlinInterface2` engine: the stdlib intro is evaluated before any ordinary snippet. |  |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [ReplHeapFootprintProbe.kt](workspace.md#replheapfootprintprobe-kt) | Workspace · internal | 2 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [ReplRerunCompileCacheSmokeTest.kt](workspace.md#replreruncompilecachesmoketest-kt) | Workspace · internal | 3 | 2 | Smoke test of the rerun compile cache: a rerun of an unchanged snippet is evaluated again without compiling, its body really runs, and every change that would make a recompile bind differently compiles. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [ReplSnippetDeclarationsSmokeTest.kt](workspace.md#replsnippetdeclarationssmoketest-kt) | Workspace · internal | 6 | 3 | Smoke test of what a box may declare at its top level and still compile under the K2 REPL. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>kotlin/<wbr></small> [ReplVariableRebindingSmokeTest.kt](workspace.md#replvariablerebindingsmoketest-kt) | Workspace · internal | 2 | 1 |  |  |

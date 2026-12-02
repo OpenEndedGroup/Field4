@@ -4,7 +4,7 @@
 
 The box's own surroundings: properties, persistence, and the handful of names every box already has in scope.
 
-265 source file(s), 3728 public symbol(s), 1600 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+266 source file(s), 3730 public symbol(s), 1601 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -7702,6 +7702,20 @@ Runs the four bootstrap-ordering cases; `main` fails if any of them does.
 | --- | --- |
 | <a id="replbootstrapgatetest-kt--replbootstrapgatetest--runtests"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runTests</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/runtime/ReplBootstrapGateTest/#L72) |  |
 | <a id="replbootstrapgatetest-kt--replbootstrapgatetest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/ReplBootstrapGateTest/#L89) |  |
+
+## ReplHeapFootprintProbe.kt { #replheapfootprintprobe-kt }
+
+`src/jvmMain/kotlin/afield/runtime/kotlin/ReplHeapFootprintProbe.kt` — [read the source](source/jvmMain/afield/runtime/ReplHeapFootprintProbe/)
+
+### ReplHeapFootprintProbe { #replheapfootprintprobe-kt-replheapfootprintprobe }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReplHeapFootprintProbe</span></code>](source/jvmMain/afield/runtime/ReplHeapFootprintProbe/#L31)
+
+How much heap one box's Kotlin engine retains, measured at several engine counts.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="replheapfootprintprobe-kt--replheapfootprintprobe--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/ReplHeapFootprintProbe/#L61) |  |
 
 ## ReplRerunCompileCacheSmokeTest.kt { #replreruncompilecachesmoketest-kt }
 
