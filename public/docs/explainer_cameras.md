@@ -1745,7 +1745,6 @@ tangential fans (in the plane of the drawing above), thin faint ones the sagitta
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/field_curvature.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-field_curvature" alt="A plot of focus shift against field angle: the triplet's curves bend far away from zero as the angle grows, the smartphone lens's curves stay close to the zero line out to 38 degrees, with a readout of both Petzval sums"}
 :::fold imports
-import afield.geometry.path.FLine
 import afield.simulation.optics.*
 import kotlin.math.abs
 :::endfold
