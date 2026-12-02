@@ -1735,6 +1735,15 @@ renders a clip offline; set `live = true` in that box to play it through an audi
 
 [Open →](offline.html?file=assets/agent_transcripts/spectral_examples/metadata.edn)
 
+### waveform_morph_studies
+
+Nine [waveform morphing studies](waveform_morph.md) with editable code and audio players.
+Recover a known phase warp, resynthesize a flute phrase, compare four ways to blend a note
+and align two phrases by dynamic time warping. The four-way box renders a continuous sweep by
+default. Set `live = true` and launch it to steer a note from an XY pad.
+
+[Open →](offline.html?file=assets/agent_transcripts/waveform_morph_studies/metadata.edn)
+
 ### imaging_cv_examples
 
 [Imaging and computer vision](imaging_examples.md) as six independent

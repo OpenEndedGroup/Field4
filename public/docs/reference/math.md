@@ -4,7 +4,7 @@
 
 Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. Everything here is plain `Double`/`Float` Kotlin with no GPU and no window, so it runs in a box, a test or a headless docs capture equally well.
 
-64 source file(s), 2754 public symbol(s), 2114 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+65 source file(s), 2758 public symbol(s), 2117 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -4180,6 +4180,32 @@ A Variable Markov Oracle (Wang and Dubnov, 2014) over a [`Trajectory`](math.md#t
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Cue</span><span class="p">(</span><span class="k">val</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">distance</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">context</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/math/oracle/VariableMarkovOracle/#L287)
 
 A place in memory matching a cue: continue from sample `position`. Lower `distance` is better.
+
+## DynamicTimeWarp.kt { #dynamictimewarp-kt }
+
+`src/jvmMain/kotlin/afield/math/sequence/DynamicTimeWarp.kt` — [read the source](source/jvmMain/afield/math/sequence/DynamicTimeWarp/)
+
+### Top-level functions { #dynamictimewarp-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="dynamictimewarp-kt--dynamictimewarp"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">dynamicTimeWarp</span><span class="p">(</span><span class="n">firstSize</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">secondSize</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">radius</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">stepPenalty</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">distance</span><span class="p">:</span> <span class="p">(</span><span class="nc">Int</span><span class="p">,</span> <span class="nc">Int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">TimeWarp</span><span class="o">?</span></code>](source/jvmMain/afield/math/sequence/DynamicTimeWarp/#L26) | Align two sampled sequences using steps (1,1), (1,0), or (0,1). Supply the distance between any two indices, in the units appropriate to the data. Equal costs prefer diagonal steps. |
+
+### WarpMatch { #dynamictimewarp-kt-warpmatch }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">WarpMatch</span><span class="p">(</span><span class="k">val</span> <span class="n">first</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">second</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/math/sequence/DynamicTimeWarp/#L7)
+
+Index pair on a monotone alignment path. Both indices are zero based.
+
+### TimeWarp { #dynamictimewarp-kt-timewarp }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">TimeWarp</span><span class="p">(</span><span class="k">val</span> <span class="n">path</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">WarpMatch</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">cost</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/math/sequence/DynamicTimeWarp/#L10)
+
+End-to-end alignment. `cost` is the sum of local costs and any non-diagonal step penalties.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="dynamictimewarp-kt--timewarp--meancost"></a>[<code class="highlight"><span class="k">val</span> <span class="n">meanCost</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/math/sequence/DynamicTimeWarp/#L11) |  |
 
 ## correlations.kt { #correlations-kt }
 

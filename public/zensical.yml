@@ -247,6 +247,7 @@ nav:
       # which already called itself that page's frequency-domain companion. The filename stays
       # spectral_examples.md so its inbound links and transcript keep working.
       - Signal Examples: spectral_examples.md
+      - Waveform Morphing: waveform_morph.md
       # After the signal toolkit: the matrix profile asks what in a signal repeats and what is unique.
       - "Motifs & Discords: the Matrix Profile": matrix_profile.md
       # After finding what repeats: continuing a recording, by recombining it (oracle) or by

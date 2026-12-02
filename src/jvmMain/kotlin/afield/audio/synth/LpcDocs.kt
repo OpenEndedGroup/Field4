@@ -16,8 +16,11 @@ object LpcDocs {
     private fun mod(base: Float, m: Signal) = Param(base).also { it.mod = m }
 
     /** The synthetic voice: 120 Hz buzz with vibrato, formants sweeping a-e-i-o-u every 2.5 s. */
-    fun vowelVoice(): Signal {
-        val pitch = mod(120f, SineOsc(Param(5f)) * 3f + SineOsc(Param(0.2f)) * 15f)
+    fun vowelVoice(): Signal =
+        vowelVoice(mod(120f, SineOsc(Param(5f)) * 3f + SineOsc(Param(0.2f)) * 15f))
+
+    /** The same vowel sweep with a caller-supplied glottal pitch. */
+    fun vowelVoice(pitch: Param): Signal {
         val buzz = Impulse(pitch) * 4f + WhiteNoise(3L) * 0.02f
         return buzz / FormantFilter(mod(0f, Phasor(Param(0.4f)) * 4f))
     }

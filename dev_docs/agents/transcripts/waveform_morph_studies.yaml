@@ -1,0 +1,202 @@
+name: waveform_morph_studies
+description: >
+  Nine runnable studies in elastic waveform morphing. Inspect known phase deformation,
+  changes in zero crossings, and a recording's periodic, attack and residual layers.
+  Compare four methods on one held note, morph across instruments, change the time
+  alignment of two phrases, transfer a residual with LPC whitening, steer a four-way
+  note with an XY pad, and extrapolate shape and phase.
+docs:
+  - page: waveform_morph.md
+    why: "Explains the studies, source recordings and reusable phase, time and synthesis APIs."
+operations:
+  - create:
+      box: recovery
+      name: 01 Recover a phase map
+      frame: { x: 80.0, y: 80.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          val recovery = WaveformMorphStudies.syntheticRecovery()
+          val phase = (0..128).map { it / 128.0 }
+          val known = recovery.known.phaseMap()
+          val fitted = recovery.fitted.phaseMap()
+          showSignals(
+              "Known" to phase.map { known.at(it) - it },
+              "Fitted" to phase.map { fitted.at(it) - it },
+              x = phase,
+              xTitle = "Reference phase (cycles)",
+              yTitle = "Displacement (cycles)",
+          )
+          println("Rotation RMSE: ${recovery.shiftError}, elastic: ${recovery.warpError}")
+  - create:
+      box: topology
+      name: 02 Change zero crossings
+      frame: { x: 440.0, y: 80.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          val amount = 0.8
+          val rows = WaveformMorphStudies.topologyRows(101)
+          val phase = rows.first().indices.map { it.toDouble() / rows.first().size }
+          showSignals(
+              "Start" to rows.first().toList(),
+              "Blend" to rows[(100 * amount).toInt()].toList(),
+              "End" to rows.last().toList(),
+              x = phase,
+              xTitle = "Phase (cycles)",
+              channel = "Cycles",
+          )
+          val clip = WaveformMorphStudies.clip("02-topology")
+          displayAudioSamples(clip, WaveformMorphStudies.sampleRate, channel = "Listen")
+  - create:
+      box: reconstruct
+      name: 03 Reconstruct a flute phrase
+      frame: { x: 800.0, y: 80.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.audio.analysis.waveform.WaveformSurface
+          import afield.examples.audio.WaveformMorphStudies
+
+          val attackGain = 0f
+          val residualGain = 0f
+          val rate = WaveformMorphStudies.sampleRate
+          val original = WaveformMorphStudies.longSource(0)
+          val surface = WaveformSurface.analyze(original, rate, WaveformMorphStudies.analysis)
+          displayAudioSamples(original, rate, channel = "Original")
+          displayAudioSamples(surface.reconstruct(attackGain, residualGain), rate, channel = "Reconstructed")
+
+          val rows =
+              List(144) { i ->
+                  surface.slice(i * surface.durationSeconds / 143).shape.toList()
+              }
+          showHeatmap(rows, width = 640, height = 280, channel = "Cycle surface")
+  - create:
+      box: stationary
+      name: 04 Compare four blends
+      frame: { x: 80.0, y: 250.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          // Try audio, waveform, fourier or elastic.
+          val method = "elastic"
+          val rate = WaveformMorphStudies.sampleRate
+          val blend = WaveformMorphStudies.clip("04-$method")
+          displayAudioSamples(blend, rate, label = method)
+  - create:
+      box: pairs
+      name: 05 Morph across instruments
+      frame: { x: 440.0, y: 250.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.audio.analysis.waveform.BakedWaveformMorph
+          import afield.audio.analysis.waveform.WaveformMix
+          import afield.examples.audio.WaveformMorphStudies
+
+          // Also try cello/voice and trumpet/clarinet.
+          val first = "flute"
+          val second = "cello"
+          val amount = 0.5
+          val fit = WaveformMorphStudies.instrumentPair(first, second)
+          val morph = BakedWaveformMorph.bake(fit, WaveformMix.pair(amount))
+          val rate = WaveformMorphStudies.sampleRate
+          displayAudioSamples(morph.render(rate), rate, label = "$first and $second")
+  - create:
+      box: timing
+      name: 06 Align phrases
+      frame: { x: 800.0, y: 250.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.audio.analysis.waveform.BakedWaveformMorph
+          import afield.audio.analysis.waveform.WaveformMix
+          import afield.examples.audio.WaveformMorphStudies
+
+          // Set the radius to zero for proportionally scaled time.
+          val radius = 0.27
+          val fit = WaveformMorphStudies.longRegistration(radius)
+          val clocks = (0 until fit.timeRows).map(fit::sourceTimes)
+          val a = clocks.map { it[0] }
+          val b = clocks.map { it[1] }
+          showSignals("Clarinet clock" to b, x = a, xTitle = "Flute (s)", yTitle = "Clarinet (s)", channel = "Time")
+          val rate = WaveformMorphStudies.sampleRate
+          val morph = BakedWaveformMorph.bake(fit, WaveformMix.pair(0.5))
+          displayAudioSamples(morph.render(rate), rate, channel = "Listen")
+  - create:
+      box: residual
+      name: 07 Transfer a residual
+      frame: { x: 80.0, y: 420.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          val residualGain = 0.25
+          val whiten = true
+          val rate = WaveformMorphStudies.sampleRate
+          val donor = WaveformMorphStudies.surface("flute")
+          val attack = donor.attack()
+          val residual = donor.residual()
+          val dry = WaveformMorphStudies.surface("cello").periodic()
+          val carrier = SamplesSignal(FloatArray(dry.size) { attack[it] + residual[it] })
+          val signal = if (whiten) carrier / LpcWhiten(order = 20, frameSize = 512, hop = 128) else carrier
+          val remainder = renderSignalsOffline(dry.size.toDouble() / rate, signal, sampleRate = rate)[0]
+          val dryEnergy = dry.sumOf { it.toDouble() * it }
+          val residueEnergy = remainder.sumOf { it.toDouble() * it }
+          val gain = residualGain * sqrt(dryEnergy / residueEnergy.coerceAtLeast(1e-8))
+          val transferred = FloatArray(dry.size) { (dry[it] + gain * remainder[it]).toFloat() }
+          displayAudioSamples(transferred, rate, label = "Cello with flute remainder")
+  - create:
+      box: live
+      name: 08 Four-way XY morph
+      frame: { x: 440.0, y: 420.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          val live = false
+          val baseHz = 261.626
+          if (live) {
+              val x = Param(0.5f)
+              val y = Param(0.5f)
+              controlGroup("performance") {
+                  vec2Control(
+                      "Source position",
+                      hoverText = "Upper left flute, upper right cello. Lower left trumpet, lower right clarinet.",
+                  ) {
+                      x.base = 0.5f + 0.5f * it.x
+                      y.base = 0.5f - 0.5f * it.y
+                  }
+              }
+              val note = WaveformMorphStudies.fourWayGrid.voice(x, y, baseHz)
+              audio(note, gain = 0.8f)
+          } else {
+              val swept = WaveformMorphStudies.clip("08-four-way")
+              displayAudioSamples(swept, WaveformMorphStudies.sampleRate, label = "Four-way sweep")
+          }
+  - create:
+      box: extrapolate
+      name: 09 Extrapolate shape and phase
+      frame: { x: 800.0, y: 420.0, w: 310.0, h: 105.0 }
+      properties:
+        code: |
+          import afield.examples.audio.WaveformMorphStudies
+
+          // At 2.5 the shared fundamental cancels and the octave comes through.
+          val shape = 2.5
+          val phaseStretch = 2.2
+          val pitch = 165f
+          val rate = WaveformMorphStudies.sampleRate
+          val row = WaveformMorphStudies.extrapolationRow(shape, phaseStretch)
+          val note = renderSignalsOffline(1.7, WavetableOsc(row, Param(pitch)) * 0.25f, sampleRate = rate)[0]
+          displayAudioSamples(note, rate, label = "Extrapolated cycle")
+  - execute: { box: recovery, property: code }
+  - execute: { box: topology, property: code }
+  - execute: { box: reconstruct, property: code }
+  - execute: { box: stationary, property: code }
+  - execute: { box: pairs, property: code }
+  - execute: { box: timing, property: code }
+  - execute: { box: residual, property: code }
+  - execute: { box: live, property: code }
+  - execute: { box: extrapolate, property: code }
+  - await: { wait: pending }

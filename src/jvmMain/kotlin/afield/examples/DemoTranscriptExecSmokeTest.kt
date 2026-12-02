@@ -312,6 +312,7 @@ object DemoTranscriptExecSmokeTest {
         // is why running it here exercises the preamble re-entry path as well as the plugin.
         "dataframe_typed_columns",
         "spectral_examples",
+        "waveform_morph_studies", // Audio is rendered offline in every box at its default settings.
         "imaging_cv_examples",
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),

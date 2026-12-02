@@ -7215,6 +7215,48 @@
         "public/docs/assets/agent_transcripts/viz_showheatmap/metadata.edn": "ec4f38eb543b40069db77d5665b38dead8c3f8b50e849b5629f7149189c3eeda"
       }
     },
+    "assets/agent_transcripts/waveform_morph_studies/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T12:52:51.981Z",
+      "channels": 13,
+      "file": "assets/web_publications/waveform_morph_studies/document/metadata.edn",
+      "files": {
+        "assets/web_publications/waveform_morph_studies/document/metadata.edn": "fdee777d41f85915557e8326baa4b14e4c1e3007c8a56af049836e8b58d8cfbe",
+        "assets/web_publications/waveform_morph_studies/document/outputs.json": "38ef3288dce4ffd547297e2d72623a10796806345a99ec104b7b703283efde9e",
+        "assets/web_publications/waveform_morph_studies/outputs/0.html": "3a5967ca48339f8fe00f281c8f4709a124f0ecdaef8c8b62535c0a0812a3af53",
+        "assets/web_publications/waveform_morph_studies/outputs/1.html": "18158fa7142b196c2806c3e7ac8acbf53b8363d4de8a89854a036cb4884dadf8",
+        "assets/web_publications/waveform_morph_studies/outputs/10.html": "b53a8da8a618325937878a0b231fea06d0f73daf0e1be0f79014496ea3d7cd72",
+        "assets/web_publications/waveform_morph_studies/outputs/11.html": "dd3b7efc670bbedc8091651e6ac3070a2a66be96e9f0f15d61c1500300d718e9",
+        "assets/web_publications/waveform_morph_studies/outputs/12.html": "a260946f526729843377b41c657e55781b8bffa5c5eb7ce5c45690f6e4c2305d",
+        "assets/web_publications/waveform_morph_studies/outputs/2.html": "993bfa32c0db3624721854653b5f007a594f3cb0ba43adeff63056146a22489d",
+        "assets/web_publications/waveform_morph_studies/outputs/3.html": "130475da6211fc82ffe86f8171cefe18d0196c5d80a0dd646244336ea7385467",
+        "assets/web_publications/waveform_morph_studies/outputs/4.html": "5ffccb695fcac7ae381145133f92e168f0ff4d4fc514b59c0205f81b21ea4c6a",
+        "assets/web_publications/waveform_morph_studies/outputs/5.html": "8e33b662de40e6c6577d18273ab06b53bde3be4a9a0decb0b1bedc4fa166a6c3",
+        "assets/web_publications/waveform_morph_studies/outputs/6.html": "5838c0be1c4b94fe84b2dfd60784d6bcff522e3ebd46bd28a28e05befa55f4c3",
+        "assets/web_publications/waveform_morph_studies/outputs/7.html": "46bdef4bad3b466fa8fc7a54f4409581c8c6b9ee005ad384e9b10c7a10ce7e10",
+        "assets/web_publications/waveform_morph_studies/outputs/8.html": "3c43b7dddbb55bb14e265adc02bebd2cc7230165555c6dce701c2f729435660a",
+        "assets/web_publications/waveform_morph_studies/outputs/9.html": "1adffc9c710fe01dbb4c10757ad15e62d177a13fa3c1bd1ba1ee139c759e21b2"
+      },
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "outputs": "assets/web_publications/waveform_morph_studies/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/waveform_morph_studies.yaml": "1d4abb1c02cb59ceec438b4264a92d355bae39c50310ba3386a4541ccf2e83c6",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/extrapolate_code_.kt": "ceef7f10060e262d999982e85131915324edc44ab8404a45669cc40322b951b4",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/guides/waveform_morph.md": "d200c7fd70c496679fe532d2744d61f4b70c3a09f38af8d7a5ac014c0d9665e5",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/live_code_.kt": "cbcf12ee0a4595774be021470804af178fc1a2b945e884a8e5e002afc0fc9405",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/metadata.edn": "7c8302214616e36d54710686e9fe3bfd7c872f025b190e566072a98186b001a3",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/pairs_code_.kt": "759b8f769c42efc1c9ceab28f7d57f1657ef03453fc12458a7eede9c6963b8ec",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/reconstruct_code_.kt": "7d0d7e8df2545caae4df4417bcbed06ff1d2f847a85cb1aff568596d7ee928d5",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/recovery_code_.kt": "503fe3c953f5bcfcf87aaa224d44f5fe087e932838927624514d8c25333d4840",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/residual_code_.kt": "c0060f56fb2a99e14b5e6f42b1c9df6c73c0821074a8f669a866a5e5da1f876f",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/stationary_code_.kt": "4233718ec74086e0763e5ea386574129a2742109ac316b40125fbea107b5a635",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/timing_code_.kt": "0473fe15a2b85778005a86de1c41eaa175dc0228090d7fa51728016ede677abf",
+        "public/docs/assets/agent_transcripts/waveform_morph_studies/topology_code_.kt": "3595044e1bd817e2160c135de905fbc2218bdf5a0a0b01bc0bd17af953f6aaa3"
+      }
+    },
     "assets/agent_transcripts/webrtc_shader_jam/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:37:03.293Z",

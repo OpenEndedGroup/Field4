@@ -149,6 +149,9 @@ object DocsAudioProvenance {
          */
         NEURAL_SPEECH("speech from the tiny-voca ONNX model, through speak(...)"),
 
+        /** Pitch-synchronous waveform studies, using test cycles, recordings and Field’s instrument models. */
+        WAVEFORM_MORPH("pitch-synchronous studies rendered from test cycles, recordings and Field instrument models"),
+
         /** Present in the tree, no producing code found. Must be in [UNDERIVABLE]. */
         UNDERIVABLE("no producing code found in the repository"),
     }
@@ -199,6 +202,7 @@ object DocsAudioProvenance {
         "afield.audio.synth.TptFilterDocs" to Origin.DOUGH_DSP,
         // A synthesized formant voice and its LPC envelope driving pulses, noise and saws. See spectral_examples.md.
         "afield.audio.synth.LpcDocs" to Origin.DOUGH_DSP,
+        "afield.examples.audio.WaveformMorphStudies" to Origin.WAVEFORM_MORPH,
         // Both of its figures are one Faust program rendered offline, so the family is the same at
         // eight voices and at one — the difference between them is voice allocation, not origin.
         "afield.audio.synth.FaustPolySoundDocs" to Origin.FAUST,
