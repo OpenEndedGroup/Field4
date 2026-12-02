@@ -54,12 +54,11 @@ nvidia-smi logged before each run:
 | 8K default | true  | 2 % (idle) | 16.9 ms/tick | 100 in 5.07 s (20 fps) |
 | 8K default | false | 1 % (idle) | 1.18 ms/tick | 300 in 0.35 s (850 fps) |
 
-So the cap is not GPU contention: with vsync on (Linux picks FIFO_RELAXED) the renderer completes one frame
-per *three* 60 Hz runloop ticks. `Renderer.run` is a coroutine on the runloop that yields once per frame;
-a blocking FIFO present inside `render()` plus the runloop's own 60 Hz tick puts each frame across three
-vblanks. Not fixed in the engine (would touch every native window's pacing); the showcase renderer box sets
-`Options.vsync = false`, and the frame-rate numbers are measured that way. A proper fix belongs in
-Renderer.run / the runloop scheduling (present on its own thread, or let the runloop tick on present).
+So the cap is not GPU contention. **Cause: a0's display was asleep (DPMS).** With the display woken
+(`kscreen-doctor --dpms on`, then Marc disabled sleep for the session), the same empty scene with vsync
+on gave 290 renderer frames in 300 ticks (4.84 s): 60 fps, the monitor's rate. While the display sleeps,
+KWin paces FIFO presentation from a fallback timer at about 20 Hz. Not a Field bug. The showcase still
+sets `Options.vsync = false` so its counters show GPU time, not the display's rate.
 
 ## Billion-triangle showcase (nanite_cluster_lod_field.yaml), a0, GPU idle (0-13 % before), 1920x1080, vsync off
 1,024 instances of ClusterLod.rock(290) (1,009,200 triangles each; 1.03 B source), one DAG.
@@ -73,3 +72,21 @@ Counters: atomics in the task shader into a host-visible buffer, read every fram
 frames overflowed int32 in the first attempt). Rocks-on-screen counts are frame-averaged.
 Not done: HZB occlusion culling; a hierarchy over clusters (the task shader tests every cluster of every
 on-screen instance: 718 x 16,781 tests a frame at 1 px).
+
+### Re-measured in a window that fits a0's screen (5120x2880 px = 3414x1920 logical at 1.5x)
+Field's `Rect` sizes are logical: Rect(1920, 1080) gave a 2880x1620 px framebuffer (fits); the default
+`Window("Field")` gave 7680x4320 px captures (5120x2880 logical, overhangs - the window Marc saw).
+960x540 logical (1440x810 px), vsync off, GPU 15 % before, display awake:
+| setting | ms | fps | triangles/frame | clusters | rocks on screen |
+| --- | --- | --- | --- | --- | --- |
+| cut 1 px | 2.44 | 409.1 | 15,049,084 | 139,901 | 718 |
+| cut 4 px | 2.13 | 470.4 | 3,309,247 | 32,926 | 718 |
+| brute, frustum culled | 39.17 | 25.5 | 703,938,041 | 5,499,982 | 717 |
+| brute, no culling | 52.86 | 18.9 | 1,028,747,736 | 8,037,772 | 1019 |
+Cut vs brute: 16x (culled), 22x (no culling).
+
+### Video budget
+`record-native` writes a PNG per frame and caps at 20 fps; at 2880x1620 px it reached 10 fps and 10 MB.
+The video uses a docs_capture copy at 960x540 logical, without triangle edges, and the new fence
+attributes `video-width` / `video-crf` (docs_hooks -> backdoor `record-native --width/--crf` ->
+AgentNativeWindowRecord -> Window.recordDirect): 960 px, crf 33 -> 1.78 MB, 20 fps, 16 s.

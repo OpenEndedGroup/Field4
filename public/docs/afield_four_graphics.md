@@ -2805,10 +2805,11 @@ coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks th
 
 Below, 1,024 rocks of a million triangles each, a billion triangles in all, drawn by task and mesh
 shaders while the camera flies low over them. Colour is the level of the DAG each patch is drawn
-from: purple and magenta are the finest, then orange, yellow and green as the rocks recede. The
-counters in the corner are read back from the GPU every frame:
+from: red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level
+coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
+the corner are read back from the GPU every frame:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the near rocks purple and magenta with fine surface detail, the farther ones orange, yellow and green. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_field_video.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" video-width="960" video-crf="33" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the nearest rocks red and orange with fine surface detail, farther ones yellow and green, the most distant cyan and blue. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
 // dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
 ```
 
@@ -2987,23 +2988,23 @@ The task shader also adds what it keeps to a small buffer of counters, `pc.lodSt
 `view.readStats()` reads back; a box beneath the field prints them in the window with a fullscreen
 pass:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-field.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="60" wait="3" timeout="900" max-width="1600" embed=true name="cluster-lod-field-still" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" capture-box="lod_field" alt="Lumpy rocks to the horizon seen from just above, the nearest purple and magenta with fine detail, farther ones orange, yellow and green; counters in the top-left corner give the threshold, about a billion source triangles, the triangles and clusters drawn and the frame rate."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-field.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="60" wait="3" timeout="900" max-width="1600" embed=true name="cluster-lod-field-still" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" capture-box="lod_field" alt="Lumpy rocks to the horizon seen from just above, the nearest red and orange with fine detail, farther ones yellow and green, the most distant cyan and blue; counters in the top-left corner give the threshold, about a billion source triangles, the triangles and clusters drawn and the frame rate."}
 // dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
 ```
 
 A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
-visible rock at full detail. Measured on an RTX 4090 at 1920 × 1080, with the camera still and low
-over the field:
+visible rock at full detail. Measured on an RTX 4090 in a 960 × 540 window (1440 × 810 pixels on
+that display), with the camera still and low over the field:
 
 | | frame time | triangles drawn | clusters drawn |
 | --- | --- | --- | --- |
-| cluster cut, 1 pixel | 3.05 ms (328 fps) | 29.5 million | 262,314 |
-| cluster cut, 4 pixels | 1.94 ms (516 fps) | 6.9 million | 66,743 |
-| brute force, frustum culled | 38.3 ms (26 fps) | 721 million | 5.6 million |
-| brute force, no culling | 53.4 ms (19 fps) | 1.03 billion | 8.1 million |
+| cluster cut, 1 pixel | 2.44 ms (409 fps) | 15.0 million | 139,901 |
+| cluster cut, 4 pixels | 2.13 ms (470 fps) | 3.3 million | 32,926 |
+| brute force, frustum culled | 39.2 ms (25.5 fps) | 704 million | 5.5 million |
+| brute force, no culling | 52.9 ms (18.9 fps) | 1.03 billion | 8.0 million |
 
-At one pixel the cut is 12.5 times faster than drawing every visible rock at full detail, and it
-draws 29.5 million triangles into a two-million-pixel window: rocks still overlap rocks many deep. Culling
+At one pixel the cut is 16 times faster than drawing every visible rock at full detail, and it still
+draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
 the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
 frame, is the next thing that would pay off here; this box does not do it yet.
 

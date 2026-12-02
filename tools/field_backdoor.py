@@ -3620,6 +3620,8 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_native.add_argument("--uid")
     record_native.add_argument("--duration", type=float, default=6.0, help="Seconds of the window to record")
     record_native.add_argument("--timeout", type=float)
+    record_native.add_argument("--width", type=int, help="Width the video is scaled to (default 1280)")
+    record_native.add_argument("--crf", type=int, help="x264 constant rate factor; higher is smaller")
 
     wait_native_renderer = subparsers.add_parser("wait-native-renderer", add_help=False)
     wait_native_renderer.add_argument("uid", nargs="?")
@@ -4507,7 +4509,8 @@ async def dispatch_command(
         event = await client.call_for_single_reply(
             "agent-native-window-record",
             {"path": os.path.abspath(args.path), "durationSec": max(1, round(args.duration)),
-             "uid": client.require_box_reference(args.uid)[0] if args.uid else None},
+             "uid": client.require_box_reference(args.uid)[0] if args.uid else None,
+             **({"width": args.width} if args.width else {}), **({"crf": args.crf} if args.crf is not None else {})},
             timeout=max(timeout, args.duration + 60.0),
         )
         data = event.get("payload") or {}

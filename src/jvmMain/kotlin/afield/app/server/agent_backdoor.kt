@@ -2040,7 +2040,7 @@ fun installAgentBackdoorHandlers() {
             val response = runCatching {
                 val window = target.getOrThrow()
                 File(request.path).parentFile?.mkdirs()
-                window.recordDirect(request.durationSec.toDouble(), request.path)
+                window.recordDirect(request.durationSec.toDouble(), request.path, width = request.width ?: 1280, crf = request.crf)
                 AgentScreenshotResponse(ok = true, kind = "native-window-video", path = request.path, uid = request.uid,
                     documentName = info.documentName, scratch = info.ephemeral, sessionKey = info.filename, message = "")
             }.getOrElse { throwable ->

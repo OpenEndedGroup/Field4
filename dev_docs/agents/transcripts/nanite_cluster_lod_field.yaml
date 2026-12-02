@@ -336,8 +336,10 @@ operations:
           void main() {
               vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
               float light = 0.3 + 0.7 * max(dot(n, normalize(vec3(0.4, 0.8, 0.3))), 0.0);
-              // hue by DAG level (red finest), each cluster a little lighter or darker, faint triangle edges
-              vec3 base = mix(hue(0.58 + float(level) * 0.15), vec3(1.0), 0.2) * (0.78 + 0.22 * fract(float(clusterId) * 0.61803));
+              // hue by DAG level: red for level 0 (the original mesh), then orange, yellow, green, cyan
+              // and blue for each coarser level, stopping at blue; each cluster a little lighter or
+              // darker, and faint triangle edges
+              vec3 base = mix(hue(min(float(level), 9.0) * 0.075), vec3(1.0), 0.15) * (0.78 + 0.22 * fract(float(clusterId) * 0.61803));
               vec3 e = smoothstep(vec3(0.0), fwidth(bary) * 1.1, bary);
               float edge = 1.0 - min(min(e.x, e.y), e.z);
               color = vec4(mix(base * light, base * light * 0.3, edge * 0.5), 1.0);

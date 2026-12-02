@@ -5811,7 +5811,7 @@ workgroups only for the clusters it keeps, and the mesh shader emits their trian
 level with their edges drawn. Needs a GPU with mesh shaders. See
 [With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders).
 
-![A million-triangle torus coloured by level of detail, finest levels nearest the camera and coarser ones as the surface recedes](assets/afield_four_graphics/cluster-lod-hero.png)
+<video src="assets/afield_four_graphics/cluster-lod-video.mp4" autoplay loop muted playsinline title="Three million-triangle tori coloured by level of detail as the camera closes in and pulls back"></video>
 
 ```diffstatic {data-lang=text}
 macro write nanite_cluster_lod_mesh --file dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml
@@ -5829,7 +5829,7 @@ prints triangles and clusters drawn and the frame rate in the window, and a chec
 force. Needs a GPU with mesh shaders. See
 [A billion triangles](afield_four_graphics.md#cluster-lod-billion).
 
-![A field of lumpy rocks to the horizon, purple and magenta up close and orange, yellow and green far away, with counters in the corner reading a billion source triangles and several hundred frames a second](assets/afield_four_graphics/cluster-lod-field.png)
+![A field of lumpy rocks to the horizon, red and orange up close, yellow and green farther, cyan and blue far away, with counters in the corner reading a billion source triangles and several hundred frames a second](assets/afield_four_graphics/cluster-lod-field.png)
 
 ```diffstatic {data-lang=text}
 macro write nanite_cluster_lod_field --file dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml
