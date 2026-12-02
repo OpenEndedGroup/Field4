@@ -1184,6 +1184,15 @@ object DemoTranscriptExecSmokeTest {
         // Opens a Vulkan window for the fullscreen coverage pass; the CPU box and the coverage it
         // includes are graded by TriangleCoverageTest against 256 x 256 supersampling.
         "exact_triangle_coverage",
+        // Opens a Vulkan window to draw the cluster cut; ClusterLod itself (build, cut, cutView,
+        // simplify, coloredSoup) is graded headless by ClusterLodTest.
+        "nanite_cluster_lod",
+        // Needs VK_EXT_mesh_shader for its task and mesh shaders; ClusterLod and the packed arrays the
+        // task shader reads are graded headless by ClusterLodTest.
+        "nanite_cluster_lod_mesh",
+        // Needs VK_EXT_mesh_shader for its task and mesh shaders, and a billion source triangles of
+        // GPU time; ClusterLod.rock and the packed DAG are graded headless by ClusterLodTest.
+        "nanite_cluster_lod_field",
         // Opens a Vulkan window and renders the fabricated renderer's fixed and virtual shadow maps;
         // the same harness call is graded on the GPU by the docs smoke docs.fabricate.virtual-shadows.
         "virtual_shadow_maps",

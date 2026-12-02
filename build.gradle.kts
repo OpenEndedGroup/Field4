@@ -1091,6 +1091,7 @@ kotlin {
                 implementation("org.lwjgl:lwjgl-openal:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-opengl:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-par:$lwjglVersion")
+                implementation("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion")
                 //                implementation("org.lwjgl:lwjgl-openvr:${lwjglVersion}")
                 implementation("org.lwjgl:lwjgl-openxr:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-stb:$lwjglVersion")
@@ -1331,6 +1332,9 @@ kotlin {
                 // the guard call at the head of a handler left every one of them green: the
                 // guards were tested, their installation was not.
                 implementation("io.ktor:ktor-server-test-host:$ktorVersion")
+                // ClusterLodTest needs meshoptimizer's native library, which the app itself
+                // treats as an optional extra (prepareMeshoptimizer).
+                runtimeOnly("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion:$lwjglNatives")
             }
         }
 
@@ -3960,6 +3964,38 @@ tasks.register<Exec>("prepareGltfpack") {
     outputs.upToDateWhen { false }
     commandLine(rootPythonCommand + listOf("tools/prepare_gltfpack.py") +
         if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
+}
+
+// meshoptimizer's native library, for ClusterLod's cluster level of detail. The Java bindings are
+// always on the classpath; the native library is an optional first-run extra ("meshoptimizer"),
+// unpacked into build/meshoptimizer/ and recorded in build/meshoptimizer.path. ClusterLod reads that
+// path (or AFIELD_MESHOPTIMIZER_LIBRARY) and says how to prepare it when it is missing.
+val meshoptimizerNatives by configurations.creating
+dependencies { meshoptimizerNatives("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion:$lwjglNatives") }
+tasks.register("prepareMeshoptimizer") {
+    group = "build"
+    description = "Unpacks meshoptimizer's native library (LWJGL $lwjglVersion) into build/meshoptimizer for ClusterLod."
+    val natives = meshoptimizerNatives
+    val outDir = layout.buildDirectory.dir("meshoptimizer")
+    val pathFile = layout.buildDirectory.file("meshoptimizer.path")
+    inputs.files(natives)
+    outputs.dir(outDir)
+    outputs.file(pathFile)
+    doLast {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively(); dir.mkdirs()
+        var library: File? = null
+        natives.files.forEach { jar ->
+            zipTree(jar).matching { include("**/*lwjgl_meshoptimizer*") }.forEach { f ->
+                val target = File(dir, f.name)
+                f.copyTo(target, overwrite = true)
+                library = target
+            }
+        }
+        val found = library ?: throw GradleException("no meshoptimizer native library in ${natives.files}")
+        pathFile.get().asFile.writeText(found.absolutePath + "\n")
+        println("meshoptimizer native library: ${found.absolutePath}")
+    }
 }
 
 // Native preparation scripts use the platform Python command, like the source launcher.

@@ -70,6 +70,7 @@ internal val extrasCatalog = listOf(
         preparation = listOf("/bin/zsh", "native/field-drawingon/tools/prepare")),
     Extra("opennurbs", "Rhino .3dm files (openNURBS)", "Native libraries", "public/docs/rhino_files.md", setOf("python3", "cmake", "compiler"), "buildOpenNurbsNative", advice = "Downloads pinned openNURBS source and builds the native wrapper (a few minutes). Reads layers, meshes, curves, text and blocks; Breps come in through the render meshes Rhino saved. Check with Rhino3dm.describe() in a box."),
     Extra("novelty", "novelty image-corpus explorer", "Workers and models", "public/docs/novelty.md", setOf("python3", "uv"), "prepareNovelty", advice = "Creates a separate optional/novelty environment (Torch, CLIP, DINOv2, LPIPS; several GB) and verifies a CPU ingest of a synthetic keyframe sweep. Model weights download on first real ingest. No server is started: run optional/novelty/start-background.sh here, or on a GPU box reached through an SSH tunnel, then novelty() in a box."),
+    Extra("meshoptimizer", "meshoptimizer cluster level of detail", "Graphics", "public/docs/afield_four_graphics.md", task = "prepareMeshoptimizer", advice = "Unpacks meshoptimizer's native library (MIT, from LWJGL's Maven artifacts) into build/meshoptimizer. ClusterLod, the Nanite-style cluster level of detail, simplifies and clusters meshes with it; without it ClusterLod.build stops with a message saying how to prepare it. Check with ClusterLod.describe() in a box."),
 )
 
 internal fun platformId(os: String): String = when {
@@ -158,6 +159,7 @@ internal fun artifactCandidates(root: File, id: String, platform: String, enviro
         "morse-smale" -> "AFIELD_MORSE_SMALE_LIBRARY" to listOf("build/field-morse-smale/build/${library("field_morse_smale")}", "build/field-morse-smale/build/Release/${library("field_morse_smale")}")
         "principal-curves" -> "AFIELD_PRINCIPAL_CURVES_LIBRARY" to listOf("build/field-principal-curves/build/${library("field_principal_curves")}", "build/field-principal-curves/build/Release/${library("field_principal_curves")}")
         "polyvector" -> "AFIELD_POLYVECTOR_LIBRARY" to listOf("build/field-polyvector/build/${library("field_polyvector")}")
+        "meshoptimizer" -> "AFIELD_MESHOPTIMIZER_LIBRARY" to listOf("build/meshoptimizer/${if (platform == "windows") "lwjgl_meshoptimizer.dll" else library("lwjgl_meshoptimizer")}")
         "novelty" -> "" to listOf(if (platform == "windows") "optional/novelty/.venv/Scripts/novelty.exe" else "optional/novelty/.venv/bin/novelty")
         else -> return emptyList()
     }

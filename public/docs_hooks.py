@@ -895,6 +895,10 @@ class RunnerOptions:
     # as the GPU target). The docs asset size budget (tools/check_doc_assets.py) is why. Not for
     # box stills, whose pixels are `scale=`, nor for `video=`.
     max_width: int | None = None
+    # capture="native-window" video= only: the width the film is scaled to, and x264's constant rate
+    # factor (higher is smaller), for a detailed render that would not otherwise fit the 4 MiB budget.
+    video_width: int | None = None
+    video_crf: int | None = None
 
 
 # A profile names the host a capture needs. On any other host, or unless FIELD_DOCS_CAPTURE_PROFILES
@@ -3765,6 +3769,8 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         fit_panel=parse_bool(first_attr(attrs, "fit-panel", "fit_panel"), default=True),
         line_heat=line_heat,
         max_width=max_width,
+        video_width=int(first_attr(attrs, "video-width")) if first_attr(attrs, "video-width") else None,
+        video_crf=int(first_attr(attrs, "video-crf")) if first_attr(attrs, "video-crf") else None,
         box_name=first_attr(attrs, "name") or f"{page_path.stem}-{block_index}",
         box_x=parse_float(first_attr(attrs, "x"), default=24.0),
         box_y=parse_float(first_attr(attrs, "y"), default=24.0),
@@ -6253,7 +6259,8 @@ def build_backdoor_command(
                 "--uid", default_target_uid,
                 "--duration", str(options.duration),
                 "--timeout", str(capture_timeout),
-            ]))
+            ] + (["--width", str(options.video_width)] if options.video_width else [])
+              + (["--crf", str(options.video_crf)] if options.video_crf is not None else [])))
         elif capture_mode == "box":
             target_uid = default_target_uid
             parts = [

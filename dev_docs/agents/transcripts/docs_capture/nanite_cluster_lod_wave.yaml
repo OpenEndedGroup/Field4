@@ -1,0 +1,250 @@
+name: nanite_cluster_lod_wave
+description: 'The "Moving the vertices" figure of afield_four_graphics.md: a ClusterLodView torus whose vertex shader displaces the surface with a travelling wave, with the cut and culling widened by the
+  declared maximum displacement. Vertex-shader path; any Vulkan GPU.'
+docs:
+- page: afield_four_graphics.md
+  why: Builds the moving-vertices figure.
+operations:
+- create:
+    box: agent_graphics_context
+    name: renderer
+    frame:
+      x: 40.0
+      y: 40.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field", false, Rect(0.0, 0.0, 960.0, 540.0))
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+- launch:
+    box: agent_graphics_context
+    property: code
+    type: code
+    strand: renderer
+    code: |
+      import afield.graphics.vulkan.util.Options
+
+      prop<Window>(window)
+      prop<Renderer>(renderer)
+
+      Options.enableHDR = false
+      Options.profiling = false
+
+      once.renderer {
+          window = Window("Field", false, Rect(0.0, 0.0, 960.0, 540.0))
+          Renderer(window)
+      }
+
+      println("agent graphics renderer ready")
+      start(renderer::run)
+- wait:
+    frames: 3
+- create:
+    box: lod_wave
+    name: waving clusters
+    frame:
+      x: 400.0
+      y: 40.0
+      w: 320.0
+      h: 100.0
+    properties:
+      code: |
+        /*
+        Moving the vertices: the cluster DAG of a torus drawn with a vertex shader that waves the surface.
+        The wave, displace() in this box's vertex property, depends only on the position and the clock, and
+        inCut grows every bounding sphere by maxDisplacement, so the cut and the culling stay right while the
+        surface moves. Colour is the DAG level.
+        */
+        val (torusPos, torusIdx) = ClusterLod.torus(384, 192)
+        val view = ClusterLodView(ClusterLod.build(torusPos, torusIdx))
+        view.camera.at = vec(0.0, 1.25, 2.1)
+        view.pixels = 1.5
+
+        val module = moduleHere()
+        renderer += "cluster-lod-wave" to module
+        module += "wave" to view.attach(Mesh(renderer, module))
+        println("${view.gpu.clusterCount} clusters, ${view.gpu.triangleCount} triangles, waving")
+      vertex: |
+        #version 450
+        #extension GL_EXT_buffer_reference : require
+
+        // The cluster DAG, uploaded once by ClusterLodView.
+        layout(std430, buffer_reference) readonly buffer lodVerts {
+            vec4 v[];
+        }; // x, y, z, 1 per vertex
+        layout(std430, buffer_reference) readonly buffer lodClusters {
+            vec4 c[];
+        }; // four vec4s per cluster
+        layout(std430, buffer_reference) readonly buffer lodTris {
+            vec4 t[];
+        }; // i0, i1, i2, cluster
+
+        layout(push_constant) uniform pcs {
+            mat4 p;
+            mat4 m;
+            vec4 eye; // camera position; w = pixels per unit at distance 1
+            vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+            vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
+            lodVerts lodVerts;
+            lodClusters lodClusters;
+            lodTris lodTris;
+        } pc;
+
+        // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+        vec3 toWorld(vec3 p) {
+            float c = cos(pc.place.w);
+            float s = sin(pc.place.w);
+            return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+        }
+
+        // How far displace() below can move a vertex. inCut and culling grow every sphere by it, so a
+        // moved vertex is never outside the sphere it is tested with.
+        const float maxDisplacement = 0.2;
+
+        // The displacement: a function of the vertex's position and the clock only, never of its cluster
+        // or level, so a vertex shared by two clusters, or by two levels, moves to the same place.
+        vec3 displace(vec3 p) {
+            return p + vec3(0.0, maxDisplacement * sin(2.0 * p.x + 1.7 * pc.lod.y) * cos(1.5 * p.z + 1.3 * pc.lod.y), 0.0);
+        }
+
+        // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
+        float projected(float err, vec4 sphere) {
+            if (err >= 1e29) return 1e30;
+            float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w - maxDisplacement, 1e-4);
+            return err / d * pc.eye.w;
+        }
+
+        // The cut: drawn when its own error is at most the threshold and its group's is above it.
+        bool inCut(int c) {
+            vec4 self = pc.lodClusters.c[4 * c];
+            vec4 parent = pc.lodClusters.c[4 * c + 1];
+            vec4 errors = pc.lodClusters.c[4 * c + 2];
+            return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+        }
+
+        // Per-cluster and per-triangle data handed to the fragment shader
+        layout(location = 0) flat out int clusterId;
+        layout(location = 1) flat out int level;
+        layout(location = 2) flat out float selfError;
+        layout(location = 3) flat out float parentError;
+        layout(location = 4) flat out int triangleId; // index of the triangle within its cluster
+        layout(location = 5) out vec3 bary; // barycentric coordinates, for edges
+        layout(location = 6) out vec3 wpos; // world position
+
+        void main() {
+            // three vertices per triangle of every level; a triangle outside the cut collapses to nothing
+            int tri = gl_VertexIndex / 3;
+            int corner = gl_VertexIndex % 3;
+            vec4 t = pc.lodTris.t[tri];
+            int c = int(t.w);
+            if (!inCut(c)) {
+                gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+                return;
+            }
+            vec4 errors = pc.lodClusters.c[4 * c + 2];
+            vec4 info = pc.lodClusters.c[4 * c + 3];
+            vec3 pos = displace(toWorld(pc.lodVerts.v[int(t[corner])].xyz));
+            gl_Position = pc.p * pc.m * vec4(pos, 1.0);
+            clusterId = c;
+            level = int(errors.z);
+            selfError = errors.x;
+            parentError = errors.y;
+            triangleId = tri - int(info.x);
+            bary = vec3(corner == 0, corner == 1, corner == 2);
+            wpos = pos;
+        }
+      fragment: |
+        #version 450
+        #extension GL_EXT_buffer_reference : require
+
+        // The cluster DAG, uploaded once by ClusterLodView.
+        layout(std430, buffer_reference) readonly buffer lodVerts {
+            vec4 v[];
+        }; // x, y, z, 1 per vertex
+        layout(std430, buffer_reference) readonly buffer lodClusters {
+            vec4 c[];
+        }; // four vec4s per cluster
+        layout(std430, buffer_reference) readonly buffer lodTris {
+            vec4 t[];
+        }; // i0, i1, i2, cluster
+
+        layout(push_constant) uniform pcs {
+            mat4 p;
+            mat4 m;
+            vec4 eye; // camera position; w = pixels per unit at distance 1
+            vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+            vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
+            lodVerts lodVerts;
+            lodClusters lodClusters;
+            lodTris lodTris;
+        } pc;
+
+        // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+        vec3 toWorld(vec3 p) {
+            float c = cos(pc.place.w);
+            float s = sin(pc.place.w);
+            return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+        }
+
+        // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
+        float projected(float err, vec4 sphere) {
+            if (err >= 1e29) return 1e30;
+            float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
+            return err / d * pc.eye.w;
+        }
+
+        // The cut: drawn when its own error is at most the threshold and its group's is above it.
+        bool inCut(int c) {
+            vec4 self = pc.lodClusters.c[4 * c];
+            vec4 parent = pc.lodClusters.c[4 * c + 1];
+            vec4 errors = pc.lodClusters.c[4 * c + 2];
+            return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+        }
+
+        layout(location = 0) flat in int clusterId;
+        layout(location = 1) flat in int level;
+        layout(location = 2) flat in float selfError;
+        layout(location = 3) flat in float parentError;
+        layout(location = 4) flat in int triangleId;
+        layout(location = 5) in vec3 bary;
+        layout(location = 6) in vec3 wpos;
+        layout(location = 0) out vec4 color;
+
+        vec3 hue(float h) {
+            return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+        }
+
+        void main() {
+            // flat facets from screen-space derivatives
+            vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
+            float light = 0.35 + 0.65 * abs(dot(n, normalize(vec3(0.4, 0.8, 0.3))));
+            // colour by level, red finest, with faint triangle edges, so the cut shows while the surface moves
+            vec3 base = mix(hue(min(float(level), 9.0) * 0.075), vec3(1.0), 0.15) * (0.78 + 0.22 * fract(float(clusterId) * 0.61803));
+            vec3 e = smoothstep(vec3(0.0), fwidth(bary) * 1.1, bary);
+            float edge = 1.0 - min(min(e.x, e.y), e.z);
+            color = vec4(mix(base * light, base * light * 0.3, edge * 0.5), 1.0);
+        }
+- connect:
+    parent: agent_graphics_context
+    child: lod_wave
+- launch:
+    box: lod_wave
+    property: code
+- await:
+    wait: pending
+- wait:
+    frames: 30
