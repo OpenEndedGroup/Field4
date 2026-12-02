@@ -281,6 +281,90 @@ pointing up, while an image's rows run down, so an image point `(u, v)` lands at
 The whole scene, the Python box and both Kotlin boxes, is
 [`python/fieldcv/examples/shared_memory.yaml`](https://github.com/OpenEndedGroup/Field4/blob/main/python/fieldcv/examples/shared_memory.yaml).
 
+## Click to track
+
+`cv4.Segment()` follows objects you point at. Give it a point (or a box) on a frame and it keeps a
+mask of that object on every frame after, with its outline and bounding box, under an ID that stays
+with it. Under the hood is [EdgeTAM](https://github.com/facebookresearch/EdgeTAM), Meta's
+on-device descendant of SAM 2, run a frame at a time through Hugging Face `transformers`;
+`cv4.Segment(model="sam2")` uses SAM 2.1 tiny instead. Both need the optional `track` group (torch
+and transformers, see [Installing](#installing)); the first run downloads the weights.
+
+```diffstatic {data-lang=python}
+import numpy as np
+import fieldcv as cv4
+from fieldcv import field
+
+seg = cv4.Segment()
+dancer = seg.add(point=(0.5, 0.5))  # the dancer, at the middle of the first frame
+camera = field.image("camera", 360, 480)
+outlines = field.lines("outlines")
+
+def publish(r):
+    camera.write(r["frame"].image)
+    # close each outline, so the overlay draws its last edge too
+    outlines.publish([np.vstack([c, c[:1]]) for c in r["outlines"]])
+
+p = cv4.Pipeline(cv4.sample("serpentine"), seg, on_result=publish).start()
+```
+
+Points are normalized like every fieldcv coordinate. `seg.add(...)` works while the pipeline runs:
+the new object is seeded on the next frame, and the call returns its ID. Each result carries
+`ids`, `masks` (one `(H, W)` array per object, 1 inside), `contours` (each object's outlines),
+`outlines` (all of them in one list, the shape `field.lines` takes), `bboxes` and `areas`.
+`seg.add(point=..., id=dancer, positive=False)` tells the model a point is *not* part of an object.
+The same two Kotlin boxes as [above](#into-the-graphics), reading `"camera"` and `"outlines"`, draw
+the result.
+
+To seed by clicking, a third Kotlin box under the renderer listens for the mouse on the render
+window and publishes every click so far as one polyline. The shared memory works both ways, so the
+Python box reads those points back with `field.clicks("clicks")`, and its `publish` gains two lines:
+`for point in clicks.new(): seg.add(point=point)`. Because the camera quad fills the window, a
+click's place in the window (`e.uv`) is its place in the image:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/python_cv/segment_tracking.png" alt="A native Field render window showing the hand-tinted Serpentine Dance, with yellow GPU-drawn outlines that follow the dancer's spread skirt and the small white block at the right of the stage." wait="25" timeout="400" capture="native-window" native-wait-frames="90" trim-native=true graphics-context=true embed=true name="python-cv-segment-tracking" max-width=1600 macro-file="../../dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml" capture-box="seg_camera_quad" requires="jep,python:cv2,python:torch,python:transformers"}
+:::static
+val clicks = NumpyShared.lines("clicks")
+val taken = mutableListOf<Vec2>()
+
+MouseEvents(renderer).onDown("left", "seed") { e ->
+    taken += e.uv
+    clicks.reserve(taken.size, 1)
+    val points = clicks.points().data
+    for ((i, p) in taken.withIndex()) {
+        points.put(2 * i, p.x)
+        points.put(2 * i + 1, p.y)
+    }
+    clicks.counts().data.put(0, taken.size)
+    clicks.publish(taken.size, 1)
+    DownResult.Keep
+}
+```
+
+The picture is the scene as the transcript leaves it: the dancer seeded by a point, the block seeded
+by the second box while the clip plays.
+
+Playing, with the block seeded a few seconds in, its outline appearing and staying while the dancer's
+follows every turn of the skirt:
+
+```diffstatic_runner {data-lang=python capture="native-window" capture-box="seg_camera_quad" macro-file="../../dev_docs/agents/transcripts/docs_capture/fieldcv_segment_video.yaml" graphics-context=true video="assets/python_cv/segment_tracking.mp4" duration="14" wait="8" timeout="400" embed=true hidden=true name="python-cv-segment-tracking-video" requires="jep,python:cv2,python:torch,python:transformers" alt="The hand-tinted Serpentine Dance playing in a native Field render window. A yellow outline follows the dancer's skirt as it billows and folds; a few seconds in, a second small outline appears around the white block at the right of the stage and stays on it."}
+:::static
+seg.add(point=(0.79, 0.73))  # the white block, a few seconds in
+```
+
+On an Apple M-series laptop, at the clip's 480 × 360, EdgeTAM runs at about 7 frames a second on
+the GPU (MPS) for one object and 4 for two; on the CPU it is under one frame a second, and SAM 2.1
+tiny on the GPU about 1.5. The pipeline waits for the model, so the clip plays slower than its own
+speed.
+
+`cv4.Segment(backend="classical")` runs without torch: an OpenCV CSRT box tracker with a GrabCut mask
+inside the box. It is a stand-in that returns the same results, not a segmentation model, and its
+masks are much rougher.
+
+The scene is
+[`dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml);
+the streaming approach follows [tamserve](https://github.com/aryamandarda/tamserve) (Apache-2.0).
+
 ## Your webcam
 
 The [starting point](#computer-vision-in-python) puts all of this together on a live camera:
@@ -303,6 +387,7 @@ virtual environment Field's Python uses (the one chosen in the welcome screen's 
 UV_PROJECT_ENVIRONMENT=.venv uv sync --inexact --group cv --group docs --group backdoor
 ```
 
+[Click to track](#click-to-track) also needs `--group track`, which brings torch and transformers.
 `--inexact` adds packages without removing anything already there. mediapipe is held below 1.0:
 the 1.0 releases end the whole process on macOS the moment a landmarker is created, and inside Field
 that process is Field.

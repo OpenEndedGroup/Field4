@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T08:37:26.915Z",
+  "documentName": "pinwheel_calculator",
+  "outputs": [
+    {
+      "uid": "pinwheel_multiply",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "pinwheel_crank",
+      "channel": "Crank",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "pinwheel_crank",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/2.html"
+    }
+  ]
+}

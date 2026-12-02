@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 19 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 25 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. kilopixel
@@ -230,48 +230,48 @@ three(channel = "scene", height = 400, width = 640) {
 }
 ```
 
-## 5. lens_camera
+## 5. asphere_singlet
 
-<!-- field-box id="ec_lens_camera" index="4" -->
+<!-- field-box id="ec_asphere_singlet" index="4" -->
 
-```edn [field-box id="ec_lens_camera" role="properties"]
-{"id" "ec_lens_camera" "index" 4 "name" "lens_camera" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_camera" "_tombstone" false "frame" #afield/rect [300.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_camera_code_.kt" "lines" 36 "characters" 1186 "sha256" "addb11a818e8fb2c3e119b8793887f56e54bef8170a551fb664f87ae4de9e75e"}]}
+```edn [field-box id="ec_asphere_singlet" role="properties"]
+{"id" "ec_asphere_singlet" "index" 4 "name" "asphere_singlet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "asphere_singlet" "_tombstone" false "frame" #afield/rect [490.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_asphere_singlet_code_.kt" "lines" 36 "characters" 1062 "sha256" "8d176cc4337cd242ef2ee9845fe98ceeefba4720031027c9fe2ac7b886575f73"}]}
 ```
 
-```kotlin [field-property box="ec_lens_camera" name="code" path="ec_lens_camera_code_.kt"]
+```kotlin [field-property box="ec_asphere_singlet" name="code" path="ec_asphere_singlet_code_.kt"]
 import afield.simulation.optics.*
 
-// The test scene through a lens. Choose the distance to focus at and the lens puts its sensor
-// where that distance comes out sharp; nearer and further things blur.
-val scene = OpticsScene.testScene()
-var focus = 4.0
-var focal = 1.0
-var aperture = 0.5
+// A 10 mm lens at f/2: spherical front, even-asphere back, sensor at the paraxial focus.
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+var a4 = 0.0009
 
 fun draw() {
-    val sensor = ThinLens.imageDistance(focal, focus)
-    val camera = SensorCamera(z = -4.5, sensorDistance = sensor, apertureDiameter = aperture, focalLength = focal)
-    val image = camera.render(scene, 300, 200, samples = 64)
-    // Smoothed when scaled: a picture, not a grid of detectors.
-    display("sensor", image.html(width = 600))
-    markdown(
-        "readout",
-        "f/${(focal / aperture).f1}, sensor ${sensor.f3} behind the lens, sharp at ${focus.f1} in front",
+    val lens = LensPrescription(
+        "asphere singlet",
+        [
+            LensSurface(radius = 7.0, thickness = 3.0, index = 1.545),
+            LensSurface(radius = -16.0, thickness = 8.0, index = 1.0, asphere = [a4]),
+        ],
+        stopSemiDiameter = 2.5,
+    ).focused()
+    val parts = lens.sideView(fields = [0.0], colors = [cyan], scale = 40.0, left = 100.0, axis = 180.0, rays = 15)
+    showPlane(
+        parts,
+        channel = "side",
+        width = 600,
+        height = 338,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 360.0),
+        interactive = false,
     )
+    val rms = 1000 * lens.rmsSpotRadius(0.0)
+    markdown("readout", "A₄ = ${a4.f5}: the rays meet within ${rms.f1} µm (rms)")
 }
 
 draw()
 controlGroup {
-    slider("focus distance", 2.0, 12.0, step = 0.05, initialValue = 4.0, law = ControlLaw.LOGARITHMIC) {
-        focus = it
-        draw()
-    }
-    slider("aperture", 0.02, 0.8, step = 0.01, initialValue = 0.5) {
-        aperture = it
-        draw()
-    }
-    slider("focal length", 0.7, 1.6, step = 0.01, initialValue = 1.0) {
-        focal = it
+    slider("A4", -0.0005, 0.002, step = 0.00005, initialValue = 0.0009) {
+        a4 = it
         draw()
     }
 }
@@ -384,13 +384,13 @@ controlGroup {
 <!-- field-box id="ec_deck" index="6" -->
 
 ```edn [field-box id="ec_deck" role="properties"]
-{"id" "ec_deck" "index" 6 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 396 "characters" 17414 "sha256" "08153a498d40d52b33e63d9b1cb9ed91ce5683e0e07a7d7ddbf247abaeb75657"}]}
+{"id" "ec_deck" "index" 6 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 480 "characters" 20960 "sha256" "f9b72ae4fb82490a364b3130963f6d46ea73df30847f91d1669fc148341f4993"}]}
 ```
 
 ```kotlin [field-property box="ec_deck" name="code" path="ec_deck_code_.kt"]
 import kotlinx.html.*
 
-// Cameras and lenses, in six sections. Each figure is a box of the same name to the right.
+// Cameras and lenses, in seven sections. Each figure is a box of the same name to the right.
 presentation(title = "Cameras and lenses") {
     section("Recording light") {
         step("Cameras and lenses", id = "opening") {
@@ -762,6 +762,90 @@ presentation(title = "Cameras and lenses") {
             markdownNote("1 is ordinary crown glass. Next exaggerates the spread four times. [[back]] [[next]]")
         }
     }
+    section("Thick lenses") {
+        step("Surface by surface", id = "triplet") {
+            audience {
+                figureBeside("triplet_trace") {
+                    +"""
+                    ## Surface by surface
+
+                    A real lens is several glasses. Trace each ray to every face and turn it
+                    there by Snell's law: this is a Cooke triplet.""".md
+                }
+            }
+            control("triplet_trace", "field angle", 15.0)
+            cue("Wider") { control("triplet_trace", "field angle", 25.0, glideMs = 2000) }
+            markdownNote("Next tilts the orange star out past the 20° this lens was made for. [[back]] [[next]]")
+        }
+        step("Aspheres", id = "asphere") {
+            audience {
+                figureBeside("asphere_singlet") {
+                    +"""
+                    ## Aspheres
+
+                    A sphere plus a little A₄ρ⁴. One coefficient, and the rim rays meet the
+                    middle ones.""".md
+                }
+            }
+            control("asphere_singlet", "A4", 0.0)
+            cue("Add A₄") { control("asphere_singlet", "A4", 0.0009, glideMs = 2000) }
+            markdownNote("A₄ = 0 is a plain sphere. Next bends its rim until the rays meet. [[back]] [[next]]")
+        }
+        step("A smartphone lens", id = "smartphone") {
+            audience {
+                figureBeside("smartphone_lens") {
+                    +"""
+                    ## A smartphone lens
+
+                    Six plastic elements from an Apple patent, every face an asphere. The
+                    rims turn over to steer the steep rays back onto the sensor.""".md
+                }
+            }
+            markdownNote("4 mm focal length, f/1.8, 5 mm from front to sensor. [[back]] [[next]]")
+        }
+        step("Spot diagrams", id = "spots") {
+            audience {
+                figureBeside("smartphone_spots") {
+                    +"""
+                    ## Spot diagrams
+
+                    Where the rays from one star land, 20 µm across. Take the aspheres
+                    away and they smear.""".md
+                }
+            }
+            control("smartphone_spots", "asphere strength", 1.0)
+            cue("No aspheres") { control("smartphone_spots", "asphere strength", 0.0, glideMs = 2500) }
+            markdownNote(
+                "Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]",
+            )
+        }
+        step("Three elements against six", id = "triplet-vs-phone") {
+            audience {
+                figureBeside("triplet_vs_phone_spots") {
+                    +"""
+                    ## Three elements against six
+
+                    The triplet is sharp in the middle of its field. Out at the phone's
+                    corners its rays no longer meet.""".md
+                }
+            }
+            markdownNote("Top: the triplet at f/4. Bottom: the phone lens at f/1.8. [[back]] [[next]]")
+        }
+        step("A flat field", id = "flat-field") {
+            audience {
+                figureBeside("field_curvature") {
+                    +"""
+                    ## A flat field
+
+                    Spheres focus a flat scene onto a bowl. The phone lens's aspheres bend
+                    each focus back onto the flat sensor.""".md
+                }
+            }
+            markdownNote(
+                "How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]",
+            )
+        }
+    }
     section("Further reading") {
         step("Further reading", id = "further-reading") {
             audience {
@@ -786,127 +870,12 @@ presentation(title = "Cameras and lenses") {
 }.arrangeBoxes().present()
 ```
 
-## 8. off_axis
+## 8. snell
 
-<!-- field-box id="ec_off_axis" index="7" -->
-
-```edn [field-box id="ec_off_axis" role="properties"]
-{"id" "ec_off_axis" "index" 7 "name" "off_axis" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "off_axis" "_tombstone" false "frame" #afield/rect [680.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_off_axis_code_.kt" "lines" 68 "characters" 2060 "sha256" "faec865c049052c77f22abf941d65009ccb51b68d52573f48595d629adc5b556"}]}
-```
-
-```kotlin [field-property box="ec_off_axis" name="code" path="ec_off_axis_code_.kt"]
-import afield.media.image.util.PngEncoder
-import afield.simulation.optics.*
-
-// A pinhole camera looking at an even sky. Its picture is darker towards the edges: the curve is
-// the brightness across the sensor, the faint line cos⁴ of the angle each point looks out at.
-val cyan = vec(0.4, 0.9, 1.0, 1.0)
-val guide = vec(1.0, 1.0, 1.0, 0.35)
-var distance = 0.8
-
-fun draw() {
-    val camera = SensorCamera(
-        y = 0.0,
-        z = 0.0,
-        lookY = 0.0,
-        lookZ = 1.0,
-        sensorWidth = 2.0,
-        sensorHeight = 0.25,
-        sensorDistance = distance,
-        apertureDiameter = 0.01,
-    )
-    val image = camera.render(OpticsScene.uniformSky(), 160, 20, samples = 8)
-    display("sensor", PngEncoder.encode(image.toArgb(scale = 4), 640, 80))
-    val measured = fline {
-        for (i in 0 until 160) {
-            val y = 230 - 200 * image[i, 10, 0] / image.reference
-            if (i == 0) moveTo(4.0 * i + 2, y) else lineTo(4.0 * i + 2, y)
-        }
-        color = cyan
-        thickness = 3.0
-    }
-    val predicted = fline {
-        for (i in 0 until 160) {
-            val sx = ((i + 0.5) / 160 - 0.5) * 2.0
-            val y = 230 - 200 * cos(atan(sx / distance)).pow(4)
-            if (i == 0) moveTo(4.0 * i + 2, y) else lineTo(4.0 * i + 2, y)
-        }
-        color = guide
-        thickness = 1.0
-    }
-    showPlane(
-        [
-            fline {
-                moveTo(0, 230)
-                lineTo(640, 230)
-                color = guide
-                thickness = 1.0
-            },
-            measured,
-            predicted,
-        ],
-        channel = "brightness",
-        width = 600,
-        height = 225,
-        padding = 0.0,
-        window = Rect(0.0, 0.0, 640.0, 240.0),
-        interactive = false,
-    )
-    val edge = image[0, 10, 0] / image.reference
-    markdown("readout", "the edge of the sensor gets ${(100 * edge).f0}% of the light the middle gets")
-}
-
-draw()
-controlGroup {
-    slider("sensor distance", 0.3, 2.0, step = 0.01, initialValue = 0.8) {
-        distance = it
-        draw()
-    }
-}
-```
-
-## 9. photon_grid
-
-<!-- field-box id="ec_photon_grid" index="8" -->
-
-```edn [field-box id="ec_photon_grid" role="properties"]
-{"id" "ec_photon_grid" "index" 8 "name" "photon_grid" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "photon_grid" "_tombstone" false "frame" #afield/rect [300.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_photon_grid_code_.kt" "lines" 25 "characters" 1051 "sha256" "33c4c468681b1b873623f8aa5ed33bc134cec8fd4f8ba2434de1765fdb6a2ae0"}]}
-```
-
-```kotlin [field-property box="ec_photon_grid" name="code" path="ec_photon_grid_code_.kt"]
-import afield.media.image.util.PngEncoder
-import afield.simulation.optics.*
-
-// A 48 × 32 sensor collecting photons from the test scene. Light arrives at random, so a short
-// exposure is grainy; each detector holds at most 400, so a long one turns bright parts flat white.
-val full = 400.0
-val light =
-    SensorCamera(z = -5.0, sensorDistance = 1.0, apertureDiameter = 0.03)
-        .render(OpticsScene.testScene(), 48, 32, samples = 32)
-val perSecond = 4000.0 / light.reference // photons per second from the bright sky at the middle
-
-fun draw(time: Double) {
-    val counts = light.photons(perSecond * time, seed = 3)
-    display("sensor", PngEncoder.encode(counts.toArgb(exposure = 1 / full, scale = 10), 480, 320))
-    val sky = 4000.0 * time
-    markdown(
-        "readout",
-        "open ${time.f3} s: about ${sky.f0} photons on a detector facing the sky, which holds ${full.toInt()}",
-    )
-}
-
-draw(0.05)
-controlGroup {
-    slider("collection time", 0.001, 0.5, step = 0.001, initialValue = 0.05, law = ControlLaw.LOGARITHMIC) { draw(it) }
-}
-```
-
-## 10. snell
-
-<!-- field-box id="ec_snell" index="9" -->
+<!-- field-box id="ec_snell" index="7" -->
 
 ```edn [field-box id="ec_snell" role="properties"]
-{"id" "ec_snell" "index" 9 "name" "snell" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "snell" "_tombstone" false "frame" #afield/rect [490.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_snell_code_.kt" "lines" 70 "characters" 2200 "sha256" "5c306826af6856d6ea5bdafd82458541eeb9cb2c87e823436bf702871e018f2d"}]}
+{"id" "ec_snell" "index" 7 "name" "snell" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "snell" "_tombstone" false "frame" #afield/rect [490.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_snell_code_.kt" "lines" 70 "characters" 2200 "sha256" "5c306826af6856d6ea5bdafd82458541eeb9cb2c87e823436bf702871e018f2d"}]}
 ```
 
 ```kotlin [field-property box="ec_snell" name="code" path="ec_snell_code_.kt"]
@@ -982,12 +951,12 @@ controlGroup {
 }
 ```
 
-## 11. spherical_aberration
+## 9. spherical_aberration
 
-<!-- field-box id="ec_spherical_aberration" index="10" -->
+<!-- field-box id="ec_spherical_aberration" index="8" -->
 
 ```edn [field-box id="ec_spherical_aberration" role="properties"]
-{"id" "ec_spherical_aberration" "index" 10 "name" "spherical_aberration" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "spherical_aberration" "_tombstone" false "frame" #afield/rect [300.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_spherical_aberration_code_.kt" "lines" 76 "characters" 2228 "sha256" "7fde7580f4fee08b1b93d14f4623fc52f067b8b7cf92bf45ca4e555fcbe64288"}]}
+{"id" "ec_spherical_aberration" "index" 8 "name" "spherical_aberration" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "spherical_aberration" "_tombstone" false "frame" #afield/rect [300.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_spherical_aberration_code_.kt" "lines" 76 "characters" 2228 "sha256" "7fde7580f4fee08b1b93d14f4623fc52f067b8b7cf92bf45ca4e555fcbe64288"}]}
 ```
 
 ```kotlin [field-property box="ec_spherical_aberration" name="code" path="ec_spherical_aberration_code_.kt"]
@@ -1069,97 +1038,41 @@ controlGroup {
 }
 ```
 
-## 12. prism_segments
+## 10. smartphone_lens
 
-<!-- field-box id="ec_prism_segments" index="11" -->
+<!-- field-box id="ec_smartphone_lens" index="9" -->
 
-```edn [field-box id="ec_prism_segments" role="properties"]
-{"id" "ec_prism_segments" "index" 11 "name" "prism_segments" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prism_segments" "_tombstone" false "frame" #afield/rect [680.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_prism_segments_code_.kt" "lines" 77 "characters" 2476 "sha256" "0853e1496c4dda97411d29cf1575bbbf4c65977aae66936293c297f41f08d25e"}]}
+```edn [field-box id="ec_smartphone_lens" role="properties"]
+{"id" "ec_smartphone_lens" "index" 9 "name" "smartphone_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_lens" "_tombstone" false "frame" #afield/rect [680.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_lens_code_.kt" "lines" 21 "characters" 680 "sha256" "4fdc5fe20a17a6e3822c011244b72522648d15e3fecedec651cc3f44d7fa5f6c"}]}
 ```
 
-```kotlin [field-property box="ec_prism_segments" name="code" path="ec_prism_segments_code_.kt"]
+```kotlin [field-property box="ec_smartphone_lens" name="code" path="ec_smartphone_lens_code_.kt"]
 import afield.simulation.optics.*
 
-// Parallel rays through glass whose back face is made of flat segments. One segment each side is a
-// pair of prisms: the rays turn but stay parallel. More segments, closer to a curve, and they meet.
-val glass = 1.5
-val axis = 180.0
-val flatX = 220.0
-val radius = 300.0
-val rim = 130.0
-val cyan = vec(0.4, 0.9, 1.0, 1.0)
-val guide = vec(1.0, 1.0, 1.0, 0.35)
-var segments = 1
+// US 2017/0299845 A1, lens system 110 (Tables 1, 2A-2C).
+val phone = LensPrescription.smartphone()
+val fans = [0.0, 15.0, 28.0]
+val colors = [vec(0.4, 0.9, 1.0, 1.0), vec(0.6, 1.0, 0.5, 1.0), vec(1.0, 0.6, 0.2, 1.0)]
 
-// The curved face these segments approximate, a circle that is `rim` above the axis at its edge.
-fun surfaceX(h: Double) = flatX + 10.0 + sqrt(radius * radius - h * h) - sqrt(radius * radius - rim * rim)
-
-fun draw() {
-    val n = segments
-    // The facets' corners from the rim at the top to the rim at the bottom.
-    val corners =
-        (0..2 * n).map { k ->
-            val h = -rim + rim * k / n
-            h to surfaceX(h)
-        }
-    val outline = fline {
-        moveTo(flatX, axis - rim)
-        for ((h, x) in corners) lineTo(x, axis + h)
-        lineTo(flatX, axis + rim)
-        close()
-        filled = true
-        color = vec(0.4, 0.9, 1.0, 0.18)
-    }
-    val parts = mutableListOf(
-        outline,
-        fline {
-            moveTo(0, axis)
-            lineTo(640, axis)
-            color = guide
-            thickness = 1.0
-        },
-    )
-    for (k in -6..6) {
-        val h = 20.0 * k + if (k == 0) 0.0 else -0.5 * sign(k.toDouble()) // keep rays off the facet corners
-        val facet = ((h + rim) / rim * n).toInt().coerceIn(0, 2 * n - 1)
-        val (h0, x0) = corners[facet]
-        val (h1, x1) = corners[facet + 1]
-        val x = x0 + (x1 - x0) * (h - h0) / (h1 - h0)
-        // Outward normal of the facet, then Snell's law leaving the glass.
-        val len = sqrt((x1 - x0).pow(2) + (h1 - h0).pow(2))
-        val out = Refraction.refract(1.0, 0.0, (h1 - h0) / len, -(x1 - x0) / len, glass, 1.0) ?: continue
-        val end = frameExit(x, axis + h, out[0], out[1], 640.0, 360.0)
-        parts += fline {
-            moveTo(0.0, axis + h)
-            lineTo(x, axis + h)
-            lineTo(end[0], end[1])
-            color = cyan
-            thickness = 1.5
-        }
-    }
-    showPlane(
-        parts,
-        channel = "side",
-        width = 600,
-        height = 338,
-        padding = 0.0,
-        window = Rect(0.0, 0.0, 640.0, 360.0),
-        interactive = false,
-    )
-}
-
-draw()
-controlGroup {
-    slider("segments", 1.0, 24.0, step = 1.0, initialValue = 1.0) {
-        segments = it.toInt()
-        draw()
-    }
-}
+val parts = phone.sideView(fans, colors, scale = 75.0, left = 90.0, axis = 180.0, maxFieldDeg = 38.0, rays = 9)
+showPlane(
+    parts,
+    channel = "side",
+    width = 600,
+    height = 338,
+    padding = 0.0,
+    window = Rect(0.0, 0.0, 640.0, 360.0),
+    interactive = false,
+)
+markdown(
+    "readout",
+    "paraxial focal length ${phone.paraxialFocalLength().f3} mm (the patent: 4 mm), lens ${phone.sensorZ.f2} mm long",
+)
 ```
 
-## 13. f_stops
+## 11. f_stops
 
-<!-- field-box id="ec_f_stops" index="12" -->
+<!-- field-box id="ec_f_stops" index="10" -->
 
 ### Narrative
 
@@ -1169,7 +1082,7 @@ The opening at each full f-stop for one lens, drawn to scale. Each is √2 narro
 last, so it has half the area and lets in half the light.
 
 ```edn [field-box id="ec_f_stops" role="properties"]
-{"id" "ec_f_stops" "index" 12 "name" "f_stops" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "f_stops" "_tombstone" false "frame" #afield/rect [870.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_f_stops_code_.kt" "lines" 46 "characters" 1490 "sha256" "5335f8d7f9b4eb97400a133a440f8472a88381950df9d5c901125a78f46fd9bb"}]}
+{"id" "ec_f_stops" "index" 10 "name" "f_stops" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "f_stops" "_tombstone" false "frame" #afield/rect [870.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_f_stops_code_.kt" "lines" 46 "characters" 1490 "sha256" "5335f8d7f9b4eb97400a133a440f8472a88381950df9d5c901125a78f46fd9bb"}]}
 ```
 
 ```kotlin [field-property box="ec_f_stops" name="code" path="ec_f_stops_code_.kt"]
@@ -1221,12 +1134,12 @@ controlGroup {
 }
 ```
 
-## 14. bokeh
+## 12. bokeh
 
-<!-- field-box id="ec_bokeh" index="13" -->
+<!-- field-box id="ec_bokeh" index="11" -->
 
 ```edn [field-box id="ec_bokeh" role="properties"]
-{"id" "ec_bokeh" "index" 13 "name" "bokeh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bokeh" "_tombstone" false "frame" #afield/rect [490.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bokeh_code_.kt" "lines" 53 "characters" 1474 "sha256" "e35315be4d0b5475447c8cb4fbf1e53757707c47c036e3b62b7758fe7c0efa58"}]}
+{"id" "ec_bokeh" "index" 11 "name" "bokeh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bokeh" "_tombstone" false "frame" #afield/rect [490.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bokeh_code_.kt" "lines" 53 "characters" 1474 "sha256" "e35315be4d0b5475447c8cb4fbf1e53757707c47c036e3b62b7758fe7c0efa58"}]}
 ```
 
 ```kotlin [field-property box="ec_bokeh" name="code" path="ec_bokeh_code_.kt"]
@@ -1285,12 +1198,12 @@ controlGroup {
 }
 ```
 
-## 15. thin_lens
+## 13. thin_lens
 
-<!-- field-box id="ec_thin_lens" index="14" -->
+<!-- field-box id="ec_thin_lens" index="12" -->
 
 ```edn [field-box id="ec_thin_lens" role="properties"]
-{"id" "ec_thin_lens" "index" 14 "name" "thin_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "thin_lens" "_tombstone" false "frame" #afield/rect [870.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_thin_lens_code_.kt" "lines" 84 "characters" 2527 "sha256" "44a6484928c8edbe56a4420d00990f7514e429946f3e151c4b9e7d37a1e70582"}]}
+{"id" "ec_thin_lens" "index" 12 "name" "thin_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "thin_lens" "_tombstone" false "frame" #afield/rect [870.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_thin_lens_code_.kt" "lines" 84 "characters" 2527 "sha256" "44a6484928c8edbe56a4420d00990f7514e429946f3e151c4b9e7d37a1e70582"}]}
 ```
 
 ```kotlin [field-property box="ec_thin_lens" name="code" path="ec_thin_lens_code_.kt"]
@@ -1380,12 +1293,460 @@ controlGroup {
 }
 ```
 
-## 16. field_of_view
+## 14. triplet_trace
 
-<!-- field-box id="ec_field_of_view" index="15" -->
+<!-- field-box id="ec_triplet_trace" index="13" -->
+
+```edn [field-box id="ec_triplet_trace" role="properties"]
+{"id" "ec_triplet_trace" "index" 13 "name" "triplet_trace" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_trace" "_tombstone" false "frame" #afield/rect [300.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_trace_code_.kt" "lines" 42 "characters" 1125 "sha256" "53ff4a3945c2592cb401b04e028cb0158f3ec6a4223104c10da24e9fa880cc1c"}]}
+```
+
+```kotlin [field-property box="ec_triplet_trace" name="code" path="ec_triplet_trace_code_.kt"]
+import afield.simulation.optics.*
+
+// Geiser's f/4 triplet: radius, distance to the next surface, index after it,
+// published at 50 mm and scaled here to the phone lens's 4 mm.
+val triplet = LensPrescription.cookeTriplet(focalLength = 4.0)
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+val orange = vec(1.0, 0.6, 0.2, 1.0)
+var field = 15.0
+
+fun draw() {
+    val parts = triplet.sideView(
+        fields = [0.0, field],
+        colors = [cyan, orange],
+        scale = 90.0,
+        left = 90.0,
+        axis = 180.0,
+        maxFieldDeg = 20.0,
+        rays = 9,
+    )
+    showPlane(
+        parts,
+        channel = "side",
+        width = 600,
+        height = 338,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 360.0),
+        interactive = false,
+    )
+    val rms = 1000 * triplet.rmsSpotRadius(field)
+    markdown(
+        "readout",
+        "focal length ${triplet.paraxialFocalLength().f2} mm; at ${field.f1}° the rays spread over ${rms.f1} µm (rms) on the sensor",
+    )
+}
+
+draw()
+controlGroup {
+    slider("field angle", 0.0, 25.0, step = 0.5, initialValue = 15.0) {
+        field = it
+        draw()
+    }
+}
+```
+
+## 15. lens_camera
+
+<!-- field-box id="ec_lens_camera" index="14" -->
+
+```edn [field-box id="ec_lens_camera" role="properties"]
+{"id" "ec_lens_camera" "index" 14 "name" "lens_camera" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_camera" "_tombstone" false "frame" #afield/rect [300.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_camera_code_.kt" "lines" 36 "characters" 1186 "sha256" "addb11a818e8fb2c3e119b8793887f56e54bef8170a551fb664f87ae4de9e75e"}]}
+```
+
+```kotlin [field-property box="ec_lens_camera" name="code" path="ec_lens_camera_code_.kt"]
+import afield.simulation.optics.*
+
+// The test scene through a lens. Choose the distance to focus at and the lens puts its sensor
+// where that distance comes out sharp; nearer and further things blur.
+val scene = OpticsScene.testScene()
+var focus = 4.0
+var focal = 1.0
+var aperture = 0.5
+
+fun draw() {
+    val sensor = ThinLens.imageDistance(focal, focus)
+    val camera = SensorCamera(z = -4.5, sensorDistance = sensor, apertureDiameter = aperture, focalLength = focal)
+    val image = camera.render(scene, 300, 200, samples = 64)
+    // Smoothed when scaled: a picture, not a grid of detectors.
+    display("sensor", image.html(width = 600))
+    markdown(
+        "readout",
+        "f/${(focal / aperture).f1}, sensor ${sensor.f3} behind the lens, sharp at ${focus.f1} in front",
+    )
+}
+
+draw()
+controlGroup {
+    slider("focus distance", 2.0, 12.0, step = 0.05, initialValue = 4.0, law = ControlLaw.LOGARITHMIC) {
+        focus = it
+        draw()
+    }
+    slider("aperture", 0.02, 0.8, step = 0.01, initialValue = 0.5) {
+        aperture = it
+        draw()
+    }
+    slider("focal length", 0.7, 1.6, step = 0.01, initialValue = 1.0) {
+        focal = it
+        draw()
+    }
+}
+```
+
+## 16. off_axis
+
+<!-- field-box id="ec_off_axis" index="15" -->
+
+```edn [field-box id="ec_off_axis" role="properties"]
+{"id" "ec_off_axis" "index" 15 "name" "off_axis" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "off_axis" "_tombstone" false "frame" #afield/rect [680.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_off_axis_code_.kt" "lines" 68 "characters" 2060 "sha256" "faec865c049052c77f22abf941d65009ccb51b68d52573f48595d629adc5b556"}]}
+```
+
+```kotlin [field-property box="ec_off_axis" name="code" path="ec_off_axis_code_.kt"]
+import afield.media.image.util.PngEncoder
+import afield.simulation.optics.*
+
+// A pinhole camera looking at an even sky. Its picture is darker towards the edges: the curve is
+// the brightness across the sensor, the faint line cos⁴ of the angle each point looks out at.
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+val guide = vec(1.0, 1.0, 1.0, 0.35)
+var distance = 0.8
+
+fun draw() {
+    val camera = SensorCamera(
+        y = 0.0,
+        z = 0.0,
+        lookY = 0.0,
+        lookZ = 1.0,
+        sensorWidth = 2.0,
+        sensorHeight = 0.25,
+        sensorDistance = distance,
+        apertureDiameter = 0.01,
+    )
+    val image = camera.render(OpticsScene.uniformSky(), 160, 20, samples = 8)
+    display("sensor", PngEncoder.encode(image.toArgb(scale = 4), 640, 80))
+    val measured = fline {
+        for (i in 0 until 160) {
+            val y = 230 - 200 * image[i, 10, 0] / image.reference
+            if (i == 0) moveTo(4.0 * i + 2, y) else lineTo(4.0 * i + 2, y)
+        }
+        color = cyan
+        thickness = 3.0
+    }
+    val predicted = fline {
+        for (i in 0 until 160) {
+            val sx = ((i + 0.5) / 160 - 0.5) * 2.0
+            val y = 230 - 200 * cos(atan(sx / distance)).pow(4)
+            if (i == 0) moveTo(4.0 * i + 2, y) else lineTo(4.0 * i + 2, y)
+        }
+        color = guide
+        thickness = 1.0
+    }
+    showPlane(
+        [
+            fline {
+                moveTo(0, 230)
+                lineTo(640, 230)
+                color = guide
+                thickness = 1.0
+            },
+            measured,
+            predicted,
+        ],
+        channel = "brightness",
+        width = 600,
+        height = 225,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 240.0),
+        interactive = false,
+    )
+    val edge = image[0, 10, 0] / image.reference
+    markdown("readout", "the edge of the sensor gets ${(100 * edge).f0}% of the light the middle gets")
+}
+
+draw()
+controlGroup {
+    slider("sensor distance", 0.3, 2.0, step = 0.01, initialValue = 0.8) {
+        distance = it
+        draw()
+    }
+}
+```
+
+## 17. photon_grid
+
+<!-- field-box id="ec_photon_grid" index="16" -->
+
+```edn [field-box id="ec_photon_grid" role="properties"]
+{"id" "ec_photon_grid" "index" 16 "name" "photon_grid" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "photon_grid" "_tombstone" false "frame" #afield/rect [300.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_photon_grid_code_.kt" "lines" 25 "characters" 1051 "sha256" "33c4c468681b1b873623f8aa5ed33bc134cec8fd4f8ba2434de1765fdb6a2ae0"}]}
+```
+
+```kotlin [field-property box="ec_photon_grid" name="code" path="ec_photon_grid_code_.kt"]
+import afield.media.image.util.PngEncoder
+import afield.simulation.optics.*
+
+// A 48 × 32 sensor collecting photons from the test scene. Light arrives at random, so a short
+// exposure is grainy; each detector holds at most 400, so a long one turns bright parts flat white.
+val full = 400.0
+val light =
+    SensorCamera(z = -5.0, sensorDistance = 1.0, apertureDiameter = 0.03)
+        .render(OpticsScene.testScene(), 48, 32, samples = 32)
+val perSecond = 4000.0 / light.reference // photons per second from the bright sky at the middle
+
+fun draw(time: Double) {
+    val counts = light.photons(perSecond * time, seed = 3)
+    display("sensor", PngEncoder.encode(counts.toArgb(exposure = 1 / full, scale = 10), 480, 320))
+    val sky = 4000.0 * time
+    markdown(
+        "readout",
+        "open ${time.f3} s: about ${sky.f0} photons on a detector facing the sky, which holds ${full.toInt()}",
+    )
+}
+
+draw(0.05)
+controlGroup {
+    slider("collection time", 0.001, 0.5, step = 0.001, initialValue = 0.05, law = ControlLaw.LOGARITHMIC) { draw(it) }
+}
+```
+
+## 18. prism_segments
+
+<!-- field-box id="ec_prism_segments" index="17" -->
+
+```edn [field-box id="ec_prism_segments" role="properties"]
+{"id" "ec_prism_segments" "index" 17 "name" "prism_segments" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prism_segments" "_tombstone" false "frame" #afield/rect [680.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_prism_segments_code_.kt" "lines" 77 "characters" 2476 "sha256" "0853e1496c4dda97411d29cf1575bbbf4c65977aae66936293c297f41f08d25e"}]}
+```
+
+```kotlin [field-property box="ec_prism_segments" name="code" path="ec_prism_segments_code_.kt"]
+import afield.simulation.optics.*
+
+// Parallel rays through glass whose back face is made of flat segments. One segment each side is a
+// pair of prisms: the rays turn but stay parallel. More segments, closer to a curve, and they meet.
+val glass = 1.5
+val axis = 180.0
+val flatX = 220.0
+val radius = 300.0
+val rim = 130.0
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+val guide = vec(1.0, 1.0, 1.0, 0.35)
+var segments = 1
+
+// The curved face these segments approximate, a circle that is `rim` above the axis at its edge.
+fun surfaceX(h: Double) = flatX + 10.0 + sqrt(radius * radius - h * h) - sqrt(radius * radius - rim * rim)
+
+fun draw() {
+    val n = segments
+    // The facets' corners from the rim at the top to the rim at the bottom.
+    val corners =
+        (0..2 * n).map { k ->
+            val h = -rim + rim * k / n
+            h to surfaceX(h)
+        }
+    val outline = fline {
+        moveTo(flatX, axis - rim)
+        for ((h, x) in corners) lineTo(x, axis + h)
+        lineTo(flatX, axis + rim)
+        close()
+        filled = true
+        color = vec(0.4, 0.9, 1.0, 0.18)
+    }
+    val parts = mutableListOf(
+        outline,
+        fline {
+            moveTo(0, axis)
+            lineTo(640, axis)
+            color = guide
+            thickness = 1.0
+        },
+    )
+    for (k in -6..6) {
+        val h = 20.0 * k + if (k == 0) 0.0 else -0.5 * sign(k.toDouble()) // keep rays off the facet corners
+        val facet = ((h + rim) / rim * n).toInt().coerceIn(0, 2 * n - 1)
+        val (h0, x0) = corners[facet]
+        val (h1, x1) = corners[facet + 1]
+        val x = x0 + (x1 - x0) * (h - h0) / (h1 - h0)
+        // Outward normal of the facet, then Snell's law leaving the glass.
+        val len = sqrt((x1 - x0).pow(2) + (h1 - h0).pow(2))
+        val out = Refraction.refract(1.0, 0.0, (h1 - h0) / len, -(x1 - x0) / len, glass, 1.0) ?: continue
+        val end = frameExit(x, axis + h, out[0], out[1], 640.0, 360.0)
+        parts += fline {
+            moveTo(0.0, axis + h)
+            lineTo(x, axis + h)
+            lineTo(end[0], end[1])
+            color = cyan
+            thickness = 1.5
+        }
+    }
+    showPlane(
+        parts,
+        channel = "side",
+        width = 600,
+        height = 338,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 360.0),
+        interactive = false,
+    )
+}
+
+draw()
+controlGroup {
+    slider("segments", 1.0, 24.0, step = 1.0, initialValue = 1.0) {
+        segments = it.toInt()
+        draw()
+    }
+}
+```
+
+## 19. smartphone_spots
+
+<!-- field-box id="ec_smartphone_spots" index="18" -->
+
+```edn [field-box id="ec_smartphone_spots" role="properties"]
+{"id" "ec_smartphone_spots" "index" 18 "name" "smartphone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_spots" "_tombstone" false "frame" #afield/rect [870.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_spots_code_.kt" "lines" 62 "characters" 1980 "sha256" "60ffc86b5030f298dca70e30afebc947d3889e3fa120d72c9bbbf3d5f5527a14"}]}
+```
+
+```kotlin [field-property box="ec_smartphone_spots" name="code" path="ec_smartphone_spots_code_.kt"]
+import afield.geometry.path.FLine
+import afield.simulation.optics.*
+
+val patent = LensPrescription.smartphone()
+val fields = [0.0, 15.0, 28.0, 38.0]
+val panel = 150.0 // px per panel, 20 µm across
+val umPerPanel = 20.0
+var strength = 1.0
+
+fun draw() {
+    val lens = patent.withAsphereStrength(strength)
+    val parts = mutableListOf<FLine>()
+    val sizes = mutableListOf<String>()
+    for ((n, field) in fields.withIndex()) {
+        val left = 10.0 + n * (panel + 10)
+        val top = 40.0
+        parts += fline {
+            moveTo(left, top)
+            lineTo(left + panel, top)
+            lineTo(left + panel, top + panel)
+            lineTo(left, top + panel)
+            lineTo(left, top)
+            color = vec(1.0, 1.0, 1.0, 0.3)
+            thickness = 1.0
+        }
+        val spot = lens.spot(field, grid = 25)
+        if (spot.isEmpty()) continue
+        val cx = spot.sumOf { it[0] } / spot.size
+        val cy = spot.sumOf { it[1] } / spot.size
+        val k = panel / umPerPanel * 1000 // px per mm
+        parts += fline {
+            for (p in spot) {
+                val x = left + panel / 2 + (p[0] - cx) * k
+                val y = top + panel / 2 - (p[1] - cy) * k
+                if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
+            }
+            pointed = true
+            pointSize = 0.6
+            stroked = false
+            color = vec(0.4, 0.9, 1.0, 0.9)
+        }
+        sizes += "${field.f0}°: ${(1000 * lens.rmsSpotRadius(field, grid = 25)).f1} µm"
+    }
+    showPlane(
+        parts,
+        channel = "spots",
+        width = 600,
+        height = 225,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 240.0),
+        interactive = false,
+    )
+    markdown("readout", "asphere strength ${strength.f2}; rms spot radius at " + sizes.joinToString(", "))
+}
+
+draw()
+controlGroup {
+    slider("asphere strength", 0.0, 1.2, step = 0.01, initialValue = 1.0) {
+        strength = it
+        draw()
+    }
+}
+```
+
+## 20. field_curvature
+
+<!-- field-box id="ec_field_curvature" index="19" -->
+
+```edn [field-box id="ec_field_curvature" role="properties"]
+{"id" "ec_field_curvature" "index" 19 "name" "field_curvature" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_curvature" "_tombstone" false "frame" #afield/rect [1250.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_curvature_code_.kt" "lines" 61 "characters" 1920 "sha256" "a43f5a1d69416a303da5b1213c6f031e50a6b5b0d2dbeadd386fa385f9b12f4f"}]}
+```
+
+```kotlin [field-property box="ec_field_curvature" name="code" path="ec_field_curvature_code_.kt"]
+import afield.simulation.optics.*
+import kotlin.math.abs
+
+val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
+val colors = [vec(1.0, 0.6, 0.2, 1.0), vec(0.4, 0.9, 1.0, 1.0)]
+val faint = [vec(1.0, 0.6, 0.2, 0.5), vec(0.4, 0.9, 1.0, 0.5)]
+val left = 70.0
+val right = 610.0
+val top = 30.0
+val bottom = 330.0
+val maxField = 38.0
+val range = 0.1 // mm of focus shift either side of the sensor
+
+fun x(field: Double) = left + (right - left) * field / maxField
+fun y(shift: Double) = (top + bottom) / 2 - (bottom - top) / 2 * shift / range
+
+val parts = mutableListOf(
+    fline {
+        moveTo(left, top)
+        lineTo(left, bottom)
+        moveTo(left, y(0.0))
+        lineTo(right, y(0.0))
+        color = vec(1.0, 1.0, 1.0, 0.5)
+        thickness = 1.0
+    },
+)
+for (f in [10.0, 20.0, 30.0]) parts += fline {
+    moveTo(x(f), y(0.0) - 4)
+    lineTo(x(f), y(0.0) + 4)
+    color = vec(1.0, 1.0, 1.0, 0.5)
+}
+for ((n, lens) in lenses.withIndex()) for (tangential in [true, false]) {
+    parts += fline {
+        var down = false
+        for (k in 0..76) {
+            val field = maxField * k / 76
+            val shift = lens.focusShift(field, tangential)
+            if (shift.isNaN() || abs(shift) > range) {
+                down = false
+                continue
+            }
+            if (down) lineTo(x(field), y(shift)) else moveTo(x(field), y(shift))
+            down = true
+        }
+        color = if (tangential) colors[n] else faint[n]
+        thickness = if (tangential) 2.0 else 1.0
+    }
+}
+showPlane(
+    parts,
+    channel = "curvature",
+    width = 600,
+    height = 338,
+    padding = 0.0,
+    window = Rect(0.0, 0.0, 640.0, 360.0),
+    interactive = false,
+)
+markdown(
+    "readout",
+    "field angle 0–38° across, ±0.1 mm of focus up and down. Petzval sum: triplet (orange) ${lenses[0].petzvalSum().f3}/mm, phone lens (cyan) ${lenses[1].petzvalSum().f3}/mm",
+)
+```
+
+## 21. field_of_view
+
+<!-- field-box id="ec_field_of_view" index="20" -->
 
 ```edn [field-box id="ec_field_of_view" role="properties"]
-{"id" "ec_field_of_view" "index" 15 "name" "field_of_view" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_of_view" "_tombstone" false "frame" #afield/rect [490.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_of_view_code_.kt" "lines" 75 "characters" 2597 "sha256" "7eb49ae946eea89a173f6f7ee2b3bc83d6c76e9ec2ad79c248d3d9ffaea55cf5"}]}
+{"id" "ec_field_of_view" "index" 20 "name" "field_of_view" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_of_view" "_tombstone" false "frame" #afield/rect [490.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_of_view_code_.kt" "lines" 75 "characters" 2597 "sha256" "7eb49ae946eea89a173f6f7ee2b3bc83d6c76e9ec2ad79c248d3d9ffaea55cf5"}]}
 ```
 
 ```kotlin [field-property box="ec_field_of_view" name="code" path="ec_field_of_view_code_.kt"]
@@ -1466,12 +1827,12 @@ controlGroup {
 }
 ```
 
-## 17. into_glass
+## 22. into_glass
 
-<!-- field-box id="ec_into_glass" index="16" -->
+<!-- field-box id="ec_into_glass" index="21" -->
 
 ```edn [field-box id="ec_into_glass" role="properties"]
-{"id" "ec_into_glass" "index" 16 "name" "into_glass" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "into_glass" "_tombstone" false "frame" #afield/rect [300.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_into_glass_code_.kt" "lines" 77 "characters" 2284 "sha256" "607aa88077d5187bbcff7a14b9b728b08e2d0ff94b1e73342c394a0247daf8cc"}]}
+{"id" "ec_into_glass" "index" 21 "name" "into_glass" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "into_glass" "_tombstone" false "frame" #afield/rect [300.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_into_glass_code_.kt" "lines" 77 "characters" 2284 "sha256" "607aa88077d5187bbcff7a14b9b728b08e2d0ff94b1e73342c394a0247daf8cc"}]}
 ```
 
 ```kotlin [field-property box="ec_into_glass" name="code" path="ec_into_glass_code_.kt"]
@@ -1554,12 +1915,12 @@ loop {
 }
 ```
 
-## 18. dispersion
+## 23. dispersion
 
-<!-- field-box id="ec_dispersion" index="17" -->
+<!-- field-box id="ec_dispersion" index="22" -->
 
 ```edn [field-box id="ec_dispersion" role="properties"]
-{"id" "ec_dispersion" "index" 17 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "238d4e8192257c06900b81fc30877011dde0372090d6a9a55d4a96cea2a1c439"}]}
+{"id" "ec_dispersion" "index" 22 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "238d4e8192257c06900b81fc30877011dde0372090d6a9a55d4a96cea2a1c439"}]}
 ```
 
 ```kotlin [field-property box="ec_dispersion" name="code" path="ec_dispersion_code_.kt"]
@@ -1700,12 +2061,80 @@ controlGroup {
 }
 ```
 
-## 19. bare_sensor
+## 24. triplet_vs_phone_spots
 
-<!-- field-box id="ec_bare_sensor" index="18" -->
+<!-- field-box id="ec_triplet_vs_phone_spots" index="23" -->
+
+```edn [field-box id="ec_triplet_vs_phone_spots" role="properties"]
+{"id" "ec_triplet_vs_phone_spots" "index" 23 "name" "triplet_vs_phone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_vs_phone_spots" "_tombstone" false "frame" #afield/rect [1060.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_vs_phone_spots_code_.kt" "lines" 57 "characters" 2000 "sha256" "9878e90e11aa858663222dfcaca14cc072d10dc590a70aa9f99af77a52c059a5"}]}
+```
+
+```kotlin [field-property box="ec_triplet_vs_phone_spots" name="code" path="ec_triplet_vs_phone_spots_code_.kt"]
+import afield.geometry.path.FLine
+import afield.simulation.optics.*
+
+val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
+val rowColors = [vec(1.0, 0.6, 0.2, 0.9), vec(0.4, 0.9, 1.0, 0.9)]
+val fields = [0.0, 15.0, 28.0, 38.0]
+val panel = 130.0 // px per panel, 50 µm across
+val pxPerMm = panel / 0.050
+
+val parts = mutableListOf<FLine>()
+val rows = mutableListOf<String>()
+for ((row, lens) in lenses.withIndex()) {
+    val sizes = mutableListOf<String>()
+    for ((n, field) in fields.withIndex()) {
+        val left = 40.0 + n * (panel + 15)
+        val top = 20.0 + row * (panel + 25)
+        parts += fline {
+            moveTo(left, top)
+            lineTo(left + panel, top)
+            lineTo(left + panel, top + panel)
+            lineTo(left, top + panel)
+            lineTo(left, top)
+            color = vec(1.0, 1.0, 1.0, 0.3)
+            thickness = 1.0
+        }
+        val spot = lens.spot(field, grid = 25)
+        if (spot.isEmpty()) {
+            sizes += "${field.f0}°: no rays"
+            continue
+        }
+        val cx = spot.sumOf { it[0] } / spot.size
+        val cy = spot.sumOf { it[1] } / spot.size
+        parts += fline {
+            for (p in spot) {
+                val x = left + panel / 2 + (p[0] - cx) * pxPerMm
+                val y = top + panel / 2 - (p[1] - cy) * pxPerMm
+                if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
+            }
+            pointed = true
+            pointSize = 0.6
+            stroked = false
+            color = rowColors[row]
+        }
+        sizes += "${field.f0}°: ${(1000 * lens.rmsSpotRadius(field, grid = 25)).f1} µm"
+    }
+    rows += "${if (row == 0) "triplet" else "phone lens"}: " + sizes.joinToString(", ")
+}
+showPlane(
+    parts,
+    channel = "spots",
+    width = 600,
+    height = 338,
+    padding = 0.0,
+    window = Rect(0.0, 0.0, 640.0, 360.0),
+    interactive = false,
+)
+markdown("readout", "rms spot radius. " + rows.joinToString("; "))
+```
+
+## 25. bare_sensor
+
+<!-- field-box id="ec_bare_sensor" index="24" -->
 
 ```edn [field-box id="ec_bare_sensor" role="properties"]
-{"id" "ec_bare_sensor" "index" 18 "name" "bare_sensor" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bare_sensor" "_tombstone" false "frame" #afield/rect [870.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bare_sensor_code_.kt" "lines" 25 "characters" 1049 "sha256" "4582cae58a295c75a11e3e6c727c7bc9229eb3350b89c0ba81516efea6ea5c9e"}]}
+{"id" "ec_bare_sensor" "index" 24 "name" "bare_sensor" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bare_sensor" "_tombstone" false "frame" #afield/rect [870.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bare_sensor_code_.kt" "lines" 25 "characters" 1049 "sha256" "4582cae58a295c75a11e3e6c727c7bc9229eb3350b89c0ba81516efea6ea5c9e"}]}
 ```
 
 ```kotlin [field-property box="ec_bare_sensor" name="code" path="ec_bare_sensor_code_.kt"]

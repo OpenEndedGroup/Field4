@@ -277,6 +277,9 @@ nav:
       - Watercolour and Ink: watercolor.md
       - Brushes with Moving Hairs: paint_gestures.md
       - Paint Settings, Swept: paint_sweeps.md
+      # Pictures turned into hatching, dots and engraved lines by power means of line pencils, on the
+      # CPU (with plotter FLines) and in a fragment shader.
+      - Hölder Dither: holder_dither.md
       - Imaging & Computer Vision: imaging_examples.md
       - Depth & CLIP (ONNX): onnx.md
     - Geometry & Solids:
@@ -287,6 +290,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Folding Hinged Cubes: hinged_cubes.md
+      - The Pinwheel Calculator: pinwheel_calculator.md
       - Parametric CAD (SolidCraft): solidcraft.md
       - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md
@@ -453,6 +457,7 @@ nav:
       # by a Kepler solve in the vertex shader.
       - Satellites & Orbits (SGP4): satellites.md
       - Slug Filled Paths: slug_paths.md
+      - Classic GPU Tech Demos: gpu_tech_demos.md
       # Directly after the graphics contract and before the probes page, because it is the sequel
       # to one and the setup for the other: afield_four_graphics teaches the stateless compute
       # dispatch, this teaches what changes when the shader's input is its own last output, and

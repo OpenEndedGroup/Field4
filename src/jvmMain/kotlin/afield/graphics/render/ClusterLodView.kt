@@ -28,9 +28,11 @@ import kotlin.math.tan
  * layout(push_constant) uniform pcs {
  *     mat4 p; mat4 m;   // camera
  *     vec4 eye;         // camera position, w = pixels per unit at distance 1
- *     vec4 lod;         // x = threshold in pixels, y = seconds, z = cluster count, w = triangle count
+ *     vec4 lod;         // x = threshold in pixels, y = seconds, z = cluster count, w = 1 when frustum culling is on
  *     vec4 place;       // xyz = where this copy of the mesh is drawn, w = its turn about y
  *     lodVerts lodVerts; lodClusters lodClusters; lodTris lodTris;
+ *     lodInstances lodInstances;  // optional: 2 vec4 per instance, see [instances]
+ *     lodStats lodStats;          // optional: uint counters the shaders add to, see [readStats]
  * } pc;
  * ```
  *
@@ -69,6 +71,9 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
 
     /** Turn about y, in radians, applied to every attached copy (the shaders' `place.w`). */
     var turn = 0.0
+
+    /** Whether the shaders should skip clusters and instances outside the view (the shaders' `lod.w`). */
+    var frustumCulling = true
 
     /** Vertical field of view used to turn object-space error into pixels, in degrees. */
     var fovDegrees = 60.0
@@ -118,7 +123,8 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
     fun attach(mm: MeshMesh, place: Vec3 = vec(0, 0, 0), scale: Double = 1.0, clustersPerTaskGroup: Int = 32): MeshMesh {
         mm.initializePushConstantsFromModule(mm.inside)
         mm.x = (gpu.clusterCount + clustersPerTaskGroup - 1) / clustersPerTaskGroup
-        mm.y = 1
+        // with instances, the second dispatch dimension is the instance
+        mm.y = maxOf(1, instanceCount)
         mm.z = 1
         bindAll(mm.push, place, scale)
         return mm
@@ -133,11 +139,66 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
         bind("p") { camera.p.evaluateUniform() }
         bind("m") { camera.modelView() }
         bind("eye") { vec(camera.at.x, camera.at.y, camera.at.z, projScale()) }
-        bind("lod") { vec(pixels * scale, (System.nanoTime() - start) / 1e9, gpu.clusterCount, gpu.triangleCount) }
+        bind("lod") { vec(pixels * scale, (System.nanoTime() - start) / 1e9, gpu.clusterCount, if (frustumCulling) 1 else 0) }
         bind("place") { vec(place.x, place.y, place.z, turn) }
         bind("lodVerts") { vertices }
         bind("lodClusters") { clusters }
         bind("lodTris") { triangles }
+        bind("lodInstances") { instanceBuffer ?: error("lodInstances: call instances(...) before attach") }
+        bind("lodStats") { stats }
+    }
+
+    /**
+     * One placement of the mesh: where, how large, turned how far about y.
+     *
+     * @property at position of the mesh's origin
+     * @property scale uniform scale
+     * @property turn turn about y, in radians
+     */
+    class Instance(val at: Vec3, val scale: Double = 1.0, val turn: Double = 0.0)
+
+    /** How many instances [instances] uploaded; 0 without instancing. */
+    var instanceCount = 0
+        private set
+
+    private var instanceBuffer: FrameBufferGroup? = null
+
+    /**
+     * Uploads [list] as the `lodInstances` buffer, two `vec4`s per instance: `at.xyz` and the
+     * mesh's bounding radius times the scale; then `turn, scale, 0, 0`. A `MeshMesh` attached
+     * afterwards launches its task workgroups once per instance (the dispatch's y).
+     */
+    fun instances(list: List<Instance>) {
+        val data = FloatArray(list.size * 8)
+        list.forEachIndexed { i, inst ->
+            data[8 * i] = inst.at.x; data[8 * i + 1] = inst.at.y; data[8 * i + 2] = inst.at.z
+            data[8 * i + 3] = (dag.radius * inst.scale).toFloat()
+            data[8 * i + 4] = inst.turn.toFloat(); data[8 * i + 5] = inst.scale.toFloat()
+        }
+        instanceBuffer = upload("lodInstances", data)
+        instanceCount = list.size
+    }
+
+    /**
+     * Counters the shaders may add to with `atomicAdd(pc.lodStats.n[k], ...)`. By convention
+     * `n[0]` counts frames, `n[1]` clusters drawn, `n[2]` triangles drawn and `n[3]` instances
+     * that passed the frustum test.
+     */
+    val stats: FrameBufferGroup = defaultBuffer(name = "lodStats") {
+        perFrame = false
+        size = 16 * 4L
+    }.toBuffer(renderer).also { b -> b.write { put(FloatArray(16)) } }
+
+    /**
+     * Reads the counters as unsigned values and zeroes them. A frame in flight can land on either
+     * side of a read, so read every frame (a billion triangles a frame fits a 32-bit counter, a few
+     * frames do not), add the reads up, and divide by the sum of `n[0]` for per-frame figures.
+     */
+    fun readStats(): LongArray {
+        val out = LongArray(16)
+        stats.read_ints { for (k in 0 until 16) out[k] = get(k).toLong() and 0xffffffffL }
+        stats.write { put(FloatArray(16)) }
+        return out
     }
 
     private fun upload(name: String, data: FloatArray): FrameBufferGroup {

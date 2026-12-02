@@ -70,10 +70,9 @@ object ClusterLod {
     }
 
     private fun loadNative(): String? {
-        val configured = System.getenv("AFIELD_MESHOPTIMIZER_LIBRARY")?.takeIf { it.isNotBlank() }
-            ?: java.io.File("build/meshoptimizer.path").takeIf { it.isFile }?.readText()?.trim()
-        if (configured != null && System.getProperty("org.lwjgl.meshoptimizer.libname") == null && java.io.File(configured).isFile)
-            System.setProperty("org.lwjgl.meshoptimizer.libname", java.io.File(configured).absolutePath)
+        val configured = MeshoptimizerLibrary.location
+        if (configured != null && System.getProperty("org.lwjgl.meshoptimizer.libname") == null)
+            System.setProperty("org.lwjgl.meshoptimizer.libname", configured)
         return try {
             val probe = MemoryUtil.memAllocFloat(3).put(floatArrayOf(0f, 0f, 0f)).flip()
             try { MeshOptimizer.meshopt_simplifyScale(probe, 1, 12) } finally { MemoryUtil.memFree(probe) }
@@ -273,6 +272,64 @@ object ClusterLod {
         return pos to idx
     }
 
+    /**
+     * A closed, lumpy rock for demos: a cube-sphere with [n] × [n] quads per face (12 n² triangles,
+     * about a million at n = 290), welded along the cube's edges and pushed in and out by layered
+     * value noise, ridged at the finest scales so the surface has detail at every size. [seed]
+     * picks a different rock. Returns (positions, indices), centred on the origin, radius about 1.
+     */
+    fun rock(n: Int = 290, seed: Int = 1): Pair<FloatArray, IntArray> {
+        val index = HashMap<Long, Int>()
+        val pos = ArrayList<Float>()
+        fun vertex(x: Int, y: Int, z: Int): Int = index.getOrPut((x.toLong() shl 42) or (y.toLong() shl 21) or z.toLong()) {
+            var px = x - n / 2.0; var py = y - n / 2.0; var pz = z - n / 2.0
+            val l = sqrt(px * px + py * py + pz * pz); px /= l; py /= l; pz /= l
+            val r = 1.0 + rockNoise(px, py, pz, seed)
+            pos += (px * r * 1.15).toFloat(); pos += (py * r * 0.8).toFloat(); pos += (pz * r).toFloat()
+            pos.size / 3 - 1
+        }
+        val tris = ArrayList<Int>()
+        for (axis in 0..2) for (side in 0..1) for (i in 0 until n) for (j in 0 until n) {
+            fun corner(a: Int, b: Int): Int {
+                val c = IntArray(3); c[axis] = side * n; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b
+                return vertex(c[0], c[1], c[2])
+            }
+            val q0 = corner(i, j); val q1 = corner(i + 1, j); val q2 = corner(i + 1, j + 1); val q3 = corner(i, j + 1)
+            if (side == 1) { tris += q0; tris += q1; tris += q2; tris += q0; tris += q2; tris += q3 }
+            else { tris += q0; tris += q2; tris += q1; tris += q0; tris += q3; tris += q2 }
+        }
+        return pos.toFloatArray() to tris.toIntArray()
+    }
+
+    private fun rockNoise(x: Double, y: Double, z: Double, seed: Int): Double {
+        var sum = 0.0
+        var amp = 0.22
+        var f = 1.6
+        for (o in 0 until 8) {
+            val v = valueNoise(x * f, y * f, z * f, seed * 31 + o)
+            sum += amp * (if (o >= 3) 1 - 2 * kotlin.math.abs(v) else v)
+            amp *= 0.5; f *= 2.1
+        }
+        return sum
+    }
+
+    private fun valueNoise(x: Double, y: Double, z: Double, seed: Int): Double {
+        val xi = kotlin.math.floor(x).toInt(); val yi = kotlin.math.floor(y).toInt(); val zi = kotlin.math.floor(z).toInt()
+        fun s(t: Double) = t * t * (3 - 2 * t)
+        val fx = s(x - xi); val fy = s(y - yi); val fz = s(z - zi)
+        fun h(a: Int, b: Int, c: Int): Double {
+            var k = a * 374761393 + b * 668265263 + c * 1440662683 + seed * 2246822519L.toInt()
+            k = (k xor (k ushr 13)) * 1274126177
+            return ((k xor (k ushr 16)) and 0xffff) / 32767.5 - 1.0
+        }
+        fun lerp(a: Double, b: Double, t: Double) = a + (b - a) * t
+        return lerp(
+            lerp(lerp(h(xi, yi, zi), h(xi + 1, yi, zi), fx), lerp(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), fx), fy),
+            lerp(lerp(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), fx), lerp(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), fx), fy),
+            fz,
+        )
+    }
+
     internal fun edgeKey(a: Int, b: Int): Long = if (a < b) (a.toLong() shl 32) or b.toLong() else (b.toLong() shl 32) or a.toLong()
 
     private fun boundsOf(p: FloatArray, tris: IntArray): Pair<FloatArray, Float> {
@@ -296,6 +353,31 @@ object ClusterLod {
         val x = a[0] - b[o]; val y = a[1] - b[o + 1]; val z = a[2] - b[o + 2]
         return sqrt(x * x + y * y + z * z)
     }
+}
+
+/**
+ * Where meshoptimizer's native library is, for [ClusterLod]: `AFIELD_MESHOPTIMIZER_LIBRARY`, else the
+ * path `./gradlew prepareMeshoptimizer` recorded in `build/meshoptimizer.path`. Nothing is loaded
+ * here; [ClusterLod.describe] says whether it loads.
+ */
+object MeshoptimizerLibrary : afield.runtime.NativeCapability {
+    override val name = "meshoptimizer"
+    override val title = "meshoptimizer (cluster level of detail)"
+    override val area = afield.runtime.NativeArea.GEOMETRY
+    override val docsPage = "afield_four_graphics.md"
+    override val buildTask = "prepareMeshoptimizer"
+    override val install: Map<String, List<String>> = mapOf(
+        "macos" to listOf("./gradlew prepareMeshoptimizer"),
+        "linux" to listOf("./gradlew prepareMeshoptimizer"),
+        "windows" to listOf(".\\gradlew prepareMeshoptimizer"),
+    )
+    override val location: String?
+        get() = (System.getenv("AFIELD_MESHOPTIMIZER_LIBRARY")?.takeIf { it.isNotBlank() }
+            ?: java.io.File("build/meshoptimizer.path").takeIf { it.isFile }?.readText()?.trim())
+            ?.let { java.io.File(it) }?.takeIf { it.isFile }?.absolutePath
+    override val isAvailable: Boolean get() = location != null
+    override fun describe(): String = location?.let { "meshoptimizer at $it" }
+        ?: "meshoptimizer is optional: run ./gradlew prepareMeshoptimizer (first-run setup's meshoptimizer extra), or set AFIELD_MESHOPTIMIZER_LIBRARY."
 }
 
 /**
@@ -352,6 +434,13 @@ class LodGroup(val id: Int, val level: Int, val members: IntArray, val outputs: 
  * @property groups every group that was simplified
  */
 class ClusterDag(val positions: FloatArray, val indices: IntArray, val clusters: List<LodCluster>, val groups: List<LodGroup>) {
+
+    /** Distance from the origin to the farthest vertex. */
+    val radius: Float by lazy {
+        var r = 0f
+        for (v in 0 until positions.size / 3) r = max(r, sqrt(positions[3 * v] * positions[3 * v] + positions[3 * v + 1] * positions[3 * v + 1] + positions[3 * v + 2] * positions[3 * v + 2]))
+        r
+    }
 
     /** Number of levels, counting the original clusters as one. */
     val levels get() = (clusters.maxOfOrNull { it.level } ?: 0) + 1

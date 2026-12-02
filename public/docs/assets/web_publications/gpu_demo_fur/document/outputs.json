@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T08:44:33.879Z",
+  "documentName": "gpu_demo_fur",
+  "outputs": [
+    {
+      "uid": "gpu_demo_fur",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 700,
+      "height": 524,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

@@ -890,6 +890,13 @@ Those three calls all share the same basic idea:
 
 Here ᛟ is the [marker](#markers) rune the editor draws over `__m("…")`.
 
+AI4 cannot see these panels, so each one also reaches it as a line when a turn starts, worked out
+from the same values: a histogram as its bins, range, fullest bin, median and skew, such as
+`histogram: 100 samples in 8 bins, range 2.84e-04..1, mode 2.84e-04..0.125 (27), median 0.456,
+roughly symmetric`; a history as its latest value, range and trend; stats as mean, sd, median and
+range. A `pianoRoll` marker does the same with its notes, pitch range and what sounds now
+([AI4 tools](ai4_tools.md)).
+
 These functions are **passthroughs**. They return the value they were given, so you can drop them into a chain when you want to inspect the value flowing through a wire without changing the computation:
 
 ```diffstatic {data-lang=kotlin}

@@ -94,6 +94,16 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### pinwheel_calculator
+
+A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples
+from column to column, and a second box multiplies 79 by 123 with carriage shifts.
+See [The Pinwheel Calculator](pinwheel_calculator.md).
+
+![The pinwheel calculator drawn mid-turn: steel disks with pins, brass gears, seven-segment accumulator digits and an orange carry wedge raised](assets/pinwheel_calculator/scrub.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pinwheel_calculator/metadata.edn)
+
 ### mobius_string_art
 
 **Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
@@ -412,7 +422,7 @@ explains the opt-in and the tools.
 
 One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A
 second box prints the lines AI4 reads about them when a turn starts: the sparkline's samples as
-numbers, and which step carries the glyph.
+numbers, the histogram's bins, range, fullest bin and skew, and which step carries the glyph.
 [What the model hears without asking](ai4_tools.md#what-the-model-hears-without-asking) explains them;
 [Sparklines](visualizers.md#sparklines) shows the marker itself.
 
@@ -3636,8 +3646,8 @@ nothing sounds until someone holds a key or ticks **sound**. Built on
 **An explainer deck on cameras and lenses.** A `deck` box holds a presentation after Bartosz
 Ciechanowski's [Cameras and Lenses](https://ciechanow.ski/cameras-and-lenses/), in our own words,
 in the essay's order: a sensor counting light, a box with a hole, glass, light as a wave, lenses,
-aperture and focus, and the faults of real lenses. Each figure is its own box to the right of the
-deck; the sensor pictures are ray-traced on the CPU by `afield.simulation.optics`. Run `deck` in
+aperture and focus, the faults of real lenses, and thick lenses up to a six-element smartphone lens
+traced from its patent. Each figure is its own box to the right of the deck; the sensor pictures are ray-traced on the CPU by `afield.simulation.optics`. Run `deck` in
 Field's Electron app; the talk starts each figure when its slide comes up.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_cameras/metadata.edn)
@@ -3789,6 +3799,19 @@ and skips the Python.
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_webcam/metadata.edn)
 
+### fieldcv_segment_tracking
+
+**Click-to-track with EdgeTAM, outlines drawn by the GPU.** Five boxes under a render window and a
+Python root: a cell that seeds `fieldcv.Segment` with a point on the dancer in the *Serpentine Dance*
+sample and publishes each frame and every tracked object's outline through shared memory, a cell
+that seeds a second object (the white block on the stage) while the pipeline runs, and two Kotlin
+boxes that draw the frame as a texture and the outlines as GPU line geometry.
+`public/docs/python_cv.md` is the page; the Python cells need the optional `cv` and `track`
+dependency groups, which CI does not install, so `DemoTranscriptExecSmokeTest` compiles the two
+Kotlin boxes and skips the Python.
+
+[Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
+
 ### pure_data_demo
 
 **Pure Data inside Field.** Eight boxes: a Kotlin root whose `mainLanguage` makes three Pd boxes
@@ -3900,6 +3923,46 @@ their angle and spacing, and checkboxes for edge-following pencils and colour. T
 with the CPU library and its plotter hatching, is [Hölder dither](holder_dither.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/holder_dither_gpu/metadata.edn)
+
+### gpu_demo_fur
+
+**Shell fur on a torus.** One box beneath the renderer draws a torus 64 times, each copy pushed out
+along its normals, and its fragment shader keeps only the pixels inside a strand, so the stack of
+shells reads as fur; fins along the silhouette fill in its outline. Sliders for the shell count,
+fur length, strand density, gravity and fins. The
+walkthrough is [Classic GPU tech demos](gpu_tech_demos.md#shell-fur).
+
+![A torus covered in short light brown fur, its strands catching the light on the upper left](assets/gpu_tech_demos/fur.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_fur/metadata.edn)
+
+### gpu_demo_hatching
+
+**Hatching by tone with a tonal art map.** A lit torus drawn in pen strokes: six nested stroke
+tones, generated in the fragment shader and blended by the lighting, after Praun et al. 2001.
+Sliders for stroke spacing and width, the light's direction and the tone curve. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#hatching-by-tone).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_hatching/metadata.edn)
+
+### gpu_demo_car_paint
+
+**Layered car paint.** A torus in a red base coat, metallic flakes and a Fresnel clear coat, the
+three stages side by side or one at a time. Sliders for the stage, flake size, sparkle and
+clear-coat strength. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#layered-car-paint).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_car_paint/metadata.edn)
+
+### gpu_demo_shading_steps
+
+**Six steps of shading.** Six coarse tori beneath the renderer, each one step further than the
+last: points, flat facets, per-vertex (Gouraud) lighting, per-pixel (Phong) lighting, bump mapping
+and an environment reflection, after ATI's Principles of Shading. Sliders for the step shown and
+the bump height. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#principles-of-shading).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_shading_steps/metadata.edn)
 
 ### madp_chargrid
 
@@ -4724,7 +4787,9 @@ frame asks the GPU to wait for. **capture** records three frames of pipeline bar
 **timeline** draws one of them: a column per barrier call, a square per barrier, and grey rules for
 the work in between. Underneath is a strip with the calls a render graph would issue. Run capture,
 then timeline. Set `BarrierRecorder.batchImageBarriers = false` and run both again to see the frame
-before `RenderToTexture` batched its attachment transitions. The numbers are in
+before `RenderToTexture` batched its attachment transitions. **carry** turns on
+`BarrierRecorder.carryPostRenderBarriers` (run it again to turn it off) and records again; run
+timeline after it to see the calls fall from 83 to 44 with the picture unchanged. The numbers are in
 `dev_docs/BARRIER_RECORDER.md`.
 
 [Open →](offline.html?file=assets/agent_transcripts/four_barrier_timeline/metadata.edn)
@@ -5729,6 +5794,8 @@ coloured by cluster at two thresholds; two child boxes inherit that vertex shade
 fragment shader, shading by DAG level and outlining triangles. See
 [Cluster level of detail](afield_four_graphics.md#cluster-lod).
 
+![Four bumpy tori: two coloured by cluster at one and eight pixels, one shaded by level of detail, one with every triangle outlined](assets/afield_four_graphics/cluster-lod-render.png)
+
 ```diffstatic {data-lang=text}
 macro write nanite_cluster_lod --file dev_docs/agents/transcripts/nanite_cluster_lod.yaml
 macro run nanite_cluster_lod
@@ -5743,6 +5810,8 @@ macro run nanite_cluster_lod
 workgroups only for the clusters it keeps, and the mesh shader emits their triangles, coloured by DAG
 level with their edges drawn. Needs a GPU with mesh shaders. See
 [With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders).
+
+![A million-triangle torus coloured by level of detail, finest levels nearest the camera and coarser ones as the surface recedes](assets/afield_four_graphics/cluster-lod-hero.png)
 
 ```diffstatic {data-lang=text}
 macro write nanite_cluster_lod_mesh --file dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml

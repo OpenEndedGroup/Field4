@@ -216,5 +216,103 @@ class Landmarks(unittest.TestCase):
         np.testing.assert_array_equal(e[1], pts[0, [2, 3], :2])
 
 
+def square_on_texture(x, y, size=60):
+    img = textured(3)
+    cv2.rectangle(img, (x, y), (x + size, y + size), (30, 200, 240), -1)
+    return img
+
+
+def check_segment_contract(test, seg, seeded_ids):
+    """Every Segment backend returns the same shapes, with the seeded IDs on every frame."""
+    for i in range(6):
+        x = 60 + 8 * i
+        r = seg(cv4.Frame(square_on_texture(x, 80), i, i * 40))
+        test.assertEqual(r["ids"].dtype, np.int64)
+        test.assertEqual(r["ids"].tolist(), seeded_ids)
+        test.assertEqual(r["masks"].shape, (len(seeded_ids), H, W))
+        test.assertEqual(r["bboxes"].shape, (len(seeded_ids), 4))
+        test.assertEqual(len(r["contours"]), len(seeded_ids))
+        test.assertTrue(all(c.dtype == np.float32 and c.shape[1] == 2 for c in r["outlines"]))
+    return r, x
+
+
+@unittest.skipIf(MISSING, MISSING or "")
+class SegmentWithoutTorch(unittest.TestCase):
+    def test_fieldcv_imports_and_segment_explains_itself_without_torch(self):
+        code = ("import sys; sys.modules['torch'] = None; sys.modules['transformers'] = None; "
+                f"sys.path.insert(0, {str(ROOT / 'python')!r}); import fieldcv as cv4\n"
+                "try:\n    cv4.Segment()\nexcept ImportError as e:\n    print('IMPORTERROR', e)")
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("IMPORTERROR", out.stdout)
+        self.assertIn("--group track", out.stdout)
+
+    def test_classical_stand_in_keeps_the_contract(self):
+        seg = cv4.Segment(backend="classical")
+        seg.add(box=(60 / W, 80 / H, 120 / W, 140 / H))
+        r, x = check_segment_contract(self, seg, [1])
+        x0, y0, x1, y1 = r["bboxes"][0]
+        self.assertAlmostEqual((x0 + x1) / 2 * W, x + 30, delta=25)
+
+    def test_add_hands_out_stable_ids(self):
+        seg = cv4.Segment(backend="classical")
+        self.assertEqual([seg.add(point=(0.2, 0.2)), seg.add(point=(0.6, 0.6))], [1, 2])
+        self.assertEqual(seg.add(point=(0.3, 0.3), id=1, positive=False), 1)
+        with self.assertRaises(ValueError):
+            seg.add()
+
+
+def _cached_edgetam(device="cpu"):
+    """EdgeTAM, only when torch, transformers and the weights are already here: no downloads."""
+    import os
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    try:
+        return cv4.Segment(device=device)
+    except Exception:  # noqa: BLE001 - any missing piece means skip
+        return None
+
+
+@unittest.skipIf(MISSING, MISSING or "")
+class SegmentModel(unittest.TestCase):
+    def test_edgetam_follows_a_clicked_square(self):
+        seg = _cached_edgetam()
+        if seg is None:
+            self.skipTest("EdgeTAM needs the track group and cached weights (yonigozlan/EdgeTAM-hf)")
+        seg.add(point=(90 / W, 110 / H))
+        r, x = check_segment_contract(self, seg, [1])
+        x0, y0, x1, y1 = r["bboxes"][0]
+        self.assertAlmostEqual((x0 + x1) / 2 * W, x + 30, delta=12)
+        self.assertAlmostEqual(r["areas"][0], 60 * 60 / (W * H), delta=0.03)
+
+
+    def test_two_segments_on_two_threads_do_not_abort_the_process(self):
+        # Re-running a Field box builds a new Segment while the old pipeline's thread is mid-frame.
+        # On MPS that used to abort the process (a Metal command-buffer assertion), taking Field
+        # with it. Two models stepping at once, on the default device, must simply both finish.
+        import threading
+        first = _cached_edgetam(device=None)
+        if first is None:
+            self.skipTest("EdgeTAM needs the track group and cached weights (yonigozlan/EdgeTAM-hf)")
+        segments = [first, _cached_edgetam(device=None)]
+        done, errors = [], []
+
+        def run(seg):
+            try:
+                seg.add(point=(90 / W, 110 / H))
+                for i in range(4):
+                    seg(cv4.Frame(square_on_texture(60 + 8 * i, 80), i, i * 40))
+                done.append(seg)
+            except Exception as e:  # noqa: BLE001 - reported below
+                errors.append(e)
+
+        threads = [threading.Thread(target=run, args=(s,)) for s in segments]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(300)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(done), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

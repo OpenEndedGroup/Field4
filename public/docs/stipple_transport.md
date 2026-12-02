@@ -4,6 +4,9 @@ Start with a sheet of evenly spaced particles and move them until they form a st
 The learned velocity field can move more than the particles: pass a grid, a curve or a set of
 sampling coordinates through it to see the same transformation from another angle.
 
+[Hölder dither](holder_dither.md#patterns-on-a-flat-tone) reaches a stippled look without moving
+anything: at low p its pencils leave a regular grid of dots whose size follows the tone.
+
 This page extends [Field's static flow matching](flow_matching.md) with an optional PyTorch
 trainer and a portable CPU model loader. A movie uses one network:
 

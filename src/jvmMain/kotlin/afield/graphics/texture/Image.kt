@@ -551,7 +551,17 @@ class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer,
         val image: Long, val srcStage: Long, val dstStage: Long, val srcAccess: Long, val dstAccess: Long,
         val oldLayout: Int, val newLayout: Int, val aspect: Int, val baseMip: Int, val mips: Int, val baseLayer: Int, val layers: Int,
         val srcQueue: Int, val dstQueue: Int,
-    )
+    ) {
+        fun overlaps(a: Int, m: Int, ms: Int, l: Int, ls: Int): Boolean =
+            (aspect and a) != 0 && spans(baseMip, mips, m, ms) && spans(baseLayer, layers, l, ls)
+
+        private fun spans(b0: Int, n0: Int, b1: Int, n1: Int): Boolean {
+            // VK_REMAINING_* (all ones, -1 as Int) reaches to the end of the image.
+            val e0 = if (n0 == -1) Int.MAX_VALUE else b0 + n0
+            val e1 = if (n1 == -1) Int.MAX_VALUE else b1 + n1
+            return b0 < e1 && b1 < e0
+        }
+    }
 
     private val pending = ArrayList<Pending>()
 
@@ -559,6 +569,13 @@ class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer,
         image: Long, srcStage: Long, dstStage: Long, srcAccess: Long, dstAccess: Long, oldLayout: Int, newLayout: Int,
         range: VkImageSubresourceRange, srcQueue: Int, dstQueue: Int,
     ) {
+        val aspect = range.aspectMask(); val mip = range.baseMipLevel(); val mips = range.levelCount()
+        val layer = range.baseArrayLayer(); val layers = range.layerCount()
+        if (pending.any { it.image == image && it.overlaps(aspect, mip, mips, layer, layers) }) {
+            // Two barriers on one subresource in one call are unordered; issue the earlier ones first.
+            BarrierRecorder.noteSplitBatch(site)
+            flush()
+        }
         pending += Pending(
             image, srcStage, dstStage, srcAccess, dstAccess, oldLayout, newLayout,
             range.aspectMask(), range.baseMipLevel(), range.levelCount(), range.baseArrayLayer(), range.layerCount(), srcQueue, dstQueue,
@@ -626,6 +643,23 @@ internal fun beginImageBarrierBatch(commandBuffer: VkCommandBuffer, site: String
     ImageBarrierBatch.open.set(batch)
     BarrierBatchState.open(address)
     return batch
+}
+
+/**
+ * Close whatever batch is open or carried on this thread for [commandBuffer] without issuing it, for
+ * recording that failed part-way: the command buffer is being thrown away, and leaving the batch open
+ * would make the next pass on this thread refuse to record.
+ */
+internal fun abandonImageBarrierBatches(commandBuffer: VkCommandBuffer) {
+    val address = commandBuffer.address()
+    ImageBarrierBatch.open.get()?.takeIf { it.commandBuffer.address() == address }?.let {
+        ImageBarrierBatch.open.set(null)
+        BarrierBatchState.close(address)
+    }
+    ImageBarrierBatch.carried.get()?.takeIf { it.commandBuffer.address() == address }?.let {
+        ImageBarrierBatch.carried.set(null)
+        BarrierBatchState.takeCarried(address)
+    }
 }
 
 @PublishedApi

@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="ai4_marker_wave" index="0" -->
 
 ```edn [field-box id="ai4_marker_wave" role="properties"]
-{"id" "ai4_marker_wave" "index" 0 "name" "Wave markers · run me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Wave markers · run me" "_tombstone" false "frame" #afield/rect [80.0 80.0 300.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ai4_marker_wave_code_.kt" "lines" 13 "characters" 274 "sha256" "f4d871fcd167d4c99eac3fc43f1b8209a22989f762ddcfb498dfa372b6fb78ff"}]}
+{"id" "ai4_marker_wave" "index" 0 "name" "Wave markers · run me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Wave markers · run me" "_tombstone" false "frame" #afield/rect [80.0 80.0 300.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ai4_marker_wave_code_.kt" "lines" 14 "characters" 319 "sha256" "8d1a7bf92a926c60c9603d7fed42e286ff90e4286312ffa37bc9a6c24dfc0672"}]}
 ```
 
 ```kotlin [field-property box="ai4_marker_wave" name="code" path="ai4_marker_wave_code_.kt"]
@@ -20,6 +20,7 @@ var step = 0
 val steps = __m("steps").bop("x . x x . x . .")
 loop {
     __m("lfo").sparkline(sin(t) + 0.3 * sin(3.1 * t))
+    __m("spread").histogram(sin(t) * sin(t))
     if (step % 10 == 0) {
         steps.clear()
         steps.bop((step / 10) % steps.s.length)

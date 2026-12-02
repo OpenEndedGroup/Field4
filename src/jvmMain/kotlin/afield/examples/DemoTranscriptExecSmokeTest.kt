@@ -105,6 +105,8 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
+        "pinwheel_calculator",
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
@@ -759,6 +761,12 @@ object DemoTranscriptExecSmokeTest {
         // holder_dither.md: Hölder dither in a fragment shader beneath a renderer. Opens a Window, so
         // compile-only; HolderDitherTest covers the CPU library the page also uses.
         "holder_dither_gpu",
+        // gpu_tech_demos.md: shell fur, tonal-art-map hatching, layered car paint and six shading steps
+        // beneath a renderer. Each opens a Window, so compile-only.
+        "gpu_demo_fur",
+        "gpu_demo_hatching",
+        "gpu_demo_car_paint",
+        "gpu_demo_shading_steps",
         // rhino_files.md: Rhino3dm.save, ribbons and a read-change-write round trip. Both boxes call
         // the optional openNURBS wrapper (./gradlew buildOpenNurbsNative), which CI and the lander
         // do not build, so the boxes are compiled here and run by Rhino3dmWriterTest where it exists.
@@ -1026,6 +1034,9 @@ object DemoTranscriptExecSmokeTest {
         // fieldcv: the Python cells need JEP plus the optional cv group, and a camera; the Kotlin
         // graphics boxes are compiled.
         "fieldcv_webcam",
+        // fieldcv click-to-track: the Python cells need JEP plus the optional cv and track groups
+        // (torch, transformers) and model weights; the Kotlin graphics boxes are compiled.
+        "fieldcv_segment_tracking",
         // Pure Data: the Kotlin boxes need libpd built to run, which the build does not own, so their
         // Kotlin is compiled; the three Pd boxes are a guest language and skipped, as Python's are.
         "pure_data_demo",

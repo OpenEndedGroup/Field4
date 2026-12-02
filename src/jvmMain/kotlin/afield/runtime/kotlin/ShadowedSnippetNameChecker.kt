@@ -90,9 +90,16 @@ private object ShadowedSnippetNameCallChecker : FirQualifiedAccessExpressionChec
         reporter.reportOn(expression.source, ShadowedSnippetNameDiagnostics.FIELD_SHADOWED_BY_RECEIVER, name.asString(), "$owner.${name.asString()}")
     }
 
+    /**
+     * The plain names the box declares. Extension declarations are left out: `val Mesh.pos`, which
+     * `moduleHere` generates for every vertex input, is not a name the box could have meant inside
+     * `m.set { pos.add(...) }`, where the receiver's own `pos` is the intended one.
+     */
     @OptIn(SymbolInternals::class, DirectDeclarationsAccess::class)
     private fun declaredNames(snippet: FirReplSnippetSymbol): Set<Name> =
-        snippet.snippetClassSymbol.fir.declarations.mapNotNullTo(HashSet()) { (it as? FirCallableDeclaration)?.symbol?.callableId?.callableName }
+        snippet.snippetClassSymbol.fir.declarations.mapNotNullTo(HashSet()) {
+            (it as? FirCallableDeclaration)?.takeIf { d -> d.receiverParameter == null }?.symbol?.callableId?.callableName
+        }
 }
 
 private class ShadowedSnippetNameCheckers(session: FirSession) : FirAdditionalCheckersExtension(session) {

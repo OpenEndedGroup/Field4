@@ -56,6 +56,17 @@ the pipeline instead of starting a second one.
 | `Face()` | `faces` (F, 478, 3) |
 | `Pose(model="heavy" or "lite")` | `poses` (P, 33, 3), `visibility` (P, 33) |
 | `Hands(max_hands=2)` | `hands` (H, 21, 3), `handedness` |
+| `Segment()` + `seg.add(point=(x, y))` | `ids`, `masks` (N, H, W), `contours`, `outlines`, `bboxes` (N, 4), `areas` |
+
+`Segment` is click-to-track (EdgeTAM by default, `model="sam2"` for SAM 2.1 tiny) through
+`transformers`' streaming video session; it needs the optional `track` group (torch,
+transformers, timm, torchvision) and downloads its weights through the Hugging Face cache on first
+use. `backend="classical"` is a CSRT + GrabCut stand-in that needs no torch and is clearly worse.
+Measured on the `serpentine` clip (480x360, Apple M-series): EdgeTAM 7.4 fps on MPS with one
+object, 4.0 with two, 0.77 on CPU; SAM 2.1 tiny 1.5 fps on MPS. Seeding two objects with separate
+prompt calls on one frame makes EdgeTAM raise "maskmem_features ... cannot be empty", so `Segment`
+batches all of a frame's prompts into one call. Follows tamserve
+(https://github.com/aryamandarda/tamserve, Apache-2.0).
 
 Coordinates are normalized: `(0, 0)` is the top-left corner of the frame and `(1, 1)` the
 bottom-right. When nothing is found you get an empty array, or `None` for a centroid, never
