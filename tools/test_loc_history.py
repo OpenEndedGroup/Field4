@@ -368,5 +368,30 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(record["missing"], [])
 
 
+class PrehistoryTest(unittest.TestCase):
+    """The snapshots from before Field4's repo, as `loc_chart` lays them before its series."""
+
+    def test_snapshots_are_kept_and_the_days_between_interpolated(self) -> None:
+        from loc_chart import with_prehistory
+        series = [{"date": "2025-01-05", "ours": {"kt": 100}, "docs": {"lines": 0, "pages": 0}}]
+        snaps = [{"date": "2025-01-01", "source": "a", "ours": {"kt": 0}},
+                 {"date": "2025-01-03", "source": "b", "ours": {"kt": 40}}]
+        rows, notes = with_prehistory(series, snaps)
+        self.assertEqual([r["date"] for r in rows],
+                         ["2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04", "2025-01-05"])
+        self.assertEqual([r["ours"]["kt"] for r in rows], [0, 20, 40, 70, 100])
+        self.assertEqual(notes, {0: "snapshot: a", 1: "between snapshots", 2: "snapshot: b",
+                                 3: "between snapshots", 4: "Field4's first commit"})
+
+    def test_committed_snapshots_precede_field4_and_grow(self) -> None:
+        import json
+        snaps = json.loads((REPO_ROOT / "tools/loc_prehistory.json").read_text())["snapshots"]
+        dates = [s["date"] for s in snaps]
+        self.assertEqual(dates, sorted(dates))
+        self.assertLess(dates[-1], "2025-11-03")
+        totals = [sum(s["ours"].values()) for s in snaps]
+        self.assertEqual(totals, sorted(totals))
+
+
 if __name__ == "__main__":
     unittest.main()
