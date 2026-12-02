@@ -1505,7 +1505,7 @@ fun draw() {
         interactive = false,
     )
     val rms = 1000 * lens.rmsSpotRadius(0.0)
-    markdown("readout", "A₄ = ${"%.5f".format(a4)}: the rays meet within ${rms.f1} µm (rms)")
+    markdown("readout", "A₄ = ${a4.f5}: the rays meet within ${rms.f1} µm (rms)")
 }
 
 draw()
