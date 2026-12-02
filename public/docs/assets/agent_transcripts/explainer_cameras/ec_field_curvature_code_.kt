@@ -1,4 +1,3 @@
-import afield.geometry.path.FLine
 import afield.simulation.optics.*
 import kotlin.math.abs
 

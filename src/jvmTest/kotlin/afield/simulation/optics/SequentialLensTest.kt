@@ -1,5 +1,6 @@
 package afield.simulation.optics
 
+import afield.math.linalg.Vec4
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,5 +76,16 @@ class SequentialLensTest {
         val tripletShift = abs(triplet.focusShift(20.0, tangential = true))
         val phoneShift = abs(phone.focusShift(30.0, tangential = true))
         assertTrue(tripletShift > 3 * phoneShift, "triplet $tripletShift mm vs phone $phoneShift mm")
+    }
+
+    /** Taking the aspheres away blurs the phone lens; the side view draws its elements, stop, sensor and one line per traced ray. */
+    @Test
+    fun asphereStrengthAndSideView() {
+        val phone = LensPrescription.smartphone()
+        assertTrue(phone.withAsphereStrength(0.0).rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0))
+        assertEquals(phone.rmsSpotRadius(15.0), phone.withAsphereStrength(1.0).rmsSpotRadius(15.0), 1e-12)
+        val lines = phone.sideView(listOf(0.0, 20.0), listOf(Vec4(1f, 1f, 1f, 1f)), scale = 75.0, left = 90.0, axis = 180.0, rays = 5)
+        // 6 lens elements + the filter, 2 stop marks, the sensor, and 2 fans of 5 rays.
+        assertEquals(7 + 2 + 1 + 10, lines.size)
     }
 }

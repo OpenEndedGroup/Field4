@@ -384,7 +384,7 @@ controlGroup {
 <!-- field-box id="ec_deck" index="6" -->
 
 ```edn [field-box id="ec_deck" role="properties"]
-{"id" "ec_deck" "index" 6 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 476 "characters" 20898 "sha256" "535774ad82ffae42773adacd5cf1186ac9073c0c67cb5a116c3b4c0ae80d1e3d"}]}
+{"id" "ec_deck" "index" 6 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 480 "characters" 20960 "sha256" "f9b72ae4fb82490a364b3130963f6d46ea73df30847f91d1669fc148341f4993"}]}
 ```
 
 ```kotlin [field-property box="ec_deck" name="code" path="ec_deck_code_.kt"]
@@ -815,7 +815,9 @@ presentation(title = "Cameras and lenses") {
             }
             control("smartphone_spots", "asphere strength", 1.0)
             cue("No aspheres") { control("smartphone_spots", "asphere strength", 0.0, glideMs = 2500) }
-            markdownNote("Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]")
+            markdownNote(
+                "Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]",
+            )
         }
         step("Three elements against six", id = "triplet-vs-phone") {
             audience {
@@ -839,7 +841,9 @@ presentation(title = "Cameras and lenses") {
                     each focus back onto the flat sensor.""".md
                 }
             }
-            markdownNote("How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]")
+            markdownNote(
+                "How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]",
+            )
         }
     }
     section("Further reading") {
@@ -1670,11 +1674,10 @@ controlGroup {
 <!-- field-box id="ec_field_curvature" index="19" -->
 
 ```edn [field-box id="ec_field_curvature" role="properties"]
-{"id" "ec_field_curvature" "index" 19 "name" "field_curvature" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_curvature" "_tombstone" false "frame" #afield/rect [1250.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_curvature_code_.kt" "lines" 62 "characters" 1954 "sha256" "ed68fa8b5e85655ea5c3d8f70ac30a84bad28a565caf08d28e4787f09a6b20ff"}]}
+{"id" "ec_field_curvature" "index" 19 "name" "field_curvature" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_curvature" "_tombstone" false "frame" #afield/rect [1250.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_curvature_code_.kt" "lines" 61 "characters" 1920 "sha256" "a43f5a1d69416a303da5b1213c6f031e50a6b5b0d2dbeadd386fa385f9b12f4f"}]}
 ```
 
 ```kotlin [field-property box="ec_field_curvature" name="code" path="ec_field_curvature_code_.kt"]
-import afield.geometry.path.FLine
 import afield.simulation.optics.*
 import kotlin.math.abs
 

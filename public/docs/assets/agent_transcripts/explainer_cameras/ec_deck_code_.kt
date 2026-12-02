@@ -425,7 +425,9 @@ presentation(title = "Cameras and lenses") {
             }
             control("smartphone_spots", "asphere strength", 1.0)
             cue("No aspheres") { control("smartphone_spots", "asphere strength", 0.0, glideMs = 2500) }
-            markdownNote("Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]")
+            markdownNote(
+                "Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]",
+            )
         }
         step("Three elements against six", id = "triplet-vs-phone") {
             audience {
@@ -449,7 +451,9 @@ presentation(title = "Cameras and lenses") {
                     each focus back onto the flat sensor.""".md
                 }
             }
-            markdownNote("How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]")
+            markdownNote(
+                "How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]",
+            )
         }
     }
     section("Further reading") {
