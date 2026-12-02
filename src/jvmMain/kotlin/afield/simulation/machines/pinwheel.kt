@@ -272,7 +272,7 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
         require(v == 0L) { "$value does not fit in ${into.size} $what digits" }
     }
 
-    /** Angles at which events happen in a turn; the drawing places pins and carry pins from these. */
+    // Angles at which events happen in a turn; the drawing places pins and carry pins from these.
     companion object {
         /** Crank angle at which the first pin meets its intermediate gear. */
         const val PIN_START = 20.0
