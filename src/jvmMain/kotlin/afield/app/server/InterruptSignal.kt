@@ -66,6 +66,7 @@ object InterruptSignal {
     private val handler = SignalHandler { sig ->
         if (!exiting.compareAndSet(false, true)) {
             // Second Ctrl-C/INT while hooks run: don't wait for them.
+            afield.lang.python.PythonExit.beforeHalt(128 + sig.number)
             Runtime.getRuntime().halt(128 + sig.number)
         }
         // Exit off the signal-dispatch thread, as Terminator effectively does, so that a hook that

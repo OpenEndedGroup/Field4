@@ -693,7 +693,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45359 public symbols across 2004 source files**, 27328 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45362 public symbols across 2005 source files**, 27331 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -720,7 +720,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Patterns](patterns.md) | 41 | 1360 | 750 (55%) | Musical time, as a value. |
 | [Audio](audio.md) | 103 | 2720 | 1466 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
-| [Languages](languages.md) | 136 | 3416 | 1738 (50%) | Field's small languages, from the host side. |
+| [Languages](languages.md) | 137 | 3419 | 1741 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 265 | 3728 | 1600 (42%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
 | [AI4](ai4.md) | 108 | 2378 | 905 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 978 | 590 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
@@ -2101,6 +2101,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [pushtfilm.kt](machine-learning.md#pushtfilm-kt) | Machine learning | 18 | 6 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>vision/<wbr></small> [PyramidOpticalFlow.kt](imaging.md#pyramidopticalflow-kt) | Imaging | 14 | 4 | The portable optical-flow backend: coarse-to-fine Lucas–Kanade built from ordinary fragment passes, for devices without a hardware motion engine. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonErrors.kt](languages.md#pythonerrors-kt) | Languages | 4 | 3 | Error locations for Python boxes: the cell line that raised, read from the exception's traceback. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonExit.kt](languages.md#pythonexit-kt) | Languages | 3 | 3 | Process exit once embedded CPython is running: end the process before native libraries run their C++ static destructors, which can wait forever for a GIL that a frozen thread holds. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonInterface.kt](languages.md#pythoninterface-kt) | Languages | 78 | 14 | Python as a Field main language: a box whose source is Python, executed **in this process** by CPython through JEP. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>python/<wbr></small> [PythonLineNotes.kt](languages.md#pythonlinenotes-kt) | Languages | 3 | 3 | Line notes for Python boxes: a rewriter that records what each top-level statement of a cell evaluated to, for display beside the code. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>study/<wbr>source/<wbr></small> [QualifiedSource.kt](workspace.md#qualifiedsource-kt) | Workspace | 64 | 49 | Qualified sources: changing a rule without breaking what already works | [Change a rule without breaking what already works](../qualified_sources.md) |

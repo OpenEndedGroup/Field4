@@ -1178,7 +1178,7 @@ Makes `kill -INT` (and Ctrl-C) stop Field even when Field was started with SIGIN
 | Declaration | Summary |
 | --- | --- |
 | <a id="interruptsignal-kt--interruptsignal--outcome"></a>[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">Outcome</span></code>](source/jvmMain/afield/app/server/InterruptSignal/#L62) | What [`install`](workspace.md#interruptsignal-kt--interruptsignal--install) found and did; reported once on the startup channel. |
-| <a id="interruptsignal-kt--interruptsignal--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Outcome</span></code>](source/jvmMain/afield/app/server/InterruptSignal/#L76) |  |
+| <a id="interruptsignal-kt--interruptsignal--install"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">install</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Outcome</span></code>](source/jvmMain/afield/app/server/InterruptSignal/#L77) |  |
 
 ## KitRoutes.kt { #kitroutes-kt }
 
