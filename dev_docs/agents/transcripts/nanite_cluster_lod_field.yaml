@@ -87,11 +87,13 @@ operations:
           // 32 x 32 rocks on a jittered grid, each its own size and turn
           val side = 32
           val rng = kotlin.random.Random(7)
-          view.instances((0 until side * side).map { k ->
-              val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
-              val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
-              ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
-          })
+          view.instances(
+              (0 until side * side).map { k ->
+                  val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+                  val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+                  ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
+              },
+          )
 
           val module = meshModuleHere()
           renderer += "rock-field" to module
@@ -133,17 +135,27 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // The rock's cluster DAG, uploaded once by ClusterLodView, and the instances placing it.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };     // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; };  // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };      // i0, i1, i2, cluster
-          layout(std430, buffer_reference) readonly buffer lodInstances { vec4 i[]; }; // at.xyz, radius; turn, scale
-          layout(std430, buffer_reference) buffer lodStats { uint n[]; };              // frames, clusters, triangles, instances
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodInstances {
+              vec4 i[];
+          }; // at.xyz, radius; turn, scale
+          layout(std430, buffer_reference) buffer lodStats {
+              uint n[];
+          }; // frames, clusters, triangles, instances
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = 1 when frustum culling
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = 1 when frustum culling
               vec4 place;
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -180,7 +192,10 @@ operations:
           // two mesh workgroups (up to 64 triangles each) for every cluster it keeps.
           layout(local_size_x = 32) in;
 
-          struct Payload { uint instance; uint entries[64]; };
+          struct Payload {
+              uint instance;
+              uint entries[64];
+          };
           taskPayloadSharedEXT Payload payload;
           shared uint kept;
           shared uint keptTriangles;
@@ -237,17 +252,27 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // The rock's cluster DAG, uploaded once by ClusterLodView, and the instances placing it.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };     // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; };  // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };      // i0, i1, i2, cluster
-          layout(std430, buffer_reference) readonly buffer lodInstances { vec4 i[]; }; // at.xyz, radius; turn, scale
-          layout(std430, buffer_reference) buffer lodStats { uint n[]; };              // frames, clusters, triangles, instances
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodInstances {
+              vec4 i[];
+          }; // at.xyz, radius; turn, scale
+          layout(std430, buffer_reference) buffer lodStats {
+              uint n[];
+          }; // frames, clusters, triangles, instances
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = 1 when frustum culling
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = 1 when frustum culling
               vec4 place;
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -284,7 +309,10 @@ operations:
           layout(local_size_x = 64) in;
           layout(triangles, max_vertices = 192, max_primitives = 64) out;
 
-          struct Payload { uint instance; uint entries[64]; };
+          struct Payload {
+              uint instance;
+              uint entries[64];
+          };
           taskPayloadSharedEXT Payload payload;
 
           layout(location = 0) flat out int clusterId[];
@@ -331,7 +359,9 @@ operations:
           layout(location = 5) in vec3 wpos;
           layout(location = 0) out vec4 color;
 
-          vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+          vec3 hue(float h) {
+              return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+          }
 
           void main() {
               vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
@@ -387,22 +417,46 @@ operations:
           quad.text = { text }
 
           val font = mapOf(
-              '0' to 0b111_101_101_101_111, '1' to 0b010_110_010_010_111, '2' to 0b111_001_111_100_111,
-              '3' to 0b111_001_111_001_111, '4' to 0b101_101_111_001_001, '5' to 0b111_100_111_001_111,
-              '6' to 0b111_100_111_101_111, '7' to 0b111_001_001_001_001, '8' to 0b111_101_111_101_111,
-              '9' to 0b111_101_111_001_111, 'A' to 0b111_101_111_101_101, 'B' to 0b110_101_110_101_110,
-              'C' to 0b111_100_100_100_111, 'D' to 0b110_101_101_101_110, 'E' to 0b111_100_110_100_111,
-              'F' to 0b111_100_110_100_100, 'G' to 0b111_100_101_101_111, 'I' to 0b111_010_010_010_111,
-              'K' to 0b101_101_110_101_101, 'L' to 0b100_100_100_100_111, 'M' to 0b101_111_111_101_101,
-              'N' to 0b110_101_101_101_101, 'O' to 0b111_101_101_101_111, 'P' to 0b111_101_111_100_100,
-              'R' to 0b110_101_110_101_101, 'S' to 0b111_100_111_001_111, 'T' to 0b111_010_010_010_010,
-              'U' to 0b101_101_101_101_111, 'W' to 0b101_101_111_111_101, 'X' to 0b101_101_010_101_101,
-              ',' to 0b000_000_000_010_100, '.' to 0b000_000_000_000_010,
+              '0' to 0b111_101_101_101_111,
+              '1' to 0b010_110_010_010_111,
+              '2' to 0b111_001_111_100_111,
+              '3' to 0b111_001_111_001_111,
+              '4' to 0b101_101_111_001_001,
+              '5' to 0b111_100_111_001_111,
+              '6' to 0b111_100_111_101_111,
+              '7' to 0b111_001_001_001_001,
+              '8' to 0b111_101_111_101_111,
+              '9' to 0b111_101_111_001_111,
+              'A' to 0b111_101_111_101_101,
+              'B' to 0b110_101_110_101_110,
+              'C' to 0b111_100_100_100_111,
+              'D' to 0b110_101_101_101_110,
+              'E' to 0b111_100_110_100_111,
+              'F' to 0b111_100_110_100_100,
+              'G' to 0b111_100_101_101_111,
+              'I' to 0b111_010_010_010_111,
+              'K' to 0b101_101_110_101_101,
+              'L' to 0b100_100_100_100_111,
+              'M' to 0b101_111_111_101_101,
+              'N' to 0b110_101_101_101_101,
+              'O' to 0b111_101_101_101_111,
+              'P' to 0b111_101_111_100_100,
+              'R' to 0b110_101_110_101_101,
+              'S' to 0b111_100_111_001_111,
+              'T' to 0b111_010_010_010_010,
+              'U' to 0b101_101_101_101_111,
+              'W' to 0b101_101_111_111_101,
+              'X' to 0b101_101_010_101_101,
+              ',' to 0b000_000_000_010_100,
+              '.' to 0b000_000_000_000_010,
           )
           // the glyph bits for each character, carried in float slots (the buffer's bulk write is for floats)
-          fun glyphs(lines: List<String>) = FloatArray(columns * rows) { k ->
-              java.lang.Float.intBitsToFloat(font[lines.getOrElse(k / columns) { "" }.getOrElse(k % columns) { ' ' }.uppercaseChar()] ?: 0)
-          }
+          fun glyphs(lines: List<String>) =
+              FloatArray(columns * rows) { k ->
+                  java.lang.Float.intBitsToFloat(
+                      font[lines.getOrElse(k / columns) { "" }.getOrElse(k % columns) { ' ' }.uppercaseChar()] ?: 0,
+                  )
+              }
 
           var shown = glyphs([])
           val sums = LongArray(16)
@@ -445,7 +499,9 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // one glyph per character: a 3 x 5 bitmap, top row in bits 14..12
-          layout(std430, buffer_reference) readonly buffer text { uint g[]; };
+          layout(std430, buffer_reference) readonly buffer text {
+              uint g[];
+          };
 
           layout(push_constant) uniform pcs {
               vec4 viewport; // width, height, columns, rows
@@ -456,10 +512,10 @@ operations:
 
           void main() {
               float px = max(2.0, floor(pc.viewport.y / 270.0)); // font pixel size: 4 at 1080 lines
-              vec2 cell = vec2(4.0, 7.0) * px;                   // 3 x 5 glyph plus spacing
+              vec2 cell = vec2(4.0, 7.0) * px; // 3 x 5 glyph plus spacing
               int columns = int(pc.viewport.z);
               int rows = int(pc.viewport.w);
-              vec2 p = gl_FragCoord.xy - vec2(6.0 * px);         // top-left corner, a margin in
+              vec2 p = gl_FragCoord.xy - vec2(6.0 * px); // top-left corner, a margin in
               vec2 size = vec2(columns, rows) * cell;
               if (any(lessThan(p, vec2(-2.0 * px))) || any(greaterThan(p, size + vec2(px)))) discard;
               vec4 background = vec4(0.0, 0.0, 0.0, 0.6);

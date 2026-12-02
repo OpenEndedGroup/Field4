@@ -396,7 +396,7 @@ asymmetry is the other easy mistake: the `-window` commands take the box through
 | `screenshot-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --timeout` |
 | `screenshot-box` | `uid path` | `--padding --open-outputs --no-open-outputs --expect-outputs --no-pan --open-details --preserve-selection --include-notifications --scale --timeout` |
 | `native-screenshot` | `path` | `--uid --wait-frames --timeout` |
-| `record-native` | `path` | `--uid --duration --timeout` |
+| `record-native` | `path` | `--uid --duration --timeout --width --crf` |
 | `wait-native-renderer` | `[uid]` | `--frames --timeout` |
 | `record-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
 | `record-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |

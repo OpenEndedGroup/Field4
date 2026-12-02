@@ -94,7 +94,11 @@ class ClusterLodTest {
         assertEquals(0, edgeCounts(idx).values.count { it != 2 }, "rock has open or overused edges")
         val rockDag = ClusterLod.build(p, idx)
         assertTrue(rockDag.levels >= 3)
-        assertEquals(0, edgeCounts(rockDag.indicesOf(rockDag.cut(rockDag.groups.maxOf { it.error } / 2))).values.count { it != 2 })
+        // every cut is watertight: no edge used an odd number of times. Simplifying this lumpy surface
+        // can pinch two sheets together along an edge (used four times); that is not a crack.
+        for (t in rockDag.groups.map { it.error }.distinct()) {
+            assertEquals(0, edgeCounts(rockDag.indicesOf(rockDag.cut(t))).values.count { it % 2 == 1 }, "crack at $t")
+        }
     }
 
     @Test

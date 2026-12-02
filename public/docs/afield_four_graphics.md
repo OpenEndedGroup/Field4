@@ -2813,6 +2813,21 @@ the corner are read back from the GPU every frame:
 // dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
 ```
 
+**A billion source triangles, drawn as 15 million at 409 frames a second.** The cut is 16 times
+faster than drawing every visible rock at full detail, and 22 times faster than drawing all 1.03
+billion triangles, which runs at 19 frames a second. Measured on an RTX 4090 at 1440 × 810 pixels
+with vsync off, the camera still and low over the field:
+
+| | triangles drawn | frame time | frames a second |
+| --- | --- | --- | --- |
+| cluster cut, 1 pixel | 15.0 million | 2.44 ms | 409 |
+| cluster cut, 4 pixels | 3.3 million | 2.13 ms | 470 |
+| brute force: every visible rock at full detail | 704 million | 39.2 ms | 25.5 |
+| brute force: all 1,024 rocks at full detail | 1.03 billion | 52.9 ms | 18.9 |
+
+[A billion triangles](#cluster-lod-billion) below shows how the field is built and how to switch
+to brute force yourself.
+
 `ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
 four at a time, simplifies each group to half its triangles, and cuts the result into clusters
 again, repeating until one group is left. Simplification and clustering are meshoptimizer's
@@ -2933,6 +2948,63 @@ that discards fragments of the clusters whose projected error is near the thresh
 `pc.lod.y`. The vertex shader is open to the same treatment: the cut is ordinary GLSL, so a
 different error metric, or a cut that is finer near a point of interest, is an edit to `inCut`.
 
+### Moving the vertices { #cluster-lod-moving-vertices }
+
+The vertex shader can move the surface as well as colour it. Every vertex position passes through
+one line, `vec3 pos = toWorld(pc.lodVerts.v[int(t[corner])].xyz);`, before it is projected and
+handed on as `wpos`. Change `pos` there and the triangle moves; the fragment shader takes its normal
+from `dFdx(wpos)` and `dFdy(wpos)`, so the lighting follows the new shape. On the mesh-shader path
+it is the same line in the `mesh` property (with `t[k]`, and the instance in the rock field). As
+with the fragment hacks, a child box can carry just its own `vertex` (or `mesh`) property and
+inherit the rest.
+
+Here a travelling wave lifts and lowers the torus, coloured by level as the camera holds still:
+
+```diffstatic {data-lang=glsl}
+// How far displace() below can move a vertex. inCut and culling grow every sphere by it, so a
+// moved vertex is never outside the sphere it is tested with.
+const float maxDisplacement = 0.2;
+
+// The displacement: a function of the vertex's position and the clock only, never of its cluster
+// or level, so a vertex shared by two clusters, or by two levels, moves to the same place.
+vec3 displace(vec3 p) {
+    return p + vec3(0.0, maxDisplacement * sin(2.0 * p.x + 1.7 * pc.lod.y) * cos(1.5 * p.z + 1.3 * pc.lod.y), 0.0);
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="lod_wave" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_wave.yaml" video="assets/afield_four_graphics/cluster-lod-wave.mp4" video-width="960" video-crf="30" duration="6" wait="2" timeout="300" embed=true hidden=true name="cluster-lod-wave" alt="A bumpy torus seen from above and in front, its surface rising and falling in a slow travelling wave; patches coloured by level of detail, red nearest and yellow and green farther away, stay joined edge to edge as the surface moves."}
+// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_wave.yaml, box "waving clusters"
+```
+
+A displacement works with the cut when it keeps to a few rules:
+
+- **It depends on the vertex, never on the cluster.** Position, vertex index, the clock, the
+  instance and your own push constants are fine; `clusterId`, `level` and `triangleId` are not. A
+  border vertex is shared, by index, between neighbouring clusters and between a group and the
+  clusters it became, and it must land in the same place in all of them or the seam opens.
+- **The tests know how far it reaches.** Clusters are culled with their bounding spheres and cut
+  with errors measured on the undisplaced mesh. Declare the largest offset, as `maxDisplacement` is
+  above, and add it to the sphere radius in `projected()` (and, on the mesh-shader path, in the
+  task shader's frustum test); otherwise a cluster whose triangles have moved outside its sphere can
+  be culled while on screen. The errors still describe the undisplaced surface, so a displacement
+  that changes the shape a lot makes the cut less exact.
+- **It is smooth at the scale of a cluster.** Coarse levels have few vertices, so they sample the
+  displacement sparsely. A bend, a twist, a sway, breathing, a per-instance morph all work; detail
+  finer than a cluster shimmers as the cut moves. Put fine detail into the mesh before
+  `ClusterLod.build`, or into the fragment shader.
+- **Positions are all there is per vertex.** `lodVerts` holds `x, y, z, 1` and nothing else: no
+  normals, texture coordinates or colours. A per-vertex attribute would have to be carried through
+  simplification and uploaded as another buffer.
+- **The topology stays.** A cluster has at most 128 triangles, drawn by two 64-triangle mesh
+  workgroups; a shader can move triangles, or collapse them, but not add new ones.
+- **`view.drawnTriangles()` ignores it.** It makes the cut on the CPU without the displacement.
+
+The task shader is the other stage worth opening. The cut there is ordinary GLSL, and the
+threshold (`pc.lod.x`), the eye (`pc.eye`) and a clock (`pc.lod.y`) are already in its push
+constants, so a different policy is a small edit: a finer threshold near the middle of the screen
+or a point of interest, a threshold that changes per instance, your own culling test, or instances
+that come and go over time.
+
 ### With task and mesh shaders
 
 On a GPU with mesh shaders (`VK_EXT_mesh_shader`), `view.attach(meshMesh)` drives a
@@ -2977,11 +3049,13 @@ it skips a rock whose bounding sphere is off screen, then makes the cut for that
 size and frustum-tests each cluster it keeps:
 
 ```diffstatic {data-lang=kotlin}
-view.instances((0 until side * side).map { k ->
-    val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
-    val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
-    ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
-})
+view.instances(
+    (0 until side * side).map { k ->
+        val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+        val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+        ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
+    },
+)
 ```
 
 The task shader also adds what it keeps to a small buffer of counters, `pc.lodStats`, which
@@ -2993,18 +3067,9 @@ pass:
 ```
 
 A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
-visible rock at full detail. Measured on an RTX 4090 in a 960 × 540 window (1440 × 810 pixels on
-that display), with the camera still and low over the field:
+visible rock at full detail; the table at the top of this section compares the two.
 
-| | frame time | triangles drawn | clusters drawn |
-| --- | --- | --- | --- |
-| cluster cut, 1 pixel | 2.44 ms (409 fps) | 15.0 million | 139,901 |
-| cluster cut, 4 pixels | 2.13 ms (470 fps) | 3.3 million | 32,926 |
-| brute force, frustum culled | 39.2 ms (25.5 fps) | 704 million | 5.5 million |
-| brute force, no culling | 52.9 ms (18.9 fps) | 1.03 billion | 8.0 million |
-
-At one pixel the cut is 16 times faster than drawing every visible rock at full detail, and it still
-draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
+At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
 the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
 frame, is the next thing that would pay off here; this box does not do it yet.
 
