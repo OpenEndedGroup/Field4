@@ -31,10 +31,15 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 /* A routine that is running: a light sweeps across its pill and the pill breathes. */
 .pill.live { position: relative; overflow: hidden; animation: glow 1.6s ease-in-out infinite; }
 .pill.live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(72, 201, 255, .38) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 2.2s linear infinite; }
+/* The run that is going now, in the Runs table: the row breathes, with a cyan edge. */
+table.history tr.live td { animation: liverow 1.6s ease-in-out infinite; }
+table.history tr.live td:first-child { box-shadow: inset 3px 0 0 var(--cyan); }
+table.history tr.live td.verdict { color: var(--cyan); }
+@keyframes liverow { 0%, 100% { background-color: rgba(72, 201, 255, .05); } 50% { background-color: rgba(72, 201, 255, .15); } }
 @keyframes sweep { to { transform: translateX(100%); } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 rgba(72, 201, 255, 0); } 50% { box-shadow: 0 0 9px rgba(72, 201, 255, .55); } }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .dot, .pill.live, .pill.live::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dot, .pill.live, .pill.live::after, table.history tr.live td { animation: none; } }
 .runs { display: flex; gap: 3px; align-items: center; }
 .run { width: 9px; height: 9px; border-radius: 2px; background: var(--soft); opacity: .45; }
 .run.good { background: var(--ok); opacity: 1; }
@@ -560,16 +565,37 @@ function promptTab() {
   return el("div", {}, blocks);
 }
 
+let liveTail = null;
+
 function runsTab() {
+  clearInterval(liveTail);
   const viewer = el("pre", { class: "box", text: openSource ? "Reading…" : "Choose a run to read its report or log." });
   const rows = [];
+  // The log of the run that is going now: it has no `# exit` line yet, and it is the one last-run.json names.
+  const liveLog = detail.running ? detail.lastRun?.log : null;
+  const read = async (source) => {
+    const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}`);
+    const atEnd = viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 8;
+    viewer.textContent = result.text || "(empty)";
+    if (atEnd) viewer.scrollTop = viewer.scrollHeight;
+    return result.text || "";
+  };
   const show = async (source, row) => {
     openSource = source;
+    clearInterval(liveTail);
     for (const other of rows) other.classList.toggle("on", other === row);
     viewer.textContent = "Reading…";
     try {
-      const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}`);
-      viewer.textContent = result.text || "(empty)";
+      await read(source);
+      if (source !== liveLog) return;
+      viewer.scrollTop = viewer.scrollHeight;
+      // Follow the live log; once the runner writes its exit line, the whole view catches up.
+      liveTail = setInterval(async () => {
+        if (!viewer.isConnected) { clearInterval(liveTail); return; }
+        try {
+          if (/^# exit -?\d+\s*$/m.test(await read(source))) { clearInterval(liveTail); await refresh(); }
+        } catch { /* keep the last text; the next tick tries again */ }
+      }, 3000);
     } catch (error) {
       viewer.textContent = String(error.message || error);
     }
@@ -581,11 +607,14 @@ function runsTab() {
   const table = el("table", { class: "history" }, el("tr", {}, el("th", { text: "Date" }), el("th", { text: "Outcome" }), el("th", { text: "From" })),
     entries.map(entry => {
       const log = byLog[entry.source];
-      const from = log ? `Field's runner${log.scheduled ? ", scheduled" : ", by hand"}${log.runner ? ` · ${log.runner}` : ""}${log.exit == null ? " · no exit yet" : ` · exit ${log.exit}`}`
+      const live = log && log.exit == null && entry.source === liveLog;
+      const from = log ? `Field's runner${log.scheduled ? ", scheduled" : ", by hand"}${log.runner ? ` · ${log.runner}` : ""}${live ? " · running now" : log.exit == null ? " · no exit recorded" : ` · exit ${log.exit}`}`
         : entry.source === "main" ? "a commit on main" : entry.source.includes(":") ? `journal ${entry.source.split(":")[0]}` : "report file";
-      const row = el("tr", { class: openSource === entry.source ? "on" : "" },
+      const row = el("tr", { class: [openSource === entry.source ? "on" : "", live ? "live" : ""].join(" ").trim() },
         el("td", { class: "num", text: log?.startedAt ? when(log.startedAt) : entry.date }),
-        el("td", { class: "verdict" }, el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
+        el("td", { class: "verdict" }, live
+          ? el("span", { class: "pill field live", style: "margin-right:8px", text: "running" })
+          : el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
         el("td", { class: "muted", text: from }));
       if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
       rows.push(row);
