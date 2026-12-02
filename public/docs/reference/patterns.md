@@ -757,7 +757,7 @@ evaluation context to be slowed, reversed or thinned in.
 
 `src/jvmMain/kotlin/afield/audio/synth/Marf.kt` — [read the source](source/jvmMain/afield/audio/synth/Marf/)
 
-**Used in:** [A pattern as a function generator](../marf.md)
+**Used in:** [A pattern as a function generator](../marf.md), [Elastic waveform morphing](../waveform_morph.md)
 
 ### Top-level functions { #marf-kt-functions }
 

@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-250 source file(s), 823 public symbol(s), 371 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+251 source file(s), 823 public symbol(s), 371 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1205,6 +1205,10 @@ Step-2 slice for box-authored AI tools: the RectSL studio tool set + the image-r
 | --- | --- |
 | <a id="trackingresonatorresynthesisexample-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/TrackingResonatorResynthesisExample/#L24) | Example: |
 
+## WaveformMorphLongScores.kt { #waveformmorphlongscores-kt }
+
+`src/jvmMain/kotlin/afield/examples/audio/WaveformMorphLongScores.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformMorphLongScores/)
+
 ## WaveformMorphMusic.kt { #waveformmorphmusic-kt }
 
 `src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformMorphMusic/)
@@ -1249,9 +1253,9 @@ Reproducible study inputs, measurements and listening clips for the waveform mor
 | <a id="waveformmorphstudies-kt--waveformmorphstudies--preparedcellocomparison"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">preparedCelloComparison</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L307) | Recorded bowed cello, an elastic midpoint, and Field's prepared piano at about 588 Hz. |
 | <a id="waveformmorphstudies-kt--waveformmorphstudies--extrapolationrow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">extrapolationRow</span><span class="p">(</span><span class="n">shapeMix</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">phaseStretch</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L334) | Two prepared periodic tables share a fundamental. At shape weight 2.5 the weighted first harmonic cancels. The second and fourth harmonics survive the phase extrapolation. |
 | <a id="waveformmorphstudies-kt--waveformmorphstudies--clipnames"></a>[<code class="highlight"><span class="k">val</span> <span class="n">clipNames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L363) |  |
-| <a id="waveformmorphstudies-kt--waveformmorphstudies--clip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clip</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L374) | All generated audio passes through the same offline renderer used by live Field signals. |
-| <a id="waveformmorphstudies-kt--waveformmorphstudies--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L423) |  |
-| <a id="waveformmorphstudies-kt--waveformmorphstudies--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L461) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--clip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clip</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L375) | All generated audio passes through the same offline renderer used by live Field signals. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L425) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L463) |  |
 
 ## BriefEditorExtensionWorkout.kt { #briefeditorextensionworkout-kt }
 
