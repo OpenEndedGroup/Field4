@@ -65,11 +65,13 @@ object WaveformMorphStudies {
         val location = Path.of(WaveformMorphStudies::class.java.protectionDomain.codeSource.location.toURI())
         checkNotNull(bundledDocsDirectory(location)) { "Could not find the waveform study recordings" }.resolve("assets")
     }
-    private val instrumentAudio = instruments.associateWith { name -> lazy {
-        WavFloatArrayLoader.loadWavToFloatArray(assets.resolve("waveform_morph/$name-source.wav").toString()).also {
-            check(it.sampleRate == sampleRate)
-        }.samples.let(::levelMatch)
-    } }
+    internal fun recordedAsset(name: String): FloatArray {
+        val wav = WavFloatArrayLoader.loadWavToFloatArray(assets.resolve("waveform_morph/$name-source.wav").toString())
+        check(wav.sampleRate == sampleRate)
+        return levelMatch(wav.samples)
+    }
+
+    private val instrumentAudio = instruments.associateWith { name -> lazy { recordedAsset(name) } }
     private const val VOWEL_HZ = 174.614
     private val voiceAudio by lazy {
         val voice = renderSignalsOffline(2.6, LpcDocs.vowelVoice(Param(VOWEL_HZ.toFloat())), sampleRate = sampleRate)[0]
@@ -369,6 +371,9 @@ object WaveformMorphStudies {
         "08-four-way", "09-interior", "09-extrapolated",
         "music-hammer-and-bow", "music-sung-strings", "music-octave-switches",
         "music-marf-lanterns", "music-crosscurrent", "music-faultline",
+        "music-remainder-orchard", "phase-field-fixed", "phase-field-composed",
+        "row-straight", "row-vibrato", "row-auto", "row-landmarked-direct", "row-landmarked-elastic",
+        "centre-flute-first", "centre-clarinet-first", "centre-shared",
     )
 
     /** All generated audio passes through the same offline renderer used by live Field signals. */
@@ -416,7 +421,10 @@ object WaveformMorphStudies {
             "08-four-way" -> fourWayPath()
             "09-interior", "09-extrapolated" -> extrapolationClip(name == "09-extrapolated")
             "music-hammer-and-bow", "music-sung-strings", "music-octave-switches" -> WaveformMorphMusic.render(name)
-            "music-marf-lanterns", "music-crosscurrent", "music-faultline" -> WaveformMorphLongScores.render(name)
+            "music-marf-lanterns", "music-crosscurrent", "music-faultline",
+            "music-remainder-orchard", "phase-field-fixed", "phase-field-composed" -> WaveformMorphLongScores.render(name)
+            "row-straight", "row-vibrato", "row-auto", "row-landmarked-direct", "row-landmarked-elastic",
+            "centre-flute-first", "centre-clarinet-first", "centre-shared" -> WaveformFollowupStudies.render(name)
             else -> error("Unknown waveform study clip: $name")
         }
         return samples.also { taper(it, 0, it.size, 0.012) }
