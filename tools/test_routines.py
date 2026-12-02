@@ -700,8 +700,13 @@ class Factory(Isolated):
             refused = routines.check_sign_in("claude")
             self.assertFalse(refused["ok"])
             self.assertEqual(refused["message"], "ERROR: Failed to authenticate. API Error: 401 OAuth access token is invalid.")
+            self.assertFalse(routines.last_sign_in_check("claude")["ok"])
             path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "good"})))
+            os.utime(path, (2, 2))
+            # Storing another token makes the refusal stale: the page stops showing it.
+            self.assertIsNone(routines.last_sign_in_check("claude"))
             self.assertTrue(routines.check_sign_in("claude")["ok"])
+            self.assertTrue(routines.last_sign_in_check("claude")["ok"])
         with mock.patch("field_agent.headless_argv", return_value=None):
             self.assertEqual(routines.check_sign_in("codex")["message"], "codex is not installed on this machine")
 

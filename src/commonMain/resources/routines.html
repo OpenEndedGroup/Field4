@@ -33,8 +33,16 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .run.good { background: var(--ok); opacity: 1; }
 .run.bad { background: var(--danger); opacity: 1; }
 .run.skip { background: var(--warn); opacity: .8; }
-#detail { min-height: 60vh; }
-#detail .head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+#detail { min-height: 60vh; display: flex; flex-direction: column; overflow: hidden; }
+#detail > p { margin: 0 0 4px; }
+#detail > .banded { flex: 1; display: flex; flex-direction: column; }
+#detail .head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  background: black; margin: -16px -18px 14px; padding: 12px 18px 16px; }
+#detail .band { background: black; margin: auto -18px -16px; padding: 16px 18px 18px; }
+#detail .banded > .settings { margin-bottom: 22px; }
+.settings { display: flex; gap: 18px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.settings .actions { display: grid; gap: 8px; justify-items: end; }
+.settings .actions .status-line { text-align: right; max-width: 320px; }
 #detail h2.name { margin: 0; color: var(--cyan); text-transform: none; letter-spacing: 0; font-size: 18px; }
 .tabs { display: flex; gap: 4px; margin: 14px 0 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 8px 12px; color: var(--soft); }
@@ -219,14 +227,31 @@ function usedBy(info) {
   return el("span", { class: "muted", text: ` Runs ${info.usedBy.join(", ")}.` });
 }
 
-function signInTest(info, status, label = "Test sign-in") {
-  return el("button", { text: label, onclick: async (event) => {
-    await withStatus(event.target, status, async () => {
-      status.textContent = `Asking ${runnerNames[info.runner]} for one word, the way a scheduled run would…`;
-      const result = await act({ action: "sign-in-check", runner: info.runner });
-      if (!result.ok) throw new Error(`${runnerNames[info.runner]} could not sign in: ${result.message}`);
-    }, `${runnerNames[info.runner]} answered: scheduled runs here can sign in.`);
+// The answer is remembered (routines.py check-sign-in), so after a test the row itself says how
+// it went, and still does after a reload.
+async function testSignIn(runner, status) {
+  status.className = "status-line muted";
+  status.textContent = `Asking ${runnerNames[runner]} for one word, the way a scheduled run would…`;
+  const result = await act({ action: "sign-in-check", runner });
+  flash(result.ok ? `${runnerNames[runner]} answered: scheduled runs here can sign in.` : `${runnerNames[runner]} could not sign in: ${result.message}`, result.ok ? "ok" : "bad");
+  await refresh();
+}
+
+function signInTest(info, status) {
+  return el("button", { text: "Test sign-in", onclick: async (event) => {
+    event.target.disabled = true;
+    try { await testSignIn(info.runner, status); } catch (error) {
+      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
+    }
   } });
+}
+
+function lastCheck(info) {
+  const check = info.lastCheck;
+  if (!check) return null;
+  return check.ok
+    ? el("p", { class: "muted", text: `Tested ${ago(check.at)}: it signed in.` })
+    : el("p", { class: "bad-text", text: `Refused when tested ${ago(check.at)}: ${check.message}` });
 }
 
 function renderRunner(info) {
@@ -241,22 +266,24 @@ function renderRunner(info) {
       status);
   }
   if (info.runner === "codex") {
-    return el("div", { class: `runner ${failures.length ? "bad" : "ok"}` },
+    const refused = failures.length || info.lastCheck?.ok === false;
+    return el("div", { class: `runner ${refused ? "bad" : "ok"}` },
       el("p", {}, el("b", { text: name }), " signs in with what ", el("code", { text: "codex login" }), " stored.", usedBy(info)),
-      ...failures,
+      ...failures, lastCheck(info),
       el("p", { class: "muted", text: "If a run could not sign in, run codex login in a terminal, then test. A test is one short request (Codex sends its whole instructions with it, about 20,000 tokens)." }),
       el("div", { class: "row" }, signInTest(info, status)), status);
   }
   const input = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-oat01-…", "aria-label": "Claude Code token" });
   const save = el("button", { class: "primary", text: info.tokenStored ? "Replace and test" : "Save and test", onclick: async (event) => {
     if (!input.value.trim()) { input.focus(); return; }
-    await withStatus(event.target, status, async () => {
+    event.target.disabled = true;
+    try {
       await act({ action: "sign-in-token", text: input.value });
       input.value = "";
-      status.textContent = "Stored. Asking Claude Code for one word, the way a scheduled run would…";
-      const result = await act({ action: "sign-in-check", runner: "claude" });
-      if (!result.ok) throw new Error(`Stored, but Claude Code refused it: ${result.message}. Copy the whole token, both lines if it wrapped, and paste it again.`);
-    }, "Stored and tested: scheduled Claude runs here can sign in.");
+      await testSignIn("claude", status);
+    } catch (error) {
+      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
+    }
   } });
   const steps = el("ol", {},
     el("li", {}, "In a terminal, run ", el("code", { text: "claude setup-token" }), " and sign in in the browser it opens."),
@@ -265,7 +292,7 @@ function renderRunner(info) {
   if (!info.tokenStored) {
     return el("div", { class: `runner ${failures.length ? "bad" : "warn"}` },
       el("p", {}, el("b", { text: name }), " has no sign-in that lasts for runs with nobody there.", usedBy(info)),
-      ...failures,
+      ...failures, lastCheck(info),
       el("p", { class: "muted", text: "Your everyday sign-in lapses after a few days, and a run started by the scheduler cannot renew it, so it fails before doing anything. A token from claude setup-token lasts a year." }),
       steps, el("div", { class: "row" }, input, save), status);
   }
@@ -273,10 +300,11 @@ function renderRunner(info) {
     if (!confirm("Remove the stored Claude Code token? Scheduled Claude runs fall back to your everyday sign-in, which lapses.")) return;
     await withStatus(event.target, status, () => act({ action: "sign-in-forget" }), "Removed.");
   } });
-  const replace = el("details", {}, el("summary", { class: "muted", text: "Replace the token" }), steps, el("div", { class: "row" }, input, save));
-  return el("div", { class: `runner ${failures.length ? "bad" : "ok"}` },
-    el("p", {}, el("b", { text: name }), " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
-    ...failures,
+  const refused = info.lastCheck?.ok === false;
+  const replace = el("details", { open: refused || null }, el("summary", { class: "muted", text: refused ? "Paste a new token" : "Replace the token" }), steps, el("div", { class: "row" }, input, save));
+  return el("div", { class: `runner ${failures.length || refused ? "bad" : "ok"}` },
+    el("p", {}, el("b", { text: name }), refused ? " refuses the stored token (" : " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
+    ...failures, lastCheck(info),
     el("div", { class: "row" }, signInTest(info, status), forget), replace, status);
 }
 
@@ -437,13 +465,11 @@ function scheduleTab(r) {
   const models = el("datalist", { id: "model-suggestions" }, Object.values(rec.models || {}).map(m => el("option", { value: m })));
   const model = el("input", { type: "text", value: cfg.model || "", list: "model-suggestions", spellcheck: "false" });
   const effort = el("select", {}, el("option", { value: "", text: rec.effort ? `recommended: ${rec.effort}` : "the agent's default" }), EFFORTS.map(x => el("option", { value: x, text: x, selected: cfg.effort === x })));
-  const modelHint = el("span", { class: "hint" });
   const showModel = () => {
     const chosen = runner.value || rec.runner || detail.runner.runner;
     const suggested = (rec.models || {})[chosen];
     model.placeholder = suggested ? `recommended: ${suggested}` : (chosen === "field" ? "not used by Field AI4" : "the agent's default");
     model.disabled = chosen === "field";
-    modelHint.textContent = Object.keys(rec.models || {}).length ? `routine recommends ${Object.entries(rec.models).map(([k, v]) => `${k}: ${v}`).join(", ")}` : "";
   };
   runner.addEventListener("change", showModel); showModel();
   const status = el("div", { class: "status-line" });
@@ -458,11 +484,11 @@ function scheduleTab(r) {
     el("label", { text: "Field runs it" }), el("label", {}, enabled, el("span", { class: "muted", text: report.scheduler.installed ? "dispatched by Field's scheduler at the time below" : "once Field's scheduler is installed" })),
     el("label", { text: "Schedule" }), el("div", {}, schedule, scheduleHint),
     agent ? el("label", { text: "Runner" }) : null, agent ? el("div", {}, runner) : null,
-    agent ? el("label", { text: "Model" }) : null, agent ? el("div", {}, model, models, modelHint) : null,
+    agent ? el("label", { text: "Model" }) : null, agent ? el("div", {}, model, models) : null,
     agent ? el("label", { text: "Effort" }) : null, agent ? el("div", {}, effort) : null,
   );
   const runStatus = el("div", { class: "status-line" });
-  const runButtons = el("div", { class: "row" },
+  const runButton =
     detail.running
       ? el("button", { class: "danger", text: "Stop this run", onclick: async (event) => {
           if (!confirm(`Stop ${detail.title}? The agent and everything it started are sent SIGTERM.`)) return;
@@ -471,8 +497,7 @@ function scheduleTab(r) {
       : el("button", { text: "Run now", onclick: async (event) => {
           if (!confirm(`Start ${detail.title} now, as ${runnerText(detail.runner)}? It runs unattended for up to ${r.runtimeHours} h and may edit the checkout's worktrees and land branches.`)) return;
           await withStatus(event.target, runStatus, () => act({ action: "start", name: detail.name }), (res) => `Started (pid ${res.pid}). Its log appears under Runs.`);
-        } }),
-    runStatus);
+        } });
   const last = detail.lastRun;
   const facts = el("dl", { class: "facts" },
     el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source === "routine" ? "the routine's recommendation" : detail.runner.source === "this machine" ? "set here" : detail.runner.source})` : ""}` }),
@@ -485,11 +510,11 @@ function scheduleTab(r) {
     el("dt", { text: "Uses" }), el("dd", { text: r.cost }),
     r.now ? el("dt", { text: "Now" }) : null, r.now ? el("dd", { text: r.now }) : null,
   );
-  return el("div", {},
+  return el("div", { class: "banded" },
     others.length && cfg.enabled ? el("div", { class: "notice", text: `Also scheduled by ${others.join(", ")}: both will run it. Turn that schedule off once Field's is the one you want.` }) : null,
-    form, el("div", { class: "row" }, save, status),
-    el("div", { class: "block" }, el("h3", { text: "Now" }), runButtons),
-    el("div", { class: "block" }, el("h3", { text: "Facts" }), facts));
+    el("div", { class: "settings" }, form,
+      el("div", { class: "actions" }, el("div", { class: "row", style: "margin:0" }, runButton, save), status, runStatus)),
+    el("div", { class: "band" }, facts));
 }
 
 function promptTab() {

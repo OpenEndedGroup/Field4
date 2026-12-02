@@ -914,10 +914,50 @@ def machine_state(repo: Path, routines: list[Routine], config: dict) -> dict:
         info["path"] = path
         if runner == "claude":
             info["tokenStored"] = UNATTENDED_TOKEN in env
+        if runner != "field":
+            info["lastCheck"] = last_sign_in_check(runner)
     return {"runners": sorted(runners.values(), key=lambda i: i["runner"])}
 
 
+def sign_in_record(runner: str) -> Path:
+    return RUN_LOGS / "sign-in" / f"{runner}.json"
+
+
+def _job_changed_at() -> float:
+    try:
+        return scheduler_path().stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def last_sign_in_check(runner: str) -> dict | None:
+    """The last `check-sign-in` for *runner*, while it still describes this job: a token stored
+    or removed since makes a Claude check stale."""
+    try:
+        record = json.loads(sign_in_record(runner).read_text())
+    except (OSError, ValueError):
+        return None
+    if runner == "claude" and record.get("jobChangedAt") != _job_changed_at():
+        return None
+    return record
+
+
 def check_sign_in(runner: str) -> dict:
+    """`_ask_sign_in`, remembered, so the page still says a token was refused after a reload."""
+    result = _ask_sign_in(runner)
+    record = dict(result, at=local_clock().isoformat(), jobChangedAt=_job_changed_at())
+    path = sign_in_record(runner)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(record, indent=2) + "\n")
+        temporary.replace(path)
+    except OSError:
+        pass
+    return result
+
+
+def _ask_sign_in(runner: str) -> dict:
     """Ask *runner* for one word the way a scheduled run would ask it (headless, with the
     dispatcher's environment, from an empty folder): the only test of a sign-in that does not
     take its word for it. `claude auth status` says "logged in" for any token string."""
