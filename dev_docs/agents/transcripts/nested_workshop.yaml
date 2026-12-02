@@ -1,0 +1,124 @@
+name: nested_workshop
+description: >
+  Boxes inside boxes, two levels deep, and a document with two layers. Workshop holds Bench, and
+  Bench holds two sketches, so on the canvas there is only Workshop: open its nested area to find
+  Bench, and Bench's to find the sketches. Nesting connects a box to the box it is nested in, so
+  values come down through both levels and messages go up through them. Workshop publishes `size`,
+  Bench publishes `sides`, and each sketch draws a polygon from both without being told either.
+  Each sketch then asks itself a question; a sketch answers no questions and neither does Bench,
+  so the question climbs to Workshop, which says who asked.
+
+  Plan, on the canvas beside Workshop, reads the nesting back with `nested` and `nestedIn` and
+  checks it. Both are on the `default` layer, which a document opens showing; Workshop is also on
+  `show`, with a position of its own there. Open the layers panel (Alt+L) and solo `show`: Plan
+  goes, and Workshop moves to where `show` keeps it. Solo `default` and it moves back.
+docs:
+  - page: "funFeatures.md#nesting"
+    why: "Nesting boxes with the palette, and nested / nestedIn from code."
+  - page: "layers.md#a-different-layout-on-each-layer"
+    why: "A box on two layers keeps a position on each."
+operations:
+  - create:
+      box: nested_workshop_workshop
+      name: Workshop
+      frame: { x: 60.0, y: 60.0, w: 300.0, h: 100.0 }
+      properties:
+        layers: "default,show"
+        layerFrames:
+          default: { x: 60.0, y: 60.0, w: 300.0, h: 100.0 }
+          show: { x: 400.0, y: 200.0, w: 300.0, h: 100.0 }
+        code: |
+          // Everything nested in here, at any depth, sees `size`.
+          prop<Double>(size) = 90.0
+
+          // Nothing nested in here answers a String, so their questions arrive at Workshop.
+          onMessage<String> { reply("Workshop heard '$payload' from ${from?.name}") }
+          markdown("Workshop: size = $size. Open the nested area to find Bench.")
+  - create:
+      box: nested_workshop_bench
+      name: Bench
+      frame: { x: 20.0, y: 20.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // Bench is nested in Workshop: it sees Workshop's size, and adds sides for its own nest.
+          prop<Int>(sides) = 6
+          markdown("Bench: $sides sides, size $size from Workshop")
+  - create:
+      box: nested_workshop_sketch_a
+      name: Sketch A
+      frame: { x: 20.0, y: 20.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // Two levels down: size from Workshop, sides from Bench.
+          val polygon = fline {
+              for (i in 0..sides) {
+                  val a = 2 * PI * i / sides
+                  val p = vec(110 + size * cos(a), 110 + size * sin(a))
+                  if (i == 0) moveTo(p) else lineTo(p)
+              }
+              color = vec(0.48, 0.85, 1.0, 1.0)
+              thickness = 2.0
+          }
+          lines(polygon, w = 220.0, h = 220.0)
+
+          // Sketch A answers no Strings, nor does Bench: the question goes to Workshop.
+          go {
+              val answer = thisBox.sendAndAwait<String, String>("how big?").getOrNull()
+              markdown("${answer ?: "nobody answered"}")
+              check(answer == "Workshop heard 'how big?' from Sketch A") { "got $answer" }
+          }
+  - create:
+      box: nested_workshop_sketch_b
+      name: Sketch B
+      frame: { x: 20.0, y: 370.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // The same two values, drawn as a star with twice as many points.
+          val star = fline {
+              for (i in 0..2 * sides) {
+                  val a = PI * i / sides
+                  val r = if (i % 2 == 0) size else size * 0.45
+                  val p = vec(110 + r * cos(a), 110 + r * sin(a))
+                  if (i == 0) moveTo(p) else lineTo(p)
+              }
+              color = vec(0.92, 0.59, 0.27, 1.0)
+              thickness = 2.0
+          }
+          lines(star, w = 220.0, h = 220.0)
+
+          go {
+              val answer = thisBox.sendAndAwait<String, String>("how many points?").getOrNull()
+              markdown("${answer ?: "nobody answered"}")
+              check(answer == "Workshop heard 'how many points?' from Sketch B") { "got $answer" }
+          }
+  - create:
+      box: nested_workshop_plan
+      name: Plan
+      frame: { x: 1240.0, y: 60.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // Read the nesting back: nested is what a box holds, nestedIn what holds it.
+          val workshop = thisBox.named("Workshop")
+          val bench = workshop.nested.single()
+          val sketches = bench.nested.map { it.name }.sorted()
+          markdown(
+              """
+              | box | nested in | holds |
+              | --- | --- | --- |
+              | Workshop | ${workshop.nestedIn?.name ?: "the canvas"} | ${workshop.nested.joinToString { it.name }} |
+              | Bench | ${bench.nestedIn?.name} | ${sketches.joinToString()} |
+              """.trimIndent(),
+          )
+          check(bench.name == "Bench" && bench.nestedIn == workshop) { "Bench should be nested in Workshop" }
+          check(sketches == ["Sketch A", "Sketch B"]) { "Bench should hold the two sketches, holds $sketches" }
+          check(workshop.layers == "default,show") { "Workshop should be on default and show, is on ${workshop.layers}" }
+  - connect: { parent: nested_workshop_workshop, child: nested_workshop_bench, nested: true }
+  - connect: { parent: nested_workshop_bench, child: nested_workshop_sketch_a, nested: true }
+  - connect: { parent: nested_workshop_bench, child: nested_workshop_sketch_b, nested: true }
+  - execute: { box: nested_workshop_workshop, property: code }
+  - execute: { box: nested_workshop_bench, property: code }
+  - execute: { box: nested_workshop_sketch_a, property: code }
+  - execute: { box: nested_workshop_sketch_b, property: code }
+  - execute: { box: nested_workshop_plan, property: code }
+  - await: {}
+  - wait: { frames: 30 }

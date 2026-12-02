@@ -82,7 +82,8 @@ does not start with `=` is text.
 ## Values that carry units, vectors and drawings
 
 Values keep their types in the sheet. Use `| m` to attach a unit; arithmetic on quantities works
-out the units of the result. `vec(1.0, 2.0)` makes a vector: arithmetic with a number applies to
+out the units of the result, and so do `sqrt`, `pow` and `abs`: `sqrt(A1)` of an area in m² is in
+metres. `.to(km)` shows a value in another unit of the same kind, as in `=(B1 * 3).to(km)`. `vec(1.0, 2.0)` makes a vector: arithmetic with a number applies to
 each component, and `.x`, `.y`, `.z` and `.w` read individual components. An `FLine` is a drawing:
 adding a vector moves it, multiplying scales it, `.x` and `.y` give the corner of its bounds, and
 `.width` and `.height` their size. Where a single number is needed, a vector stands for its
@@ -316,6 +317,42 @@ sheet(height = 390) {
 The sheet still shows its best compromise, so you can see which assertion to loosen. An
 assertion that only limits one variable by a number, like `B1 ge 40`, is held exactly, so here the
 total is the one that gives. Code that reads a variable cell with `sheetCell("B1")` or `sheetCellValue("B1")` gets its number.
+
+A variable can have a unit. `free(...)` itself holds a plain number, so give it its unit in the next
+cell, `=B3 | N`, and compute with that cell: the sheet keeps track of both the unit and the
+variable, and an assertion between two quantities compares them as the same kind of quantity, so
+`=B6 eq (220 | Hz)` holds whatever unit B6 is shown in, and comparing hertz with metres is an
+error. This sheet is one piano string. Its frequency is `sqrt(T / μ) / 2L`, Mersenne's law, and the
+assertion in B7 asks for A3, so the sheet finds the tension that tunes the string:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. Speaking length 0.62 m, mass per length 0.0071 kg/m, and the free tension, which has moved from 500 to 528.3809; as a quantity it reads 528.3809 N. Wave speed reads 272.8 m/s, frequency 220 Hz, the assertion 'tuned to A3' shows a tick, and the tension as a hanging weight reads 53.8799 kg" capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="440" padding="12"}
+sheet(height = 300) {
+    rows = 8
+    cols = 2
+    columnWidth("A", 170)
+    columnWidth("B", 170)
+    this["A1"] = "speaking length"
+    formula("B1", "0.62 | m")
+    this["A2"] = "mass per length"
+    formula("B2", "0.0071 | kg/m")
+    this["A3"] = "tension (free, N)"
+    formula("B3", "free(500)")
+    this["A4"] = "tension"
+    formula("B4", "B3 | N")
+    this["A5"] = "wave speed"
+    formula("B5", "sqrt(B4 / B2)")
+    this["A6"] = "frequency"
+    formula("B6", "(B5 / (2 * B1)).to(Hz)")
+    this["A7"] = "tuned to A3"
+    formula("B7", "B6 eq (220 | Hz)")
+    this["A8"] = "as a hanging weight"
+    formula("B8", "(B4 / (9.80665 | m / s / s)).to(kg)")
+}
+```
+
+Change B7 to `=B6 eq (440 | Hz)` and the tension quadruples; make B1 `=0.7 | m`, a longer string,
+and it rises again. The `string sheet` box in the [physical_piano](agent_transcripts.md#physical_piano)
+starting point is this sheet, and it plays the A3 it solved for.
 
 ## Editing the sheet
 

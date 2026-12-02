@@ -3,7 +3,7 @@ description: >
   The frame loop, running, in a fresh document — the companion to
   `public/docs/animation_time_model.md`.
 
-  Four boxes. Replayed as a transcript, the first three launch themselves; opened as a starting
+  Six boxes. Replayed as a transcript, the first three launch themselves and the sixth runs; opened as a starting
   point, nothing is running until you run a box. Between them they show the whole lifecycle a reader has questions about:
 
     1. "runs until you stop it" — an `animate { }` with no end condition. A disc travels a
@@ -35,6 +35,13 @@ description: >
        `theRealLaunchPathRunsAMultiFrameEndBlockOnStop` and `reRunningTheBoxStillRunsTheEndBlock`
        pin all three rows.)
 
+    5. "a message that takes frames" — two boxes. `5 · glides when asked` registers an
+       `onMessage<Vec2>` handler: a handler is a coroutine on the same frame loop, so it can glide
+       a disc to the point it was sent over many frames and only then `reply` with how many frames
+       it took. `6 · asks, and waits` sends it four points in turn with `sendAndAwait`, each one
+       after the last glide has finished, and prints the frame counts. Replayed as a transcript, 6
+       runs itself; watch the orange arc on each send and the green one on each reply.
+
   Two things every box here does that are worth copying:
 
     * **It redraws on a clock, not on every frame.** The Runloop can reach several thousand frames
@@ -50,6 +57,8 @@ description: >
 docs:
   - page: animation_time_model.md
     why: "The page this document accompanies: how frames and the loop run."
+  - page: "funFeatures.md#actors-message-passing"
+    why: "A message handler is a coroutine: it can wait frames before it replies."
 operations:
   - create:
       box: frames_lifecycle_forever
@@ -298,6 +307,79 @@ operations:
               .end {
                   note(".end { } - on a cancellation (stop, re-run or end()), and it runs first")
               }
+  - create:
+      box: frames_lifecycle_glider
+      name: 5 · glides when asked
+      frame:
+        x: 60.0
+        y: 1100.0
+        w: 560.0
+        h: 150.0
+      properties:
+        code: |
+          // A handler runs on the frame loop, so it can take as many frames as it likes before it
+          // replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
+          // and answers with the number of frames that took.
+          var x = 300.0
+          var y = 125.0
+
+          val draw: () -> Unit = {
+              val border = fline {
+                  rect(6.0, 6.0, 588.0, 238.0)
+                  color = vec(0.55, 0.62, 0.72, 0.7)
+                  thickness = 1.4
+              }
+              val disc = fline {
+                  circle(x, y, 14.0)
+                  color = vec(0.92, 0.59, 0.27, 1.0)
+                  filled = true
+                  stroked = false
+              }
+              lines(border, disc, channel = "main", w = 600.0, h = 250.0, fitToSize = true)
+          }
+          draw()
+
+          onMessage<Vec2> {
+              val x0 = x
+              val y0 = y
+              val started = AnimationClock.nowSeconds()
+              var nextDraw = 0.0
+              var frames = 0
+              var t = 0.0
+              while (t < 1.0) {
+                  val elapsed = AnimationClock.nowSeconds() - started
+                  t = (elapsed / 0.6).coerceAtMost(1.0)
+                  val ease = t * t * (3 - 2 * t)
+                  x = x0 + (payload.x - x0) * ease
+                  y = y0 + (payload.y - y0) * ease
+                  if (elapsed >= nextDraw || t >= 1.0) {
+                      draw()
+                      nextDraw = elapsed + 1.0 / 30.0
+                  }
+                  frame()
+                  frames++
+              }
+              reply(frames)
+          }
+  - create:
+      box: frames_lifecycle_asker
+      name: 6 · asks, and waits
+      frame:
+        x: 700.0
+        y: 1100.0
+        w: 620.0
+        h: 150.0
+      properties:
+        code: |
+          // Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
+          // the four glides happen one after another, never at once.
+          val glider = thisBox.named("5 · glides when asked")
+          go {
+              val corners = [vec(60.0, 60.0), vec(540.0, 60.0), vec(540.0, 190.0), vec(60.0, 190.0)]
+              val counts = corners.map { glider.sendAndAwait<Vec2, Int>(it).getOrNull() ?: 0 }
+              markdown("each glide took ${counts.joinToString(", ")} frames: as many as the loop ran in 0.6 s")
+              check(counts.all { it > 1 }) { "a glide should take more than one frame: $counts" }
+          }
   - launch:
       box: frames_lifecycle_forever
       property: code
@@ -309,3 +391,12 @@ operations:
       property: code
   - wait:
       millis: 500
+  - execute:
+      box: frames_lifecycle_glider
+      property: code
+  - execute:
+      box: frames_lifecycle_asker
+      property: code
+  - await: {}
+  - wait:
+      millis: 3000

@@ -231,4 +231,64 @@ class SpreadsheetConstraintsTest {
         assertEquals("5", cell("C1").display)
         assertEquals("5", cell("C2").display)
     }
+
+    /**
+     * A piano string by Mersenne's law, f = sqrt(T / μ) / 2L, with every cell in units and the
+     * tension free: asking for A3 moves the tension in newtons. Before traced quantities, `| N` turned
+     * the variable into a fixed number and `sqrt` dropped the units, so the frequency read in cm⁻¹ and
+     * the sheet could not solve.
+     */
+    @Test
+    fun aVariableWithUnitsSolvesThroughSqrt() {
+        sheet.editSpreadsheet(broadcast = false) {
+            formula("B1", "0.62 | m")
+            formula("B2", "0.0071 | kg/m")
+            formula("B3", "free(500)")
+            formula("B4", "B3 | N")
+            formula("B5", "(sqrt(B4 / B2) / (2 * B1)).to(Hz)")
+            formula("B6", "B5 eq (220 | Hz)")
+            formula("B7", "sqrt(B4 / B2)")
+        }
+        val expected = 220.0 * 220.0 * 4 * 0.62 * 0.62 * 0.0071
+        near(expected, value("B3"), 1e-5, "tension")
+        assertTrue(cell("B6").display.startsWith("✓"), cell("B6").display)
+        assertTrue(cell("B5").display.endsWith("Hz"), cell("B5").display)
+        assertTrue(cell("B4").display.endsWith(" N"), cell("B4").display)
+        // m/s, as kotunil writes it, from sqrt of N / (kg/m).
+        assertTrue(cell("B7").display.contains("m") && cell("B7").display.contains("s"), cell("B7").display)
+        near(220.0, (sheet.getSpreadsheetCellValue("B5") as afield.math.units.Quantity).displayValue, 1e-5, "read from outside")
+    }
+
+    @Test
+    fun assertionsCompareQuantitiesOfOneKindInSi() {
+        sheet.editSpreadsheet(broadcast = false) {
+            formula("A1", "free(3)")
+            formula("A2", "A1 | cm")
+            formula("A3", "A2 eq (0.05 | m)")
+            formula("B1", "(100 | cm) eq (1 | m)")
+            formula("C1", "free(2)")
+            formula("C2", "(C1 | m) eq (3 | s)")
+        }
+        near(5.0, value("A1"), 1e-6, "5 cm is 0.05 m")
+        assertTrue(cell("B1").display.startsWith("✓"), cell("B1").display)
+        assertEquals("#ERR", cell("C2").display.take(4), cell("C2").display)
+        assertTrue(cell("C2").errorDetail!!.contains("compares"), cell("C2").errorDetail)
+    }
+
+    @Test
+    fun unitsSurviveSqrtPowAndAbsWithoutVariables() {
+        sheet.editSpreadsheet(broadcast = false) {
+            formula("A1", "sqrt((9 | m) * (4 | m))")
+            formula("A2", "pow(3 | m, 2)")
+            formula("A3", "abs(-2 | s)")
+            formula("A4", "(1500 | m).to(km)")
+        }
+        val a1 = sheet.getSpreadsheetCellValue("A1") as afield.math.units.Quantity
+        near(6.0, a1.value, what = "sqrt of 36 m²")
+        assertEquals("m", a1.unitSymbols, "sqrt keeps the unit")
+        val a2 = sheet.getSpreadsheetCellValue("A2") as afield.math.units.Quantity
+        near(9.0, a2.value, what = "pow")
+        assertTrue(cell("A3").display.endsWith("s"), cell("A3").display)
+        assertEquals("1.5 km", cell("A4").display)
+    }
 }

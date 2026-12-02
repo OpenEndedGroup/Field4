@@ -141,6 +141,10 @@ positions are saved in each box's `layerFrames` property, a map from layer name 
 written to the document with everything else, so the two layouts are still there next time you open
 it.
 
+Two starting points use layers: in [nested_workshop](agent_transcripts.md#nested_workshop) one box
+has a position on each of two layers, and [alife_worked_example](agent_transcripts.md#alife_worked_example)
+puts its ten measuring boxes and its ten moving ones on layers of their own.
+
 !!! note "Leaving every layer inactive"
     No layer is active when a document opens. Positions are only remembered while a layer is
     active, and only for boxes on it. Hiding the active layer with its eye leaves no layer active,
