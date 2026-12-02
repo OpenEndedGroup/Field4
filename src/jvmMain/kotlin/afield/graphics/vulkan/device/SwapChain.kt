@@ -37,10 +37,9 @@ class SwapChain(
     /**
      * How long [acquireNextImage] waits for an image: two refresh periods, and never less than
      * 16 ms. Under FIFO with every image queued, an acquire legitimately waits up to one whole
-     * refresh, so a timeout at or below that period drops frames. A fixed 16 ms did exactly that
-     * at 60 Hz (16.67 ms): the acquire timed out, the frame was skipped as retryable, and an empty
-     * scene in Field ran at 20-31 fps on Linux/NVIDIA. At 120 Hz it never tripped, which is why
-     * macOS looked fine. `four.vsync-pacing.gpu` guards it.
+     * refresh, so a timeout at or below that period drops frames: a fixed 16 ms skipped about one
+     * frame in seventeen at 60 Hz (16.67 ms) on Linux/NVIDIA. The 20 fps once blamed on it was the
+     * display asleep (KWin's DPMS fallback timer), not this. `four.vsync-pacing.gpu` guards it.
      */
     private val acquireTimeoutNs = max(16_000_000L, 2L * 1_000_000_000L / window.refreshRateHz.coerceAtLeast(1))
     /** The logical device this chain's images and semaphores belong to. */
