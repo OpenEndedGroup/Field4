@@ -4,7 +4,89 @@ What's new in Field·4? Here are the features and documentation we've added, new
 links to the pages where you can try them. For every commit in your own checkout, including small
 fixes and wording changes, open **Changelog** on the Welcome screen.
 
+## December 2026
+
+<!-- changelog: 938c9839e5..4f54357b37 -->
+### Cluster level of detail and elastic waveform morphing
+
+*2 December 2026*
+
+- **Cluster level of detail**: a cluster DAG built once and cut on the GPU each frame, drawn
+  through task and mesh shaders, up to a field of a billion triangles.
+  [Cluster level of detail](afield_four_graphics.md#cluster-lod).
+- **Elastic waveform morphing**: blend one waveform into another and play the morph as a score,
+  with nine studies to listen to. [Elastic waveform morphing](waveform_morph.md).
+- **CMYK Hölder dither** with supersampled line screens and pen plots. [CMYK](holder_dither.md#cmyk).
+- Python boxes no longer hang Field on exit.
+
+<!-- changelog: eeac4b730a..358a1aceec -->
+### Classic GPU tech demos, thick lenses and click to track
+
+*1–2 December 2026*
+
+- **Classic GPU tech demos**: shell fur with silhouette fins, tonal-art-map hatching and layered
+  car paint. [Classic GPU tech demos](gpu_tech_demos.md).
+- **The pinwheel calculator**, a mechanical calculator you can watch add and multiply, carries and
+  all. [The Pinwheel Calculator](pinwheel_calculator.md).
+- **Thick lenses** in the cameras deck: a sequential lens tracer, a Cooke triplet and a phone
+  lens. [Thick lenses](explainer_cameras.md#thick-lenses).
+- **Click to track**: click an object in a video and follow it with EdgeTAM or SAM 2.1.
+  [Click to track](python_cv.md#click-to-track).
+- The [Hölder dither](holder_dither.md) page reproduces the paper's figures and adds colour pencil.
+
+<!-- changelog: d3fc75ff45..66984c5186 -->
+### Tools from MCP servers, Novelty and Hölder dither
+
+*1 December 2026*
+
+- **AI4 can use tools from MCP servers**, configured from an "Open MCP Servers" command.
+  [Tools from an MCP server](aiFeatures.md#tools-from-an-mcp-server).
+- **Novelty**, an optional package for finding the new images in a night's renders.
+  [Novelty](novelty.md).
+- **Hölder dither**: tone into stipple, engraving and plotter hatching, on the CPU or in a
+  fragment shader. [Hölder dither](holder_dither.md).
+- Editor markers and charts describe themselves to AI4, so it reads a sparkline's trend.
+
+<!-- changelog: da0351138c..8b98ce6749 -->
+### Sparklines as text, conformal intervals and the barrier timeline
+
+*30 November – 1 December 2026*
+
+- **Sparklines** set in a font of Field's own, in printed output, the profiler and AI4's chat.
+  [Sparklines](visualizers.md#sparklines).
+- **Two kinds of uncertainty**: split conformal prediction beside Gaussian processes, with
+  intervals you can check. [Two kinds of uncertainty](gaussian_processes.md#two-kinds-of-uncertainty-calibration-and-decisions).
+- **AI4 keeps a Datalog session** over the live document. [A session AI4 keeps](datalog.md#a-session-ai4-keeps).
+- **The barrier timeline** shows the barriers a frame issues, and carried barriers halve them.
+  [What a frame waits for](afield_four_graphics.md#what-a-frame-waits-for).
+- `println` on adjacent lines gets a panel under each line.
+
 ## November 2026
+
+<!-- changelog: 9899250517..ecac2bcb14 -->
+### Hinged cubes, engraved maps and folds in 3D
+
+*30 November 2026*
+
+- **Folding hinged cubes**: the magic photo cube and a hexagonal kaleidocycle, folded in stages.
+  [Folding Hinged Cubes](hinged_cubes.md).
+- **Engraved maps** from a heightmap: contours, hachures and lettering, and the terrain in 3D.
+  [Engraved maps from heightmaps](engraved_atlas.md).
+- **Folds and repeats in 3D** in SolidSL, with a Menger sponge and a Sierpinski tetrahedron.
+  [Folds and repeats in 3D](solid_notation.md#folds-and-repeats-in-3d).
+- **String art on a Möbius strip**. [The chords as points on a Möbius strip](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+- **Live playheads** that follow a redrawn stroke. [Playing live](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays).
+- AI4 reads a box's web page and its output areas; sentence diagrams get
+  [filled and frosted shapes](sentence_diagrams.md#filled-and-frosted-shapes).
+
+<!-- changelog: 90c97cccc1..e4e9db51d5 -->
+### Exact solids with springrep
+
+*29–30 November 2026*
+
+**springrep** builds exact B-rep solids in a sandboxed WebAssembly kernel, with a benchmark
+against Field's other solid kernels. [Exact solids with springrep](springrep.md). The web
+page's address bar now suggests from your [history](web.md#history).
 
 <!-- changelog: df30d35e0e..afdc02a09b -->
 ### Planning with a learned world model, and a creature's footfalls
