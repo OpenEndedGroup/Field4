@@ -3,6 +3,7 @@ name: docs-voice
 title: Documentation voice catchup
 summary: Reviews new and extended public documentation for Marc's voice and a clear journey for the reader, then lands the prose edits.
 kind: agent
+runner: codex
 schedule: 0 14 * * 6
 runtime-hours: 3
 disk-gib: 8
@@ -13,6 +14,10 @@ reports: runs
 ---
 
 # Documentation voice catchup
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox docs-voice`.
+Messages there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 Recommended model: **GPT-6.1 Terra**, when the scheduler offers it. This is a recommendation,
 not a model setting: the routine runner uses the agent configured for that scheduler.

@@ -25,8 +25,18 @@ Stdlib only, so the Field server can run it with any Python (`/routines.html`).
     python3 tools/routines.py list
     python3 tools/routines.py status [--json]
     python3 tools/routines.py install <name> --harness prompt|launchd|cron [--apply] [--json]
-    python3 tools/routines.py run <name> [--dry-run]
+    python3 tools/routines.py run <name> [--dry-run] [--runner R] [--model M] [--effort E]
     python3 tools/routines.py check
+
+Field's own scheduler keeps this machine's choices in `~/.afield/routines/config.json`: which
+routines it dispatches, a schedule that replaces the suggested one, the runner, model and effort,
+and a standing note added to every run's prompt. `/routines.html` edits it through:
+
+    python3 tools/routines.py configure <name> [--enabled yes|no] [--schedule CRON] [--runner R] ...
+    python3 tools/routines.py detail <name> --json      # prompt, definition, runs, mailbox
+    python3 tools/routines.py start <name> | stop <name>
+    python3 tools/routines.py mail inbox|post|reply|list|archive <name> ...
+    python3 tools/routines.py propose-edit <name> --file ROUTINE.md < new-text
 """
 
 from __future__ import annotations
@@ -62,8 +72,14 @@ NAME = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
 HARNESSES = ("prompt", "launchd", "cron")
 KINDS = ("agent", "command")
 REQUIRED = ("name", "title", "summary", "kind", "schedule", "runtime-hours", "needs", "cost", "reports")
-KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command", "codex-model"}
+KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command",
+                         "runner", "claude-model", "codex-model", "effort"}
+RUNNERS = ("claude", "codex", "field")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$")
+MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc)$")
 RECENT = 7
+HISTORY = 30
 LOG_DAYS = 30
 
 
@@ -266,17 +282,26 @@ def _hhmm(minutes: int) -> str:
 # What a scheduler is given
 
 
-def stub_prompt(routine: Routine, paths: dict[str, str]) -> str:
+def stub_prompt(routine: Routine, paths: dict[str, str], note: str = "") -> str:
     """The whole prompt a scheduler holds. Everything else lives in the repository, so changing a
-    routine is a commit, not a re-scheduling."""
-    return (
+    routine is a commit, not a re-scheduling. *note* is this machine's standing note from Marc
+    (`configure --note`), which only Field's own runner knows about."""
+    tool = f"python3 {paths['REPO']}/tools/routines.py"
+    text = (
         f'Run the Field·4 routine "{routine.get("title")}". You are unattended: nobody is awake to answer '
         f"questions, so make the best call and record your reasoning.\n\n"
         f"$REPO = {paths['REPO']}\n$WORKTREE_BASE = {paths['WORKTREE_BASE']}\n$WORKSPACE = {paths['WORKSPACE']}\n\n"
         f"Read {paths['REPO']}/routines/{routine.name}/ROUTINE.md in full and follow it exactly, using the "
         f"paths above wherever it says $REPO, $WORKTREE_BASE or $WORKSPACE. If that file is missing or "
-        f"unreadable, change nothing and reply with one line saying so."
+        f"unreadable, change nothing and reply with one line saying so.\n\n"
+        f"Mailbox: before starting, run `{tool} mail inbox {routine.name}` for Marc's messages since the "
+        f"last run; where they conflict with the routine's defaults, they win. To leave Marc something "
+        f"only he can decide, run `{tool} mail post {routine.name} --subject \"...\"` with the message "
+        f"on stdin; his answer reaches a later run's inbox ($REPO/routines/MAILBOX.md)."
     )
+    if note.strip():
+        text += f"\n\nStanding note from Marc for this routine on this machine:\n{note.strip()}"
+    return text
 
 
 def python_for_schedulers() -> str:
@@ -551,29 +576,259 @@ def scheduler_path() -> Path:
     return LAUNCH_AGENTS / f"{SCHEDULER_LABEL}.plist"
 
 
-def scheduled_names(repo: Path) -> set[str]:
+def installed_scheduler(repo: Path) -> dict | None:
+    """The dispatcher job installed for *repo*'s checkout, or None. `names` is the fixed list an
+    older install passed on the command line, or None when the job reads `config.json` instead."""
     try:
         job = plistlib.loads(scheduler_path().read_bytes())
         argv = job["ProgramArguments"]
-        if argv[1:3] == [str(repo / "tools/routines.py"), "tick"]:
-            return set(argv[3:])
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    return set()
+        if argv[1:3] != [str(repo / "tools/routines.py"), "tick"]:
+            return None
+        names = [a for a in argv[3:] if not a.startswith("-")]
+        return {"path": str(scheduler_path()), "names": names or None,
+                "agent": (job.get("EnvironmentVariables") or {}).get("FIELD_AGENT")}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def scheduled_names(repo: Path) -> set[str]:
+    job = installed_scheduler(repo)
+    if job is None:
+        return set()
+    if job["names"] is not None:
+        return set(job["names"])
+    return enabled_names(load_config(repo))
 
 
 def factory_routines(names: list[str], repo: Path) -> list[Routine]:
     now = local_clock()
-    routines = [find(name, repo) for name in dict.fromkeys(names)]
+    config = load_config(repo)
+    routines = [with_overrides(find(name, repo), config) for name in dict.fromkeys(names)]
     for routine in routines:
         if latest_slot(routine, now) is None or not 0 < routine.runtime_hours < math.inf:
             raise SystemExit(f"{routine.name}: dispatcher needs a supported schedule and positive runtime-hours")
     return routines
 
 
+# ---------------------------------------------------------------------------------------------
+# This machine's choices: config.json
+
+
+def config_path() -> Path:
+    return RUN_LOGS / "config.json"
+
+
+def load_config(repo: Path = HERE) -> dict:
+    """`{"version": 1, "routines": {name: entry}}`. An entry may hold `enabled` (Field's scheduler
+    dispatches it), `schedule` (replaces the suggested one), `runner`, `model`, `effort` and `note`.
+    With no file yet, an installed dispatcher's fixed list is what this machine already runs."""
+    try:
+        data = json.loads(config_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict) and isinstance(data.get("routines"), dict):
+        data["routines"] = {k: v for k, v in data["routines"].items() if NAME.match(k) and isinstance(v, dict)}
+        return data
+    data = {"version": 1, "routines": {}}
+    job = installed_scheduler(primary_checkout(repo)) if scheduler_path().exists() else None
+    if job and job["names"]:
+        for name in job["names"]:
+            data["routines"][name] = {"enabled": True, **({"runner": job["agent"]} if job["agent"] in RUNNERS else {})}
+    return data
+
+
+@contextmanager
+def config_lock():
+    RUN_LOGS.mkdir(parents=True, exist_ok=True)
+    with (RUN_LOGS / ".config.lock").open("a+b") as handle:
+        lock_file(handle, blocking=True)
+        yield
+
+
+def save_config(config: dict) -> None:
+    RUN_LOGS.mkdir(parents=True, exist_ok=True)
+    temporary = config_path().with_suffix(".tmp")
+    temporary.write_text(json.dumps(config, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(config_path())
+
+
+def enabled_names(config: dict) -> set[str]:
+    return {name for name, entry in config["routines"].items() if entry.get("enabled")}
+
+
+def entry_for(config: dict, name: str) -> dict:
+    return dict(config["routines"].get(name, {}))
+
+
+def with_overrides(routine: Routine, config: dict) -> Routine:
+    """*routine* as this machine runs it: the configured schedule in place of the suggested one."""
+    schedule = entry_for(config, routine.name).get("schedule")
+    if not schedule:
+        return routine
+    meta = dict(routine.meta, schedule=schedule)
+    return Routine(routine.name, routine.folder, meta, routine.body, list(routine.errors))
+
+
+def recommendation(routine: Routine) -> dict:
+    """What the routine's own definition suggests: `runner`, `claude-model`, `codex-model`, `effort`."""
+    if routine.kind == "command":
+        return {"runner": "command", "models": {}, "effort": ""}
+    runner = routine.get("runner")
+    return {"runner": runner if runner in RUNNERS else "",
+            "models": {r: routine.get(f"{r}-model") for r in ("claude", "codex") if routine.get(f"{r}-model")},
+            "effort": routine.get("effort") if routine.get("effort") in EFFORTS else ""}
+
+
+def runner_choice(routine: Routine, entry: dict, runner: str | None = None, model: str | None = None,
+                  effort: str | None = None) -> dict:
+    """Who runs an agent routine, first match: an explicit argument, this machine's entry,
+    `FIELD_AGENT`, the routine's recommendation, then `~/.afield/agent` (`field_agent.py`). The
+    model and effort follow the same order, with the routine's `<runner>-model` for the runner
+    chosen."""
+    if routine.kind == "command":
+        return {"runner": "command", "model": "", "effort": "", "source": "definition"}
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    suggested = recommendation(routine)
+    env_agent = os.environ.get("FIELD_AGENT", "").strip().lower()
+    chosen, source = field_agent.configured_agent(), "default"
+    for candidate, where in ((runner, "this run"), (entry.get("runner"), "this machine"),
+                             (env_agent, "FIELD_AGENT"), (suggested["runner"], "routine")):
+        if candidate in RUNNERS:
+            chosen, source = candidate, where
+            break
+    if chosen == "field":
+        return {"runner": chosen, "model": "", "effort": "", "source": source}
+    # A machine's model belongs to the runner it was chosen with: a codex model means nothing to claude.
+    machine_model = entry.get("model") if entry.get("runner", chosen) == chosen else ""
+    return {"runner": chosen, "model": model or machine_model or suggested["models"].get(chosen, ""),
+            "effort": effort or entry.get("effort") or suggested["effort"], "source": source}
+
+
+def agent_argv(choice: dict, *, scheduled: bool) -> list[str] | None:
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    argv = field_agent.headless_argv(choice["runner"], edits=True)
+    if argv is None:
+        return None
+    if choice["runner"] == "codex":
+        extra = ["--ephemeral"] if scheduled else []
+        if choice["model"]:
+            extra += ["--model", choice["model"]]
+        if choice["effort"]:
+            extra += ["-c", f"model_reasoning_effort={'xhigh' if choice['effort'] == 'max' else choice['effort']}"]
+        argv[-1:-1] = extra
+    elif choice["runner"] == "claude":
+        if choice["model"]:
+            argv += ["--model", choice["model"]]
+        if choice["effort"]:
+            argv += ["--effort", choice["effort"]]
+    return argv
+
+
+def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: str | None = None,
+              runner: str | None = None, model: str | None = None, effort: str | None = None,
+              note: str | None = None) -> dict:
+    """Change this machine's entry for *name*. An empty string clears a field back to the routine's
+    own suggestion. Returns the entry and anything the caller should be warned about."""
+    routine = find(name, repo)
+    if schedule and schedule.strip():
+        probe = Routine(name, routine.folder, dict(routine.meta, schedule=schedule.strip()), routine.body)
+        if not cron_valid(schedule.strip()) or latest_slot(probe, local_clock()) is None:
+            raise SystemExit(f"{schedule!r}: Field's scheduler runs daily, weekly and every-N-hours cron schedules")
+    if runner and (runner not in RUNNERS or routine.kind == "command"):
+        raise SystemExit(f"{name}: runner must be one of {', '.join(RUNNERS)}, for an agent routine")
+    if model and not MODEL.match(model):
+        raise SystemExit(f"{model!r} is not a model name")
+    if effort and effort not in EFFORTS:
+        raise SystemExit(f"effort must be one of {', '.join(EFFORTS)}")
+    if note is not None and len(note) > 4000:
+        raise SystemExit("a standing note is at most 4000 characters")
+    with config_lock():
+        config = load_config(repo)
+        entry = entry_for(config, name)
+        for key, value in (("schedule", schedule), ("runner", runner), ("model", model), ("effort", effort),
+                           ("note", note)):
+            if value is None:
+                continue
+            if value.strip():
+                entry[key] = value.strip()
+            else:
+                entry.pop(key, None)
+        if enabled is not None:
+            entry["enabled"] = enabled
+        if entry:
+            config["routines"][name] = entry
+        else:
+            config["routines"].pop(name, None)
+        save_config(config)
+    warnings = []
+    checkout = primary_checkout(repo)
+    if entry.get("enabled"):
+        others = [where for where in adopted(routine, checkout) if where != "Field scheduler"]
+        if others:
+            warnings.append(f"also scheduled by {', '.join(others)}: retire that schedule, or both will run it")
+        job = installed_scheduler(checkout)
+        if job is None:
+            warnings.append("Field's scheduler is not installed on this machine, so nothing dispatches it yet")
+        elif job["names"] is not None:
+            warnings.append("the installed scheduler runs a fixed list; reinstall it so it reads this configuration")
+    return {"name": name, "entry": entry, "warnings": warnings}
+
+
+def next_slot(routine: Routine, now: dt.datetime) -> dt.datetime | None:
+    """The first slot after *now*, for the schedules `latest_slot` understands."""
+    parts = cron_fields(routine.get("schedule"))
+    if not parts or latest_slot(routine, now) is None:
+        return None
+    minute, hour, _dom, _month, dow = parts
+    hours = {int(hour)} if hour.isdigit() else set(range(0, 24, int(hour[2:])))
+    instant = now.astimezone(dt.timezone.utc).replace(second=0, microsecond=0)
+    for offset in range(1, 8 * 24 * 60):
+        candidate = (instant + dt.timedelta(minutes=offset)).astimezone(now.tzinfo)
+        weekday = (candidate.weekday() + 1) % 7
+        if candidate.minute == int(minute) and candidate.hour in hours and (dow == "*" or weekday == int(dow) % 7):
+            return candidate
+    return None
+
+
+def heartbeat() -> None:
+    """When the dispatcher last woke, so the page can say whether anything is listening."""
+    try:
+        RUN_LOGS.mkdir(parents=True, exist_ok=True)
+        temporary = RUN_LOGS / "scheduler-heartbeat.tmp"
+        temporary.write_text(json.dumps({"at": local_clock().isoformat(), "pid": os.getpid()}) + "\n")
+        temporary.replace(RUN_LOGS / "scheduler-heartbeat.json")
+    except OSError:
+        pass
+
+
+def scheduler_state(repo: Path) -> dict:
+    job = installed_scheduler(repo)
+    try:
+        beat = json.loads((RUN_LOGS / "scheduler-heartbeat.json").read_text())
+    except (OSError, ValueError):
+        beat = {}
+    return {"installed": job is not None, "mode": None if job is None else ("fixed" if job["names"] else "config"),
+            "names": (job or {}).get("names"), "agent": (job or {}).get("agent"), "path": str(scheduler_path()),
+            "lastTick": beat.get("at"), "platform": sys.platform}
+
+
+def uninstall_scheduler() -> str:
+    path = scheduler_path()
+    if not path.exists():
+        return "Field's scheduler is not installed"
+    subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{SCHEDULER_LABEL}"], capture_output=True)
+    retired = path.with_name(f"{path.name}.retired-{local_clock().strftime('%Y-%m-%d-%H%M%S')}")
+    path.replace(retired)
+    return f"stopped Field's scheduler; its job file is kept as {retired}"
+
+
 def tick(routines: list[Routine], repo: Path, dry_run: bool) -> int:
     now = local_clock()
     result = 0
+    if not dry_run:
+        heartbeat()
     # One dispatch at a time on this machine. Recheck each slot after earlier work returns.
     try:
         with routine_lock(".scheduler"):
@@ -632,32 +887,30 @@ def _communicate_bounded(argv, stdin, timeout, kwargs):
 
 
 def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bool = False,
-        *, scheduled_slot: dt.datetime | None = None) -> int:
+        *, scheduled_slot: dt.datetime | None = None, runner: str | None = None, model: str | None = None,
+        effort: str | None = None) -> int:
     paths = run_paths(repo)
     checkout = Path(paths["REPO"])
     env = dict(os.environ, FIELD_REPO=paths["REPO"], FIELD_WORKTREE_BASE=paths["WORKTREE_BASE"],
                FIELD_WORKSPACE=paths["WORKSPACE"])
     env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [str(Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"])
     stdin = None
+    entry = entry_for(load_config(repo), routine.name)
+    choice = runner_choice(routine, entry, runner, model, effort)
+    agent = choice["runner"]
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
     else:
-        sys.path.insert(0, str(TOOLS))
-        import field_agent  # noqa: PLC0415  (stdlib-only; imported late so `status` never needs it)
-        agent = field_agent.configured_agent()
-        argv = field_agent.headless_argv(edits=True)
+        argv = agent_argv(choice, scheduled=scheduled_slot is not None)
         if argv is None and scheduled_slot is None:
-            print(f"no agent installed for {field_agent.configured_agent()!r} (FIELD_AGENT or ~/.afield/agent)", file=sys.stderr)
+            print(f"no agent installed for {agent!r} (the Routines page, FIELD_AGENT or ~/.afield/agent)", file=sys.stderr)
             return 2
-        if argv is not None and agent == "codex":
-            if scheduled_slot is not None:
-                argv[-1:-1] = ["--ephemeral"]
-            if model := routine.get("codex-model"):
-                argv[-1:-1] = ["--model", model]
-        stdin = stub_prompt(routine, paths)
+        stdin = stub_prompt(routine, paths, entry.get("note", ""))
     if dry_run:
         print("cwd:  " + str(checkout))
-        print("argv: " + shlex.join(argv))
+        print(f"runner: {agent}" + (f" · model {choice['model']}" if choice["model"] else "")
+              + (f" · effort {choice['effort']}" if choice["effort"] else "") + f" (from {choice['source']})")
+        print("argv: " + shlex.join(argv or []))
         if stdin:
             print("stdin:\n" + stdin)
         return 0
@@ -685,7 +938,11 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 temporary.write_text(str(scheduled_slot.timestamp()) + "\n")
                 temporary.replace(claim)
             log = logs / f"{started.strftime('%Y%m%d-%H%M%S-%f')}.log"
-            state = {"startedAt": started.isoformat(), "log": str(log), "catchUp": catch_up}
+            # So `mail post` and `mail inbox` inside the run can say which run they belong to.
+            env.update(FIELD_ROUTINE_NAME=routine.name, FIELD_ROUTINE_RUN_LOG=str(log))
+            state = {"startedAt": started.isoformat(), "log": str(log), "catchUp": catch_up, "pid": os.getpid(),
+                     "runner": agent, "model": choice["model"], "effort": choice["effort"],
+                     "trigger": "schedule" if scheduled_slot is not None else ("catch-up" if catch_up else "manual")}
             if scheduled_slot is not None:
                 state["scheduledAt"] = scheduled_slot.isoformat()
             def record():
@@ -697,6 +954,8 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 out.write(f"# routine {routine.name} at {started.isoformat()} in {checkout}\n")
                 if scheduled_slot is not None:
                     out.write(f"# scheduled for {scheduled_slot.isoformat()}\n")
+                out.write(f"# runner: {agent}" + (f" · model {choice['model']}" if choice["model"] else "")
+                          + (f" · effort {choice['effort']}" if choice["effort"] else "") + "\n")
                 out.write(f"# argv: {shlex.join(argv or [])}\n")
                 out.flush()
                 try:
@@ -715,10 +974,10 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                     else:
                         command = dict(cwd=checkout, env=env, input=stdin, text=True,
                                        stdout=out, stderr=subprocess.STDOUT)
-                        if scheduled_slot is not None:
-                            code = run_bounded(argv, timeout=routine.runtime_hours * 3600, **command)
-                        else:
-                            code = subprocess.run(argv, **command).returncode
+                        # Bounded or not, through run_bounded: its SIGTERM handler is how `stop`
+                        # ends the agent's whole process group, not just this runner.
+                        timeout = routine.runtime_hours * 3600 if scheduled_slot is not None else None
+                        code = run_bounded(argv, timeout=timeout, **command)
                 except KeyboardInterrupt:
                     out.write("\n# routine interrupted\n")
                     code = 130
@@ -787,7 +1046,7 @@ def _git(repo: Path, *args: str) -> str | None:
     return done.stdout if done.returncode == 0 else None
 
 
-def recent_runs(routine: Routine, repo: Path) -> list[dict[str, str]]:
+def recent_runs(routine: Routine, repo: Path, limit: int = RECENT) -> list[dict[str, str]]:
     """Newest first: {date, verdict, source}. Reads the routine's own reports, plus the logs that
     `run` keeps, so a routine adopted through launchd or cron is visible whatever it writes."""
     spec = routine.get("reports")
@@ -799,27 +1058,27 @@ def recent_runs(routine: Routine, repo: Path) -> list[dict[str, str]]:
         # Only the routine's date-named reports (including same-day b/c runs) are attempts.
         names = sorted((n for n in (listing or "").splitlines()
                         if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:-?[a-z])?\.md", Path(n).name)), reverse=True)
-        for name in names[:RECENT]:
+        for name in names[:limit]:
             text = _git(repo, "show", f"refs/heads/{branch}:{name}") or ""
             runs.append({"date": _date_of(Path(name).name), "verdict": _verdict(routine, text), "source": f"{branch}:{name}"})
     elif spec.startswith("file:"):
-        for path in sorted(glob.glob(os.path.expanduser(spec[5:])), reverse=True)[:RECENT]:
+        for path in sorted(glob.glob(os.path.expanduser(spec[5:])), reverse=True)[:limit]:
             try:
                 text = Path(path).read_text(encoding="utf-8", errors="replace")
             except OSError:
                 continue
             runs.append({"date": _date_of(Path(path).name), "verdict": _verdict(routine, text), "source": path})
     elif spec.startswith("log:"):
-        out = _git(repo, "log", "refs/heads/main", f"-n{RECENT}", "-E", f"--grep={spec[4:]}", "--format=%cs%x09%h %s") or ""
+        out = _git(repo, "log", "refs/heads/main", f"-n{limit}", "-E", f"--grep={spec[4:]}", "--format=%cs%x09%h %s") or ""
         for line in out.splitlines():
             day, _, subject = line.partition("\t")
             runs.append({"date": day, "verdict": subject, "source": "main"})
     logs = RUN_LOGS / routine.name
     if logs.is_dir():
-        for path in sorted(logs.glob("2*.log"), reverse=True)[:RECENT]:
+        for path in sorted(logs.glob("2*.log"), reverse=True)[:limit]:
             text = path.read_text(encoding="utf-8", errors="replace")
             runs.append({"date": _date_of(path.name), "verdict": _verdict(routine, text), "source": str(path)})
-    return sorted(runs, key=lambda r: (r["date"], r["source"].endswith(".log"), r["source"]), reverse=True)[:RECENT]
+    return sorted(runs, key=lambda r: (r["date"], r["source"].endswith(".log"), r["source"]), reverse=True)[:limit]
 
 
 def adopted(routine: Routine, repo: Path) -> list[str]:
@@ -862,13 +1121,21 @@ def status_command(routine: Routine, repo: Path) -> str:
 
 
 def status(repo: Path = HERE) -> dict:
-    routines = discover(repo)
     checkout = primary_checkout(repo)
+    config = load_config(repo)
+    suggested = {r.name: r.get("schedule") for r in discover(repo)}
+    routines = [with_overrides(r, config) for r in discover(repo)]
+    now = local_clock()
     entries = []
     for r in routines:
         recent = recent_runs(r, checkout)
         schedulers = adopted(r, checkout)
+        entry = entry_for(config, r.name)
+        upcoming = next_slot(r, now) if schedulers else None
         entries.append({
+            "suggestedSchedule": suggested[r.name], "config": entry, "recommended": recommendation(r),
+            "runner": runner_choice(r, entry), "running": _running(r.name), "mail": mail_counts(r.name),
+            "nextAt": upcoming.isoformat() if upcoming else None,
             "health": schedule_health(r, recent, bool(schedulers), journal_locks=journal_lock_paths(r, checkout)),
             "name": r.name, "title": r.get("title"), "summary": r.get("summary"), "kind": r.kind,
             "schedule": r.get("schedule"), "when": describe_schedule(r.get("schedule")),
@@ -877,7 +1144,338 @@ def status(repo: Path = HERE) -> dict:
             "path": f"routines/{r.name}/ROUTINE.md", "recent": recent,
             "now": status_command(r, repo), "adopted": schedulers, "errors": r.errors,
         })
-    return {"repo": str(checkout), "routines": entries, "conflicts": conflicts(routines)}
+    return {"repo": str(checkout), "routines": entries, "conflicts": conflicts(routines),
+            "scheduler": scheduler_state(checkout), "timezone": str(now.tzinfo), "now": now.isoformat()}
+
+
+# ---------------------------------------------------------------------------------------------
+# Mailbox: what a routine leaves for Marc, and what he answers
+
+
+def mailbox(name: str) -> Path:
+    return RUN_LOGS / name / "mailbox"
+
+
+def _write_message(message: dict) -> None:
+    folder = mailbox(message["routine"])
+    folder.mkdir(parents=True, exist_ok=True)
+    temporary = folder / f"{message['id']}.tmp"
+    temporary.write_text(json.dumps(message, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(folder / f"{message['id']}.json")
+
+
+def messages(name: str) -> list[dict]:
+    """Oldest first. A routine's message is `open` until Marc answers (`answered`) or files it
+    (`archived`); Marc's is `unread` until a run's `mail inbox` hands it over (`delivered`)."""
+    found = []
+    folder = mailbox(name)
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json")):
+            try:
+                message = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(message, dict) and MESSAGE_ID.match(str(message.get("id", ""))):
+                found.append(message)
+    return found
+
+
+def message(name: str, message_id: str) -> dict:
+    if not MESSAGE_ID.match(message_id):
+        raise SystemExit(f"not a message id: {message_id!r}")
+    for found in messages(name):
+        if found["id"] == message_id:
+            return found
+    raise SystemExit(f"{name}: no message {message_id}")
+
+
+def mail_counts(name: str) -> dict:
+    found = messages(name)
+    return {"open": sum(m["from"] == "routine" and m.get("state") == "open" for m in found),
+            "unread": sum(m["from"] == "marc" and m.get("state") == "unread" for m in found),
+            "total": len(found)}
+
+
+def post(name: str, sender: str, subject: str, body: str, reply_to: str | None = None) -> dict:
+    if sender not in ("routine", "marc"):
+        raise SystemExit("a message is from the routine or from marc")
+    if not body.strip():
+        raise SystemExit("an empty message")
+    if len(body) > 200_000:
+        raise SystemExit("a message is at most 200,000 characters; post a path instead")
+    original = message(name, reply_to) if reply_to else None
+    now = local_clock()
+    item = {"id": f"{now.strftime('%Y%m%d-%H%M%S-%f')}-{sender}", "routine": name, "from": sender,
+            "at": now.isoformat(), "subject": (subject.strip() or (f"Re: {original['subject']}" if original else ""))[:200]
+            or "(no subject)", "body": body.rstrip() + "\n", "replyTo": reply_to,
+            "state": "open" if sender == "routine" else "unread"}
+    if os.environ.get("FIELD_ROUTINE_RUN_LOG"):
+        item["runLog"] = os.environ["FIELD_ROUTINE_RUN_LOG"]
+    _write_message(item)
+    if original and original["from"] == "routine" and sender == "marc":
+        original.update(state="answered", answeredAt=item["at"], answer=item["id"])
+        _write_message(original)
+    return item
+
+
+def set_state(name: str, message_id: str, state: str) -> dict:
+    item = message(name, message_id)
+    allowed = {"routine": ("open", "answered", "archived"), "marc": ("unread", "delivered", "archived")}[item["from"]]
+    if state not in allowed:
+        raise SystemExit(f"a message from {item['from']} is {', '.join(allowed)}")
+    item["state"] = state
+    _write_message(item)
+    return item
+
+
+def inbox(name: str, peek: bool = False) -> str:
+    """Marc's undelivered messages as the text a run reads, oldest first, each with the message it
+    answers. Marks them delivered unless *peek*."""
+    pending = [m for m in messages(name) if m["from"] == "marc" and m.get("state") == "unread"]
+    if not pending:
+        return f"No new messages from Marc for {name}."
+    by_id = {m["id"]: m for m in messages(name)}
+    parts = [f"{len(pending)} new message(s) from Marc for {name}:"]
+    for item in pending:
+        parts.append(f"\n--- {item['id']} · {item['at']} · {item['subject']}")
+        quoted = by_id.get(item.get("replyTo") or "")
+        if quoted:
+            excerpt = "\n".join("> " + line for line in quoted["body"].splitlines()[:40])
+            parts.append(f"In answer to your message {quoted['id']} ({quoted['subject']}):\n{excerpt}\n")
+        parts.append(item["body"].rstrip())
+        if not peek:
+            item.update(state="delivered", deliveredAt=local_clock().isoformat())
+            if os.environ.get("FIELD_ROUTINE_RUN_LOG"):
+                item["deliveredTo"] = os.environ["FIELD_ROUTINE_RUN_LOG"]
+            _write_message(item)
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------------------------------------
+# What the page reads and does: detail, a report's text, start and stop, proposed edits
+
+
+def _read_tail(path: Path, limit: int = 256_000) -> str:
+    with path.open("rb") as handle:
+        handle.seek(0, os.SEEK_END)
+        size = handle.tell()
+        handle.seek(max(0, size - limit))
+        text = handle.read().decode("utf-8", errors="replace")
+    return text if size <= limit else f"[… the first {size - limit:,} bytes are not shown]\n" + text
+
+
+def report_text(routine: Routine, repo: Path, source: str) -> str:
+    """The text behind one entry of `recent_runs`, refusing anything that is not one of this routine's
+    own reports: a runner log, a file its `reports` glob matches, or a file in its journal folder."""
+    spec = routine.get("reports")
+    if spec.startswith("git:") and ":" in source and not source.startswith("/"):
+        _, branch, folder = spec.split(":", 2)
+        ref, _, name = source.partition(":")
+        if ref == branch and name.startswith(folder.rstrip("/") + "/") and ".." not in name.split("/"):
+            text = _git(primary_checkout(repo), "show", f"refs/heads/{branch}:{name}")
+            if text is not None:
+                return text
+        raise SystemExit(f"{routine.name}: {source} is not one of its reports")
+    path = Path(source).expanduser()
+    try:
+        path = path.resolve(strict=True)
+    except OSError:
+        raise SystemExit(f"{routine.name}: no report at {source}") from None
+    logs = (RUN_LOGS / routine.name).resolve()
+    allowed = path.parent == logs and path.suffix == ".log"
+    if not allowed and spec.startswith("file:"):
+        allowed = str(path) in {str(Path(p).resolve()) for p in glob.glob(os.path.expanduser(spec[5:]))}
+    if not allowed:
+        raise SystemExit(f"{routine.name}: {source} is not one of its reports")
+    return _read_tail(path)
+
+
+def run_records(routine: Routine) -> list[dict]:
+    """The runner's own logs, newest first, with what their header and last lines say."""
+    records = []
+    logs = RUN_LOGS / routine.name
+    for path in sorted(logs.glob("2*.log"), reverse=True)[:HISTORY] if logs.is_dir() else []:
+        try:
+            text = _read_tail(path, 64_000)
+            head = path.open(encoding="utf-8", errors="replace").read(2000)
+        except OSError:
+            continue
+        started = re.search(r"(?m)^# routine \S+ at (\S+)", head)
+        runner = re.search(r"(?m)^# runner: (.+)$", head)
+        code = re.search(r"(?m)^# exit (-?\d+)\s*$", text)
+        records.append({"source": str(path), "startedAt": started.group(1) if started else None,
+                        "scheduled": "# scheduled for" in head, "runner": runner.group(1) if runner else "",
+                        "exit": int(code.group(1)) if code else None, "verdict": _verdict(routine, text),
+                        "bytes": path.stat().st_size, "modifiedAt": dt.datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat()})
+    return records
+
+
+def detail(name: str, repo: Path) -> dict:
+    definition = find(name, repo)
+    checkout = primary_checkout(repo)
+    config = load_config(repo)
+    entry = entry_for(config, name)
+    routine = with_overrides(definition, config)
+    paths = run_paths(repo)
+    playbook = routine.folder / "PLAYBOOK.md"
+    try:
+        last = json.loads((RUN_LOGS / name / "last-run.json").read_text())
+    except (OSError, ValueError):
+        last = None
+    choice = runner_choice(routine, entry)
+    return {
+        "name": name, "title": routine.get("title"), "kind": routine.kind, "meta": definition.meta,
+        "definition": (routine.folder / "ROUTINE.md").read_text(encoding="utf-8"),
+        "playbook": playbook.read_text(encoding="utf-8") if playbook.is_file() else None,
+        "prompt": stub_prompt(routine, paths, entry.get("note", "")) if routine.kind == "agent" else None,
+        "command": routine.get("command") or None,
+        "config": entry, "recommended": recommendation(definition), "runner": choice,
+        "argv": (agent_argv(choice, scheduled=True) if routine.kind == "agent" else shlex.split(routine.get("command"))),
+        "schedule": routine.get("schedule"), "suggestedSchedule": definition.get("schedule"),
+        "when": describe_schedule(routine.get("schedule")),
+        "reports": recent_runs(routine, checkout, HISTORY), "runs": run_records(routine),
+        "running": _running(name), "lastRun": last, "mailbox": messages(name), "paths": paths,
+    }
+
+
+def start(routine: Routine, repo: Path, runner: str | None = None, model: str | None = None,
+          effort: str | None = None) -> dict:
+    """`run` in a process of its own, so the page that asked can return at once."""
+    if _running(routine.name):
+        raise SystemExit(f"{routine.name} is already running")
+    folder = RUN_LOGS / routine.name
+    folder.mkdir(parents=True, exist_ok=True)
+    argv = [python_for_schedulers(), str(TOOLS / "routines.py"), "--repo", str(repo), "run", routine.name]
+    for flag, value in (("--runner", runner), ("--model", model), ("--effort", effort)):
+        if value:
+            argv += [flag, value]
+    with (folder / "start.out").open("ab") as out:
+        process = subprocess.Popen(argv, cwd=primary_checkout(repo), stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+    return {"name": routine.name, "pid": process.pid, "argv": argv}
+
+
+def stop(routine: Routine) -> dict:
+    """SIGTERM to the runner holding the routine's lock; its handler ends the agent's process group
+    and writes the log's closing lines."""
+    if not _running(routine.name):
+        raise SystemExit(f"{routine.name} is not running under Field's runner")
+    try:
+        state = json.loads((RUN_LOGS / routine.name / "last-run.json").read_text())
+        pid = int(state["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise SystemExit(f"{routine.name}: the running runner did not record its pid") from None
+    os.kill(pid, signal.SIGTERM)
+    return {"name": routine.name, "pid": pid, "signal": "SIGTERM"}
+
+
+def check_routine(r: Routine, repo: Path) -> list[str]:
+    """The faults in one parsed routine, checking the paths it names against *repo*."""
+    faults = []
+    where = f"routines/{r.name}/ROUTINE.md"
+    faults += [f"{where}: {e}" for e in r.errors]
+    if not NAME.match(r.name):
+        faults.append(f"{where}: folder name is not a routine name")
+    if r.get("name") != r.name:
+        faults.append(f"{where}: name {r.get('name')!r} differs from its folder")
+    faults += [f"{where}: missing `{k}`" for k in REQUIRED if not r.get(k)]
+    faults += [f"{where}: unknown key `{k}`" for k in r.meta if k not in KNOWN]
+    if r.kind not in KINDS:
+        faults.append(f"{where}: kind must be one of {', '.join(KINDS)}")
+    if r.kind == "command":
+        argv = shlex.split(r.get("command"))
+        if not argv:
+            faults.append(f"{where}: a command routine needs `command`")
+        else:
+            scripts = [a for a in argv if a.startswith("routines/") or a.startswith("tools/")]
+            faults += [f"{where}: command names {a}, which does not exist" for a in scripts if not (repo / a).exists()]
+        faults += [f"{where}: `{k}` is for agent routines" for k in ("runner", "claude-model", "codex-model", "effort") if r.get(k)]
+    if r.get("runner") and r.get("runner") not in RUNNERS:
+        faults.append(f"{where}: runner must be one of {', '.join(RUNNERS)}")
+    faults += [f"{where}: {k} {r.get(k)!r} is not a model name" for k in ("claude-model", "codex-model")
+               if r.get(k) and not MODEL.match(r.get(k))]
+    if r.get("effort") and r.get("effort") not in EFFORTS:
+        faults.append(f"{where}: effort must be one of {', '.join(EFFORTS)}")
+    if not cron_valid(r.get("schedule")):
+        faults.append(f"{where}: schedule {r.get('schedule')!r} is not a five-field cron expression")
+    if not math.isfinite(r.runtime_hours) or r.runtime_hours <= 0:
+        faults.append(f"{where}: runtime-hours must be a positive number")
+    try:
+        disk = float(r.get("disk-gib", "0"))
+        if not math.isfinite(disk) or disk < 0:
+            raise ValueError()
+    except ValueError:
+        faults.append(f"{where}: disk-gib must be finite and non-negative")
+    spec = r.get("reports")
+    if spec and not (spec == "runs" or re.match(r"^(git:[^:]+:.+|file:.+|log:.+)$", spec)):
+        faults.append(f"{where}: reports must be runs, git:<branch>:<folder>, file:<glob> or log:<regex>")
+    if r.get("verdict"):
+        try:
+            re.compile(r.get("verdict"))
+        except re.error as error:
+            faults.append(f"{where}: verdict is not a regex ({error})")
+    for linked in re.findall(r"\$REPO/(routines/[\w./-]+|tools/[\w./-]+)", r.body):
+        if not (repo / linked).exists():
+            faults.append(f"{where}: refers to $REPO/{linked}, which does not exist")
+    return faults
+
+
+def propose_edit(name: str, repo: Path, filename: str, text: str, note: str = "", enqueue: bool = True) -> dict:
+    """Commit *text* as `routines/<name>/<filename>` on a new branch off `main` and hand it to the
+    landing queue. Plumbing only: no worktree, no checkout touched, so it is safe beside running
+    sessions. A ROUTINE.md that fails `check` is refused before anything is written."""
+    routine = find(name, repo)
+    if filename not in ("ROUTINE.md", "PLAYBOOK.md"):
+        raise SystemExit("only ROUTINE.md and PLAYBOOK.md are edited from here")
+    if not text.strip():
+        raise SystemExit("refusing to land an empty file")
+    text = text.replace("\r\n", "\n")
+    if not text.endswith("\n"):
+        text += "\n"
+    checkout = primary_checkout(repo)
+    if filename == "ROUTINE.md":
+        import tempfile  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as scratch:
+            probe = Path(scratch) / name / "ROUTINE.md"
+            probe.parent.mkdir()
+            probe.write_text(text, encoding="utf-8")
+            faults = check_routine(parse_routine(probe), checkout)
+        if faults:
+            raise SystemExit("the edited routine does not pass check:\n" + "\n".join(faults))
+    path = f"routines/{name}/{filename}"
+    current = _git(checkout, "show", f"refs/heads/main:{path}")
+    if current == text:
+        return {"name": name, "file": path, "branch": None, "message": "no change from main"}
+
+    def git(*args: str, stdin: str | None = None, env: dict | None = None) -> str:
+        done = subprocess.run(["git", "-C", str(checkout), *args], input=stdin, capture_output=True, text=True,
+                              env=env, timeout=60)
+        if done.returncode != 0:
+            raise SystemExit(f"git {args[0]} failed: {done.stderr.strip()}")
+        return done.stdout.strip()
+
+    import tempfile  # noqa: PLC0415
+    base = git("rev-parse", "refs/heads/main")
+    blob = git("hash-object", "-w", "--stdin", stdin=text)
+    stamp = local_clock().strftime("%Y%m%d-%H%M%S")
+    branch = f"routines/{name}-{stamp}"
+    with tempfile.TemporaryDirectory() as scratch:
+        # Only these three commands see the scratch index; the environment is built per call.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env["GIT_INDEX_FILE"] = str(Path(scratch) / "index")
+        git("read-tree", base, env=env)
+        git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", env=env)
+        tree = git("write-tree", env=env)
+    subject = f"routines/{name}: {note.strip()[:72] if note.strip() else f'edit {filename} from the Routines page'}"
+    commit = git("commit-tree", tree, "-p", base, "-m", subject + "\n\nEdited on Field's Routines page.")
+    git("update-ref", f"refs/heads/{branch}", commit, "0" * 40)
+    result = {"name": name, "file": path, "branch": branch, "commit": commit, "base": base}
+    if enqueue:
+        done = subprocess.run([python_for_schedulers(), str(checkout / "tools" / "land.py"), "enqueue", branch,
+                               "--by", "Routines page", "--note", f"{filename} for {name}"],
+                              cwd=checkout, capture_output=True, text=True, timeout=120)
+        result["enqueue"] = {"exit": done.returncode, "output": (done.stdout + done.stderr).strip()}
+    return result
 
 
 # ---------------------------------------------------------------------------------------------
@@ -890,44 +1488,7 @@ def check(repo: Path = HERE) -> list[str]:
     if not routines:
         faults.append("no routines/*/ROUTINE.md found")
     for r in routines:
-        where = f"routines/{r.name}/ROUTINE.md"
-        faults += [f"{where}: {e}" for e in r.errors]
-        if not NAME.match(r.name):
-            faults.append(f"{where}: folder name is not a routine name")
-        if r.get("name") != r.name:
-            faults.append(f"{where}: name {r.get('name')!r} differs from its folder")
-        faults += [f"{where}: missing `{k}`" for k in REQUIRED if not r.get(k)]
-        faults += [f"{where}: unknown key `{k}`" for k in r.meta if k not in KNOWN]
-        if r.kind not in KINDS:
-            faults.append(f"{where}: kind must be one of {', '.join(KINDS)}")
-        if r.kind == "command":
-            argv = shlex.split(r.get("command"))
-            if not argv:
-                faults.append(f"{where}: a command routine needs `command`")
-            else:
-                scripts = [a for a in argv if a.startswith("routines/") or a.startswith("tools/")]
-                faults += [f"{where}: command names {a}, which does not exist" for a in scripts if not (repo / a).exists()]
-        if not cron_valid(r.get("schedule")):
-            faults.append(f"{where}: schedule {r.get('schedule')!r} is not a five-field cron expression")
-        if not math.isfinite(r.runtime_hours) or r.runtime_hours <= 0:
-            faults.append(f"{where}: runtime-hours must be a positive number")
-        try:
-            disk = float(r.get("disk-gib", "0"))
-            if not math.isfinite(disk) or disk < 0:
-                raise ValueError()
-        except ValueError:
-            faults.append(f"{where}: disk-gib must be finite and non-negative")
-        spec = r.get("reports")
-        if spec and not (spec == "runs" or re.match(r"^(git:[^:]+:.+|file:.+|log:.+)$", spec)):
-            faults.append(f"{where}: reports must be runs, git:<branch>:<folder>, file:<glob> or log:<regex>")
-        if r.get("verdict"):
-            try:
-                re.compile(r.get("verdict"))
-            except re.error as error:
-                faults.append(f"{where}: verdict is not a regex ({error})")
-        for linked in re.findall(r"\$REPO/(routines/[\w./-]+|tools/[\w./-]+)", r.body):
-            if not (repo / linked).exists():
-                faults.append(f"{where}: refers to $REPO/{linked}, which does not exist")
+        faults += check_routine(r, repo)
     return faults
 
 
@@ -1015,13 +1576,76 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("name")
     p_run.add_argument("--catch-up", action="store_true", help="Run the latest missing slot once; never replay older slots.")
     p_run.add_argument("--dry-run", action="store_true", help="Print what would run, and the prompt, and stop.")
-    p_tick = sub.add_parser("tick", help="Run due routines once per schedule slot.")
-    p_tick.add_argument("names", nargs="+")
+    for p_with_runner in (p_run,):
+        p_with_runner.add_argument("--runner", choices=RUNNERS)
+        p_with_runner.add_argument("--model")
+        p_with_runner.add_argument("--effort", choices=EFFORTS)
+    p_tick = sub.add_parser("tick", help="Run due routines once per schedule slot (with no names: the enabled ones in config.json).")
+    p_tick.add_argument("names", nargs="*")
     p_tick.add_argument("--dry-run", action="store_true")
     p_scheduler = sub.add_parser("install-scheduler", help="Install the Field dispatcher's single wake-up job.")
-    p_scheduler.add_argument("names", nargs="+", help="Complete list of routines this dispatcher owns.")
-    p_scheduler.add_argument("--agent", choices=("codex", "claude", "field"))
+    p_scheduler.add_argument("names", nargs="*", help="A fixed list of routines; with none, it dispatches whatever config.json enables.")
+    p_scheduler.add_argument("--agent", choices=RUNNERS)
     p_scheduler.add_argument("--apply", action="store_true")
+    p_scheduler.add_argument("--json", action="store_true")
+    p_unscheduler = sub.add_parser("uninstall-scheduler", help="Stop Field's dispatcher and retire its job file.")
+    p_unscheduler.add_argument("--json", action="store_true")
+    p_configure = sub.add_parser("configure", help="Change this machine's choices for a routine (empty string = the routine's own).")
+    p_configure.add_argument("name")
+    p_configure.add_argument("--enabled", choices=("yes", "no"))
+    p_configure.add_argument("--schedule")
+    p_configure.add_argument("--runner")
+    p_configure.add_argument("--model")
+    p_configure.add_argument("--effort")
+    p_configure.add_argument("--note-stdin", action="store_true", help="Replace the standing note with stdin.")
+    p_configure.add_argument("--json", action="store_true")
+    p_detail = sub.add_parser("detail", help="Everything the Routines page shows about one routine.")
+    p_detail.add_argument("name")
+    p_detail.add_argument("--json", action="store_true")
+    p_show = sub.add_parser("show", help="The text of one report or runner log.")
+    p_show.add_argument("name")
+    p_show.add_argument("source")
+    p_show.add_argument("--json", action="store_true")
+    p_start = sub.add_parser("start", help="`run` in the background; returns at once.")
+    p_start.add_argument("name")
+    p_start.add_argument("--runner", choices=RUNNERS)
+    p_start.add_argument("--model")
+    p_start.add_argument("--effort", choices=EFFORTS)
+    p_start.add_argument("--json", action="store_true")
+    p_stop = sub.add_parser("stop", help="Stop a run started by Field's runner.")
+    p_stop.add_argument("name")
+    p_stop.add_argument("--json", action="store_true")
+    p_mail = sub.add_parser("mail", help="A routine's mailbox (routines/MAILBOX.md).")
+    mail = p_mail.add_subparsers(dest="mail", required=True)
+    m_inbox = mail.add_parser("inbox", help="For a run: Marc's new messages, marked delivered.")
+    m_inbox.add_argument("name", nargs="?", default=os.environ.get("FIELD_ROUTINE_NAME"))
+    m_inbox.add_argument("--peek", action="store_true")
+    m_post = mail.add_parser("post", help="Leave Marc a message (body on stdin).")
+    m_post.add_argument("name", nargs="?", default=os.environ.get("FIELD_ROUTINE_NAME"))
+    m_post.add_argument("--subject", default="")
+    m_post.add_argument("--from", dest="sender", choices=("routine", "marc"), default="routine")
+    m_post.add_argument("--json", action="store_true")
+    m_reply = mail.add_parser("reply", help="Answer a message (body on stdin); from Marc unless --from routine.")
+    m_reply.add_argument("name")
+    m_reply.add_argument("id")
+    m_reply.add_argument("--subject", default="")
+    m_reply.add_argument("--from", dest="sender", choices=("routine", "marc"), default="marc")
+    m_reply.add_argument("--json", action="store_true")
+    m_list = mail.add_parser("list")
+    m_list.add_argument("name")
+    m_list.add_argument("--json", action="store_true")
+    for state, verb in (("archived", "archive"), ("open", "reopen")):
+        m_state = mail.add_parser(verb)
+        m_state.add_argument("name")
+        m_state.add_argument("id")
+        m_state.add_argument("--json", action="store_true")
+        m_state.set_defaults(state=state)
+    p_edit = sub.add_parser("propose-edit", help="Land a new ROUTINE.md or PLAYBOOK.md (stdin) through the queue.")
+    p_edit.add_argument("name")
+    p_edit.add_argument("--file", default="ROUTINE.md")
+    p_edit.add_argument("--note", default="")
+    p_edit.add_argument("--no-enqueue", action="store_true")
+    p_edit.add_argument("--json", action="store_true")
     sub.add_parser("check", help="Validate every routines/*/ROUTINE.md.")
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
@@ -1054,8 +1678,29 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         print(json.dumps(rendered, indent=2) if args.json else rendered["text"])
         return 0
+    def emit(value, text: str | None = None) -> int:
+        print(json.dumps(value, indent=2) if getattr(args, "json", False) else (text if text is not None else value))
+        return 0
+
     if args.mode == "run":
-        return run(find(args.name, repo), repo, args.dry_run, args.catch_up)
+        return run(find(args.name, repo), repo, args.dry_run, args.catch_up,
+                   runner=args.runner, model=args.model, effort=args.effort)
+    if args.mode == "tick" and not args.names:
+        # Config mode: whatever this machine enabled. A routine that has gone from the checkout or
+        # whose schedule the dispatcher cannot read is reported and skipped, not fatal to the rest.
+        known = {r.name for r in discover(repo)}
+        names = []
+        for name in sorted(enabled_names(load_config(repo))):
+            if name not in known:
+                print(f"{name}: enabled but there is no routines/{name}/ROUTINE.md", file=sys.stderr)
+                continue
+            try:
+                factory_routines([name], repo)
+            except SystemExit as exc:
+                print(exc, file=sys.stderr)
+                continue
+            names.append(name)
+        return tick(factory_routines(names, repo), repo, args.dry_run) if names else (heartbeat() or 0) if not args.dry_run else 0
     if args.mode in ("tick", "install-scheduler"):
         routines = factory_routines(args.names, repo)
         if args.mode == "tick":
@@ -1066,12 +1711,57 @@ def main(argv: list[str] | None = None) -> int:
             if sys.platform != "darwin":
                 parser.error("install-scheduler --apply requires launchd; invoke tick from your system timer")
             RUN_LOGS.mkdir(parents=True, exist_ok=True)
+            if not routines and not config_path().exists():
+                # Keep what a fixed-list install was running before it switches to the configuration.
+                with config_lock():
+                    save_config(load_config(repo))
             with routine_lock(".scheduler"):
                 load_launch_agent(scheduler_path(), SCHEDULER_LABEL, body)
-            print(f"installed {scheduler_path()}: {', '.join(r.name for r in routines)}")
-        else:
-            print(body.decode(), end="")
+            owned = ", ".join(r.name for r in routines) or "the routines enabled in " + str(config_path())
+            return emit({"installed": str(scheduler_path()), "names": [r.name for r in routines] or None},
+                        f"installed {scheduler_path()}: {owned}")
+        print(body.decode(), end="")
         return 0
+    if args.mode == "uninstall-scheduler":
+        message = uninstall_scheduler()
+        return emit({"message": message}, message)
+    if args.mode == "configure":
+        note = sys.stdin.read() if args.note_stdin else None
+        enabled = None if args.enabled is None else args.enabled == "yes"
+        result = configure(args.name, repo, enabled=enabled, schedule=args.schedule, runner=args.runner,
+                           model=args.model, effort=args.effort, note=note)
+        return emit(result, json.dumps(result["entry"]) + "".join(f"\nwarning: {w}" for w in result["warnings"]))
+    if args.mode == "detail":
+        result = detail(args.name, repo)
+        return emit(result, json.dumps(result, indent=2))
+    if args.mode == "show":
+        text = report_text(find(args.name, repo), repo, args.source)
+        return emit({"source": args.source, "text": text}, text)
+    if args.mode == "start":
+        result = start(find(args.name, repo), repo, args.runner, args.model, args.effort)
+        return emit(result, f"started {args.name} (pid {result['pid']})")
+    if args.mode == "stop":
+        result = stop(find(args.name, repo))
+        return emit(result, f"sent SIGTERM to {args.name}'s runner (pid {result['pid']})")
+    if args.mode == "mail":
+        if not args.name:
+            raise SystemExit("name the routine (or run inside one, where FIELD_ROUTINE_NAME is set)")
+        find(args.name, repo)
+        if args.mail == "inbox":
+            print(inbox(args.name, args.peek))
+            return 0
+        if args.mail in ("post", "reply"):
+            item = post(args.name, args.sender, args.subject, sys.stdin.read(),
+                        args.id if args.mail == "reply" else None)
+            return emit(item, f"posted {item['id']} to {args.name}'s mailbox")
+        if args.mail == "list":
+            found = messages(args.name)
+            return emit(found, "\n".join(f"{m['id']}  {m['state']:<9} {m['subject']}" for m in found) or "(empty)")
+        item = set_state(args.name, args.id, args.state)
+        return emit(item, f"{item['id']}: {item['state']}")
+    if args.mode == "propose-edit":
+        result = propose_edit(args.name, repo, args.file, sys.stdin.read(), args.note, not args.no_enqueue)
+        return emit(result, json.dumps(result, indent=2))
     if args.mode == "check":
         faults = check(repo)
         for fault in faults:

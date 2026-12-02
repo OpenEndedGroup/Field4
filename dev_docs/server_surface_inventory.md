@@ -25,9 +25,9 @@ the category, which is enough to decide whether the new door wanted a guard.
 It is not the whole story of Field's exposure, and two other guards own the parts it leaves
 out:
 
-- **state-changing HTTP routes** — 64 of them, 51 with a named verb and 13 that name no verb
+- **state-changing HTTP routes** — 65 of them, 52 with a named verb and 13 that name no verb
   at all — belong to `FieldApiCorsExposureTest.everyMutatingRouteAndItsGuardIsPinned`, which
-  has pinned them since 2026-08-12 and counts the routes without their own guard (**56 of 64**). The
+  has pinned them since 2026-08-12 and counts the routes without their own guard (**56 of 65**). The
   Local AI model-discovery probe has a same-site check and permits trusted remote Field clients. This
   page does not duplicate that table, but it does count the thirteen verbless routes below,
   because a door that answers every method has to appear in an inventory of doors;
@@ -69,7 +69,7 @@ default**. That inversion is the single most useful sentence on either page.
 
 ## HTTP read routes
 
-56 routes, 42 of them with no route-specific guard. `guard` is computed from the handler
+58 routes, 42 of them with no route-specific guard. `guard` is computed from the handler
 body by the docs-route vocabulary the mutating census also uses
 (`docsAnnotations.kt:739#fun ApplicationCall.refuseUnlessSameSiteDocsClient`,
 `docsAnnotations.kt:723#fun ApplicationCall.refuseUnlessLocalDocsClient`); there is no `install(Authentication)`
@@ -127,6 +127,8 @@ mutation; it is a different one.
 | `GET /api/remote-field/lan` | `FieldLanDiscovery.kt` | loopback + same-site |
 | `GET /api/routines` | `routinesPage.kt` | loopback + same-site |
 | `GET /api/routines/adopt` | `routinesPage.kt` | loopback + same-site |
+| `GET /api/routines/detail` | `routinesPage.kt` | loopback + same-site |
+| `GET /api/routines/report` | `routinesPage.kt` | loopback + same-site |
 | `GET /api/terminal` | `terminal.kt` | loopback + same-site |
 | `GET /api/webrtc-config` | `WebRTCRoutes.kt` | none |
 | `GET /api/vulkan-status` | `Server.kt` | loopback + same-site |

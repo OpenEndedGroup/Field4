@@ -3,6 +3,7 @@ name: docs-teaching-code
 title: Field teaching code and starting places
 summary: Reviews new runnable examples and starting places for clarity, live editing and accurate API links.
 kind: agent
+runner: codex
 codex-model: gpt-6.2-sol
 schedule: 0 14 * * 3
 runtime-hours: 3
@@ -14,6 +15,10 @@ reports: runs
 ---
 
 # Field teaching code and starting places
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox
+docs-teaching-code`. Messages there override this routine's defaults; post what only he can decide
+with `mail post` (`$REPO/routines/MAILBOX.md`).
 
 Read the teaching-code handoff in
 `dev_docs/handoffs/2026-11-26-catch-up-recent-field-teaching-code-and-starting-places.md`

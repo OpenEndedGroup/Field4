@@ -4,7 +4,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** `GET /api/routines/adopt` turns its query into a `tools/routines.py` argv only for a real name and harness. */
+/**
+ * The routines page's routes turn a request into a `tools/routines.py` argv only for what the page
+ * would send: a real name and harness, a cron schedule, a known runner and effort, a message id.
+ */
 class RoutinesPageTest {
     @Test
     fun aRoutineAndHarnessBecomeAnInstallArgv() {
@@ -20,5 +23,55 @@ class RoutinesPageTest {
         for (harness in listOf("", "launchd --apply", "systemd", "PROMPT")) {
             assertNull(routineAdoptArguments("nightly-ci", harness), harness)
         }
+    }
+
+    @Test
+    fun configureSendsOnlyTheFieldsThePageSet() {
+        val command = routineActionCommand(RoutineAction(action = "configure", name = "scout", enabled = true, runner = "codex", note = "be brief"))
+        assertEquals(listOf("configure", "scout", "--json", "--enabled=yes", "--runner=codex", "--note-stdin"), command?.arguments)
+        assertEquals("be brief", command?.stdin)
+        val cleared = routineActionCommand(RoutineAction(action = "configure", name = "scout", schedule = "", model = ""))
+        assertEquals(listOf("configure", "scout", "--json", "--schedule=", "--model="), cleared?.arguments)
+        assertEquals(
+            listOf("configure", "scout", "--json", "--schedule=20 */4 * * *"),
+            routineActionCommand(RoutineAction(action = "configure", name = "scout", schedule = "20 */4 * * *"))?.arguments,
+        )
+    }
+
+    @Test
+    fun textGoesOverStdinAndValuesCannotBecomeFlags() {
+        val reply = routineActionCommand(RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", subject = "--apply", text = "yes"))
+        assertEquals(listOf("mail", "reply", "scout", "20261202-151719-014209-routine", "--subject=--apply", "--json"), reply?.arguments)
+        assertEquals("yes", reply?.stdin)
+        val edit = routineActionCommand(RoutineAction(action = "propose-edit", name = "scout", file = "PLAYBOOK.md", subject = "tighter", text = "body"))
+        assertEquals(listOf("propose-edit", "scout", "--file=PLAYBOOK.md", "--note=tighter", "--json"), edit?.arguments)
+        assertEquals(
+            listOf("start", "nightly-ci", "--json", "--runner=claude", "--effort=high"),
+            routineActionCommand(RoutineAction(action = "start", name = "nightly-ci", runner = "claude", effort = "high"))?.arguments,
+        )
+        assertEquals(listOf("show", "scout", "nightly/scout-journal:reports/2026-12-01.md", "--json"),
+            routineReportArguments("scout", "nightly/scout-journal:reports/2026-12-01.md"))
+    }
+
+    @Test
+    fun actionsThePageWouldNeverSendAreRefused() {
+        val refused = listOf(
+            RoutineAction(action = "configure", name = "../x"),
+            RoutineAction(action = "configure", name = "scout", schedule = "0 1 * * *; rm -rf"),
+            RoutineAction(action = "configure", name = "scout", runner = "gpt"),
+            RoutineAction(action = "configure", name = "scout", model = "a b"),
+            RoutineAction(action = "configure", name = "scout", effort = "huge"),
+            RoutineAction(action = "configure", name = "scout", note = "x".repeat(4001)),
+            RoutineAction(action = "start", name = "scout", model = "--dangerously"),
+            RoutineAction(action = "mail-reply", name = "scout", id = "../../etc", text = "x"),
+            RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", text = " "),
+            RoutineAction(action = "mail-new", name = "scout", subject = "two\nlines", text = "x"),
+            RoutineAction(action = "propose-edit", name = "scout", file = "../../AGENTS.md", text = "x"),
+            RoutineAction(action = "install", name = "scout"),
+            RoutineAction(action = "", name = "scout"),
+        )
+        for (request in refused) assertNull(routineActionCommand(request), request.toString())
+        for (source in listOf("", "--json", "a\nb", "x".repeat(1001))) assertNull(routineReportArguments("scout", source), source)
+        assertNull(routineDetailArguments("Scout"))
     }
 }

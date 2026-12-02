@@ -9,23 +9,66 @@
 <link rel="stylesheet" href="/iosevka.css">
 <link rel="stylesheet" href="/field-tool-pages.css">
 <style>
+main { width: min(1320px, 97vw); }
 header nav { display: flex; gap: 20px; flex-wrap: wrap; }
-.routine { display: grid; gap: 10px; }
-.routine-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.routine-head h2 { margin: 0; color: var(--cyan); text-transform: none; letter-spacing: 0; font-size: 16px; }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
-.facts dt { color: var(--soft); }
-.facts dd { margin: 0; }
-.runs { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.run { width: 12px; height: 12px; border-radius: 3px; background: var(--soft); opacity: .45; }
+#scheduler .row { margin: 6px 0 0; }
+.layout { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+#list { padding: 8px; display: grid; gap: 4px; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+.item { display: grid; gap: 4px; text-align: left; padding: 9px 11px; border-radius: 8px; border: 1px solid transparent; background: transparent; }
+.item:hover:not(:disabled) { border-color: var(--field-border); }
+.item.selected { border-color: var(--field-border-strong); background: rgba(0, 0, 0, .45); }
+.item .top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.item .title { color: var(--text); font-size: 13px; }
+.item .sub { color: var(--soft); font-size: 11.5px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pill { border-radius: 999px; padding: 1px 8px; font-size: 11px; border: 1px solid var(--border); color: var(--soft); white-space: nowrap; }
+.pill.ok { color: var(--ok); border-color: rgba(174, 240, 198, .35); }
+.pill.warn { color: var(--warn); border-color: rgba(255, 241, 118, .35); }
+.pill.bad { color: var(--danger); border-color: rgba(255, 111, 111, .45); }
+.pill.field { color: var(--cyan); border-color: var(--field-border-strong); }
+.pill.mail { color: #111; background: var(--warn); border-color: var(--warn); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.runs { display: flex; gap: 3px; align-items: center; }
+.run { width: 9px; height: 9px; border-radius: 2px; background: var(--soft); opacity: .45; }
 .run.good { background: var(--ok); opacity: 1; }
 .run.bad { background: var(--danger); opacity: 1; }
 .run.skip { background: var(--warn); opacity: .8; }
-.last { color: var(--text); }
-.adopt { display: grid; gap: 8px; }
-.adopt .row { margin: 0; }
-.adopt pre { background: rgba(0, 0, 0, .55); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; max-height: 340px; overflow: auto; }
-.adopted { color: var(--ok); }
+#detail { min-height: 60vh; }
+#detail .head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+#detail h2.name { margin: 0; color: var(--cyan); text-transform: none; letter-spacing: 0; font-size: 18px; }
+.tabs { display: flex; gap: 4px; margin: 14px 0 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: 8px 12px; color: var(--soft); }
+.tabs button.on { color: var(--text); border-bottom-color: var(--cyan); }
+.tabs .count { color: var(--warn); margin-left: 4px; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 16px; margin: 0; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+.form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; margin: 4px 0 8px; }
+.form > label { color: var(--soft); }
+.form .hint { color: var(--soft); font-size: 11.5px; margin-left: 8px; }
+.form input[type=text] { width: min(260px, 100%); }
+textarea {
+    font: inherit; font-size: 12px; line-height: 1.45; color: var(--text); background: rgba(0, 0, 0, .7);
+    border: 1px solid rgba(72, 201, 255, .35); border-radius: 7px; padding: 8px 10px; width: 100%; resize: vertical;
+}
+textarea:focus { border-color: var(--field-cyan); }
+textarea.code { min-height: 46vh; font-size: 12px; tab-size: 4; white-space: pre; }
+pre.box { background: rgba(0, 0, 0, .55); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; max-height: 60vh; overflow: auto; }
+.block { margin: 18px 0 0; }
+.block > h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 8px; }
+table.history td.verdict { color: var(--text); }
+table.history tr { cursor: pointer; }
+table.history tr:hover td { background: rgba(255, 255, 255, .03); }
+table.history tr.on td { background: rgba(72, 201, 255, .08); }
+.message { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
+.message.from-marc { margin-left: 36px; border-color: var(--field-border); }
+.message.open { border-color: rgba(255, 241, 118, .45); }
+.message .meta { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--soft); font-size: 11.5px; }
+.message .meta b { color: var(--text); font-weight: 400; font-size: 13px; }
+.message .reply { display: grid; gap: 6px; }
+.status-line { font-size: 12px; min-height: 1.4em; }
+.status-line.ok { color: var(--ok); }
+.status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
 </style>
 </head>
@@ -33,103 +76,438 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 <script src="/fieldWebglBackground.js"></script>
 <script>window.FieldWebGLBackground?.install(document.body, { fixed: true });</script>
 <main>
-<header><div><h1>Routines</h1><p>Work that runs on a schedule against this checkout: overnight loops that improve, test and benchmark Field, and the housekeeping behind them. Field does not schedule anything itself; adopt a routine into the scheduler you already use.</p></div><nav><a href="/welcome">Welcome</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
+<header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
+<section id="scheduler"><div class="muted">Reading the scheduler…</div></section>
 <div id="conflicts"></div>
-<div id="state" class="muted">Reading routines…</div>
-<p class="muted" style="margin:0 4px">Each square is one recent run, oldest first: <span class="run good" style="display:inline-block"></span> went through, <span class="run skip" style="display:inline-block"></span> skipped or partly run, <span class="run bad" style="display:inline-block"></span> found a problem. Hover a square for its report line.</p>
-<div id="routines" style="display:grid;gap:12px"></div>
+<div class="layout">
+  <section id="list"><div class="muted" style="padding:8px">Reading routines…</div></section>
+  <section id="detail"><p class="muted">Choose a routine.</p></section>
+</div>
 </main>
 <script>
+const RUNNERS = ["claude", "codex", "field"];
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const harnessLabels = { prompt: "Agent prompt", launchd: "launchd (macOS)", cron: "cron" };
 const harnessHints = {
-  prompt: "Paste this into an agent that can schedule tasks (Claude Code's scheduled tasks, Codex, …). The prompt only points at the routine's file, so later changes to the routine reach the schedule without re-scheduling.",
-  launchd: "A LaunchAgent that runs tools/routines.py run at the suggested time. Install it with the command in the first lines, or save the rest as the file it names.",
+  prompt: "Paste this into an agent that can schedule tasks. The prompt only points at the routine's file, so later changes to the routine reach that schedule without re-scheduling.",
+  launchd: "A LaunchAgent that runs this one routine at its suggested time, outside Field's scheduler.",
   cron: "A crontab line for the same thing. Add it with crontab -e.",
 };
+
+let report = null;
+let selected = decodeURIComponent(location.hash.slice(1)) || null;
+let tab = "schedule";
+let detail = null;
+let openSource = null;
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
-    if (key === "class") node.className = value; else if (key === "text") node.textContent = value; else node.setAttribute(key, value);
+    if (value == null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
   }
-  for (const child of children) if (child != null) node.append(child);
+  for (const child of children.flat()) if (child != null && child !== false) node.append(child);
   return node;
+}
+
+async function api(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(text.trim() || `${response.status}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const act = (body) => api("/api/routines/action", body);
+
+function ago(iso) {
+  if (!iso) return "never";
+  const seconds = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (Math.abs(seconds) < 90) return seconds >= 0 ? "just now" : "in a minute";
+  const span = (s) => s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} days`;
+  return seconds >= 0 ? `${span(seconds)} ago` : `in ${span(-seconds)}`;
+}
+
+function when(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return date.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function runClass(verdict) {
   const v = (verdict || "").toLowerCase();
   if (/skipp|not run|not certified/.test(v)) return "skip";
-  if (/regress|fail|red\b|refused|could not|error|not comparable/.test(v)) return "bad";
-  if (/no regressions|builds clean|merge|done|free:|what's new|^\d+ merge/.test(v)) return "good";
+  if (/regress|fail|red\b|refused|could not|error|not comparable|exit [1-9]/.test(v)) return "bad";
+  if (/no regressions|builds clean|merge|done|free:|what's new|^\d+ merge|cards?|exit 0/.test(v)) return "good";
   return "";
 }
 
-async function showAdopt(routine, harness, box) {
-  box.replaceChildren(el("p", { class: "muted", text: "Rendering…" }));
+const healthClass = { recorded: "ok", running: "field", awaiting: "", overdue: "bad", failed: "bad", interrupted: "bad", unscheduled: "", unknown: "warn" };
+const healthLabel = { recorded: "ran", running: "running", awaiting: "due", overdue: "overdue", failed: "failed", interrupted: "interrupted", unscheduled: "not scheduled", unknown: "unknown" };
+
+function describeCron(cron) {
+  const parts = (cron || "").trim().split(/\s+/);
+  if (parts.length !== 5) return "";
+  const [minute, hour, dom, month, dow] = parts;
+  const days = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
+  const pad = (n) => String(n).padStart(2, "0");
+  if (/^\d+$/.test(minute) && /^\d+$/.test(hour) && dom === "*" && month === "*") {
+    if (dow === "*") return `every day at ${pad(hour)}:${pad(minute)}`;
+    if (/^\d$/.test(dow)) return `${days[+dow]} at ${pad(hour)}:${pad(minute)}`;
+  }
+  if (/^\d+$/.test(minute) && /^\*\/\d+$/.test(hour) && dom === "*" && month === "*" && dow === "*") return `every ${hour.slice(2)} hours, at :${pad(minute)}`;
+  return "not a schedule Field's dispatcher runs (daily, weekly, every N hours)";
+}
+
+function runnerText(choice) {
+  if (!choice || choice.runner === "command") return "a script, no agent";
+  return [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The scheduler, and the list
+
+function renderScheduler() {
+  const s = report.scheduler;
+  const box = document.getElementById("scheduler");
+  const owned = report.routines.filter(r => r.adopted.includes("Field scheduler")).map(r => r.name);
+  const status = el("div", { class: "status-line" });
+  let line;
+  if (!s.installed) {
+    line = el("p", {}, "Field's scheduler is ", el("b", { text: "not installed" }), " on this machine. Routines you set to run here wait until it is: one LaunchAgent that wakes Field's dispatcher every minute.");
+  } else if (s.mode === "fixed") {
+    line = el("p", {}, "Field's scheduler is installed with a fixed list (", el("code", { text: (s.names || []).join(", ") }), s.agent ? `, runner ${s.agent}` : "", "). Reinstall it to have it read the choices on this page; those routines stay on.");
+  } else {
+    line = el("p", {}, "Field's scheduler is ", el("b", { text: "running" }), ` and dispatches ${owned.length ? owned.join(", ") : "nothing yet"}. `,
+      el("span", { class: "muted", text: s.lastTick ? `Last woke ${ago(s.lastTick)}.` : "It has not woken since it began recording." }));
+  }
+  const buttons = el("div", { class: "row" });
+  if (s.platform === "darwin") {
+    buttons.append(el("button", { class: "primary", text: s.installed ? (s.mode === "fixed" ? "Reinstall to read this page" : "Reinstall") : "Install Field's scheduler",
+      onclick: async (event) => {
+        if (!confirm("Install com.field4.scheduler? From then on Field starts the routines you set to run here, at their times, unattended.")) return;
+        await withStatus(event.target, status, () => act({ action: "scheduler-install" }), "Installed.");
+      } }));
+    if (s.installed) buttons.append(el("button", { class: "danger", text: "Stop the scheduler",
+      onclick: async (event) => {
+        if (!confirm("Stop Field's scheduler? Nothing it dispatches will run until you install it again. Your choices are kept.")) return;
+        await withStatus(event.target, status, () => act({ action: "scheduler-uninstall" }), "Stopped.");
+      } }));
+  } else {
+    buttons.append(el("span", { class: "muted", text: "On this system, call tools/routines.py tick once a minute from a system timer." }));
+  }
+  buttons.append(status);
+  box.replaceChildren(line, buttons);
+  document.getElementById("conflicts").replaceChildren(...(report.conflicts || []).map(text => el("div", { class: "notice", text: `Schedule clash: ${text}.` })));
+}
+
+function renderList() {
+  const list = document.getElementById("list");
+  list.replaceChildren(...report.routines.map(r => {
+    const recent = r.recent || [];
+    const runs = el("span", { class: "runs" }, [...recent].reverse().map(run => el("span", { class: `run ${runClass(run.verdict)}`, title: `${run.date}: ${run.verdict}` })));
+    const state = r.running ? "running" : r.health?.state;
+    const sub = el("div", { class: "sub" },
+      el("span", { class: `pill ${healthClass[state] || ""}`, text: healthLabel[state] || state || "?" }),
+      r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
+      r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
+      r.mail?.open ? el("span", { class: "pill mail", text: `${r.mail.open} for you` }) : null,
+      runs);
+    return el("button", { class: `item${r.name === selected ? " selected" : ""}`, onclick: () => select(r.name) },
+      el("div", { class: "top" }, el("span", { class: "title", text: r.title }), r.running ? el("span", { class: "dot", title: "running now" }) : null),
+      el("div", { class: "sub", text: `${describeCron(r.schedule)} · ${runnerText(r.runner)}` }),
+      sub);
+  }));
+}
+
+async function loadStatus() {
   try {
-    const response = await fetch(`/api/routines/adopt?name=${encodeURIComponent(routine.name)}&harness=${encodeURIComponent(harness)}`);
-    const text = await response.text();
-    if (!response.ok) throw new Error(text);
-    const rendered = JSON.parse(text);
-    const pre = el("pre", { text: rendered.text });
-    const copy = el("button", { class: "primary", text: "Copy" });
-    copy.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(rendered.text);
-      copy.textContent = "Copied";
-      setTimeout(() => { copy.textContent = "Copy"; }, 1500);
-    });
-    box.replaceChildren(el("p", { class: "muted", text: harnessHints[harness] }), pre, el("div", { class: "row" }, copy));
+    report = await api("/api/routines");
+    renderScheduler();
+    if (!selected || !report.routines.some(r => r.name === selected)) selected = report.routines.find(r => r.mail?.open)?.name || report.routines[0]?.name;
+    renderList();
+  } catch (error) {
+    document.getElementById("scheduler").replaceChildren(el("div", { class: "notice bad", text: String(error.message || error) }));
+  }
+}
+
+async function select(name, keepTab = false) {
+  selected = name;
+  history.replaceState(null, "", `#${encodeURIComponent(name)}`);
+  if (!keepTab) { openSource = null; }
+  renderList();
+  await loadDetail();
+}
+
+async function loadDetail() {
+  const box = document.getElementById("detail");
+  if (!selected) return;
+  try {
+    detail = await api(`/api/routines/detail?name=${encodeURIComponent(selected)}`);
+    renderDetail();
   } catch (error) {
     box.replaceChildren(el("div", { class: "notice bad", text: String(error.message || error) }));
   }
 }
 
-function card(routine) {
-  const recent = routine.recent || [];
-  const last = recent[0];
-  const runs = el("div", { class: "runs", title: "Most recent last" });
-  for (const run of [...recent].reverse()) runs.append(el("span", { class: `run ${runClass(run.verdict)}`, title: `${run.date}: ${run.verdict}` }));
-  const facts = el("dl", { class: "facts" },
-    el("dt", { text: "When" }), el("dd", { text: `${routine.when} (suggested)` }),
-    el("dt", { text: "Kind" }), el("dd", { text: routine.kind === "agent" ? "an agent follows ROUTINE.md" : "a script, no agent needed" }),
-    el("dt", { text: "Needs" }), el("dd", { text: routine.needs }),
-    el("dt", { text: "Uses" }), el("dd", { text: routine.cost }),
-    el("dt", { text: "Last run" }), el("dd", {}, last ? el("span", { class: "last", text: `${last.date}: ${last.verdict}` }) : el("span", { class: "muted", text: "none on this machine" })),
-  );
-  if (routine.now) facts.append(el("dt", { text: "Now" }), el("dd", { text: routine.now }));
-  if (routine.adopted?.length) facts.append(el("dt", { text: "Scheduled by" }), el("dd", { class: "adopted", text: routine.adopted.join(", ") }));
-  facts.append(el("dt", { text: "Definition" }), el("dd", {}, el("code", { text: routine.path })));
-  const box = el("div", { class: "adopt" });
-  const buttons = el("div", { class: "row" });
-  for (const harness of Object.keys(harnessLabels)) {
-    const button = el("button", { text: harnessLabels[harness] });
-    button.addEventListener("click", () => showAdopt(routine, harness, box));
-    buttons.append(button);
-  }
-  const errors = (routine.errors || []).length ? el("div", { class: "notice bad", text: routine.errors.join("; ") }) : null;
-  return el("section", { class: "routine", id: `routine-${routine.name}` },
-    el("div", { class: "routine-head" }, el("h2", { text: routine.title }), runs),
-    el("p", { text: routine.summary }),
-    facts, errors,
-    el("div", { class: "adopt" }, el("div", { class: "muted", text: "Adopt it:" }), buttons, box),
-  );
+async function refresh() {
+  await loadStatus();
+  await loadDetail();
 }
 
-async function load() {
-  const state = document.getElementById("state");
+async function withStatus(button, status, work, done) {
+  button.disabled = true;
+  status.className = "status-line muted";
+  status.textContent = "…";
   try {
-    const response = await fetch("/api/routines");
-    const text = await response.text();
-    if (!response.ok) throw new Error(text);
-    const report = JSON.parse(text);
-    document.getElementById("routines").replaceChildren(...report.routines.map(card));
-    document.getElementById("conflicts").replaceChildren(...(report.conflicts || []).map(line => el("div", { class: "notice", text: `Schedule clash: ${line}.` })));
-    state.textContent = `${report.routines.length} routines in ${report.repo}/routines`;
+    const result = await work();
+    const warnings = result?.warnings || [];
+    status.className = `status-line ${warnings.length ? "" : "ok"}`;
+    status.textContent = [typeof done === "function" ? done(result) : done, ...warnings.map(w => `Note: ${w}.`)].join(" ");
+    await refresh();
+    return result;
   } catch (error) {
-    state.replaceChildren(el("div", { class: "notice bad", text: String(error.message || error) }));
+    status.className = "status-line bad";
+    status.textContent = String(error.message || error);
+  } finally {
+    button.disabled = false;
   }
 }
-load();
+
+// ---------------------------------------------------------------------------------------------
+// One routine
+
+function entryOf(name) { return report.routines.find(r => r.name === name); }
+
+function renderDetail() {
+  const r = entryOf(detail.name);
+  const box = document.getElementById("detail");
+  const openMail = detail.mailbox.filter(m => m.from === "routine" && m.state === "open").length;
+  const tabs = [["schedule", "Schedule & runner"], ["prompt", "Prompt"], ["runs", "Runs"], ["mail", "Mailbox"], ["elsewhere", "Other schedulers"]];
+  const tabBar = el("div", { class: "tabs" }, tabs.map(([key, label]) => el("button", { class: tab === key ? "on" : "", onclick: () => { tab = key; renderDetail(); } },
+    label, key === "mail" && openMail ? el("span", { class: "count", text: `${openMail}` }) : null, key === "runs" ? el("span", { class: "muted", text: ` ${detail.runs.length + detail.reports.filter(x => !x.source.endsWith(".log")).length}` }) : null)));
+  const body = { schedule: scheduleTab, prompt: promptTab, runs: runsTab, mail: mailTab, elsewhere: elsewhereTab }[tab](r);
+  box.replaceChildren(
+    el("div", { class: "head" }, el("h2", { class: "name", text: detail.title }), el("code", { text: `routines/${detail.name}/` })),
+    el("p", { text: r.summary }),
+    (r.errors || []).length ? el("div", { class: "notice bad", text: r.errors.join("; ") }) : null,
+    tabBar, body);
+}
+
+function scheduleTab(r) {
+  const cfg = detail.config || {};
+  const rec = detail.recommended || {};
+  const agent = detail.kind === "agent";
+  const others = r.adopted.filter(a => a !== "Field scheduler");
+  const enabled = el("input", { type: "checkbox", checked: !!cfg.enabled });
+  const schedule = el("input", { type: "text", value: cfg.schedule || "", placeholder: detail.suggestedSchedule, spellcheck: "false" });
+  const scheduleHint = el("span", { class: "hint" });
+  const showHint = () => { scheduleHint.textContent = describeCron(schedule.value.trim() || detail.suggestedSchedule) + (schedule.value.trim() ? "" : " (suggested)"); };
+  schedule.addEventListener("input", showHint); showHint();
+  const runner = el("select", {}, el("option", { value: "", text: rec.runner ? `recommended: ${rec.runner}` : "machine default" }), RUNNERS.map(x => el("option", { value: x, text: x, selected: cfg.runner === x })));
+  const models = el("datalist", { id: "model-suggestions" }, Object.values(rec.models || {}).map(m => el("option", { value: m })));
+  const model = el("input", { type: "text", value: cfg.model || "", list: "model-suggestions", spellcheck: "false" });
+  const effort = el("select", {}, el("option", { value: "", text: rec.effort ? `recommended: ${rec.effort}` : "the agent's default" }), EFFORTS.map(x => el("option", { value: x, text: x, selected: cfg.effort === x })));
+  const modelHint = el("span", { class: "hint" });
+  const showModel = () => {
+    const chosen = runner.value || rec.runner || detail.runner.runner;
+    const suggested = (rec.models || {})[chosen];
+    model.placeholder = suggested ? `recommended: ${suggested}` : (chosen === "field" ? "not used by Field AI4" : "the agent's default");
+    model.disabled = chosen === "field";
+    modelHint.textContent = Object.keys(rec.models || {}).length ? `routine recommends ${Object.entries(rec.models).map(([k, v]) => `${k}: ${v}`).join(", ")}` : "";
+  };
+  runner.addEventListener("change", showModel); showModel();
+  const status = el("div", { class: "status-line" });
+  const save = el("button", { class: "primary", text: "Save", onclick: async (event) => {
+    const body = { action: "configure", name: detail.name, enabled: enabled.checked, schedule: schedule.value.trim() };
+    if (agent) Object.assign(body, { runner: runner.value, model: model.disabled ? "" : model.value.trim(), effort: effort.value });
+    if (enabled.checked && others.length && !cfg.enabled &&
+        !confirm(`${detail.title} is also scheduled by ${others.join(", ")}. Both would run it. Turn that one off first, or carry on?`)) return;
+    await withStatus(event.target, status, () => act(body), "Saved.");
+  } });
+  const form = el("div", { class: "form" },
+    el("label", { text: "Field runs it" }), el("label", {}, enabled, el("span", { class: "muted", text: report.scheduler.installed ? "dispatched by Field's scheduler at the time below" : "once Field's scheduler is installed" })),
+    el("label", { text: "Schedule" }), el("div", {}, schedule, scheduleHint),
+    agent ? el("label", { text: "Runner" }) : null, agent ? el("div", {}, runner) : null,
+    agent ? el("label", { text: "Model" }) : null, agent ? el("div", {}, model, models, modelHint) : null,
+    agent ? el("label", { text: "Effort" }) : null, agent ? el("div", {}, effort) : null,
+  );
+  const runStatus = el("div", { class: "status-line" });
+  const runButtons = el("div", { class: "row" },
+    detail.running
+      ? el("button", { class: "danger", text: "Stop this run", onclick: async (event) => {
+          if (!confirm(`Stop ${detail.title}? The agent and everything it started are sent SIGTERM.`)) return;
+          await withStatus(event.target, runStatus, () => act({ action: "stop", name: detail.name }), "Stopping.");
+        } })
+      : el("button", { text: "Run now", onclick: async (event) => {
+          if (!confirm(`Start ${detail.title} now, as ${runnerText(detail.runner)}? It runs unattended for up to ${r.runtimeHours} h and may edit the checkout's worktrees and land branches.`)) return;
+          await withStatus(event.target, runStatus, () => act({ action: "start", name: detail.name }), (res) => `Started (pid ${res.pid}). Its log appears under Runs.`);
+        } }),
+    runStatus);
+  const last = detail.lastRun;
+  const facts = el("dl", { class: "facts" },
+    el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source === "routine" ? "the routine's recommendation" : detail.runner.source === "this machine" ? "set here" : detail.runner.source})` : ""}` }),
+    el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
+    el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
+    el("dt", { text: "Last run here" }), el("dd", { text: last ? `${when(last.startedAt)}, ${last.trigger || "scheduled"}${"exit" in last ? `, exit ${last.exit}` : ", no exit recorded"}` : "none by Field's runner" }),
+    el("dt", { text: "Scheduled by" }), el("dd", { class: others.length && cfg.enabled ? "" : "", text: r.adopted.length ? r.adopted.join(", ") : "nothing on this machine" }),
+    el("dt", { text: "Takes" }), el("dd", { text: `up to ${r.runtimeHours} h; ${r.diskGib || 0} GiB free disk${r.quiet === "yes" ? "; a quiet machine" : ""}` }),
+    el("dt", { text: "Needs" }), el("dd", { text: r.needs }),
+    el("dt", { text: "Uses" }), el("dd", { text: r.cost }),
+    r.now ? el("dt", { text: "Now" }) : null, r.now ? el("dd", { text: r.now }) : null,
+  );
+  return el("div", {},
+    others.length && cfg.enabled ? el("div", { class: "notice", text: `Also scheduled by ${others.join(", ")}: both will run it. Turn that schedule off once Field's is the one you want.` }) : null,
+    form, el("div", { class: "row" }, save, status),
+    el("div", { class: "block" }, el("h3", { text: "Now" }), runButtons),
+    el("div", { class: "block" }, el("h3", { text: "Facts" }), facts));
+}
+
+function promptTab() {
+  const cfg = detail.config || {};
+  const blocks = [];
+  if (detail.prompt) {
+    blocks.push(el("div", { class: "block" }, el("h3", { text: "What the runner is given" }),
+      el("p", { class: "muted", text: "Field's runner hands the agent this on stdin. It only points at the definition below, so an edit to the routine reaches the next run without rescheduling." }),
+      el("pre", { class: "box", text: detail.prompt })));
+    const note = el("textarea", { rows: 4, placeholder: "Standing guidance for this routine on this machine, added to every run's prompt. For a one-off, write to its mailbox instead." });
+    note.value = cfg.note || "";
+    const status = el("div", { class: "status-line" });
+    blocks.push(el("div", { class: "block" }, el("h3", { text: "Standing note" }), note,
+      el("div", { class: "row" }, el("button", { class: "primary", text: "Save note", onclick: (event) => withStatus(event.target, status, () => act({ action: "configure", name: detail.name, note: note.value }), "Saved; the next run reads it.") }), status)));
+  } else {
+    blocks.push(el("div", { class: "block" }, el("h3", { text: "What the runner runs" }), el("pre", { class: "box", text: detail.command || "" })));
+  }
+  const files = [["ROUTINE.md", detail.definition]];
+  if (detail.playbook != null) files.push(["PLAYBOOK.md", detail.playbook]);
+  for (const [file, text] of files) {
+    const area = el("textarea", { class: "code", spellcheck: "false" });
+    area.value = text;
+    const subject = el("input", { type: "text", placeholder: "what changed, for the commit", style: "width:min(420px,100%)" });
+    const status = el("div", { class: "status-line" });
+    const land = el("button", { class: "primary", text: "Land this edit", onclick: async (event) => {
+      if (area.value === text) { status.className = "status-line muted"; status.textContent = "No change."; return; }
+      await withStatus(event.target, status, () => act({ action: "propose-edit", name: detail.name, file, subject: subject.value, text: area.value }),
+        (res) => res.branch ? `Committed on ${res.branch}. ${res.enqueue?.output || ""}` : (res.message || "No change from main."));
+    } });
+    blocks.push(el("div", { class: "block" }, el("h3", { text: file }),
+      el("p", { class: "muted", text: "Edits go on a branch of their own and through the landing queue, like any change to main; runs read main's copy once it lands." }),
+      area, el("div", { class: "row" }, subject, land, el("button", { text: "Revert", onclick: () => { area.value = text; } }), status)));
+  }
+  return el("div", {}, blocks);
+}
+
+function runsTab() {
+  const viewer = el("pre", { class: "box", text: openSource ? "Reading…" : "Choose a run to read its report or log." });
+  const rows = [];
+  const show = async (source, row) => {
+    openSource = source;
+    for (const other of rows) other.classList.toggle("on", other === row);
+    viewer.textContent = "Reading…";
+    try {
+      const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}`);
+      viewer.textContent = result.text || "(empty)";
+    } catch (error) {
+      viewer.textContent = String(error.message || error);
+    }
+  };
+  const byLog = Object.fromEntries(detail.runs.map(x => [x.source, x]));
+  const entries = [...detail.reports];
+  for (const run of detail.runs) if (!entries.some(e => e.source === run.source)) entries.push({ date: (run.startedAt || "").slice(0, 10), verdict: run.verdict, source: run.source });
+  entries.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (byLog[b.source]?.startedAt || "").localeCompare(byLog[a.source]?.startedAt || ""));
+  const table = el("table", { class: "history" }, el("tr", {}, el("th", { text: "Date" }), el("th", { text: "Outcome" }), el("th", { text: "From" })),
+    entries.map(entry => {
+      const log = byLog[entry.source];
+      const from = log ? `Field's runner${log.scheduled ? ", scheduled" : ", by hand"}${log.runner ? ` · ${log.runner}` : ""}${log.exit == null ? " · no exit yet" : ` · exit ${log.exit}`}`
+        : entry.source === "main" ? "a commit on main" : entry.source.includes(":") ? `journal ${entry.source.split(":")[0]}` : "report file";
+      const row = el("tr", { class: openSource === entry.source ? "on" : "" },
+        el("td", { class: "num", text: log?.startedAt ? when(log.startedAt) : entry.date }),
+        el("td", { class: "verdict" }, el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
+        el("td", { class: "muted", text: from }));
+      if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
+      rows.push(row);
+      return row;
+    }));
+  if (openSource) setTimeout(() => show(openSource, rows.find(r => r.classList.contains("on"))), 0);
+  return el("div", {}, entries.length ? table : el("p", { class: "muted", text: "No runs found on this machine yet." }),
+    el("div", { class: "block" }, el("h3", { text: "Report" }), viewer));
+}
+
+function mailTab() {
+  const items = detail.mailbox;
+  const byId = Object.fromEntries(items.map(m => [m.id, m]));
+  const roots = items.filter(m => !m.replyTo || !byId[m.replyTo]).sort((a, b) => b.id.localeCompare(a.id));
+  const repliesTo = (id) => items.filter(m => m.replyTo === id).sort((a, b) => a.id.localeCompare(b.id));
+  const stateText = { open: "waiting for you", answered: "answered", archived: "filed", unread: "the next run reads it", delivered: "read by a run" };
+  const card = (m) => {
+    const fromMarc = m.from === "marc";
+    const status = el("div", { class: "status-line" });
+    const parts = [
+      el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : detail.title }), el("span", { text: when(m.at) }),
+        el("span", { class: `pill ${m.state === "open" ? "warn" : m.state === "unread" ? "field" : ""}`, text: stateText[m.state] || m.state })),
+      el("pre", { text: m.body }),
+    ];
+    if (!fromMarc) {
+      const text = el("textarea", { rows: 3, placeholder: "Your answer; the next run reads it before it starts." });
+      parts.push(el("div", { class: "reply" }, text, el("div", { class: "row" },
+        el("button", { class: "primary", text: "Send answer", onclick: (event) => text.value.trim() && withStatus(event.target, status, () => act({ action: "mail-reply", name: detail.name, id: m.id, text: text.value }), "Sent.") }),
+        m.state === "archived"
+          ? el("button", { text: "Reopen", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened.") })
+          : el("button", { text: "File it", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Filed.") }),
+        status)));
+    } else if (m.state === "unread") {
+      parts.push(el("div", { class: "row" }, el("button", { text: "Withdraw", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Withdrawn.") }), status));
+    }
+    return el("div", { class: `message ${fromMarc ? "from-marc" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
+  };
+  const subject = el("input", { type: "text", placeholder: "Subject", style: "width:min(420px,100%)" });
+  const text = el("textarea", { rows: 4, placeholder: `Something for the next ${detail.title} run to read first: a priority, a correction, a question.` });
+  const status = el("div", { class: "status-line" });
+  const compose = el("div", { class: "block" }, el("h3", { text: "Write to it" }), el("div", { class: "reply" }, subject, text,
+    el("div", { class: "row" }, el("button", { class: "primary", text: "Send", onclick: (event) => text.value.trim() && withStatus(event.target, status, () => act({ action: "mail-new", name: detail.name, subject: subject.value, text: text.value }), "Sent; the next run reads it.") }), status)));
+  const threads = roots.filter(m => m.state !== "archived" || repliesTo(m.id).some(x => x.state === "unread"));
+  const filed = roots.filter(m => !threads.includes(m));
+  const thread = (m) => el("div", {}, card(m), repliesTo(m.id).map(card));
+  return el("div", {},
+    el("p", { class: "muted" }, "What this routine left for you, and what you have told it. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
+    threads.length ? threads.map(thread) : el("p", { class: "muted", text: "Nothing waiting." }),
+    compose,
+    filed.length ? el("details", { class: "block" }, el("summary", { class: "muted", text: `${filed.length} filed` }), filed.map(thread)) : null);
+}
+
+function elsewhereTab(r) {
+  const box = el("div", { class: "adopt" });
+  const show = async (harness) => {
+    box.replaceChildren(el("p", { class: "muted", text: "Rendering…" }));
+    try {
+      const rendered = await api(`/api/routines/adopt?name=${encodeURIComponent(r.name)}&harness=${encodeURIComponent(harness)}`);
+      const copy = el("button", { class: "primary", text: "Copy", onclick: async () => {
+        await navigator.clipboard.writeText(rendered.text);
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+      } });
+      box.replaceChildren(el("p", { class: "muted", text: harnessHints[harness] }), el("pre", { class: "box", text: rendered.text }), el("div", { class: "row" }, copy));
+    } catch (error) {
+      box.replaceChildren(el("div", { class: "notice bad", text: String(error.message || error) }));
+    }
+  };
+  return el("div", {},
+    el("p", { class: "muted", text: "Field's own scheduler is the one this page controls. To run this routine from another scheduler instead, render it for that one here. Don't schedule it in both." }),
+    el("div", { class: "row" }, Object.keys(harnessLabels).map(h => el("button", { text: harnessLabels[h], onclick: () => show(h) }))),
+    box);
+}
+
+window.addEventListener("hashchange", () => {
+  const name = decodeURIComponent(location.hash.slice(1));
+  if (name && name !== selected) select(name);
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadStatus(); });
+setInterval(() => { if (!document.hidden && !document.activeElement?.matches("textarea, input, select")) loadStatus(); }, 30000);
+loadStatus().then(() => selected && select(selected));
 </script>
 </body>
 </html>

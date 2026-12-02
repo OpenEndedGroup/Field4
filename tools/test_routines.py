@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import json
+import os
 import plistlib
 import shlex
 import subprocess
@@ -409,9 +410,10 @@ class ScheduleHealth(Isolated):
     def test_whole_run_disk_budget_blocks_before_command_start(self):
         self.routine.meta['disk-gib'] = '36'
         from types import SimpleNamespace
-        with mock.patch.object(routines, 'local_clock', return_value=self.now), mock.patch.object(routines.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)), mock.patch.object(routines, 'run_paths', return_value={'REPO': str(self.tmp), 'WORKTREE_BASE': str(self.tmp/'wt'), 'WORKSPACE': str(self.tmp/'ws')}), mock.patch.object(routines.subprocess, 'run') as execute, redirect_stdout(io.StringIO()):
+        with mock.patch.object(routines, 'local_clock', return_value=self.now), mock.patch.object(routines.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)), mock.patch.object(routines, 'run_paths', return_value={'REPO': str(self.tmp), 'WORKTREE_BASE': str(self.tmp/'wt'), 'WORKSPACE': str(self.tmp/'ws')}), mock.patch.object(routines.subprocess, 'run') as execute, mock.patch.object(routines, 'run_bounded') as spawn, redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(self.routine, self.tmp), 2)
             execute.assert_not_called()
+            spawn.assert_not_called()
         self.assertEqual(self.health()['state'], 'failed')
 
     def test_missing_executable_is_a_failed_attempt_not_a_missing_night(self):
@@ -471,6 +473,188 @@ class ScheduleHealth(Isolated):
             self.assertFalse(routines.notify_health(report))
             self.assertTrue(routines.notify_health(report))
             self.assertEqual(send.call_count, 2)
+
+
+class Factory(Isolated):
+    """This machine's configuration, runner choice, the mailbox, the page's reads, and edits that land."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        import field_agent
+        saved = os.environ.pop("FIELD_AGENT", None)
+        self.addCleanup(lambda: saved is not None and os.environ.__setitem__("FIELD_AGENT", saved))
+        patcher = mock.patch.object(field_agent, "AGENT_FILE", self.tmp / "no-agent-file")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_configure_round_trips_and_empty_clears(self):
+        write_routine(self.tmp, "alpha")
+        result = routines.configure("alpha", self.tmp, enabled=True, schedule="30 2 * * 3", runner="codex",
+                                    model="gpt-x", effort="high", note="be brief")
+        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "runner": "codex",
+                                           "model": "gpt-x", "effort": "high", "note": "be brief"})
+        self.assertTrue(any("not installed" in w for w in result["warnings"]))
+        routines.configure("alpha", self.tmp, schedule="", model="")
+        entry = routines.load_config(self.tmp)["routines"]["alpha"]
+        self.assertNotIn("schedule", entry)
+        self.assertNotIn("model", entry)
+        self.assertEqual(routines.enabled_names(routines.load_config(self.tmp)), {"alpha"})
+
+    def test_configure_refuses_what_the_dispatcher_cannot_run(self):
+        write_routine(self.tmp, "alpha")
+        write_routine(self.tmp, "cmd", kind="command", command="true")
+        for kwargs in ({"schedule": "0 0 1 * *"}, {"schedule": "nonsense"}, {"runner": "gpt"},
+                       {"model": "a b"}, {"effort": "huge"}):
+            with self.assertRaises(SystemExit, msg=kwargs):
+                routines.configure("alpha", self.tmp, **kwargs)
+        with self.assertRaises(SystemExit):
+            routines.configure("cmd", self.tmp, runner="claude")
+        self.assertFalse(routines.config_path().exists())
+
+    def test_override_schedule_is_what_tick_and_status_use(self):
+        write_routine(self.tmp, "alpha", schedule="0 1 * * *")
+        routines.configure("alpha", self.tmp, schedule="0 3 * * *")
+        routine = routines.factory_routines(["alpha"], self.tmp)[0]
+        self.assertEqual(routine.get("schedule"), "0 3 * * *")
+        entry = routines.status(self.tmp)["routines"][0]
+        self.assertEqual((entry["schedule"], entry["suggestedSchedule"]), ("0 3 * * *", "0 1 * * *"))
+
+    def test_runner_choice_order_and_recommendation(self):
+        write_routine(self.tmp, "alpha", runner="codex", **{"codex-model": "gpt-rec", "claude-model": "opus", "effort": "medium"})
+        routine = routines.find("alpha", self.tmp)
+        self.assertEqual(routines.runner_choice(routine, {}),
+                         {"runner": "codex", "model": "gpt-rec", "effort": "medium", "source": "routine"})
+        with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
+            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus")
+            machine = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"})
+            self.assertEqual((machine["runner"], machine["model"], machine["source"]), ("codex", "gpt-mine", "this machine"))
+        # A machine model chosen for codex is not handed to claude.
+        explicit = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"}, runner="claude")
+        self.assertEqual((explicit["runner"], explicit["model"]), ("claude", "opus"))
+        write_routine(self.tmp, "plain")
+        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default")
+
+    def test_agent_argv_flags(self):
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
+            claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
+        self.assertEqual(codex[-6:], ["--ephemeral", "--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+        self.assertEqual(claude[-4:], ["--model", "opus", "--effort", "high"])
+
+    def test_check_knows_the_recommendation_keys(self):
+        write_routine(self.tmp, "good", runner="claude", **{"claude-model": "opus", "effort": "high"})
+        write_routine(self.tmp, "bad", runner="gpt", effort="huge")
+        write_routine(self.tmp, "cmd", kind="command", command="true", runner="claude")
+        faults = "\n".join(routines.check(self.tmp))
+        self.assertNotIn("routines/good/", faults)
+        self.assertIn("routines/bad/ROUTINE.md: runner must be", faults)
+        self.assertIn("routines/bad/ROUTINE.md: effort must be", faults)
+        self.assertIn("routines/cmd/ROUTINE.md: `runner` is for agent routines", faults)
+
+    def test_first_config_keeps_a_fixed_list_install(self):
+        write_routine(self.tmp, "alpha")
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, ["alpha"], "codex")))
+        self.assertEqual(routines.load_config(self.tmp)["routines"], {"alpha": {"enabled": True, "runner": "codex"}})
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None)))
+        self.assertEqual(routines.installed_scheduler(self.tmp)["names"], None)
+        self.assertEqual(routines.scheduled_names(self.tmp), set())
+        routines.configure("alpha", self.tmp, enabled=True)
+        self.assertEqual(routines.scheduled_names(self.tmp), {"alpha"})
+
+    def test_mailbox_thread_and_inbox_delivers_once(self):
+        write_routine(self.tmp, "alpha")
+        asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 1, "unread": 0, "total": 1})
+        answer = routines.post("alpha", "marc", "", "yes to 2", reply_to=asked["id"])
+        self.assertEqual(answer["subject"], "Re: Digest")
+        self.assertEqual(routines.message("alpha", asked["id"])["state"], "answered")
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 0, "unread": 1, "total": 2})
+        peeked = routines.inbox("alpha", peek=True)
+        self.assertIn("> Card 1?", peeked)
+        self.assertIn("yes to 2", routines.inbox("alpha"))
+        self.assertIn("No new messages", routines.inbox("alpha"))
+        with self.assertRaises(SystemExit):
+            routines.message("alpha", "../../etc")
+        with self.assertRaises(SystemExit):
+            routines.set_state("alpha", answer["id"], "answered")
+
+    def test_report_text_refuses_files_that_are_not_the_routines_reports(self):
+        write_routine(self.tmp, "alpha")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        (logs / "20261202-010000-000000.log").write_text("# routine alpha at 2026-12-02T01:00:00+00:00 in /x\n# exit 0\n")
+        secret = self.tmp / "secret.log"
+        secret.write_text("no")
+        routine = routines.find("alpha", self.tmp)
+        self.assertIn("# exit 0", routines.report_text(routine, self.tmp, str(logs / "20261202-010000-000000.log")))
+        for source in (str(secret), str(logs / ".." / ".." / "x.log"), "nightly/journal:reports/x.md", "/etc/passwd"):
+            with self.assertRaises(SystemExit, msg=source):
+                routines.report_text(routine, self.tmp, source)
+        records = routines.run_records(routine)
+        self.assertEqual((records[0]["exit"], records[0]["startedAt"]), (0, "2026-12-02T01:00:00+00:00"))
+
+    def test_start_runs_in_the_background_and_stop_ends_it(self):
+        folder = write_routine(self.tmp, "slow", kind="command", command=f"{sys.executable} routines/slow/go.py")
+        (folder / "go.py").write_text("import time\nprint('started', flush=True)\ntime.sleep(60)\n")
+        env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
+        env.start()
+        self.addCleanup(env.stop)
+        routine = routines.find("slow", self.tmp)
+        # The child process computes RUN_LOGS from HOME, the same folder the patch points this one at.
+        routines.start(routine, self.tmp)
+        import time
+        def child_started():
+            return any("started" in log.read_text() for log in (routines.RUN_LOGS / "slow").glob("2*.log"))
+        for _ in range(100):
+            if routines._running("slow") and child_started():
+                break
+            time.sleep(0.1)
+        self.assertTrue(routines._running("slow"))
+        with self.assertRaises(SystemExit):
+            routines.start(routine, self.tmp)
+        routines.stop(routine)
+        for _ in range(100):
+            if not routines._running("slow"):
+                break
+            time.sleep(0.1)
+        self.assertFalse(routines._running("slow"))
+        state = json.loads((routines.RUN_LOGS / "slow" / "last-run.json").read_text())
+        self.assertEqual((state["exit"], state["trigger"]), (130, "manual"))
+
+    def test_propose_edit_commits_a_branch_without_touching_the_checkout(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", str(self.tmp), *args], check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        write_routine(self.tmp, "alpha")
+        git("add", ".")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "root")
+        before = (self.tmp / "routines/alpha/ROUTINE.md").read_text()
+        with self.assertRaises(SystemExit):
+            routines.propose_edit("alpha", self.tmp, "ROUTINE.md", "no frontmatter\n", enqueue=False)
+        with self.assertRaises(SystemExit):
+            routines.propose_edit("alpha", self.tmp, "../x", "text", enqueue=False)
+        self.assertIsNone(routines.propose_edit("alpha", self.tmp, "ROUTINE.md", before, enqueue=False)["branch"])
+        edited = before.replace("Do the thing.", "Do the better thing.")
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                                          "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}):
+            result = routines.propose_edit("alpha", self.tmp, "ROUTINE.md", edited, note="sharper", enqueue=False)
+        self.assertTrue(result["branch"].startswith("routines/alpha-"))
+        self.assertEqual(git("show", f"{result['branch']}:routines/alpha/ROUTINE.md") + "\n", edited)
+        self.assertEqual(git("log", "-1", "--format=%s", result["branch"]), "routines/alpha: sharper")
+        self.assertEqual((self.tmp / "routines/alpha/ROUTINE.md").read_text(), before)
+        self.assertEqual(git("status", "--porcelain"), "")
+        self.assertEqual(git("rev-parse", "--abbrev-ref", "HEAD"), "main")
+
+    def test_prompt_carries_the_mailbox_and_the_standing_note(self):
+        write_routine(self.tmp, "alpha")
+        prompt = routines.stub_prompt(routines.find("alpha", self.tmp), routines.run_paths(self.tmp), "Prefer code.")
+        self.assertIn("tools/routines.py mail inbox alpha", prompt)
+        self.assertTrue(prompt.endswith("Prefer code."))
+        detail = routines.detail("alpha", self.tmp)
+        for key in ("definition", "prompt", "runner", "reports", "runs", "mailbox", "config", "recommended"):
+            self.assertIn(key, detail)
 
 
 if __name__ == "__main__":
