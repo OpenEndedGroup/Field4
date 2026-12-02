@@ -76,13 +76,13 @@ not sign in reads "could not sign in" in its history, since it did nothing else.
 Choose a routine in the list, and its **Schedule & runner** tab is where you decide whether Field
 runs it on this machine, when, and with which agent.
 
-![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save at the top right; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
+![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
 
 Turn on **Field runs it**, and set the time if the suggested one does not suit you; the line under
 the schedule reads it back in words. An agent routine also takes a runner (Claude Code, Codex or
 Field's own AI4), a model and a reasoning effort. A routine can recommend all three in its
 `ROUTINE.md`, and the recommendation shows in a field you leave empty; what you type wins, for this
-computer. **Save** and **Run now** are at the top right, and while a run is going **Run now**
+computer. **Save** and **Run now** sit beside the settings, and while a run is going **Run now**
 becomes **Stop this run**.
 
 The facts underneath say what it runs as and when it runs next, how its last run went and what
@@ -107,7 +107,7 @@ is on `main`.
 ### Reading what a run did
 
 The **Runs** tab lists every report and run log on this computer, newest first, with how each run
-ended and how long it took. The run going now is lit, with its clock and its bar; open its log and
+ended and how long it took; the list scrolls on its own, so the log you open stays close. The run going now is lit, with its clock and its bar; open its log and
 it follows the run as it writes.
 
 A Codex log opens folded. Codex's final answer comes first, as the outcome, and its messages along
