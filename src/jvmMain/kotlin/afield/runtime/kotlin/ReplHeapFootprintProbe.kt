@@ -25,7 +25,9 @@ expect:
  * the first engine (one keeper engine already warmed the shared compiler application), and printed
  * as bytes per engine. `AFIELD_REPL_FOOTPRINT_COMPLETION=true` also warms each engine's completion
  * delegate, as opening a box's editor does. The class histogram of the largest population is
- * printed, top 25 by bytes, so what dominates is visible. Results live in
+ * printed, top 25 by bytes, so what dominates is visible. Each engine also runs `x * 10` and checks
+ * it sees its own `x`, and the first a type error that must come back as a compile diagnostic.
+ * `AFIELD_SHARED_REPL_ENV=1` measures [SharedReplEnvironment]. Results live in
  * `dev_docs/REPL_HEAP_FOOTPRINT.md`.
  */
 object ReplHeapFootprintProbe {
@@ -53,6 +55,15 @@ object ReplHeapFootprintProbe {
         var failure: String? = null
         e.execAndWait("val x = $i; x + 1", { failure = "compile $it" }, { failure = "eval $it" }, { failure = "exception $it" }, emptyList())
         check(failure == null) { "engine $i failed: $failure" }
+        // Each engine must see its own history, never another engine's `x` (the shared mode's risk).
+        val r = e.execAndWait("x * 10", { failure = "compile $it" }, { failure = "eval $it" }, { failure = "exception $it" }, emptyList())
+        val v = (r as? kotlin.script.experimental.api.ResultValue.Value)?.value
+        check(failure == null && v == i * 10) { "engine $i read x*10 = $v ($failure)" }
+        if (i == 0) {
+            var compileError: String? = null
+            e.execAndWait("val y: Int = \"no\"", { compileError = it.joinToString { d -> d.message } }, {}, {}, emptyList())
+            check(compileError?.contains("mismatch", ignoreCase = true) == true) { "engine $i compile error not reported: $compileError" }
+        }
         if (completion) kotlinx.coroutines.runBlocking { e.warmCompletion() }
         return e
     }
@@ -62,7 +73,7 @@ object ReplHeapFootprintProbe {
         val ns = ((System.getProperty("afield.replFootprint.n") ?: System.getenv("AFIELD_REPL_FOOTPRINT_N")) ?: "1,10,50").split(",").map { it.trim().toInt() }
         val completion = (System.getProperty("afield.replFootprint.completion") ?: System.getenv("AFIELD_REPL_FOOTPRINT_COMPLETION")) == "true"
         val keeper = build(-1, completion)
-        println("ReplHeapFootprintProbe maxHeap=${Runtime.getRuntime().maxMemory() shr 20} MiB completion=$completion")
+        println("ReplHeapFootprintProbe maxHeap=${Runtime.getRuntime().maxMemory() shr 20} MiB completion=$completion sharedReplEnvironment=${SharedReplEnvironment.enabled}")
         for ((index, n) in ns.withIndex()) {
             val base = usedAfterGc()
             val t0 = System.nanoTime()
