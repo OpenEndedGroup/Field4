@@ -316,6 +316,34 @@ the new object is seeded on the next frame, and the call returns its ID. Each re
 The same two Kotlin boxes as [above](#into-the-graphics), reading `"camera"` and `"outlines"`, draw
 the result.
 
+To seed by clicking, a third Kotlin box under the renderer listens for the mouse on the render
+window and publishes every click so far as one polyline. The shared memory works both ways, so the
+Python box reads those points back with `field.clicks("clicks")`, and its `publish` gains two lines:
+`for point in clicks.new(): seg.add(point=point)`. Because the camera quad fills the window, a
+click's place in the window (`e.uv`) is its place in the image:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/python_cv/segment_tracking.png" alt="A native Field render window showing the hand-tinted Serpentine Dance, with yellow GPU-drawn outlines that follow the dancer's spread skirt and the small white block at the right of the stage." wait="25" timeout="400" capture="native-window" native-wait-frames="90" trim-native=true graphics-context=true embed=true name="python-cv-segment-tracking" macro-file="../../dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml" capture-box="seg_camera_quad" requires="jep,python:cv2,python:torch,python:transformers"}
+:::static
+val clicks = NumpyShared.lines("clicks")
+val taken = mutableListOf<Vec2>()
+
+MouseEvents(renderer).onDown("left", "seed") { e ->
+    taken += e.uv
+    clicks.reserve(taken.size, 1)
+    val points = clicks.points().data
+    for ((i, p) in taken.withIndex()) {
+        points.put(2 * i, p.x)
+        points.put(2 * i + 1, p.y)
+    }
+    clicks.counts().data.put(0, taken.size)
+    clicks.publish(taken.size, 1)
+    DownResult.Keep
+}
+```
+
+The picture is the scene as the transcript leaves it: the dancer seeded by a point, the block seeded
+by the second box while the clip plays.
+
 On an Apple M-series laptop, at the clip's 480 × 360, EdgeTAM runs at about 7 frames a second on
 the GPU (MPS) for one object and 4 for two; on the CPU it is under one frame a second, and SAM 2.1
 tiny on the GPU about 1.5. The pipeline waits for the model, so the clip plays slower than its own

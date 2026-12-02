@@ -94,7 +94,9 @@ class SharedLines:
         This is how Kotlin talks back: a box that publishes to ``NumpyShared.lines(name)`` (mouse
         clicks, say) is read here.
         """
-        return [np.float32([[n.to.x, n.to.y] for n in f.nodes]).reshape(-1, 2) for f in self._k.lines()]
+        # Kotlin properties arrive through JEP as getters: FLine.nodes is getNodes(), Node.to is getTo()
+        return [np.float32([[n.getTo().x, n.getTo().y] for n in f.getNodes()]).reshape(-1, 2)
+                for f in self._k.lines()]
 
     def draw(self, channel: str = "lines", width: float = 480, height: float = 270) -> None:
         """Preview the published lines as SVG in the current box's output."""

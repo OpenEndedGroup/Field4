@@ -551,7 +551,7 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     ),
 }
 
-PYTHON_PREREQUISITE_GROUPS = {"manim": "manim"}
+PYTHON_PREREQUISITE_GROUPS = {"manim": "manim", "torch": "track", "transformers": "track"}
 
 REQUIRES_ATTR_RE = re.compile(r'(?m)^```\w*_?runner\b[^\n]*?\brequires="([^"]*)"')
 
