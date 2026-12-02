@@ -7,6 +7,7 @@
        for the cells that changed since it last asked and applies them to a CSS grid of spans, as the
        madp charGrid demo draws. Nothing a student writes runs here. -->
   <link rel="stylesheet" href="/fieldPanelTokens.css">
+  <link rel="stylesheet" href="/iosevka.css">
   <script src="/fieldPanelHost.js"></script>
   <style>
     html, body { margin: 0; padding: 0; background: var(--fp-bg, #0d0d0d); overflow: hidden; width: 100%; height: 100%; }
@@ -14,7 +15,11 @@
     #grid {
       position: absolute; left: 0; top: 0;
       display: grid;
-      font-family: 'Courier New', Courier, monospace;
+      /* Iosevka at its normal width, not the condensed cut the panels use: a grid of 1ch cells
+         reads as a terminal, the way the madp demo's Courier did. */
+      font-family: "Iosevka Web", ui-monospace, monospace;
+      font-stretch: normal;
+      font-weight: 400;
       font-size: 16px;
       line-height: 1.2em;
       background: #080808;
