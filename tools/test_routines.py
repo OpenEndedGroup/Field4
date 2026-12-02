@@ -72,6 +72,46 @@ class FieldScheduler(Isolated):
         self.assertEqual(state["scheduledAt"], "2026-12-02T01:00:00+00:00")
         self.assertEqual(state["exit"], 3)
 
+    def test_detached_ticks_start_overlapping_routines_side_by_side_once_each(self):
+        import time
+        env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
+        env.start()
+        self.addCleanup(env.stop)
+        stamps = self.tmp / "stamps"
+        stamps.mkdir()
+        for name in ("alpha", "beta"):
+            script = self.tmp / f"{name}.py"
+            script.write_text(f"import time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).write_text(str(time.time()))\n"
+                              "time.sleep(1.5)\n")
+            # Due this very minute, so the slot is open whichever minute the test runs in.
+            now = routines.local_clock()
+            write_routine(self.tmp, name, kind="command", command=shlex.join([sys.executable, str(script)]),
+                          schedule=f"{now.minute} {now.hour} * * *")
+        routines_ = [routines.find(n, self.tmp) for n in ("alpha", "beta")]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
+            for _ in range(50):
+                if all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock())) for r in routines_):
+                    break
+                time.sleep(0.1)
+            self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
+        self.assertEqual(out.getvalue().count("dispatched"), 2, out.getvalue())
+        for _ in range(100):
+            if all((stamps / n).exists() for n in ("alpha", "beta")) and not any(routines._running(n) for n in ("alpha", "beta")):
+                break
+            time.sleep(0.1)
+        started = [float((stamps / n).read_text()) for n in ("alpha", "beta")]
+        self.assertLess(abs(started[0] - started[1]), 1.0, "the second waited for the first")
+        for name in ("alpha", "beta"):
+            state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
+            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
+
+    def test_claude_routine_runs_may_launch_agents(self):
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
+        self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
+
     def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
         write_routine(self.tmp, "alpha", kind="command", command="false")
         routine = routines.find("alpha", self.tmp)

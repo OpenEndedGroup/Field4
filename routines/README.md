@@ -96,9 +96,12 @@ previous schedule has been retired.
 
 Field reads the routine schedules on each wake. It checks the latest daily, weekly or every-N-hours
 slot and starts work while the slot is still within `runtime-hours`. It records a claim before
-launching, so a repeated wake or a restart won't replay a failed or interrupted slot. The dispatcher
-runs one routine at a time, records exit codes and deadlines in `~/.afield/routines/<name>/`, and
-bounds scheduled runs by `runtime-hours`. Each wake also writes `scheduler-heartbeat.json`, which
+launching, so a repeated wake or a restart won't replay a failed or interrupted slot. Each due
+routine starts in a process of its own, so routines whose windows overlap (nightly CI, consolidation
+and self-improvement all run through the small hours) run side by side; a `quiet: yes` routine waits
+until nothing else runs, and nothing starts while it does. Runs record exit codes and deadlines in
+`~/.afield/routines/<name>/`, and are bounded by `runtime-hours`. Claude runs may use the Agent tool,
+which the routines that launch their own agents need. Each wake also writes `scheduler-heartbeat.json`, which
 the page reads to say whether anything is listening. On other systems, call
 `tools/routines.py tick` from a system timer once a minute.
 
