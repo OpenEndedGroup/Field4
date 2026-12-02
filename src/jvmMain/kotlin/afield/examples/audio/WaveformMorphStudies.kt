@@ -24,7 +24,9 @@ import afield.audio.synth.Param
 import afield.audio.synth.Piano
 import afield.audio.synth.PianoPreparation
 import afield.audio.synth.SamplesSignal
+import afield.audio.synth.Signal
 import afield.audio.synth.StereoAudioSample
+import afield.audio.synth.SynthContext
 import afield.audio.synth.WavetableOsc
 import afield.audio.synth.renderSignalsOffline
 import afield.audio.synth.patF0Frames
@@ -35,6 +37,7 @@ import java.nio.file.Path
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sin
@@ -345,7 +348,8 @@ object WaveformMorphStudies {
     }
 
     private fun extrapolationClip(extrapolated: Boolean): FloatArray {
-        val cycle = if (extrapolated) extrapolationRow(2.5, 2.2) else extrapolationRow(0.65, 1.0)
+        if (extrapolated) return renderExtrapolationSweep()
+        val cycle = extrapolationRow(0.65, 1.0)
         val wave = bandlimit(cycle, FFT(cycle.size))[5]
         val gain = (0.18 / rms(wave)).toFloat()
         return renderSignalsOffline(1.7, WavetableOsc(wave, Param(165f)) * gain, sampleRate = sampleRate)[0]
@@ -359,7 +363,7 @@ object WaveformMorphStudies {
     val clipNames: List<String> = listOf(
         "02-topology", "03-original", "03-periodic", "03-residual",
         "04-audio", "04-waveform", "04-fourier", "04-elastic", "04-waveform-elastic",
-        "05-flute-cello", "05-cello-voice", "05-trumpet-clarinet", "05-piano-prepared", "05-piano-pitch-gap", "05-piano-score-pitch", "05-prepared-cello",
+        "05-flute-cello", "05-cello-voice", "05-sung-phrase", "05-cello-song", "05-trumpet-clarinet", "05-piano-prepared", "05-piano-pitch-gap", "05-piano-score-pitch", "05-prepared-cello",
         "06-second", "06-linear-time", "06-dtw",
         "07-cello", "07-flute-residual", "07-transfer", "07-lpc",
         "08-four-way", "09-interior", "09-extrapolated",
@@ -395,6 +399,7 @@ object WaveformMorphStudies {
             "05-cello-voice" -> BakedWaveformMorph.bake(
                 instrumentPair("cello", "voice"), WaveformMix.pair(0.5), relativePitch = true,
             ).render(sampleRate, baseHz = 261.626, residualGain = 0.18f)
+            "05-sung-phrase", "05-cello-song" -> WaveformMorphMusic.render(name)
             "05-piano-prepared" -> pianoPreparationComparison()
             "05-piano-pitch-gap" -> pianoPreparationComparison(midi = PREPARED_A4, plainMidi = PLAIN_F4)
             "05-piano-score-pitch" -> pianoPreparationComparison(midi = PREPARED_A4, plainMidi = PLAIN_F4, midpointResidualGain = 0.18f, useScorePitch = true)
@@ -514,3 +519,45 @@ private fun crossings(wave: FloatArray): Int = wave.indices.count {
 private fun rms(data: FloatArray): Double = sqrt(data.sumOf { it.toDouble() * it } / data.size)
 private fun rmse(reference: FloatArray, estimate: FloatArray): Double =
     sqrt(reference.indices.sumOf { (reference[it].toDouble() - estimate[it]).pow(2) } / reference.size)
+
+private fun renderExtrapolationSweep(): FloatArray {
+    // At weight 2.5 all surviving harmonics are even. Sweep phase stretch here before
+    // bringing the fundamental back with opposite polarity, then return to the first table.
+    val times = doubleArrayOf(0.0, 1.0, 2.6, 4.5, 5.05, 6.4, 8.0, 8.2)
+    val shapeWeights = doubleArrayOf(0.65, 1.1, 2.5, 2.5, 2.75, 4.8, 0.65, 0.65)
+    val phaseStretches = doubleArrayOf(1.0, 1.3, 1.4, 6.4, 3.8, 2.9, 1.0, 1.0)
+    val framesPerSecond = 160.0
+    val fft = FFT(256)
+    var segment = 0
+    val tables = Array((times.last() * framesPerSecond).toInt() + 1) { row ->
+        val second = row / framesPerSecond
+        while (segment < times.lastIndex - 1 && second > times[segment + 1]) segment++
+        val t = (second - times[segment]) / (times[segment + 1] - times[segment])
+        val progress = t * t * (3.0 - 2.0 * t)
+        val shape = mix(shapeWeights[segment], shapeWeights[segment + 1], progress)
+        val stretch = mix(phaseStretches[segment], phaseStretches[segment + 1], progress)
+        val cycle = WaveformMorphStudies.extrapolationRow(shape, stretch)
+        val wave = bandlimit(cycle, fft)[5]
+        val gain = (0.18 / rms(wave)).toFloat()
+        FloatArray(wave.size) { wave[it] * gain }
+    }
+    val voice = object : Signal() {
+        private var tablePosition = 0.0
+        private var phase = 0.0
+
+        override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
+            val tableStep = framesPerSecond / ctx.sampleRate
+            val phaseStep = 165.0 / ctx.sampleRate
+            for (i in 0 until numFrames) {
+                val row = tablePosition.toInt().coerceAtMost(tables.lastIndex - 1)
+                val a = periodicSample(tables[row], phase)
+                val b = periodicSample(tables[row + 1], phase)
+                output[i] = mix(a, b, tablePosition - row).toFloat()
+                tablePosition = (tablePosition + tableStep).coerceAtMost(tables.lastIndex.toDouble())
+                phase += phaseStep
+                phase -= floor(phase)
+            }
+        }
+    }
+    return renderSignalsOffline(times.last(), voice, sampleRate = WaveformMorphStudies.sampleRate)[0]
+}
