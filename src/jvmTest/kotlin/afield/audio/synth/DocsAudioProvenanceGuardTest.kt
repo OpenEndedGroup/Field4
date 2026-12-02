@@ -73,7 +73,7 @@ class DocsAudioProvenanceGuardTest {
             Origin.MODAL_SYNTHESIS to 29,
             Origin.ADDITIVE_GRAINS to 3,
             Origin.NEURAL_SPEECH to 4,
-            Origin.WAVEFORM_MORPH to 31,
+            Origin.WAVEFORM_MORPH to 34,
         )
         assertEquals(
             expected,
@@ -434,6 +434,6 @@ class DocsAudioProvenanceGuardTest {
          * foot, through [patRenderStereoDirt] with `strict = true`. Its `walk.mp4` added a third, the
          * champion clip again as that video's soundtrack (`video-audio-spec="champion"`).
          */
-        const val EXPECTED_FENCE_COUNT = 204
+        const val EXPECTED_FENCE_COUNT = 207
     }
 }

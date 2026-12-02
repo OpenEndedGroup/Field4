@@ -8,6 +8,9 @@ import kotlin.math.floor
 import kotlin.math.round
 import kotlin.math.sin
 
+private const val MaxPhaseRotation = 1e6
+private const val MaxLogSpeedMagnitude = 12.0
+
 /**
  * A degree-one map of the phase circle. Phase and [rotation] are measured in cycles.
  *
@@ -18,11 +21,20 @@ import kotlin.math.sin
 class PhaseWarp(val rotation: Double = 0.0, coefficients: DoubleArray = DoubleArray(0)) {
     private val modes = coefficients.copyOf()
     val coefficients: DoubleArray get() = modes.copyOf()
+    private val logSpeedMagnitude = modes.sumOf { abs(it) }
+
+    /**
+     * Largest magnitude that [scaled] can take before rotation or log speed reaches its bound.
+     * The identity has no bound. When ranging over many rows, use their minimum and leave a small
+     * margin for floating-point rounding at the endpoint.
+     */
+    val maxStretchMagnitude: Double
+        get() = minOf(MaxPhaseRotation / abs(rotation), MaxLogSpeedMagnitude / logSpeedMagnitude)
 
     init {
-        require(rotation.isFinite() && abs(rotation) <= 1e6)
+        require(rotation.isFinite() && abs(rotation) <= MaxPhaseRotation)
         require(modes.size % 2 == 0 && modes.all { it.isFinite() })
-        require(modes.sumOf { abs(it) } <= 12.0) { "Log-speed coefficient budget exceeded" }
+        require(logSpeedMagnitude <= MaxLogSpeedMagnitude) { "Log-speed coefficient budget exceeded" }
     }
 
     /** Scale the unwrapped rotation and the log-speed modes before integrating. */

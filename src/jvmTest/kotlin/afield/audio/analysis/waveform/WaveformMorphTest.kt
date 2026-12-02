@@ -8,6 +8,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class WaveformMorphTest {
@@ -23,6 +24,19 @@ class WaveformMorphTest {
             assertEquals(1.0, map.at(u + 1) - mapped, 1e-10)
             previous = mapped
         }
+    }
+
+    @Test
+    fun `stretch magnitude reports the limiting constraint`() {
+        val shaped = PhaseWarp(0.25, [0.8, -1.2].toDoubleArray())
+        assertEquals(6.0, shaped.maxStretchMagnitude)
+        shaped.scaled(-5.99).phaseMap()
+        assertFailsWith<IllegalArgumentException> { shaped.scaled(6.01) }
+
+        val rotated = PhaseWarp(400_000.0)
+        assertEquals(2.5, rotated.maxStretchMagnitude)
+        assertFailsWith<IllegalArgumentException> { rotated.scaled(2.51) }
+        assertEquals(Double.POSITIVE_INFINITY, PhaseWarp().maxStretchMagnitude)
     }
 
     @Test
