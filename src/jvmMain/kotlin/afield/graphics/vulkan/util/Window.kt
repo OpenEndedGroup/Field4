@@ -20,6 +20,7 @@ import org.lwjgl.glfw.Callbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWImage
 import org.lwjgl.glfw.GLFWVulkan
+import afield.app.diagnostics.logging.lprintln
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import java.awt.image.BufferedImage
@@ -226,6 +227,8 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
             GLFW.glfwSetWindowSize(windowHandle, it.w.i, it.h.i)
         }
 
+        if (initialDimensions == null && !fullscreen) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
+
         // Ensure initial width/height reflect framebuffer pixels (HiDPI / Retina).
         // The framebuffer callback may not fire until the first event poll, but swapchain/RTT sizing
         // often happens immediately after window creation.
@@ -268,6 +271,33 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
         lastWindowToOpen = this
         synchronized(openWindowsLock) {
             openWindows += this
+        }
+    }
+
+    /**
+     * Shrink a default-sized window that overhangs its monitor under native Wayland.
+     *
+     * GLFW's Wayland backend reports the video mode in pixels but takes window sizes in logical
+     * units. So the default size, which is the video mode, comes out a whole scale factor too big:
+     * on a 5120×2880 px display at 1.5× it opened 5120×2880 logical, 7680×4320 px. The real scale is
+     * the framebuffer-to-window ratio, measured here after creation. GLFW's content scale reported 2.0
+     * for that display, so it is not used. Cocoa reports the mode in points and X11 has no
+     * logical units, so both are left alone.
+     */
+    private fun fitWaylandDefaultToMonitor(modeWidthPx: Int, modeHeightPx: Int) {
+        if (GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WAYLAND) return
+        MemoryStack.stackPush().use { stack ->
+            val w = stack.mallocInt(1); val h = stack.mallocInt(1)
+            GLFW.glfwGetWindowSize(windowHandle, w, h)
+            val fw = stack.mallocInt(1); val fh = stack.mallocInt(1)
+            GLFW.glfwGetFramebufferSize(windowHandle, fw, fh)
+            if (w[0] <= 0 || h[0] <= 0) return
+            val scale = fw[0].toDouble() / w[0]
+            if (scale <= 1.0 || fw[0] <= modeWidthPx && fh[0] <= modeHeightPx) return
+            val logicalW = (modeWidthPx / scale).toInt()
+            val logicalH = (modeHeightPx / scale).toInt()
+            lprintln("info,graphics", "[window] Wayland: default ${w[0]}x${h[0]} is ${fw[0]}x${fh[0]} px on a ${modeWidthPx}x${modeHeightPx} px monitor at ${"%.2f".format(scale)}x; resizing to ${logicalW}x${logicalH}")
+            GLFW.glfwSetWindowSize(windowHandle, logicalW, logicalH)
         }
     }
 
