@@ -193,6 +193,10 @@ showPlaneGrid(
 `hatch(map, style)` returns both sets, `(hachures, crossHatches)`, made as the last two boxes made
 them.
 
+[Hölder dither](holder_dither.md#crosshatching-with-two-and-three-pencils) cross-hatches a photograph
+rather than a heightmap: two or three pencils of straight lines, combined by a power mean, darken
+wherever the picture is dark, with no slope or contours involved.
+
 ## Ripples on the sea
 
 Around the coast an engraved sea has lines that follow the shore outwards, each fainter and more
@@ -531,12 +535,17 @@ file.writeText(svg)
 print("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length / 1024} KiB -> $file")
 ```
 
+The same `plotterSvg` takes the strokes of [Hölder dither](holder_dither.md#lines-that-bend-for-a-plotter),
+where the tone of a photograph, not a heightmap, sets how close the engraved lines run.
+
 ## Where to go next
 
 - [Voronoi, Contours & Clusters](spatial_geometry_examples.md#contours-of-a-field) explains the
   marching-squares contouring that draws the coast, the contours and the ripples.
 - [A pen that sees](a_pen_that_sees.md) hatches around a drawing with a learned pen, a different
   kind of hatching that follows strokes, not slopes.
+- [Hölder dither](holder_dither.md) engraves photographs instead of terrain, with lines that
+  follow the picture's edges and swell in its shadows.
 - [A changing list of FLines](afield_four_graphics.md#fline-layers) is the GPU layer the draped
   plate is drawn with.
 - [Merge Trees & Contour Trees](contour_trees.md) describes how the level sets of a height field
