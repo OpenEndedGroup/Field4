@@ -37,9 +37,11 @@ loop {
 
 Each input digit is a disk with nine pins that can slide out of its rim. Moving the setting lever
 for that digit turns a ring with a sloping track, and the track pushes out as many pins as the
-digit: three pins for a 3, none for a 0. `PinwheelCalculator` holds that state, and
-`pinwheelDrawing` draws it: the input disks in a row with the most significant on the left, the
-extended pins long and bright, the retracted ones as short studs.
+digit: three pins for a 3, none for a 0.
+[`PinwheelCalculator`](reference/simulation.md#pinwheel-kt-pinwheelcalculator) holds that state, and
+[`pinwheelDrawing`](reference/simulation.md#pinwheel-drawing-kt--pinwheeldrawing) draws the input disks
+in a row with the most significant on the left, the extended pins long and bright, and the
+retracted ones as short studs.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pinwheel_calculator/digit_three.png" embed=true alt="Four steel disks in a row, each with nine stud marks around the left of its rim. On the rightmost disk three of the studs are long bright pins. Above each disk a small brass gear, and above the gears a row of six seven-segment zeros; small blue zeros along the bottom, and a crank handle at the right"}
 :::static
@@ -87,7 +89,8 @@ next column by one.
 
 The carry pins sit further round the disks than the digit pins, and they are staggered: the
 column-1 carry pin reaches its gear first, then column 2's, and so on. So a carry that rolls column
-1 over arms column 2 in time for column 2's carry pin, still in the same turn. `step()` moves the
+1 over arms column 2 in time for column 2's carry pin, still in the same turn.
+[`step()`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--step) moves the
 crank to the next event that does something and returns it, and the drawing lights what it moved:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pinwheel_calculator/ripple.png" embed=true alt="Seven drawings in rows of two. First: the accumulator reads 009999 and one pin stands on the rightmost disk. Second: the pin has passed and the rightmost digit is 0, with an orange wedge raised beside it and the next carry pin lit orange. Then three frames in which the zeros spread one column left each time as the wedge moves along. In the sixth the accumulator reads 010000, and in the last the counter has moved to 1"}
@@ -111,9 +114,9 @@ them), so the model and the drawing agree on where every pin is at any angle, no
 
 ## Scrub the crank
 
-`advanceTo(angle)` turns the crank to an angle and applies everything that passes on the way, so a
-slider can scrub through one turn. Drag it and the pins sweep under the gears; the carry pins follow
-round, and the columns roll over one after another:
+[`advanceTo(angle)`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--advanceto) turns the crank to an angle
+and applies every event up to that point. Drag the slider to see the pins sweep under the gears
+and the columns roll over one after another.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pinwheel_calculator/scrub.png" embed=true alt="A slider labelled crank angle, set part way, above the machine drawn mid-turn: the accumulator reads 009900, one carry wedge is raised and the orange carry pin of the third column is approaching the top of its disk"}
 :::static
@@ -144,23 +147,33 @@ The accumulator and counter ride on a carriage that slides one column at a time 
 disks. To multiply 79 by 123, set 79 and crank three times; shift the carriage one column, so each
 turn now adds 790, and crank twice; shift again and crank once. That is 79 × 3 + 790 × 2 + 7900 ×
 1, six turns instead of 123, and because the counter also counts at the carriage position it reads
-the multiplier back: 123. `multiply` does exactly that:
+the multiplier back as 123.
+
+[`multiply()`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--multiply) automates the sequence.
+The box below shows each stage using
+[`shiftCarriage()`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--shiftcarriage) and [`crank()`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--crank).
+Change `multiplicand` to set different pins, or edit `shiftAndTurns` to try a different multiplier.
+[`pinwheelGrid()`](reference/simulation.md#pinwheel-drawing-kt--pinwheelgrid) lines up the stages
+so you can follow the carriage.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pinwheel_calculator/multiply.png" embed=true alt="Three drawings in a row. After three turns the accumulator reads 000237 and the counter 003. After the first shift and two more turns the disks have moved one column left under the accumulator, which reads 001817, counter 023. After the second shift and one turn it reads 009717, with the counter reading 123"}
 :::static
 import afield.simulation.machines.*
 
+val multiplicand = 79L
+// Each pair shifts the carriage by this many columns, then turns the crank.
+val shiftAndTurns = [0 to 3, 1 to 2, 1 to 1]
+
 val calc = PinwheelCalculator()
-calc.setInput(79)
-// Three turns, shift, two turns, shift, one turn: a drawing after each.
-val stages =
-    [0 to 3, 1 to 2, 1 to 1].map { (shift, turns) ->
-        calc.shiftCarriage(shift)
-        calc.crank(turns)
-        pinwheelDrawing(calc)
-    }
+calc.setInput(multiplicand)
+val stages = shiftAndTurns.map { (shift, turns) ->
+    calc.shiftCarriage(shift)
+    calc.crank(turns)
+    pinwheelDrawing(calc)
+}
+
 lines(pinwheelGrid(stages), w = 760.0, h = 160.0, fitToSize = true)
-println("79 × 123 = ${calc.accumulatorValue}, counter ${calc.counterValue}")
+println("$multiplicand × ${calc.counterValue} = ${calc.accumulatorValue}, counter ${calc.counterValue}")
 ```
 
 Here is the whole multiplication as it happens, a second a turn, with the drum sliding one
@@ -203,7 +216,8 @@ Division runs the other way. Load the dividend into the accumulator, set the div
 carriage as far left as it goes, and crank backwards until the accumulator goes below zero: the
 borrow runs off the top column and rings a bell. Crank forwards once to undo the last turn, shift
 the carriage one column right and repeat. The counter, counting backward turns, ends up holding the
-quotient and the accumulator the remainder. `divide()` follows that procedure:
+quotient and the accumulator the remainder.
+[`divide()`](reference/simulation.md#pinwheel-kt--pinwheelcalculator--divide) follows that procedure:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/pinwheel_calculator/divide.png" embed=true alt="The machine after dividing: the carriage is home, the accumulator reads 000050 and the counter reads 123 in red"}
 :::static

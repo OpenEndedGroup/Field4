@@ -11,23 +11,26 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="pinwheel_multiply" index="0" -->
 
 ```edn [field-box id="pinwheel_multiply" role="properties"]
-{"id" "pinwheel_multiply" "index" 0 "name" "79 x 123" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "79 x 123" "_tombstone" false "frame" #afield/rect [40.0 360.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pinwheel_multiply_code_.kt" "lines" 13 "characters" 467 "sha256" "5bf2d88e28a646ba72f0e6811688d94dd0a8e88e31f176d924d1ce430cbe44dc"}]}
+{"id" "pinwheel_multiply" "index" 0 "name" "79 x 123" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "79 x 123" "_tombstone" false "frame" #afield/rect [40.0 360.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "pinwheel_multiply_code_.kt" "lines" 16 "characters" 548 "sha256" "e23b02dd7fe47330aa310b5ed8815cf7c8ee05f32dc51e0bfcccc9efbe897133"}]}
 ```
 
 ```kotlin [field-property box="pinwheel_multiply" name="code" path="pinwheel_multiply_code_.kt"]
 import afield.simulation.machines.*
 
+val multiplicand = 79L
+// Each pair shifts the carriage by this many columns, then turns the crank.
+val shiftAndTurns = [0 to 3, 1 to 2, 1 to 1]
+
 val calc = PinwheelCalculator()
-calc.setInput(79)
-// Three turns, shift, two turns, shift, one turn: a drawing after each.
-val stages =
-    [0 to 3, 1 to 2, 1 to 1].map { (shift, turns) ->
-        calc.shiftCarriage(shift)
-        calc.crank(turns)
-        pinwheelDrawing(calc)
-    }
+calc.setInput(multiplicand)
+val stages = shiftAndTurns.map { (shift, turns) ->
+    calc.shiftCarriage(shift)
+    calc.crank(turns)
+    pinwheelDrawing(calc)
+}
+
 lines(pinwheelGrid(stages), w = 760.0, h = 160.0, fitToSize = true)
-println("79 × 123 = ${calc.accumulatorValue}, counter ${calc.counterValue}")
+println("$multiplicand × ${calc.counterValue} = ${calc.accumulatorValue}, counter ${calc.counterValue}")
 ```
 
 ## 2. crank 9999 + 1

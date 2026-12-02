@@ -5269,12 +5269,12 @@
     },
     "assets/agent_transcripts/pinwheel_calculator/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T08:37:26.915Z",
+      "capturedAt": "2026-12-02T15:58:25.051Z",
       "channels": 3,
       "file": "assets/web_publications/pinwheel_calculator/document/metadata.edn",
       "files": {
-        "assets/web_publications/pinwheel_calculator/document/metadata.edn": "dddc3e55342739c0245ccc687a10ba58b5208e0843eecc8053b799b19e0b4c51",
-        "assets/web_publications/pinwheel_calculator/document/outputs.json": "f3e2f942c48625c9dd68afdef12a9a719e2dc0266b61a2efcc1a058a28b87534",
+        "assets/web_publications/pinwheel_calculator/document/metadata.edn": "cb478f111bc134a6e66511e7fb46782b24537f09f9600183afa7ca21577740e5",
+        "assets/web_publications/pinwheel_calculator/document/outputs.json": "93765bd9b668ade3e20ab5f6cba261b284cd472beab4a81e14e17c79a3e8485e",
         "assets/web_publications/pinwheel_calculator/outputs/0.html": "e5d0ca0bad6e9b476dce51164aa4abb1b95eced54af250bb9864e24ef43273a9",
         "assets/web_publications/pinwheel_calculator/outputs/1.html": "8f5feb44c3b1bd1507d55f96461ee4a23ed54d5ae9a41ef0d18d06dea8b5ac64",
         "assets/web_publications/pinwheel_calculator/outputs/2.html": "d922603e4da4a56b8e5b5d41393f1d2205d426d8440b2023a20888d8be6c2a56"
@@ -5284,12 +5284,12 @@
       ],
       "outputs": "assets/web_publications/pinwheel_calculator/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/pinwheel_calculator.yaml": "39eee4dfb8764b54a263858f81d79e00194ba248334b373106924cb8ad971469",
+        "dev_docs/agents/transcripts/pinwheel_calculator.yaml": "cddf002bf071e95a2f8551409f5f5e54fd67f949daab7802470e0b74ad140344",
         "public/docs/assets/agent_transcripts/pinwheel_calculator/guides/pinwheel_calculator-multiplying-is-cranking-and-shifting.md": "594adf395e60d02e17a3553609e0492113eb9610fcd06fe77b23f3db89e44262",
         "public/docs/assets/agent_transcripts/pinwheel_calculator/guides/pinwheel_calculator-scrub-the-crank.md": "9b22dce057449e62c7505c10ff75eaa08494a096b66abe494b3e0239fcb53fab",
-        "public/docs/assets/agent_transcripts/pinwheel_calculator/metadata.edn": "1dd75cf3936c5a5ab280364d771e46ff5d5a8b3f7a5f9eec62f3faabc3f37896",
+        "public/docs/assets/agent_transcripts/pinwheel_calculator/metadata.edn": "26dd5f7b3ca61afceb9ee42d9617db426eee7e531bedf9dfb3e9ed17c600f521",
         "public/docs/assets/agent_transcripts/pinwheel_calculator/pinwheel_crank_code_.kt": "a6ff53e66758101183ededbf68830e35923afbb387792be60bc020c04fc48bf2",
-        "public/docs/assets/agent_transcripts/pinwheel_calculator/pinwheel_multiply_code_.kt": "5bf2d88e28a646ba72f0e6811688d94dd0a8e88e31f176d924d1ce430cbe44dc"
+        "public/docs/assets/agent_transcripts/pinwheel_calculator/pinwheel_multiply_code_.kt": "e23b02dd7fe47330aa310b5ed8815cf7c8ee05f32dc51e0bfcccc9efbe897133"
       }
     },
     "assets/agent_transcripts/pitch_transcription_roundtrip/metadata.edn": {
