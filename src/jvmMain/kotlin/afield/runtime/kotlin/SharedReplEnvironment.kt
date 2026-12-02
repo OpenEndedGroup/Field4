@@ -13,6 +13,8 @@ import org.jetbrains.kotlin.com.intellij.psi.PsiElementFinder
 import org.jetbrains.kotlin.fir.FirModuleData
 import org.jetbrains.kotlin.fir.java.FirJavaElementFinder
 import org.jetbrains.kotlin.fir.session.FirJvmSessionFactory
+import org.jetbrains.kotlin.fir.session.FirSharableJavaComponents
+import org.jetbrains.kotlin.fir.session.firCachesFactoryForCliMode
 import org.jetbrains.kotlin.fir.extensions.FirReplHistoryProvider
 import org.jetbrains.kotlin.fir.symbols.impl.FirReplSnippetSymbol
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompilationState
@@ -123,12 +125,22 @@ object SharedReplEnvironment {
      * engine's snippet sessions, and one engine's scope caches then reached the others (heap dump:
      * `FirIntersectionOverrideStorage` -> `JavaClassMembersEnhancementScope` ->
      * `FirEnhancedSymbolsStorage` -> another engine's `FirNamedFunctionSymbol` -> its session). The
-     * library package-part provider, built in the constructor, is the donor's.
+     * library package-part provider is the donor's.
      */
     private fun engineContext(donor: K2ReplCompilationState): FirJvmSessionFactory.Context {
         val d = field(donor, "sessionFactoryContext") as FirJvmSessionFactory.Context
-        val c = FirJvmSessionFactory.Context(d.jvmTarget, d.projectEnvironment, d.librariesScope, d.registerJvmDeserializationExtension, d.inlineConstTracker)
-        FirJvmSessionFactory.Context::class.java.getDeclaredField("packagePartProviderForLibraries").apply { isAccessible = true }.set(c, d.packagePartProviderForLibraries)
+        // Not through the constructor: it builds a library package-part provider, and the
+        // environment keeps every provider it hands out (for `updateClasspath`), so each engine
+        // leaked one (~2.5 MiB of module mappings). A copy of the donor's fields instead, with
+        // Java components of its own.
+        val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
+        val c = unsafe.javaClass.getMethod("allocateInstance", Class::class.java).invoke(unsafe, FirJvmSessionFactory.Context::class.java)
+            as FirJvmSessionFactory.Context
+        for (f in FirJvmSessionFactory.Context::class.java.declaredFields) {
+            if (java.lang.reflect.Modifier.isStatic(f.modifiers)) continue
+            f.isAccessible = true
+            f.set(c, if (f.name == "predefinedJavaComponents") FirSharableJavaComponents(firCachesFactoryForCliMode) else f.get(d))
+        }
         return c
     }
 

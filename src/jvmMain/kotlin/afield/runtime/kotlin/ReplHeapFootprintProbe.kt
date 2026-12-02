@@ -100,6 +100,7 @@ object ReplHeapFootprintProbe {
             population(n, base, completion, histogram = index == ns.lastIndex)
             // What disposed engines leave behind: a box's every run replaces its engine.
             val after = usedAfterGc()
+            if (System.getenv("AFIELD_REPL_FOOTPRINT_TRACE") == "1") println(histogram(400).lines().joinToString("\n") { "AFTER$index $it" })
             println("ReplHeapFootprint N=$n afterDispose=${after shr 20} MiB leftPerEngine=${(after - base) / n / 1024} KiB")
         }
         System.getenv("AFIELD_REPL_FOOTPRINT_HPROF")?.let { out ->
