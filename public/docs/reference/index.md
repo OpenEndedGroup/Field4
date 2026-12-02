@@ -364,6 +364,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [ai](audio-ai.md#analysisoperations-kt)
 - *analysis* — [Audio](audio.md#audiocurvefile-kt) · [Math](math.md#spectral-kt) · [Visualization](visualization.md#lorisvisualizer-kt)
     - *loris* — [Audio](audio.md#loris-kt) · [Visualization](visualization.md#lorisvisualizer-kt)
+    - [waveform](audio.md#phasewarp-kt)
 - *csound* — [Audio](audio.md#csddocument-kt) · [Synthesis](synthesis.md#csoundinstance-kt)
 - [engine](audio.md#oscillatorbankarrays-kt)
 - [modal](audio.md#drumdesign-kt)
@@ -591,6 +592,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - *optimization* — [Internal](internal.md#ffmceresbackend-kt) · [Math](math.md#leastsquares-kt) · [Solvers](solvers.md#architecturalgeometry-kt)
     - *ceres* — [Internal](internal.md#ffmceresbackend-kt) · [Solvers](solvers.md#architecturalgeometry-kt)
 - [oracle](math.md#improviser-kt)
+- [sequence](math.md#dynamictimewarp-kt)
 - *statistics* — [Data](data.md#embeddingsimplex-kt) · [Graphics](graphics.md#quantilewarp-kt) · [Math](math.md#correlations-kt)
 - [temporal](math.md#forecastjudge-kt)
 - [units](math.md#length-kt)
@@ -694,18 +696,18 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45451 public symbols across 2011 source files**, 27411 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45542 public symbols across 2018 source files**, 27449 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 248 | 799 | 362 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 249 | 819 | 368 (44%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
-| [Math](math.md) | 64 | 2754 | 2114 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
+| [Math](math.md) | 65 | 2758 | 2117 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1378 | 641 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
 | [Graphics](graphics.md) | 485 | 11713 | 7513 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
@@ -719,7 +721,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Visualization](visualization.md) | 82 | 2195 | 1559 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 56 | 2060 | 1160 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 41 | 1360 | 750 (55%) | Musical time, as a value. |
-| [Audio](audio.md) | 103 | 2720 | 1466 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
+| [Audio](audio.md) | 108 | 2787 | 1495 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 137 | 3419 | 1741 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 268 | 3744 | 1613 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
@@ -1192,6 +1194,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>buffers/<wbr></small> [DynamicBuffer.kt](graphics.md#dynamicbuffer-kt) | Graphics | 22 | 16 | The cursor a Vulkan buffer is written through: std430 padding, integers packed into float slots, and a buffer that grows under a write that would run past its end. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>stdlib/<wbr></small> [DynamicGraphSystemsExample.kt](examples.md#dynamicgraphsystemsexample-kt) | Examples | 4 | 4 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [dynamicRouting.kt](workspace.md#dynamicrouting-kt) | Workspace · internal | 4 | 1 | A registry that maps URI prefixes to directories, so the server can serve files from folders chosen at runtime. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>sequence/<wbr></small> [DynamicTimeWarp.kt](math.md#dynamictimewarp-kt) | Math | 4 | 3 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>persistence/<wbr></small> [edn.kt](workspace.md#edn-kt) | Workspace · internal | 21 | 7 | An EDN reader and printer, the text format of a document's `metadata.edn`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>controls/<wbr></small> [EffectiveParameter.kt](workspace.md#effectiveparameter-kt) | Workspace | 13 | 1 | A bounded scalar parameter that keeps the value it was asked for apart from the value it uses. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Effects.kt](synthesis.md#effects-kt) | Synthesis | 81 | 51 | The mono effects: delays, reverbs, distortions and dynamics, each one a `SignalProcessor` that `/` pipes a signal into. | [Sound](../explainer_sound.md), [Visualizers, Displays, and Little Instruments](../visualizers.md) |
@@ -2026,6 +2029,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>estimation/<wbr></small> [pf.kt](math.md#pf-kt) | Math | 39 | 30 | An unscented Kalman filter, and a particle filter whose particles each carry one. | [State estimation: tracking what you cannot measure](../state_estimation_examples.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>runtime/<wbr>lifecycle/<wbr></small> [Phased.kt](workspace.md#phased-kt) | Workspace | 37 | 17 | Frame-by-frame animation for box code: return a `Frames` and Field runs it once per Runloop frame. | [Frames and the animation loop](../animation_time_model.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>stacksl/<wbr></small> [PhaseNoise.kt](languages.md#phasenoise-kt) | Languages | 15 | 10 | StackSL's phase noise family: `qnoise`, `phnoise`, `phrot` — noise whose *phase* is a control, per frequency. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [PhaseWarp.kt](audio.md#phasewarp-kt) | Audio | 10 | 8 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>chain/<wbr></small> [PhotoToSolidChain.kt](examples.md#phototosolidchain-kt) | Examples | 9 | 8 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [PhysarumGpuSmoke.kt](examples.md#physarumgpusmoke-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [PhysarumNetworkGpuSmoke.kt](examples.md#physarumnetworkgpusmoke-kt) | Examples · internal | 6 | 1 |  |  |
@@ -2713,6 +2717,11 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [VulkanProbe.kt](graphics.md#vulkanprobe-kt) | Graphics | 28 | 27 | Reports what Vulkan this machine offers: loader, instance, devices, validation layers, the SDK and, on macOS, the KosmicKrisp driver. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>paint/<wbr></small> [WaterMedia.kt](graphics.md#watermedia-kt) | Graphics | 43 | 43 | Watercolour and ink on paper: the `Paper` kinds, `WaterPigment`s and their `Watercolors` palette, the `WaterPaint` mixed from them, and the reports and ledgers a wash returns. | [Watercolour and ink](../watercolor.md), [An SVG Tiger, Painted](../chain_tiger_paint.md), [Brushes with moving hairs](../paint_gestures.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [WaveDiscovery.kt](graphics.md#wavediscovery-kt) | Graphics | 2 | 2 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformMorph.kt](audio.md#waveformmorph-kt) | Audio | 16 | 6 |  | [Elastic waveform morphing](../waveform_morph.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformMorphGrid.kt](audio.md#waveformmorphgrid-kt) | Audio | 6 | 3 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformMorphStudies.kt](examples.md#waveformmorphstudies-kt) | Examples | 20 | 6 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformRegistration.kt](audio.md#waveformregistration-kt) | Audio | 12 | 5 |  | [Elastic waveform morphing](../waveform_morph.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformSurface.kt](audio.md#waveformsurface-kt) | Audio | 23 | 7 |  | [Elastic waveform morphing](../waveform_morph.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>functions/<wbr></small> [WaveshapeWorkedExample.kt](examples.md#waveshapeworkedexample-kt) | Examples | 6 | 3 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>engine/<wbr></small> [WavFloatArrayLoader.kt](audio.md#wavfloatarrayloader-kt) | Audio | 7 | 4 | Reads a WAV file into a mono `FloatArray`: `WavFloatArrayLoader.loadWavToFloatArray` accepts PCM (8, 16, 24 and 32 bit) and IEEE float (32 and 64 bit) files and keeps the left channel of a stereo file. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>engine/<wbr></small> [WavFloatArrayWriter.kt](audio.md#wavfloatarraywriter-kt) | Audio | 7 | 6 | Writes float signals as 16-bit PCM WAV: `WavFloatArrayWriter` writes mono or stereo files, optionally normalizing to a peak, and `encodeMono16` returns the WAV bytes for `display(...)` to play in a box. |  |

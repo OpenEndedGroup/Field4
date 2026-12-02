@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T12:22:49.135Z",
+  "documentName": "waveform_morph_studies",
+  "outputs": [
+    {
+      "uid": "stationary",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "topology",
+      "channel": "Cycles",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 458,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "topology",
+      "channel": "Listen",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "timing",
+      "channel": "Time",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 458,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "timing",
+      "channel": "Listen",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "reconstruct",
+      "channel": "Original",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "reconstruct",
+      "channel": "Reconstructed",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "reconstruct",
+      "channel": "Cycle surface",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 652,
+      "height": 288,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "residual",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "recovery",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 458,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "extrapolate",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "pairs",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "live",
+      "channel": "audio",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [
+        "plotly",
+        "svg"
+      ],
+      "width": 1008,
+      "height": 333,
+      "path": "outputs/12.html"
+    }
+  ]
+}
