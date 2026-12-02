@@ -105,11 +105,11 @@ object ClusterLod {
             for (memberList in groupClusters(current)) {
                 val merged = memberList.flatMap { it.indices.asIterable() }.toIntArray()
                 val target = (merged.size / 6) * 3
-                val (simplified, relErr) = simplify(positions, merged, target, lockBorder = true)
+                val (simplified, simplifyErr) = simplify(positions, merged, target, lockBorder = true)
                 if (memberList.size < 2 || simplified.size > merged.size * 0.85 || simplified.isEmpty()) {
                     continue // this group stops here; its members stay roots
                 }
-                val err = max(relErr * meshScale(positions), memberList.maxOf { it.selfError })
+                val err = max(simplifyErr, memberList.maxOf { it.selfError })
                 val (gc, gr) = enclosing(memberList)
                 val gid = groups.size
                 val outputs = splitClusters(positions, simplified).map { tris ->
@@ -130,11 +130,32 @@ object ClusterLod {
     /**
      * Simplifies [indices] towards [targetIndexCount] indices with `meshopt_simplify`. With
      * [lockBorder], every vertex on an edge used by only one triangle of [indices] stays put: for a
-     * cluster group, that is the group's outer border. Returns the new indices and the relative
-     * error meshoptimizer reports (multiply by [meshScale] for object space).
+     * cluster group, that is the group's outer border. Returns the new indices and the
+     * simplification error in object space (meshoptimizer's relative error times the [meshScale] of
+     * the vertices [indices] use).
      */
     fun simplify(positions: FloatArray, indices: IntArray, targetIndexCount: Int, lockBorder: Boolean, targetError: Float = 1f): Pair<IntArray, Float> {
         requireNative()
+        val (local, localIndices, back) = compact(positions, indices)
+        val (out, relErr) = simplifyCompact(local, localIndices, targetIndexCount, lockBorder, targetError)
+        return IntArray(out.size) { back[out[it]] } to relErr * meshScale(local)
+    }
+
+    /**
+     * The vertices [indices] use, copied into their own array: (positions, indices into them, and
+     * for each local vertex its index in [positions]). meshoptimizer's cost scales with the vertex
+     * count it is handed, so a group is simplified over its own few hundred vertices, not the mesh's.
+     */
+    private fun compact(positions: FloatArray, indices: IntArray): Triple<FloatArray, IntArray, IntArray> {
+        val slot = HashMap<Int, Int>(indices.size)
+        val back = ArrayList<Int>()
+        val local = IntArray(indices.size) { i -> slot.getOrPut(indices[i]) { back += indices[i]; back.size - 1 } }
+        val pos = FloatArray(back.size * 3)
+        back.forEachIndexed { i, v -> for (k in 0..2) pos[3 * i + k] = positions[3 * v + k] }
+        return Triple(pos, local, back.toIntArray())
+    }
+
+    private fun simplifyCompact(positions: FloatArray, indices: IntArray, targetIndexCount: Int, lockBorder: Boolean, targetError: Float): Pair<IntArray, Float> {
         val pos = MemoryUtil.memAllocFloat(positions.size).put(positions).flip()
         val idx = MemoryUtil.memAllocInt(indices.size).put(indices).flip()
         val dst = MemoryUtil.memAllocInt(indices.size)
@@ -163,6 +184,10 @@ object ClusterLod {
     fun splitClusters(positions: FloatArray, indices: IntArray): List<IntArray> {
         requireNative()
         if (indices.isEmpty()) return emptyList()
+        if (positions.size / 3 > 4 * indices.size) {
+            val (local, localIndices, back) = compact(positions, indices)
+            return splitClusters(local, localIndices).map { c -> IntArray(c.size) { back[c[it]] } }
+        }
         val vcount = (positions.size / 3).toLong()
         val bound = MeshOptimizer.meshopt_buildMeshletsBound(indices.size.toLong(), MAX_VERTICES.toLong(), MAX_TRIANGLES.toLong()).toInt()
         val meshlets = MeshoptMeshlet.calloc(bound)
