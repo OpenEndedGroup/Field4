@@ -11,6 +11,7 @@ import io.ktor.server.routing.post
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -71,6 +72,20 @@ internal fun routineReportArguments(name: String, source: String): List<String>?
         null
     }
 
+/**
+ * A margin note on a routine's message: the characters `start until end` of its body (as the page
+ * counted them in the text it showed), and what Marc wrote beside them. `routines.py` checks the
+ * range against the message and keeps the quote with it.
+ */
+@Serializable
+data class RoutineNote(val start: Int = -1, val end: Int = -1, val comment: String = "")
+
+/** What `mail reply --json-stdin` reads. A class, not `buildJsonObject`, whose `put("…")` reads as a route to the ledger. */
+@Serializable
+internal data class RoutineReplyPayload(val body: String, val notes: List<RoutineNote>)
+
+private val routineJson = Json { encodeDefaults = true }
+
 /** What the page posts to `/api/routines/action`. Fields an action does not use are ignored. */
 @Serializable
 data class RoutineAction(
@@ -86,6 +101,7 @@ data class RoutineAction(
     val subject: String = "",
     val text: String = "",
     val file: String = "",
+    val notes: List<RoutineNote> = emptyList(),
 )
 
 /** A `routines.py` invocation: its arguments, and what goes to its stdin. */
@@ -118,11 +134,7 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
         } else {
             null
         }
-        "mail-reply" -> if (named && routineMessageId.matches(request.id) && subjectOk && textOk) {
-            RoutineCommand(listOf("mail", "reply", name, request.id, "--subject=$subject", "--json"), request.text)
-        } else {
-            null
-        }
+        "mail-reply" -> replyCommand(request, subject, subjectOk)
         "mail-archive", "mail-reopen" -> if (named && routineMessageId.matches(request.id)) {
             RoutineCommand(listOf("mail", request.action.removePrefix("mail-"), name, request.id, "--json"))
         } else {
@@ -137,6 +149,26 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
         "scheduler-uninstall" -> RoutineCommand(listOf("uninstall-scheduler", "--json"))
         else -> null
     }
+}
+
+/**
+ * `mail reply`: an answer as a whole, margin notes beside parts of the message, or both. With notes
+ * the body and notes go to stdin as one JSON object (`--json-stdin`).
+ */
+private fun replyCommand(request: RoutineAction, subject: String, subjectOk: Boolean): RoutineCommand? {
+    val notesOk = request.notes.size <= 200 && request.notes.all {
+        it.start >= 0 && it.end > it.start && it.end <= ROUTINE_TEXT_LIMIT && it.comment.isNotBlank() && it.comment.length <= 20_000
+    }
+    val hasSomething = request.text.isNotBlank() || request.notes.isNotEmpty()
+    if (!routineName.matches(request.name) || !routineMessageId.matches(request.id) || !subjectOk || !notesOk || !hasSomething ||
+        request.text.length > ROUTINE_TEXT_LIMIT
+    ) {
+        return null
+    }
+    val arguments = listOf("mail", "reply", request.name, request.id, "--subject=$subject", "--json")
+    if (request.notes.isEmpty()) return RoutineCommand(arguments, request.text)
+    val payload = RoutineReplyPayload(request.text, request.notes)
+    return RoutineCommand(arguments + "--json-stdin", routineJson.encodeToString(RoutineReplyPayload.serializer(), payload))
 }
 
 /** `configure`: only the fields the page sent become flags, so an absent one stays as it was. */

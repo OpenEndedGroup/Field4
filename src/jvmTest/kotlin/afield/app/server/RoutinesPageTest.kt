@@ -74,4 +74,18 @@ class RoutinesPageTest {
         for (source in listOf("", "--json", "a\nb", "x".repeat(1001))) assertNull(routineReportArguments("scout", source), source)
         assertNull(routineDetailArguments("Scout"))
     }
+
+    @Test
+    fun marginNotesGoOverStdinAsJsonWithTheAnswer() {
+        val notes = listOf(RoutineNote(14, 26, "yes: the figures"), RoutineNote(40, 52, "later"))
+        val reply = routineActionCommand(RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", notes = notes))
+        assertEquals(listOf("mail", "reply", "scout", "20261202-151719-014209-routine", "--subject=", "--json", "--json-stdin"), reply?.arguments)
+        assertEquals(
+            """{"body":"","notes":[{"start":14,"end":26,"comment":"yes: the figures"},{"start":40,"end":52,"comment":"later"}]}""",
+            reply?.stdin,
+        )
+        for (bad in listOf(RoutineNote(5, 5, "x"), RoutineNote(-1, 3, "x"), RoutineNote(0, 3, " "), RoutineNote(0, 300_000, "x"))) {
+            assertNull(routineActionCommand(RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", notes = listOf(bad))), bad.toString())
+        }
+    }
 }

@@ -70,6 +70,24 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .status-line.ok { color: var(--ok); }
 .status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
+.annotate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 36%); gap: 18px; align-items: start; }
+.annotate .text { position: relative; }
+.annotate pre.annotated-text { user-select: text; cursor: text; }
+.annotate mark { background: rgba(255, 241, 118, .16); color: inherit; border-bottom: 1px solid rgba(255, 241, 118, .6); border-radius: 2px; cursor: pointer; }
+.annotate mark.hot { background: rgba(255, 241, 118, .34); }
+.annotate .margin { position: relative; min-height: 2em; }
+.annotate .note { position: absolute; left: 0; right: 0; display: grid; gap: 6px; padding: 8px 30px 8px 10px; border-left: 2px solid rgba(255, 241, 118, .55); background: rgba(0, 0, 0, .35); border-radius: 0 7px 7px 0; transition: top 120ms ease, box-shadow 200ms ease; }
+.annotate .note.flash { box-shadow: 0 0 0 1px rgba(255, 241, 118, .7); }
+.annotate .note .remove { position: absolute; top: 4px; right: 4px; padding: 0 7px; border: none; background: transparent; color: var(--soft); font-size: 15px; }
+.quote { color: var(--soft); font-style: italic; font-size: 11.5px; }
+.comment { white-space: pre-wrap; }
+.annotate .hint { margin: 0; font-size: 11.5px; }
+.note-list { display: grid; gap: 8px; }
+.note-list > div { border-left: 2px solid var(--field-border-strong); padding-left: 10px; }
+@media (max-width: 860px) {
+  .annotate { grid-template-columns: 1fr; }
+  .annotate .note { position: static; }
+}
 #flash { position: sticky; top: 0; z-index: 3; padding: 0 6px; }
 #flash:empty { display: none; }
 #flash.ok, #flash.bad, #flash.warn { padding: 8px 12px; border-radius: 7px; background: rgba(0, 0, 0, .82); border: 1px solid var(--border); }
@@ -453,6 +471,131 @@ function runsTab() {
     el("div", { class: "block" }, el("h3", { text: "Report" }), viewer));
 }
 
+// ---------------------------------------------------------------------------------------------
+// Margin notes: select part of a routine's message and answer that part beside it, in the spirit
+// of the docs annotator and countermargin. A note is {start, end, comment} over the message body.
+
+const draftKey = (name, id) => `field-routine-draft:${name}:${id}`;
+function loadDraft(name, id) {
+  try { return JSON.parse(localStorage.getItem(draftKey(name, id))) || { notes: [], overall: "" }; } catch { return { notes: [], overall: "" }; }
+}
+function saveDraft(name, id, draft) {
+  if (!draft.notes.length && !draft.overall.trim()) localStorage.removeItem(draftKey(name, id));
+  else localStorage.setItem(draftKey(name, id), JSON.stringify(draft));
+}
+
+/** The message text with each note's range marked, split at note boundaries. */
+function markedText(text, notes, onMark) {
+  const pre = el("pre", { class: "annotated-text" });
+  const order = notes.map((n, i) => ({ ...n, i })).sort((x, y) => x.start - y.start);
+  let at = 0;
+  for (const note of order) {
+    if (note.start < at) continue;
+    if (note.start > at) pre.append(document.createTextNode(text.slice(at, note.start)));
+    const mark = el("mark", { "data-note": note.i, title: "a note in the margin" }, text.slice(note.start, note.end));
+    if (onMark) mark.addEventListener("click", () => onMark(note.i));
+    pre.append(mark);
+    at = note.end;
+  }
+  if (at < text.length) pre.append(document.createTextNode(text.slice(at)));
+  return pre;
+}
+
+/** Character offsets of the selection within *pre*'s text, or null when it is not inside it. */
+function selectionOffsets(pre) {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  if (!pre.contains(range.startContainer) || !pre.contains(range.endContainer)) return null;
+  const before = document.createRange();
+  before.setStart(pre, 0);
+  before.setEnd(range.startContainer, range.startOffset);
+  const start = before.toString().length;
+  let end = start + range.toString().length;
+  const text = pre.textContent;
+  // Trim the whitespace a drag tends to pick up at either end.
+  let s0 = start;
+  while (s0 < end && /\s/.test(text[s0])) s0++;
+  while (end > s0 && /\s/.test(text[end - 1])) end--;
+  return end > s0 ? { start: s0, end } : null;
+}
+
+/** Stack the margin cards beside their marks, pushing each below the one before when they would overlap. */
+function placeNotes(textColumn, margin) {
+  if (getComputedStyle(margin).position === "static") return;
+  const base = textColumn.getBoundingClientRect().top;
+  let floor = 0;
+  const cards = [...margin.querySelectorAll(".note")].sort((x, y) => +x.dataset.start - +y.dataset.start);
+  for (const card of cards) {
+    const mark = textColumn.querySelector(`mark[data-note="${card.dataset.note}"]`);
+    const want = mark ? mark.getBoundingClientRect().top - base - 6 : floor;
+    const top = Math.max(want, floor);
+    card.style.top = `${top}px`;
+    floor = top + card.offsetHeight + 8;
+  }
+  margin.style.minHeight = `${floor}px`;
+}
+
+/**
+ * A routine's message as two columns: its text on the left, notes on the right. With *draft*
+ * (an open message) selecting text adds a note; without it, *notes* are shown read-only.
+ */
+function annotator(message, { notes, draft, onDraft }) {
+  const editable = !!draft;
+  const list = editable ? draft.notes : (notes || []);
+  const wrap = el("div", { class: "annotate" });
+  const textColumn = el("div", { class: "text" });
+  const margin = el("div", { class: "margin" });
+  const focusNote = (i) => {
+    const card = margin.querySelector(`.note[data-note="${i}"]`);
+    card?.querySelector("textarea")?.focus();
+    card?.classList.add("flash");
+    setTimeout(() => card?.classList.remove("flash"), 600);
+  };
+  const render = (focus) => {
+    const pre = markedText(message.body, list, focusNote);
+    if (editable) {
+      pre.addEventListener("mouseup", () => {
+        const range = selectionOffsets(pre);
+        if (!range) return;
+        const overlap = list.findIndex(n => n.start < range.end && range.start < n.end);
+        window.getSelection().removeAllRanges();
+        if (overlap >= 0) { focusNote(overlap); return; }
+        list.push({ ...range, comment: "" });
+        onDraft();
+        render(list.length - 1);
+      });
+    }
+    textColumn.replaceChildren(pre);
+    margin.replaceChildren(...list.map((note, i) => {
+      const quote = message.body.slice(note.start, note.end).replace(/\s+/g, " ");
+      const card = el("div", { class: "note", "data-note": i, "data-start": note.start },
+        el("div", { class: "quote", text: quote.length > 90 ? `${quote.slice(0, 89)}…` : quote }));
+      const hover = (on) => pre.querySelector(`mark[data-note="${i}"]`)?.classList.toggle("hot", on);
+      card.addEventListener("mouseenter", () => hover(true));
+      card.addEventListener("mouseleave", () => hover(false));
+      if (editable) {
+        const area = el("textarea", { rows: 2, placeholder: "Your note on this part" });
+        area.value = note.comment;
+        area.addEventListener("input", () => { note.comment = area.value; onDraft(); requestAnimationFrame(() => placeNotes(textColumn, margin)); });
+        card.append(area, el("button", { class: "remove", title: "Remove this note", text: "×", onclick: () => { list.splice(i, 1); onDraft(); render(); } }));
+      } else {
+        card.append(el("div", { class: "comment", text: note.comment }));
+      }
+      return card;
+    }));
+    if (editable && !list.length) margin.append(el("p", { class: "muted hint", text: "Select any part of the message to answer it here, beside it." }));
+    requestAnimationFrame(() => {
+      placeNotes(textColumn, margin);
+      if (focus != null) margin.querySelector(`.note[data-note="${focus}"] textarea`)?.focus();
+    });
+  };
+  render();
+  new ResizeObserver(() => placeNotes(textColumn, margin)).observe(textColumn);
+  wrap.append(textColumn, margin);
+  return wrap;
+}
+
 function mailTab() {
   const items = detail.mailbox;
   const byId = Object.fromEntries(items.map(m => [m.id, m]));
@@ -465,18 +608,41 @@ function mailTab() {
     const parts = [
       el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : detail.title }), el("span", { text: when(m.at) }),
         el("span", { class: `pill ${m.state === "open" ? "warn" : m.state === "unread" ? "field" : ""}`, text: stateText[m.state] || m.state })),
-      el("pre", { text: m.body }),
     ];
-    if (!fromMarc) {
-      const text = el("textarea", { rows: 3, placeholder: "Your answer; the next run reads it before it starts." });
-      parts.push(el("div", { class: "reply" }, text, el("div", { class: "row" },
-        el("button", { class: "primary", text: "Send answer", onclick: (event) => text.value.trim() && withStatus(event.target, status, () => act({ action: "mail-reply", name: detail.name, id: m.id, text: text.value }), "Sent.") }),
-        m.state === "archived"
-          ? el("button", { text: "Reopen", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened.") })
-          : el("button", { text: "File it", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Filed.") }),
+    if (fromMarc) {
+      if ((m.notes || []).length) {
+        parts.push(el("div", { class: "note-list" }, m.notes.map(n => el("div", {},
+          el("div", { class: "quote", text: `line ${n.line}: “${n.quote.replace(/\s+/g, " ").slice(0, 160)}”` }), el("div", { class: "comment", text: n.comment })))));
+      }
+      if (m.body.trim()) parts.push(el("pre", { text: m.body }));
+      if (m.state === "unread") {
+        parts.push(el("div", { class: "row" }, el("button", { text: "Withdraw", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Withdrawn.") }), status));
+      }
+    } else if (m.state === "open") {
+      const draft = loadDraft(detail.name, m.id);
+      const save = () => saveDraft(detail.name, m.id, draft);
+      const overall = el("textarea", { rows: 3, placeholder: "Anything about the message as a whole (optional when you have written notes)." });
+      overall.value = draft.overall;
+      overall.addEventListener("input", () => { draft.overall = overall.value; save(); });
+      parts.push(annotator(m, { draft, onDraft: save }), el("div", { class: "reply" }, overall, el("div", { class: "row" },
+        el("button", { class: "primary", text: "Send answer", onclick: (event) => {
+          const notes = draft.notes.filter(n => n.comment.trim()).map(({ start, end, comment }) => ({ start, end, comment }));
+          if (!notes.length && !overall.value.trim()) { status.className = "status-line muted"; status.textContent = "Select part of the message and write beside it, or write an answer below."; return; }
+          return withStatus(event.target, status, async () => {
+            const result = await act({ action: "mail-reply", name: detail.name, id: m.id, text: overall.value, notes });
+            localStorage.removeItem(draftKey(detail.name, m.id));
+            return result;
+          }, notes.length ? `Sent, with ${notes.length} note${notes.length === 1 ? "" : "s"}.` : "Sent.");
+        } }),
+        el("button", { text: "File it", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Filed.") }),
         status)));
-    } else if (m.state === "unread") {
-      parts.push(el("div", { class: "row" }, el("button", { text: "Withdraw", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Withdrawn.") }), status));
+    } else {
+      const answered = repliesTo(m.id).flatMap(x => x.notes || []);
+      parts.push(answered.length ? annotator(m, { notes: answered }) : el("pre", { text: m.body }));
+      parts.push(el("div", { class: "row" }, m.state === "archived"
+        ? el("button", { text: "Reopen", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened.") })
+        : el("button", { text: "Answer again", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened for another answer.") }),
+        status));
     }
     return el("div", { class: `message ${fromMarc ? "from-marc" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
   };
@@ -489,7 +655,7 @@ function mailTab() {
   const filed = roots.filter(m => !threads.includes(m));
   const thread = (m) => el("div", {}, card(m), repliesTo(m.id).map(card));
   return el("div", {},
-    el("p", { class: "muted" }, "What this routine left for you, and what you have told it. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
+    el("p", { class: "muted" }, "What this routine left for you, and what you have told it. Select part of a message to answer that part in the margin. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
     threads.length ? threads.map(thread) : el("p", { class: "muted", text: "Nothing waiting." }),
     compose,
     filed.length ? el("details", { class: "block" }, el("summary", { class: "muted", text: `${filed.length} filed` }), filed.map(thread)) : null);

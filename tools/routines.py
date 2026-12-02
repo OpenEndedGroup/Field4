@@ -1196,19 +1196,47 @@ def mail_counts(name: str) -> dict:
             "total": len(found)}
 
 
-def post(name: str, sender: str, subject: str, body: str, reply_to: str | None = None) -> dict:
+def anchor_notes(original: dict, notes: list) -> list[dict]:
+    """Margin notes on *original*, after the W3C Web Annotation model countermargin uses: each keeps
+    its position in the message and the quote, with a little text either side, so a reader can find
+    it again. Positions are checked against the message itself; anything that does not fit is refused."""
+    text = original["body"]
+    anchored = []
+    if not isinstance(notes, list) or len(notes) > 200:
+        raise SystemExit("notes are a list of at most 200")
+    for note in notes:
+        try:
+            start, end, comment = int(note["start"]), int(note["end"]), str(note["comment"])
+        except (KeyError, TypeError, ValueError):
+            raise SystemExit("a note is {start, end, comment}") from None
+        if not 0 <= start < end <= len(text):
+            raise SystemExit(f"a note at {start}..{end} is outside the message it answers")
+        if not comment.strip() or len(comment) > 20_000:
+            raise SystemExit("a note needs a comment of at most 20,000 characters")
+        anchored.append({"start": start, "end": end, "quote": text[start:end], "prefix": text[max(0, start - 32):start],
+                         "suffix": text[end:end + 32], "line": text.count("\n", 0, start) + 1, "comment": comment.strip()})
+    return sorted(anchored, key=lambda n: (n["start"], n["end"]))
+
+
+def post(name: str, sender: str, subject: str, body: str, reply_to: str | None = None,
+         notes: list | None = None) -> dict:
     if sender not in ("routine", "marc"):
         raise SystemExit("a message is from the routine or from marc")
-    if not body.strip():
-        raise SystemExit("an empty message")
     if len(body) > 200_000:
         raise SystemExit("a message is at most 200,000 characters; post a path instead")
     original = message(name, reply_to) if reply_to else None
+    if notes and original is None:
+        raise SystemExit("margin notes answer a message; name the one they answer")
+    anchored = anchor_notes(original, notes) if notes else []
+    if not body.strip() and not anchored:
+        raise SystemExit("an empty message")
     now = local_clock()
     item = {"id": f"{now.strftime('%Y%m%d-%H%M%S-%f')}-{sender}", "routine": name, "from": sender,
             "at": now.isoformat(), "subject": (subject.strip() or (f"Re: {original['subject']}" if original else ""))[:200]
-            or "(no subject)", "body": body.rstrip() + "\n", "replyTo": reply_to,
+            or "(no subject)", "body": body.rstrip() + "\n" if body.strip() else "", "replyTo": reply_to,
             "state": "open" if sender == "routine" else "unread"}
+    if anchored:
+        item["notes"] = anchored
     if os.environ.get("FIELD_ROUTINE_RUN_LOG"):
         item["runLog"] = os.environ["FIELD_ROUTINE_RUN_LOG"]
     _write_message(item)
@@ -1239,10 +1267,21 @@ def inbox(name: str, peek: bool = False) -> str:
     for item in pending:
         parts.append(f"\n--- {item['id']} · {item['at']} · {item['subject']}")
         quoted = by_id.get(item.get("replyTo") or "")
-        if quoted:
+        notes = item.get("notes") or []
+        if quoted and notes:
+            parts.append(f"In answer to your message {quoted['id']} ({quoted['subject']}), "
+                         f"Marc wrote {len(notes)} note(s) beside parts of it, in its order:")
+            for note in notes:
+                quote = " ".join(note["quote"].split())
+                parts.append(f"\nOn line {note['line']}, \"{quote if len(quote) <= 300 else quote[:299] + '…'}\":\n"
+                             + "\n".join("  " + line for line in note["comment"].splitlines()))
+            if item["body"].strip():
+                parts.append("\nAnd overall:")
+        elif quoted:
             excerpt = "\n".join("> " + line for line in quoted["body"].splitlines()[:40])
             parts.append(f"In answer to your message {quoted['id']} ({quoted['subject']}):\n{excerpt}\n")
-        parts.append(item["body"].rstrip())
+        if item["body"].strip():
+            parts.append(item["body"].rstrip())
         if not peek:
             item.update(state="delivered", deliveredAt=local_clock().isoformat())
             if os.environ.get("FIELD_ROUTINE_RUN_LOG"):
@@ -1630,6 +1669,8 @@ def main(argv: list[str] | None = None) -> int:
     m_reply.add_argument("id")
     m_reply.add_argument("--subject", default="")
     m_reply.add_argument("--from", dest="sender", choices=("routine", "marc"), default="marc")
+    m_reply.add_argument("--json-stdin", action="store_true",
+                         help='stdin is {"body": ..., "notes": [{"start", "end", "comment"}]}: margin notes on the message')
     m_reply.add_argument("--json", action="store_true")
     m_list = mail.add_parser("list")
     m_list.add_argument("name")
@@ -1751,8 +1792,15 @@ def main(argv: list[str] | None = None) -> int:
             print(inbox(args.name, args.peek))
             return 0
         if args.mail in ("post", "reply"):
-            item = post(args.name, args.sender, args.subject, sys.stdin.read(),
-                        args.id if args.mail == "reply" else None)
+            body, notes = sys.stdin.read(), None
+            if getattr(args, "json_stdin", False):
+                try:
+                    request = json.loads(body)
+                    body, notes = str(request.get("body", "")), request.get("notes") or []
+                except (ValueError, AttributeError):
+                    raise SystemExit("--json-stdin expects a JSON object") from None
+            item = post(args.name, args.sender, args.subject, body,
+                        args.id if args.mail == "reply" else None, notes)
             return emit(item, f"posted {item['id']} to {args.name}'s mailbox")
         if args.mail == "list":
             found = messages(args.name)

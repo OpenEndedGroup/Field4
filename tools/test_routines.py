@@ -580,6 +580,29 @@ class Factory(Isolated):
         with self.assertRaises(SystemExit):
             routines.set_state("alpha", answer["id"], "answered")
 
+    def test_margin_notes_anchor_to_the_message_and_reach_the_inbox_in_order(self):
+        write_routine(self.tmp, "alpha")
+        body = "# Digest\n\n## 1. Ray marching\nverdict:\n\n## 2. Tiny Datalog\nverdict:\n"
+        asked = routines.post("alpha", "routine", "Digest", body)
+        second, first = body.index("Tiny Datalog"), body.index("Ray marching")
+        answer = routines.post("alpha", "marc", "", "", reply_to=asked["id"], notes=[
+            {"start": second, "end": second + len("Tiny Datalog"), "comment": "later"},
+            {"start": first, "end": first + len("Ray marching"), "comment": "yes: the figures are the point"},
+        ])
+        self.assertEqual([n["quote"] for n in answer["notes"]], ["Ray marching", "Tiny Datalog"])
+        self.assertEqual([n["line"] for n in answer["notes"]], [3, 6])
+        self.assertEqual(answer["notes"][0]["prefix"], "# Digest\n\n## 1. ")
+        self.assertEqual(routines.message("alpha", asked["id"])["state"], "answered")
+        text = routines.inbox("alpha")
+        self.assertLess(text.index('On line 3, "Ray marching":\n  yes'), text.index('On line 6, "Tiny Datalog":\n  later'))
+        self.assertNotIn("And overall", text)
+        for bad in ([{"start": 5, "end": 500, "comment": "x"}], [{"start": 3, "end": 2, "comment": "x"}],
+                    [{"start": 0, "end": 2, "comment": " "}], [{"start": "a", "end": 2, "comment": "x"}]):
+            with self.assertRaises(SystemExit, msg=bad):
+                routines.post("alpha", "marc", "", "", reply_to=asked["id"], notes=bad)
+        with self.assertRaises(SystemExit):
+            routines.post("alpha", "marc", "", "", notes=[{"start": 0, "end": 1, "comment": "x"}])
+
     def test_report_text_refuses_files_that_are_not_the_routines_reports(self):
         write_routine(self.tmp, "alpha")
         logs = routines.RUN_LOGS / "alpha"

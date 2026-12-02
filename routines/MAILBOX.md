@@ -31,7 +31,12 @@ routine cannot fix. Do not post the run's report (that is the journal's), or any
 need to answer. Write the message so it stands on its own, with paths and links, and say what each
 possible answer will make the next run do. Name the message's id in the report.
 
-His answer arrives in a later run's `mail inbox`, quoted under your message.
+His answer arrives in a later run's `mail inbox`, quoted under your message. He may answer parts
+of it rather than the whole: on the page he selects a passage and writes beside it, and the inbox
+lists those notes in your message's order, each under the line number and the words it answers
+(`On line 4, "raises the heap ceiling": land it`), then anything he wrote about the message as a
+whole. Write messages so their parts can be answered one by one: one decision per paragraph or
+list item, each with its own link or path.
 
 ## States
 
