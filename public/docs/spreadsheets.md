@@ -325,8 +325,8 @@ variable, and an assertion between two quantities compares them as the same kind
 error. This sheet is one piano string. Its frequency is `sqrt(T / μ) / 2L`, Mersenne's law, and the
 assertion in B7 asks for A3, so the sheet finds the tension that tunes the string:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. Speaking length 0.62 m, mass per length 0.0071 kg/m, and the free tension, which has moved from 500 to 528.3809; as a quantity it reads 528.3809 N. Wave speed reads 272.8 m/s, frequency 220 Hz, the assertion 'tuned to A3' shows a tick, and the tension as a hanging weight reads 53.8799 kg" capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="440" padding="12"}
-sheet(height = 300) {
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. Speaking length 0.62 m, mass per length 0.0071 kg/m, and the free tension, which has moved from 500 to 528.3809; as a quantity it reads 528.3809 N. Wave speed reads 272.8 m/s, frequency 220 Hz, the assertion 'tuned to A3' shows a tick, and the tension as a hanging weight reads 53.8799 kg" capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="620" padding="12"}
+sheet(height = 470) {
     rows = 8
     cols = 2
     columnWidth("A", 170)

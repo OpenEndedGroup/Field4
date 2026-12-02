@@ -3,7 +3,7 @@ One string, in units. The tension in B3 is free: the sheet moves it until B7 hol
 so it answers "how hard must this string pull to sound A3?". Change B7 to
 =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
 */
-sheet(height = 300) {
+sheet(height = 470) {
     rows = 8
     cols = 2
     columnWidth("A", 170)

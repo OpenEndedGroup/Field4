@@ -1089,7 +1089,7 @@
   {"doc": "physical_piano", "box": "piano_prepared", "codeSha256": "f8b8bb16f885c163", "codeLines": 28, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "physical_piano", "box": "piano_prepared_live", "codeSha256": "398d32187c4cce31", "codeLines": 29, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "physical_piano", "box": "piano_string", "codeSha256": "7969c0aeb0716628", "codeLines": 13, "receivers": ["afield.document.graph.Box"], "preamble": ""},
-  {"doc": "physical_piano", "box": "piano_string_sheet", "codeSha256": "032a5c7896245d36", "codeLines": 35, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "physical_piano", "box": "piano_string_sheet", "codeSha256": "c68e4702e9f7d894", "codeLines": 35, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "physical_piano", "box": "piano_through", "codeSha256": "08907ae055428b19", "codeLines": 22, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "physical_piano", "box": "piano_wobble", "codeSha256": "5a001b96bf30e1a5", "codeLines": 17, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "physics_manifold_path_trace", "box": "chain_renderer", "codeSha256": "1bf0a1fe58751021", "codeLines": 10, "receivers": ["afield.document.graph.Box"], "preamble": "physics_manifold_path_trace__chain_renderer.preamble.kt"},

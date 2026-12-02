@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T23:21:42.958Z",
+  "capturedAt": "2026-12-02T22:38:08.459Z",
   "documentName": "physical_piano",
   "outputs": [
     {
@@ -148,6 +148,38 @@
       "path": "outputs/11.html"
     },
     {
+      "uid": "piano_string_sheet",
+      "channel": "spreadsheet",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 402,
+      "height": 470,
+      "path": "outputs/12.html"
+    },
+    {
+      "uid": "piano_string_sheet",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 364,
+      "height": 40,
+      "path": "outputs/13.html"
+    },
+    {
+      "uid": "piano_string_sheet",
+      "channel": "a3",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/14.html"
+    },
+    {
       "uid": "piano_string",
       "channel": "shape",
       "open": true,
@@ -157,7 +189,7 @@
       ],
       "width": 656,
       "height": 573,
-      "path": "outputs/12.html"
+      "path": "outputs/15.html"
     },
     {
       "uid": "piano_close",
@@ -169,7 +201,7 @@
       "kinds": [],
       "width": 428,
       "height": 62,
-      "path": "outputs/13.html"
+      "path": "outputs/16.html"
     },
     {
       "uid": "piano_close",
@@ -181,7 +213,7 @@
       "kinds": [],
       "width": 428,
       "height": 62,
-      "path": "outputs/14.html"
+      "path": "outputs/17.html"
     },
     {
       "uid": "piano_close",
@@ -193,7 +225,7 @@
       ],
       "width": 656,
       "height": 294,
-      "path": "outputs/15.html"
+      "path": "outputs/18.html"
     },
     {
       "uid": "piano_piece",
@@ -205,7 +237,7 @@
       "kinds": [],
       "width": 428,
       "height": 62,
-      "path": "outputs/16.html"
+      "path": "outputs/19.html"
     },
     {
       "uid": "piano_a4",
@@ -217,7 +249,7 @@
       "kinds": [],
       "width": 428,
       "height": 62,
-      "path": "outputs/17.html"
+      "path": "outputs/20.html"
     },
     {
       "uid": "piano_a4",
@@ -229,7 +261,7 @@
       ],
       "width": 656,
       "height": 211,
-      "path": "outputs/18.html"
+      "path": "outputs/21.html"
     },
     {
       "uid": "piano_midi",
@@ -241,7 +273,7 @@
       "kinds": [],
       "width": 428,
       "height": 62,
-      "path": "outputs/19.html"
+      "path": "outputs/22.html"
     }
   ]
 }
