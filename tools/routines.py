@@ -1608,9 +1608,11 @@ def _log_ends(path: Path) -> tuple[float | None, int | None, float]:
 
 
 def duration_stats(name: str) -> dict | None:
-    """How long this routine's finished runs on this machine took: the median, the range and how
-    many runs that is, over the last HISTORY runner logs. Only exit-0 runs count, since a run that
-    failed at once or was stopped says nothing about how long the work takes."""
+    """How long this routine's finished runs on this machine took, over the last HISTORY runner
+    logs: median, mean, sample standard deviation, range and count. Only exit-0 runs count, since
+    a run that failed at once or was stopped says nothing about how long the work takes. `late`
+    is when a run going now is worth a look: one standard deviation past the median (with one
+    run, its time)."""
     logs = RUN_LOGS / name
     seconds = []
     for path in sorted(logs.glob("2*.log"), reverse=True)[:HISTORY] if logs.is_dir() else []:
@@ -1625,7 +1627,11 @@ def duration_stats(name: str) -> dict | None:
     seconds.sort()
     n = len(seconds)
     median = seconds[n // 2] if n % 2 else (seconds[n // 2 - 1] + seconds[n // 2]) / 2
-    return {"runs": n, "median": round(median), "min": round(seconds[0]), "max": round(seconds[-1])}
+    mean = sum(seconds) / n
+    sd = math.sqrt(sum((x - mean) ** 2 for x in seconds) / (n - 1)) if n > 1 else 0.0
+    return {"runs": n, "median": round(median), "mean": round(mean), "sd": round(sd),
+            "late": round(median + sd if n > 1 else seconds[-1]),
+            "min": round(seconds[0]), "max": round(seconds[-1])}
 
 
 def running_since(name: str) -> str | None:
