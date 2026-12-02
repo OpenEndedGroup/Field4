@@ -603,6 +603,38 @@ class Factory(Isolated):
         routines.configure("alpha", self.tmp, enabled=True)
         self.assertEqual(routines.scheduled_names(self.tmp), {"alpha"})
 
+    def test_install_scheduler_env_is_kept_across_reinstalls_and_never_printed(self):
+        write_routine(self.tmp, "alpha")
+        launchctl = mock.patch.object(routines.subprocess, "run",
+                                      return_value=subprocess.CompletedProcess([], 0, "", ""))
+        quiet = mock.patch.object(sys, "stdout", io.StringIO())
+        with launchctl, quiet, mock.patch.object(sys, "platform", "darwin"):
+            with mock.patch.object(sys, "stdin", io.StringIO("secret-token\n")):
+                self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                                "--env", "CLAUDE_CODE_OAUTH_TOKEN"]), 0)
+            path = routines.scheduler_path()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(routines.scheduler_environment(), {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token"})
+            # The page's Reinstall passes no --env; the token survives it, and FIELD_AGENT follows --agent.
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                            "--agent", "codex"]), 0)
+            self.assertEqual(routines.scheduler_environment(),
+                             {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token", "FIELD_AGENT": "codex"})
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply"]), 0)
+            self.assertEqual(routines.scheduler_environment(), {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token"})
+            self.assertEqual(routines.scheduler_state(self.tmp.resolve())["env"],
+                             ["CLAUDE_CODE_OAUTH_TOKEN"])
+            shown = io.StringIO()
+            with mock.patch.object(sys, "stdout", shown):
+                routines.main(["--repo", str(self.tmp), "install-scheduler"])
+            self.assertNotIn("secret-token", shown.getvalue())
+            self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", shown.getvalue())
+            with self.assertRaises(SystemExit):
+                routines.main(["--repo", str(self.tmp), "install-scheduler", "--env", "BAD NAME"])
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                            "--unset-env", "CLAUDE_CODE_OAUTH_TOKEN"]), 0)
+            self.assertEqual(routines.scheduler_environment(), {})
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")

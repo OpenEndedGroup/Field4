@@ -14,6 +14,14 @@ python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
+A routine run by Claude needs a sign-in that lasts. Make a token once with `claude setup-token`,
+then hand it to the scheduler's runs. It asks for the token without showing it, and reinstalling
+keeps it:
+
+```diffstatic {data-lang=bash}
+python3 tools/routines.py install-scheduler --apply --env CLAUDE_CODE_OAUTH_TOKEN
+```
+
 For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
 keeps the run's log, and leaves delivery to the landing queue.
 
