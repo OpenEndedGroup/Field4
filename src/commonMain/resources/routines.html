@@ -137,6 +137,7 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .md hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
 .md .mdlink { color: var(--cyan); border-bottom: 1px dotted var(--field-border-strong); }
 .logview .rendered { margin: 3px 0 6px 18px; }
+.logview .report { padding: 10px 4px 4px; }
 .logview .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
 #machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
@@ -523,9 +524,20 @@ function execSummary(item) {
   ];
 }
 
-function renderLog(container, text, state, readWhole = null) {
+function renderLog(container, text, state, readWhole = null, source = "") {
   const top = container.scrollTop;
   const atEnd = top + container.clientHeight >= container.scrollHeight - 8;
+  // A routine's own report (a journal entry, or a file its `reports` glob names) is a Markdown
+  // document, not a runner log: it renders whole, from its first heading.
+  if (/\.md$/i.test(source)) {
+    const lines = (text || "").split("\n");
+    const cut = /^\[… the first ([\d,]+) bytes are not shown\]$/.exec(lines[0] || "");
+    const head = cut && readWhole ? [el("div", { class: "tools" }, "from part way through",
+      el("button", { text: `show the first ${cut[1]} bytes`, onclick: (event) => { event.target.disabled = true; event.target.textContent = "reading…"; readWhole(); } }))] : [];
+    container.replaceChildren(...head, markdownBlock(cut ? lines.slice(1) : lines, "report"));
+    container.scrollTop = atEnd && container.scrollHeight > container.clientHeight * 2 ? container.scrollHeight : top;
+    return;
+  }
   const { codex, items } = parseLog(text || "");
   const claude = /^# runner: claude\b/m.test((text || "").slice(0, 2000));
   const body = [];
@@ -949,7 +961,7 @@ function runsTab() {
   let whole = false;
   const read = async (source) => {
     const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}${whole ? "&whole=1" : ""}`);
-    renderLog(viewer, result.text || "(empty)", opened, async () => { whole = true; await read(source); });
+    renderLog(viewer, result.text || "(empty)", opened, async () => { whole = true; await read(source); }, source);
     return result.text || "";
   };
   const show = async (source, row) => {
