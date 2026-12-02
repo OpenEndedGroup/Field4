@@ -2,9 +2,8 @@
 
 Work that runs on a schedule, unattended, against this checkout: the overnight loops that improve,
 test and benchmark Field, and the housekeeping that keeps their worktrees from filling the disk.
-Each folder here is one routine. Field does not schedule anything itself: `tools/routines.py`
-renders a routine for whatever scheduler you already use, and `/routines.html` in a running Field
-shows how each one last went. The public page is `public/docs/routines.md`.
+Each folder here is one routine. Field's dispatcher reads the schedules in this checkout.
+The operating system wakes it once a minute, and `/routines.html` shows how each routine last went. The public page is `public/docs/routines.md`.
 
 | Routine | What it does | Kind |
 | --- | --- | --- |
@@ -14,6 +13,7 @@ shows how each one last went. The public page is `public/docs/routines.md`.
 | [`feel-bench`](feel-bench/ROUTINE.md) | `tools/feel_bench.py` against this computer's baseline, once the machine is quiet | command |
 | [`weekly-changelog`](weekly-changelog/ROUTINE.md) | The week's entries for the public What's New page, through the landing queue | agent |
 | [`docs-voice`](docs-voice/ROUTINE.md) | A reader-focused language catchup for new and extended public docs | agent |
+| [`docs-teaching-code`](docs-teaching-code/ROUTINE.md) | A runnable-example and starting-place catch-up | agent |
 | [`completion-corpus`](completion-corpus/ROUTINE.md) | The completion-corpus fixtures re-harvested from `main` and landed, before nightly CI checks them | command |
 | [`reap-worktrees`](reap-worktrees/ROUTINE.md) | Merged, idle worktrees removed; build output stripped from idle ones | command |
 | [`scout`](scout/ROUTINE.md) | Links from HN, lobste.rs, feeds and topic queries; every plausible page read, a card for each worth bringing into Field, a digest every three days for Marc to answer | agent |
@@ -28,6 +28,7 @@ regex needs no quoting), then the instructions a run follows.
 | `name` | The folder name. |
 | `title`, `summary` | What `/routines.html` and `routines.py list` show. |
 | `kind` | `agent`: a coding agent follows the body. `command`: a scheduler runs `command` directly, no agent. |
+| `codex-model` | Optional model for this routine when it runs through Codex CLI. |
 | `command` | For `command` routines: an argv, relative to the checkout. |
 | `schedule` | The suggested time, as five-field cron in local time. |
 | `runtime-hours` | How long a run takes, used to spot clashes. |
@@ -64,7 +65,32 @@ its report.
 `python3 tools/routines.py check` validates every routine; `tools/test_routines.py` runs it, so a
 routine naming a script that does not exist fails the build rather than the night.
 
-## Adopting one
+## Field's scheduler
+
+```bash
+python3 tools/routines.py install-scheduler docs-teaching-code docs-voice --agent codex --apply
+python3 tools/routines.py status
+```
+
+This installs one macOS LaunchAgent, `com.field4.scheduler`. The listed names are the complete
+set owned by the dispatcher on this host. To add a routine, rerun the install command with the
+full new list. Existing launchd, cron and agent-managed schedules keep working independently.
+Move a routine to the dispatcher only once its previous schedule has been retired.
+
+Field reads the routine schedules on each wake. It checks the latest daily, weekly or every-N-hours
+slot and starts work while the slot is still within `runtime-hours`. It records a claim before
+launching, so a repeated wake or a restart won't replay a failed or interrupted slot. The dispatcher
+runs one routine at a time, records exit codes and deadlines in `~/.afield/routines/<name>/`, and
+bounds scheduled runs by `runtime-hours`. Use `run <name>` for a deliberate rerun. On other systems,
+use a system timer to invoke `tools/routines.py tick <names>` once a minute.
+
+The process selected by `--agent` executes each agent routine headlessly. With Codex the dispatcher
+uses ephemeral CLI sessions. Routines that seed worktrees and use the lander need an executor
+that can run those repo commands. The definitions, checkpoints and delivery history stay in Field.
+The current docs cadence is teaching code on Wednesdays and prose on Saturdays, both at 14:00
+host-local time.
+
+## Adopting one through another scheduler
 
 ```bash
 python3 tools/routines.py status

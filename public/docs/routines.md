@@ -3,8 +3,16 @@
 Want Field to run its tests overnight, keep an eye on performance, or look through the day's
 links for ideas? The checkout comes with routines for these jobs and more. Each one is a folder in
 [`routines/`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md), with instructions
-you can read and change. Choose the ones you want and give them to a scheduler you already use:
-an agent's scheduled tasks, `launchd` or `cron`.
+you can read and change. Field can dispatch the routines you select from their repository schedules.
+On macOS, one `launchd` job wakes the dispatcher. From your checkout:
+
+```diffstatic {data-lang=bash}
+python3 tools/routines.py install-scheduler docs-teaching-code docs-voice --agent codex --apply
+python3 tools/routines.py status
+```
+
+That schedules the teaching-code and prose reviews. The scheduler starts a fresh headless
+agent for each due review, keeps the run log, and leaves delivery to the landing queue.
 
 None of them is needed to use Field. They are for people who work on Field, or on a fork of it,
 and want the same overnight help. [How Field Is Built](how_field_is_built.md#while-nobody-is-looking)
