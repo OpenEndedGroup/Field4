@@ -694,7 +694,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45455 public symbols across 2012 source files**, 27414 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45456 public symbols across 2012 source files**, 27415 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -707,7 +707,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 64 | 2754 | 2114 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1378 | 641 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 486 | 11717 | 7516 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 486 | 11718 | 7517 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -2554,7 +2554,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [superpc.kt](graphics.md#superpc-kt) | Graphics | 22 | 15 | Push constants as a Kotlin class, and the GLSL that reads them back. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [Surface.kt](graphics.md#surface-kt) | Graphics | 3 | 0 | The Vulkan presentation surface for a GLFW window. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [SurfaceDrawing.kt](graphics.md#surfacedrawing-kt) | Graphics | 2 | 1 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [SwapChain.kt](graphics.md#swapchain-kt) | Graphics | 21 | 21 | The window's presentation chain: `SwapChain` creates the swapchain images and their views for a surface, acquires the next image each frame and presents it on a `Queue.PresentQueue`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [SwapChain.kt](graphics.md#swapchain-kt) | Graphics | 22 | 22 | The window's presentation chain: `SwapChain` creates the swapchain images and their views for a surface, acquires the next image each frame and presents it on a `Queue.PresentQueue`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [SweptClearance.kt](graphics.md#sweptclearance-kt) | Graphics | 28 | 28 | Swept clearance: a part, moving by a `RigidMotion`, past obstacles — how close does it come, where, and when? | [Moving Parts and Clearance](../swept_clearance.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>kinematics/<wbr></small> [SweptVolume.kt](graphics.md#sweptvolume-kt) | Graphics | 35 | 35 | Swept volumes and clearance as a Minkowski offset. | [Moving Parts and Clearance](../swept_clearance.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>agent/<wbr></small> [SymbolAtTool.kt](ai4.md#symbolattool-kt) | AI4 | 22 | 6 |  |  |

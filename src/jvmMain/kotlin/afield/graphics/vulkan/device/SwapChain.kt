@@ -41,6 +41,42 @@ class SwapChain(
      * frame in seventeen at 60 Hz (16.67 ms) on Linux/NVIDIA. The 20 fps once blamed on it was the
      * display asleep (KWin's DPMS fallback timer), not this. `four.vsync-pacing.gpu` guards it.
      */
+    /** The present mode this swapchain was made with. */
+    var presentMode: Int = KHRSurface.VK_PRESENT_MODE_FIFO_KHR
+        private set
+
+    private val refreshRateHz = window.refreshRateHz
+    private var paceWindowStartNs = 0L
+    private var paceWaitNs = 0L
+    private var paceAcquires = 0
+    private var lastSlowPaceWarningNs = 0L
+
+    /**
+     * Warn when a blocking present mode delivers well under the refresh rate while the renderer
+     * spends that time waiting in acquire: the display side, not Field, is holding frames back. A
+     * display asleep under DPMS does exactly this on KWin, which then paces presentation from a
+     * fallback timer, about 20 fps on a 60 Hz output. A hidden or fully covered window can look
+     * the same. Checked over 2 s windows, and said at most once a minute.
+     */
+    private fun notePacing(waitNs: Long, acquired: Boolean) {
+        val now = System.nanoTime()
+        if (paceWindowStartNs == 0L) paceWindowStartNs = now
+        paceWaitNs += waitNs
+        if (acquired) paceAcquires++
+        val elapsed = now - paceWindowStartNs
+        if (elapsed < 2_000_000_000L) return
+        val fps = paceAcquires * 1e9 / elapsed
+        val waitFraction = paceWaitNs.toDouble() / elapsed
+        paceWindowStartNs = now; paceWaitNs = 0L; paceAcquires = 0
+        val blocking = presentMode == KHRSurface.VK_PRESENT_MODE_FIFO_KHR || presentMode == KHRSurface.VK_PRESENT_MODE_FIFO_RELAXED_KHR
+        if (!blocking || fps >= 0.45 * refreshRateHz || waitFraction < 0.6) return
+        if (lastSlowPaceWarningNs != 0L && now - lastSlowPaceWarningNs < 60_000_000_000L) return
+        lastSlowPaceWarningNs = now
+        lprintln("warning,graphics,perf", "[swapchain] presenting at ${"%.1f".format(fps)} fps on a $refreshRateHz Hz display, " +
+            "${(waitFraction * 100).toInt()}% of it waiting for an image: the display is holding frames back. " +
+            "Is it asleep (DPMS) or the window hidden? Vsync off (Options.vsync = false) is not paced this way.")
+    }
+
     private val acquireTimeoutNs = max(16_000_000L, 2L * 1_000_000_000L / window.refreshRateHz.coerceAtLeast(1))
     /** The logical device this chain's images and semaphores belong to. */
     val device: Device
@@ -135,7 +171,8 @@ class SwapChain(
                 .preTransform(surfCapabilities.currentTransform())
                 .compositeAlpha(KHRSurface.VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
                 .clipped(true)
-            vkSwapchainCreateInfo.presentMode(calcPresentMode(physicalDevice, surface, vsync))
+            presentMode = calcPresentMode(physicalDevice, surface, vsync)
+            vkSwapchainCreateInfo.presentMode(presentMode)
 
             val numQueues = concurrentQueues?.size ?: 0
             val indices: MutableList<Int> = ArrayList()
@@ -309,12 +346,14 @@ class SwapChain(
                 if (idToWait > 0) waitForPresent(idToWait, "before-acquire")
             }
             val ip = stack.mallocInt(1)
+            val acquireStartNs = System.nanoTime()
             val err = KHRSwapchain.vkAcquireNextImageKHR(
                 // Hidden Wayland surfaces may stop producing images indefinitely. Keep the
                 // Runloop responsive so the compositor, UI and other windows can make progress.
                 device.vkDevice, vkSwapChain, if (bestEffortPresentation) 0L else acquireTimeoutNs,
                 syncSemaphoresList[currentFrame].imgAcquisitionSemaphore.vkSemaphore, MemoryUtil.NULL, ip
             )
+            if (!bestEffortPresentation) notePacing(System.nanoTime() - acquireStartNs, acquired = err == VK10.VK_SUCCESS || err == KHRSwapchain.VK_SUBOPTIMAL_KHR)
             if (err == VK10.VK_TIMEOUT || err == VK10.VK_NOT_READY) {
                 throw Renderer.ImageNotAvailable("Swapchain image is temporarily unavailable", retryable = true)
             }
