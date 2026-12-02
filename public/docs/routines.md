@@ -112,7 +112,9 @@ If a routine that needs a quiet machine overlaps another routine at their sugges
 
 If you would rather a different scheduler ran a routine, the page's **Other schedulers** tab, and
 `tools/routines.py install`, produce what that scheduler needs, in one of three forms. Schedule a
-routine in one place only: the page warns you when two schedulers both run it.
+routine in one place only: the page warns you when two schedulers both run it. Field can see a
+Claude scheduled task but not whether you have paused it, so for one of those the warning asks;
+choose **It's paused** and the task stops counting until you say **It's back on**.
 
 **An agent's scheduled tasks.** If your agent can schedule its own tasks (Claude Code's scheduled
 tasks, for example), ask it to create one:

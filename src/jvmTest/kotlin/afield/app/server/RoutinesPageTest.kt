@@ -91,6 +91,22 @@ class RoutinesPageTest {
     }
 
     @Test
+    fun anotherSchedulerMarkedPausedIsOneValueNeverAFlag() {
+        val label = "Claude scheduled task field4-nightly-consolidate"
+        assertEquals(
+            listOf("configure", "consolidate", "--json", "--paused-elsewhere=$label"),
+            routineActionCommand(RoutineAction(action = "configure", name = "consolidate", pausedElsewhere = label))?.arguments,
+        )
+        assertEquals(
+            listOf("configure", "consolidate", "--json", "--resumed-elsewhere=--apply"),
+            routineActionCommand(RoutineAction(action = "configure", name = "consolidate", resumedElsewhere = "--apply"))?.arguments,
+        )
+        for (bad in listOf("", "a\nb", "x".repeat(201))) {
+            assertNull(routineActionCommand(RoutineAction(action = "configure", name = "consolidate", pausedElsewhere = bad)), bad)
+        }
+    }
+
+    @Test
     fun aPastedTokenGoesOverStdinWithTheTerminalsLineBreakRemoved() {
         // `claude setup-token` prints the token wrapped across two lines; a paste keeps the break.
         val stored = routineActionCommand(RoutineAction(action = "sign-in-token", text = "sk-ant-oat01-abcdefghij\nKLMNOP_qrs-tuv \n"))

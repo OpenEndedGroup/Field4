@@ -26,6 +26,7 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .pill.warn { color: var(--warn); border-color: rgba(255, 241, 118, .35); }
 .pill.bad { color: var(--danger); border-color: rgba(255, 111, 111, .45); }
 .pill.field { color: var(--cyan); border-color: var(--field-border-strong); }
+.pill.paused { opacity: .55; border-style: dashed; }
 .pill.mail { color: #111; background: var(--warn); border-color: var(--warn); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 /* The run that is going now, in the Runs table: the row breathes, with a cyan edge. */
@@ -567,6 +568,14 @@ function renderLog(container, text, state, readWhole = null) {
   container.scrollTop = atEnd ? container.scrollHeight : top;
 }
 
+const shortScheduler = (label) => label.startsWith("Claude scheduled task") ? "Claude task" : label;
+
+// Another scheduler Field found: a Claude scheduled task it can see but not see paused, so Marc says.
+async function markElsewhere(button, status, name, label, paused) {
+  await withStatus(button, status, () => act({ action: "configure", name, [paused ? "pausedElsewhere" : "resumedElsewhere"]: label }),
+    paused ? `Noted: ${label} is paused, so Field's scheduler is the only one running it.` : `Noted: ${label} is on again.`);
+}
+
 function runnerText(choice) {
   if (!choice || choice.runner === "command") return "a script, no agent";
   return [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
@@ -717,7 +726,8 @@ function renderList() {
       el("span", { class: `pill ${healthClass[state] || ""}` }, healthLabel[state] || state || "?",
         state === "running" && r.runningSince ? [" ", elapsed(r.runningSince, r.durations?.late)] : null),
       r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
-      r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
+      r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(shortScheduler).join(", ") }) : null,
+      (r.pausedElsewhere || []).length ? el("span", { class: "pill paused", title: r.pausedElsewhere.join(", ") + ": paused", text: `${r.pausedElsewhere.map(shortScheduler).join(", ")} · paused` }) : null,
       r.mail?.open ? el("span", { class: "pill mail", text: `${r.mail.open} for you` }) : null,
       runs);
     return el("button", { class: `item${r.name === selected ? " selected" : ""}`, onclick: () => select(r.name) },
@@ -871,14 +881,23 @@ function scheduleTab(r) {
       progress(detail.runningSince, detail.durations, true)) : null,
     el("dt", { text: "Usually" }), el("dd", { text: typical(detail.durations, true) || "no finished run on this machine yet" }),
     el("dt", { text: "Last run here" }), el("dd", { text: last ? `${when(last.startedAt)}, ${last.trigger || "scheduled"}${"exit" in last ? `, exit ${last.exit}` : ", no exit recorded"}` : "none by Field's runner" }),
-    el("dt", { text: "Scheduled by" }), el("dd", { class: others.length && cfg.enabled ? "" : "", text: r.adopted.length ? r.adopted.join(", ") : "nothing on this machine" }),
+    el("dt", { text: "Scheduled by" }), el("dd", { text: [r.adopted.length ? r.adopted.join(", ") : "nothing on this machine",
+      ...(r.pausedElsewhere || []).map(p => `${p} (paused)`)].join("; ") }),
     el("dt", { text: "Allowed" }), el("dd", { text: `up to ${r.runtimeHours} h; ${r.diskGib || 0} GiB free disk${r.quiet === "yes" ? "; a quiet machine" : ""}` }),
     el("dt", { text: "Needs" }), el("dd", { text: r.needs }),
     el("dt", { text: "Uses" }), el("dd", { text: r.cost }),
     r.now ? el("dt", { text: "Now" }) : null, r.now ? el("dd", { text: r.now }) : null,
   );
   return el("div", { class: "banded" },
-    others.length && cfg.enabled ? el("div", { class: "notice", text: `Also scheduled by ${others.join(", ")}: both will run it. Turn that schedule off once Field's is the one you want.` }) : null,
+    ...(cfg.enabled ? others.map(other => {
+      const status = el("span", { class: "status-line" });
+      if (!other.startsWith("Claude scheduled task")) {
+        return el("div", { class: "notice", text: `Also scheduled by ${other}: both will run it. Turn that schedule off once Field's is the one you want.` });
+      }
+      return el("div", { class: "notice" },
+        `${other.replace("Claude scheduled task ", "The Claude scheduled task ")} also runs this routine. Field can see the task but not whether the app has paused it: if it is on, both will run it. `,
+        el("button", { text: "It's paused", onclick: (event) => markElsewhere(event.target, status, detail.name, other, true) }), " ", status);
+    }) : []),
     el("div", { class: "settings" }, form,
       el("div", { class: "actions" }, el("div", { class: "row", style: "margin:0" }, runButton, save), status, runStatus)),
     el("div", { class: "band" }, facts));
@@ -1185,7 +1204,13 @@ function elsewhereTab(r) {
       box.replaceChildren(el("div", { class: "notice bad", text: String(error.message || error) }));
     }
   };
+  const paused = (r.pausedElsewhere || []).map(label => {
+    const status = el("span", { class: "status-line" });
+    return el("div", { class: "row" }, el("span", {}, el("b", { text: label }), el("span", { class: "muted", text: " is paused, you said. Field counts only its own scheduler for this routine." })),
+      el("button", { text: "It's back on", onclick: (event) => markElsewhere(event.target, status, r.name, label, false) }), status);
+  });
   return el("div", {},
+    ...paused,
     el("p", { class: "muted", text: "Field's own scheduler is the one this page controls. To run this routine from another scheduler instead, render it for that one here. Don't schedule it in both." }),
     el("div", { class: "row" }, Object.keys(harnessLabels).map(h => el("button", { text: harnessLabels[h], onclick: () => show(h) }))),
     box);

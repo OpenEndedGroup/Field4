@@ -101,6 +101,9 @@ data class RoutineAction(
     val model: String? = null,
     val effort: String? = null,
     val note: String? = null,
+    /** Another scheduler of the routine, as `status` names it, that Marc says is paused (or back on). */
+    val pausedElsewhere: String? = null,
+    val resumedElsewhere: String? = null,
     val id: String = "",
     val subject: String = "",
     val text: String = "",
@@ -193,7 +196,10 @@ private fun configureCommand(request: RoutineAction): RoutineCommand? {
         (request.runner == null || request.runner in routineRunners) &&
         (request.model == null || routineModel.matches(request.model)) &&
         (request.effort == null || request.effort in routineEfforts) &&
-        (request.note == null || request.note.length <= 4000)
+        (request.note == null || request.note.length <= 4000) &&
+        listOfNotNull(request.pausedElsewhere, request.resumedElsewhere).all { label ->
+            label.isNotBlank() && label.length <= 200 && label.none { it == '\n' || it == '\r' || it == '\u0000' }
+        }
     if (!valid) return null
     val arguments = mutableListOf("configure", request.name, "--json")
     request.enabled?.let { arguments += "--enabled=${if (it) "yes" else "no"}" }
@@ -201,6 +207,8 @@ private fun configureCommand(request: RoutineAction): RoutineCommand? {
     request.runner?.let { arguments += "--runner=$it" }
     request.model?.let { arguments += "--model=$it" }
     request.effort?.let { arguments += "--effort=$it" }
+    request.pausedElsewhere?.let { arguments += "--paused-elsewhere=$it" }
+    request.resumedElsewhere?.let { arguments += "--resumed-elsewhere=$it" }
     if (request.note != null) arguments += "--note-stdin"
     return RoutineCommand(arguments, request.note)
 }
