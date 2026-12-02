@@ -27,7 +27,9 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
-slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) { confidence = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) {
+    confidence = it
+}
 
 var module = moduleHere()
 var m = Mesh()

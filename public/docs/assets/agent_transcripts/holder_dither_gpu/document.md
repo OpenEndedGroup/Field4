@@ -18,7 +18,7 @@ The photograph the fragment shader dithers, bound by the shader's name for it: A
 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
 
 ```edn [field-box id="holder_dither_gpu" role="properties"]
-{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 167 "characters" 8268 "sha256" "7798a0cd764ff287aae706edcee516c6a0d05d606e787b19d59cd38b3ea6e2d8"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 53 "characters" 2419 "sha256" "9cd2dcc543979269fec35db58c3abef317e80969ad19beab24524efaaae485c0"}]}
+{"id" "holder_dither_gpu" "index" 0 "name" "Hölder dither (GPU)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Hölder dither (GPU)" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "holder_dither_gpu_vertex_.glsl" "lines" 9 "characters" 229 "sha256" "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f"} {"name" "fragment" "language" "glsl" "path" "holder_dither_gpu_fragment_.glsl" "lines" 167 "characters" 8268 "sha256" "7798a0cd764ff287aae706edcee516c6a0d05d606e787b19d59cd38b3ea6e2d8"} {"name" "code" "language" "kotlin" "path" "holder_dither_gpu_code_.kt" "lines" 55 "characters" 2423 "sha256" "304af6ecec21a517c11d33ab8008ee754bcd1f65ee7f7a7e76886e3940ba79b8"}]}
 ```
 
 ```glsl [field-property box="holder_dither_gpu" name="vertex" path="holder_dither_gpu_vertex_.glsl"]
@@ -233,7 +233,9 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
-slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) { confidence = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) {
+    confidence = it
+}
 
 var module = moduleHere()
 var m = Mesh()
