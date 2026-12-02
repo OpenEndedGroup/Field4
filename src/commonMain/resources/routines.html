@@ -53,6 +53,8 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .facts dd { margin: 0; }
 .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; align-items: center; margin: 4px 0 8px; }
 .form > label { color: var(--soft); }
+.form label:has(> input[type=checkbox]) { display: inline-flex; gap: 8px; align-items: center; }
+.form input[type=checkbox] { margin: 0; }
 .form .hint { color: var(--soft); font-size: 11.5px; margin-left: 8px; }
 .form input[type=text] { width: min(260px, 100%); }
 textarea {
