@@ -209,13 +209,15 @@ replies. This one glides a disc to the point it was sent, over 0.6 seconds by th
 and answers with the number of frames that took.
 
 ```edn [field-box id="frames_lifecycle_glider" role="properties"]
-{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 44 "characters" 1239 "sha256" "a0f429be91d7c7d2602fa8faece9a1f1b9e76bc04060c1c0a066b1b664ef9e2c"}]}
+{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 46 "characters" 1236 "sha256" "a17b4d721cd93726f6b81f5d99b6d3b3a324dd92a72f80d0ac4ed75f10f8975c"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_glider" name="code" path="frames_lifecycle_glider_code_.kt"]
-// A handler runs on the frame loop, so it can take as many frames as it likes before it
-// replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
-// and answers with the number of frames that took.
+/*
+A handler runs on the frame loop, so it can take as many frames as it likes before it
+replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
+and answers with the number of frames that took.
+*/
 var x = 300.0
 var y = 125.0
 

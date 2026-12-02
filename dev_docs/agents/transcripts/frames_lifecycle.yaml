@@ -317,9 +317,11 @@ operations:
         h: 150.0
       properties:
         code: |
-          // A handler runs on the frame loop, so it can take as many frames as it likes before it
-          // replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
-          // and answers with the number of frames that took.
+          /*
+          A handler runs on the frame loop, so it can take as many frames as it likes before it
+          replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
+          and answers with the number of frames that took.
+          */
           var x = 300.0
           var y = 125.0
 

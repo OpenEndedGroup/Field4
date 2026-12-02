@@ -225,9 +225,11 @@ operations:
         h: 100.0
       properties:
         code: |
-          // Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
-          // them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
-          // B4 reads box 1's knots by name, and B5 is a clothoid through those.
+          /*
+          Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
+          them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
+          B4 reads box 1's knots by name, and B5 is a clothoid through those.
+          */
           sheet(height = 520) {
               rows = 5
               cols = 3
@@ -255,8 +257,14 @@ operations:
           val clothoid = sheetCellValue("B1") as FLine
           val cubic = sheetCellValue("B2") as FLine
           lines(
-              cubic.apply { thickness = 2.0; color = vec(1.0, 0.7, 0.3, 1.0) },
-              clothoid.apply { thickness = 2.0; color = vec(0.5, 0.8, 1.0, 1.0) },
+              cubic.apply {
+                  thickness = 2.0
+                  color = vec(1.0, 0.7, 0.3, 1.0)
+              },
+              clothoid.apply {
+                  thickness = 2.0
+                  color = vec(0.5, 0.8, 1.0, 1.0)
+              },
               w = 420.0,
               h = 200.0,
               fitToSize = true,

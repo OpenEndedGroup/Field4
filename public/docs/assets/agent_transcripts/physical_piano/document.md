@@ -220,13 +220,15 @@ so it answers "how hard must this string pull to sound A3?". Change B7 to
 =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
 
 ```edn [field-box id="piano_string_sheet" role="properties"]
-{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 33 "characters" 1363 "sha256" "80f228bc49d64831850811b59267d23a999ae80d1988b5315819843d11524801"}]}
+{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 35 "characters" 1360 "sha256" "0af282cfd2c8f523d02db7e9fa84ec0ef49f4bd929ce9e7076e74e6ee7313249"}]}
 ```
 
 ```kotlin [field-property box="piano_string_sheet" name="code" path="piano_string_sheet_code_.kt"]
-// One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
-// so it answers "how hard must this string pull to sound A3?". Change B7 to
-// =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+/*
+One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
+so it answers "how hard must this string pull to sound A3?". Change B7 to
+=B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+*/
 sheet(height = 300) {
     rows = 8
     cols = 2

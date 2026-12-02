@@ -106,8 +106,7 @@ operations:
               | box | nested in | holds |
               | --- | --- | --- |
               | Workshop | ${workshop.nestedIn?.name ?: "the canvas"} | ${workshop.nested.joinToString { it.name }} |
-              | Bench | ${bench.nestedIn?.name} | ${sketches.joinToString()} |
-              """.trimIndent(),
+              | Bench | ${bench.nestedIn?.name} | ${sketches.joinToString()} |""".trimIndent(),
           )
           check(bench.name == "Bench" && bench.nestedIn == workshop) { "Bench should be nested in Workshop" }
           check(sketches == ["Sketch A", "Sketch B"]) { "Bench should hold the two sketches, holds $sketches" }

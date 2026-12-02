@@ -358,9 +358,11 @@ operations:
       frame: { x: 760.0, y: 3760.0, w: 300.0, h: 100.0 }
       properties:
         code: |
-          // One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
-          // so it answers "how hard must this string pull to sound A3?". Change B7 to
-          // =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+          /*
+          One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
+          so it answers "how hard must this string pull to sound A3?". Change B7 to
+          =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+          */
           sheet(height = 300) {
               rows = 8
               cols = 2

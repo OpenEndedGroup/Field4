@@ -46,13 +46,15 @@ them, drawn in their cells; C reads their widths. Edit a point and both curves f
 B4 reads box 1's knots by name, and B5 is a clothoid through those.
 
 ```edn [field-box id="clothoid-spline-sheet" role="properties"]
-{"id" "clothoid-spline-sheet" "index" 1 "name" "7 - Splines in a spreadsheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Splines in a spreadsheet" "_tombstone" false "frame" #afield/rect [1500.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-sheet_code_.kt" "lines" 38 "characters" 1592 "sha256" "e0e4562529c8f983b5a3d8fa54af4afec3cc7e373797ccb7b7aecb8b4825e348"}]}
+{"id" "clothoid-spline-sheet" "index" 1 "name" "7 - Splines in a spreadsheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Splines in a spreadsheet" "_tombstone" false "frame" #afield/rect [1500.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-sheet_code_.kt" "lines" 46 "characters" 1627 "sha256" "6a35cd6137c037b87649657c287c6b7719ac1ce9dbe5b24ad62dc9f4ec6f0497"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-sheet" name="code" path="clothoid-spline-sheet_code_.kt"]
-// Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
-// them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
-// B4 reads box 1's knots by name, and B5 is a clothoid through those.
+/*
+Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
+them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
+B4 reads box 1's knots by name, and B5 is a clothoid through those.
+*/
 sheet(height = 520) {
     rows = 5
     cols = 3
@@ -80,8 +82,14 @@ sheet(height = 520) {
 val clothoid = sheetCellValue("B1") as FLine
 val cubic = sheetCellValue("B2") as FLine
 lines(
-    cubic.apply { thickness = 2.0; color = vec(1.0, 0.7, 0.3, 1.0) },
-    clothoid.apply { thickness = 2.0; color = vec(0.5, 0.8, 1.0, 1.0) },
+    cubic.apply {
+        thickness = 2.0
+        color = vec(1.0, 0.7, 0.3, 1.0)
+    },
+    clothoid.apply {
+        thickness = 2.0
+        color = vec(0.5, 0.8, 1.0, 1.0)
+    },
     w = 420.0,
     h = 200.0,
     fitToSize = true,

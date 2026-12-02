@@ -130,7 +130,7 @@ From `code`
 Read the nesting back: nested is what a box holds, nestedIn what holds it.
 
 ```edn [field-box id="nested_workshop_plan" role="properties"]
-{"id" "nested_workshop_plan" "index" 4 "name" "Plan" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Plan" "_tombstone" false "frame" #afield/rect [1240.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_plan_code_.kt" "lines" 15 "characters" 798 "sha256" "8a02e9b6e35a4035259a038dadf3353b8e262e8b8962ec2d32293c44b0a8e34d"}]}
+{"id" "nested_workshop_plan" "index" 4 "name" "Plan" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Plan" "_tombstone" false "frame" #afield/rect [1240.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_plan_code_.kt" "lines" 14 "characters" 793 "sha256" "8fc26b867e5d2a4a88320ecdac5d69e4b92e92736efdc5eee2969783fc6cfdea"}]}
 ```
 
 ```kotlin [field-property box="nested_workshop_plan" name="code" path="nested_workshop_plan_code_.kt"]
@@ -143,8 +143,7 @@ markdown(
     | box | nested in | holds |
     | --- | --- | --- |
     | Workshop | ${workshop.nestedIn?.name ?: "the canvas"} | ${workshop.nested.joinToString { it.name }} |
-    | Bench | ${bench.nestedIn?.name} | ${sketches.joinToString()} |
-    """.trimIndent(),
+    | Bench | ${bench.nestedIn?.name} | ${sketches.joinToString()} |""".trimIndent(),
 )
 check(bench.name == "Bench" && bench.nestedIn == workshop) { "Bench should be nested in Workshop" }
 check(sketches == ["Sketch A", "Sketch B"]) { "Bench should hold the two sketches, holds $sketches" }
