@@ -2742,12 +2742,12 @@
     },
     "assets/agent_transcripts/holder_dither_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T00:17:38.481Z",
+      "capturedAt": "2026-12-02T00:40:29.134Z",
       "channels": 1,
       "file": "assets/web_publications/holder_dither_gpu/document/metadata.edn",
       "files": {
         "assets/web_publications/holder_dither_gpu/document/metadata.edn": "3f4ed1805039000f80763bce2e31affcdc8e55e24dc492876bc4a4c38b7a6bb7",
-        "assets/web_publications/holder_dither_gpu/document/outputs.json": "1770821df41d8beb735bd915575bc4b98cf0a9aa92fb26cec1b0ea7cb1a5c8d0",
+        "assets/web_publications/holder_dither_gpu/document/outputs.json": "7c85906e05570fe8585ed52e10993c721a326f6839bea1c96f91d32272a6905e",
         "assets/web_publications/holder_dither_gpu/outputs/0.html": "fa6a269049a57328fc2c748ef11e721b5c7650d973d2e1246e266570a399d920"
       },
       "kinds": [
@@ -2755,7 +2755,7 @@
       ],
       "outputs": "assets/web_publications/holder_dither_gpu/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/holder_dither_gpu.yaml": "dabccfb31dc130beb3cabc25d60452c2ef4faad2f1e5e30398d90ff7f4849ff3",
+        "dev_docs/agents/transcripts/holder_dither_gpu.yaml": "ad3588b049dc94c3a694b89447ae4f5777e441bb59d924c813f713050bd8b6a5",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/guides/holder_dither-on-the-gpu.md": "96e4037b236e893a96aef82815b25fdc3157b658462ce1e3f6774b84f4480096",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_code_.kt": "9cd2dcc543979269fec35db58c3abef317e80969ad19beab24524efaaae485c0",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_fragment_.glsl": "7798a0cd764ff287aae706edcee516c6a0d05d606e787b19d59cd38b3ea6e2d8",
