@@ -973,6 +973,11 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     env = dict(os.environ, FIELD_REPO=paths["REPO"], FIELD_WORKTREE_BASE=paths["WORKTREE_BASE"],
                FIELD_WORKSPACE=paths["WORKSPACE"])
     env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [str(Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"])
+    # A run started from the page or a shell gets what the dispatcher's job gives its runs (the
+    # Claude token), so "Run now" signs in the way the night does. The caller's own value wins.
+    for name, value in scheduler_environment().items():
+        if name != "FIELD_AGENT":
+            env.setdefault(name, value)
     stdin = None
     entry = entry_for(load_config(repo), routine.name)
     choice = runner_choice(routine, entry, runner, model, effort)

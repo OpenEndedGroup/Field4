@@ -635,6 +635,22 @@ class Factory(Isolated):
                                             "--unset-env", "CLAUDE_CODE_OAUTH_TOKEN"]), 0)
             self.assertEqual(routines.scheduler_environment(), {})
 
+    def test_a_manual_run_gets_the_scheduler_jobs_environment(self):
+        seen = self.tmp / "seen"
+        script = self.tmp / "show.py"
+        script.write_text(f"import os\nopen({str(seen)!r}, 'w').write(os.environ.get('ROUTINE_SECRET', '-'))\n")
+        write_routine(self.tmp, "alpha", kind="command", command=shlex.join([sys.executable, str(script)]))
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], "codex", {"ROUTINE_SECRET": "from-job"})))
+        routine = routines.find("alpha", self.tmp)
+        with mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            self.assertEqual(routines.run(routine, self.tmp), 0)
+            self.assertEqual(seen.read_text(), "from-job")
+            with mock.patch.dict("os.environ", {"ROUTINE_SECRET": "mine"}):
+                self.assertEqual(routines.run(routine, self.tmp), 0)
+        self.assertEqual(seen.read_text(), "mine")
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")
