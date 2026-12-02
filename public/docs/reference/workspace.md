@@ -3081,7 +3081,7 @@ covered by `NestingConnectsTest`.
 
 `src/jvmMain/kotlin/afield/document/graph/nesting.kt` — [read the source](source/jvmMain/afield/document/graph/nesting/)
 
-**Used in:** [Visualizers, Displays, and Little Instruments](../visualizers.md)
+**Used in:** [Agent transcript gallery](../agent_transcripts.md), [Visualizers, Displays, and Little Instruments](../visualizers.md)
 
 ### Top-level functions { #nesting-kt-functions }
 
