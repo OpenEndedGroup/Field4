@@ -69,16 +69,16 @@ and how many of its messages are waiting for you. Choose one to see it in full:
   shows in an empty field, and what you type there wins, for this computer. **Save** and
   **Run now** are at the top right; while a run is going, **Run now** becomes **Stop this run**.
   Underneath, on black: what it runs as, when it runs next, how long the run going now has been
-  at it, how long its finished runs here usually take, how the last run went, what schedules it,
-  and what it is allowed and needs. A run that has gone on longer than any finished one turns its
-  clock yellow.
+  at it, how long its finished runs here usually take (median, mean and standard deviation, over
+  the runs that exited cleanly), how the last run went, what schedules it, and what it is allowed
+  and needs. A run more than one standard deviation past the median turns its clock yellow.
 - **Prompt.** What the agent is given, and a standing note of your own that is added to every run.
   Below it are the routine's `ROUTINE.md` and `PLAYBOOK.md`, which you can edit. **Land this edit**
   puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs
   follow it once it is on `main`.
 - **Runs.** Every report and run log on this computer, newest first, with how long each run took.
   The run going now is lit, with its time ticking and a bar that fills towards the routine's
-  usual time (striped once it is past it); open its log and it follows the run as it writes.
+  usual time (striped once it is past the median, yellow past one standard deviation more); open its log and it follows the run as it writes.
   A Codex log opens folded: the outcome first, Codex's messages formatted as Markdown, and each
   command one line saying what ran, whether it worked, how long it took and how much it printed.
   Open a command to see its output; a file in Markdown reads formatted, with **raw** beside it.

@@ -280,27 +280,29 @@ function duration(seconds) {
 function typical(stats, long = false) {
   if (!stats) return "";
   if (!long) return `usually ${duration(stats.median)}`;
-  return duration(stats.median) + (stats.runs > 1 ? ` (median; ${duration(stats.min)} to ${duration(stats.max)} over ${stats.runs} finished runs)` : " (one finished run)");
+  if (stats.runs < 2) return `${duration(stats.median)} (one finished run)`;
+  return `${duration(stats.median)} median · mean ${duration(stats.mean)} · σ ${duration(stats.sd)} · ${duration(stats.min)} to ${duration(stats.max)} over ${stats.runs} finished runs`;
 }
 
 // Time since *since*, ticking: every .elapsed on the page is rewritten once a second. Past the
-// longest finished run (*longest*, seconds), it turns yellow: this run is taking longer than any has.
-function elapsed(since, longest) {
-  const node = el("span", { class: "elapsed", "data-since": since, "data-longest": longest ?? "" });
+// routine's `late` mark (*late*, seconds: one standard deviation past the median of its finished
+// runs), it turns yellow: this run is taking unusually long.
+function elapsed(since, late) {
+  const node = el("span", { class: "elapsed", "data-since": since, "data-late": late ?? "" });
   tickElapsed(node);
   return node;
 }
 function tickElapsed(node) {
   const seconds = (Date.now() - new Date(node.dataset.since).getTime()) / 1000;
   node.textContent = duration(seconds);
-  node.classList.toggle("over", !!node.dataset.longest && seconds > +node.dataset.longest);
+  node.classList.toggle("over", !!node.dataset.late && seconds > +node.dataset.late);
 }
 
 // A bar that fills towards the routine's usual time, then stripes once the run is past it (yellow
-// past its longest finished run). With no finished run to go by, it only says that work is going on.
+// past median + 1σ). With no finished run to go by, it only says that work is going on.
 function progress(since, stats, wide = false) {
   const node = el("div", { class: `progress${wide ? " wide" : ""}${stats ? "" : " unknown"}`, "data-since": since,
-    "data-median": stats?.median ?? "", "data-longest": stats?.max ?? "", role: "progressbar" }, el("i"));
+    "data-median": stats?.median ?? "", "data-late": stats?.late ?? "", role: "progressbar" }, el("i"));
   tickProgress(node);
   return node;
 }
@@ -310,8 +312,10 @@ function tickProgress(node) {
   const median = Math.max(1, +node.dataset.median);
   node.firstChild.style.width = `${Math.min(100, 100 * seconds / median)}%`;
   node.classList.toggle("past", seconds > median);
-  node.classList.toggle("over", !!node.dataset.longest && seconds > +node.dataset.longest);
-  node.title = seconds > median ? `past its usual ${duration(median)}` : `${Math.round(100 * seconds / median)}% of its usual ${duration(median)}`;
+  const late = +node.dataset.late || 0;
+  node.classList.toggle("over", !!late && seconds > late);
+  node.title = late && seconds > late ? `more than one standard deviation past its usual ${duration(median)}`
+    : seconds > median ? `past its usual ${duration(median)}` : `${Math.round(100 * seconds / median)}% of its usual ${duration(median)}`;
 }
 setInterval(() => {
   document.querySelectorAll(".elapsed[data-since]").forEach(tickElapsed);
@@ -713,7 +717,7 @@ function renderList() {
     const state = r.running ? "running" : r.health?.state;
     const sub = el("div", { class: "sub" },
       el("span", { class: `pill ${healthClass[state] || ""}${state === "running" ? " live" : ""}` }, healthLabel[state] || state || "?",
-        state === "running" && r.runningSince ? [" ", elapsed(r.runningSince, r.durations?.max)] : null),
+        state === "running" && r.runningSince ? [" ", elapsed(r.runningSince, r.durations?.late)] : null),
       r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
       r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
       r.mail?.open ? el("span", { class: "pill mail", text: `${r.mail.open} for you` }) : null,
@@ -864,8 +868,8 @@ function scheduleTab(r) {
     el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
     el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
     detail.runningSince ? el("dt", { text: "Running for" }) : null,
-    detail.runningSince ? el("dd", {}, elapsed(detail.runningSince, detail.durations?.max),
-      el("span", { class: "muted", text: ` since ${when(detail.runningSince)}${detail.durations ? `, of usually ${duration(detail.durations.median)}` : ""}` }),
+    detail.runningSince ? el("dd", {}, elapsed(detail.runningSince, detail.durations?.late),
+      el("span", { class: "muted", text: ` since ${when(detail.runningSince)}${detail.durations ? `, of usually ${duration(detail.durations.median)}; late after ${duration(detail.durations.late)}` : ""}` }),
       progress(detail.runningSince, detail.durations, true)) : null,
     el("dt", { text: "Usually" }), el("dd", { text: typical(detail.durations, true) || "no finished run on this machine yet" }),
     el("dt", { text: "Last run here" }), el("dd", { text: last ? `${when(last.startedAt)}, ${last.trigger || "scheduled"}${"exit" in last ? `, exit ${last.exit}` : ", no exit recorded"}` : "none by Field's runner" }),
@@ -969,7 +973,7 @@ function runsTab() {
         el("td", { class: "verdict" }, live
           ? el("span", { class: "pill field live", style: "margin-right:8px", text: "running" })
           : el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
-        el("td", { class: "muted" }, from, live && log.startedAt ? [elapsed(log.startedAt, detail.durations?.max), progress(log.startedAt, detail.durations)] : null));
+        el("td", { class: "muted" }, from, live && log.startedAt ? [elapsed(log.startedAt, detail.durations?.late), progress(log.startedAt, detail.durations)] : null));
       if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
       rows.push(row);
       return row;

@@ -722,7 +722,9 @@ class Factory(Isolated):
             os.utime(log, (ended, ended))
         # The failed run is not a measure of the work; nor is one still going (no exit line).
         (logs / "20261206-210000-000000.log").write_text(f"# routine alpha at {start.isoformat()} in /r\n")
-        self.assertEqual(routines.duration_stats("alpha"), {"runs": 3, "median": 300, "min": 240, "max": 360})
+        # 240, 300 and 360 s: mean 300, sample standard deviation 60, so late from 360 s.
+        self.assertEqual(routines.duration_stats("alpha"),
+                         {"runs": 3, "median": 300, "mean": 300, "sd": 60, "late": 360, "min": 240, "max": 360})
         self.assertIsNone(routines.duration_stats("nothing"))
         self.assertIsNone(routines.running_since("alpha"))
 
