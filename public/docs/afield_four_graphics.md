@@ -1529,7 +1529,10 @@ until the next pass's opening ones join them, and anything else recorded first s
 early. That reaches the render-graph count on both chains and leaves the picture pixel-identical.
 It is off by default. Code that records a Vulkan command between two passes without reporting it
 would run ahead of the held barriers, and a render graph would know the pass order instead of
-guessing it. The particle scene barely uses render targets, so batching does nothing there: its
+guessing it. That is not hypothetical: the first version of carrying left identical pixels and 50
+validation errors in three frames, because the held transitions went out inside the next rendering
+instance. With that fixed and the validation layer on, both chains above carry with no errors and
+no pixel difference. The particle scene barely uses render targets, so batching does nothing there: its
 call count changes from frame to frame with what the frame happens to record.
 Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
 one is needed; the only waste is in how they are grouped into calls.

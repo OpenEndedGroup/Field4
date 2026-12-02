@@ -281,9 +281,12 @@ class RenderTarget(
             modules.forEach { (_, mp) -> mp.prepareSampledImagesFor(command) }
             meshModules.forEach { (_, mp) -> mp.prepareSampledImagesFor(command) }
 
+            // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+
+            BarrierRecorder.work(command.vkCommandBuffer, "RenderTarget.rendering")
+
             command.inRenderPassInstance = true
             KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
-            BarrierRecorder.work(command.vkCommandBuffer, "RenderTarget.rendering")
 
             val fullRect = Rect(0.0, 0.0, width.toDouble(), height.toDouble())
 

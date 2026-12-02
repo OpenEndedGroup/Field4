@@ -4764,7 +4764,9 @@ frame asks the GPU to wait for. **capture** records three frames of pipeline bar
 **timeline** draws one of them: a column per barrier call, a square per barrier, and grey rules for
 the work in between. Underneath is a strip with the calls a render graph would issue. Run capture,
 then timeline. Set `BarrierRecorder.batchImageBarriers = false` and run both again to see the frame
-before `RenderToTexture` batched its attachment transitions. The numbers are in
+before `RenderToTexture` batched its attachment transitions. **carry** turns on
+`BarrierRecorder.carryPostRenderBarriers` (run it again to turn it off) and records again; run
+timeline after it to see the calls fall from 83 to 44 with the picture unchanged. The numbers are in
 `dev_docs/BARRIER_RECORDER.md`.
 
 [Open →](offline.html?file=assets/agent_transcripts/four_barrier_timeline/metadata.edn)
