@@ -27,7 +27,14 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .pill.bad { color: var(--danger); border-color: rgba(255, 111, 111, .45); }
 .pill.field { color: var(--cyan); border-color: var(--field-border-strong); }
 .pill.mail { color: #111; background: var(--warn); border-color: var(--warn); }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); animation: breathe 1.6s ease-in-out infinite; }
+/* A routine that is running: a light sweeps across its pill and the pill breathes. */
+.pill.live { position: relative; overflow: hidden; animation: glow 1.6s ease-in-out infinite; }
+.pill.live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(72, 201, 255, .38) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 2.2s linear infinite; }
+@keyframes sweep { to { transform: translateX(100%); } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 rgba(72, 201, 255, 0); } 50% { box-shadow: 0 0 9px rgba(72, 201, 255, .55); } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .dot, .pill.live, .pill.live::after { animation: none; } }
 .runs { display: flex; gap: 3px; align-items: center; }
 .run { width: 9px; height: 9px; border-radius: 2px; background: var(--soft); opacity: .45; }
 .run.good { background: var(--ok); opacity: 1; }
@@ -355,7 +362,7 @@ function renderList() {
     const runs = el("span", { class: "runs" }, [...recent].reverse().map(run => el("span", { class: `run ${runClass(run.verdict)}`, title: `${run.date}: ${run.verdict}` })));
     const state = r.running ? "running" : r.health?.state;
     const sub = el("div", { class: "sub" },
-      el("span", { class: `pill ${healthClass[state] || ""}`, text: healthLabel[state] || state || "?" }),
+      el("span", { class: `pill ${healthClass[state] || ""}${state === "running" ? " live" : ""}`, text: healthLabel[state] || state || "?" }),
       r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
       r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
       r.mail?.open ? el("span", { class: "pill mail", text: `${r.mail.open} for you` }) : null,
