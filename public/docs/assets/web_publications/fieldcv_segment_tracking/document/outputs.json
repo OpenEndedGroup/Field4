@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T06:57:50.371Z",
+  "documentName": "fieldcv_segment_tracking",
+  "outputs": [
+    {
+      "uid": "seg_camera_quad",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 3993,
+      "height": 2488,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}
