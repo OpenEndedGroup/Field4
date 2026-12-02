@@ -1405,6 +1405,10 @@ from one surface to the next, finding where it meets each face and turning it th
 
 ### Surface by surface
 
+<figure class="field-margin-figure" markdown>
+![The slide “Surface by surface” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/triplet.png)
+</figure>
+
 A Cooke triplet is two positive lenses with a negative one between them, the stop in the gap before
 the middle one. This one is Geiser's f/4 design for a 50 mm lens covering ±20°, as tabulated in
 José Sasián's [Cooke triplet lecture](https://wp.optics.arizona.edu/jsasian/wp-content/uploads/sites/33/2016/03/L20_OPTI517_Cooke_triplet.pdf)
@@ -1466,6 +1470,10 @@ check a prescription before tracing a single real ray.
 
 ### Aspheres
 
+<figure class="field-margin-figure" markdown>
+![The slide “Aspheres” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/asphere.png)
+</figure>
+
 A sphere is the easy shape to grind, and the wrong one: it bends rim rays too much, as
 [Spheres miss](#spheres-miss) showed. A moulded plastic lens can take any shape, and the usual one is
 the *even asphere*: a conic plus a polynomial in the height ρ from the axis,
@@ -1521,6 +1529,10 @@ controlGroup {
 
 ### A smartphone lens
 
+<figure class="field-margin-figure" markdown>
+![The slide “A smartphone lens” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/smartphone.png)
+</figure>
+
 A phone camera has no room: the whole lens, from the first glass to the sensor, is about as long as
 the picture is wide. The design below is the first example of Apple's patent application
 [US 2017/0299845 A1](https://patents.google.com/patent/US20170299845A1/en): six plastic elements,
@@ -1561,6 +1573,10 @@ centre and rays from the edge only its rim, so each part of the picture gets its
 the steep fan at 28° is bent back to land on the sensor at a gentle angle.
 
 ### Spot diagrams
+
+<figure class="field-margin-figure" markdown>
+![The slide “Spot diagrams” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/spots.png)
+</figure>
 
 To see how sharp a lens is, trace a grid of rays through the whole stop from one star and mark where
 each lands on the sensor. A perfect lens puts them all on one point; the cloud is the *spot diagram*.
@@ -1640,6 +1656,10 @@ corner of the picture; take the aspheres away and the same lens smears each star
 
 ### Three elements against six
 
+<figure class="field-margin-figure" markdown>
+![The slide “Three elements against six” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/triplet-vs-phone.png)
+</figure>
+
 The same comparison as spots: the triplet (top row, at its own f/4) and the phone lens (bottom row, at
 f/1.8, more than twice as wide) at the same four angles, every panel 50 µm across. The triplet is fine
 in the middle of its ±20° field; at the phone's 28° and 38° its rays no longer meet, or no longer get
@@ -1708,6 +1728,10 @@ markdown("readout", "rms spot radius. " + rows.joinToString("; "))
 ```
 
 ### A flat field
+
+<figure class="field-margin-figure" markdown>
+![The slide “A flat field” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/flat-field.png)
+</figure>
 
 Even a lens without spherical aberration has a deeper problem: the sharp image of a flat scene is not
 flat. Each surface curves it a little, by an amount that depends only on its curvature and its glass,

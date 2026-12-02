@@ -1238,6 +1238,322 @@ operations:
               }
           }
   - create:
+      box: ec_triplet_trace
+      name: triplet_trace
+      frame: { x: 300.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          // Geiser's f/4 triplet: radius, distance to the next surface, index after it,
+          // published at 50 mm and scaled here to the phone lens's 4 mm.
+          val triplet = LensPrescription.cookeTriplet(focalLength = 4.0)
+          val cyan = vec(0.4, 0.9, 1.0, 1.0)
+          val orange = vec(1.0, 0.6, 0.2, 1.0)
+          var field = 15.0
+
+          fun draw() {
+              val parts = triplet.sideView(
+                  fields = [0.0, field],
+                  colors = [cyan, orange],
+                  scale = 90.0,
+                  left = 90.0,
+                  axis = 180.0,
+                  maxFieldDeg = 20.0,
+                  rays = 9,
+              )
+              showPlane(
+                  parts,
+                  channel = "side",
+                  width = 600,
+                  height = 338,
+                  padding = 0.0,
+                  window = Rect(0.0, 0.0, 640.0, 360.0),
+                  interactive = false,
+              )
+              val rms = 1000 * triplet.rmsSpotRadius(field)
+              markdown(
+                  "readout",
+                  "focal length ${triplet.paraxialFocalLength().f2} mm; at ${field.f1}° the rays spread over ${rms.f1} µm (rms) on the sensor",
+              )
+          }
+
+          draw()
+          controlGroup {
+              slider("field angle", 0.0, 25.0, step = 0.5, initialValue = 15.0) {
+                  field = it
+                  draw()
+              }
+          }
+  - create:
+      box: ec_asphere_singlet
+      name: asphere_singlet
+      frame: { x: 490.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          // A 10 mm lens at f/2: spherical front, even-asphere back, sensor at the paraxial focus.
+          val cyan = vec(0.4, 0.9, 1.0, 1.0)
+          var a4 = 0.0009
+
+          fun draw() {
+              val lens = LensPrescription(
+                  "asphere singlet",
+                  [
+                      LensSurface(radius = 7.0, thickness = 3.0, index = 1.545),
+                      LensSurface(radius = -16.0, thickness = 8.0, index = 1.0, asphere = [a4]),
+                  ],
+                  stopSemiDiameter = 2.5,
+              ).focused()
+              val parts = lens.sideView(fields = [0.0], colors = [cyan], scale = 40.0, left = 100.0, axis = 180.0, rays = 15)
+              showPlane(
+                  parts,
+                  channel = "side",
+                  width = 600,
+                  height = 338,
+                  padding = 0.0,
+                  window = Rect(0.0, 0.0, 640.0, 360.0),
+                  interactive = false,
+              )
+              val rms = 1000 * lens.rmsSpotRadius(0.0)
+              markdown("readout", "A₄ = ${a4.f5}: the rays meet within ${rms.f1} µm (rms)")
+          }
+
+          draw()
+          controlGroup {
+              slider("A4", -0.0005, 0.002, step = 0.00005, initialValue = 0.0009) {
+                  a4 = it
+                  draw()
+              }
+          }
+  - create:
+      box: ec_smartphone_lens
+      name: smartphone_lens
+      frame: { x: 680.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          // US 2017/0299845 A1, lens system 110 (Tables 1, 2A-2C).
+          val phone = LensPrescription.smartphone()
+          val fans = [0.0, 15.0, 28.0]
+          val colors = [vec(0.4, 0.9, 1.0, 1.0), vec(0.6, 1.0, 0.5, 1.0), vec(1.0, 0.6, 0.2, 1.0)]
+
+          val parts = phone.sideView(fans, colors, scale = 75.0, left = 90.0, axis = 180.0, maxFieldDeg = 38.0, rays = 9)
+          showPlane(
+              parts,
+              channel = "side",
+              width = 600,
+              height = 338,
+              padding = 0.0,
+              window = Rect(0.0, 0.0, 640.0, 360.0),
+              interactive = false,
+          )
+          markdown(
+              "readout",
+              "paraxial focal length ${phone.paraxialFocalLength().f3} mm (the patent: 4 mm), lens ${phone.sensorZ.f2} mm long",
+          )
+  - create:
+      box: ec_smartphone_spots
+      name: smartphone_spots
+      frame: { x: 870.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.geometry.path.FLine
+          import afield.simulation.optics.*
+
+          val patent = LensPrescription.smartphone()
+          val fields = [0.0, 15.0, 28.0, 38.0]
+          val panel = 150.0 // px per panel, 20 µm across
+          val umPerPanel = 20.0
+          var strength = 1.0
+
+          fun draw() {
+              val lens = patent.withAsphereStrength(strength)
+              val parts = mutableListOf<FLine>()
+              val sizes = mutableListOf<String>()
+              for ((n, field) in fields.withIndex()) {
+                  val left = 10.0 + n * (panel + 10)
+                  val top = 40.0
+                  parts += fline {
+                      moveTo(left, top)
+                      lineTo(left + panel, top)
+                      lineTo(left + panel, top + panel)
+                      lineTo(left, top + panel)
+                      lineTo(left, top)
+                      color = vec(1.0, 1.0, 1.0, 0.3)
+                      thickness = 1.0
+                  }
+                  val spot = lens.spot(field, grid = 25)
+                  if (spot.isEmpty()) continue
+                  val cx = spot.sumOf { it[0] } / spot.size
+                  val cy = spot.sumOf { it[1] } / spot.size
+                  val k = panel / umPerPanel * 1000 // px per mm
+                  parts += fline {
+                      for (p in spot) {
+                          val x = left + panel / 2 + (p[0] - cx) * k
+                          val y = top + panel / 2 - (p[1] - cy) * k
+                          if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
+                      }
+                      pointed = true
+                      pointSize = 0.6
+                      stroked = false
+                      color = vec(0.4, 0.9, 1.0, 0.9)
+                  }
+                  sizes += "${field.f0}°: ${(1000 * lens.rmsSpotRadius(field, grid = 25)).f1} µm"
+              }
+              showPlane(
+                  parts,
+                  channel = "spots",
+                  width = 600,
+                  height = 225,
+                  padding = 0.0,
+                  window = Rect(0.0, 0.0, 640.0, 240.0),
+                  interactive = false,
+              )
+              markdown("readout", "asphere strength ${strength.f2}; rms spot radius at " + sizes.joinToString(", "))
+          }
+
+          draw()
+          controlGroup {
+              slider("asphere strength", 0.0, 1.2, step = 0.01, initialValue = 1.0) {
+                  strength = it
+                  draw()
+              }
+          }
+  - create:
+      box: ec_triplet_vs_phone_spots
+      name: triplet_vs_phone_spots
+      frame: { x: 1060.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.geometry.path.FLine
+          import afield.simulation.optics.*
+
+          val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
+          val rowColors = [vec(1.0, 0.6, 0.2, 0.9), vec(0.4, 0.9, 1.0, 0.9)]
+          val fields = [0.0, 15.0, 28.0, 38.0]
+          val panel = 130.0 // px per panel, 50 µm across
+          val pxPerMm = panel / 0.050
+
+          val parts = mutableListOf<FLine>()
+          val rows = mutableListOf<String>()
+          for ((row, lens) in lenses.withIndex()) {
+              val sizes = mutableListOf<String>()
+              for ((n, field) in fields.withIndex()) {
+                  val left = 40.0 + n * (panel + 15)
+                  val top = 20.0 + row * (panel + 25)
+                  parts += fline {
+                      moveTo(left, top)
+                      lineTo(left + panel, top)
+                      lineTo(left + panel, top + panel)
+                      lineTo(left, top + panel)
+                      lineTo(left, top)
+                      color = vec(1.0, 1.0, 1.0, 0.3)
+                      thickness = 1.0
+                  }
+                  val spot = lens.spot(field, grid = 25)
+                  if (spot.isEmpty()) {
+                      sizes += "${field.f0}°: no rays"
+                      continue
+                  }
+                  val cx = spot.sumOf { it[0] } / spot.size
+                  val cy = spot.sumOf { it[1] } / spot.size
+                  parts += fline {
+                      for (p in spot) {
+                          val x = left + panel / 2 + (p[0] - cx) * pxPerMm
+                          val y = top + panel / 2 - (p[1] - cy) * pxPerMm
+                          if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
+                      }
+                      pointed = true
+                      pointSize = 0.6
+                      stroked = false
+                      color = rowColors[row]
+                  }
+                  sizes += "${field.f0}°: ${(1000 * lens.rmsSpotRadius(field, grid = 25)).f1} µm"
+              }
+              rows += "${if (row == 0) "triplet" else "phone lens"}: " + sizes.joinToString(", ")
+          }
+          showPlane(
+              parts,
+              channel = "spots",
+              width = 600,
+              height = 338,
+              padding = 0.0,
+              window = Rect(0.0, 0.0, 640.0, 360.0),
+              interactive = false,
+          )
+          markdown("readout", "rms spot radius. " + rows.joinToString("; "))
+  - create:
+      box: ec_field_curvature
+      name: field_curvature
+      frame: { x: 1250.0, y: 540.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.geometry.path.FLine
+          import afield.simulation.optics.*
+          import kotlin.math.abs
+
+          val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
+          val colors = [vec(1.0, 0.6, 0.2, 1.0), vec(0.4, 0.9, 1.0, 1.0)]
+          val faint = [vec(1.0, 0.6, 0.2, 0.5), vec(0.4, 0.9, 1.0, 0.5)]
+          val left = 70.0
+          val right = 610.0
+          val top = 30.0
+          val bottom = 330.0
+          val maxField = 38.0
+          val range = 0.1 // mm of focus shift either side of the sensor
+
+          fun x(field: Double) = left + (right - left) * field / maxField
+          fun y(shift: Double) = (top + bottom) / 2 - (bottom - top) / 2 * shift / range
+
+          val parts = mutableListOf(
+              fline {
+                  moveTo(left, top)
+                  lineTo(left, bottom)
+                  moveTo(left, y(0.0))
+                  lineTo(right, y(0.0))
+                  color = vec(1.0, 1.0, 1.0, 0.5)
+                  thickness = 1.0
+              },
+          )
+          for (f in [10.0, 20.0, 30.0]) parts += fline {
+              moveTo(x(f), y(0.0) - 4)
+              lineTo(x(f), y(0.0) + 4)
+              color = vec(1.0, 1.0, 1.0, 0.5)
+          }
+          for ((n, lens) in lenses.withIndex()) for (tangential in [true, false]) {
+              parts += fline {
+                  var down = false
+                  for (k in 0..76) {
+                      val field = maxField * k / 76
+                      val shift = lens.focusShift(field, tangential)
+                      if (shift.isNaN() || abs(shift) > range) {
+                          down = false
+                          continue
+                      }
+                      if (down) lineTo(x(field), y(shift)) else moveTo(x(field), y(shift))
+                      down = true
+                  }
+                  color = if (tangential) colors[n] else faint[n]
+                  thickness = if (tangential) 2.0 else 1.0
+              }
+          }
+          showPlane(
+              parts,
+              channel = "curvature",
+              width = 600,
+              height = 338,
+              padding = 0.0,
+              window = Rect(0.0, 0.0, 640.0, 360.0),
+              interactive = false,
+          )
+          markdown(
+              "readout",
+              "field angle 0–38° across, ±0.1 mm of focus up and down. Petzval sum: triplet (orange) ${lenses[0].petzvalSum().f3}/mm, phone lens (cyan) ${lenses[1].petzvalSum().f3}/mm",
+          )
+  - create:
       box: ec_deck
       name: deck
       frame: { x: 60.0, y: 140.0, w: 150.0, h: 50.0 }
@@ -1245,7 +1561,7 @@ operations:
         code: |
           import kotlinx.html.*
 
-          // Cameras and lenses, in six sections. Each figure is a box of the same name to the right.
+          // Cameras and lenses, in seven sections. Each figure is a box of the same name to the right.
           presentation(title = "Cameras and lenses") {
               section("Recording light") {
                   step("Cameras and lenses", id = "opening") {
@@ -1615,6 +1931,86 @@ operations:
                       control("dispersion", "angle", 50.0)
                       cue("More dispersion") { control("dispersion", "dispersion", 4.0, glideMs = 2000) }
                       markdownNote("1 is ordinary crown glass. Next exaggerates the spread four times. [[back]] [[next]]")
+                  }
+              }
+              section("Thick lenses") {
+                  step("Surface by surface", id = "triplet") {
+                      audience {
+                          figureBeside("triplet_trace") {
+                              +"""
+                              ## Surface by surface
+
+                              A real lens is several glasses. Trace each ray to every face and turn it
+                              there by Snell's law: this is a Cooke triplet.""".md
+                          }
+                      }
+                      control("triplet_trace", "field angle", 15.0)
+                      cue("Wider") { control("triplet_trace", "field angle", 25.0, glideMs = 2000) }
+                      markdownNote("Next tilts the orange star out past the 20° this lens was made for. [[back]] [[next]]")
+                  }
+                  step("Aspheres", id = "asphere") {
+                      audience {
+                          figureBeside("asphere_singlet") {
+                              +"""
+                              ## Aspheres
+
+                              A sphere plus a little A₄ρ⁴. One coefficient, and the rim rays meet the
+                              middle ones.""".md
+                          }
+                      }
+                      control("asphere_singlet", "A4", 0.0)
+                      cue("Add A₄") { control("asphere_singlet", "A4", 0.0009, glideMs = 2000) }
+                      markdownNote("A₄ = 0 is a plain sphere. Next bends its rim until the rays meet. [[back]] [[next]]")
+                  }
+                  step("A smartphone lens", id = "smartphone") {
+                      audience {
+                          figureBeside("smartphone_lens") {
+                              +"""
+                              ## A smartphone lens
+
+                              Six plastic elements from an Apple patent, every face an asphere. The
+                              rims turn over to steer the steep rays back onto the sensor.""".md
+                          }
+                      }
+                      markdownNote("4 mm focal length, f/1.8, 5 mm from front to sensor. [[back]] [[next]]")
+                  }
+                  step("Spot diagrams", id = "spots") {
+                      audience {
+                          figureBeside("smartphone_spots") {
+                              +"""
+                              ## Spot diagrams
+
+                              Where the rays from one star land, 20 µm across. Take the aspheres
+                              away and they smear.""".md
+                          }
+                      }
+                      control("smartphone_spots", "asphere strength", 1.0)
+                      cue("No aspheres") { control("smartphone_spots", "asphere strength", 0.0, glideMs = 2500) }
+                      markdownNote("Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]")
+                  }
+                  step("Three elements against six", id = "triplet-vs-phone") {
+                      audience {
+                          figureBeside("triplet_vs_phone_spots") {
+                              +"""
+                              ## Three elements against six
+
+                              The triplet is sharp in the middle of its field. Out at the phone's
+                              corners its rays no longer meet.""".md
+                          }
+                      }
+                      markdownNote("Top: the triplet at f/4. Bottom: the phone lens at f/1.8. [[back]] [[next]]")
+                  }
+                  step("A flat field", id = "flat-field") {
+                      audience {
+                          figureBeside("field_curvature") {
+                              +"""
+                              ## A flat field
+
+                              Spheres focus a flat scene onto a bowl. The phone lens's aspheres bend
+                              each focus back onto the flat sensor.""".md
+                          }
+                      }
+                      markdownNote("How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]")
                   }
               }
               section("Further reading") {
