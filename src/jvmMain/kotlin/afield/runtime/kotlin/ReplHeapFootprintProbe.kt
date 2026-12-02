@@ -2,6 +2,7 @@ package afield.runtime.kotlin
 
 import java.lang.management.ManagementFactory
 import javax.management.ObjectName
+import kotlinx.coroutines.async
 import kotlin.system.exitProcess
 
 /*
@@ -76,7 +77,11 @@ object ReplHeapFootprintProbe {
     // Its own function, so no engine stays on main's frame once disposed.
     private fun population(n: Int, base: Long, completion: Boolean, histogram: Boolean) {
         val t0 = System.nanoTime()
-        val engines = (0 until n).map { build(it, completion) }
+        // AFIELD_REPL_FOOTPRINT_PARALLEL=1: build and run every engine at once, as a document's boxes
+        // all starting together do (the harness blocks IO threads; compiles go where they normally go).
+        val engines = if (System.getenv("AFIELD_REPL_FOOTPRINT_PARALLEL") == "1") kotlinx.coroutines.runBlocking {
+            val scope = this; (0 until n).map { i -> scope.async(kotlinx.coroutines.Dispatchers.IO) { build(i, completion) } }.map { it.await() }
+        } else (0 until n).map { build(it, completion) }
         val ms = (System.nanoTime() - t0) / 1_000_000
         val used = usedAfterGc()
         val per = (used - base) / n

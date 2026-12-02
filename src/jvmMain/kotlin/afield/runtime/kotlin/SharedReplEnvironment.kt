@@ -2,6 +2,7 @@ package afield.runtime.kotlin
 
 import afield.app.diagnostics.logging.lprintln
 import java.util.concurrent.locks.ReentrantLock
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlin.concurrent.withLock
 import kotlin.script.experimental.api.*
 import kotlin.script.experimental.jvm.*
@@ -47,6 +48,19 @@ object SharedReplEnvironment {
 
     /** Held by every compile on a shared environment. */
     val lock = ReentrantLock()
+
+    /**
+     * The thread shared compiles run on. Compiles of different boxes queue here as suspended
+     * coroutines; a compile is never entered from `Dispatchers.Default`, so a burst of boxes
+     * compiling at once cannot park the whole default pool on [lock]. [lock] is still taken, by
+     * this thread and by `resolveTypesViaFir` (completion, from whatever thread asks), which then
+     * waits for a running compile: a stall of up to one compile, not a deadlock, because a compile
+     * never waits for another thread (its refinement handlers only resolve Maven artifacts and
+     * read the document's published classes).
+     */
+    val dispatcher: kotlinx.coroutines.CoroutineDispatcher =
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "shared-kotlin-compile").apply { isDaemon = true } }
+            .asCoroutineDispatcher()
 
     /** The history provider the donor's REPL extension sees; forwards to [current]. */
     object Router : FirReplHistoryProvider() {

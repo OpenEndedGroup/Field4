@@ -185,14 +185,23 @@ class KotlinInterface2(
     // This engine's own FIR snippet history (in shared mode the environment reaches it through
     // [SharedReplEnvironment.Router]).
     private val historyProvider = FirReplHistoryProviderImpl()
-    private val lease = SharedReplEnvironment.Lease(historyProvider)
+    // Only an engine that may share an environment has a lease; otherwise nothing changes.
+    private val lease: SharedReplEnvironment.Lease? = if (SharedReplEnvironment.enabled) SharedReplEnvironment.Lease(historyProvider) else null
+
+    /**
+     * A compile in the [SharedReplEnvironment]: on its one compile thread, so boxes waiting for the
+     * environment wait as suspended coroutines, not as `Dispatchers.Default` threads parked on its lock.
+     */
+    private suspend fun compileShared(code: SourceCode) = withContext(SharedReplEnvironment.dispatcher) {
+        SharedReplEnvironment.entered(compilationState, lease!!) { runBlocking { compiler.compile(code, compilerConfig) } }
+    }
 
     /** Whether this engine compiles in a [SharedReplEnvironment]. */
     private val sharesEnvironment: Boolean
 
     /** Runs [body] entered in the shared environment when this engine uses one. */
     private inline fun <T> inEnvironment(crossinline body: () -> T): T =
-        if (sharesEnvironment) SharedReplEnvironment.entered(compilationState, lease) { body() } else body()
+        if (sharesEnvironment) SharedReplEnvironment.entered(compilationState, lease!!) { body() } else body()
 
     // Disposable for the K2 REPL compilation state
     private val rootDisposable: Disposable = Disposer.newDisposable("K2ReplCompilationState")
@@ -584,11 +593,11 @@ class KotlinInterface2(
             try {
                 if (KotlinEngineConfig.offloadCompilation) {
                     // Offload the expensive compiler work, but keep this REPL state single-entered.
-                    r = withContext(compilationDispatcher) {
-                        if (sharesEnvironment) SharedReplEnvironment.entered(compilationState, lease) { runBlocking { compiler.compile(code, compilerConfig) } } else compiler.compile(code, compilerConfig)
+                    r = if (sharesEnvironment) compileShared(code) else withContext(compilationDispatcher) {
+                        compiler.compile(code, compilerConfig)
                     }
                 } else {
-                    r = if (sharesEnvironment) SharedReplEnvironment.entered(compilationState, lease) { runBlocking { compiler.compile(code, compilerConfig) } } else compiler.compile(code, compilerConfig)
+                    r = if (sharesEnvironment) compileShared(code) else compiler.compile(code, compilerConfig)
                 }
             } catch (t: Throwable) {
                 context.debugScripts.discard(snapshot)
@@ -3369,7 +3378,7 @@ class KotlinInterface2(
 
     private fun releaseCompilationState() {
         if (compilationStateReleased.compareAndSet(false, true)) {
-            if (sharesEnvironment) SharedReplEnvironment.release(lease)
+            if (sharesEnvironment) SharedReplEnvironment.release(lease!!)
             Disposer.dispose(rootDisposable)
         }
     }
