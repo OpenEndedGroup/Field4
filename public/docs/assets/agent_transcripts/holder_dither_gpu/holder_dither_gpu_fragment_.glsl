@@ -114,13 +114,13 @@ void main() {
         }
         normal = chosen;
         // Where every contrast is small the k* choice is near random (flat paper, a smooth cheek).
-        // Fall back to a smoothed axis: the structure tensor of gradients on a 5 x 5 grid around
-        // the pixel, plus a little horizontal-line bias, blended in by the k* contrast and snapped
+        // Fall back to a smoothed axis: the structure tensor of gradients on a wide 7 x 7 grid around
+        // the pixel, plus a horizontal-line bias that flat areas settle into, blended in by the k* contrast and snapped
         // to the same K directions so each region stays a stationary pencil. Not in the paper.
         if (pc.confidence > 0.0) {
-            vec3 tensor = vec3(0.0, 2e-2, 0.0); // xx, yy, xy; the yy bias settles flat areas into horizontal lines
-            for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
-                vec2 q = at + vec2(i, j) * pixel * pc.radius * 0.6;
+            vec3 tensor = vec3(0.0, 0.12, 0.0); // xx, yy, xy; the yy bias settles flat areas into horizontal lines
+            for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
+                vec2 q = at + vec2(i, j) * pixel * pc.radius * 0.8;
                 vec2 d = pixel * pc.radius * 0.5;
                 float gx = dot(photoAt(q + vec2(d.x, 0.0)) - photoAt(q - vec2(d.x, 0.0)), vec3(1.0 / 3.0));
                 float gy = dot(photoAt(q - vec2(0.0, d.y)) - photoAt(q + vec2(0.0, d.y)), vec3(1.0 / 3.0));

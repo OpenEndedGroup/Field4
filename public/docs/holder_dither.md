@@ -549,7 +549,7 @@ do. `screens(spacing)` gives each ink two pencils at its classic screen angle (c
 75°, yellow 0°, black 45°), so the four grids of dots sit at different angles and form the small
 rosettes of a printed halftone instead of moiré. The car is a CC0 photograph:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_dots.png" alt="a red sports car parked under trees, printed as a CMYK halftone: grids of cyan, magenta, yellow and black dots at four angles. The body reads red from overlapping magenta and yellow dots, the shadows under the trees from large black dots, the white number plate from bare paper, and the four grids form small rosettes where they overlap" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-dots" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_dots.png" alt="a red sports car parked under trees, printed as a CMYK halftone: grids of cyan, magenta, yellow and black dots at four angles. The body reads red from overlapping magenta and yellow dots, the shadows under the trees from large black dots, the white number plate from bare paper, and the four grids form small rosettes where they overlap" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-dots" embed=true scale="2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -559,73 +559,80 @@ val photo = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
 val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.6)
 
 // Two pencils per ink, 6 pixels apart, at each ink's screen angle; p = -1 makes dots.
-val pixels = HolderEngraving.ditherCmyk(inks, p = -1.0, HolderEngraving.screens(spacing = 6.0))
+val pixels = HolderEngraving.ditherCmyk(inks, -1.0, HolderEngraving.screens(spacing = 6.0), supersample = 3)
 display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 ```
 
 
-`orientedScreens(field, spacing)` swaps the fixed grids for single pencils, a line screen, each
-ink's lines turned from a shared field by that ink's screen angle so the four sets cross instead of
-printing on top of one another. The field is the smooth one with a fallback to horizontal: a car's
-bodywork is smooth enough to bend the lines, while the foliage behind, where the tensor finds no
-steady direction, keeps a plain straight screen instead of a noisy one. The photograph is lifted a
-little first, as the print is darker than the screen:
+A line screen is the same with one pencil per ink: `screens(spacing, count = 1)` gives each ink
+parallel lines at its screen angle, and p = 1 makes each line as wide as that ink's coverage. Lines
+4 pixels apart are finer than a pixel can draw cleanly, so the fourth argument of `ditherCmyk`
+prints each pixel at 4 × 4 points and averages the overprinted colours, which keeps every line its
+true width. The photograph is lifted a little first, as the print is darker than the screen, and
+black starts at a grey component of 0.5:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed with fine lines of cyan, magenta, yellow and black instead of dots. The lines curve with the car's bonnet, wings and headlamp and with the foliage behind, each ink at its own angle, crossing into a woven texture; the body reads red, the trees dark green and black" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed as a fine CMYK line screen: straight parallel lines of cyan, magenta, yellow and black, each ink at its own angle. The body reads as clean red where magenta and yellow lines overprint, the trees behind as dark olive and black, and the white number plate and the headlamp's highlight stay bare paper" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true scale="2"}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val raw = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
+val photo = RgbTone(raw.red.map { it.pow(0.8) }, raw.green.map { it.pow(0.8) }, raw.blue.map { it.pow(0.8) })
+val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.5)
+
+// One pencil per ink, lines 4 pixels apart at its screen angle, each pixel printed at 4 x 4 points.
+val screen = HolderEngraving.screens(spacing = 4.0, count = 1)
+val pixels = HolderEngraving.ditherCmyk(inks, 1.0, screen, supersample = 4)
+display("main", PngEncoder.encode(pixels, photo.width, photo.height))
+```
+
+
+`orientedScreens(field, spacing)` turns each ink's lines from a shared orientation field instead,
+but on a photograph four screens that bend together beat against one another wherever the field
+turns; straight screens at fixed angles are what keep a print free of moiré.
+
+For a plotter with four pens, run the streamlines once per ink, through the field turned by that
+ink's angle, spaced so that a pen 1.1 pixels wide covers about as much paper as that ink's coverage
+asks for, and give each its own colour. Each `FLine` is one pen's drawing. A `testRatio` of 0.9
+stops a line as soon as it nears another, so lines from a dense patch do not run on into a light
+one. [`HolderEngraving.plot`](reference/graphics.md#holderdither-kt) draws the pens as they would
+come off the plotter, antialiased and multiplied onto white paper:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_plotter.png" alt="the red sports car drawn with four coloured pens on white: crossing cyan, magenta, yellow and black lines at different angles. Magenta and yellow lines pack densely over the red body, the headlamp and number plate are left as bare paper, black crossings gather in the shadows under the trees and the car, and the brightest sky is left white" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-plotter" embed=true scale="2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
 val raw = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
 val photo = RgbTone(raw.red.map { it.pow(0.6) }, raw.green.map { it.pow(0.6) }, raw.blue.map { it.pow(0.6) })
 val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.7)
-
-// One field for all four inks: the smooth axis where the picture has one, horizontal where it has not.
 val grey = photo.grey()
-val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-4)
-val field =
-    smooth
-        .withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012)
-        .quantized(24)
-val pixels = HolderEngraving.ditherCmyk(inks, p = 1.0, HolderEngraving.orientedScreens(field, spacing = 5.0))
-display("main", PngEncoder.encode(pixels, photo.width, photo.height))
-```
+val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-3)
+val field = smooth.withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.01, high = 0.03)
 
-
-For a plotter with four pens, run the streamlines once per ink, through the field turned by that
-ink's angle, spaced by that ink's coverage as the black-and-white plot above is spaced by tone, and
-give each its own colour. Each `FLine` is one pen's drawing:
-
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_plotter.png" alt="the red sports car drawn with four coloured pens on white: long curving cyan, magenta, yellow and black lines that cross each other at different angles. Magenta and yellow lines pack densely over the red body, darker crossings gather in the shadows under the trees and the car, and the brightest sky is left as bare paper" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-plotter" embed=true}
-import afield.graphics.dither.*
-
-val raw = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
-val photo = RgbTone(raw.red.map { it.pow(0.6) }, raw.green.map { it.pow(0.6) }, raw.blue.map { it.pow(0.6) })
-val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.7)
-val grey = photo.grey()
-val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-4)
-val field = smooth.withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012)
-
-// One pen per ink: streamlines turned by the ink's screen angle, closer together where more of that
-// ink is wanted, and lifted where it is hardly wanted at all. Yellow goes down first, as the lightest.
+// One pen per ink: streamlines turned by the ink's screen angle, closer together where more of
+// that ink is wanted, and lifted where it is hardly wanted at all. Yellow goes down first.
+val nib = 1.1
 val pens =
     [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
-        val light = inks.lightness(ink)
-        val spacing = HolderEngraving.toneSpacing(light, darkest = 1.4, lightest = 14.0, gamma = 1.5)
-        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.4, spacing, step = 1.0)
-        val pen = HolderEngraving.toneStrokes(light, paths, cutoff = 0.8)
-        pen.color =
-            vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
-        pen.thickness = 1.6
+        val cover = inks[ink].blur(2)
+        val spacing = { x: Double, y: Double -> (1.6 * nib / cover.at(x, y).coerceAtLeast(1e-3)).coerceIn(1.6, 14.0) }
+        val paths =
+            HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.6, spacing, step = 1.0, testRatio = 0.9)
+        val pen = HolderEngraving.toneStrokes(inks.lightness(ink), paths, cutoff = 0.85)
+        pen.color = HolderEngraving.penColor(ink)
+        pen.thickness = nib
         pen
     }
 
-val (pw, ph) = [photo.width.toDouble(), photo.height.toDouble()]
-val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).lineTo(0, 0)
-sheet.color = vec(1, 1, 1, 1)
-sheet.filled = true
-sheet.stroked = false
-lines(sheet, *pens.toTypedArray(), channel = "main", w = 1600.0, h = 1066.0, fitToSize = true)
+val pixels = HolderEngraving.plot(pens, photo.width, photo.height)
+display("main", PngEncoder.encode(pixels, photo.width, photo.height))
+println("${HolderDither.length(pens).toInt()} pixels of pen travel")
 ```
+
+??? aside "Why the plot is shown as pixels"
+    `lines(...)` would show the same four FLines, but a plain `lines` output fills the panel it is
+    given and fits the drawing inside it (`applyLinesFigureChrome` in `outputareas.kt`), so `w` and
+    `h` set the SVG's coordinates rather than the panel's size, and a 0.8-pixel pen in a pan-and-zoom
+    viewer loses its colour at column width. `plot` rasterises the very same pens with Skia.
 
 
 ## On the GPU
@@ -766,7 +773,8 @@ mode. The box is also a [starting point](agent_transcripts.md#holder_dither_gpu)
 | `HolderEngraving.streamlines(field, spacing, step)` | Evenly spaced streamlines along the field's lines, one FLine each (not in the paper). |
 | `HolderEngraving.engrave(tone, lines, spacing)`, `engraveLines(tone, lines, spacing, penWidth)` | Streamlines inked (1 − f) × spacing wide, as a raster or as fixed-width pen passes. |
 | `CmykTone.from(image, blackGeneration, blackStart)`, `cmyk[ink]`, `lightness(ink)` | Separation into ink coverage with black generation from `blackStart` up and under-colour removal. |
-| `HolderEngraving.ditherCmyk(cmyk, p, screens(spacing))`, `orientedScreens(field, spacing)`, `composite(size, masks)` | Each ink on its own screen or oriented lines, overprinted on white. `Ink` holds each ink's colour and screen angle. |
+| `HolderEngraving.ditherCmyk(cmyk, p, screens(spacing), supersample)`, `orientedScreens(field, spacing)`, `composite(size, masks)` | Each ink on its own screen or oriented lines, overprinted on white; `supersample` prints each pixel at n × n points. `Ink` holds each ink's colour and screen angle. |
+| `HolderEngraving.plot(pens, width, height, scale)`, `penColor(ink)` | Pen FLines drawn antialiased and multiplied onto white paper, as a plotter would. |
 | `HolderEngraving.levels(tone, p, layers, scale, noise, pencilsAt)`, `toArgb(tone)` | The paper's multilevel layers (Eq. 7) and threshold noise, as grey levels. |
 | `HolderEngraving.levelsRgb(image, p, layers, scale, noise, pencilsAt)` | The paper's colour: Eq. 7 per channel against one function, in the picture's own colours. |
 | `HolderEngraving.ditherMinMax(tone, pencilsAt, weight)` | The composite of Eq. 8, (1 − t) min + t max of the pencils, t from `weight`. |

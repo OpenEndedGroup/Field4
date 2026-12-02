@@ -871,6 +871,79 @@ object HolderEngraving {
         return composite(image.width * image.height, masks)
     }
 
+    /**
+     * [ditherCmyk] with each pixel printed at [supersample] × [supersample] points and the overprinted
+     * colours averaged, so a line or dot narrower than a pixel keeps its true width instead of snapping
+     * to whole pixels. This is how a fine screen reads as clean colour at the size a page shows it; 1
+     * is the plain binary [ditherCmyk].
+     */
+    fun ditherCmyk(image: CmykTone, p: Double, pencilsAt: (Ink, Int, Int) -> List<Pencil>, supersample: Int): IntArray {
+        if (supersample <= 1) return ditherCmyk(image, p, pencilsAt)
+        val w = image.width
+        val n = w * image.height
+        val inks = Ink.entries
+        val light = inks.map { image.lightness(it).values }
+        val s2 = supersample * supersample
+        return IntArray(n) { i ->
+            val x = i % w
+            val y = i / w
+            val pencils = inks.map { pencilsAt(it, x, y) }
+            var r = 0
+            var g = 0
+            var b = 0
+            for (sy in 0 until supersample) for (sx in 0 until supersample) {
+                val px = x + (sx + 0.5) / supersample
+                val py = y + (sy + 0.5) / supersample
+                var cr = 255
+                var cg = 255
+                var cb = 255
+                for (k in inks.indices) if (light[k][i] <= HolderDither.value(px, py, pencils[k], p)) {
+                    val argb = inks[k].argb
+                    cr = cr * (argb shr 16 and 255) / 255
+                    cg = cg * (argb shr 8 and 255) / 255
+                    cb = cb * (argb and 255) / 255
+                }
+                r += cr
+                g += cg
+                b += cb
+            }
+            (0xff shl 24) or ((r / s2) shl 16) or ((g / s2) shl 8) or (b / s2)
+        }
+    }
+
+    /**
+     * Pen plots drawn as they would come off the plotter: each of [pens] stroked, antialiased, onto
+     * white paper [width] × [height] (the pens' own coordinates) at [scale] pixels per unit, every pen
+     * multiplied onto what is already there as a transparent ink is. Returns ARGB pixels,
+     * `(width × scale) × (height × scale)`.
+     */
+    fun plot(pens: List<FLine>, width: Int, height: Int, scale: Double = 1.0): IntArray {
+        val w = ceil(width * scale).toInt()
+        val h = ceil(height * scale).toInt()
+        val bitmap = org.jetbrains.skia.Bitmap()
+        bitmap.allocPixels(org.jetbrains.skia.ImageInfo.makeN32(w, h, org.jetbrains.skia.ColorAlphaType.PREMUL))
+        val canvas = org.jetbrains.skia.Canvas(bitmap)
+        canvas.clear(0xffffffff.toInt())
+        canvas.scale(scale.toFloat(), scale.toFloat())
+        for (pen in pens) {
+            canvas.saveLayer(null, org.jetbrains.skia.Paint().apply { blendMode = org.jetbrains.skia.BlendMode.MULTIPLY })
+            afield.ui.visualization.outputTo(pen, canvas, antiAlias = true)
+            canvas.restore()
+        }
+        canvas.close()
+        val bytes = bitmap.readPixels(
+            org.jetbrains.skia.ImageInfo(w, h, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL), w * 4, 0, 0
+        ) ?: error("could not read the plot back")
+        bitmap.close()
+        return IntArray(w * h) {
+            val o = it * 4
+            (0xff shl 24) or ((bytes[o + 2].toInt() and 255) shl 16) or ((bytes[o + 1].toInt() and 255) shl 8) or (bytes[o].toInt() and 255)
+        }
+    }
+
+    /** An [ink]'s colour as an RGBA vector in 0..1, for [FLine.color]. */
+    fun penColor(ink: Ink) = afield.math.linalg.vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1.0)
+
     /** Overprints ink [masks] (false = ink, as [HolderDither.dither] returns) multiplicatively on white paper. */
     fun composite(size: Int, masks: Map<Ink, BooleanArray>): IntArray = IntArray(size) { i ->
         var r = 255
