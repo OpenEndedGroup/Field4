@@ -2554,6 +2554,122 @@
         "public/docs/assets/agent_transcripts/gp_uncertainty/metadata.edn": "f0f5d635094971c2e017440858c00f456dc15a88f90096ae29038b622583fdf0"
       }
     },
+    "assets/agent_transcripts/gpu_demo_car_paint/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T08:44:50.820Z",
+      "channels": 1,
+      "file": "assets/web_publications/gpu_demo_car_paint/document/metadata.edn",
+      "files": {
+        "assets/web_publications/gpu_demo_car_paint/document/metadata.edn": "69fd53a6b8917e28e2df3a6df8753a3ed1aea3cb7c434747dde6aaa178662e4c",
+        "assets/web_publications/gpu_demo_car_paint/document/outputs.json": "a81bc8787d793a279d7af4608d0933178ec1f16b13ef707536d19defbb8d85e6",
+        "assets/web_publications/gpu_demo_car_paint/outputs/0.html": "cc7de5dd559bd3272bd6a01c6e81b82bf75d549dd9570e157619c36c6376c21b"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/gpu_demo_car_paint/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/gpu_demo_car_paint.yaml": "9998138ab548f81b81d17c8041d3318738a407d42bb2170f4f7f328c6eb1fe16",
+        "public/docs/assets/agent_transcripts/gpu_demo_car_paint/gpu_demo_car_paint_code_.kt": "0cbbbaeae4240d6d2e0191832428b27a5e77675baaa5e7fc5439dd00d7750264",
+        "public/docs/assets/agent_transcripts/gpu_demo_car_paint/gpu_demo_car_paint_fragment_.glsl": "2a2ebd5ee2c3cb45a3f0576e90f4a15cff8516de77ae21ffcd0adbc2b6f05e3d",
+        "public/docs/assets/agent_transcripts/gpu_demo_car_paint/gpu_demo_car_paint_vertex_.glsl": "c26aa1482d3b374bcf912430e5a1c36e950e2cf0252b035e6d1b83e2d57d8678",
+        "public/docs/assets/agent_transcripts/gpu_demo_car_paint/guides/gpu_tech_demos-layered-car-paint.md": "cbecbbdbacf2cb0648f218327882157262a5f3ca720520990a46baefe009ebdc",
+        "public/docs/assets/agent_transcripts/gpu_demo_car_paint/metadata.edn": "bdb317b3ef124b7c7c4f825159947b1c31c9fab5291d72db75a1d6e8c0f26f28",
+        "public/docs/assets/gpu_tech_demos/car_paint.png": "8e4faa4cd3924cd1cd751162a591eb9c3b40347feddb4e6aba766b29d0ff04e1",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_car_paint": "2889ed461966e1030e30add1c78a5ea29bd4a4ec28a11aa477d39dda3e9583b2"
+      },
+      "supplementalSources": [
+        "public/docs/assets/gpu_tech_demos/car_paint.png",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_car_paint"
+      ]
+    },
+    "assets/agent_transcripts/gpu_demo_fur/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T08:44:33.879Z",
+      "channels": 1,
+      "file": "assets/web_publications/gpu_demo_fur/document/metadata.edn",
+      "files": {
+        "assets/web_publications/gpu_demo_fur/document/metadata.edn": "e7df34b39e1c48544579464f5e3d7770a6bae49b52e1d3dc5809fe0585913357",
+        "assets/web_publications/gpu_demo_fur/document/outputs.json": "07c8ceb5574c6313e6e00a41ef3b88c0f68a94f4137ac410d9d134900837e11f",
+        "assets/web_publications/gpu_demo_fur/outputs/0.html": "a08794348f4772e0ef82569e5a9d07f0db08f7022dcb4cc4e6aee6f73cd9ddf2"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/gpu_demo_fur/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/gpu_demo_fur.yaml": "30d5b176f46b7450951fd3d33acf1a844bc9b1ef2111b5bf4b81390573bd3c23",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_code_.kt": "88bdd45dc18a41c482fa26e98417f254fa2c357a43e3a89b5003686b05621084",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_fragment_.glsl": "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_vertex_.glsl": "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/guides/gpu_tech_demos-shell-fur.md": "30f21a1a1d2a39d34c0c310e1f4bdb30e64145172df5b06341c8d594580f2174",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/metadata.edn": "220d80e5eaea60d43e925bcd52f6c804ead05902979c90eae7e3891f304a8d55",
+        "public/docs/assets/gpu_tech_demos/fur.png": "b479658ba11509b1fbeaaa38ae199bd001f1611c9c56f292493db7addb1fccbb",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_fur": "7c4a60df96cf3e224dbfc10dee03b33f48ae64a871baae5825edd01f55234376"
+      },
+      "supplementalSources": [
+        "public/docs/assets/gpu_tech_demos/fur.png",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_fur"
+      ]
+    },
+    "assets/agent_transcripts/gpu_demo_hatching/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T08:44:40.482Z",
+      "channels": 1,
+      "file": "assets/web_publications/gpu_demo_hatching/document/metadata.edn",
+      "files": {
+        "assets/web_publications/gpu_demo_hatching/document/metadata.edn": "2ce8eafa3124e96a1dbc69310532992e2b8661cfb81ff609271220bc28bdd495",
+        "assets/web_publications/gpu_demo_hatching/document/outputs.json": "c76dbc37faf0e5723a681227b4944de0c173872ef24e5c22c68866e47e18388d",
+        "assets/web_publications/gpu_demo_hatching/outputs/0.html": "4ee0d7c36e55101afcce301cf08ebbc7d4691d51fa73d0c2476bfa9ddc12a6fd"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/gpu_demo_hatching/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/gpu_demo_hatching.yaml": "0f19e11b70c69b5f792fdb80ca614bc97c81d516a6f4cdde13079ae17042bc07",
+        "public/docs/assets/agent_transcripts/gpu_demo_hatching/gpu_demo_hatching_code_.kt": "57459ee7a729c499a975641fe9b3eeed575c996aff5170049572b7339953ccd9",
+        "public/docs/assets/agent_transcripts/gpu_demo_hatching/gpu_demo_hatching_fragment_.glsl": "f2212dbb8ae4896e2e1c2c9cd4d2012ac585c28e76dd6b6fd45b0f76258915d8",
+        "public/docs/assets/agent_transcripts/gpu_demo_hatching/gpu_demo_hatching_vertex_.glsl": "2cbb39fb5edcd5ea3fcede88e21ac9bc76d94c11737658b09d99823d86939f95",
+        "public/docs/assets/agent_transcripts/gpu_demo_hatching/guides/gpu_tech_demos-hatching-by-tone.md": "a94d2ac4a325ca848d0130f9dee9d121fc6586a65121fa1bc65029f6fc212c5d",
+        "public/docs/assets/agent_transcripts/gpu_demo_hatching/metadata.edn": "e977744c1f9352d2382829e09c575c2b86cfb6719ccedd065e535a06a47b37c1",
+        "public/docs/assets/gpu_tech_demos/hatching.png": "e6e40ca6024c292786c8353eb119b71fd68a453da38169112d0abfc89d181db5",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_hatching": "f3224aa05e5b2c4f96c6cb425ed5f5b087f8ebafbac0984ddd64444b6f59235b"
+      },
+      "supplementalSources": [
+        "public/docs/assets/gpu_tech_demos/hatching.png",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_hatching"
+      ]
+    },
+    "assets/agent_transcripts/gpu_demo_shading_steps/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T08:45:08.440Z",
+      "channels": 1,
+      "file": "assets/web_publications/gpu_demo_shading_steps/document/metadata.edn",
+      "files": {
+        "assets/web_publications/gpu_demo_shading_steps/document/metadata.edn": "b7c44ee2243f54ab0c72bf9fa0c1ee6ee87ac8dd41ba7333fa318ef06a9d9db4",
+        "assets/web_publications/gpu_demo_shading_steps/document/outputs.json": "afae19faf87c3b32351655d81996bb7d83ea38c4d9c99e001457e8f86b5fc9e8",
+        "assets/web_publications/gpu_demo_shading_steps/outputs/0.html": "09af6bb877f53a0208e444858f28319c7914213b5ac7fa00ea1faac70572f45a"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/gpu_demo_shading_steps/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/gpu_demo_shading_steps.yaml": "ca0b5a1a1ad9aa92e8262cad4191699252d7f1c3465449316213b91891275c65",
+        "public/docs/assets/agent_transcripts/gpu_demo_shading_steps/gpu_demo_shading_steps_code_.kt": "b5f0f535cbf9350bc53dad391fc11b601fa59fd3aecba48c316743590f933291",
+        "public/docs/assets/agent_transcripts/gpu_demo_shading_steps/gpu_demo_shading_steps_fragment_.glsl": "c222ba9ef526506dc3aa3794a271bd8e6e0762b3961fa2cd9aca1f4659ab3600",
+        "public/docs/assets/agent_transcripts/gpu_demo_shading_steps/gpu_demo_shading_steps_vertex_.glsl": "c248da90f95bfb5156c2e8c5444cdff08b817615c941a5450a7b408c65d1d0ee",
+        "public/docs/assets/agent_transcripts/gpu_demo_shading_steps/guides/gpu_tech_demos-principles-of-shading.md": "bd4e5452cafafab61407a2de6264ab72fe432fd2776375787c07a0bfe6c2a02c",
+        "public/docs/assets/agent_transcripts/gpu_demo_shading_steps/metadata.edn": "0c58e178659be71a9aeb21412575957ac84ab34788a7b8bede9c666e4ac5ff5c",
+        "public/docs/assets/gpu_tech_demos/shading_steps.png": "82831f126823777da4b1cac19a25dcd40455f9a07f422e3052fabe837a3ef9b1",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_shading_steps": "02d03099d394481966ea30418c9caf37ca3b2e1093ee404d7cede1bc0d7f31bb"
+      },
+      "supplementalSources": [
+        "public/docs/assets/gpu_tech_demos/shading_steps.png",
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_shading_steps"
+      ]
+    },
     "assets/agent_transcripts/gpu_state/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:02:14.490Z",
@@ -2742,12 +2858,12 @@
     },
     "assets/agent_transcripts/holder_dither_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T09:05:33.179Z",
+      "capturedAt": "2026-12-02T09:29:20.568Z",
       "channels": 1,
       "file": "assets/web_publications/holder_dither_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/holder_dither_gpu/document/metadata.edn": "0d1fe04ada944b0eb7e8285fd9d063aabb82fe249f5b49176431b36023a82c70",
-        "assets/web_publications/holder_dither_gpu/document/outputs.json": "72f67bcbbeb9a057d8b2357e52748b7cdc254c20c5b26f4cd7943548b299f6f6",
+        "assets/web_publications/holder_dither_gpu/document/metadata.edn": "2aa6f54c42e35bf7e797e5401ccd220c358ba1dff522db9042e551b2ce6331d3",
+        "assets/web_publications/holder_dither_gpu/document/outputs.json": "66385d4bfa29e88e80f876c8e877e233357ca0a5a5712bfd822cc295b8cc11b0",
         "assets/web_publications/holder_dither_gpu/outputs/0.html": "c31ab1e93a1e862d7040a623f896e0cb422aab483b36a6ca544daa929d87fcf8"
       },
       "kinds": [
@@ -2758,9 +2874,9 @@
         "dev_docs/agents/transcripts/holder_dither_gpu.yaml": "b714ad3c4f5e20e663c26b17612a1ebf2d0c0e343929c5b1e122e474bf2df14f",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/guides/holder_dither-on-the-gpu.md": "96e4037b236e893a96aef82815b25fdc3157b658462ce1e3f6774b84f4480096",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_code_.kt": "304af6ecec21a517c11d33ab8008ee754bcd1f65ee7f7a7e76886e3940ba79b8",
-        "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_fragment_.glsl": "7798a0cd764ff287aae706edcee516c6a0d05d606e787b19d59cd38b3ea6e2d8",
+        "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_fragment_.glsl": "ce8dd108a794e9313697ebda288e631e7ccb8b1826512459743c9531f9b68e84",
         "public/docs/assets/agent_transcripts/holder_dither_gpu/holder_dither_gpu_vertex_.glsl": "5c5054c337094e5e9a3e42b79d1bfa7e5dc96837feef8e7cc2c7bd4638e80c4f",
-        "public/docs/assets/agent_transcripts/holder_dither_gpu/metadata.edn": "efb6b4d6695433b5f9f72beaafa71d73a506203b94358cda18333ef7395a5853",
+        "public/docs/assets/agent_transcripts/holder_dither_gpu/metadata.edn": "7ae208d4c68b40f58c07f4002f087712c954fc30dd81606b9800744d1e985b41",
         "public/docs/assets/holder_dither/gpu.png": "77e85421ba532ef7f9741271a3a786af40fe96fb528284351503198cacfdae14",
         "public/docs/holder_dither.md#capture-box=holder_dither_gpu": "4f28e367e273a88b3a0b07be354ed1562c5f94a887fba5d8da2d44abb3ebff1b"
       },
@@ -7744,11 +7860,11 @@
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
-        "dev_docs/agents/transcripts/ai4_marker_notes.yaml": "97f2778d20bada094cce05c5b0b9e5138ee3e29028478e76ca9aa0cc90f3ffaf",
+        "dev_docs/agents/transcripts/ai4_marker_notes.yaml": "1c0fd970d1c23a9639121d159f9d6aa3395c06b9cb94b646fcdd640fbb262ed1",
         "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_heard_code_.kt": "ffb2a0aadb2dcf5a60b451b30c7f462c220ced76bf01b25ef0c2009490f41a60",
-        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_wave_code_.kt": "f4d871fcd167d4c99eac3fc43f1b8209a22989f762ddcfb498dfa372b6fb78ff",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_wave_code_.kt": "8d1a7bf92a926c60c9603d7fed42e286ff90e4286312ffa37bc9a6c24dfc0672",
         "public/docs/assets/agent_transcripts/ai4_marker_notes/guides/ai4_tools.md": "a66fdd4169d55ad9df166f5b439f54fd720be9a914daf3aaff571a85f9d4f8ef",
-        "public/docs/assets/agent_transcripts/ai4_marker_notes/metadata.edn": "78aa902ace21c66119fa7c353662a52592bc4168b125859cc68dd11e7be95c02"
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/metadata.edn": "8f6e5af5ae8c77e1ac717de7cafc746d1354d5827adfcc4d6170b77485ae96c0"
       }
     },
     "assets/agent_transcripts/ai4_repo_tools/metadata.edn": {

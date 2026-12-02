@@ -9,7 +9,9 @@ description: |
 
   Run **capture**, give it a moment, then run **timeline**. Run both again after
   `BarrierRecorder.batchImageBarriers = false` to see the frame before RenderToTexture batched its
-  attachment transitions.
+  attachment transitions. **carry** flips `BarrierRecorder.carryPostRenderBarriers` and arms a new
+  capture; run **timeline** after it to see the calls drop to the render-graph line (83 to 44 here)
+  with the picture unchanged.
 
   The method is Patrick Ahrens' "Practical, efficient render graphs"
   (https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/).
@@ -156,10 +158,26 @@ operations:
                   "<span style='display:inline-block;width:10px;height:10px;background:$rgb;margin:0 4px 0 12px'></span>$site"
               }
           display("legend", "<div style='font:12px monospace'>$legend</div>")
+  - create:
+      box: bt_carry
+      name: carry
+      frame: { x: 40.0, y: 340.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.device.BarrierRecorder
+
+          // Hold each pass's closing transitions so the next pass's opening ones join them.
+          // Run again to flip it back. Then run timeline.
+          BarrierRecorder.carryPostRenderBarriers = !BarrierRecorder.carryPostRenderBarriers
+          BarrierRecorder.capture(frames = 3)
+          println("carry ${if (BarrierRecorder.carryPostRenderBarriers) "on" else "off"}, recording 3 frames")
+          // A batch asked to transition a subresource twice issues the first one early; this counts it.
+          println("split batches so far: ${BarrierRecorder.splitBatches}")
   - connect: { parent: bt_renderer, child: bt_scene }
   - connect: { parent: bt_scene, child: bt_chain }
   - connect: { parent: bt_renderer, child: bt_capture }
   - connect: { parent: bt_renderer, child: bt_timeline }
+  - connect: { parent: bt_renderer, child: bt_carry }
   - launch: { box: bt_renderer, property: code, strand: renderer }
   - await: {}
   - execute: { box: bt_scene, property: code }

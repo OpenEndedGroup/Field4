@@ -9,6 +9,7 @@ import afield.runtime.lifecycle.generator
 import afield.ui.output.anchoredLocation
 import afield.runtime.bytecode.StackAware
 import afield.document.graph.Marker
+import afield.ui.output.describeMarker
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -747,6 +748,7 @@ fun Marker.pianoRoll(
 ): NoteProcess {
     val location = anchoredLocation(this.box, "pianoRoll", ".pianoRoll(", end = true, offset = 1)
     val state = inlinePianoRollState()
+    describeMarker("pianoRoll") { pianoRollNote(value.snapshot(pastSeconds, futureSeconds)) }
     state.outputRateLimiter {
         location?.let {
             this.box._printHere(
@@ -762,6 +764,27 @@ fun Marker.pianoRoll(
     }
     return value
 }
+
+/**
+ * What a [Marker.pianoRoll] tells the agent about the window it draws: how many notes, their pitch
+ * range, what sounds at the playhead and when the next note starts. Null for an empty window.
+ */
+internal fun pianoRollNote(window: NoteWindowSnapshot): String? {
+    val notes = window.notes
+    if (notes.isEmpty()) return null
+    val t = window.playheadSeconds
+    val lo = notes.minOf { it.pitch }
+    val hi = notes.maxOf { it.pitch }
+    val sounding = notes.filter { it.start <= t && t < it.start + it.duration }.sortedBy { it.pitch }
+    val next = notes.filter { it.start > t }.minOfOrNull { it.start }
+    val span = "${formatRollSeconds(window.windowStartSeconds - t)}..+${formatRollSeconds(window.windowEndSeconds - t)}s"
+    return "piano roll: ${notes.size} note" + (if (notes.size == 1) "" else "s") + " in $span of the playhead, pitch " +
+        (if (lo == hi) formatPitchName(lo) else "${formatPitchName(lo)}..${formatPitchName(hi)}") +
+        (if (sounding.isEmpty()) ", silent now" else ", sounding ${sounding.joinToString(" ") { formatPitchName(it.pitch) }}") +
+        (next?.let { ", next in ${formatRollSeconds(it - t)}s" } ?: if (window.exhausted) ", sequence ended" else "")
+}
+
+private fun formatRollSeconds(v: Double): String = String.format(Locale.ROOT, "%.2f", v).trimEnd('0').trimEnd('.')
 
 private data class RollBadge(
     val text: String,

@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. renderer
@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="bt_renderer" index="0" -->
 
 ```edn [field-box id="bt_renderer" role="properties"]
-{"id" "bt_renderer" "index" 0 "name" "renderer" "parents" ["root"] "children" ["bt_scene" "bt_capture" "bt_timeline"] "properties" {"children" #{#afield/box "bt_scene" #afield/box "bt_capture" #afield/box "bt_timeline"} "parents" #{#afield/box "root"} "name" "renderer" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_renderer_code_.kt" "lines" 12 "characters" 262 "sha256" "14f14fd87bcf7e8004fe4bb64ff7f32ffeffbcf3aff4ee6d31db577da7d49af7"}]}
+{"id" "bt_renderer" "index" 0 "name" "renderer" "parents" ["root"] "children" ["bt_scene" "bt_capture" "bt_timeline" "bt_carry"] "properties" {"children" #{#afield/box "bt_scene" #afield/box "bt_capture" #afield/box "bt_timeline" #afield/box "bt_carry"} "parents" #{#afield/box "root"} "name" "renderer" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_renderer_code_.kt" "lines" 12 "characters" 262 "sha256" "14f14fd87bcf7e8004fe4bb64ff7f32ffeffbcf3aff4ee6d31db577da7d49af7"}]}
 ```
 
 ```kotlin [field-property box="bt_renderer" name="code" path="bt_renderer_code_.kt"]
@@ -144,12 +144,32 @@ BarrierRecorder.capture(frames = 3)
 println("recording 3 frames")
 ```
 
-## 5. timeline
+## 5. carry
 
-<!-- field-box id="bt_timeline" index="4" -->
+<!-- field-box id="bt_carry" index="4" -->
+
+```edn [field-box id="bt_carry" role="properties"]
+{"id" "bt_carry" "index" 4 "name" "carry" "parents" ["root" "bt_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bt_renderer"} "name" "carry" "_tombstone" false "frame" #afield/rect [40.0 340.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_carry_code_.kt" "lines" 9 "characters" 566 "sha256" "31db1f693d6343e927eb77c1b6b0d416afccc358856307cac61a090fc12491a9"}]}
+```
+
+```kotlin [field-property box="bt_carry" name="code" path="bt_carry_code_.kt"]
+import afield.graphics.vulkan.device.BarrierRecorder
+
+// Hold each pass's closing transitions so the next pass's opening ones join them.
+// Run again to flip it back. Then run timeline.
+BarrierRecorder.carryPostRenderBarriers = !BarrierRecorder.carryPostRenderBarriers
+BarrierRecorder.capture(frames = 3)
+println("carry ${if (BarrierRecorder.carryPostRenderBarriers) "on" else "off"}, recording 3 frames")
+// A batch asked to transition a subresource twice issues the first one early; this counts it.
+println("split batches so far: ${BarrierRecorder.splitBatches}")
+```
+
+## 6. timeline
+
+<!-- field-box id="bt_timeline" index="5" -->
 
 ```edn [field-box id="bt_timeline" role="properties"]
-{"id" "bt_timeline" "index" 4 "name" "timeline" "parents" ["root" "bt_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bt_renderer"} "name" "timeline" "_tombstone" false "frame" #afield/rect [340.0 200.0 620.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_timeline_code_.kt" "lines" 20 "characters" 927 "sha256" "b883244bc610ecbe6fd5c9d698b46a7e0b01cf6d3ff765a7ce074a6a7cfb7ded"}]}
+{"id" "bt_timeline" "index" 5 "name" "timeline" "parents" ["root" "bt_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bt_renderer"} "name" "timeline" "_tombstone" false "frame" #afield/rect [340.0 200.0 620.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bt_timeline_code_.kt" "lines" 20 "characters" 927 "sha256" "b883244bc610ecbe6fd5c9d698b46a7e0b01cf6d3ff765a7ce074a6a7cfb7ded"}]}
 ```
 
 ```kotlin [field-property box="bt_timeline" name="code" path="bt_timeline_code_.kt"]

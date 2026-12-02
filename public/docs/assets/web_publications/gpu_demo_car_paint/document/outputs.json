@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T08:44:50.820Z",
+  "documentName": "gpu_demo_car_paint",
+  "outputs": [
+    {
+      "uid": "gpu_demo_car_paint",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 700,
+      "height": 501,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

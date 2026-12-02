@@ -48,6 +48,31 @@ and no GPU effect can be claimed. The first `gpu_state.yaml` run timed out becau
 20 s default command timeout, and that transcript's launches take longer. `macro run s --timeout 240`
 passes, with applied=11 and errors=0.
 
+## Carry with validation on (2026-12-02, same machine, `AFIELD_VALIDATE=true`)
+
+The first carried measurement compared pixels only. With the validation layer on, carrying raised
+50 errors in 3 frames of `four_barrier_timeline` (VUID-vkCmdPipelineBarrier2-None-09553/09554,
+-oldLayout-01181, VkImageMemoryBarrier2-oldLayout-01197, vkCmdBeginRendering-pRenderingInfo-09592),
+while the picture stayed identical. The work marker that flushes a carried batch was recorded
+after `vkCmdBeginRendering` in `RenderTarget` and `RenderToTexture`, so the held swapchain and depth
+transitions went out inside the rendering instance. The marker now comes before the begin
+(`OpenXRHmdTarget` gained one). After the fix:
+
+| Scene | calls off / on | derived | validation errors off / on | max pixel diff | split batches |
+| --- | --- | --- | --- | --- | --- |
+| `four_barrier_timeline.yaml` | 83 / 44 | 42 | 0 / 0 | 0 | 0 |
+| `four_simulation_chain.yaml` | 305 / 155 | 153 | 0 / 0 | 0 | 0 |
+
+Pixels are full native-window screenshots (4112x2524) taken after each mode's capture. A batch
+asked to transition a subresource it already holds now issues the earlier entries first
+(`BarrierRecorder.splitBatches` counts it; 0 in both scenes), and a pass whose recording throws
+abandons its open or carried batch.
+
+Carry stays off by default. Two scenes is not the canonical lesson set, and the bug above is the
+hazard the default guards against: any raw `vkCmd…` without a marker between passes (ray tracing,
+video, ImGui, physarum and the other unrouted paths) would let a carried batch run late, and the
+pixels did not show it. Flip it after a validation-on pass over `canonical_graphics/LESSONS.md`.
+
 ## Findings
 
 1. RenderToTexture issued one barrier call per attachment, before and after each pass. It now

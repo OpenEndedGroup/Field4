@@ -88,6 +88,25 @@ object BarrierRecorder {
     @Volatile
     var carryPostRenderBarriers = false
 
+    /**
+     * Times an image barrier batch was asked to transition a subresource it already held a
+     * transition for, and issued the earlier ones first so the two stay ordered. Each split costs
+     * one extra barrier call; a rising count says a batch is drawn too wide.
+     */
+    @Volatile
+    var splitBatches = 0L
+        private set
+
+    /** The site of the most recent split, or null. */
+    @Volatile
+    var lastSplitSite: String? = null
+        private set
+
+    internal fun noteSplitBatch(site: String) {
+        splitBatches++
+        lastSplitSite = site
+    }
+
     /** Graphics frames submitted since start, recorder armed or not; for frame-time measurement. */
     @Volatile
     var submitted = 0L

@@ -4,6 +4,7 @@ import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.texture.endImageBarrierBatch
 import afield.graphics.texture.beginImageBarrierBatch
+import afield.graphics.texture.abandonImageBarrierBatches
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.runtime.lifecycle.Runloop
@@ -1459,7 +1460,15 @@ open class RenderToTexture(
     override fun render(command: CommandBuffer, index: Int) {
         val probe = if (profileGpu) gpuProbe ?: GpuPassProbe(renderer, debugName).also { gpuProbe = it } else null
         val active = probe?.takeIf { it.begin(command, profileGpuStatistics) }
-        CPUSpan.time(cpuTotal) { recordRender(command, index, active) }
+        CPUSpan.time(cpuTotal) {
+            try {
+                recordRender(command, index, active)
+            } catch (t: Throwable) {
+                // A throw between a batch's begin and end must not leave it open on this thread.
+                abandonImageBarrierBatches(command.vkCommandBuffer)
+                throw t
+            }
+        }
         active?.end(command)
     }
 
@@ -1693,9 +1702,10 @@ open class RenderToTexture(
 
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
+                // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
                 command.inRenderPassInstance = true
                 KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
-                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
 
                 val targetViewports = if (parameters.viewports.isNotEmpty()) parameters.viewports
                 else listOf(Rect(0.0, 0.0, width.toDouble(), height.toDouble()))
