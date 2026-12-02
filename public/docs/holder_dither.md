@@ -549,7 +549,7 @@ do. `screens(spacing)` gives each ink two pencils at its classic screen angle (c
 75°, yellow 0°, black 45°), so the four grids of dots sit at different angles and form the small
 rosettes of a printed halftone instead of moiré. The car is a CC0 photograph:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_dots.png" alt="a red sports car parked under trees, printed as a CMYK halftone: grids of cyan, magenta, yellow and black dots at four angles. The body reads red from overlapping magenta and yellow dots, the shadows under the trees from large black dots, the white number plate from bare paper, and the four grids form small rosettes where they overlap" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-dots" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_dots.png" alt="a red sports car parked under trees, printed as a CMYK halftone: grids of cyan, magenta, yellow and black dots at four angles. The body reads red from overlapping magenta and yellow dots, the shadows under the trees from large black dots, the white number plate from bare paper, and the four grids form small rosettes where they overlap" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-dots" embed=true scale="2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -571,7 +571,7 @@ prints each pixel at 4 × 4 points and averages the overprinted colours, which k
 true width. The photograph is lifted a little first, as the print is darker than the screen, and
 black starts at a grey component of 0.5:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed as a fine CMYK line screen: straight parallel lines of cyan, magenta, yellow and black, each ink at its own angle. The body reads as clean red where magenta and yellow lines overprint, the trees behind as dark olive and black, and the white number plate and the headlamp's highlight stay bare paper" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed as a fine CMYK line screen: straight parallel lines of cyan, magenta, yellow and black, each ink at its own angle. The body reads as clean red where magenta and yellow lines overprint, the trees behind as dark olive and black, and the white number plate and the headlamp's highlight stay bare paper" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true scale="2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -591,13 +591,13 @@ but on a photograph four screens that bend together beat against one another whe
 turns; straight screens at fixed angles are what keep a print free of moiré.
 
 For a plotter with four pens, run the streamlines once per ink, through the field turned by that
-ink's angle, spaced so that a pen 0.8 pixels wide covers about as much paper as that ink's coverage
+ink's angle, spaced so that a pen 1.1 pixels wide covers about as much paper as that ink's coverage
 asks for, and give each its own colour. Each `FLine` is one pen's drawing. A `testRatio` of 0.9
 stops a line as soon as it nears another, so lines from a dense patch do not run on into a light
 one. [`HolderEngraving.plot`](reference/graphics.md#holderdither-kt) draws the pens as they would
-come off the plotter, antialiased and multiplied onto white paper at twice the photograph's size:
+come off the plotter, antialiased and multiplied onto white paper:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_plotter.png" alt="the red sports car drawn with four coloured pens on white: crossing cyan, magenta, yellow and black lines at different angles. Magenta and yellow lines pack densely over the red body, the headlamp and number plate are left as bare paper, black crossings gather in the shadows under the trees and the car, and the brightest sky is left white" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-plotter" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_plotter.png" alt="the red sports car drawn with four coloured pens on white: crossing cyan, magenta, yellow and black lines at different angles. Magenta and yellow lines pack densely over the red body, the headlamp and number plate are left as bare paper, black crossings gather in the shadows under the trees and the car, and the brightest sky is left white" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-plotter" embed=true scale="2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -610,20 +610,21 @@ val field = smooth.withFallback(OrientationField.constant(grey.width, grey.heigh
 
 // One pen per ink: streamlines turned by the ink's screen angle, closer together where more of
 // that ink is wanted, and lifted where it is hardly wanted at all. Yellow goes down first.
-val nib = 0.8
+val nib = 1.1
 val pens =
     [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
         val cover = inks[ink].blur(2)
         val spacing = { x: Double, y: Double -> (1.6 * nib / cover.at(x, y).coerceAtLeast(1e-3)).coerceIn(1.6, 14.0) }
-        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.6, spacing, step = 1.0, testRatio = 0.9)
+        val paths =
+            HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.6, spacing, step = 1.0, testRatio = 0.9)
         val pen = HolderEngraving.toneStrokes(inks.lightness(ink), paths, cutoff = 0.85)
         pen.color = HolderEngraving.penColor(ink)
         pen.thickness = nib
         pen
     }
 
-val pixels = HolderEngraving.plot(pens, photo.width, photo.height, scale = 2.0)
-display("main", PngEncoder.encode(pixels, photo.width * 2, photo.height * 2))
+val pixels = HolderEngraving.plot(pens, photo.width, photo.height)
+display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 println("${HolderDither.length(pens).toInt()} pixels of pen travel")
 ```
 
