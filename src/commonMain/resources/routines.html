@@ -27,19 +27,13 @@ header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .pill.bad { color: var(--danger); border-color: rgba(255, 111, 111, .45); }
 .pill.field { color: var(--cyan); border-color: var(--field-border-strong); }
 .pill.mail { color: #111; background: var(--warn); border-color: var(--warn); }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); animation: breathe 1.6s ease-in-out infinite; }
-/* A routine that is running: a light sweeps across its pill and the pill breathes. */
-.pill.live { position: relative; overflow: hidden; animation: glow 1.6s ease-in-out infinite; }
-.pill.live::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(72, 201, 255, .38) 50%, transparent 70%); transform: translateX(-100%); animation: sweep 2.2s linear infinite; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
 /* The run that is going now, in the Runs table: the row breathes, with a cyan edge. */
 table.history tr.live td { animation: liverow 1.6s ease-in-out infinite; }
 table.history tr.live td:first-child { box-shadow: inset 3px 0 0 var(--cyan); }
 table.history tr.live td.verdict { color: var(--cyan); }
 @keyframes liverow { 0%, 100% { background-color: rgba(72, 201, 255, .05); } 50% { background-color: rgba(72, 201, 255, .15); } }
-@keyframes sweep { to { transform: translateX(100%); } }
-@keyframes glow { 0%, 100% { box-shadow: 0 0 0 rgba(72, 201, 255, 0); } 50% { box-shadow: 0 0 9px rgba(72, 201, 255, .55); } }
-@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .dot, .pill.live, .pill.live::after, table.history tr.live td { animation: none; } }
+@media (prefers-reduced-motion: reduce) { table.history tr.live td, .progress > i { animation: none; } }
 .runs { display: flex; gap: 3px; align-items: center; }
 .run { width: 9px; height: 9px; border-radius: 2px; background: var(--soft); opacity: .45; }
 .run.good { background: var(--ok); opacity: 1; }
@@ -123,11 +117,12 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .logview pre.prose { white-space: pre-wrap; }
 .logview .more { margin: 2px 0 4px 18px; padding: 1px 9px; font-size: 11px; }
 .logview .clip { color: var(--warn); cursor: pointer; }
-.md { white-space: normal; color: var(--text); }
+.md { white-space: normal; color: var(--text); font-size: 14px; }
+.md pre.code { font-size: 12px; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { color: var(--cyan); font-weight: 400; margin: 12px 0 4px; letter-spacing: 0; text-transform: none; display: block; }
-.md h1 { font-size: 16px; } .md h2 { font-size: 14.5px; } .md h3, .md h4, .md h5, .md h6 { font-size: 13px; }
+.md h1 { font-size: 18px; } .md h2 { font-size: 16.5px; } .md h3, .md h4, .md h5, .md h6 { font-size: 15px; }
 .md p { margin: 5px 0; }
 .md ul, .md ol { margin: 4px 0; padding-left: 22px; }
 .md blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--border); color: var(--soft); }
@@ -560,7 +555,10 @@ function renderLog(container, text, state, readWhole = null) {
       body.push(lazyDetails(key, state, [item.title, field("model") ? ` · ${field("model")}` : "", field("reasoning effort") ? ` · ${field("reasoning effort")} effort` : ""], () => linesBlock(item.lines)));
     } else if (item.kind === "user") body.push(lazyDetails(key, state, [`the prompt · ${item.lines.length} lines`], () => markdownBlock(item.lines, "rendered")));
     else if (item.kind === "thinking") body.push(lazyDetails(key, state, [`thinking · ${item.lines.length} lines`], () => linesBlock(item.lines, { prose: true, head: 200 })));
-    else if (item.kind === "noise") body.push(lazyDetails(key, state, [`${item.lines.length} transport errors and warnings from Codex`], () => linesBlock(item.lines)));
+    // Codex's own housekeeping (a dropped connection, a model-list refresh that timed out, a helper
+    // agent it could not reach): logged with a timestamp, and not a failure of the run's commands.
+    else if (item.kind === "noise") body.push(lazyDetails(key, state,
+      [`${item.lines.length} ${item.lines.length === 1 ? "error" : "errors and warnings"} Codex logged about itself, not about the run's commands`], () => linesBlock(item.lines)));
     // Claude's log is its answer, in Markdown; a script's is plain text, its tail kept in view.
     else if (!codex && claude) body.push(markdownBlock(item.lines, "msg"));
     else body.push(linesBlock(item.lines, { head: codex ? 40 : 30, tail: codex ? 15 : 200 }));
@@ -716,7 +714,7 @@ function renderList() {
     const runs = el("span", { class: "runs" }, [...recent].reverse().map(run => el("span", { class: `run ${runClass(run.verdict)}`, title: `${run.date}: ${run.verdict}` })));
     const state = r.running ? "running" : r.health?.state;
     const sub = el("div", { class: "sub" },
-      el("span", { class: `pill ${healthClass[state] || ""}${state === "running" ? " live" : ""}` }, healthLabel[state] || state || "?",
+      el("span", { class: `pill ${healthClass[state] || ""}` }, healthLabel[state] || state || "?",
         state === "running" && r.runningSince ? [" ", elapsed(r.runningSince, r.durations?.late)] : null),
       r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
       r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
@@ -970,9 +968,7 @@ function runsTab() {
         : entry.source === "main" ? "a commit on main" : entry.source.includes(":") ? `journal ${entry.source.split(":")[0]}` : "report file";
       const row = el("tr", { class: [openSource === entry.source ? "on" : "", live ? "live" : ""].join(" ").trim() },
         el("td", { class: "num", text: log?.startedAt ? when(log.startedAt) : entry.date }),
-        el("td", { class: "verdict" }, live
-          ? el("span", { class: "pill field live", style: "margin-right:8px", text: "running" })
-          : el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
+        el("td", { class: "verdict" }, el("span", { class: `run ${live ? "" : runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
         el("td", { class: "muted" }, from, live && log.startedAt ? [elapsed(log.startedAt, detail.durations?.late), progress(log.startedAt, detail.durations)] : null));
       if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
       rows.push(row);
