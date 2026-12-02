@@ -88,6 +88,14 @@ every minute. With no names, `tick` dispatches whatever this machine's configura
 | `runner`, `model`, `effort` | Who runs an agent routine. Unset, the order is `FIELD_AGENT`, the routine's own `runner` / `<runner>-model` / `effort`, then `~/.afield/agent`. |
 | `note` | A standing note from Marc, appended to every run's prompt. For a one-off, use the mailbox. |
 
+launchd hands a job none of your shell's environment, so a variable every run needs goes into the
+job itself: `install-scheduler --apply --env CLAUDE_CODE_OAUTH_TOKEN` asks for its value without
+echoing it (or reads the first line of a piped stdin) and stores it in the job's
+`EnvironmentVariables`. The plist is written owner-only, a reinstall (the page's button included)
+keeps what is there, `--unset-env NAME` removes one, and without `--apply` the printed job shows
+names, never values. For Claude runs, make the token once with `claude setup-token`; the
+interactive sign-in can lapse overnight.
+
 An older install that passed names (`install-scheduler docs-voice ... --agent codex`) keeps that
 fixed list until it is reinstalled; the first configuration written keeps those routines on, with
 that runner. Existing launchd, cron and agent-managed schedules keep working independently, and

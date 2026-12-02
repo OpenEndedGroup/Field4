@@ -206,7 +206,8 @@ function renderScheduler() {
     line = el("p", {}, "Field's scheduler is installed with a fixed list (", el("code", { text: (s.names || []).join(", ") }), s.agent ? `, runner ${s.agent}` : "", "). Reinstall it to have it read the choices on this page; those routines stay on.");
   } else {
     line = el("p", {}, "Field's scheduler is ", el("b", { text: "running" }), ` and dispatches ${owned.length ? owned.join(", ") : "nothing yet"}. `,
-      el("span", { class: "muted", text: s.lastTick ? `Last woke ${ago(s.lastTick)}.` : "It has not woken since it began recording." }));
+      el("span", { class: "muted", text: s.lastTick ? `Last woke ${ago(s.lastTick)}.` : "It has not woken since it began recording." }),
+      (s.env || []).length ? el("span", { class: "muted" }, " Its runs get ", ...s.env.flatMap((n, i) => [i ? ", " : "", el("code", { text: n })]), ".") : null);
   }
   const buttons = el("div", { class: "row" });
   if (s.platform === "darwin") {

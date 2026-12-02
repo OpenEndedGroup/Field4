@@ -384,7 +384,13 @@ def apply_launchd(rendered: dict[str, str], routine: Routine) -> str:
 
 def load_launch_agent(path: Path, label: str, body: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(body)
+    # Owner-only: a job's EnvironmentVariables can hold a token, and LaunchAgents is world-readable.
+    temporary = path.with_name(path.name + ".tmp")
+    handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(handle, "wb") as out:
+        out.write(body)
+    os.chmod(temporary, 0o600)
+    temporary.replace(path)
     domain = f"gui/{os.getuid()}"
     subprocess.run(["launchctl", "bootout", f"{domain}/{label}"], capture_output=True)
     done = subprocess.run(["launchctl", "bootstrap", domain, str(path)], capture_output=True, text=True)
@@ -554,7 +560,7 @@ def routine_lock(name: str):
         yield
 
 
-def scheduler_plist(repo: Path, names: list[str], agent: str | None) -> dict:
+def scheduler_plist(repo: Path, names: list[str], agent: str | None, env: dict | None = None) -> dict:
     checkout = primary_checkout(repo)
     log = RUN_LOGS / "scheduler.log"
     job = {
@@ -568,9 +574,39 @@ def scheduler_plist(repo: Path, names: list[str], agent: str | None) -> dict:
         "StandardErrorPath": str(log),
         "ProcessType": "Background",
     }
+    variables = dict(env or {})
     if agent:
-        job["EnvironmentVariables"] = {"FIELD_AGENT": agent}
+        variables["FIELD_AGENT"] = agent
+    if variables:
+        job["EnvironmentVariables"] = variables
     return job
+
+
+ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def scheduler_environment() -> dict:
+    """The variables the installed dispatcher job hands to every run it starts (a reinstall keeps
+    them): `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, for one, since launchd passes no
+    shell environment on."""
+    try:
+        variables = plistlib.loads(scheduler_path().read_bytes()).get("EnvironmentVariables") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {k: str(v) for k, v in variables.items()} if isinstance(variables, dict) else {}
+
+
+def read_env_value(name: str) -> str:
+    """One secret from the terminal without echo, or the first line of a piped stdin."""
+    if sys.stdin.isatty():
+        import getpass
+        value = getpass.getpass(f"{name} (not echoed): ")
+    else:
+        value = sys.stdin.readline()
+    value = value.strip()
+    if not value:
+        raise SystemExit(f"no value for {name}")
+    return value
 
 
 def scheduler_path() -> Path:
@@ -586,8 +622,9 @@ def installed_scheduler(repo: Path) -> dict | None:
         if argv[1:3] != [str(repo / "tools/routines.py"), "tick"]:
             return None
         names = [a for a in argv[3:] if not a.startswith("-")]
-        return {"path": str(scheduler_path()), "names": names or None,
-                "agent": (job.get("EnvironmentVariables") or {}).get("FIELD_AGENT")}
+        variables = job.get("EnvironmentVariables") or {}
+        return {"path": str(scheduler_path()), "names": names or None, "agent": variables.get("FIELD_AGENT"),
+                "env": sorted(k for k in variables if k != "FIELD_AGENT")}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
@@ -815,7 +852,8 @@ def scheduler_state(repo: Path) -> dict:
     except (OSError, ValueError):
         beat = {}
     return {"installed": job is not None, "mode": None if job is None else ("fixed" if job["names"] else "config"),
-            "names": (job or {}).get("names"), "agent": (job or {}).get("agent"), "path": str(scheduler_path()),
+            "names": (job or {}).get("names"), "agent": (job or {}).get("agent"), "env": (job or {}).get("env") or [],
+            "path": str(scheduler_path()),
             "lastTick": beat.get("at"), "platform": sys.platform}
 
 
@@ -1667,6 +1705,9 @@ def main(argv: list[str] | None = None) -> int:
     p_scheduler = sub.add_parser("install-scheduler", help="Install the Field dispatcher's single wake-up job.")
     p_scheduler.add_argument("names", nargs="*", help="A fixed list of routines; with none, it dispatches whatever config.json enables.")
     p_scheduler.add_argument("--agent", choices=RUNNERS)
+    p_scheduler.add_argument("--env", action="append", default=[], metavar="NAME",
+                             help="Hand NAME to every run (value read without echo, or from piped stdin); a reinstall keeps it.")
+    p_scheduler.add_argument("--unset-env", action="append", default=[], metavar="NAME")
     p_scheduler.add_argument("--apply", action="store_true")
     p_scheduler.add_argument("--json", action="store_true")
     p_unscheduler = sub.add_parser("uninstall-scheduler", help="Stop Field's dispatcher and retire its job file.")
@@ -1791,7 +1832,17 @@ def main(argv: list[str] | None = None) -> int:
         routines = factory_routines(args.names, repo)
         if args.mode == "tick":
             return tick(routines, repo, args.dry_run, detach=True)
-        job = scheduler_plist(repo, [r.name for r in routines], args.agent)
+        env = {k: v for k, v in scheduler_environment().items() if k != "FIELD_AGENT"}
+        for name in args.env + args.unset_env:
+            if not ENV_NAME.fullmatch(name) or name == "FIELD_AGENT":
+                parser.error(f"not an environment variable name for --env: {name!r}" if name != "FIELD_AGENT"
+                             else "FIELD_AGENT comes from --agent")
+        for name in args.unset_env:
+            env.pop(name, None)
+        if args.apply:
+            for name in args.env:
+                env[name] = read_env_value(name)
+        job = scheduler_plist(repo, [r.name for r in routines], args.agent, env)
         body = plistlib.dumps(job)
         if args.apply:
             if sys.platform != "darwin":
@@ -1804,9 +1855,16 @@ def main(argv: list[str] | None = None) -> int:
             with routine_lock(".scheduler"):
                 load_launch_agent(scheduler_path(), SCHEDULER_LABEL, body)
             owned = ", ".join(r.name for r in routines) or "the routines enabled in " + str(config_path())
-            return emit({"installed": str(scheduler_path()), "names": [r.name for r in routines] or None},
-                        f"installed {scheduler_path()}: {owned}")
-        print(body.decode(), end="")
+            return emit({"installed": str(scheduler_path()), "names": [r.name for r in routines] or None,
+                         "env": sorted(env)},
+                        f"installed {scheduler_path()}: {owned}" + (f" (environment: {', '.join(sorted(env))})" if env else ""))
+        shown = dict(job)
+        if job.get("EnvironmentVariables"):
+            shown["EnvironmentVariables"] = {k: (v if k == "FIELD_AGENT" else "<kept>")
+                                             for k, v in job["EnvironmentVariables"].items()}
+        for name in args.env:
+            shown.setdefault("EnvironmentVariables", {})[name] = "<read on --apply>"
+        print(plistlib.dumps(shown).decode(), end="")
         return 0
     if args.mode == "uninstall-scheduler":
         message = uninstall_scheduler()
