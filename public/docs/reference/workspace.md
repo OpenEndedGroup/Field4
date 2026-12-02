@@ -4,7 +4,7 @@
 
 The box's own surroundings: properties, persistence, and the handful of names every box already has in scope.
 
-268 source file(s), 3744 public symbol(s), 1613 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+268 source file(s), 3759 public symbol(s), 1615 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -2271,16 +2271,47 @@ in a minute is killed along with its descendants and reported as a timeout.
 
 ## routinesPage.kt { #routinespage-kt }
 
-The server side of `/routines.html`: the scheduled routines in `routines/`, how each one last went,
-and the text that adopts one into a scheduler.
+The server side of `/routines.html`, Field's own scheduler page: the scheduled routines in
+`routines/`, this machine's choices for each (whether Field dispatches it, its schedule, runner,
+model, effort and standing note), their run histories and reports, their mailboxes, and edits to
+their definitions, which go through the landing queue like any other change.
 
-Both routes are reads that run `tools/routines.py` (stdlib-only, so any Python will do, found the
-way the docs pass finds one) and pass its JSON through. Nothing here schedules, installs or starts
-a routine: adopting one is the user pasting a prompt into their agent or running the printed
-command, so the page can never change what runs at night. They are loopback + same-site all the
-same, because the answers carry the checkout's absolute path and the machine's report text.
+Every route runs `tools/routines.py` (stdlib-only, so any Python will do, found the way the docs
+pass finds one) and passes its JSON through; the logic and its tests live there. This file only
+turns a request into an argv, refusing anything the page would never send, and hands long text
+(a reply, a note, a new ROUTINE.md) over stdin rather than the command line. All routes are
+loopback + same-site: the answers carry the checkout's path and the machine's reports, and the
+actions change what runs tonight.
 
 `src/jvmMain/kotlin/afield/app/server/routinesPage.kt` — [read the source](source/jvmMain/afield/app/server/routinesPage/)
+
+### RoutineNote { #routinespage-kt-routinenote }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">RoutineNote</span><span class="p">(</span><span class="k">val</span> <span class="n">start</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="p">-</span><span class="mi">1</span><span class="p">,</span> <span class="k">val</span> <span class="n">end</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="p">-</span><span class="mi">1</span><span class="p">,</span> <span class="k">val</span> <span class="n">comment</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">)</span></code>](source/jvmMain/afield/app/server/routinesPage/#L81)
+
+A margin note on a routine's message: the characters `start until end` of its body (as the page counted them in the text it showed), and what Marc wrote beside them. `routines.py` checks the range against the message and keeps the quote with it.
+
+### RoutineAction { #routinespage-kt-routineaction }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">RoutineAction</span><span class="p">(</span><span class="k">val</span> <span class="n">action</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">enabled</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">schedule</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">runner</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">model</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">effort</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">note</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">subject</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">file</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">notes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">RoutineNote</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/app/server/routinesPage/#L91)
+
+What the page posts to `/api/routines/action`. Fields an action does not use are ignored.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="routinespage-kt--routineaction--action"></a><code class="highlight"><span class="k">val</span> <span class="n">action</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--name"></a><code class="highlight"><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--enabled"></a><code class="highlight"><span class="k">val</span> <span class="n">enabled</span><span class="p">:</span> <span class="nc">Boolean</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--schedule"></a><code class="highlight"><span class="k">val</span> <span class="n">schedule</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--runner"></a><code class="highlight"><span class="k">val</span> <span class="n">runner</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--model"></a><code class="highlight"><span class="k">val</span> <span class="n">model</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--effort"></a><code class="highlight"><span class="k">val</span> <span class="n">effort</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--note"></a><code class="highlight"><span class="k">val</span> <span class="n">note</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code> |  |
+| <a id="routinespage-kt--routineaction--id"></a><code class="highlight"><span class="k">val</span> <span class="n">id</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--subject"></a><code class="highlight"><span class="k">val</span> <span class="n">subject</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--text"></a><code class="highlight"><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--file"></a><code class="highlight"><span class="k">val</span> <span class="n">file</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="routinespage-kt--routineaction--notes"></a><code class="highlight"><span class="k">val</span> <span class="n">notes</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">RoutineNote</span><span class="p">&gt;</span></code> |  |
 
 ## signalViewer.kt { #signalviewer-kt }
 
