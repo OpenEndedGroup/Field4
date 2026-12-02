@@ -75,6 +75,11 @@ pre.box { background: rgba(0, 0, 0, .55); border: 1px solid var(--border); borde
 .block { margin: 18px 0 0; }
 .block > h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 8px; }
 table.history td.verdict { color: var(--text); }
+/* A long path or link in a run's outcome wraps instead of pushing the From column out of the panel. */
+table.history td { overflow-wrap: anywhere; }
+/* Up to 30 runs: the table scrolls on its own, header pinned, so the log below stays near. */
+.history-wrap { max-height: 38vh; overflow: auto; border-bottom: 1px solid var(--border); }
+.history-wrap table.history th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 table.history tr { cursor: pointer; }
 table.history tr:hover td { background: rgba(255, 255, 255, .03); }
 table.history tr.on td { background: rgba(72, 201, 255, .08); }
@@ -1015,7 +1020,10 @@ function runsTab() {
       return row;
     }));
   if (openSource) setTimeout(() => show(openSource, rows.find(r => r.classList.contains("on"))), 0);
-  return el("div", {}, entries.length ? table : el("p", { class: "muted", text: "No runs found on this machine yet." }),
+  const wrap = el("div", { class: "history-wrap" }, table);
+  // Keep the open run in view when the list scrolls on its own.
+  if (openSource) setTimeout(() => rows.find(r => r.classList.contains("on"))?.scrollIntoView({ block: "nearest" }), 0);
+  return el("div", {}, entries.length ? wrap : el("p", { class: "muted", text: "No runs found on this machine yet." }),
     el("div", { class: "block" }, el("h3", { text: "Report" }), viewer));
 }
 
