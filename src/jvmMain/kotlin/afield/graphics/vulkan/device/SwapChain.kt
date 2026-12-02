@@ -33,6 +33,16 @@ class SwapChain(
     presentationQueue: PresentQueue, concurrentQueues: Array<Queue>?
 ) {
     private val bestEffortPresentation = window.bestEffortPresentation
+
+    /**
+     * How long [acquireNextImage] waits for an image: two refresh periods, and never less than
+     * 16 ms. Under FIFO with every image queued, an acquire legitimately waits up to one whole
+     * refresh, so a timeout at or below that period drops frames. A fixed 16 ms did exactly that
+     * at 60 Hz (16.67 ms): the acquire timed out, the frame was skipped as retryable, and an empty
+     * scene in Field ran at 20-31 fps on Linux/NVIDIA. At 120 Hz it never tripped, which is why
+     * macOS looked fine. `four.vsync-pacing.gpu` guards it.
+     */
+    private val acquireTimeoutNs = max(16_000_000L, 2L * 1_000_000_000L / window.refreshRateHz.coerceAtLeast(1))
     /** The logical device this chain's images and semaphores belong to. */
     val device: Device
 
@@ -284,7 +294,7 @@ class SwapChain(
 
     /**
      * Take the next image to render into, returning its index, or `-1` when the swapchain is out of
-     * date and the caller should rebuild it. The acquire is given 16 ms rather than forever, because
+     * date and the caller should rebuild it. The acquire is given [acquireTimeoutNs] (two refreshes) rather than forever, because
      * a hidden Wayland surface can stop producing images indefinitely and the Runloop has other
      * windows to serve; a timeout raises a retryable `Renderer.ImageNotAvailable` instead of
      * blocking the frame.
@@ -303,7 +313,7 @@ class SwapChain(
             val err = KHRSwapchain.vkAcquireNextImageKHR(
                 // Hidden Wayland surfaces may stop producing images indefinitely. Keep the
                 // Runloop responsive so the compositor, UI and other windows can make progress.
-                device.vkDevice, vkSwapChain, if (bestEffortPresentation) 0L else 16_000_000L,
+                device.vkDevice, vkSwapChain, if (bestEffortPresentation) 0L else acquireTimeoutNs,
                 syncSemaphoresList[currentFrame].imgAcquisitionSemaphore.vkSemaphore, MemoryUtil.NULL, ip
             )
             if (err == VK10.VK_TIMEOUT || err == VK10.VK_NOT_READY) {
@@ -413,6 +423,14 @@ class SwapChain(
         }
     }
 
+    private fun presentModeName(mode: Int) = when (mode) {
+        KHRSurface.VK_PRESENT_MODE_MAILBOX_KHR -> "MAILBOX"
+        KHRSurface.VK_PRESENT_MODE_IMMEDIATE_KHR -> "IMMEDIATE"
+        KHRSurface.VK_PRESENT_MODE_FIFO_RELAXED_KHR -> "FIFO_RELAXED"
+        KHRSurface.VK_PRESENT_MODE_FIFO_KHR -> "FIFO"
+        else -> mode.toString()
+    }
+
     private fun calcPresentMode(physicalDevice: PhysicalDevice, surface: Surface, vsync: Boolean): Int {
         return MemoryStack.stackPush().use { stack ->
             val count = stack.mallocInt(1)
@@ -470,7 +488,15 @@ class SwapChain(
                     KHRSurface.VK_PRESENT_MODE_FIFO_KHR
                 )
             }
-            val selected = preferred.firstOrNull { it in supported } ?: KHRSurface.VK_PRESENT_MODE_FIFO_KHR
+            val forced = when (Options.presentModeOverride) {
+                "fifo" -> KHRSurface.VK_PRESENT_MODE_FIFO_KHR
+                "fifo_relaxed" -> KHRSurface.VK_PRESENT_MODE_FIFO_RELAXED_KHR
+                "mailbox" -> KHRSurface.VK_PRESENT_MODE_MAILBOX_KHR
+                "immediate" -> KHRSurface.VK_PRESENT_MODE_IMMEDIATE_KHR
+                else -> null
+            }?.takeIf { it in supported }
+            val selected = forced ?: preferred.firstOrNull { it in supported } ?: KHRSurface.VK_PRESENT_MODE_FIFO_KHR
+            lprintln("info,graphics", "[swapchain] present mode ${presentModeName(selected)} (vsync=$vsync, offered ${supported.joinToString { presentModeName(it) }})")
             if (selected !in supported) {
                 lprintln("warning,graphics", "Surface did not report FIFO present mode; using Vulkan-required FIFO fallback")
             }

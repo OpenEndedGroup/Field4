@@ -142,6 +142,13 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
     var width: Int
         private set
 
+    /**
+     * The primary monitor's refresh rate in Hz when the window was made, or 60 if GLFW reported
+     * none. [afield.graphics.vulkan.device.SwapChain] sizes its acquire timeout from it.
+     */
+    var refreshRateHz: Int = 60
+        private set
+
     /** The renderer drawing into this window, which claims the slot when it builds its context here. A window nothing renders to leaves it null. */
     @Volatile
     var associatedRenderer: Renderer? = null
@@ -194,6 +201,7 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
 
         val vidMode = requirePrimaryVideoMode(GLFW::glfwGetPrimaryMonitor, GLFW::glfwGetVideoMode)
         width = vidMode.width()
+        vidMode.refreshRate().takeIf { it > 0 }?.let { refreshRateHz = it }
         height = vidMode.height()
 
         initialDimensions?.let {
