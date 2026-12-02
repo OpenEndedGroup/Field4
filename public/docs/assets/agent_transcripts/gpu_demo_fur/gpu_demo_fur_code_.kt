@@ -71,7 +71,7 @@ m.set(perShell * maxShells + edges * 4, nu * nv * 2 * maxShells + edges * 2) {
     // along the edge, so strands are spaced as they are on the shells.
     var next = perShell * maxShells
     fun addFin(i0: Int, j0: Int, i1: Int, j1: Int, from: Double, to: Double) {
-        for ((i, j, t) in listOf(Triple(i0, j0, from), Triple(i1, j1, to))) {
+        for ((i, j, t) in [Triple(i0, j0, from), Triple(i1, j1, to)]) {
             val (at, n) = point(i, j)
             for (up in 0..1) {
                 pos.add(at.x, at.y, at.z)

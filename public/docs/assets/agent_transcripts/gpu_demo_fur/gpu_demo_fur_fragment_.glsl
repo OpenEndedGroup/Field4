@@ -32,7 +32,8 @@ void main() {
         strandLength = 0.4 + 0.6 * hash(cell + 3.0); // strands are not all the same length
         float radius = 0.45 * (1.0 - h / strandLength);
         if (h > 0.0 && (h > strandLength || distance(fract(g), centre) > radius)) discard;
-    } else {
+    }
+    else {
         // A fin: the same strands seen from the side, as tapering lines up from the fin's foot.
         // Fins only show near the silhouette, where the shells' slices turn edge-on and gap.
         float g = fuv.x * pc.density * 2.0;

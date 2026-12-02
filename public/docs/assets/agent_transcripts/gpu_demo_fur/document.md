@@ -17,7 +17,7 @@ From `code`
 The controls; each push constant reads its variable every frame.
 
 ```edn [field-box id="gpu_demo_fur" role="properties"]
-{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 51 "characters" 2015 "sha256" "76f17752f183cef03bf7f36f254cad4ba6d78cd9394da82ef9f7466b184e56c9"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3656 "sha256" "808969c6bd2257a7f35f12f02759c474656ad67d3cd7f84585100bce3b096ba4"}]}
+{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 52 "characters" 2019 "sha256" "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3650 "sha256" "88bdd45dc18a41c482fa26e98417f254fa2c357a43e3a89b5003686b05621084"}]}
 ```
 
 ```glsl [field-property box="gpu_demo_fur" name="vertex" path="gpu_demo_fur_vertex_.glsl"]
@@ -99,7 +99,8 @@ void main() {
         strandLength = 0.4 + 0.6 * hash(cell + 3.0); // strands are not all the same length
         float radius = 0.45 * (1.0 - h / strandLength);
         if (h > 0.0 && (h > strandLength || distance(fract(g), centre) > radius)) discard;
-    } else {
+    }
+    else {
         // A fin: the same strands seen from the side, as tapering lines up from the fin's foot.
         // Fins only show near the silhouette, where the shells' slices turn edge-on and gap.
         float g = fuv.x * pc.density * 2.0;
@@ -192,7 +193,7 @@ m.set(perShell * maxShells + edges * 4, nu * nv * 2 * maxShells + edges * 2) {
     // along the edge, so strands are spaced as they are on the shells.
     var next = perShell * maxShells
     fun addFin(i0: Int, j0: Int, i1: Int, j1: Int, from: Double, to: Double) {
-        for ((i, j, t) in listOf(Triple(i0, j0, from), Triple(i1, j1, to))) {
+        for ((i, j, t) in [Triple(i0, j0, from), Triple(i1, j1, to)]) {
             val (at, n) = point(i, j)
             for (up in 0..1) {
                 pos.add(at.x, at.y, at.z)
