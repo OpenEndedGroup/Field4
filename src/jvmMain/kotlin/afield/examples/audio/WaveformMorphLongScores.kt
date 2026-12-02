@@ -1,11 +1,14 @@
 package afield.examples.audio
 
 import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.bandlimit
+import afield.audio.analysis.waveform.periodicSample
 import afield.audio.analysis.waveform.WaveformMorphGrid
 import afield.audio.analysis.waveform.WaveformRegistration
 import afield.audio.analysis.waveform.WaveformRegistrationSettings
 import afield.audio.synth.Const
 import afield.audio.synth.Delay
+import afield.audio.synth.FFT
 import afield.audio.synth.Line
 import afield.audio.synth.MarfFieldClock
 import afield.audio.synth.Param
@@ -13,6 +16,7 @@ import afield.audio.synth.SamplesSignal
 import afield.audio.synth.Signal
 import afield.audio.synth.SineOsc
 import afield.audio.synth.StereoAudioSample
+import afield.audio.synth.SynthContext
 import afield.audio.synth.curves
 import afield.audio.synth.marf
 import afield.audio.synth.nums
@@ -22,6 +26,8 @@ import afield.audio.synth.patMidiToHz
 import afield.audio.synth.renderSignalsOffline
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -39,17 +45,32 @@ internal object WaveformMorphLongScores {
 
     private fun pair(x: Double) = [1 - x, x].toDoubleArray()
 
-    private fun bank(first: String, second: String): WaveformMorphGrid {
+    private fun registration(first: String, second: String): WaveformRegistration {
         val sources = [first, second].map(WaveformMorphStudies::surface)
-        val fit = WaveformRegistration.fit(sources, WaveformRegistrationSettings(timeRows = 74, timeRadius = 0.08))
-        return WaveformMorphGrid.bake(fit, resolution = 7, relativePitch = true, durationSeconds = 3.1) { shape, phase ->
+        return WaveformRegistration.fit(sources, WaveformRegistrationSettings(timeRows = 74, timeRadius = 0.08))
+    }
+
+    private fun bank(
+        fit: WaveformRegistration,
+        shapeRange: ClosedFloatingPointRange<Double> = 0.0..1.0,
+        stretchRange: ClosedFloatingPointRange<Double> = 0.85..2.0,
+        resolution: Int = 7,
+    ): WaveformMorphGrid {
+        val stretchLimit = (0 until fit.timeRows).minOf { fit.phaseWarp(it, 1).maxStretchMagnitude } * 0.999
+        val lowStretch = min(stretchRange.start, stretchLimit)
+        val highStretch = min(stretchRange.endInclusive, stretchLimit)
+        return WaveformMorphGrid.bake(fit, resolution = resolution, relativePitch = true, durationSeconds = 3.1) { shape, phase ->
+            val share = shapeRange.start + (shapeRange.endInclusive - shapeRange.start) * shape
+            val stretch = lowStretch + (highStretch - lowStretch) * phase
             WaveformMix(
-                shape = pair(shape),
+                shape = pair(share),
                 deformation = pair(phase),
                 pitch = pair(0.32),
                 envelope = pair(0.4),
                 time = pair(0.45),
-                phaseStretch = 0.85 + 1.15 * phase,
+                attack = pair(shape),
+                residual = pair(shape),
+                phaseStretch = stretch,
             )
         }
     }
@@ -111,7 +132,9 @@ internal object WaveformMorphLongScores {
         val bars = 36
         val seconds = bars / cps + 1.6
         val score = FloatArray((seconds * rate).roundToInt())
-        val morph = bank("clarinet", "trumpet")
+        val fit = registration("clarinet", "trumpet")
+        val morph = bank(fit)
+        val outside = bank(fit, shapeRange = -0.55..2.15, stretchRange = 0.9..5.5, resolution = 9)
 
         val shape = marf(
             value = pat("<.08 .92 .34 .76 .17 .59 1 .12>").nums(),
@@ -137,7 +160,7 @@ internal object WaveformMorphLongScores {
             <
               [~ 69 72 74] 77 [76 72] [69 ~] [~ 67 69 72] 74 [72 67] ~
               [~ 69 72 74] [77 81] 79 [76 ~] [~ 74 72] 67 [69 72 69] ~
-              74 [~ 77 81] 84 [81 77] [~ 76 74] 72 [69 67] 65
+              [~ 69 72 74] 77 [76 72] [69 ~] [~ 67 69 72] 74 [72 67] ~
               [67 72] 76 [~ 77 76] 74 [~ 72 69] 67 [69 65] ~
               [~ 69 72 74] [77 72] 69 ~
             >
@@ -145,8 +168,14 @@ internal object WaveformMorphLongScores {
         )
         for ((index, note) in lead.withIndex()) {
             val length = note.end - note.start + 0.22
-            val synth = morph.voice(lane(x, note.start, length), lane(y, note.start, length), note.hz, 0.08f, 0.12f)
-            add(score, note, synth, if (index % 5 == 0) 0.75f else 0.58f, attack = 0.065, release = 0.22)
+            val bar = (note.start * cps + 1e-6).toInt()
+            val beyond = bar in 16..23
+            val grid = if (beyond) outside else morph
+            val shapeLane = lane(x, note.start, length)
+            val phaseLane = if (beyond) lane(y, note.start, length, 0.45, 1.0) else lane(y, note.start, length)
+            val synth = grid.voice(shapeLane, phaseLane, note.hz, 0.08f, 0.12f)
+            val accent = if (index % 5 == 0) 1.2f else 1f
+            add(score, note, synth, accent * if (beyond) 0.42f else 0.58f, attack = 0.065, release = 0.22)
         }
 
         // The bass plays through the MARF reader's changes. The horn-like chords enter in the middle.
@@ -174,7 +203,10 @@ internal object WaveformMorphLongScores {
         val bars = 40
         val seconds = bars / cps + 1.5
         val score = FloatArray((seconds * rate).roundToInt())
-        val morph = bank("cello", "trumpet")
+        val fit = registration("cello", "trumpet")
+        val morph = bank(fit)
+        val phaseOnly = bank(fit, shapeRange = 0.34..0.34, stretchRange = 0.75..6.2)
+        val beyond = bank(fit, shapeRange = -0.38..1.92, stretchRange = 0.85..4.5, resolution = 9)
         val accents = notes("<[1 ~ .5 ~ ~ .8 ~ .35] [1 ~ .4 ~ .8 ~ ~ .55]>", cps, bars)
         val counter = notes("<[~ .6 ~ 1 ~ .45] [~ .55 ~ .85 .4 ~]>", cps, bars, offset = 0.035)
 
@@ -201,7 +233,7 @@ internal object WaveformMorphLongScores {
             <
               62 [65 69] 72 [69 67] 65 [~ 62 65] 69 [64 ~]
               62 [65 69] 74 [72 69] 67 [~ 65] 62 ~
-              [~ 74] 77 [76 74] 72 [~ 69] 67 [64 65] 69
+              62 [65 69] 72 [69 67] 65 [~ 62 65] 69 [64 ~]
               [~ 76] 79 [77 74] 72 [~ 69] 65 [67 64] ~
               62 [65 69] 72 [74 69] 65 [67 64] 62 ~
             >
@@ -209,11 +241,16 @@ internal object WaveformMorphLongScores {
         )
         for (note in melody) {
             val length = note.end - note.start + 0.19
-            // Ringing notes inherit every pulse of these two loops, even without a new onset.
-            val brush = if (note.start * cps in 16.0..23.99) 0.38 else 0.11
-            val x = lane(shape, note.start, length, brush, 0.97)
-            val y = lane(deformation, note.start, length, 0.11, 0.91)
-            add(score, note, morph.voice(x, y, note.hz, 0.03f, 0.07f), 0.79f, release = 0.19)
+            val bar = (note.start * cps + 1e-6).toInt()
+            val accent = lane(shape, note.start, length, 0.11, 0.97)
+            val counterAccent = lane(deformation, note.start, length, 0.11, 0.91)
+            // The same rhythm changes jobs halfway through the piece.
+            val voice = when (bar) {
+                in 16..23 -> phaseOnly.voice(Const(0f), accent, note.hz, 0.03f, 0.07f)
+                in 24..31 -> beyond.voice(counterAccent, accent, note.hz, 0.03f, 0.07f) * 0.78f
+                else -> morph.voice(accent, counterAccent, note.hz, 0.03f, 0.07f)
+            }
+            add(score, note, voice, 0.79f, release = 0.19)
         }
 
         val bass = notes("<[38 ~ 38 ~] [~ 38 45 ~] [36 ~ 36 ~] [~ 36 43 ~] " +
@@ -234,7 +271,8 @@ internal object WaveformMorphLongScores {
         val bars = 40
         val seconds = bars / cps + 1.5
         val score = FloatArray((seconds * rate).roundToInt())
-        val morph = bank("trumpet", "clarinet")
+        val morph = bank(registration("trumpet", "clarinet"))
+        val ring = collisionTables()
         val a = notes("<[62 65 69 72 69 65] [60 64 67 71 67 64] [58 62 65 69 65 62] [60 64 67 72 67 64]>", cps, bars)
         val b = notes("<[74 81 77 72 76] [76 79 74 71 72] [77 81 72 69 74] [79 83 76 72 74]>", cps, bars, offset = 0.054)
             .filterIndexed { index, note -> note.start * cps !in 20.0..27.99 || index % 2 == 0 }
@@ -275,19 +313,72 @@ internal object WaveformMorphLongScores {
             val left = sounding[0] ?: continue
             val right = sounding[1] ?: continue
             val collision = struck[0] && struck[1]
-            val bar = start * cps
+            val bar = start * cps + 1e-6
             if (!collision && (bar < 4 || bar in 20.0..27.99 || bar > 36 || start - lastBass < 0.20)) continue
             if (!collision && min(left.end, right.end) + 0.095 < start) continue
             val difference = abs(left.hz - right.hz)
             val key = if (collision && difference >= 18.0) subKey(patHzToMidi(difference)) else subKey(latest.note.key)
-            val note = Note(start, start + if (collision) 0.27 else 0.105, key)
-            val from = if (collision) 0.93f else if (latest.side == 0) 0.16f else 0.56f
-            val shape = Line(from, if (collision) 0.18f else from * 0.5f, if (collision) 0.21f else 0.09f)
-            val phase = Line(if (collision) 0.95f else 0.38f, 0.14f, 0.16f)
-            val voice = morph.voice(shape, phase, note.hz, 0.04f, 0.07f) * 0.62f + tone(note.hz, 0.12f) * 0.24f
+            val firstBeat = bar - floor(bar) < 0.14
+            val bell = collision && firstBeat && (bar in 12.0..<24.0 || bar in 32.0..<40.0)
+            val hold = when {
+                bell -> 0.76
+                collision -> 0.27
+                else -> 0.105
+            }
+            val note = Note(start, start + hold, key)
+            val voice = if (bell) {
+                // Stay on the collision pitch. The second harmonic reveals the octave inside it.
+                collisionBell(ring, note.hz, hold)
+            } else {
+                val from = if (collision) 0.93f else if (latest.side == 0) 0.16f else 0.56f
+                val shape = Line(from, if (collision) 0.18f else from * 0.5f, if (collision) 0.21f else 0.09f)
+                val phase = Line(if (collision) 0.95f else 0.38f, 0.14f, 0.16f)
+                morph.voice(shape, phase, note.hz, 0.04f, 0.07f) * 0.62f + tone(note.hz, 0.12f) * 0.24f
+            }
             add(score, note, voice, if (collision) 0.89f else 0.52f, attack = 0.017, release = 0.115)
             lastBass = start
         }
         return finish(score, delay = (0.1875 / cps).toFloat(), wet = 0.14f)
     }
+
+    private fun collisionTables(): List<FloatArray> {
+        // The shoulder holds shape at cancellation while phase stretch keeps moving.
+        val times = [0.0, 0.22, 0.59, 0.79, 1.0]
+        val shapes = [0.65, 2.5, 2.5, 3.6, 0.65]
+        val stretches = [1.0, 1.4, 5.7, 3.2, 1.0]
+        val fft = FFT(256)
+        return List(97) { index ->
+            val time = index / 96.0
+            val segment = (times.indexOfLast { it <= time }).coerceAtMost(times.lastIndex - 1)
+            val fraction = (time - times[segment]) / (times[segment + 1] - times[segment])
+            val t = fraction * fraction * (3.0 - 2.0 * fraction)
+            val shape = shapes[segment] + (shapes[segment + 1] - shapes[segment]) * t
+            val stretch = stretches[segment] + (stretches[segment + 1] - stretches[segment]) * t
+            val cycle = WaveformMorphStudies.extrapolationRow(shape, stretch)
+            val row = bandlimit(cycle, fft)[5]
+            val gain = (0.22 / sqrt(row.sumOf { it.toDouble() * it } / row.size)).toFloat()
+            FloatArray(row.size) { i -> row[i] * gain }
+        }
+    }
+
+    private fun collisionBell(tables: List<FloatArray>, hz: Double, sweepSeconds: Double): Signal =
+        object : Signal() {
+            private var phase = 0.0
+            private var elapsed = 0.0
+
+            override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
+                val phaseStep = hz / ctx.sampleRate
+                val rowStep = 1.0 / (sweepSeconds * ctx.sampleRate)
+                for (i in 0 until numFrames) {
+                    val position = elapsed.coerceAtMost(1.0) * tables.lastIndex
+                    val row = position.toInt().coerceAtMost(tables.lastIndex - 1)
+                    val first = periodicSample(tables[row], phase)
+                    val next = periodicSample(tables[row + 1], phase)
+                    output[i] = (first + (next - first) * (position - row)).toFloat()
+                    phase += phaseStep
+                    phase -= floor(phase)
+                    elapsed += rowStep
+                }
+            }
+        }
 }
