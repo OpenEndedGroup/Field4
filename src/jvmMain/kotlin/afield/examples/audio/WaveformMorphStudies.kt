@@ -368,6 +368,7 @@ object WaveformMorphStudies {
         "07-cello", "07-flute-residual", "07-transfer", "07-lpc",
         "08-four-way", "09-interior", "09-extrapolated",
         "music-hammer-and-bow", "music-sung-strings", "music-octave-switches",
+        "music-marf-lanterns", "music-crosscurrent", "music-faultline",
     )
 
     /** All generated audio passes through the same offline renderer used by live Field signals. */
@@ -415,6 +416,7 @@ object WaveformMorphStudies {
             "08-four-way" -> fourWayPath()
             "09-interior", "09-extrapolated" -> extrapolationClip(name == "09-extrapolated")
             "music-hammer-and-bow", "music-sung-strings", "music-octave-switches" -> WaveformMorphMusic.render(name)
+            "music-marf-lanterns", "music-crosscurrent", "music-faultline" -> WaveformMorphLongScores.render(name)
             else -> error("Unknown waveform study clip: $name")
         }
         return samples.also { taper(it, 0, it.size, 0.012) }
