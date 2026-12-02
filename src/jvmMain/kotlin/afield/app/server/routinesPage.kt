@@ -67,11 +67,11 @@ internal fun routineDetailArguments(name: String): List<String>? =
  * `GET /api/routines/report`: one report's text. `routines.py show` refuses any source that is
  * not one of the routine's own reports; this only keeps a line of text from becoming a flag.
  */
-internal fun routineReportArguments(name: String, source: String): List<String>? =
+internal fun routineReportArguments(name: String, source: String, whole: Boolean = false): List<String>? =
     if (routineName.matches(name) && source.isNotBlank() && source.length <= 1000 && !source.startsWith("-") &&
         source.none { it == '\n' || it == '\r' || it == '\u0000' }
     ) {
-        listOf("show", name, source, "--json")
+        listOf("show", name, source, "--json") + if (whole) listOf("--whole") else emptyList()
     } else {
         null
     }
@@ -253,7 +253,11 @@ internal fun Route.installRoutinesRoutes(policy: DocsAccessPolicy) {
     get("/api/routines/report") {
         if (call.refuseUnlessSameSiteDocsClient(docsPassPolicy(policy))) return@get
         val checkout = routinesCheckout() ?: return@get call.respond(HttpStatusCode.ServiceUnavailable, NO_ROUTINES_CHECKOUT)
-        val arguments = routineReportArguments(call.request.queryParameters["name"].orEmpty(), call.request.queryParameters["source"].orEmpty())
+        val arguments = routineReportArguments(
+            call.request.queryParameters["name"].orEmpty(),
+            call.request.queryParameters["source"].orEmpty(),
+            whole = call.request.queryParameters["whole"] == "1",
+        )
             ?: return@get call.respond(HttpStatusCode.BadRequest, "not a routine and report")
         val (code, output) = withContext(Dispatchers.IO) { runRoutinesTool(checkout, arguments) }
         if (code != 0) return@get call.respond(HttpStatusCode.NotFound, output.ifBlank { "tools/routines.py show exited $code" })

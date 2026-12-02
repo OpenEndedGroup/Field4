@@ -77,8 +77,12 @@ and how many of its messages are waiting for you. Choose one to see it in full:
   puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs
   follow it once it is on `main`.
 - **Runs.** Every report and run log on this computer, newest first, with how long each run took.
-  The run going now is lit, with its time ticking; open its log and it follows the run as it
-  writes. Choose any other to read it.
+  The run going now is lit, with its time ticking and a bar that fills towards the routine's
+  usual time (striped once it is past it); open its log and it follows the run as it writes.
+  A Codex log opens folded: the outcome first, Codex's messages formatted as Markdown, and each
+  command one line saying what ran, whether it worked, how long it took and how much it printed.
+  Open a command to see its output; a file in Markdown reads formatted, with **raw** beside it.
+  A long log starts with its last 256 kB, and **show the first …** reads the rest.
 - **Mailbox.** What the routine left for you to decide, such as the scout's digest of cards to say
   yes, no or later to, and what you have told it. To answer one part of a message, select it and
   write your note in the margin beside it; answer the whole message below, or write a new one. The

@@ -1538,7 +1538,11 @@ def _read_tail(path: Path, limit: int = 256_000) -> str:
     return text if size <= limit else f"[… the first {size - limit:,} bytes are not shown]\n" + text
 
 
-def report_text(routine: Routine, repo: Path, source: str) -> str:
+LOG_TAIL = 256_000
+LOG_WHOLE = 16_000_000
+
+
+def report_text(routine: Routine, repo: Path, source: str, whole: bool = False) -> str:
     """The text behind one entry of `recent_runs`, refusing anything that is not one of this routine's
     own reports: a runner log, a file its `reports` glob matches, or a file in its journal folder."""
     spec = routine.get("reports")
@@ -1561,7 +1565,8 @@ def report_text(routine: Routine, repo: Path, source: str) -> str:
         allowed = str(path) in {str(Path(p).resolve()) for p in glob.glob(os.path.expanduser(spec[5:]))}
     if not allowed:
         raise SystemExit(f"{routine.name}: {source} is not one of its reports")
-    return _read_tail(path)
+    # The page asks for the tail first; "show the first N bytes" asks again for the whole log.
+    return _read_tail(path, LOG_WHOLE if whole else LOG_TAIL)
 
 
 def run_records(routine: Routine) -> list[dict]:
@@ -1936,6 +1941,7 @@ def main(argv: list[str] | None = None) -> int:
     p_show = sub.add_parser("show", help="The text of one report or runner log.")
     p_show.add_argument("name")
     p_show.add_argument("source")
+    p_show.add_argument("--whole", action="store_true", help=f"Up to {LOG_WHOLE // 1_000_000} MB, not the last {LOG_TAIL // 1000} kB.")
     p_show.add_argument("--json", action="store_true")
     p_start = sub.add_parser("start", help="`run` in the background; returns at once.")
     p_start.add_argument("name")
@@ -2093,7 +2099,7 @@ def main(argv: list[str] | None = None) -> int:
         result = detail(args.name, repo)
         return emit(result, json.dumps(result, indent=2))
     if args.mode == "show":
-        text = report_text(find(args.name, repo), repo, args.source)
+        text = report_text(find(args.name, repo), repo, args.source, args.whole)
         return emit({"source": args.source, "text": text}, text)
     if args.mode == "start":
         result = start(find(args.name, repo), repo, args.runner, args.model, args.effort)

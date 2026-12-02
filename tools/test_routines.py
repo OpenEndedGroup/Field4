@@ -726,6 +726,18 @@ class Factory(Isolated):
         self.assertIsNone(routines.duration_stats("nothing"))
         self.assertIsNone(routines.running_since("alpha"))
 
+    def test_show_reads_a_long_logs_tail_and_whole_on_request(self):
+        write_routine(self.tmp, "alpha")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261202-210000-000000.log"
+        log.write_text("# routine alpha at 2026-12-02T21:00:00+01:00 in /r\n" + "x" * (routines.LOG_TAIL + 1000) + "\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        tail = routines.report_text(routine, self.tmp, str(log))
+        self.assertTrue(tail.startswith("[… the first "))
+        self.assertNotIn("# routine alpha", tail)
+        self.assertTrue(routines.report_text(routine, self.tmp, str(log), whole=True).startswith("# routine alpha"))
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")

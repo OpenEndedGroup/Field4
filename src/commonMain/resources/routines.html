@@ -96,6 +96,52 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 #machine .row { margin: 4px 0 0; }
 .bad-text { color: var(--danger); }
 .elapsed { font-variant-numeric: tabular-nums; }
+/* Progress of the run going now against how long its finished runs usually take. */
+.progress { height: 3px; border-radius: 2px; background: rgba(72, 201, 255, .12); overflow: hidden; margin-top: 5px; }
+.progress.wide { height: 5px; width: min(420px, 100%); margin: 6px 0 2px; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 1s linear; }
+.progress.past > i, .progress.over > i { width: 100% !important; background: repeating-linear-gradient(45deg, var(--cyan) 0 6px, rgba(72, 201, 255, .4) 6px 12px); background-size: 17px 17px; animation: stripes 1s linear infinite; }
+.progress.over > i { background-image: repeating-linear-gradient(45deg, var(--warn) 0 6px, rgba(255, 241, 118, .4) 6px 12px); }
+.progress.unknown > i { width: 30%; animation: indeterminate 1.6s ease-in-out infinite; }
+@keyframes stripes { to { background-position: 17px 0; } }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+/* A run's log, folded: Codex's messages open, every command a disclosure line, bodies built when opened. */
+.logview { background: rgba(0, 0, 0, .55); border: 1px solid var(--border); border-radius: 7px; padding: 0 12px 10px; max-height: 72vh; overflow: auto; font-size: 12px; line-height: 1.45; }
+.logview .tools { position: sticky; top: 0; z-index: 1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; background: rgb(12, 12, 12); color: var(--soft); font-size: 11.5px; }
+.logview .tools button { padding: 2px 9px; font-size: 11.5px; }
+.logview .meta { color: var(--soft); white-space: pre-wrap; margin: 4px 0; }
+.logview .msg { white-space: pre-wrap; border-left: 2px solid var(--cyan); padding: 4px 10px; margin: 8px 0; color: var(--text); }
+.logview .outcome { border-left-color: var(--ok); background: rgba(174, 240, 198, .05); }
+.logview .outcome::before { content: "outcome"; display: block; color: var(--ok); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.logview details { margin: 1px 0; }
+.logview summary { cursor: pointer; padding: 1px 4px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; }
+.logview summary:hover { background: rgba(255, 255, 255, .04); }
+.logview summary .cmd { color: var(--text); }
+.logview summary .ok { color: var(--ok); }
+.logview details.fail > summary, .logview details.fail > summary .cmd { color: var(--danger); }
+.logview pre { margin: 3px 0 6px 18px; white-space: pre; overflow-x: auto; color: rgba(255, 255, 255, .78); }
+.logview pre.prose { white-space: pre-wrap; }
+.logview .more { margin: 2px 0 4px 18px; padding: 1px 9px; font-size: 11px; }
+.logview .clip { color: var(--warn); cursor: pointer; }
+.md { white-space: normal; color: var(--text); }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { color: var(--cyan); font-weight: 400; margin: 12px 0 4px; letter-spacing: 0; text-transform: none; display: block; }
+.md h1 { font-size: 16px; } .md h2 { font-size: 14.5px; } .md h3, .md h4, .md h5, .md h6 { font-size: 13px; }
+.md p { margin: 5px 0; }
+.md ul, .md ol { margin: 4px 0; padding-left: 22px; }
+.md blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--border); color: var(--soft); }
+.md code { background: rgba(255, 255, 255, .07); border-radius: 4px; padding: 0 4px; }
+.md pre.code { margin: 6px 0; padding: 6px 10px; background: rgba(0, 0, 0, .5); border: 1px solid var(--border); border-radius: 6px; white-space: pre; overflow-x: auto; }
+.md pre.code code { background: none; padding: 0; }
+.md pre.code[data-lang]::before { content: attr(data-lang); float: right; color: var(--soft); font-size: 10.5px; }
+.md table { border-collapse: collapse; margin: 6px 0; }
+.md th, .md td { border: 1px solid var(--border); padding: 2px 8px; text-align: left; }
+.md a { color: var(--cyan); }
+.md hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+.md .mdlink { color: var(--cyan); border-bottom: 1px dotted var(--field-border-strong); }
+.logview .rendered { margin: 3px 0 6px 18px; }
+.logview .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
 #machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
 #machine .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
@@ -249,7 +295,275 @@ function tickElapsed(node) {
   node.textContent = duration(seconds);
   node.classList.toggle("over", !!node.dataset.longest && seconds > +node.dataset.longest);
 }
-setInterval(() => document.querySelectorAll(".elapsed[data-since]").forEach(tickElapsed), 1000);
+
+// A bar that fills towards the routine's usual time, then stripes once the run is past it (yellow
+// past its longest finished run). With no finished run to go by, it only says that work is going on.
+function progress(since, stats, wide = false) {
+  const node = el("div", { class: `progress${wide ? " wide" : ""}${stats ? "" : " unknown"}`, "data-since": since,
+    "data-median": stats?.median ?? "", "data-longest": stats?.max ?? "", role: "progressbar" }, el("i"));
+  tickProgress(node);
+  return node;
+}
+function tickProgress(node) {
+  if (!node.dataset.median) return;
+  const seconds = (Date.now() - new Date(node.dataset.since).getTime()) / 1000;
+  const median = Math.max(1, +node.dataset.median);
+  node.firstChild.style.width = `${Math.min(100, 100 * seconds / median)}%`;
+  node.classList.toggle("past", seconds > median);
+  node.classList.toggle("over", !!node.dataset.longest && seconds > +node.dataset.longest);
+  node.title = seconds > median ? `past its usual ${duration(median)}` : `${Math.round(100 * seconds / median)}% of its usual ${duration(median)}`;
+}
+setInterval(() => {
+  document.querySelectorAll(".elapsed[data-since]").forEach(tickElapsed);
+  document.querySelectorAll(".progress[data-since]").forEach(tickProgress);
+}, 1000);
+
+// ---------------------------------------------------------------------------------------------
+// A run's log, folded. Codex writes marker lines (user, thinking, codex, exec, tokens used) and,
+// after `exec`, the command and "succeeded in 12ms:" or "exited 1 in 40ms:" before its output.
+// Claude's and the scripts' logs are plain text and stay one block.
+
+const CODEX_MARKERS = new Set(["user", "thinking", "codex", "exec", "tokens used"]);
+
+function parseLog(text) {
+  const lines = text.split("\n");
+  // The page reads a long log's tail first, which loses Codex's banner; its marker lines remain.
+  const codex = lines.some(l => /^OpenAI Codex v/.test(l)) || lines.filter(l => l === "exec" || l === "codex").length >= 2;
+  const items = [];
+  const noise = { kind: "noise", lines: [] };
+  let cur = null;
+  const pending = [];
+  const isResult = (l) => l != null && /^ (succeeded|exited -?\d+|failed)\b.* in [\d.]+m?s:?$/.test(l);
+  const settle = (item, l) => { item.result = l.trim().replace(/:$/, ""); item.failed = !item.result.startsWith("succeeded"); };
+  const open = (kind, extra = {}) => { cur = { kind, lines: [], ...extra }; items.push(cur); return cur; };
+  open("text");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (i === 0 && /^\[… the first [\d,]+ bytes are not shown\]$/.test(line)) continue;
+    if (/^# /.test(line) && (i < 12 || /^# exit -?\d+\s*$/.test(line))) {
+      if (cur.kind !== "meta") open("meta");
+      cur.lines.push(line);
+      continue;
+    }
+    if (codex) {
+      if (/^OpenAI Codex v/.test(line)) { open("banner", { title: line }); continue; }
+      if (/^\d{4}-\d\d-\d\dT[\d:.]+Z\s+(ERROR|WARN)\b/.test(line)) { noise.lines.push(line); continue; }
+      if (CODEX_MARKERS.has(line)) {
+        if (line === "exec") {
+          // Codex starts commands in parallel: it writes each one's header (the command, ending
+          // " in <cwd>", possibly over several lines) as it starts, and a result line
+          // ("succeeded in 12ms:") with the output when it ends. A result line straight after a
+          // header is that command's; one on its own belongs to the latest command still waiting.
+          let j = i + 1;
+          while (j < lines.length && j <= i + 400 && !/ in \/\S*$/.test(lines[j]) && !CODEX_MARKERS.has(lines[j])) j++;
+          const command = lines.slice(i + 1, Math.min(j + 1, lines.length)).join("\n");
+          const item = open("exec", { command, result: "", failed: false });
+          i = Math.min(j, lines.length - 1);
+          if (isResult(lines[i + 1])) { settle(item, lines[i + 1]); i++; } else pending.push(item);
+          continue;
+        }
+        open({ codex: "message", "tokens used": "tokens" }[line] || line);
+        continue;
+      }
+    }
+    if (codex && isResult(line)) {
+      const item = pending.pop();
+      if (item) { settle(item, line); cur = item; continue; }
+    }
+    cur.lines.push(line);
+  }
+  const finished = items.some(it => it.kind === "tokens") || /^# exit -?\d+\s*$/m.test(text.slice(-400));
+  for (const item of pending) item.result = finished ? "no result recorded" : "still running";
+  const trim = (it) => { while (it.lines.length && !it.lines.at(-1).trim()) it.lines.pop(); while (it.lines.length && !it.lines[0].trim()) it.lines.shift(); return it; };
+  const kept = items.map(trim).filter(it => it.lines.length || it.kind === "exec" || it.kind === "banner");
+  if (noise.lines.length) kept.push(noise);
+  return { codex, items: kept };
+}
+
+// Markdown, small and safe: the page's own renderer for what agents write (headings, paragraphs,
+// lists, quotes, tables, fences, inline code, bold, italics, links). The text is escaped first,
+// so HTML in a log shows as text. A fence still open at the end of a live log renders as code
+// until it closes: the log is read again as it grows, and the rendering follows.
+
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function inlineMarkdown(text) {
+  const codes = [];
+  let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => { codes.push(code); return `\u0000${codes.length - 1}\u0000`; });
+  html = html
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => /^https?:\/\//.test(url)
+      ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+      : `<span class="mdlink" title="${url}">${label}</span>`)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>")
+    .replace(/(^|[^\w])_([^_\s][^_]*)_(?!\w)/g, "$1<em>$2</em>");
+  return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
+}
+
+function renderMarkdown(text) {
+  const root = el("div", { class: "md" });
+  const lines = text.split("\n");
+  let paragraph = [];
+  let list = null;
+  const flush = () => {
+    if (paragraph.length) { const p = document.createElement("p"); p.innerHTML = inlineMarkdown(paragraph.join(" ")); root.append(p); }
+    paragraph = [];
+    list = null;
+  };
+  let start = 0;
+  if (lines[0] === "---") {
+    const close = lines.indexOf("---", 1);
+    if (close > 0) { root.append(el("pre", { class: "code", "data-lang": "front matter" }, el("code", { text: lines.slice(1, close).join("\n") }))); start = close + 1; }
+  }
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line) && !paragraph.length) { flush(); root.append(el("hr")); continue; }
+    const fence = /^\s*(```+|~~~+)\s*([^\s{`]*)/.exec(line);
+    if (fence) {
+      flush();
+      const body = [];
+      for (i++; i < lines.length && !lines[i].trimStart().startsWith(fence[1]); i++) body.push(lines[i]);
+      const pre = el("pre", { class: "code", "data-lang": fence[2] || null }, el("code", { text: body.join("\n") }));
+      root.append(pre);
+      continue;
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
+    if (heading) { flush(); const h = document.createElement(`h${heading[1].length}`); h.innerHTML = inlineMarkdown(heading[2]); root.append(h); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] || "")) {
+      flush();
+      const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const table = el("table");
+      const head = el("tr");
+      for (const c of cells(line)) { const th = document.createElement("th"); th.innerHTML = inlineMarkdown(c); head.append(th); }
+      table.append(head);
+      for (i += 2; i < lines.length && /^\s*\|/.test(lines[i]); i++) {
+        const tr = el("tr");
+        for (const c of cells(lines[i])) { const td = document.createElement("td"); td.innerHTML = inlineMarkdown(c); tr.append(td); }
+        table.append(tr);
+      }
+      i--;
+      root.append(table);
+      continue;
+    }
+    const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    if (item) {
+      const ordered = /\d/.test(item[2]);
+      if (paragraph.length) { const keep = list; flush(); list = keep; }
+      if (!list || (list.tagName === "OL") !== ordered) { list = document.createElement(ordered ? "ol" : "ul"); root.append(list); }
+      const li = document.createElement("li");
+      li.innerHTML = inlineMarkdown(item[3]);
+      list.append(li);
+      continue;
+    }
+    if (/^>\s?/.test(line)) { flush(); const q = document.createElement("blockquote"); q.innerHTML = inlineMarkdown(line.replace(/^>\s?/, "")); root.append(q); continue; }
+    if (!line.trim()) { flush(); continue; }
+    if (list && /^\s{2,}\S/.test(line)) { list.lastChild.innerHTML += " " + inlineMarkdown(line.trim()); continue; }
+    list = null;
+    paragraph.push(line.trim());
+  }
+  flush();
+  return root;
+}
+
+// Markdown with a "raw" switch back to the text it came from.
+function markdownBlock(lines, cls = "") {
+  const text = lines.join("\n");
+  const holder = el("div", { class: cls });
+  let raw = false;
+  const toggle = el("button", { class: "rawtoggle", text: "raw" });
+  const draw = () => { holder.replaceChildren(toggle, raw ? linesBlock(lines, { head: 400 }) : renderMarkdown(text)); toggle.textContent = raw ? "formatted" : "raw"; };
+  toggle.addEventListener("click", (event) => { event.stopPropagation(); raw = !raw; draw(); });
+  draw();
+  return holder;
+}
+
+const readsMarkdown = (command) => /^(?:cat|sed\s+-n\s+\S+|head(?:\s+-n?\s*\d+)?|tail(?:\s+-n?\s*\d+)?|nl\s+-ba)\s+\S*\.md\b/.test(command.trim());
+
+// A few hundred characters of a line, and the rest on a click: one minified line is otherwise a wall.
+function clippedLine(line, limit = 320) {
+  if (line.length <= limit) return document.createTextNode(line + "\n");
+  const span = el("span", {}, line.slice(0, limit));
+  const more = el("span", { class: "clip", text: ` … +${(line.length - limit).toLocaleString()} chars\n`, onclick: () => { span.textContent = line + "\n"; more.remove(); } });
+  return el("span", {}, span, more);
+}
+
+// The head and tail of a long block, with the middle behind a button.
+function linesBlock(lines, { head = 40, tail = 15, prose = false } = {}) {
+  const pre = el("pre", { class: prose ? "prose" : "" });
+  const fill = (from, to) => { const frag = document.createDocumentFragment(); for (let i = from; i < to; i++) frag.append(prose ? lines[i] + "\n" : clippedLine(lines[i])); return frag; };
+  if (lines.length <= head + tail + 10) { pre.append(fill(0, lines.length)); return pre; }
+  const hidden = lines.length - head - tail;
+  const middle = el("button", { class: "more", text: `show ${hidden.toLocaleString()} more lines`, onclick: () => middle.replaceWith(fill(head, lines.length - tail)) });
+  pre.append(fill(0, head), middle, fill(lines.length - tail, lines.length));
+  return pre;
+}
+
+function lazyDetails(key, state, summary, build, { open = false, cls = "" } = {}) {
+  const node = el("details", { class: cls }, el("summary", {}, ...summary));
+  let built = false;
+  const ensure = () => { if (!built) { built = true; node.append(build()); } };
+  node.addEventListener("toggle", () => { if (node.open) { ensure(); state.add(key); } else state.delete(key); });
+  if (open || state.has(key)) { node.open = true; ensure(); }
+  return node;
+}
+
+function execCommand(item) {
+  const inner = /^\/bin\/(?:zsh|bash|sh) -l?c (['"])([\s\S]*)\1 in (\S+)$/.exec(item.command.trim());
+  return inner ? inner[2] : item.command;
+}
+
+function execSummary(item) {
+  const command = execCommand(item);
+  const timing = /in ([\d.]+m?s)$/.exec(item.result);
+  const ms = timing ? (timing[1].endsWith("ms") ? parseFloat(timing[1]) : parseFloat(timing[1]) * 1000) : null;
+  return [
+    item.failed ? el("span", { text: "✗ " }) : item.result === "still running" ? el("span", { text: "… " }) : item.result === "no result recorded" ? el("span", { text: "? " }) : el("span", { class: "ok", text: "✓ " }),
+    el("span", { class: "cmd", text: command.split("\n")[0].slice(0, 200) }),
+    ` · ${item.failed ? item.result.replace(/ in .*/, "") + ", " : ""}${ms == null ? item.result : ms < 1000 ? `${Math.round(ms)} ms` : duration(ms / 1000)} · ${item.lines.length.toLocaleString()} lines`,
+  ];
+}
+
+function renderLog(container, text, state, readWhole = null) {
+  const top = container.scrollTop;
+  const atEnd = top + container.clientHeight >= container.scrollHeight - 8;
+  const { codex, items } = parseLog(text || "");
+  const claude = /^# runner: claude\b/m.test((text || "").slice(0, 2000));
+  const body = [];
+  const cut = /^\[… the first ([\d,]+) bytes are not shown\]/.exec(text || "");
+  const earlier = cut && readWhole ? el("button", { text: `show the first ${cut[1]} bytes`, onclick: (event) => { event.target.disabled = true; event.target.textContent = "reading…"; readWhole(); } }) : null;
+  if (codex) {
+    const execs = items.filter(i => i.kind === "exec");
+    const messages = items.filter(i => i.kind === "message");
+    const finished = items.some(i => i.kind === "tokens");
+    const tools = el("div", { class: "tools" },
+      `${execs.length} commands${execs.some(e => e.failed) ? `, ${execs.filter(e => e.failed).length} failed` : ""} · ${messages.length} messages${cut ? " · from part way through" : ""}`, earlier,
+      el("button", { text: "open all", onclick: () => container.querySelectorAll("details").forEach(d => { d.open = true; }) }),
+      el("button", { text: "close all", onclick: () => container.querySelectorAll("details").forEach(d => { d.open = false; }) }));
+    body.push(tools);
+    if (finished && messages.length) body.push(markdownBlock(messages.at(-1).lines, "msg outcome"));
+  } else if (earlier) {
+    body.push(el("div", { class: "tools" }, "from part way through", earlier));
+  }
+  items.forEach((item, index) => {
+    const key = `${index}:${item.kind}`;
+    if (item.kind === "meta") body.push(el("div", { class: "meta", text: item.lines.join("\n") }));
+    else if (item.kind === "message") body.push(markdownBlock(item.lines, "msg"));
+    else if (item.kind === "tokens") body.push(el("div", { class: "meta", text: `tokens used: ${item.lines[0] || "?"}` }));
+    else if (item.kind === "exec") body.push(lazyDetails(key, state, execSummary(item),
+      () => readsMarkdown(execCommand(item)) && !item.failed ? markdownBlock(item.lines, "rendered") : linesBlock(item.lines), { cls: item.failed ? "fail" : "" }));
+    else if (item.kind === "banner") {
+      const field = (name) => (item.lines.find(l => l.startsWith(name + ":")) || "").split(":").slice(1).join(":").trim();
+      body.push(lazyDetails(key, state, [item.title, field("model") ? ` · ${field("model")}` : "", field("reasoning effort") ? ` · ${field("reasoning effort")} effort` : ""], () => linesBlock(item.lines)));
+    } else if (item.kind === "user") body.push(lazyDetails(key, state, [`the prompt · ${item.lines.length} lines`], () => markdownBlock(item.lines, "rendered")));
+    else if (item.kind === "thinking") body.push(lazyDetails(key, state, [`thinking · ${item.lines.length} lines`], () => linesBlock(item.lines, { prose: true, head: 200 })));
+    else if (item.kind === "noise") body.push(lazyDetails(key, state, [`${item.lines.length} transport errors and warnings from Codex`], () => linesBlock(item.lines)));
+    // Claude's log is its answer, in Markdown; a script's is plain text, its tail kept in view.
+    else if (!codex && claude) body.push(markdownBlock(item.lines, "msg"));
+    else body.push(linesBlock(item.lines, { head: codex ? 40 : 30, tail: codex ? 15 : 200 }));
+  });
+  container.replaceChildren(...body);
+  container.scrollTop = atEnd ? container.scrollHeight : top;
+}
 
 function runnerText(choice) {
   if (!choice || choice.runner === "command") return "a script, no agent";
@@ -407,7 +721,7 @@ function renderList() {
     return el("button", { class: `item${r.name === selected ? " selected" : ""}`, onclick: () => select(r.name) },
       el("div", { class: "top" }, el("span", { class: "title", text: r.title }), r.running ? el("span", { class: "dot", title: "running now" }) : null),
       el("div", { class: "sub", text: [describeCron(r.schedule), runnerText(r.runner), typical(r.durations)].filter(Boolean).join(" · ") }),
-      sub);
+      sub, state === "running" && r.runningSince ? progress(r.runningSince, r.durations) : null);
   }));
 }
 
@@ -550,7 +864,9 @@ function scheduleTab(r) {
     el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
     el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
     detail.runningSince ? el("dt", { text: "Running for" }) : null,
-    detail.runningSince ? el("dd", {}, elapsed(detail.runningSince, detail.durations?.max), el("span", { class: "muted", text: ` since ${when(detail.runningSince)}` })) : null,
+    detail.runningSince ? el("dd", {}, elapsed(detail.runningSince, detail.durations?.max),
+      el("span", { class: "muted", text: ` since ${when(detail.runningSince)}${detail.durations ? `, of usually ${duration(detail.durations.median)}` : ""}` }),
+      progress(detail.runningSince, detail.durations, true)) : null,
     el("dt", { text: "Usually" }), el("dd", { text: typical(detail.durations, true) || "no finished run on this machine yet" }),
     el("dt", { text: "Last run here" }), el("dd", { text: last ? `${when(last.startedAt)}, ${last.trigger || "scheduled"}${"exit" in last ? `, exit ${last.exit}` : ", no exit recorded"}` : "none by Field's runner" }),
     el("dt", { text: "Scheduled by" }), el("dd", { class: others.length && cfg.enabled ? "" : "", text: r.adopted.length ? r.adopted.join(", ") : "nothing on this machine" }),
@@ -604,22 +920,24 @@ let liveTail = null;
 
 function runsTab() {
   clearInterval(liveTail);
-  const viewer = el("pre", { class: "box", text: openSource ? "Reading…" : "Choose a run to read its report or log." });
+  const viewer = el("div", { class: "logview" }, el("p", { class: "muted", text: openSource ? "Reading…" : "Choose a run to read its report or log." }));
+  const opened = new Set();
   const rows = [];
   // The log of the run that is going now: it has no `# exit` line yet, and it is the one last-run.json names.
   const liveLog = detail.running ? detail.lastRun?.log : null;
+  let whole = false;
   const read = async (source) => {
-    const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}`);
-    const atEnd = viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 8;
-    viewer.textContent = result.text || "(empty)";
-    if (atEnd) viewer.scrollTop = viewer.scrollHeight;
+    const result = await api(`/api/routines/report?name=${encodeURIComponent(detail.name)}&source=${encodeURIComponent(source)}${whole ? "&whole=1" : ""}`);
+    renderLog(viewer, result.text || "(empty)", opened, async () => { whole = true; await read(source); });
     return result.text || "";
   };
   const show = async (source, row) => {
     openSource = source;
     clearInterval(liveTail);
     for (const other of rows) other.classList.toggle("on", other === row);
-    viewer.textContent = "Reading…";
+    opened.clear();
+    whole = false;
+    viewer.replaceChildren(el("p", { class: "muted", text: "Reading…" }));
     try {
       await read(source);
       if (source !== liveLog) return;
@@ -632,7 +950,7 @@ function runsTab() {
         } catch { /* keep the last text; the next tick tries again */ }
       }, 3000);
     } catch (error) {
-      viewer.textContent = String(error.message || error);
+      viewer.replaceChildren(el("p", { class: "bad-text", text: String(error.message || error) }));
     }
   };
   const byLog = Object.fromEntries(detail.runs.map(x => [x.source, x]));
@@ -651,7 +969,7 @@ function runsTab() {
         el("td", { class: "verdict" }, live
           ? el("span", { class: "pill field live", style: "margin-right:8px", text: "running" })
           : el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
-        el("td", { class: "muted" }, from, live && log.startedAt ? elapsed(log.startedAt, detail.durations?.max) : null));
+        el("td", { class: "muted" }, from, live && log.startedAt ? [elapsed(log.startedAt, detail.durations?.max), progress(log.startedAt, detail.durations)] : null));
       if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
       rows.push(row);
       return row;
