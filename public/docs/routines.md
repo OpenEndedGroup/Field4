@@ -68,13 +68,17 @@ and how many of its messages are waiting for you. Choose one to see it in full:
   a reasoning effort. A routine can recommend all three in its `ROUTINE.md`; the recommendation
   shows in an empty field, and what you type there wins, for this computer. **Save** and
   **Run now** are at the top right; while a run is going, **Run now** becomes **Stop this run**.
-  Underneath, on black: what it runs as, when it runs next, how the last run went, what schedules
-  it, and what it takes and needs.
+  Underneath, on black: what it runs as, when it runs next, how long the run going now has been
+  at it, how long its finished runs here usually take, how the last run went, what schedules it,
+  and what it is allowed and needs. A run that has gone on longer than any finished one turns its
+  clock yellow.
 - **Prompt.** What the agent is given, and a standing note of your own that is added to every run.
   Below it are the routine's `ROUTINE.md` and `PLAYBOOK.md`, which you can edit. **Land this edit**
   puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs
   follow it once it is on `main`.
-- **Runs.** Every report and run log on this computer, newest first. Choose one to read it.
+- **Runs.** Every report and run log on this computer, newest first, with how long each run took.
+  The run going now is lit, with its time ticking; open its log and it follows the run as it
+  writes. Choose any other to read it.
 - **Mailbox.** What the routine left for you to decide, such as the scout's digest of cards to say
   yes, no or later to, and what you have told it. To answer one part of a message, select it and
   write your note in the margin beside it; answer the whole message below, or write a new one. The

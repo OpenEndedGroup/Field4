@@ -95,6 +95,8 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 #machine:empty { display: none; }
 #machine .row { margin: 4px 0 0; }
 .bad-text { color: var(--danger); }
+.elapsed { font-variant-numeric: tabular-nums; }
+.elapsed.over { color: var(--warn); }
 #machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
 #machine .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
 #machine .runner.ok { border-left-color: rgba(174, 240, 198, .55); }
@@ -219,6 +221,35 @@ function describeCron(cron) {
   if (/^\d+$/.test(minute) && /^\*\/\d+$/.test(hour) && dom === "*" && month === "*" && dow === "*") return `every ${hour.slice(2)} hours, at :${pad(minute)}`;
   return "not a schedule Field's dispatcher runs (daily, weekly, every N hours)";
 }
+
+function duration(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (s < 3600) return `${Math.floor(s / 60)}m ${pad(s % 60)}s`;
+  return `${Math.floor(s / 3600)}h ${pad(Math.floor(s % 3600 / 60))}m`;
+}
+
+// How long a routine's finished runs here usually take (routines.py duration_stats).
+function typical(stats, long = false) {
+  if (!stats) return "";
+  if (!long) return `usually ${duration(stats.median)}`;
+  return duration(stats.median) + (stats.runs > 1 ? ` (median; ${duration(stats.min)} to ${duration(stats.max)} over ${stats.runs} finished runs)` : " (one finished run)");
+}
+
+// Time since *since*, ticking: every .elapsed on the page is rewritten once a second. Past the
+// longest finished run (*longest*, seconds), it turns yellow: this run is taking longer than any has.
+function elapsed(since, longest) {
+  const node = el("span", { class: "elapsed", "data-since": since, "data-longest": longest ?? "" });
+  tickElapsed(node);
+  return node;
+}
+function tickElapsed(node) {
+  const seconds = (Date.now() - new Date(node.dataset.since).getTime()) / 1000;
+  node.textContent = duration(seconds);
+  node.classList.toggle("over", !!node.dataset.longest && seconds > +node.dataset.longest);
+}
+setInterval(() => document.querySelectorAll(".elapsed[data-since]").forEach(tickElapsed), 1000);
 
 function runnerText(choice) {
   if (!choice || choice.runner === "command") return "a script, no agent";
@@ -367,14 +398,15 @@ function renderList() {
     const runs = el("span", { class: "runs" }, [...recent].reverse().map(run => el("span", { class: `run ${runClass(run.verdict)}`, title: `${run.date}: ${run.verdict}` })));
     const state = r.running ? "running" : r.health?.state;
     const sub = el("div", { class: "sub" },
-      el("span", { class: `pill ${healthClass[state] || ""}${state === "running" ? " live" : ""}`, text: healthLabel[state] || state || "?" }),
+      el("span", { class: `pill ${healthClass[state] || ""}${state === "running" ? " live" : ""}` }, healthLabel[state] || state || "?",
+        state === "running" && r.runningSince ? [" ", elapsed(r.runningSince, r.durations?.max)] : null),
       r.adopted.includes("Field scheduler") ? el("span", { class: "pill field", text: "Field" }) : null,
       r.adopted.filter(a => a !== "Field scheduler").length ? el("span", { class: "pill", text: r.adopted.filter(a => a !== "Field scheduler").map(a => a.startsWith("Claude") ? "Claude task" : a).join(", ") }) : null,
       r.mail?.open ? el("span", { class: "pill mail", text: `${r.mail.open} for you` }) : null,
       runs);
     return el("button", { class: `item${r.name === selected ? " selected" : ""}`, onclick: () => select(r.name) },
       el("div", { class: "top" }, el("span", { class: "title", text: r.title }), r.running ? el("span", { class: "dot", title: "running now" }) : null),
-      el("div", { class: "sub", text: `${describeCron(r.schedule)} · ${runnerText(r.runner)}` }),
+      el("div", { class: "sub", text: [describeCron(r.schedule), runnerText(r.runner), typical(r.durations)].filter(Boolean).join(" · ") }),
       sub);
   }));
 }
@@ -517,9 +549,12 @@ function scheduleTab(r) {
     el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source === "routine" ? "the routine's recommendation" : detail.runner.source === "this machine" ? "set here" : detail.runner.source})` : ""}` }),
     el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
     el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
+    detail.runningSince ? el("dt", { text: "Running for" }) : null,
+    detail.runningSince ? el("dd", {}, elapsed(detail.runningSince, detail.durations?.max), el("span", { class: "muted", text: ` since ${when(detail.runningSince)}` })) : null,
+    el("dt", { text: "Usually" }), el("dd", { text: typical(detail.durations, true) || "no finished run on this machine yet" }),
     el("dt", { text: "Last run here" }), el("dd", { text: last ? `${when(last.startedAt)}, ${last.trigger || "scheduled"}${"exit" in last ? `, exit ${last.exit}` : ", no exit recorded"}` : "none by Field's runner" }),
     el("dt", { text: "Scheduled by" }), el("dd", { class: others.length && cfg.enabled ? "" : "", text: r.adopted.length ? r.adopted.join(", ") : "nothing on this machine" }),
-    el("dt", { text: "Takes" }), el("dd", { text: `up to ${r.runtimeHours} h; ${r.diskGib || 0} GiB free disk${r.quiet === "yes" ? "; a quiet machine" : ""}` }),
+    el("dt", { text: "Allowed" }), el("dd", { text: `up to ${r.runtimeHours} h; ${r.diskGib || 0} GiB free disk${r.quiet === "yes" ? "; a quiet machine" : ""}` }),
     el("dt", { text: "Needs" }), el("dd", { text: r.needs }),
     el("dt", { text: "Uses" }), el("dd", { text: r.cost }),
     r.now ? el("dt", { text: "Now" }) : null, r.now ? el("dd", { text: r.now }) : null,
@@ -608,14 +643,15 @@ function runsTab() {
     entries.map(entry => {
       const log = byLog[entry.source];
       const live = log && log.exit == null && entry.source === liveLog;
-      const from = log ? `Field's runner${log.scheduled ? ", scheduled" : ", by hand"}${log.runner ? ` · ${log.runner}` : ""}${live ? " · running now" : log.exit == null ? " · no exit recorded" : ` · exit ${log.exit}`}`
+      const took = log && log.exit != null && log.startedAt ? ` · ${duration((new Date(log.modifiedAt) - new Date(log.startedAt)) / 1000)}` : "";
+      const from = log ? `Field's runner${log.scheduled ? ", scheduled" : ", by hand"}${log.runner ? ` · ${log.runner}` : ""}${live ? " · running now, " : log.exit == null ? " · no exit recorded" : ` · exit ${log.exit}${took}`}`
         : entry.source === "main" ? "a commit on main" : entry.source.includes(":") ? `journal ${entry.source.split(":")[0]}` : "report file";
       const row = el("tr", { class: [openSource === entry.source ? "on" : "", live ? "live" : ""].join(" ").trim() },
         el("td", { class: "num", text: log?.startedAt ? when(log.startedAt) : entry.date }),
         el("td", { class: "verdict" }, live
           ? el("span", { class: "pill field live", style: "margin-right:8px", text: "running" })
           : el("span", { class: `run ${runClass(entry.verdict)}`, style: "display:inline-block;margin-right:8px" }), entry.verdict || ""),
-        el("td", { class: "muted", text: from }));
+        el("td", { class: "muted" }, from, live && log.startedAt ? elapsed(log.startedAt, detail.durations?.max) : null));
       if (entry.source !== "main") row.addEventListener("click", () => show(entry.source, row));
       rows.push(row);
       return row;
