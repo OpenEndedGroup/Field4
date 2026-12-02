@@ -5820,6 +5820,24 @@ macro run nanite_cluster_lod_mesh
 
 [Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod_mesh/metadata.edn)
 
+### nanite_cluster_lod_field
+
+**A billion triangles with the cluster cut.** 1,024 million-triangle rocks share one `ClusterLod` DAG;
+a task shader drops rocks off screen, makes the cut per rock and frustum-tests each cluster, and a
+mesh shader draws what is kept, coloured by level. The camera flies low over the field, a box beneath
+prints triangles and clusters drawn and the frame rate in the window, and a checkbox switches to brute
+force. Needs a GPU with mesh shaders. See
+[A billion triangles](afield_four_graphics.md#cluster-lod-billion).
+
+![A field of lumpy rocks to the horizon, purple and magenta up close and orange, yellow and green far away, with counters in the corner reading a billion source triangles and several hundred frames a second](assets/afield_four_graphics/cluster-lod-field.png)
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod_field --file dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml
+macro run nanite_cluster_lod_field
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod_field/metadata.edn)
+
 ### atmospheric_sky
 
 **A sky made from sunlight and air, with the sun on a slider.** Beneath a renderer, one fullscreen box

@@ -2803,13 +2803,13 @@ Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 202
 128 triangles rather than per object, so the near side of a mesh can be dense while the far side is
 coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
 
-Below, three million-triangle tori are drawn by task and mesh shaders while the camera closes in,
-circles and pulls back out. Colour is the DAG level: red and yellow are the finest levels, green,
-cyan and blue the coarser ones. As the camera approaches, the cut moves to finer levels, and as it
-pulls back the surface gives way to coarser ones, with no seam between neighbouring patches:
+Below, 1,024 rocks of a million triangles each, a billion triangles in all, drawn by task and mesh
+shaders while the camera flies low over them. Colour is the level of the DAG each patch is drawn
+from: purple and magenta are the finest, then orange, yellow and green as the rocks recede. The
+counters in the corner are read back from the GPU every frame:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_video" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml" video="assets/afield_four_graphics/cluster-lod-video.mp4" duration="12" wait="1" timeout="600" embed=true hidden=true name="cluster-lod-video" alt="Three bumpy tori, their surfaces patched in colour by level of detail with faint triangle edges, turning while the camera dollies in, circles and pulls back. Far away they are green, cyan and blue; as the camera closes in, yellow and red patches of the finest levels spread across the near surfaces, and recede again as it leaves."}
-// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml, box "cluster LOD video"
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the near rocks purple and magenta with fine surface detail, the farther ones orange, yellow and green. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
 ```
 
 `ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
@@ -2951,19 +2951,64 @@ barrier();
 EmitMeshTasksEXT(kept, 1, 1);
 ```
 
-Here one million-triangle torus is drawn that way, coloured by level and with every triangle
-outlined. The patches nearest the camera come from the finest levels; coarser levels take over as
-the surface turns away and recedes, and they meet without a crack:
+Here three million-triangle tori are drawn that way while the camera closes in, circles and pulls
+back out. Colour is the DAG level: red and yellow are the finest levels, green,
+cyan and blue the coarser ones. As the camera approaches, the cut moves to finer levels, and as it
+pulls back the surface gives way to coarser ones, with no seam between neighbouring patches:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-hero.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="30" timeout="600" max-width="1600" embed=true name="cluster-lod-hero" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml" capture-box="lod_mesh" alt="A bumpy torus seen from slightly above, its surface a patchwork of colour by level of detail with every triangle faintly outlined: a magenta patch of the finest level on the nearest flank, broad orange and yellow regions of coarser levels across the front and sides, and green, the coarsest drawn, around the far rim of the hole."}
-// dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml, box "clusters by mesh shader"
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_video" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml" video="assets/afield_four_graphics/cluster-lod-video.mp4" duration="12" wait="1" timeout="600" embed=true hidden=true name="cluster-lod-video" alt="Three bumpy tori, their surfaces patched in colour by level of detail with faint triangle edges, turning while the camera dollies in, circles and pulls back. Far away they are green, cyan and blue; as the camera closes in, yellow and red patches of the finest levels spread across the near surfaces, and recede again as it leaves."}
+// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml, box "cluster LOD video"
 ```
 
-This is a 1,048,576-triangle torus: 16,781 clusters and 2.1 million triangles over 14 levels,
-uploaded once. From that camera the cut keeps 121,094 triangles at 1 pixel, 57,632 at 6 and 47,200
+The mesh-shader starting point draws one such 1,048,576-triangle torus: 16,781 clusters and 2.1
+million triangles over 14 levels, uploaded once. From its camera the cut keeps 121,094 triangles at 1 pixel, 57,632 at 6 and 47,200
 at 12. The task shader makes the cut again every frame, so moving the camera or the slider costs
 nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
 which is how the box prints it when the slider moves.
+
+### A billion triangles { #cluster-lod-billion }
+
+The rock field at the top of this section is one DAG shared by many instances.
+`ClusterLod.rock(290)` makes a closed, lumpy million-triangle rock, and `view.instances(...)`
+uploads where each copy stands, how large it is and how it is turned. With instances, a `MeshMesh`
+launches its task workgroups once per instance, so the task shader knows which rock it is cutting:
+it skips a rock whose bounding sphere is off screen, then makes the cut for that rock's distance and
+size and frustum-tests each cluster it keeps:
+
+```diffstatic {data-lang=kotlin}
+view.instances((0 until side * side).map { k ->
+    val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+    val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+    ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
+})
+```
+
+The task shader also adds what it keeps to a small buffer of counters, `pc.lodStats`, which
+`view.readStats()` reads back; a box beneath the field prints them in the window with a fullscreen
+pass:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-field.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="60" wait="3" timeout="900" max-width="1600" embed=true name="cluster-lod-field-still" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" capture-box="lod_field" alt="Lumpy rocks to the horizon seen from just above, the nearest purple and magenta with fine detail, farther ones orange, yellow and green; counters in the top-left corner give the threshold, about a billion source triangles, the triangles and clusters drawn and the frame rate."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
+```
+
+A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
+visible rock at full detail. Measured on an RTX 4090 at 1920 × 1080, with the camera still and low
+over the field:
+
+| | frame time | triangles drawn | clusters drawn |
+| --- | --- | --- | --- |
+| cluster cut, 1 pixel | 3.05 ms (328 fps) | 29.5 million | 262,314 |
+| cluster cut, 4 pixels | 1.94 ms (516 fps) | 6.9 million | 66,743 |
+| brute force, frustum culled | 38.3 ms (26 fps) | 721 million | 5.6 million |
+| brute force, no culling | 53.4 ms (19 fps) | 1.03 billion | 8.1 million |
+
+At one pixel the cut is 12.5 times faster than drawing every visible rock at full detail, and it
+draws 29.5 million triangles into a two-million-pixel window: rocks still overlap rocks many deep. Culling
+the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
+frame, is the next thing that would pay off here; this box does not do it yet.
+
+The renderer box of this starting point sets `Options.vsync = false`, so the frame rate shows the
+GPU's work rather than the display's presentation.
 
 `ClusterLodTest` checks, over a 9,216-triangle torus, that every group's border is the same before
 and after simplification, that errors and bounding spheres rise up the DAG, that every cut, by

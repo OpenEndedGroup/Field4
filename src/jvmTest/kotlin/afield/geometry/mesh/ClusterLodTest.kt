@@ -88,6 +88,16 @@ class ClusterLodTest {
     }
 
     @Test
+    fun rockIsClosedAndBuildsADag() {
+        val (p, idx) = ClusterLod.rock(24, seed = 3)
+        assertEquals(12 * 24 * 24, idx.size / 3)
+        assertEquals(0, edgeCounts(idx).values.count { it != 2 }, "rock has open or overused edges")
+        val rockDag = ClusterLod.build(p, idx)
+        assertTrue(rockDag.levels >= 3)
+        assertEquals(0, edgeCounts(rockDag.indicesOf(rockDag.cut(rockDag.groups.maxOf { it.error } / 2))).values.count { it != 2 })
+    }
+
+    @Test
     fun unlockedSimplificationCracksASeam() {
         // two halves of one grid simplified separately: unlocked, the shared seam disagrees; locked, it matches
         val (p, idx) = ClusterLod.torus(64, 32)
