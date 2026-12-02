@@ -94,6 +94,16 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### pinwheel_calculator
+
+A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples
+from column to column, and a second box multiplies 79 by 123 with carriage shifts.
+See [The Pinwheel Calculator](pinwheel_calculator.md).
+
+![The pinwheel calculator drawn mid-turn: steel disks with pins, brass gears, seven-segment accumulator digits and an orange carry wedge raised](assets/pinwheel_calculator/scrub.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pinwheel_calculator/metadata.edn)
+
 ### mobius_string_art
 
 **Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
