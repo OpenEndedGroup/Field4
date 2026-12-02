@@ -57,6 +57,8 @@ import afield.math.statistics.SummaryStats
 import afield.math.statistics.SummaryStatsBuffer
 import afield.math.statistics.SummaryStatsBox
 import afield.math.statistics.summaryStatsBoxToHtml
+import afield.ui.visualization.formatSparkValue
+import afield.ui.visualization.sparkTrend
 import kotlinx.coroutines.yield
 import java.util.*
 import kotlin.uuid.ExperimentalUuidApi
@@ -414,6 +416,38 @@ class LittleHistory {
     }
 
     /**
+     * What the panel of [kind] (`histogram`, `history` or `stats`) tells the agent, from the same
+     * values it draws: null while the window is empty.
+     */
+    internal fun note(kind: String): String? {
+        val xs = buffer.values()
+        if (xs.isEmpty()) return null
+        val n = "${xs.size} sample" + if (xs.size == 1) "" else "s"
+        val range = "range ${formatSparkValue(xs.min())}..${formatSparkValue(xs.max())}"
+        return when (kind) {
+            "histogram" -> {
+                val h = buffer.histogram()
+                val mode = h.modeBin
+                val skew = buffer.snapshot().skewness
+                val shape = when {
+                    xs.size < 3 || !skew.isFinite() -> null
+                    skew > 0.5 -> "skewed right"
+                    skew < -0.5 -> "skewed left"
+                    else -> "roughly symmetric"
+                }
+                "histogram: $n in ${h.bins.size} bin" + (if (h.bins.size == 1) "" else "s") + ", $range" +
+                    (mode?.let { ", mode ${formatSparkValue(it.start)}..${formatSparkValue(it.end)} (${it.count})" } ?: "") +
+                    ", median ${formatSparkValue(h.median)}" + (shape?.let { ", $it" } ?: "")
+            }
+            "history" -> "history: $n, latest ${formatSparkValue(xs.last())}, $range, ${sparkTrend(xs)}"
+            else -> {
+                val s = buffer.snapshot()
+                "stats: $n, mean ${formatSparkValue(s.mean)}, sd ${formatSparkValue(s.sampleStdDev)}, median ${formatSparkValue(s.median)}, $range"
+            }
+        }
+    }
+
+    /**
      * Render a summary statistics panel (metrics + histogram + series).
      */
     fun stats(): String {
@@ -444,6 +478,7 @@ fun <T> Marker.histogram(value: T, dur: Int = 100): T {
     val location = anchoredLocation(this.box, "histogram", "histogram", end = true, offset = 1)
     val h = summaryBuffer()
     h.add(value as? Number, size = dur)
+    describeMarker("histogram") { h.note("histogram") }
     h.outputRateLimiter {
         location?.let { this.box._printHere(it.line, h.histogram()) }
     }
@@ -460,6 +495,7 @@ fun <T> Marker.history(value: T, dur: Int = 100): T {
     val location = anchoredLocation(this.box, "history", "history", end = true, offset = 1)
     val h = summaryBuffer() // intentional shared state
     h.add(value as? Number, size = dur)
+    describeMarker("history") { h.note("history") }
     h.outputRateLimiter {
         location?.let { this.box._printHere(it.line, h.history()) }
     }
@@ -474,6 +510,7 @@ fun <T> Marker.stats(value: T, dur: Int = 100): T {
     val location = anchoredLocation(this.box, "stats", "stats", end = true, offset = 1)
     val h = summaryBuffer()
     h.add(value as? Number, size = dur)
+    describeMarker("stats") { h.note("stats") }
     h.outputRateLimiter {
         location?.let { this.box._printHere(it.line, h.stats()) }
     }
