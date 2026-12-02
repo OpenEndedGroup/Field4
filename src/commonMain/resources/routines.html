@@ -62,7 +62,8 @@ table.history tr.live td.verdict { color: var(--cyan); }
 .form > label { color: var(--soft); }
 .form label:has(> input[type=checkbox]) { display: inline-flex; gap: 8px; align-items: center; }
 .form input[type=checkbox] { margin: 0; }
-.form .hint { color: var(--soft); font-size: 11.5px; margin-left: 8px; }
+/* Under its field, so a narrow column never splits "every day at 00:32" around the input. */
+.form .hint { display: block; color: var(--soft); font-size: 11.5px; margin: 4px 0 0; }
 .form input[type=text] { width: min(260px, 100%); }
 textarea {
     font: inherit; font-size: 12px; line-height: 1.45; color: var(--text); background: rgba(0, 0, 0, .7);
@@ -525,8 +526,11 @@ function execSummary(item) {
 }
 
 function renderLog(container, text, state, readWhole = null, source = "") {
-  const top = container.scrollTop;
-  const atEnd = top + container.clientHeight >= container.scrollHeight - 8;
+  // Keep the reader's place when the log is read again (a live one, every 3 s); the first time,
+  // a log opens at its top, where the outcome is. (Runs tab: a live log is then sent to its end.)
+  const top = container.dataset.rendered ? container.scrollTop : 0;
+  const atEnd = !!container.dataset.rendered && top + container.clientHeight >= container.scrollHeight - 8;
+  container.dataset.rendered = "1";
   // A routine's own report (a journal entry, or a file its `reports` glob names) is a Markdown
   // document, not a runner log: it renders whole, from its first heading.
   if (/\.md$/i.test(source)) {
@@ -572,9 +576,13 @@ function renderLog(container, text, state, readWhole = null, source = "") {
     // agent it could not reach): logged with a timestamp, and not a failure of the run's commands.
     else if (item.kind === "noise") body.push(lazyDetails(key, state,
       [`${item.lines.length} ${item.lines.length === 1 ? "error" : "errors and warnings"} Codex logged about itself, not about the run's commands`], () => linesBlock(item.lines)));
+    // In a Codex log, text outside any marker is the end of a command whose start is before the
+    // part of the log that was read: fold it like a command.
+    else if (codex) body.push(lazyDetails(key, state,
+      [`output from a command that started before this part of the log · ${item.lines.length.toLocaleString()} lines`], () => linesBlock(item.lines)));
     // Claude's log is its answer, in Markdown; a script's is plain text, its tail kept in view.
-    else if (!codex && claude) body.push(markdownBlock(item.lines, "msg"));
-    else body.push(linesBlock(item.lines, { head: codex ? 40 : 30, tail: codex ? 15 : 200 }));
+    else if (claude) body.push(markdownBlock(item.lines, "msg"));
+    else body.push(linesBlock(item.lines, { head: 30, tail: 200 }));
   });
   container.replaceChildren(...body);
   container.scrollTop = atEnd ? container.scrollHeight : top;
@@ -970,6 +978,7 @@ function runsTab() {
     for (const other of rows) other.classList.toggle("on", other === row);
     opened.clear();
     whole = false;
+    delete viewer.dataset.rendered;
     viewer.replaceChildren(el("p", { class: "muted", text: "Reading…" }));
     try {
       await read(source);

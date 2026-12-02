@@ -14,22 +14,8 @@ python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
-Before the first night, look at **This machine**, near the top of the page. It lists each agent
-the routines you turned on will use, and whether that agent can sign in with nobody there. Claude
-Code's everyday sign-in lapses after a few days, and a scheduled run cannot renew it, so a Claude
-routine needs a token that lasts a year:
-
-1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
-2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
-3. Paste it into **This machine** and choose **Save and test**.
-
-Field keeps the token in the scheduler's job file, readable only by you, and hands it to every run,
-including one you start with **Run now**. It then asks Claude Code for one word, the way a
-scheduled run would. If Claude Code refuses the token, the Claude row turns red, says when and
-why, and opens the field for a new one; it stays that way until a token passes. Codex signs in
-with what `codex login` stored. **Test sign-in** asks either agent again whenever you like; a Codex
-test is one short request, but Codex sends its whole instructions with it, about 20,000 tokens.
-A run that could not sign in reads "could not sign in" in its history, since it did nothing else.
+Before the first night, open the page and check **This machine**: a Claude routine needs a sign-in
+that lasts, and [the page sets one up](#this-machine).
 
 For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
 keeps the run's log, and leaves delivery to the landing queue.
@@ -57,38 +43,102 @@ details, and the rules each run must follow, are in that routine's `ROUTINE.md` 
 
 ## The Routines page
 
-At the top, the scheduler's line says which routines it runs, when it last woke, and which
-variables (names only) it hands their runs; **Reinstall** and **Stop the scheduler** are beside it.
-Below that are **This machine** and any schedule clashes. Then the page lists every routine with how
-its recent runs went, whether it is due, overdue or running, what schedules it on this computer,
-and how many of its messages are waiting for you. Choose one to see it in full:
+The page opens on the scheduler and on this machine's setup, then lists every routine beside the
+one you have chosen.
 
-- **Schedule & runner.** Turn on **Field runs it**, and set the time if the suggested one does not
-  suit you. Agent routines also take a runner (Claude Code, Codex or Field's own AI4), a model and
-  a reasoning effort. A routine can recommend all three in its `ROUTINE.md`; the recommendation
-  shows in an empty field, and what you type there wins, for this computer. **Save** and
-  **Run now** are at the top right; while a run is going, **Run now** becomes **Stop this run**.
-  Underneath, on black: what it runs as, when it runs next, how long the run going now has been
-  at it, how long its finished runs here usually take (median, mean and standard deviation, over
-  the runs that exited cleanly), how the last run went, what schedules it, and what it is allowed
-  and needs. A run more than one standard deviation past the median turns its clock yellow.
-- **Prompt.** What the agent is given, and a standing note of your own that is added to every run.
-  Below it are the routine's `ROUTINE.md` and `PLAYBOOK.md`, which you can edit. **Land this edit**
-  puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs
-  follow it once it is on `main`.
-- **Runs.** Every report and run log on this computer, newest first, with how long each run took.
-  The run going now is lit, with its time ticking and a bar that fills towards the routine's
-  usual time (striped once it is past the median, yellow past one standard deviation more); open its log and it follows the run as it writes.
-  A Codex log opens folded: the outcome first, Codex's messages formatted as Markdown, and each
-  command one line saying what ran, whether it worked, how long it took and how much it printed.
-  Open a command to see its output; a file in Markdown reads formatted, with **raw** beside it.
-  A long log starts with its last 256 kB, and **show the first …** reads the rest.
-- **Mailbox.** What the routine left for you to decide, such as the scout's digest of cards to say
-  yes, no or later to, and what you have told it. To answer one part of a message, select it and
-  write your note in the margin beside it; answer the whole message below, or write a new one. The
-  next run reads your messages before it does anything else.
+![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler; then This machine, where Claude Code signs in with a stored token for five routines and Codex with its own login for two, each with Test sign-in](assets/routines/overview.jpg)
 
-From a terminal, in your checkout:
+The scheduler's line names the routines it dispatches, when it last woke, and the variables it hands
+each run (by name only). **Reinstall** rewrites its `launchd` job and keeps those variables;
+**Stop the scheduler** retires the job and keeps your choices. A schedule clash, such as a routine
+that needs a quiet machine overlapping another, shows in yellow below.
+
+### This machine
+
+This section lists each agent that the routines you turned on will use, and whether it can sign in
+with nobody there. Claude Code's everyday sign-in lapses after a few days, and a scheduled run cannot
+renew it, so a Claude routine needs a token that lasts a year:
+
+1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
+2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
+3. Paste it into **This machine** and choose **Save and test**.
+
+Field keeps the token in the scheduler's job file, readable only by you, and hands it to every run,
+including one you start with **Run now**. It then asks Claude Code for one word, the way a scheduled
+run would. If Claude Code refuses the token, the Claude row turns red, says when and why, and opens
+the field for a new one, and it stays that way until a token passes. Codex signs in with what
+`codex login` stored. **Test sign-in** asks either agent again whenever you like; a Codex test is one
+short request, but Codex sends its whole instructions with it, about 20,000 tokens. A run that could
+not sign in reads "could not sign in" in its history, since it did nothing else.
+
+### Choosing when, and who runs it
+
+Choose a routine in the list, and its **Schedule & runner** tab is where you decide whether Field
+runs it on this machine, when, and with which agent.
+
+![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save at the top right; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
+
+Turn on **Field runs it**, and set the time if the suggested one does not suit you; the line under
+the schedule reads it back in words. An agent routine also takes a runner (Claude Code, Codex or
+Field's own AI4), a model and a reasoning effort. A routine can recommend all three in its
+`ROUTINE.md`, and the recommendation shows in a field you leave empty; what you type wins, for this
+computer. **Save** and **Run now** are at the top right, and while a run is going **Run now**
+becomes **Stop this run**.
+
+The facts underneath say what it runs as and when it runs next, how its last run went and what
+schedules it, and what it is allowed and needs. Once a routine has finished a few runs here, they
+also say how long it usually takes: the median, mean and standard deviation of the runs that
+exited cleanly. While one is running, its clock ticks and a bar fills towards that median, then
+stripes; more than one standard deviation past the median, both turn yellow, and the run is worth
+a look.
+
+### What a run is told
+
+The **Prompt** tab shows the short prompt the agent is handed. It only points at the routine's
+definition on `main`, so an edit to the routine reaches the next run without rescheduling anything.
+
+![The Prompt tab for Nightly CI: the prompt the runner is given (run the routine unattended, the three paths, read routines/nightly-ci/ROUTINE.md and follow it, read the mailbox first), an empty standing note with Save note, and the start of ROUTINE.md in an editor](assets/routines/prompt.jpg)
+
+Below it are a **standing note**, added to every run's prompt on this machine, and the routine's
+`ROUTINE.md` and `PLAYBOOK.md`, which you can edit here. **Land this edit** puts your change on a
+branch of its own and sends it through the [landing queue](landing_queue.md); runs follow it once it
+is on `main`.
+
+### Reading what a run did
+
+The **Runs** tab lists every report and run log on this computer, newest first, with how each run
+ended and how long it took. The run going now is lit, with its clock and its bar; open its log and
+it follows the run as it writes.
+
+A Codex log opens folded. Codex's final answer comes first, as the outcome, and its messages along
+the way read as formatted text. Each command it ran is one line: whether it worked, what it was,
+how long it took and how much it printed, with failures in red. Open a line to see its output, and
+a Markdown file it read appears formatted, with **raw** beside it.
+
+![The Runs tab for the teaching-code routine: one scheduled run of 2 h 59 min. Its log is folded: 138 commands, 27 failed and 10 messages, with show the first 711,465 bytes, open all and close all; the outcome in a green-edged block (the Pinwheel Calculator lesson revised, 79 × 123 = 9717 reproduced, 10 of 357 code occurrences reviewed); then one line per command, failed ones in red, and Codex's messages between them](assets/routines/codex-log.jpg)
+
+A long log starts from its last 256 kB; **show the first …** reads the rest. Claude's runs write
+their reports as Markdown, and those read as documents. Here is the nightly CI report from its
+journal:
+
+![The Runs tab for Nightly CI with the night's journal report open: the heading Nightly AI-CI with the date, the verdict, the build and Kotlin warning sections, a triage table of three warnings with their class, the fix and whether it was verified, and the gate reds it fixed on its branch](assets/routines/report.jpg)
+
+### The mailbox
+
+A routine writes to you when a run reaches a decision that is yours: the scout's digest of idea cards
+every three days, or a branch it wants you to look at before it lands. On the **Mailbox** tab you
+can answer a message as a whole, or select a passage and write a note beside it, so each part gets
+its own answer. You can also write a message of your own.
+
+Nothing you write acts at once. Your messages wait until that routine's next run, which reads them
+before it does anything else and marks them delivered: a reply to the scout's digest tonight is read
+at tomorrow's scout run. The routines that run a script, such as `feel-bench` and `reap-worktrees`,
+do not read mail. For guidance every run should follow, use the standing note on the **Prompt** tab
+instead.
+
+### From a terminal
+
+The same state is a command away, in your checkout:
 
 ```diffstatic {data-lang=bash}
 :::static
@@ -200,3 +250,15 @@ What a routine does is in `routines/<name>/ROUTINE.md`, and the long ones keep a
 scheduled run follows the new version. A routine never rewrites its own instructions. When a run
 learns something its playbook should say, it commits the change on a branch of its own and names it
 in its report. The file format, and how to add a routine of your own, are in [`routines/README.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md).
+
+## Where to go next
+
+- [How Field Is Built](how_field_is_built.md#while-nobody-is-looking): where the routines sit among
+  the tests, the landing queue and the docs build.
+- [The landing queue](landing_queue.md): how a routine's branches reach `main`.
+- [`routines/README.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md): the
+  routine file format, the scheduler's configuration and how to add a routine of your own.
+- [`routines/MAILBOX.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/MAILBOX.md):
+  what a run may post to you, and how it reads your answers.
+- Next to build: a **Continue** button on a run, opening its Claude or Codex session again in a Field
+  terminal so you can pick up where it left off; and a handoff file for runs whose session is gone.
