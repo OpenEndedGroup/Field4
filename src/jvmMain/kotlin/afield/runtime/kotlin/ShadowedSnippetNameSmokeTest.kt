@@ -84,6 +84,13 @@ object ShadowedSnippetNameSmokeTest {
         expect("a lambda with no receiver of its own sees the box's val", "val h = 40\nlistOf(1).map { h + it }", emptyList())
         expect("the box's top level sees its own val", "val h = 40\nh", emptyList())
         expect("a renamed val has nothing to hide", "val outH = 40\nclass R(val h: Int)\nwith(R(3)) { h + outH }", emptyList())
+        // moduleHere generates `val Mesh.pos` for each vertex input; inside `m.set { pos.add(...) }` the
+        // receiver's own `pos` is the one meant, and an extension on another type hides nothing.
+        expect(
+            "a box extension on another type is not a name the box declares",
+            "class Mesh\nval Mesh.h: Int get() = 1\nclass R(val h: Int)\nwith(R(3)) { h }",
+            emptyList(),
+        )
 
         if (failures.isNotEmpty()) {
             System.err.println("shadowed snippet name smoke FAILED with ${failures.size} problem(s):")

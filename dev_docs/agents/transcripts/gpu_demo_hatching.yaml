@@ -1,0 +1,163 @@
+name: gpu_demo_hatching
+description: Real-time hatching with a tonal art map, after Praun, Hoppe, Webb and Finkelstein (SIGGRAPH 2001), on a generated torus beneath the backdoor graphics context. Six nested stroke tones are generated in the fragment shader and blended by lighting; sliders set stroke spacing, stroke width, the light's direction and the tone curve.
+docs:
+  - page: "gpu_tech_demos.md#hatching-by-tone"
+    why: "The page explains the tonal art map, why its tones nest, and what each slider does."
+operations:
+  - create:
+      box: gpu_demo_hatching
+      name: tonal art map hatching
+      frame:
+        x: 320.0
+        y: 80.0
+        w: 320.0
+        h: 100.0
+      properties:
+        vertex: |
+          #version 450
+          layout(location = 0) in vec3 pos;
+          layout(location = 1) in vec3 nor;
+          layout(location = 2) in vec2 uv;
+
+          layout(push_constant) uniform Push {
+              mat4 p;
+              mat4 m;
+              float spacing; // stroke rows per unit of uv
+              float strokeWidth; // stroke width in window pixels
+              float lightAngle; // the light's direction around the vertical, radians
+              float gamma; // tone curve: above 1 darkens the midtones
+          } pc;
+
+          layout(location = 0) out vec3 fnor;
+          layout(location = 1) out vec2 fuv;
+
+          void main() {
+              fnor = nor;
+              fuv = uv;
+              gl_Position = pc.p * pc.m * vec4(pos, 1.0);
+          }
+        fragment: |
+          #version 450
+          layout(push_constant) uniform Push {
+              mat4 p;
+              mat4 m;
+              float spacing;
+              float strokeWidth;
+              float lightAngle;
+              float gamma;
+          } pc;
+
+          layout(location = 0) in vec3 fnor;
+          layout(location = 1) in vec2 fuv;
+          layout(location = 0) out vec4 outColor;
+
+          float hash(vec2 c) {
+              return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+          }
+
+          // One family of strokes: rows of coordinate `across`, `offset` of a row apart from the family
+          // before it, broken into dashes along `along`. Each row is nudged and bent a little by a hash
+          // of its index, so they read as drawn by hand. The width is in window pixels, whatever the
+          // distance, which is what a TAM's mip levels keep constant.
+          float strokes(float across, float along, float offset, float seed) {
+              float c = across - offset;
+              float row = floor(c + 0.5);
+              float wobble = (hash(vec2(row, seed)) - 0.5) * 0.25 + 0.06 * sin(along * 0.4 + 6.28 * hash(vec2(row, seed + 1.0)));
+              float d = abs(c - row - wobble) / max(fwidth(c), 1e-5);
+              // Dashes: each row is cut into pieces of random length, a few of them left out.
+              float piece = floor(along * 0.35 + hash(vec2(row, seed + 2.0)) * 7.0);
+              float keep = step(0.12, hash(vec2(row * 13.0 + piece, seed + 3.0)));
+              return keep * (1.0 - smoothstep(pc.strokeWidth * 0.5 - 0.6, pc.strokeWidth * 0.5 + 0.6, d));
+          }
+
+          // Tone k of the six, 0 is bare paper. The tones nest: every stroke of tone k is in tone k + 1
+          // too, so blending between neighbouring tones only ever adds strokes.
+          float tam(float k, vec2 g) {
+              float ink = 0.0;
+              if (k >= 1.0) ink = max(ink, strokes(g.y, g.x, 0.0, 1.0));
+              if (k >= 2.0) ink = max(ink, strokes(g.y, g.x, 0.5, 2.0));
+              if (k >= 3.0) ink = max(ink, max(strokes(g.y, g.x, 0.25, 3.0), strokes(g.y, g.x, 0.75, 4.0)));
+              if (k >= 4.0) ink = max(ink, strokes(g.x, g.y, 0.0, 5.0));
+              if (k >= 5.0) ink = max(ink, strokes(g.x, g.y, 0.5, 6.0));
+              if (k >= 6.0) ink = max(ink, strokes((g.x + g.y) * 0.7071, (g.x - g.y) * 0.7071, 0.25, 7.0));
+              return ink;
+          }
+
+          void main() {
+              vec3 light = normalize(vec3(cos(pc.lightAngle), 0.35, sin(pc.lightAngle)));
+              // A little ambient light, so only the side facing away reaches the darkest tone.
+              float lit = clamp(dot(normalize(fnor), light) * 0.8 + 0.2, 0.0, 1.0);
+              // Darkness 0..6 picks two neighbouring tones; the fraction blends them.
+              float tone = 6.0 * pow(1.0 - lit, 1.0 / pc.gamma);
+              float k = floor(tone);
+              vec2 g = fuv * vec2(3.0, 1.0) * pc.spacing;
+              float ink = mix(tam(k, g), tam(k + 1.0, g), tone - k);
+              vec3 paper = vec3(0.96, 0.93, 0.85);
+              vec3 pen = vec3(0.015, 0.012, 0.01);
+              outColor = vec4(mix(paper, pen, ink), 1.0);
+          }
+        code: |
+          // The controls; each push constant reads its variable every frame.
+          var spacing = 32.0
+          var strokeWidth = 3.0
+          var lightAngle = 2.6
+          var gamma = 1.0
+
+          slider("stroke spacing", min = 4.0, max = 80.0, step = 1.0, initialValue = spacing) { spacing = it }
+          slider("stroke width (px)", min = 0.5, max = 8.0, step = 0.1, initialValue = strokeWidth) { strokeWidth = it }
+          slider("light angle", min = 0.0, max = 2 * PI, step = 0.01, initialValue = lightAngle) { lightAngle = it }
+          slider("tone curve", min = 0.3, max = 3.0, step = 0.05, initialValue = gamma) { gamma = it }
+
+          var module = moduleHere()
+          var m = Mesh()
+          module += "torus" to m
+          renderer += "hatching" to module
+
+          val camera = Camera()
+          camera.at = vec(0.0, 1.1, 1.7)
+          camera.target = vec(0.0, 0.0, 0.0)
+          m.p = camera.p
+          m.m = camera.m
+          m.spacing = { spacing.toFloat() }
+          m.strokeWidth = { strokeWidth.toFloat() }
+          m.lightAngle = { lightAngle.toFloat() }
+          m.gamma = { gamma.toFloat() }
+
+          // A torus, u around the ring and v around the tube.
+          val nu = 128
+          val nv = 64
+          val ring = 0.75
+          val tube = 0.32
+          m.set((nu + 1) * (nv + 1), nu * nv * 2) {
+              for (i in 0..nu) {
+                  for (j in 0..nv) {
+                      val u = 2 * PI * i / nu
+                      val v = 2 * PI * j / nv
+                      val nx = cos(v) * cos(u)
+                      val ny = sin(v)
+                      val nz = cos(v) * sin(u)
+                      pos.add(ring * cos(u) + tube * nx, tube * ny, ring * sin(u) + tube * nz)
+                      nor.add(nx, ny, nz)
+                      uv.add(i / nu.toDouble(), j / nv.toDouble())
+                  }
+              }
+              for (i in 0 until nu) {
+                  for (j in 0 until nv) {
+                      val a = i * (nv + 1) + j
+                      val b = a + nv + 1
+                      tri.add(a, b, a + 1)
+                      tri.add(b, b + 1, a + 1)
+                  }
+              }
+          }
+
+          // Keyboard control over the camera, read from the renderer window (R resets it).
+          var kc by keyCamera(camera = camera)
+  - connect:
+      parent: agent_graphics_context
+      child: gpu_demo_hatching
+  - launch:
+      box: gpu_demo_hatching
+      property: code
+  - wait:
+      seconds: 2

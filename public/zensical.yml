@@ -453,6 +453,7 @@ nav:
       # by a Kepler solve in the vertex shader.
       - Satellites & Orbits (SGP4): satellites.md
       - Slug Filled Paths: slug_paths.md
+      - Classic GPU Tech Demos: gpu_tech_demos.md
       # Directly after the graphics contract and before the probes page, because it is the sequel
       # to one and the setup for the other: afield_four_graphics teaches the stateless compute
       # dispatch, this teaches what changes when the shader's input is its own last output, and
