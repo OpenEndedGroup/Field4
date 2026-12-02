@@ -258,12 +258,11 @@ operations:
 
           val module = moduleHere()
           renderer += "cluster-lod" to module
-          val near = Mesh()
-          val far = Mesh()
+          // attach each mesh before adding it to the module, so it is never drawn unbound
+          val near = view.attach(Mesh(renderer, module), place = vec(-1.5, 0.0, -1.3))
+          val far = view.attach(Mesh(renderer, module), place = vec(1.5, 0.0, -1.3), scale = 8.0)
           module += "threshold" to near
           module += "eight-times" to far
-          view.attach(near, place = vec(-1.5, 0.0, -1.3))
-          view.attach(far, place = vec(1.5, 0.0, -1.3), scale = 8.0)
 
           controlGroup("Cluster LOD") {
               slider("Error threshold (pixels)", min = 0.1, max = 10.0, initialValue = view.pixels) { view.pixels = it }
@@ -415,9 +414,7 @@ operations:
           val view = fromContext<ClusterLodView>()
           val module = moduleHere()
           renderer += "lod-levels" to module
-          val m = Mesh()
-          module += "lod-levels" to m
-          view.attach(m, place = vec(-1.5, 0.0, 1.3), scale = 3.0)
+          module += "lod-levels" to view.attach(Mesh(renderer, module), place = vec(-1.5, 0.0, 1.3), scale = 3.0)
         fragment: |
           #version 450
           #extension GL_EXT_buffer_reference : require
@@ -496,9 +493,7 @@ operations:
           val view = fromContext<ClusterLodView>()
           val module = moduleHere()
           renderer += "lod-wire" to module
-          val m = Mesh()
-          module += "lod-wire" to m
-          view.attach(m, place = vec(1.5, 0.0, 1.3), scale = 3.0)
+          module += "lod-wire" to view.attach(Mesh(renderer, module), place = vec(1.5, 0.0, 1.3), scale = 3.0)
         fragment: |
           #version 450
           #extension GL_EXT_buffer_reference : require

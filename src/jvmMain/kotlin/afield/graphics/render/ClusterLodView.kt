@@ -40,7 +40,9 @@ import kotlin.math.tan
  *
  * ```kotlin
  * val view = ClusterLodView(ClusterLod.build(pos, idx))
- * view.attach(m)          // m is the box's Mesh; it draws 3 vertices per triangle of every level
+ * val m = Mesh(renderer, module)   // attach before `module += "name" to m`, so the mesh is never drawn unbound
+ * view.attach(m)                   // three vertices per triangle of every level
+ * module += "clusters" to m
  * ```
  *
  * @property dag the DAG being drawn
@@ -80,8 +82,10 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
      * in the cut. [place] moves this copy; [scale] multiplies [pixels] for it.
      */
     fun attach(m: Mesh, place: Vec3 = vec(0, 0, 0), scale: Double = 1.0): Mesh {
-        m.resize(3 * gpu.triangleCount)
+        // bind before sizing, so a frame drawn in between finds the buffers already in place
+        m.initializePushConstantsFromModule(m.inside)
         bindAll(m.push, place, scale)
+        m.resize(3 * gpu.triangleCount)
         return m
     }
 

@@ -2800,6 +2800,14 @@ Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 202
 128 triangles rather than per object, so the near side of a mesh can be dense while the far side is
 coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
 
+Here a million-triangle torus is drawn that way, coloured by level and with every triangle
+outlined. The patches nearest the camera come from the finest levels; coarser levels take over as
+the surface turns away and recedes, and they meet without a crack:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-hero.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="30" timeout="600" max-width="1600" embed=true name="cluster-lod-hero" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml" capture-box="lod_mesh" alt="A bumpy torus seen from slightly above, its surface a patchwork of colour by level of detail with every triangle faintly outlined: a magenta patch of the finest level on the nearest flank, broad orange and yellow regions of coarser levels across the front and sides, and green, the coarsest drawn, around the far rim of the hole."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml, box "clusters by mesh shader"
+```
+
 `ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
 four at a time, simplifies each group to half its triangles, and cuts the result into clusters
 again, repeating until one group is left. Simplification and clustering are meshoptimizer's
@@ -2841,35 +2849,120 @@ val cut = dag.cut(threshold).map { it.id }.toSet()
 ```
 
 The triangles a cut draws fall steadily as the threshold rises: on a 147,456-triangle torus, all of
-them below an error of about 2e-4, and 4,826 at 0.1:
+them below an error of about 2e-4, and 2,698 at 0.1:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling steadily to about five thousand triangles."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling steadily to under three thousand triangles."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "triangles against threshold"
 val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount } }
 ```
 
-### Drawn beneath the renderer
+### Drawn beneath the renderer, cut on the GPU
 
 `dag.cutView(pixels, eyeX, eyeY, eyeZ, projScale)` projects each error to pixels from the
 camera, dividing by the distance to the nearest point of a bounding sphere. A group's sphere
 encloses its members' spheres, so projected errors still rise up the DAG and the cut stays crack
-free. The box below draws the same torus twice, each cluster in its own colour: the left one at the slider's threshold, the right one at eight times it.
-The near side of each torus is finer than the far side:
+free.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-render.png" capture="native-window" native-wait-frames="30" timeout="240" max-width="1600" embed=true name="cluster-lod-render" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_draw" alt="Two bumpy tori in a native window, their surfaces a patchwork of coloured clusters. The left torus has many small patches; the right, at eight times the error threshold, far fewer and larger ones, finest on the side nearest the camera."}
-// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "clusters on the GPU"
+Drawing makes the same test in a shader. `ClusterLodView(dag)` uploads the whole DAG once, as three
+buffers, and owns a `camera` and a threshold, `pixels`. `view.attach(mesh)` hands a `Mesh` those
+buffers, the camera and the threshold through push constants, and sizes it to three vertices per
+triangle of every level. The box's vertex shader looks up its triangle's cluster, makes the cut,
+and collapses the triangle to nothing if it is not in it; nothing is rebuilt on the CPU when the
+camera or the threshold moves. Here is the test, as it appears in the box's `vertex` property:
+
+```diffstatic {data-lang=glsl}
+// The cut: drawn when its own error is at most the threshold and its group's is above it.
+bool inCut(int c) {
+    vec4 self = pc.lodClusters.c[4 * c];
+    vec4 parent = pc.lodClusters.c[4 * c + 1];
+    vec4 errors = pc.lodClusters.c[4 * c + 2];
+    return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+}
 ```
 
-This Mac has no mesh shaders, so the box rebuilds an ordinary `Mesh` whenever the cut changes,
-three vertices per triangle so each cluster can have its own colour. Nanite selects clusters on the
-GPU and draws them with mesh shaders (or a software rasteriser for tiny triangles); doing that
-here, with the cut in a compute or task shader, is future work for a machine with mesh shaders.
+The vertex shader passes the fragment shader everything it knows about the triangle: `clusterId`,
+the DAG `level`, the cluster's `selfError` and `parentError`, the `triangleId` within the cluster,
+barycentric coordinates `bary` and the world position `wpos`. The threshold, the eye and a clock
+are in the push constants (`pc.lod.x`, `pc.eye`, `pc.lod.y`). The back two tori below are the
+box itself, at the slider's threshold and at eight times it, coloured by cluster:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-render.png" capture="native-window" native-wait-frames="30" timeout="300" max-width="1600" embed=true name="cluster-lod-render" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_draw" alt="Four bumpy tori in a native window. Back left, pastel cluster patches at one pixel; back right, at eight pixels, fewer and larger patches. Front left, the same DAG shaded by level in two or three bold hues; front right, every cluster in a saturated colour with each triangle outlined in black."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "clusters on the GPU"
+val view = ClusterLodView(ClusterLod.build(torusPos, torusIdx))
+val near = view.attach(Mesh(renderer, module), place = vec(-1.5, 0.0, -1.3))
+val far = view.attach(Mesh(renderer, module), place = vec(1.5, 0.0, -1.3), scale = 8.0)
+```
+
+### Hacking the shaders
+
+The two front tori are boxes connected beneath that one. Each has only a `fragment` property and
+four lines of code that find the parent's view with `fromContext<ClusterLodView>()` and attach a
+`Mesh` of their own. They have no `vertex` property, so they use the parent's: shader properties
+are inherited down box connections like any other, the way the
+[particle draw box](#compute-particles-then-draw-them) inherits `outputPositions`. Edit a fragment
+shader and the torus changes as soon as it compiles.
+
+The front left box colours by DAG level instead of by cluster, which shows where the cut sits: the
+level changes in patches across the surface, never along a crack.
+
+```diffstatic {data-lang=glsl}
+// hack: colour by DAG level instead of cluster -- level 0 (the original mesh) is red
+vec3 base = hue(float(level) * 0.11);
+color = vec4(base * light, 1.0);
+```
+
+The front right box shades every triangle a little differently within its cluster and draws its
+edges from the barycentric coordinates:
+
+```diffstatic {data-lang=glsl}
+vec3 base = hue(fract(float(clusterId) * 0.61803)) * (0.75 + 0.25 * fract(float(triangleId) * 0.37));
+vec3 w = fwidth(bary);
+vec3 e = smoothstep(vec3(0.0), w * 1.2, bary);
+float edge = 1.0 - min(min(e.x, e.y), e.z);
+color = vec4(mix(base * light, vec3(0.05), edge), 1.0);
+```
+
+Other things to try from the same inputs: a heat map of `selfError / distance * pc.eye.w` against
+`pc.lod.x`, which shows how close each cluster is to being swapped for its parent; or a dissolve
+that discards fragments of the clusters whose projected error is near the threshold, driven by
+`pc.lod.y`. The vertex shader is open to the same treatment: the cut is ordinary GLSL, so a
+different error metric, or a cut that is finer near a point of interest, is an edit to `inCut`.
+
+### With task and mesh shaders
+
+On a GPU with mesh shaders (`VK_EXT_mesh_shader`), `view.attach(meshMesh)` drives a
+`meshModuleHere()` box instead. Its `task` shader runs one invocation per cluster, makes the cut
+and a frustum test, and launches mesh workgroups only for the clusters it keeps; its `mesh` shader
+emits their triangles with the same outputs as the vertex shader above, so the same fragment
+shaders work unchanged. Vertices of clusters outside the cut are never processed at all:
+
+```diffstatic {data-lang=glsl}
+int c = int(gl_GlobalInvocationID.x);
+if (c < int(pc.lod.z) && inCut(c) && inFrustum(pc.lodClusters.c[4 * c])) {
+    uint slot = atomicAdd(kept, 2);
+    payload.entries[slot] = uint(c) * 2u;
+    payload.entries[slot + 1] = uint(c) * 2u + 1u;
+}
+barrier();
+EmitMeshTasksEXT(kept, 1, 1);
+```
+
+The picture at the top of this section is this box on a 1,048,576-triangle torus: 16,781 clusters
+and 2.1 million triangles over 14 levels, uploaded once. At a 6-pixel threshold from that camera
+the cut keeps about 50,000 triangles, and the task shader re-makes it every frame, so moving the
+camera or the slider costs nothing on the CPU.
 
 `ClusterLodTest` checks, over a 9,216-triangle torus, that every group's border is the same before
-and after simplification, that errors and bounding spheres rise up the DAG, and that every cut, by
+and after simplification, that errors and bounding spheres rise up the DAG, that every cut, by
 object-space error and from several eye positions, is closed (on the torus every edge is used by
-exactly two triangles) with no group drawn twice. Open the
-[starting point](agent_transcripts.md#nanite_cluster_lod) to try it.
+exactly two triangles) with no group drawn twice, and that the packed arrays and the shader's test
+agree with `cutView`. Open the [starting point](agent_transcripts.md#nanite_cluster_lod) to try
+the vertex-shader version, or [the mesh-shader one](agent_transcripts.md#nanite_cluster_lod_mesh).
+
+!!! note "meshoptimizer"
+    `ClusterLod` needs meshoptimizer's native library, an optional extra: choose **meshoptimizer**
+    in first-run setup, or run `./gradlew prepareMeshoptimizer`. `ClusterLod.describe()` in a box
+    says whether it was found.
 
 ## Stopping the renderer
 
