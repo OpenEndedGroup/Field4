@@ -478,16 +478,23 @@ object CeresNativeLibrary : NativeCapability {
         }
 
     val defaultPath: Path
-        get() = System.getProperty("afield.ceres.library")
-            ?.takeIf { it.isNotBlank() }
-            ?.let(Path::of)
-            ?: System.getenv("AFIELD_CERES_LIBRARY")
+        get() {
+            val named = System.getProperty("afield.ceres.library")
                 ?.takeIf { it.isNotBlank() }
                 ?.let(Path::of)
-            ?: Path.of("build", "ken-ceres-redistributable", libraryFileName).let { local ->
-                if (java.nio.file.Files.isRegularFile(local)) local
-                else inPrimaryCheckout(Path.of("").toAbsolutePath(), local) ?: local
-            }
+                ?: System.getenv("AFIELD_CERES_LIBRARY")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(Path::of)
+                ?: Path.of("build", "ken-ceres-redistributable", libraryFileName)
+            if (java.nio.file.Files.isRegularFile(named)) return named
+            // Gradle passes -Dafield.ceres.library for this checkout's build/ whether or not it has
+            // been built, so a missing library inside this checkout falls back too. A path named
+            // somewhere else is taken as meant.
+            val cwd = Path.of("").toAbsolutePath()
+            val absolute = named.toAbsolutePath().normalize()
+            if (!absolute.startsWith(cwd)) return named
+            return inPrimaryCheckout(cwd, cwd.relativize(absolute)) ?: named
+        }
 
     /**
      * [relative] in the primary checkout, when [cwd] is a linked git worktree that has not built it.
@@ -495,7 +502,8 @@ object CeresNativeLibrary : NativeCapability {
      * `build/` is untracked, so a fresh worktree has no wrapper until someone runs
      * `buildCeresRedistributable` in it. The lander's worktree never does: on 2026-12-03 its
      * web-publication refresh replayed a solving sheet against no solver, the sheet read its
-     * unsolved value, and the scene's own check bounced the branch. A worktree's `.git` is a file,
+     * unsolved value, and the scene's own check bounced the branch twice, the second time because
+     * the Field JVM is always given `-Dafield.ceres.library` for its own build/, built or not. A worktree's `.git` is a file,
      * `gitdir: <primary>/.git/worktrees/<name>`, whose `commondir` names the shared `.git`.
      * Null when [cwd] is not a linked worktree or the primary checkout has no copy either.
      */

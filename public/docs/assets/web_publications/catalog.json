@@ -5271,17 +5271,17 @@
     },
     "assets/agent_transcripts/physical_piano/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T22:38:08.459Z",
+      "capturedAt": "2026-12-02T23:18:35.855Z",
       "channels": 23,
       "file": "assets/web_publications/physical_piano/document/metadata.edn",
       "files": {
-        "assets/web_publications/physical_piano/document/metadata.edn": "3897dfcf11d2125b951a97c70da7d8cd6ee51aa0d652060f5c525faa18defcac",
-        "assets/web_publications/physical_piano/document/outputs.json": "81c57f5da54e9fd064c9843a8772f51cab7f8cfe40275ffdcc588e52f1d22bc7",
+        "assets/web_publications/physical_piano/document/metadata.edn": "c0b79ba79f50064eddf879e6321f11fe8d19e3b684cd0e015715abbc755a36d0",
+        "assets/web_publications/physical_piano/document/outputs.json": "6e4ef506d46bbb02e3ac70bf40facab5d22a70f35131e4e29a5aa105b4d1f9e7",
         "assets/web_publications/physical_piano/outputs/0.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/1.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/10.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/11.html": "c55d3531306e37d7b4afdfc2fbea780e85d21a9e339accf37972fac2d47909a5",
-        "assets/web_publications/physical_piano/outputs/12.html": "aa931118b98a80d056f250ed0331c07a4d8c3189be738d42e5950df10a1a8043",
+        "assets/web_publications/physical_piano/outputs/12.html": "cd8af3acf14c9ed562bdc67cdde862888a8884d27a6dac0c09390b11756f10e5",
         "assets/web_publications/physical_piano/outputs/13.html": "b91bd1dcd683fe183aaa0caf719847b2beba6a94483cc76cc9e491578a603f3c",
         "assets/web_publications/physical_piano/outputs/14.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/15.html": "e6d94f7bebe22191bb5694c677c7cc1d9350e2ab8839f26ff204626af979bf22",
@@ -5309,7 +5309,7 @@
         "dev_docs/agents/transcripts/physical_piano.yaml": "ea28a2182910a92eb3dfd8368f6d07999955a1dafae2135e7b351e54fdaec10a",
         "public/docs/assets/agent_transcripts/physical_piano/guides/reference-synthesis.md": "36525063b67318cbafb142e468648ff6053af641b31867434242aa428657d749",
         "public/docs/assets/agent_transcripts/physical_piano/guides/sound.md": "73a6f833c01ea75887b424610eb2c48a1d491b1af70dcb6578f0de21611204d6",
-        "public/docs/assets/agent_transcripts/physical_piano/metadata.edn": "d45d7a9cd2baeb7cc73c9b1af51dcf4848b146c9219039238a5118839f086f6d",
+        "public/docs/assets/agent_transcripts/physical_piano/metadata.edn": "714f9d52deb3510e7444db33714e0a0682c5346c5dbe41f3caadd6ac1950a127",
         "public/docs/assets/agent_transcripts/physical_piano/piano_a4_code_.kt": "789c1bd2e57d62cfab2944b92a98b02cc19a73d66a26e19dbefc482dd63476d9",
         "public/docs/assets/agent_transcripts/physical_piano/piano_close_code_.kt": "097c5f33681b6f7c035a7542936b73dbb85ce90a40b8d1807fea9ead49fc1aee",
         "public/docs/assets/agent_transcripts/physical_piano/piano_close_live_code_.kt": "8baa764a57cccdb1bb69d034ecf599a9c845f5ce887ecb7e906fe6ceeac343fe",
@@ -5321,7 +5321,7 @@
         "public/docs/assets/agent_transcripts/physical_piano/piano_prepared_code_.kt": "3e964611f6a035b165b9b29d7b3fbc5f3f89125022e656f46a33b374f15008e3",
         "public/docs/assets/agent_transcripts/physical_piano/piano_prepared_live_code_.kt": "f14e39bbe81617b2841ffec3a64a538d99f8b442f3a5cc6b879de7a3b0cb8689",
         "public/docs/assets/agent_transcripts/physical_piano/piano_string_code_.kt": "0c4a370dca77a7dd8a44b458cf55742e6aba01a9c83a948e4cec9286976e40c3",
-        "public/docs/assets/agent_transcripts/physical_piano/piano_string_sheet_code_.kt": "0af282cfd2c8f523d02db7e9fa84ec0ef49f4bd929ce9e7076e74e6ee7313249",
+        "public/docs/assets/agent_transcripts/physical_piano/piano_string_sheet_code_.kt": "a0a8b1552e9ea02b5e6f65dd5a646e6cb749f01346d2b56c238e5e39cf547aa3",
         "public/docs/assets/agent_transcripts/physical_piano/piano_through_code_.kt": "58559abe033cd16d6486d10332f46d7abafe826b6cb7ff81006ede8cdf968b49",
         "public/docs/assets/agent_transcripts/physical_piano/piano_wobble_code_.kt": "60557111031264120c8895b0bedf3b77835b85b9a0fe55bcbb4aab23e2fbf00a"
       }
@@ -6592,13 +6592,13 @@
     },
     "assets/agent_transcripts/spreadsheet_constraints/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:30:10.670Z",
+      "capturedAt": "2026-12-02T23:19:12.505Z",
       "channels": 2,
       "file": "assets/web_publications/spreadsheet_constraints/document/metadata.edn",
       "files": {
         "assets/web_publications/spreadsheet_constraints/document/metadata.edn": "e347420b220f19ddcb88b54009ff6c6e43e755a1a46a62bdfba424dfa4ac6d0e",
-        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "72b15a00a76ff17eb64d4a5d72892d0c0e6f384797cb5b32af42ec18cb86f4bb",
-        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "e6be2aeda3047ef7ba3d9c2f95a2929b77020a75aadf4d00450f266377cd72ad",
+        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "db83b362843e5dd3e4f9f26bae612e454c2ff91ce639f0fe194edc6a3025a4d3",
+        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "60e05112a5d26cd6120aeaf9dc0e6ce86bb455ec8946216cb80c90513137c4f2",
         "assets/web_publications/spreadsheet_constraints/outputs/1.html": "825043618524952cd530207d7613ee5d5be7eed85378abc5edac24f6efc278e6"
       },
       "kinds": [],
