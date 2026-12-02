@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
 ```
 
 ## 1. outlines
@@ -92,7 +92,7 @@ frames {
 <!-- field-box id="seg_source" index="2" -->
 
 ```edn [field-box id="seg_source" role="properties"]
-{"id" "seg_source" "index" 2 "name" "click to track" "parents" ["root" "seg_python_root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "seg_python_root"} "name" "click to track" "_tombstone" false "frame" #afield/rect [40.0 300.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "seg_source_code_.kt" "lines" 18 "characters" 621 "sha256" "c682a2a3bfcedc2f980b041804c9554ac7145b048986c11249b4ef0f06e16c9d"}]}
+{"id" "seg_source" "index" 2 "name" "click to track" "parents" ["root" "seg_python_root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "seg_python_root"} "name" "click to track" "_tombstone" false "frame" #afield/rect [40.0 300.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "seg_source_code_.kt" "lines" 23 "characters" 828 "sha256" "f7c5b6dd8330b1fcbab44f3a85d4c2b0d3bd8abcc44c6cb8fb20fd6831382bb5"}]}
 ```
 
 ```kotlin [field-property box="seg_source" name="code" path="seg_source_code_.kt"]
@@ -107,7 +107,12 @@ camera = field.image("camera", 360, 480)
 outlines = field.lines("outlines")
 
 
+clicks = field.clicks("clicks")  # filled by the "click to seed" box: click the render window
+
+
 def publish(r):
+    for point in clicks.new():  # each click seeds a new object on the next frame
+        seg.add(point=point)
     camera.write(r["frame"].image)
     # close each outline, so the overlay draws its last edge too
     outlines.publish([np.vstack([c, c[:1]]) for c in r["outlines"]])
@@ -173,5 +178,40 @@ m.set(4, 6) {
 # a second object, seeded while the pipeline runs: the white block at the right of the stage
 box_id = seg.add(point=(0.79, 0.73))
 print("tracking", box_id, "with", seg.description)
+```
+
+## 6. click to seed
+
+<!-- field-box id="seg_clicks" index="5" -->
+
+### Narrative
+
+From `code`
+
+a left click on the render window seeds a new object in the Python box's Segment
+
+```edn [field-box id="seg_clicks" role="properties"]
+{"id" "seg_clicks" "index" 5 "name" "click to seed" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "click to seed" "_tombstone" false "frame" #afield/rect [380.0 360.0 280.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "seg_clicks_code_.kt" "lines" 18 "characters" 661 "sha256" "7c9e1e3b27c24b7216edd1d51c1986c05e1b056e4b6ae2ef087a15dea34b3581"}]}
+```
+
+```kotlin [field-property box="seg_clicks" name="code" path="seg_clicks_code_.kt"]
+// a left click on the render window seeds a new object in the Python box's Segment
+val clicks = NumpyShared.lines("clicks")
+val taken = mutableListOf<Vec2>()
+
+MouseEvents(renderer).onDown("left", "seed") { e ->
+    // the camera quad fills the window, so the click's place in the window is its place in the image
+    taken += e.uv
+    clicks.reserve(taken.size, 1)
+    val points = clicks.points().data
+    for ((i, p) in taken.withIndex()) {
+        points.put(2 * i, p.x)
+        points.put(2 * i + 1, p.y)
+    }
+    clicks.counts().data.put(0, taken.size)
+    clicks.publish(taken.size, 1)
+    println("click ${taken.size} at ${e.uv}")
+    DownResult.Keep
+}
 ```
 
