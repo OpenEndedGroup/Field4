@@ -113,7 +113,10 @@ An older install that passed names (`install-scheduler docs-voice ... --agent co
 fixed list until it is reinstalled; the first configuration written keeps those routines on, with
 that runner. Existing launchd, cron and agent-managed schedules keep working independently, and
 the page says when a routine is scheduled twice. Move a routine to Field's scheduler only once its
-previous schedule has been retired.
+previous schedule has been retired or paused. Field finds a Claude scheduled task by its prompt but
+cannot see whether the app has paused it, so the page asks: **It's paused** records it in the entry's
+`pausedElsewhere` (`configure <name> --paused-elsewhere "<scheduler>"`), and it stops counting as a
+second scheduler until **It's back on** (`--resumed-elsewhere`).
 
 Field reads the routine schedules on each wake. It checks the latest daily, weekly or every-N-hours
 slot and starts work while the slot is still within `runtime-hours`. It records a claim before

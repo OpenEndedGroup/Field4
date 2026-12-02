@@ -740,6 +740,31 @@ class Factory(Isolated):
         self.assertNotIn("# routine alpha", tail)
         self.assertTrue(routines.report_text(routine, self.tmp, str(log), whole=True).startswith("# routine alpha"))
 
+    def test_a_claude_task_marked_paused_stops_counting_as_a_second_scheduler(self):
+        write_routine(self.tmp, "alpha")
+        task = routines.CLAUDE_TASKS / "field4-alpha"
+        task.mkdir(parents=True)
+        (task / "SKILL.md").write_text("follow routines/alpha/ROUTINE.md on main\n")
+        label = "Claude scheduled task field4-alpha"
+        routine = routines.find("alpha", self.tmp)
+        self.assertEqual(routines.adopted(routine, self.tmp), [label])
+        warned = routines.configure("alpha", self.tmp, enabled=True)
+        self.assertTrue(any("also scheduled by Claude scheduled task field4-alpha" in w for w in warned["warnings"]))
+
+        quiet = routines.configure("alpha", self.tmp, paused_elsewhere=label)
+        self.assertEqual(quiet["entry"]["pausedElsewhere"], [label])
+        self.assertFalse(any("also scheduled by" in w for w in quiet["warnings"]))
+        entry = next(e for e in routines.status(self.tmp)["routines"] if e["name"] == "alpha")
+        self.assertNotIn(label, entry["adopted"])
+        self.assertEqual(entry["pausedElsewhere"], [label])
+
+        back = routines.configure("alpha", self.tmp, resumed_elsewhere=label)
+        self.assertNotIn("pausedElsewhere", back["entry"])
+        self.assertTrue(any("also scheduled by" in w for w in back["warnings"]))
+        for bad in ("Field scheduler", "Claude scheduled task field4-other", "a\nb"):
+            with self.assertRaises(SystemExit):
+                routines.configure("alpha", self.tmp, paused_elsewhere=bad)
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")

@@ -784,10 +784,20 @@ def agent_argv(choice: dict, *, scheduled: bool) -> list[str] | None:
 
 def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: str | None = None,
               runner: str | None = None, model: str | None = None, effort: str | None = None,
-              note: str | None = None) -> dict:
+              note: str | None = None, paused_elsewhere: str | None = None,
+              resumed_elsewhere: str | None = None) -> dict:
     """Change this machine's entry for *name*. An empty string clears a field back to the routine's
-    own suggestion. Returns the entry and anything the caller should be warned about."""
+    own suggestion. Returns the entry and anything the caller should be warned about.
+
+    *paused_elsewhere* records that another scheduler Field found (one of `adopted`, such as a
+    Claude scheduled task) is paused, which Field cannot see for itself; *resumed_elsewhere*
+    takes that back."""
     routine = find(name, repo)
+    for label in (paused_elsewhere, resumed_elsewhere):
+        if label is not None and (label == "Field scheduler" or len(label) > 200 or "\n" in label):
+            raise SystemExit(f"{label!r} is not another scheduler of {name}")
+    if paused_elsewhere is not None and paused_elsewhere not in adopted(routine, primary_checkout(repo)):
+        raise SystemExit(f"{paused_elsewhere!r} does not schedule {name} on this machine")
     if schedule and schedule.strip():
         probe = Routine(name, routine.folder, dict(routine.meta, schedule=schedule.strip()), routine.body)
         if not cron_valid(schedule.strip()) or latest_slot(probe, local_clock()) is None:
@@ -813,6 +823,13 @@ def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: s
                 entry.pop(key, None)
         if enabled is not None:
             entry["enabled"] = enabled
+        paused = [x for x in entry.get("pausedElsewhere", []) if x != resumed_elsewhere]
+        if paused_elsewhere is not None and paused_elsewhere not in paused:
+            paused.append(paused_elsewhere)
+        if paused:
+            entry["pausedElsewhere"] = sorted(paused)
+        else:
+            entry.pop("pausedElsewhere", None)
         if entry:
             config["routines"][name] = entry
         else:
@@ -821,7 +838,7 @@ def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: s
     warnings = []
     checkout = primary_checkout(repo)
     if entry.get("enabled"):
-        others = [where for where in adopted(routine, checkout) if where != "Field scheduler"]
+        others = [where for where in active_schedulers(routine, checkout, entry) if where != "Field scheduler"]
         if others:
             warnings.append(f"also scheduled by {', '.join(others)}: retire that schedule, or both will run it")
         job = installed_scheduler(checkout)
@@ -1314,6 +1331,13 @@ def recent_runs(routine: Routine, repo: Path, limit: int = RECENT) -> list[dict[
     return sorted(runs, key=lambda r: (r["date"], r["source"].endswith(".log"), r["source"]), reverse=True)[:limit]
 
 
+def active_schedulers(routine: Routine, repo: Path, entry: dict) -> list[str]:
+    """`adopted`, less the ones Marc said are paused: Field can see a Claude scheduled task's
+    prompt but not whether the app has paused it, so that comes from this machine's config."""
+    paused = set(entry.get("pausedElsewhere", []))
+    return [where for where in adopted(routine, repo) if where not in paused]
+
+
 def adopted(routine: Routine, repo: Path) -> list[str]:
     """Where this machine already schedules the routine, as far as can be seen from here."""
     found = []
@@ -1362,7 +1386,9 @@ def status(repo: Path = HERE) -> dict:
     entries = []
     for r in routines:
         recent = recent_runs(r, checkout)
-        schedulers = adopted(r, checkout)
+        found = adopted(r, checkout)
+        paused = [where for where in found if where in set(entry_for(config, r.name).get("pausedElsewhere", []))]
+        schedulers = [where for where in found if where not in paused]
         entry = entry_for(config, r.name)
         upcoming = next_slot(r, now) if schedulers else None
         entries.append({
@@ -1376,7 +1402,7 @@ def status(repo: Path = HERE) -> dict:
             "runtimeHours": r.runtime_hours, "diskGib": r.get("disk-gib"), "quiet": r.get("quiet"),
             "needs": r.get("needs"), "cost": r.get("cost"), "journal": r.get("journal"),
             "path": f"routines/{r.name}/ROUTINE.md", "recent": recent,
-            "now": status_command(r, repo), "adopted": schedulers, "errors": r.errors,
+            "now": status_command(r, repo), "adopted": schedulers, "pausedElsewhere": paused, "errors": r.errors,
         })
     return {"repo": str(checkout), "routines": entries, "conflicts": conflicts(routines),
             "scheduler": scheduler_state(checkout), "machine": machine_state(checkout, routines, config),
@@ -1940,6 +1966,8 @@ def main(argv: list[str] | None = None) -> int:
     p_configure.add_argument("--model")
     p_configure.add_argument("--effort")
     p_configure.add_argument("--note-stdin", action="store_true", help="Replace the standing note with stdin.")
+    p_configure.add_argument("--paused-elsewhere", metavar="SCHEDULER", help="Another scheduler of it (as status names it) is paused.")
+    p_configure.add_argument("--resumed-elsewhere", metavar="SCHEDULER", help="That scheduler is back on.")
     p_configure.add_argument("--json", action="store_true")
     p_detail = sub.add_parser("detail", help="Everything the Routines page shows about one routine.")
     p_detail.add_argument("name")
@@ -2099,7 +2127,8 @@ def main(argv: list[str] | None = None) -> int:
         note = sys.stdin.read() if args.note_stdin else None
         enabled = None if args.enabled is None else args.enabled == "yes"
         result = configure(args.name, repo, enabled=enabled, schedule=args.schedule, runner=args.runner,
-                           model=args.model, effort=args.effort, note=note)
+                           model=args.model, effort=args.effort, note=note,
+                           paused_elsewhere=args.paused_elsewhere, resumed_elsewhere=args.resumed_elsewhere)
         return emit(result, json.dumps(result["entry"]) + "".join(f"\nwarning: {w}" for w in result["warnings"]))
     if args.mode == "detail":
         result = detail(args.name, repo)
