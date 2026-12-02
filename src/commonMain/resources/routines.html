@@ -70,6 +70,10 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .status-line.ok { color: var(--ok); }
 .status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
+#flash { position: sticky; top: 0; z-index: 3; padding: 0 6px; }
+#flash:empty { display: none; }
+#flash.ok, #flash.bad, #flash.warn { padding: 8px 12px; border-radius: 7px; background: rgba(0, 0, 0, .82); border: 1px solid var(--border); }
+#flash.warn { color: var(--warn); }
 </style>
 </head>
 <body>
@@ -79,6 +83,7 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 <header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
 <section id="scheduler"><div class="muted">Reading the scheduler…</div></section>
 <div id="conflicts"></div>
+<div id="flash" class="status-line" role="status" aria-live="polite"></div>
 <div class="layout">
   <section id="list"><div class="muted" style="padding:8px">Reading routines…</div></section>
   <section id="detail"><p class="muted">Choose a routine.</p></section>
@@ -259,6 +264,15 @@ async function refresh() {
   await loadDetail();
 }
 
+// The outcome goes to #flash, outside everything a refresh re-renders, so it outlives the redraw.
+function flash(text, kind) {
+  const box = document.getElementById("flash");
+  box.className = `status-line ${kind}`;
+  box.textContent = text;
+  clearTimeout(flash.timer);
+  if (kind === "ok") flash.timer = setTimeout(() => { box.textContent = ""; box.className = "status-line"; }, 6000);
+}
+
 async function withStatus(button, status, work, done) {
   button.disabled = true;
   status.className = "status-line muted";
@@ -266,13 +280,15 @@ async function withStatus(button, status, work, done) {
   try {
     const result = await work();
     const warnings = result?.warnings || [];
-    status.className = `status-line ${warnings.length ? "" : "ok"}`;
-    status.textContent = [typeof done === "function" ? done(result) : done, ...warnings.map(w => `Note: ${w}.`)].join(" ");
+    const text = [typeof done === "function" ? done(result) : done, ...warnings.map(w => `Note: ${w}.`)].join(" ");
+    status.textContent = "";
+    flash(text, warnings.length ? "warn" : "ok");
     await refresh();
     return result;
   } catch (error) {
     status.className = "status-line bad";
     status.textContent = String(error.message || error);
+    flash(String(error.message || error), "bad");
   } finally {
     button.disabled = false;
   }
@@ -291,11 +307,11 @@ function renderDetail() {
   const tabBar = el("div", { class: "tabs" }, tabs.map(([key, label]) => el("button", { class: tab === key ? "on" : "", onclick: () => { tab = key; renderDetail(); } },
     label, key === "mail" && openMail ? el("span", { class: "count", text: `${openMail}` }) : null, key === "runs" ? el("span", { class: "muted", text: ` ${detail.runs.length + detail.reports.filter(x => !x.source.endsWith(".log")).length}` }) : null)));
   const body = { schedule: scheduleTab, prompt: promptTab, runs: runsTab, mail: mailTab, elsewhere: elsewhereTab }[tab](r);
-  box.replaceChildren(
+  box.replaceChildren(...[
     el("div", { class: "head" }, el("h2", { class: "name", text: detail.title }), el("code", { text: `routines/${detail.name}/` })),
     el("p", { text: r.summary }),
     (r.errors || []).length ? el("div", { class: "notice bad", text: r.errors.join("; ") }) : null,
-    tabBar, body);
+    tabBar, body].filter(Boolean));
 }
 
 function scheduleTab(r) {
