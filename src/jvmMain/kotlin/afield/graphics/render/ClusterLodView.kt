@@ -9,7 +9,6 @@ import afield.graphics.vulkan.buffers.FrameBufferGroup
 import afield.graphics.vulkan.buffers.Structure
 import afield.graphics.vulkan.buffers.bindPushConstant
 import afield.graphics.vulkan.buffers.defaultBuffer
-import afield.graphics.vulkan.buffers.setPushConstant
 import afield.graphics.vulkan.util.Camera
 import afield.math.linalg.Vec3
 import afield.math.linalg.vec
@@ -129,8 +128,10 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
         fun bind(name: String, value: () -> Any?) {
             if (push.offsets.containsKey(name)) push.bindPushConstant(name, value) { error(name) }
         }
-        if (push.offsets.containsKey("p")) push.setPushConstant("p", camera.p) { error("p") }
-        if (push.offsets.containsKey("m")) push.setPushConstant("m", camera.m) { error("m") }
+        // the camera matrices are re-read every dispatch: a MeshMesh keeps the value a matrix had
+        // when it was set, so handing it the camera's uniform objects would freeze the view
+        bind("p") { camera.p.evaluateUniform() }
+        bind("m") { camera.modelView() }
         bind("eye") { vec(camera.at.x, camera.at.y, camera.at.z, projScale()) }
         bind("lod") { vec(pixels * scale, (System.nanoTime() - start) / 1e9, gpu.clusterCount, gpu.triangleCount) }
         bind("place") { vec(place.x, place.y, place.z, turn) }

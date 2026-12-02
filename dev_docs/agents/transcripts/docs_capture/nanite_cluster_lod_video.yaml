@@ -78,7 +78,7 @@ operations:
 
           val module = meshModuleHere()
           renderer += "cluster-lod-video" to module
-          val places = [vec(-1.45, 0.0, 0.5), vec(1.45, 0.0, 0.5), vec(0.0, 0.0, -1.6)]
+          val places = [vec(-1.45, 0.0, 0.7), vec(1.45, 0.0, 0.7), vec(0.0, 0.0, -1.4)]
           for ((i, place) in places.withIndex()) {
               module += "torus$i" to view.attach(MeshMesh(renderer, module), place = place)
           }
@@ -90,8 +90,7 @@ operations:
               val closeness = 0.5 - 0.5 * Math.cos(2 * Math.PI * u)
               val distance = 6.2 - 3.6 * closeness
               val azimuth = 0.6 + 2 * Math.PI * u
-              view.camera.at = vec(distance * Math.sin(azimuth), 0.7 + 0.35 * distance, distance * Math.cos(azimuth) - 0.2)
-              view.camera.target = vec(0.0, 0.0, -0.2)
+              view.camera.at = vec(distance * Math.sin(azimuth), 0.7 + 0.35 * distance, distance * Math.cos(azimuth))
               view.turn = 2 * Math.PI * u
               true
           }
