@@ -8,8 +8,11 @@ writes into the checkout or reads the real ~/.afield, ~/.claude or LaunchAgents.
 
 from __future__ import annotations
 
+import datetime as dt
 import io
+import json
 import plistlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -48,6 +51,51 @@ class Isolated(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FIELD_WORKTREE_BASE": str(self.tmp / "wt"), "FIELD_WORKSPACE": str(self.tmp / "ws")})
         env.start()
         self.addCleanup(env.stop)
+
+
+class FieldScheduler(Isolated):
+    def test_two_ticks_launch_one_real_process_and_record_failure_once(self):
+        output = self.tmp / "attempts"
+        script = self.tmp / "worker.py"
+        script.write_text(f"from pathlib import Path\nwith Path({str(output)!r}).open('a') as f:\n"
+                          "    f.write('ran\\n')\nraise SystemExit(3)\n")
+        argv = shlex.join([sys.executable, str(script)])
+        write_routine(self.tmp, "alpha", kind="command", command=argv)
+        routine = routines.find("alpha", self.tmp)
+        now = dt.datetime(2026, 12, 2, 1, 10, tzinfo=dt.timezone.utc)
+        with mock.patch.object(routines, "local_clock", return_value=now), mock.patch.object(routines, "KeepAwake"):
+            self.assertEqual(routines.tick([routine], self.tmp, False), 3)
+            self.assertEqual(routines.tick([routine], self.tmp, False), 0)
+        self.assertEqual(output.read_text(), "ran\n")
+        state = json.loads((routines.RUN_LOGS / "alpha" / "last-run.json").read_text())
+        self.assertEqual(state["scheduledAt"], "2026-12-02T01:00:00+00:00")
+        self.assertEqual(state["exit"], 3)
+
+    def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
+        write_routine(self.tmp, "alpha", kind="command", command="false")
+        routine = routines.find("alpha", self.tmp)
+        now = dt.datetime(2026, 12, 2, 2, 1, tzinfo=dt.timezone.utc)
+        with mock.patch.object(routines, "local_clock", return_value=now), mock.patch.object(routines, "run") as run:
+            self.assertEqual(routines.tick([routine], self.tmp, False), 0)
+            run.assert_not_called()
+        self.assertEqual(routines.schedule_health(routine, [], True, now=now)["state"], "overdue")
+
+    def test_installed_scheduler_adopts_only_its_selected_routines_and_checkout(self):
+        write_routine(self.tmp, "alpha")
+        write_routine(self.tmp, "beta")
+        job = routines.scheduler_plist(self.tmp, ["alpha"], "codex")
+        self.assertEqual(job["StartInterval"], 60)
+        self.assertEqual(job["EnvironmentVariables"], {"FIELD_AGENT": "codex"})
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(job))
+        self.assertEqual(routines.scheduled_names(self.tmp), {"alpha"})
+        self.assertEqual(routines.scheduled_names(self.tmp / "unrelated"), set())
+
+    def test_bounded_run_terminates_on_timeout(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            routines.run_bounded([sys.executable, "-c", "import time; time.sleep(30)"],
+                                 timeout=0.05, input=None)
 
 
 class TheCheckoutsRoutines(unittest.TestCase):

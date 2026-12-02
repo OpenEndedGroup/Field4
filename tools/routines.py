@@ -7,8 +7,8 @@ nightly self-improvement loop, nightly CI, the weekly What's New) are followed b
 command routines (the feel benchmark, the worktree reaper) are a script a scheduler can run with no
 agent at all. The format is described in `routines/README.md`.
 
-Field does not schedule anything itself. This tool renders a routine for the scheduler you already
-have:
+Field can dispatch its own routines from a single scheduler tick. External integrations are also
+available:
 
   prompt    a paste-able request for any agent with a scheduling tool (Claude Code's scheduled
             tasks, Codex, ...): "create a task at this time whose prompt is ..."
@@ -41,6 +41,7 @@ import plistlib
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -56,11 +57,12 @@ RUN_LOGS = Path.home() / ".afield" / "routines"
 LAUNCH_AGENTS = Path.home() / "Library" / "LaunchAgents"
 CLAUDE_TASKS = Path.home() / ".claude" / "scheduled-tasks"
 LABEL_PREFIX = "com.field4.routine."
+SCHEDULER_LABEL = "com.field4.scheduler"
 NAME = re.compile(r"^[a-z][a-z0-9-]{1,40}$")
 HARNESSES = ("prompt", "launchd", "cron")
 KINDS = ("agent", "command")
 REQUIRED = ("name", "title", "summary", "kind", "schedule", "runtime-hours", "needs", "cost", "reports")
-KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command"}
+KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command", "codex-model"}
 RECENT = 7
 LOG_DAYS = 30
 
@@ -349,15 +351,19 @@ def launchd_plist(routine: Routine, label: str, argv: list[str], checkout: Path,
 def apply_launchd(rendered: dict[str, str], routine: Routine) -> str:
     path = Path(rendered["path"])
     (RUN_LOGS / routine.name).mkdir(parents=True, exist_ok=True)
-    path.parent.mkdir(parents=True, exist_ok=True)
     body = rendered["text"].split("-->\n", 1)[1]
-    path.write_text(body, encoding="utf-8")
+    load_launch_agent(path, rendered["label"], body.encode())
+    return f"installed {path} ({describe_schedule(routine.get('schedule'))})"
+
+
+def load_launch_agent(path: Path, label: str, body: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(body)
     domain = f"gui/{os.getuid()}"
-    subprocess.run(["launchctl", "bootout", f"{domain}/{rendered['label']}"], capture_output=True)
+    subprocess.run(["launchctl", "bootout", f"{domain}/{label}"], capture_output=True)
     done = subprocess.run(["launchctl", "bootstrap", domain, str(path)], capture_output=True, text=True)
     if done.returncode != 0:
         raise SystemExit(f"wrote {path}, but launchctl bootstrap failed: {done.stderr.strip() or done.returncode}")
-    return f"installed {path} ({describe_schedule(routine.get('schedule'))})"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -522,7 +528,111 @@ def routine_lock(name: str):
         yield
 
 
-def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bool = False) -> int:
+def scheduler_plist(repo: Path, names: list[str], agent: str | None) -> dict:
+    checkout = primary_checkout(repo)
+    log = RUN_LOGS / "scheduler.log"
+    job = {
+        "Label": SCHEDULER_LABEL,
+        "ProgramArguments": [python_for_schedulers(), str(checkout / "tools/routines.py"),
+                             "tick", *names],
+        "WorkingDirectory": str(checkout),
+        "StartInterval": 60,
+        "RunAtLoad": True,
+        "StandardOutPath": str(log),
+        "StandardErrorPath": str(log),
+        "ProcessType": "Background",
+    }
+    if agent:
+        job["EnvironmentVariables"] = {"FIELD_AGENT": agent}
+    return job
+
+
+def scheduler_path() -> Path:
+    return LAUNCH_AGENTS / f"{SCHEDULER_LABEL}.plist"
+
+
+def scheduled_names(repo: Path) -> set[str]:
+    try:
+        job = plistlib.loads(scheduler_path().read_bytes())
+        argv = job["ProgramArguments"]
+        if argv[1:3] == [str(repo / "tools/routines.py"), "tick"]:
+            return set(argv[3:])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return set()
+
+
+def factory_routines(names: list[str], repo: Path) -> list[Routine]:
+    now = local_clock()
+    routines = [find(name, repo) for name in dict.fromkeys(names)]
+    for routine in routines:
+        if latest_slot(routine, now) is None or not 0 < routine.runtime_hours < math.inf:
+            raise SystemExit(f"{routine.name}: dispatcher needs a supported schedule and positive runtime-hours")
+    return routines
+
+
+def tick(routines: list[Routine], repo: Path, dry_run: bool) -> int:
+    now = local_clock()
+    result = 0
+    # One dispatch at a time on this machine. Recheck each slot after earlier work returns.
+    try:
+        with routine_lock(".scheduler"):
+            for routine in routines:
+                current = now if dry_run else local_clock()
+                slot = latest_slot(routine, current)
+                if slot is None or current.timestamp() >= slot.timestamp() + routine.runtime_hours * 3600:
+                    continue
+                if dry_run:
+                    print(f"{routine.name}: slot {slot.isoformat()}")
+                else:
+                    code = run(routine, repo, scheduled_slot=slot)
+                    if code == 130:
+                        return code
+                    result = max(result, code if code >= 0 else 128 - code)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    return result
+
+
+def run_bounded(argv, *, timeout, **kwargs) -> int:
+    stdin = kwargs.pop("input")
+    def interrupt(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, interrupt)
+    try:
+        return _communicate_bounded(argv, stdin, timeout, kwargs)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def _communicate_bounded(argv, stdin, timeout, kwargs):
+    with subprocess.Popen(argv, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                          start_new_session=True, **kwargs) as proc:
+        try:
+            proc.communicate(stdin, timeout=timeout)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+                proc.wait(timeout=5)
+            except ProcessLookupError:
+                pass
+            except subprocess.TimeoutExpired:
+                pass
+            finally:
+                # The leader can leave children behind when it exits on SIGTERM.
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+            raise
+        return proc.returncode
+
+
+def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bool = False,
+        *, scheduled_slot: dt.datetime | None = None) -> int:
     paths = run_paths(repo)
     checkout = Path(paths["REPO"])
     env = dict(os.environ, FIELD_REPO=paths["REPO"], FIELD_WORKTREE_BASE=paths["WORKTREE_BASE"],
@@ -534,10 +644,16 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     else:
         sys.path.insert(0, str(TOOLS))
         import field_agent  # noqa: PLC0415  (stdlib-only; imported late so `status` never needs it)
+        agent = field_agent.configured_agent()
         argv = field_agent.headless_argv(edits=True)
-        if argv is None:
+        if argv is None and scheduled_slot is None:
             print(f"no agent installed for {field_agent.configured_agent()!r} (FIELD_AGENT or ~/.afield/agent)", file=sys.stderr)
             return 2
+        if argv is not None and agent == "codex":
+            if scheduled_slot is not None:
+                argv[-1:-1] = ["--ephemeral"]
+            if model := routine.get("codex-model"):
+                argv[-1:-1] = ["--model", model]
         stdin = stub_prompt(routine, paths)
     if dry_run:
         print("cwd:  " + str(checkout))
@@ -559,8 +675,19 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 env["FIELD_ROUTINE_CATCH_UP"] = "1"
             logs = RUN_LOGS / routine.name
             started = local_clock()
+            if scheduled_slot is not None:
+                if any(lock.exists() for lock in journal_lock_paths(routine, checkout)):
+                    return 0
+                claim = logs / "last-scheduled-slot"
+                if claim.exists() and float(claim.read_text()) >= scheduled_slot.timestamp():
+                    return 0
+                temporary = claim.with_suffix(".tmp")
+                temporary.write_text(str(scheduled_slot.timestamp()) + "\n")
+                temporary.replace(claim)
             log = logs / f"{started.strftime('%Y%m%d-%H%M%S-%f')}.log"
             state = {"startedAt": started.isoformat(), "log": str(log), "catchUp": catch_up}
+            if scheduled_slot is not None:
+                state["scheduledAt"] = scheduled_slot.isoformat()
             def record():
                 temporary = logs / "last-run.tmp"
                 temporary.write_text(json.dumps(state, indent=2) + "\n")
@@ -568,7 +695,9 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
             record()
             with KeepAwake(), log.open("w", encoding="utf-8") as out:
                 out.write(f"# routine {routine.name} at {started.isoformat()} in {checkout}\n")
-                out.write(f"# argv: {shlex.join(argv)}\n")
+                if scheduled_slot is not None:
+                    out.write(f"# scheduled for {scheduled_slot.isoformat()}\n")
+                out.write(f"# argv: {shlex.join(argv or [])}\n")
                 out.flush()
                 try:
                     required = float(routine.get("disk-gib", "0"))
@@ -580,10 +709,22 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                     if free < required:
                         out.write("# not run: insufficient whole-run disk budget; no cleanup attempted\n")
                         code = 2
+                    elif argv is None:
+                        out.write(f"# no agent installed for {agent!r}\n")
+                        code = 2
                     else:
-                        done = subprocess.run(argv, cwd=checkout, env=env, input=stdin, text=True,
-                                              stdout=out, stderr=subprocess.STDOUT)
-                        code = done.returncode
+                        command = dict(cwd=checkout, env=env, input=stdin, text=True,
+                                       stdout=out, stderr=subprocess.STDOUT)
+                        if scheduled_slot is not None:
+                            code = run_bounded(argv, timeout=routine.runtime_hours * 3600, **command)
+                        else:
+                            code = subprocess.run(argv, **command).returncode
+                except KeyboardInterrupt:
+                    out.write("\n# routine interrupted\n")
+                    code = 130
+                except subprocess.TimeoutExpired:
+                    out.write(f"\n# exceeded runtime-hours ({routine.runtime_hours:g})\n")
+                    code = 124
                 except (OSError, ValueError) as exc:
                     out.write(f"\n# launch failed: {exc}\n")
                     code = 2
@@ -684,6 +825,8 @@ def recent_runs(routine: Routine, repo: Path) -> list[dict[str, str]]:
 def adopted(routine: Routine, repo: Path) -> list[str]:
     """Where this machine already schedules the routine, as far as can be seen from here."""
     found = []
+    if routine.name in scheduled_names(repo):
+        found.append("Field scheduler")
     if (LAUNCH_AGENTS / f"{LABEL_PREFIX}{routine.name}.plist").is_file():
         found.append("launchd")
     marker = f"routines/{routine.name}/ROUTINE.md"
@@ -872,6 +1015,13 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("name")
     p_run.add_argument("--catch-up", action="store_true", help="Run the latest missing slot once; never replay older slots.")
     p_run.add_argument("--dry-run", action="store_true", help="Print what would run, and the prompt, and stop.")
+    p_tick = sub.add_parser("tick", help="Run due routines once per schedule slot.")
+    p_tick.add_argument("names", nargs="+")
+    p_tick.add_argument("--dry-run", action="store_true")
+    p_scheduler = sub.add_parser("install-scheduler", help="Install the Field dispatcher's single wake-up job.")
+    p_scheduler.add_argument("names", nargs="+", help="Complete list of routines this dispatcher owns.")
+    p_scheduler.add_argument("--agent", choices=("codex", "claude", "field"))
+    p_scheduler.add_argument("--apply", action="store_true")
     sub.add_parser("check", help="Validate every routines/*/ROUTINE.md.")
     args = parser.parse_args(argv)
     repo = args.repo.resolve()
@@ -906,6 +1056,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.mode == "run":
         return run(find(args.name, repo), repo, args.dry_run, args.catch_up)
+    if args.mode in ("tick", "install-scheduler"):
+        routines = factory_routines(args.names, repo)
+        if args.mode == "tick":
+            return tick(routines, repo, args.dry_run)
+        job = scheduler_plist(repo, [r.name for r in routines], args.agent)
+        body = plistlib.dumps(job)
+        if args.apply:
+            if sys.platform != "darwin":
+                parser.error("install-scheduler --apply requires launchd; invoke tick from your system timer")
+            RUN_LOGS.mkdir(parents=True, exist_ok=True)
+            with routine_lock(".scheduler"):
+                load_launch_agent(scheduler_path(), SCHEDULER_LABEL, body)
+            print(f"installed {scheduler_path()}: {', '.join(r.name for r in routines)}")
+        else:
+            print(body.decode(), end="")
+        return 0
     if args.mode == "check":
         faults = check(repo)
         for fault in faults:
