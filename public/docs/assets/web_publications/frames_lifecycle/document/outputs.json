@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T23:00:08.861Z",
+  "capturedAt": "2026-12-02T22:27:50.984Z",
   "documentName": "frames_lifecycle",
   "outputs": [
     {
@@ -26,7 +26,7 @@
       "path": "outputs/1.html"
     },
     {
-      "uid": "frames_lifecycle_stops",
+      "uid": "frames_lifecycle_glider",
       "channel": "main",
       "open": true,
       "warnings": [],
@@ -36,6 +36,28 @@
       "width": 480,
       "height": 150,
       "path": "outputs/2.html"
+    },
+    {
+      "uid": "frames_lifecycle_asker",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 419,
+      "height": 40,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "frames_lifecycle_stops",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/4.html"
     }
   ]
 }

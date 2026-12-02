@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T22:27:11.905Z",
+  "documentName": "nested_workshop",
+  "outputs": [
+    {
+      "uid": "nested_workshop_sketch_b",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "nested_workshop_sketch_b",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 266,
+      "height": 40,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "nested_workshop_sketch_a",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "nested_workshop_sketch_a",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 222,
+      "height": 40,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "nested_workshop_bench",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 222,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "nested_workshop_workshop",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 326,
+      "height": 40,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "nested_workshop_plan",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 248,
+      "height": 77,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "nested_workshop_workshop",
+      "channel": "nested",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 538,
+      "height": 900,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "nested_workshop_workshop",
+      "channel": "lines",
+      "open": false,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "nested_workshop_bench",
+      "channel": "nested",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 509,
+      "height": 709,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "nested_workshop_bench",
+      "channel": "lines",
+      "open": false,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/10.html"
+    }
+  ]
+}

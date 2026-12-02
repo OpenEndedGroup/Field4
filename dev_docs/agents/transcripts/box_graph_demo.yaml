@@ -7,9 +7,18 @@ description: |
   Sketch finds them with fromContext / fromContextWithNameOrNull. Every box runs once, parents
   first. Try disconnecting Bloom from Right (select Right, shift-select Bloom, `u`) and re-running
   Bloom: it reads 7.
+
+  Below them, messages go the other way. Hive answers any `String` it is sent, Comb beneath it
+  answers `Int`s, and Bee beneath Comb asks itself one of each with `sendAndAwait`. Bee has no
+  handler, so each message climbs the graph to the nearest box that handles its type: Comb doubles
+  the number, Hive answers the question. Run Bee and watch the canvas: an orange arc to whichever
+  box answered, a purple branch back to Bee, whom the message was addressed to, and a green arc
+  for the reply.
 docs:
   - page: "running_code.md#property-inheritance-how-children-see-a-parents-values"
     why: "Follow the shared petals value through two parents, shadowing and definition order."
+  - page: "funFeatures.md#actors-message-passing"
+    why: "Messages climb to the nearest handler of their type, and Field draws the arcs."
 operations:
   - create:
       box: bgdemo_garden
@@ -79,3 +88,41 @@ operations:
   - execute: { box: bgdemo_sketch, property: code }
   - await: {}
   - wait: { frames: 10 }
+  - create:
+      box: bgdemo_hive
+      name: Hive
+      frame: { x: 200.0, y: 560.0, w: 200.0, h: 60.0 }
+      properties:
+        code: |
+          // Answers any String sent to it, or to a box beneath it that does not answer Strings.
+          onMessage<String> { reply("Hive heard '$payload' from ${from?.name}") }
+  - create:
+      box: bgdemo_comb
+      name: Comb
+      frame: { x: 200.0, y: 700.0, w: 200.0, h: 60.0 }
+      properties:
+        code: |
+          // Answers Ints only. A String goes past it, up to Hive.
+          onMessage<Int> { reply(payload * 2) }
+  - create:
+      box: bgdemo_bee
+      name: Bee
+      frame: { x: 200.0, y: 840.0, w: 200.0, h: 60.0 }
+      properties:
+        code: |
+          // Bee handles nothing, so a message sent to Bee goes to the nearest box above it that
+          // handles that type: the Int to Comb, the String to Hive.
+          go {
+              val doubled = thisBox.sendAndAwait<Int, Int>(21).getOrNull()
+              val answer = thisBox.sendAndAwait<String, String>("where is the honey?").getOrNull()
+              markdown("Comb answered **$doubled**; ${answer ?: "nobody answered"}")
+              check(doubled == 42) { "Comb should double 21, got $doubled" }
+              check(answer == "Hive heard 'where is the honey?' from Bee") { "Hive's answer was $answer" }
+          }
+  - connect: { parent: bgdemo_hive, child: bgdemo_comb }
+  - connect: { parent: bgdemo_comb, child: bgdemo_bee }
+  - execute: { box: bgdemo_hive, property: code }
+  - execute: { box: bgdemo_comb, property: code }
+  - execute: { box: bgdemo_bee, property: code }
+  - await: {}
+  - wait: { frames: 30 }

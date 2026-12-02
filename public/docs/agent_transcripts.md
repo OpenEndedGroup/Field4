@@ -257,7 +257,9 @@ A physically modelled grand piano, ported from [coopiano](https://github.com/pet
 Start with `a4` for a rendered note and its spectrum, `string` for the shape of a vibrating string,
 or `piece` for a short phrase. The other boxes explore pedals, moving stiffness, close microphones,
 prepared strings and playing sound through the piano. `live`, `close live` and `prepared live` put
-controls on an instrument you can play. See `Piano` in [Synthesis](reference/synthesis.md) and the
+controls on an instrument you can play. `string sheet` tunes a string in a spreadsheet: length, mass
+per length and tension in units, the tension left free, and an assertion that the string sounds A3,
+so the sheet solves for the tension (528 N) and the box plays the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 [piano tour](sound.md#a-physically-modelled-piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
@@ -455,7 +457,7 @@ Two sheets that solve for their cells. In **Temperature**, Celsius and Fahrenhei
 and one assertion relates them: type a number into either and the other follows. In **Rectangle**,
 width and height are held to an area of 40 and a width of at most 6. Run each box, then type into a
 variable cell. [Solving for cells](spreadsheets.md#solving-for-cells) explains `free`, `eq`, `le`
-and `ge`.
+and `ge`. For a variable with units, see `string sheet` in [physical_piano](#physical_piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/spreadsheet_constraints/metadata.edn)
 
@@ -1073,7 +1075,10 @@ adding a second one: run it twice and the counter restarts in a new colour. It a
 frame rate, which is a different number on every machine. Box 4 is yours to drive: stop it inside
 its eight seconds, let it run out, or re-run it, and compare which cleanup lines appear. `.end { }`
 runs when the loop is cancelled, not when it finishes. Its cleanup lines collect in a separate channel that keeps the last
-twelve across launches, so an earlier run's lines are still there to compare.
+twelve across launches, so an earlier run's lines are still there to compare. Boxes 5 and 6 show a
+message handler using frames: 5 glides a disc to each point it is sent, over many frames, and only
+then replies; 6 sends it four corners with `sendAndAwait`, one after another, and prints how many
+frames each glide took.
 
 Every box redraws on a clock, 30 times a second at most, rather than on every frame, because the
 loop runs thousands of frames a second and drawing each one floods the output.
@@ -1194,7 +1199,9 @@ rules side by side on a ring. From the measuring sections of [Drawing with FLine
 **Curvature-continuous splines.** Three boxes: `clothoidSplineFrom` and `cubicSplineFrom` through the
 same eight points, with curvature combs and curvature plotted against distance; seven points on a
 circle giving the circle back; and a closed round shape with its comb. From [Drawing with
-FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom).
+FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom). Box 7 keeps splines in a
+[spreadsheet](spreadsheets.md#values-that-carry-units-vectors-and-drawings): points in cells, a clothoid and a
+cubic through them drawn in the grid, and a spline through box 1's knots, read from that box by name.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/clothoid_spline.png" capture="box" open-outputs="true" wait="3.0" embed=true hidden=true timeout="120" padding="12" name="gallery-clothoid-spline" alt="A rounded closed shape in blue through six white points, with grey curvature teeth along its inside" macro-file="../../dev_docs/agents/transcripts/clothoid_spline.yaml" capture-box="clothoid-spline-shape"}
 // The transcript builds and runs all three boxes; this is the closed-shape box.
@@ -1367,7 +1374,40 @@ parents, reads 9 because Right was connected first. Beside them, Studio holds pl
 Sketch finds with `fromContext` and `fromContextWithNameOrNull`. Disconnect Bloom from Right and
 re-run it to see it read 7.
 
+Below them, messages travel the other way. Bee asks itself a number and a question with
+`sendAndAwait`; it handles neither, so each climbs to the nearest box above it that handles its type.
+Comb, which answers `Int`s, doubles the number, and the question goes past Comb to Hive. Run Bee and
+watch the arcs Field draws between the boxes ([Actors and message passing](funFeatures.md#actors-message-passing)).
+
 [Open →](offline.html?file=assets/agent_transcripts/box_graph_demo/metadata.edn)
+
+### actor_relay
+
+**Boxes as actors.** Five relays pass a token round a ring. Each relay's `onMessage<Int>` holds the
+token for a moment, reports the hop and sends the token to the next relay by name. The report is a
+`Pair`, which no relay handles, so it climbs to their parent, Ring, which draws every hop as a
+sequence chart, one lane per relay. After two laps Ring asks each relay how often it held the token
+with `sendAndAwait` and checks the answers. Run **Ring** and watch the canvas: an orange arc for
+each send, a purple branch where Ring answers for a relay, a green arc for each reply. See
+[Actors and message passing](funFeatures.md#actors-message-passing).
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/actor_relay.png" capture="box" open-outputs="true" wait="4.0" embed=true hidden=true timeout="180" padding="12" name="gallery-actor-relay" alt="Ring's outputs after two laps: a sequence chart with five grey lanes, one per relay, and an orange line stepping from lane to lane down ten hops, dot by dot, then a census listing each of the five relays as having held the token 2 times" macro-file="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring"}
+// The transcript builds the ring and runs Ring; this is Ring after the token's two laps.
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/actor_relay/metadata.edn)
+
+### nested_workshop
+
+**Boxes inside boxes, and two layers.** Workshop holds Bench and Bench holds two sketches, so the
+canvas shows Workshop alone: open its nested area to find Bench, and Bench's to find the sketches.
+Nesting connects a box to the box it is in, so `size` from Workshop and `sides` from Bench both reach
+the sketches, which draw a polygon and a star from them, and a question a sketch sends itself climbs
+past Bench to Workshop. Plan reads the nesting back with `nested` and `nestedIn`. Workshop is on the
+`default` and `show` layers with a position on each: solo `show` in the layers panel and it moves. See
+[Nesting](funFeatures.md#nesting) and [Layers](layers.md#a-different-layout-on-each-layer).
+
+[Open →](offline.html?file=assets/agent_transcripts/nested_workshop/metadata.edn)
 
 ### mesh_geometry_examples
 
@@ -1624,7 +1664,8 @@ The moving ten are the same systems as time evolutions, through `Box.animateEvol
 schedule (how many steps, over how many seconds, on what ramp) plus a way to draw the state, with the step
 counter burned into every frame so each clip shows how far it got. They must be **launched**
 rather than run: a `Frames` that is only built never runs. None of the twenty opens a `Window` or a
-`Renderer`.
+`Renderer`. Each band is also on a [layer](layers.md) of its own, `measure` or `moving`: solo one in the
+layers panel (++alt+l++) to see that band alone.
 
 ![Two magma-coloured trail fields from the same 6000 agents: the sensing population has drawn a branching network of bright filaments and closed loops, the blind control is a featureless uniform disc](assets/alife_examples/physarum.png)
 

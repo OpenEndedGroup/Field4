@@ -217,12 +217,20 @@ under the document root. Prefer **stable ids** (`particles`, `renderer`) over ge
 ones — later `connect`/`launch`/`edit` ops reference the box by that id, and `box(id)`
 is memoised per session so every op sees the same instance.
 
+A box's layers are properties like any other: `layers: "default,show"` puts it on two, and
+`layerFrames` gives it a position on each, as a map from layer name to `{ x, y, w, h }`, which
+`create` turns into the `Rect`s the layers panel moves the box to
+(`nested_workshop.yaml`). Keep `default` in the list: a document opens showing only `default`, so
+a box on other layers alone is hidden until someone opens the layers panel.
+
 ### connect / disconnect
 
 `connect` is a **direct back-end graph mutation** (`parent.connect(child)`), not a
 front-end RPC. `parent` accepts `parent`/`from`/`source`/`box`; `child` accepts
 `child`/`to`/`target`. This is the transcript equivalent of selecting the parent and
-pressing `g` in the UI. For Field 4, a graphics example box must be connected
+pressing `g` in the UI. Add `nested: true` to nest the child inside the parent as well
+(`- connect: { parent: bench, child: sketch, nested: true }`): it then sits in the parent's
+nested area rather than on the canvas, and its `frame` is in that area's coordinates. For Field 4, a graphics example box must be connected
 **beneath** the renderer box before it launches, so it inherits the `Renderer` context.
 
 ### execute vs launch

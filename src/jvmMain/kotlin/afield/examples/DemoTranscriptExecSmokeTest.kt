@@ -390,10 +390,17 @@ object DemoTranscriptExecSmokeTest {
         // Nine boxes and their connections, created and wired but never executed: the scene is the
         // starting position for the "Lay out selection" commands, which the reader runs.
         "box_layout_demo",
-        // Seven pure-compute boxes: prop inheritance through a diamond (nearer wins, then
+        // Ten pure-compute boxes: prop inheritance through a diamond (nearer wins, then
         // connection order) and fromContext / fromContextWithNameOrNull, each writing one markdown
-        // line. The examples of public/docs/why.md, in one document.
+        // line, and below them messages climbing to the nearest handler of their type (Bee's
+        // `check`s fail the replay if a reply is wrong). The examples of public/docs/why.md.
         "box_graph_demo",
+        // Five relays pass an Int token round a ring by onMessage / send; their hop reports climb to
+        // the parent, Ring, which then takes a sendAndAwait census and `check`s every count.
+        "actor_relay",
+        // Two levels of nesting (connect nested: true): inherited props through both, messages up
+        // to the container, layers with a frame per layer. Plan `check`s nested / nestedIn / layers.
+        "nested_workshop",
         // Deterministic synthesised audio and token fixtures through the real CodecVisualization
         // renderer; it deliberately does not reach for EnCodec's GPU service, so it completes here.
         "audio_ai_codec",

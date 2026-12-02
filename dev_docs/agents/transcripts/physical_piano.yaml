@@ -1,7 +1,7 @@
 name: physical_piano
 description: >
   A physically modelled grand piano, ported from coopiano (https://github.com/peterc/coopiano, MIT),
-  in thirteen boxes. `a4` renders A4 at velocity 0.5 for eight seconds, the note coopiano renders by
+  in fourteen boxes. `a4` renders A4 at velocity 0.5 for eight seconds, the note coopiano renders by
   default, and plots its spectrum. `string` draws one C3 string's shape at five moments after the
   hammer leaves it. `piece` plays a short pattern. `pedal` plays the same staccato arpeggio three
   times: pedal up, pedal down, and pedal down with the sympathetic strings switched off, and prints
@@ -14,7 +14,9 @@ description: >
   strings, and plots A4 with and without a bolt; `prepared live` puts a bolt, a rattle and the soft
   and sostenuto pedals on sliders. `mic pair` records with two panned microphones, and with two on
   single strings. `through` plays one piano into the bridge of another with its pedal down, plain and prepared. `midi`
-  writes a clip in code and renders it to a WAV with `pianoRenderMidi`.
+  writes a clip in code and renders it to a WAV with `pianoRenderMidi`. `string sheet` tunes one
+  string in a spreadsheet: length, density and tension in units, Mersenne's law for the frequency,
+  and the tension left free so the sheet solves for the A3 you ask for, then plays that A3.
 
   Every box but `live`, `close live` and `prepared live` renders offline into audio players, so no audio device is needed for them.
   Companion to "A physically modelled piano" on public/docs/sound.md.
@@ -350,6 +352,47 @@ operations:
           println("wrote ${wav.path}: ${r.seconds.f1} s")
           showPianoAudio(r, "midi")
           displayOpen("midi")
+  - create:
+      box: piano_string_sheet
+      name: string sheet
+      frame: { x: 760.0, y: 3760.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
+          so it answers "how hard must this string pull to sound A3?". Change B7 to
+          =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+          */
+          sheet(height = 470) {
+              rows = 8
+              cols = 2
+              columnWidth("A", 170)
+              columnWidth("B", 170)
+              this["A1"] = "speaking length"
+              formula("B1", "0.62 | m")
+              this["A2"] = "mass per length"
+              formula("B2", "0.0071 | kg/m")
+              this["A3"] = "tension (free, N)"
+              formula("B3", "free(500)")
+              this["A4"] = "tension"
+              formula("B4", "B3 | N")
+              this["A5"] = "wave speed"
+              formula("B5", "sqrt(B4 / B2)")
+              this["A6"] = "frequency"
+              formula("B6", "(B5 / (2 * B1)).to(Hz)")
+              this["A7"] = "tuned to A3"
+              formula("B7", "B6 eq (220 | Hz)")
+              this["A8"] = "as a hanging weight"
+              formula("B8", "(B4 / (9.80665 | m / s / s)).to(kg)")
+          }
+
+          // The box reads the solved sheet back, and plays the note it was tuned to.
+          val hz = sheetCell("B6").d
+          markdown("A3 needs **${sheetCell("B3").d.f1} N** of tension: the pull of ${sheetCell("B8").d.f1} kg hanging from it.")
+          check(kotlin.math.abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
+          val r = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(57, 0.6, 0) }
+          showPianoAudio(r, "a3")
+          displayOpen("a3")
   - execute:
       box: piano_a4
       property: code
@@ -379,4 +422,7 @@ operations:
       property: code
   - execute:
       box: piano_midi
+      property: code
+  - execute:
+      box: piano_string_sheet
       property: code

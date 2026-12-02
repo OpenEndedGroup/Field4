@@ -21,7 +21,7 @@ the box's output every displayed frame, then holds the final frame forever.
 Compute the four space-time diagrams once, in full: 257 cells wide, 128 generations tall.
 
 ```edn [field-box id="alife_elementary_moving" role="properties"]
-{"id" "alife_elementary_moving" "index" 0 "name" "2 — Four elementary rules, filling in — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — Four elementary rules, filling in — launch me" "_tombstone" false "frame" #afield/rect [60.0 960.0 430.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_elementary_moving_code_.kt" "lines" 32 "characters" 1389 "sha256" "f2b1e2492ea27df26b1e013ac70d847277abae0040889b9ab8932bd1aa29a290"}]}
+{"id" "alife_elementary_moving" "index" 0 "name" "2 — Four elementary rules, filling in — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — Four elementary rules, filling in — launch me" "_tombstone" false "frame" #afield/rect [60.0 960.0 430.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_elementary_moving_code_.kt" "lines" 32 "characters" 1389 "sha256" "f2b1e2492ea27df26b1e013ac70d847277abae0040889b9ab8932bd1aa29a290"}]}
 ```
 
 ```kotlin [field-property box="alife_elementary_moving" name="code" path="alife_elementary_moving_code_.kt"]
@@ -73,7 +73,7 @@ without running a cellular automaton at all. The equality is a cross-check betwe
 unrelated computations rather than a stepper agreeing with itself.
 
 ```edn [field-box id="alife_elementary" role="properties"]
-{"id" "alife_elementary" "index" 1 "name" "2 — Elementary CA against an independent oracle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — Elementary CA against an independent oracle" "_tombstone" false "frame" #afield/rect [60.0 260.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_elementary_code_.kt" "lines" 52 "characters" 2172 "sha256" "c54125b51088b14dcf8794e4c4ea56c234d2c2aadc914dd6b2c67717a7fbde5a"}]}
+{"id" "alife_elementary" "index" 1 "name" "2 — Elementary CA against an independent oracle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — Elementary CA against an independent oracle" "_tombstone" false "frame" #afield/rect [60.0 260.0 420.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_elementary_code_.kt" "lines" 52 "characters" 2172 "sha256" "c54125b51088b14dcf8794e4c4ea56c234d2c2aadc914dd6b2c67717a7fbde5a"}]}
 ```
 
 ```kotlin [field-property box="alife_elementary" name="code" path="alife_elementary_code_.kt"]
@@ -148,7 +148,7 @@ them is the SHAPE of their features (isoperimetric ratio P^2/4piA, ~1 for a disc
 one connected structure dominates.
 
 ```edn [field-box id="alife_gray_scott" role="properties"]
-{"id" "alife_gray_scott" "index" 2 "name" "4 — Gray-Scott: regimes told apart by measurement" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — Gray-Scott: regimes told apart by measurement" "_tombstone" false "frame" #afield/rect [520.0 60.0 430.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_gray_scott_code_.kt" "lines" 45 "characters" 1916 "sha256" "f2209d2642b6eaa5d64b7cd348e0581635599d830f3a2394577054936af5f1c7"}]}
+{"id" "alife_gray_scott" "index" 2 "name" "4 — Gray-Scott: regimes told apart by measurement" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — Gray-Scott: regimes told apart by measurement" "_tombstone" false "frame" #afield/rect [520.0 60.0 430.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_gray_scott_code_.kt" "lines" 45 "characters" 1916 "sha256" "f2209d2642b6eaa5d64b7cd348e0581635599d830f3a2394577054936af5f1c7"}]}
 ```
 
 ```kotlin [field-property box="alife_gray_scott" name="code" path="alife_gray_scott_code_.kt"]
@@ -216,7 +216,7 @@ up at nine units of travel per frame. `order()` reads the velocity array, so nei
 touches what is measured; the number in each caption is computed fresh every frame.
 
 ```edn [field-box id="alife_boids_moving" role="properties"]
-{"id" "alife_boids_moving" "index" 3 "name" "6 — Boids: the control arm, running — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — Boids: the control arm, running — launch me" "_tombstone" false "frame" #afield/rect [520.0 1160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_boids_moving_code_.kt" "lines" 35 "characters" 1546 "sha256" "b28dff4773d0ee4dee5aa46c81de7b71f043e44d49594915fa79aaaa9553459e"}]}
+{"id" "alife_boids_moving" "index" 3 "name" "6 — Boids: the control arm, running — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — Boids: the control arm, running — launch me" "_tombstone" false "frame" #afield/rect [520.0 1160.0 420.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_boids_moving_code_.kt" "lines" 35 "characters" 1546 "sha256" "b28dff4773d0ee4dee5aa46c81de7b71f043e44d49594915fa79aaaa9553459e"}]}
 ```
 
 ```kotlin [field-property box="alife_boids_moving" name="code" path="alife_boids_moving_code_.kt"]
@@ -274,7 +274,7 @@ is 1 - (1 - 1/states)^8 -- a closed form. Once the field has organised, every ce
 a neighbour and the advance fraction pins at 1.0, which no uncorrelated field does.
 
 ```edn [field-box id="alife_cyclic" role="properties"]
-{"id" "alife_cyclic" "index" 4 "name" "3 — Cyclic CA: self-organisation, measured" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — Cyclic CA: self-organisation, measured" "_tombstone" false "frame" #afield/rect [60.0 460.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_cyclic_code_.kt" "lines" 42 "characters" 1930 "sha256" "e56af6cf4fbbbd05be55442cd59fd982f12b9c8f83297e1ca345ef8f3c5cf62f"}]}
+{"id" "alife_cyclic" "index" 4 "name" "3 — Cyclic CA: self-organisation, measured" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — Cyclic CA: self-organisation, measured" "_tombstone" false "frame" #afield/rect [60.0 460.0 390.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_cyclic_code_.kt" "lines" 42 "characters" 1930 "sha256" "e56af6cf4fbbbd05be55442cd59fd982f12b9c8f83297e1ca345ef8f3c5cf62f"}]}
 ```
 
 ```kotlin [field-property box="alife_cyclic" name="code" path="alife_cyclic_code_.kt"]
@@ -327,7 +327,7 @@ showImg(
 <!-- field-box id="alife_lenia" index="5" -->
 
 ```edn [field-box id="alife_lenia" role="properties"]
-{"id" "alife_lenia" "index" 5 "name" "5 — Lenia: exact in its discrete limit, and Orbium across mu" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Lenia: exact in its discrete limit, and Orbium across mu" "_tombstone" false "frame" #afield/rect [520.0 260.0 370.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lenia_code_.kt" "lines" 54 "characters" 2118 "sha256" "29425a474ad3381bd7e9beba2614b8e05111069387a9e47e6ad9e5ac3090e206"}]}
+{"id" "alife_lenia" "index" 5 "name" "5 — Lenia: exact in its discrete limit, and Orbium across mu" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Lenia: exact in its discrete limit, and Orbium across mu" "_tombstone" false "frame" #afield/rect [520.0 260.0 370.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lenia_code_.kt" "lines" 54 "characters" 2118 "sha256" "29425a474ad3381bd7e9beba2614b8e05111069387a9e47e6ad9e5ac3090e206"}]}
 ```
 
 ```kotlin [field-property box="alife_lenia" name="code" path="alife_lenia_code_.kt"]
@@ -399,7 +399,7 @@ L-systems are the one generative system in this family whose output can be check
 combinatorially rather than statistically -- so they carry the sharpest evidence here.
 
 ```edn [field-box id="alife_lsystem" role="properties"]
-{"id" "alife_lsystem" "index" 6 "name" "9 — L-systems: exact combinatorial identities" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — L-systems: exact combinatorial identities" "_tombstone" false "frame" #afield/rect [980.0 460.0 410.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lsystem_code_.kt" "lines" 60 "characters" 2913 "sha256" "8c3ccc9d4f09445b270d1c887072e2b565551efa16728e651d154918091118ea"}]}
+{"id" "alife_lsystem" "index" 6 "name" "9 — L-systems: exact combinatorial identities" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — L-systems: exact combinatorial identities" "_tombstone" false "frame" #afield/rect [980.0 460.0 410.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lsystem_code_.kt" "lines" 60 "characters" 2913 "sha256" "8c3ccc9d4f09445b270d1c887072e2b565551efa16728e651d154918091118ea"}]}
 ```
 
 ```kotlin [field-property box="alife_lsystem" name="code" path="alife_lsystem_code_.kt"]
@@ -483,7 +483,7 @@ deposit / (1 - decay) = 62.5. The first cut of this clip guessed 30 and clipped 
 flat cream. The caption's number is `topShare(0.05)`, recomputed every frame.
 
 ```edn [field-box id="alife_physarum_moving" role="properties"]
-{"id" "alife_physarum_moving" "index" 7 "name" "7 — Physarum: the network finding itself — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Physarum: the network finding itself — launch me" "_tombstone" false "frame" #afield/rect [980.0 760.0 450.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_physarum_moving_code_.kt" "lines" 34 "characters" 1810 "sha256" "467b964d24afb8c9e50c5fec5a84e2cdd380826d842553398d2c3f3fd3868f57"}]}
+{"id" "alife_physarum_moving" "index" 7 "name" "7 — Physarum: the network finding itself — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Physarum: the network finding itself — launch me" "_tombstone" false "frame" #afield/rect [980.0 760.0 450.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_physarum_moving_code_.kt" "lines" 34 "characters" 1810 "sha256" "467b964d24afb8c9e50c5fec5a84e2cdd380826d842553398d2c3f3fd3868f57"}]}
 ```
 
 ```kotlin [field-property box="alife_physarum_moving" name="code" path="alife_physarum_moving_code_.kt"]
@@ -539,7 +539,7 @@ Grow the cluster once, then replay `Aggregate.points` -- which IS the order the 
 in -- at a uniform rate over seven seconds.
 
 ```edn [field-box id="alife_dla_moving" role="properties"]
-{"id" "alife_dla_moving" "index" 8 "name" "8 — DLA: the order the branches arrived in — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — DLA: the order the branches arrived in — launch me" "_tombstone" false "frame" #afield/rect [980.0 960.0 470.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_dla_moving_code_.kt" "lines" 60 "characters" 2535 "sha256" "836710297854beaf58d63d88b50c3839fabb9f7f84e7f3e1323fa82ac3b7f487"}]}
+{"id" "alife_dla_moving" "index" 8 "name" "8 — DLA: the order the branches arrived in — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — DLA: the order the branches arrived in — launch me" "_tombstone" false "frame" #afield/rect [980.0 960.0 470.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_dla_moving_code_.kt" "lines" 60 "characters" 2535 "sha256" "836710297854beaf58d63d88b50c3839fabb9f7f84e7f3e1323fa82ac3b7f487"}]}
 ```
 
 ```kotlin [field-property box="alife_dla_moving" name="code" path="alife_dla_moving_code_.kt"]
@@ -617,7 +617,7 @@ Conway's Life. Every claim here is about an object that predates this code, stat
 integer-grid equality rather than as an observation about a picture.
 
 ```edn [field-box id="alife_life" role="properties"]
-{"id" "alife_life" "index" 9 "name" "1 — Conway's Life against known objects" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — Conway's Life against known objects" "_tombstone" false "frame" #afield/rect [60.0 60.0 370.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_life_code_.kt" "lines" 49 "characters" 2127 "sha256" "539ff33a77da18bf50bde2330699e04c63081c453bfd9f3d0ff8b028d8a8bf1a"}]}
+{"id" "alife_life" "index" 9 "name" "1 — Conway's Life against known objects" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — Conway's Life against known objects" "_tombstone" false "frame" #afield/rect [60.0 60.0 370.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_life_code_.kt" "lines" 49 "characters" 2127 "sha256" "539ff33a77da18bf50bde2330699e04c63081c453bfd9f3d0ff8b028d8a8bf1a"}]}
 ```
 
 ```kotlin [field-property box="alife_life" name="code" path="alife_life_code_.kt"]
@@ -690,7 +690,7 @@ more. The control is the identical population with sensing switched off -- same 
 seed, same deposit, same decay, random turns.
 
 ```edn [field-box id="alife_physarum" role="properties"]
-{"id" "alife_physarum" "index" 10 "name" "7 — Physarum: a network the code never mentions" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Physarum: a network the code never mentions" "_tombstone" false "frame" #afield/rect [980.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_physarum_code_.kt" "lines" 35 "characters" 1392 "sha256" "986424fbf683f5569004aca7fbaf9852e528b968fcc25ebd95c9829716600de5"}]}
+{"id" "alife_physarum" "index" 10 "name" "7 — Physarum: a network the code never mentions" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 — Physarum: a network the code never mentions" "_tombstone" false "frame" #afield/rect [980.0 60.0 420.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_physarum_code_.kt" "lines" 35 "characters" 1392 "sha256" "986424fbf683f5569004aca7fbaf9852e528b968fcc25ebd95c9829716600de5"}]}
 ```
 
 ```kotlin [field-property box="alife_physarum" name="code" path="alife_physarum_code_.kt"]
@@ -748,7 +748,7 @@ which is what makes generation 0 and generation 400 the same picture of the same
 pixels to a cell, nearest-neighbour, so the bands are countable and the encoder sees flat blocks.
 
 ```edn [field-box id="alife_cyclic_moving" role="properties"]
-{"id" "alife_cyclic_moving" "index" 11 "name" "3 — Cyclic CA: the two phases, running — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — Cyclic CA: the two phases, running — launch me" "_tombstone" false "frame" #afield/rect [60.0 1160.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_cyclic_moving_code_.kt" "lines" 30 "characters" 1502 "sha256" "5e3b85d2860c526799e74b67cd47264f5abba00baf27158cf702d02385da78d1"}]}
+{"id" "alife_cyclic_moving" "index" 11 "name" "3 — Cyclic CA: the two phases, running — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — Cyclic CA: the two phases, running — launch me" "_tombstone" false "frame" #afield/rect [60.0 1160.0 440.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_cyclic_moving_code_.kt" "lines" 30 "characters" 1502 "sha256" "5e3b85d2860c526799e74b67cd47264f5abba00baf27158cf702d02385da78d1"}]}
 ```
 
 ```kotlin [field-property box="alife_cyclic_moving" name="code" path="alife_cyclic_moving_code_.kt"]
@@ -801,7 +801,7 @@ the raster to whatever it is handed, so a growing prefix rescales every frame: t
 to stay the same size while the world shrinks around it, and the growth becomes invisible.
 
 ```edn [field-box id="alife_lsystem_moving" role="properties"]
-{"id" "alife_lsystem_moving" "index" 12 "name" "9 — L-systems: the turtle, walking — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — L-systems: the turtle, walking — launch me" "_tombstone" false "frame" #afield/rect [980.0 1160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lsystem_moving_code_.kt" "lines" 34 "characters" 1699 "sha256" "be9c7c8bad293a54f620d4f8709ad8adb1e0102cb6807953521894d1c85247b4"}]}
+{"id" "alife_lsystem_moving" "index" 12 "name" "9 — L-systems: the turtle, walking — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "9 — L-systems: the turtle, walking — launch me" "_tombstone" false "frame" #afield/rect [980.0 1160.0 420.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lsystem_moving_code_.kt" "lines" 34 "characters" 1699 "sha256" "be9c7c8bad293a54f620d4f8709ad8adb1e0102cb6807953521894d1c85247b4"}]}
 ```
 
 ```kotlin [field-property box="alife_lsystem_moving" name="code" path="alife_lsystem_moving_code_.kt"]
@@ -856,7 +856,7 @@ things Field already draws, meshes and exports.
 `contours.kt` that was already here.
 
 ```edn [field-box id="alife_bridges" role="properties"]
-{"id" "alife_bridges" "index" 13 "name" "10 — Bridges out: FLines, trees, and a watertight mesh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — Bridges out: FLines, trees, and a watertight mesh" "_tombstone" false "frame" #afield/rect [1440.0 60.0 470.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_bridges_code_.kt" "lines" 54 "characters" 2437 "sha256" "273998a12442a020944329f4551e2a8f1636c09d3b3fe7fb4677cdfb492d73b0"}]}
+{"id" "alife_bridges" "index" 13 "name" "10 — Bridges out: FLines, trees, and a watertight mesh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — Bridges out: FLines, trees, and a watertight mesh" "_tombstone" false "frame" #afield/rect [1440.0 60.0 470.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_bridges_code_.kt" "lines" 54 "characters" 2437 "sha256" "273998a12442a020944329f4551e2a8f1636c09d3b3fe7fb4677cdfb492d73b0"}]}
 ```
 
 ```kotlin [field-property box="alife_bridges" name="code" path="alife_bridges_code_.kt"]
@@ -931,7 +931,7 @@ Orbium, a Lenia lifeform from Bert Chan's catalogue, gliding beside the same cel
 growth curve's centre mu moved from 0.15 to 0.12, where they burst and fill the torus.
 
 ```edn [field-box id="alife_lenia_moving" role="properties"]
-{"id" "alife_lenia_moving" "index" 14 "name" "5 — Lenia: Orbium gliding, beside the same cells at mu 0.12 — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Lenia: Orbium gliding, beside the same cells at mu 0.12 — launch me" "_tombstone" false "frame" #afield/rect [520.0 960.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lenia_moving_code_.kt" "lines" 27 "characters" 1126 "sha256" "5b2fd6b5a1c9295316c57b1d288b742058ea9e17e0fa7187ddee803adc5e0dcb"}]}
+{"id" "alife_lenia_moving" "index" 14 "name" "5 — Lenia: Orbium gliding, beside the same cells at mu 0.12 — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — Lenia: Orbium gliding, beside the same cells at mu 0.12 — launch me" "_tombstone" false "frame" #afield/rect [520.0 960.0 440.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_lenia_moving_code_.kt" "lines" 27 "characters" 1126 "sha256" "5b2fd6b5a1c9295316c57b1d288b742058ea9e17e0fa7187ddee803adc5e0dcb"}]}
 ```
 
 ```kotlin [field-property box="alife_lenia_moving" name="code" path="alife_lenia_moving_code_.kt"]
@@ -981,7 +981,7 @@ instead of by a diffusing walker) and a uniform sprinkle both have dimension 2, 
 controls show the estimator is reading the diffusion-limited part and not merely "growth".
 
 ```edn [field-box id="alife_dla" role="properties"]
-{"id" "alife_dla" "index" 15 "name" "8 — DLA: a fractal dimension, and two controls at 2" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — DLA: a fractal dimension, and two controls at 2" "_tombstone" false "frame" #afield/rect [980.0 260.0 450.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_dla_code_.kt" "lines" 39 "characters" 1681 "sha256" "138b532375d0ccd9ff8ded39fe7fd8b4aab9731c150b524e03cdd4db9ac766b6"}]}
+{"id" "alife_dla" "index" 15 "name" "8 — DLA: a fractal dimension, and two controls at 2" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 — DLA: a fractal dimension, and two controls at 2" "_tombstone" false "frame" #afield/rect [980.0 260.0 450.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_dla_code_.kt" "lines" 39 "characters" 1681 "sha256" "138b532375d0ccd9ff8ded39fe7fd8b4aab9731c150b524e03cdd4db9ac766b6"}]}
 ```
 
 ```kotlin [field-property box="alife_dla" name="code" path="alife_dla_code_.kt"]
@@ -1043,7 +1043,7 @@ twenty-four pixels for the glider's 16-cell torus, six for the R-pentomino's 64-
 board. Small boards on purpose -- see the note above this clip, which measures why.
 
 ```edn [field-box id="alife_life_moving" role="properties"]
-{"id" "alife_life_moving" "index" 16 "name" "1 — Conway's Life, moving — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — Conway's Life, moving — launch me" "_tombstone" false "frame" #afield/rect [60.0 760.0 360.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_life_moving_code_.kt" "lines" 29 "characters" 1415 "sha256" "f2fed5387bde004315454bbc6eb9c060df631a0f43ae3c51e80ecabc9033e475"}]}
+{"id" "alife_life_moving" "index" 16 "name" "1 — Conway's Life, moving — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 — Conway's Life, moving — launch me" "_tombstone" false "frame" #afield/rect [60.0 760.0 360.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_life_moving_code_.kt" "lines" 29 "characters" 1415 "sha256" "f2fed5387bde004315454bbc6eb9c060df631a0f43ae3c51e80ecabc9033e475"}]}
 ```
 
 ```kotlin [field-property box="alife_life_moving" name="code" path="alife_life_moving_code_.kt"]
@@ -1095,7 +1095,7 @@ animation of a growing pattern appear to stand still, and it is the single easie
 a reaction-diffusion clip into a lie.
 
 ```edn [field-box id="alife_gray_scott_moving" role="properties"]
-{"id" "alife_gray_scott_moving" "index" 17 "name" "4 — Gray-Scott: 6000 steps, ramped — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — Gray-Scott: 6000 steps, ramped — launch me" "_tombstone" false "frame" #afield/rect [520.0 760.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_gray_scott_moving_code_.kt" "lines" 27 "characters" 1344 "sha256" "fbe1a46bb85e77c158462faa8f035eaa8cff132743c0239e75195f826871192f"}]}
+{"id" "alife_gray_scott_moving" "index" 17 "name" "4 — Gray-Scott: 6000 steps, ramped — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — Gray-Scott: 6000 steps, ramped — launch me" "_tombstone" false "frame" #afield/rect [520.0 760.0 420.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_gray_scott_moving_code_.kt" "lines" 27 "characters" 1344 "sha256" "fbe1a46bb85e77c158462faa8f035eaa8cff132743c0239e75195f826871192f"}]}
 ```
 
 ```kotlin [field-property box="alife_gray_scott_moving" name="code" path="alife_gray_scott_moving_code_.kt"]
@@ -1142,7 +1142,7 @@ nearest-neighbour distribution has a floor. Both are measured against the same i
 with one weight zeroed -- so the difference is attributable to that weight and nothing else.
 
 ```edn [field-box id="alife_boids" role="properties"]
-{"id" "alife_boids" "index" 18 "name" "6 — Boids: order above the random baseline" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — Boids: order above the random baseline" "_tombstone" false "frame" #afield/rect [520.0 460.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_boids_code_.kt" "lines" 42 "characters" 1669 "sha256" "30ae1a443aa12ba777ec6469a077eecbeacf4d4342d90c684a3c9880a57c7e2e"}]}
+{"id" "alife_boids" "index" 18 "name" "6 — Boids: order above the random baseline" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — Boids: order above the random baseline" "_tombstone" false "frame" #afield/rect [520.0 460.0 390.0 100.0] "layers" "default,measure"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_boids_code_.kt" "lines" 42 "characters" 1669 "sha256" "30ae1a443aa12ba777ec6469a077eecbeacf4d4342d90c684a3c9880a57c7e2e"}]}
 ```
 
 ```kotlin [field-property box="alife_boids" name="code" path="alife_boids_code_.kt"]
@@ -1208,7 +1208,7 @@ the contours' own bounds instead, the early frames (two loops in one corner) wou
 zoomed right in and the whole figure would zoom out as the pattern spread.
 
 ```edn [field-box id="alife_bridges_moving" role="properties"]
-{"id" "alife_bridges_moving" "index" 19 "name" "10 — A field and its contours, live — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — A field and its contours, live — launch me" "_tombstone" false "frame" #afield/rect [1440.0 760.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_bridges_moving_code_.kt" "lines" 33 "characters" 1628 "sha256" "7d7e9875f0787c196358706b227f02bbbf53e9a7afbfba9af5fcf45901875b26"}]}
+{"id" "alife_bridges_moving" "index" 19 "name" "10 — A field and its contours, live — launch me" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 — A field and its contours, live — launch me" "_tombstone" false "frame" #afield/rect [1440.0 760.0 420.0 100.0] "layers" "default,moving"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "alife_bridges_moving_code_.kt" "lines" 33 "characters" 1628 "sha256" "7d7e9875f0787c196358706b227f02bbbf53e9a7afbfba9af5fcf45901875b26"}]}
 ```
 
 ```kotlin [field-property box="alife_bridges_moving" name="code" path="alife_bridges_moving_code_.kt"]

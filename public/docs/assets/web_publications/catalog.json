@@ -38,6 +38,38 @@
         "public/docs/assets/agent_transcripts/a_pen_that_sees/ps_word_code_.kt": "b4373c5036744ce9fcce2b759a175345dc96ee42755537a9d30d8452a49beab1"
       }
     },
+    "assets/agent_transcripts/actor_relay/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T22:27:08.641Z",
+      "channels": 7,
+      "file": "assets/web_publications/actor_relay/document/metadata.edn",
+      "files": {
+        "assets/web_publications/actor_relay/document/metadata.edn": "9f0f4688c4f29e58fd62a7492db42d45afc38bfce8afee638cc224b21cfd0907",
+        "assets/web_publications/actor_relay/document/outputs.json": "8bcd7cc2436f82a6ef0aeb74cb925a3b1ca7be414f3f4617c9cd0467ea248875",
+        "assets/web_publications/actor_relay/outputs/0.html": "b9bcb0bc43265cd9113a9c713657f146ffbf6721b626a795a78827164d75b79a",
+        "assets/web_publications/actor_relay/outputs/1.html": "310b34331759eee31ac02c21d3689b70aaff9ef88cdcd2b4adb7d9ca3608182f",
+        "assets/web_publications/actor_relay/outputs/2.html": "1c6df485630feb5573b58e2fe04570ad61a81382e5dbbb1f3408e7457aac73cf",
+        "assets/web_publications/actor_relay/outputs/3.html": "2367b1faa0dfb83b8350e4d4595b7f2c8ed7d78fa5d849ae6e071bc6156429a3",
+        "assets/web_publications/actor_relay/outputs/4.html": "201e571d07d18ac95205f0158e257c27500dbb24e011131740b54c9fea732466",
+        "assets/web_publications/actor_relay/outputs/5.html": "ec98e4ce8acfa73859ecace878482808bc402adf4953b35eceb849d747d2fa30",
+        "assets/web_publications/actor_relay/outputs/6.html": "d86c51120d35c4161a75133418324def1a23709a08d0f2500ecf7048fdc158ff"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/actor_relay/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/actor_relay.yaml": "f564e7cffe829dc4c4224bdba9c34591b02da52091d9fd20ba89559d65142202",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_1_code_.kt": "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_2_code_.kt": "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_3_code_.kt": "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_4_code_.kt": "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_5_code_.kt": "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380",
+        "public/docs/assets/agent_transcripts/actor_relay/actor_relay_ring_code_.kt": "c0cd0c94089ef15ae2771d1e516712b05b13cfc72c34b3b4f3c5760ce4b85c06",
+        "public/docs/assets/agent_transcripts/actor_relay/guides/funFeatures-actors-message-passing.md": "537dbc6e53c087a16e4e5c122050db5ede6b66dd7a8d7f4c36db73e63ac4d815",
+        "public/docs/assets/agent_transcripts/actor_relay/metadata.edn": "7d302640ecc95440503056706a48ce600a129a5f7755f395dfedd8de90b084a8"
+      }
+    },
     "assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:31:14.781Z",
@@ -373,12 +405,12 @@
     },
     "assets/agent_transcripts/alife_worked_example/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:37:47.431Z",
+      "capturedAt": "2026-12-02T22:27:44.463Z",
       "channels": 10,
       "file": "assets/web_publications/alife_worked_example/document/metadata.edn",
       "files": {
-        "assets/web_publications/alife_worked_example/document/metadata.edn": "bff8ecb2a7e4eb2bf66ef48acd141b4d11e59894baaef2e6331af6661ad936a9",
-        "assets/web_publications/alife_worked_example/document/outputs.json": "b00d81c78fc222a9b26ae383c7bb466ad1c070cdbd174305b02a0e7fce35023b",
+        "assets/web_publications/alife_worked_example/document/metadata.edn": "c06a05e4c8ce34fbf019f6738607ae64c4a6c442192dc2e61a86d99ffda17df2",
+        "assets/web_publications/alife_worked_example/document/outputs.json": "3da010caa0e64fbceeafcd7dbd7fd88eba97b95a1a16673e5ac10810ff6f60dd",
         "assets/web_publications/alife_worked_example/outputs/0.html": "28dc0e5fca173055b11f5ea87889da5e6bd2a39735d3fe7927f888ea4ddbe949",
         "assets/web_publications/alife_worked_example/outputs/1.html": "5088cf8b3c171c037553eb6d411a25414c586ee6b331694035c5fb4a8ea02477",
         "assets/web_publications/alife_worked_example/outputs/2.html": "5e0907b2d71925747df617da26fdcc30105c7c9612b623a23c81e79c633a1536",
@@ -393,7 +425,7 @@
       "kinds": [],
       "outputs": "assets/web_publications/alife_worked_example/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/alife_worked_example.yaml": "96067edc9f802abc9512584b9264c3c0904f99840667bdfb05f33a5343c68298",
+        "dev_docs/agents/transcripts/alife_worked_example.yaml": "19f6ee22ca63924415069bfac06d9a524c1a4a9706d1b1417ddf57584fd38889",
         "public/docs/assets/agent_transcripts/alife_worked_example/alife_boids_code_.kt": "30ae1a443aa12ba777ec6469a077eecbeacf4d4342d90c684a3c9880a57c7e2e",
         "public/docs/assets/agent_transcripts/alife_worked_example/alife_boids_moving_code_.kt": "b28dff4773d0ee4dee5aa46c81de7b71f043e44d49594915fa79aaaa9553459e",
         "public/docs/assets/agent_transcripts/alife_worked_example/alife_bridges_code_.kt": "273998a12442a020944329f4551e2a8f1636c09d3b3fe7fb4677cdfb492d73b0",
@@ -415,7 +447,8 @@
         "public/docs/assets/agent_transcripts/alife_worked_example/alife_physarum_code_.kt": "986424fbf683f5569004aca7fbaf9852e528b968fcc25ebd95c9829716600de5",
         "public/docs/assets/agent_transcripts/alife_worked_example/alife_physarum_moving_code_.kt": "467b964d24afb8c9e50c5fec5a84e2cdd380826d842553398d2c3f3fd3868f57",
         "public/docs/assets/agent_transcripts/alife_worked_example/guides/alife_examples.md": "b798b32d9734b6b416824a1982f9ea5aabfe33ab7ca4a5a8eb8e6d69f7e3ef40",
-        "public/docs/assets/agent_transcripts/alife_worked_example/metadata.edn": "8820e800d9f9137514d580b7c6bb6193fe01023cc5d69ad712bf4ae074a0a042"
+        "public/docs/assets/agent_transcripts/alife_worked_example/guides/layers-the-layers-panel.md": "73d7bd9e30530c99a59a6e40ead212767c8c5c96346101eeb52e32931890e6dc",
+        "public/docs/assets/agent_transcripts/alife_worked_example/metadata.edn": "2c05fcce79a8c71dba4d95740783743598cabf9f19a70a32edc20dd123255573"
       }
     },
     "assets/agent_transcripts/aperture_playground/metadata.edn": {
@@ -754,29 +787,34 @@
     },
     "assets/agent_transcripts/box_graph_demo/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:39:56.512Z",
-      "channels": 3,
+      "capturedAt": "2026-12-02T22:27:02.578Z",
+      "channels": 4,
       "file": "assets/web_publications/box_graph_demo/document/metadata.edn",
       "files": {
-        "assets/web_publications/box_graph_demo/document/metadata.edn": "92a5cd514c89535c5f4327bce0daca863570183f0fb7dd5e36ff1e8f6938aa83",
-        "assets/web_publications/box_graph_demo/document/outputs.json": "822c62bfebcc5a7124e3de3fa158ddd2ac56908da381cb1ad0b8973656dd59c8",
+        "assets/web_publications/box_graph_demo/document/metadata.edn": "4eee136e0ca7588d61cc8cc267b7b4d5928b92ced0ad4d3774fa9e10088a1a47",
+        "assets/web_publications/box_graph_demo/document/outputs.json": "df7c55645b3723853440a196b76ef4386298cccda5fd78c0bf24154b1bb54675",
         "assets/web_publications/box_graph_demo/outputs/0.html": "c7db6aa90c0c759a3680e7649f08fba5458293e99fbedc625c89bdc662f35694",
-        "assets/web_publications/box_graph_demo/outputs/1.html": "f85add454227522dcef0853208b7cf6f9be81a4e2718020b0c8a995e74b84bcc",
-        "assets/web_publications/box_graph_demo/outputs/2.html": "467c3e5baec80eeb04298d0008d8935026566053067d0d636b748a13690a0d15"
+        "assets/web_publications/box_graph_demo/outputs/1.html": "327b34794356250631c92fb57f5ee31e24c0a6b1e4d9788946f9fb550a5ef659",
+        "assets/web_publications/box_graph_demo/outputs/2.html": "efde04167f97a4cf7f2720fa87aa1badf21113cfeaa404b44a84cf0935506203",
+        "assets/web_publications/box_graph_demo/outputs/3.html": "467c3e5baec80eeb04298d0008d8935026566053067d0d636b748a13690a0d15"
       },
       "kinds": [],
       "outputs": "assets/web_publications/box_graph_demo/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/box_graph_demo.yaml": "c1c4f7dd8fe86ad8d34f3d0f92db21f574a69879ddd9734970accf5dba396018",
+        "dev_docs/agents/transcripts/box_graph_demo.yaml": "667b7eeb7b15524b8abd6a2fdafc4e252542460af3945dd4867a4dc75d1f777d",
+        "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_bee_code_.kt": "6a8f4d97163b72ab12588a2ec45e065f96f858a4c201e5283c270eda0ecb7501",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_bloom_code_.kt": "135d2464acd6cd3dec508d11ccd0eec7704dd7f0e90a0de94e92e1a40b7403da",
+        "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_comb_code_.kt": "9d01a93660a0bb49723b6638b07a4d9f03c4f65a8e7b34d4085847756537830b",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_garden_code_.kt": "ba0e28bdddece0e79d4ff72314b395c45c146ef2b0085489795c3c49c9a931d9",
+        "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_hive_code_.kt": "ee2ec52c7015896c3ba6d3d4a87b0f194c401fa4b48ea634b96f4e07cf82e6f5",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_left_code_.kt": "9cd47e7ff60097fc261df91f1b54dd9f7c7251d59eb5403caafebf29b20ee3f3",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_right_code_.kt": "8fc74f3378c116af5f7e711c7294e77ca7207c5619776132f0cf902364bc9908",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_sibling_code_.kt": "cb5eefcf91d7c57f5dedd62c23fa9cb9284e86fc45cf17a5cd09acbe123ee749",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_sketch_code_.kt": "2e11b03368baca6213a88cd0bbfe161f8a43044f96bf4321c409699f6b7ed899",
         "public/docs/assets/agent_transcripts/box_graph_demo/bgdemo_studio_code_.kt": "7d638a7f1cfffe9e5627881534f7aab348d776353c4a89fe5345df98f1b982f7",
+        "public/docs/assets/agent_transcripts/box_graph_demo/guides/funFeatures-actors-message-passing.md": "8280d05135069cda782a829c892f35085f43050abe4705bd3b721bad0b5161c0",
         "public/docs/assets/agent_transcripts/box_graph_demo/guides/running_code-property-inheritance-how-children-see-a-parents-values.md": "548331cf337382e7e454919d4c7c971df4fc6e379f6f6946a903fc5d3a4c4c42",
-        "public/docs/assets/agent_transcripts/box_graph_demo/metadata.edn": "231a0910f9e16a519ba94df24d4cfb967b02ee21004c67657b56174e72488615"
+        "public/docs/assets/agent_transcripts/box_graph_demo/metadata.edn": "8d207d9a341be97fadb257e6650f65a07f2b7a192e850f8d8e586f3b906df27f"
       }
     },
     "assets/agent_transcripts/braitenberg_brain_search/metadata.edn": {
@@ -1140,33 +1178,37 @@
     },
     "assets/agent_transcripts/clothoid_spline/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:46:10.437Z",
-      "channels": 6,
+      "capturedAt": "2026-12-02T22:27:55.676Z",
+      "channels": 8,
       "file": "assets/web_publications/clothoid_spline/document/metadata.edn",
       "files": {
-        "assets/web_publications/clothoid_spline/document/metadata.edn": "2d7b27e301e9557170f380496ae8df0f0488c6e8cb13b91e734cfafb4f5417ce",
-        "assets/web_publications/clothoid_spline/document/outputs.json": "d97fa270cf4f7ecef89d05ba29c5735a83ec5682eebe7cca46297e259b8e3143",
+        "assets/web_publications/clothoid_spline/document/metadata.edn": "553d4bd90cb5137b8c2f2943823c14286154f4d9149fdf6e506a0474f0196bb8",
+        "assets/web_publications/clothoid_spline/document/outputs.json": "c0a41d772d0aecc9123e77b5429d925419675d20a3d92c90e59559a6d029e764",
         "assets/web_publications/clothoid_spline/outputs/0.html": "fa32f6d4427db989940a56117bb3d560aa5775388a5aa9b616ed3b64f2cd60ee",
-        "assets/web_publications/clothoid_spline/outputs/1.html": "0b003a7b3f5680fea557e8d6f7e92f345a4af4a5863dd70d494bae6f5f31251c",
-        "assets/web_publications/clothoid_spline/outputs/2.html": "ff242a17b9051dcfea8f517eee1b31b441509ae5f791109be9865b198ca284b7",
-        "assets/web_publications/clothoid_spline/outputs/3.html": "c84f015a18c1067357f92e1c05710e9a3e5054defa64cadd07fce648eeef2de1",
-        "assets/web_publications/clothoid_spline/outputs/4.html": "2e0381f62c4637e8d3341c100358bc5e4015693c0b9e810834e8ad21bc248e79",
-        "assets/web_publications/clothoid_spline/outputs/5.html": "03ed6cb3eff6000e919abe3878f69333be7323fdf043323ca42485b4dddf6712"
+        "assets/web_publications/clothoid_spline/outputs/1.html": "0416f6428089d6d0565ce64ec9cf9bfcdf34bfd3095b4f56dd5e003162ca24db",
+        "assets/web_publications/clothoid_spline/outputs/2.html": "a3b6ba11402a67bb62950e1d8cd225ff0180a8152ff3709d5e0213a5fe443797",
+        "assets/web_publications/clothoid_spline/outputs/3.html": "0b003a7b3f5680fea557e8d6f7e92f345a4af4a5863dd70d494bae6f5f31251c",
+        "assets/web_publications/clothoid_spline/outputs/4.html": "ff242a17b9051dcfea8f517eee1b31b441509ae5f791109be9865b198ca284b7",
+        "assets/web_publications/clothoid_spline/outputs/5.html": "c84f015a18c1067357f92e1c05710e9a3e5054defa64cadd07fce648eeef2de1",
+        "assets/web_publications/clothoid_spline/outputs/6.html": "2e0381f62c4637e8d3341c100358bc5e4015693c0b9e810834e8ad21bc248e79",
+        "assets/web_publications/clothoid_spline/outputs/7.html": "03ed6cb3eff6000e919abe3878f69333be7323fdf043323ca42485b4dddf6712"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/clothoid_spline/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/clothoid_spline.yaml": "67a70cf20cfe7314ad2630778f87ea20dc524ce17275e83020e07a8925d026f5",
+        "dev_docs/agents/transcripts/clothoid_spline.yaml": "36011ace8256b374d553e0e06063e64c12b0b297841cd4315ca5950830833b79",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-circle_code_.kt": "f82082576d7ac113539742206e3e032181c0d05202065cec9e56b92ffb390ec5",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-corners_code_.kt": "d8f278a7688d492c31987c3da5dd27bb86446cce11855ebad0c60978ec6048b8",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-end-directions_code_.kt": "fc348920c202fde1181ddff92e4eacff2e0c15da52525b85414f3f00f738b56d",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-heights_code_.kt": "ed4b23071290f5ebc3c7a11472eb6e21dd0e3b12b59377763247f034d5fcdcd8",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-shape_code_.kt": "6881872c63f8662aba669c01c4f8b9e7612a75e221acbe84e60052ecb33c4f2e",
+        "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-sheet_code_.kt": "6a35cd6137c037b87649657c287c6b7719ac1ce9dbe5b24ad62dc9f4ec6f0497",
         "public/docs/assets/agent_transcripts/clothoid_spline/clothoid-spline-vs-cubic_code_.kt": "5169463402a8e919386de90203a5df634f4e92e3b715e6e5c2c70dd530a615a4",
         "public/docs/assets/agent_transcripts/clothoid_spline/guides/fline_examples-curvature-continuous-splines-clothoidsplinefrom.md": "f34682720cab76cc7a7137a94fa04183256f35ba8defb0dbbbd4022825f933c0",
-        "public/docs/assets/agent_transcripts/clothoid_spline/metadata.edn": "263fac12b7da56c9612bf2133951f887c867d91f17262c9241de86a545281b03"
+        "public/docs/assets/agent_transcripts/clothoid_spline/guides/spreadsheets-values-that-carry-units-vectors-and-drawings.md": "dee1d86a722bd61d54d841bcece00bc2431665be6d1e8c4b759adba9274e9b1d",
+        "public/docs/assets/agent_transcripts/clothoid_spline/metadata.edn": "268b3afa2650cb78660d2f64413355ec8d54466d9dbb2be53853de97f376b4e1"
       }
     },
     "assets/agent_transcripts/completion_rank_at_scale/metadata.edn": {
@@ -2366,28 +2408,33 @@
     },
     "assets/agent_transcripts/frames_lifecycle/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:00:08.861Z",
-      "channels": 3,
+      "capturedAt": "2026-12-02T22:27:50.984Z",
+      "channels": 5,
       "file": "assets/web_publications/frames_lifecycle/document/metadata.edn",
       "files": {
-        "assets/web_publications/frames_lifecycle/document/metadata.edn": "d904acbc56f05185cdc6f8671d2bfa6706a79ea79dfd02601199f63b193d3e59",
-        "assets/web_publications/frames_lifecycle/document/outputs.json": "0cff53901f1115e596095ae93594a2dd34ef1f306dd7b6ff3cc189e167b46437",
-        "assets/web_publications/frames_lifecycle/outputs/0.html": "2934d540d4a4132fb7e9e46081f94bf96dfb8eacbce9866999190418c4e8c473",
-        "assets/web_publications/frames_lifecycle/outputs/1.html": "5397b7ed4db5342574e7d99ba0131f546901320ecb0f0d8abe43a7c09dfb82f8",
-        "assets/web_publications/frames_lifecycle/outputs/2.html": "81d8a82f9e4a100f82f9525a076fbad8aeebd4743c14e37d79067713c367a8ae"
+        "assets/web_publications/frames_lifecycle/document/metadata.edn": "05d4c61e1106420580e80061586c8a3774c12b513d1742ea27840b40666a9893",
+        "assets/web_publications/frames_lifecycle/document/outputs.json": "ad0bc361b74284fe217bfcc9db034b6c1246dcf463e9905fb431872659a5f3d5",
+        "assets/web_publications/frames_lifecycle/outputs/0.html": "e3dfce127c8241bd7d8ac89cca34ed8a2fcc4694560b6f016f828686109f05df",
+        "assets/web_publications/frames_lifecycle/outputs/1.html": "87d1bbf7ebc014e47443d490653f6e15ba4ffca066cb66fa334ac15befe3d827",
+        "assets/web_publications/frames_lifecycle/outputs/2.html": "96bc3079e79706ab45adac57a32a46369d3a9bc81ca6df088844966fc1d9cf2a",
+        "assets/web_publications/frames_lifecycle/outputs/3.html": "c63346a8cce3ef9cf61dd24f437f67ababff773c1d0f6ed184d328916ad19bc0",
+        "assets/web_publications/frames_lifecycle/outputs/4.html": "8a488ff8d3c546df0aa13af0a626a51b31928568e890451fe3cc12404426f70e"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/frames_lifecycle/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/frames_lifecycle.yaml": "f2d414d73116498febc29792b630765b502859a169b8272b3d555af6033b232f",
+        "dev_docs/agents/transcripts/frames_lifecycle.yaml": "1f8e55e0f33bf984f9977e7f395e1aa9a2e0dacf76bd7205acdc44ac5591dc8f",
+        "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_asker_code_.kt": "ac7d9347ade0996092086238ef0ba600d5838ec7c1529508c0f9e46ee97257e5",
         "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_cleanup_code_.kt": "829f9eaf0efaff15fc49a14cd5a065a882a3ef09644bf1b7da5d4b4135daef89",
         "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_forever_code_.kt": "0a5e718f1080349852796506a5ae5d658eececf7cce8cb77ff7d224e59b9ff3e",
+        "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_glider_code_.kt": "a17b4d721cd93726f6b81f5d99b6d3b3a324dd92a72f80d0ac4ed75f10f8975c",
         "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_rerun_code_.kt": "c8b7dd2df4eaffc88bededa10355c138626303c4ec51ac70ecc13864edb000bf",
         "public/docs/assets/agent_transcripts/frames_lifecycle/frames_lifecycle_stops_code_.kt": "c681f8682e866f7f7602c2b103070cd22581e0aa9a550f1e0ad28f00ab9e4ea0",
         "public/docs/assets/agent_transcripts/frames_lifecycle/guides/animation_time_model.md": "ad10b036fa9f7b7f6f8bf32a0c8cf3ed576b8460572654d43e6ace8dbbfe351a",
-        "public/docs/assets/agent_transcripts/frames_lifecycle/metadata.edn": "b8f8ea57ec1bd70fb60e6fdfbc5e3c6d59cb4f158426d0cd783ba4d0a867775c"
+        "public/docs/assets/agent_transcripts/frames_lifecycle/guides/funFeatures-actors-message-passing.md": "15529d4bcfa4978df923bd4b069ed5314637f8135d41fc7a06439b8cd2d08f7c",
+        "public/docs/assets/agent_transcripts/frames_lifecycle/metadata.edn": "92f16b02e001d1f50d1c029abd70a560b65d8f5c7f1fd6c3b82156e8b9f69a8e"
       }
     },
     "assets/agent_transcripts/geodesic_carving/metadata.edn": {
@@ -3982,6 +4029,42 @@
         "public/docs/assets/afield_four_graphics/cluster-lod-field.png"
       ]
     },
+    "assets/agent_transcripts/nested_workshop/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T22:27:11.905Z",
+      "channels": 11,
+      "file": "assets/web_publications/nested_workshop/document/metadata.edn",
+      "files": {
+        "assets/web_publications/nested_workshop/document/metadata.edn": "808e949c66f0162282e471d53a6229b90ff0fbaff6846113a53dcf56e8f38c37",
+        "assets/web_publications/nested_workshop/document/outputs.json": "0e9ab72f865b8f9b1e038467ad25b535d06b7e2903fae43db23426f79e0ee4f8",
+        "assets/web_publications/nested_workshop/outputs/0.html": "f4a9448f3dd4eaf4b93af8e6bc03fcbf3e309a7b3f9b64dd41fdf3fe9cda4b41",
+        "assets/web_publications/nested_workshop/outputs/1.html": "fe2f61a3becd22bbf29698ba70f8eb42c45233a00fefe3132c9bdfe8e3ff8055",
+        "assets/web_publications/nested_workshop/outputs/10.html": "60d3d7be5bc899b875de270145ebedbdad01c9e3d4ac44d12599b168a5104372",
+        "assets/web_publications/nested_workshop/outputs/2.html": "60d3d7be5bc899b875de270145ebedbdad01c9e3d4ac44d12599b168a5104372",
+        "assets/web_publications/nested_workshop/outputs/3.html": "5acd6f616bd837bf29594e530e71249515198f8bc6b37e81f0fa5745335faf38",
+        "assets/web_publications/nested_workshop/outputs/4.html": "5acd6f616bd837bf29594e530e71249515198f8bc6b37e81f0fa5745335faf38",
+        "assets/web_publications/nested_workshop/outputs/5.html": "c29efc2faa62aa761b2cd049a0df22b245bb7a101806075d882567e35767c57f",
+        "assets/web_publications/nested_workshop/outputs/6.html": "5cfb3ed01e6e720fc3f423f84aa1a38225c07ab69f7253e2670a3fef13ce01bd",
+        "assets/web_publications/nested_workshop/outputs/7.html": "48386cde8381cc4e805317c70f1e26f0414e2c1edddae877d24f8a8e7554bf2f",
+        "assets/web_publications/nested_workshop/outputs/8.html": "60d3d7be5bc899b875de270145ebedbdad01c9e3d4ac44d12599b168a5104372",
+        "assets/web_publications/nested_workshop/outputs/9.html": "c100530bad5dc51581a02cc29b2c0629aa20fa405ee8dfb853a1cac2e205237c"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/nested_workshop/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/nested_workshop.yaml": "0656954777e39cc40449ad26b032d73f2cb9038c4287329a8383d017b45efc50",
+        "public/docs/assets/agent_transcripts/nested_workshop/guides/funFeatures-nesting.md": "85ea3ff3b2af40fe1456a705a091cacaf692ad24a8f3cf5f29bea4de742d76f3",
+        "public/docs/assets/agent_transcripts/nested_workshop/guides/layers-a-different-layout-on-each-layer.md": "6b93c1c6b2a4ac3252e694ea9b96c61089ef66434ade914530e02362c56d7d87",
+        "public/docs/assets/agent_transcripts/nested_workshop/metadata.edn": "5608d23b18054b6fee1050dead5421d6b84b6b455a963ab5f68a49f10f7f46e1",
+        "public/docs/assets/agent_transcripts/nested_workshop/nested_workshop_bench_code_.kt": "5152bd7a70d1cb2ab8fe119407c521b8390ddf2169ecd3a9b1e33964af8dfdfc",
+        "public/docs/assets/agent_transcripts/nested_workshop/nested_workshop_plan_code_.kt": "8fc26b867e5d2a4a88320ecdac5d69e4b92e92736efdc5eee2969783fc6cfdea",
+        "public/docs/assets/agent_transcripts/nested_workshop/nested_workshop_sketch_a_code_.kt": "60f9bb3ad77581158eb2c4d0fc439e0e196327831d4517b18cd2be3cb33691b2",
+        "public/docs/assets/agent_transcripts/nested_workshop/nested_workshop_sketch_b_code_.kt": "948e6b054bbba9ae9d4ad4bc39233a9353d5545f13fc3c4b8673d16f48c41056",
+        "public/docs/assets/agent_transcripts/nested_workshop/nested_workshop_workshop_code_.kt": "4e558b6224a4f21fcc52a0c630f821ce9759d05cb345bf149bb9639a119625d2"
+      }
+    },
     "assets/agent_transcripts/neural_clouds/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:12:36.934Z",
@@ -5188,25 +5271,28 @@
     },
     "assets/agent_transcripts/physical_piano/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:21:42.958Z",
-      "channels": 20,
+      "capturedAt": "2026-12-02T23:18:35.855Z",
+      "channels": 23,
       "file": "assets/web_publications/physical_piano/document/metadata.edn",
       "files": {
-        "assets/web_publications/physical_piano/document/metadata.edn": "6f462f120303d18cd2d7906d4cf3ab13f4578a65db67a46acf6e5f9ba1bd4acf",
-        "assets/web_publications/physical_piano/document/outputs.json": "1837d76fa9c3db5d09534c36645053b26e9bccf3734a187f7acd6b1a463c6198",
+        "assets/web_publications/physical_piano/document/metadata.edn": "c0b79ba79f50064eddf879e6321f11fe8d19e3b684cd0e015715abbc755a36d0",
+        "assets/web_publications/physical_piano/document/outputs.json": "6e4ef506d46bbb02e3ac70bf40facab5d22a70f35131e4e29a5aa105b4d1f9e7",
         "assets/web_publications/physical_piano/outputs/0.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/1.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/10.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/11.html": "c55d3531306e37d7b4afdfc2fbea780e85d21a9e339accf37972fac2d47909a5",
-        "assets/web_publications/physical_piano/outputs/12.html": "e6d94f7bebe22191bb5694c677c7cc1d9350e2ab8839f26ff204626af979bf22",
-        "assets/web_publications/physical_piano/outputs/13.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/physical_piano/outputs/12.html": "cd8af3acf14c9ed562bdc67cdde862888a8884d27a6dac0c09390b11756f10e5",
+        "assets/web_publications/physical_piano/outputs/13.html": "b91bd1dcd683fe183aaa0caf719847b2beba6a94483cc76cc9e491578a603f3c",
         "assets/web_publications/physical_piano/outputs/14.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
-        "assets/web_publications/physical_piano/outputs/15.html": "6ad3a8bd9a0ea1952e066c5fa085897e2c1abeefaa8ae5cdae84dd7f46921ced",
+        "assets/web_publications/physical_piano/outputs/15.html": "e6d94f7bebe22191bb5694c677c7cc1d9350e2ab8839f26ff204626af979bf22",
         "assets/web_publications/physical_piano/outputs/16.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/17.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
-        "assets/web_publications/physical_piano/outputs/18.html": "37960cb6033bd2d1843fdc3c8226107d1355ca329c3090f59386eee256a96475",
+        "assets/web_publications/physical_piano/outputs/18.html": "6ad3a8bd9a0ea1952e066c5fa085897e2c1abeefaa8ae5cdae84dd7f46921ced",
         "assets/web_publications/physical_piano/outputs/19.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/2.html": "f621e4d8e5ff030a23b195fe81dfa6773e917ef449098b8f59423603fef82f37",
+        "assets/web_publications/physical_piano/outputs/20.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
+        "assets/web_publications/physical_piano/outputs/21.html": "37960cb6033bd2d1843fdc3c8226107d1355ca329c3090f59386eee256a96475",
+        "assets/web_publications/physical_piano/outputs/22.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/3.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/4.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
         "assets/web_publications/physical_piano/outputs/5.html": "0ca926d6b703c072bffbc8aa8b3bb5bf9ddd63cf054598127dfe56b834125130",
@@ -5220,10 +5306,10 @@
       ],
       "outputs": "assets/web_publications/physical_piano/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/physical_piano.yaml": "4af989cfeb82f9c186ce9c1eaaad217423eb0a5fc584b907cd7846d1faee3266",
+        "dev_docs/agents/transcripts/physical_piano.yaml": "ea28a2182910a92eb3dfd8368f6d07999955a1dafae2135e7b351e54fdaec10a",
         "public/docs/assets/agent_transcripts/physical_piano/guides/reference-synthesis.md": "36525063b67318cbafb142e468648ff6053af641b31867434242aa428657d749",
         "public/docs/assets/agent_transcripts/physical_piano/guides/sound.md": "73a6f833c01ea75887b424610eb2c48a1d491b1af70dcb6578f0de21611204d6",
-        "public/docs/assets/agent_transcripts/physical_piano/metadata.edn": "47fab35c73ee4da95b5386646a58a4309b1d23332f201de2cc5b626a971d9dd0",
+        "public/docs/assets/agent_transcripts/physical_piano/metadata.edn": "714f9d52deb3510e7444db33714e0a0682c5346c5dbe41f3caadd6ac1950a127",
         "public/docs/assets/agent_transcripts/physical_piano/piano_a4_code_.kt": "789c1bd2e57d62cfab2944b92a98b02cc19a73d66a26e19dbefc482dd63476d9",
         "public/docs/assets/agent_transcripts/physical_piano/piano_close_code_.kt": "097c5f33681b6f7c035a7542936b73dbb85ce90a40b8d1807fea9ead49fc1aee",
         "public/docs/assets/agent_transcripts/physical_piano/piano_close_live_code_.kt": "8baa764a57cccdb1bb69d034ecf599a9c845f5ce887ecb7e906fe6ceeac343fe",
@@ -5235,6 +5321,7 @@
         "public/docs/assets/agent_transcripts/physical_piano/piano_prepared_code_.kt": "3e964611f6a035b165b9b29d7b3fbc5f3f89125022e656f46a33b374f15008e3",
         "public/docs/assets/agent_transcripts/physical_piano/piano_prepared_live_code_.kt": "f14e39bbe81617b2841ffec3a64a538d99f8b442f3a5cc6b879de7a3b0cb8689",
         "public/docs/assets/agent_transcripts/physical_piano/piano_string_code_.kt": "0c4a370dca77a7dd8a44b458cf55742e6aba01a9c83a948e4cec9286976e40c3",
+        "public/docs/assets/agent_transcripts/physical_piano/piano_string_sheet_code_.kt": "a0a8b1552e9ea02b5e6f65dd5a646e6cb749f01346d2b56c238e5e39cf547aa3",
         "public/docs/assets/agent_transcripts/physical_piano/piano_through_code_.kt": "58559abe033cd16d6486d10332f46d7abafe826b6cb7ff81006ede8cdf968b49",
         "public/docs/assets/agent_transcripts/physical_piano/piano_wobble_code_.kt": "60557111031264120c8895b0bedf3b77835b85b9a0fe55bcbb4aab23e2fbf00a"
       }
@@ -6505,13 +6592,13 @@
     },
     "assets/agent_transcripts/spreadsheet_constraints/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:30:10.670Z",
+      "capturedAt": "2026-12-02T23:19:12.505Z",
       "channels": 2,
       "file": "assets/web_publications/spreadsheet_constraints/document/metadata.edn",
       "files": {
         "assets/web_publications/spreadsheet_constraints/document/metadata.edn": "e347420b220f19ddcb88b54009ff6c6e43e755a1a46a62bdfba424dfa4ac6d0e",
-        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "72b15a00a76ff17eb64d4a5d72892d0c0e6f384797cb5b32af42ec18cb86f4bb",
-        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "e6be2aeda3047ef7ba3d9c2f95a2929b77020a75aadf4d00450f266377cd72ad",
+        "assets/web_publications/spreadsheet_constraints/document/outputs.json": "db83b362843e5dd3e4f9f26bae612e454c2ff91ce639f0fe194edc6a3025a4d3",
+        "assets/web_publications/spreadsheet_constraints/outputs/0.html": "60e05112a5d26cd6120aeaf9dc0e6ce86bb455ec8946216cb80c90513137c4f2",
         "assets/web_publications/spreadsheet_constraints/outputs/1.html": "825043618524952cd530207d7613ee5d5be7eed85378abc5edac24f6efc278e6"
       },
       "kinds": [],
