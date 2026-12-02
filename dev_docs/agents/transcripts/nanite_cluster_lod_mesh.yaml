@@ -84,10 +84,14 @@ operations:
           module += "clusters" to clusters
 
           controlGroup("Cluster LOD") {
-              slider("Error threshold (pixels)", min = 0.1, max = 10.0, initialValue = view.pixels) { view.pixels = it }
+              slider("Error threshold (pixels)", min = 0.1, max = 10.0, initialValue = view.pixels) {
+                  view.pixels = it
+                  println("${it.f1} px: ${view.drawnTriangles()} triangles in the cut")
+              }
           }
           displayOpen("Cluster LOD")
           println("${view.gpu.clusterCount} clusters, ${view.gpu.triangleCount} triangles over ${view.dag.levels} levels; ${clusters.x} task workgroups")
+          println("${view.pixels.f1} px: ${view.drawnTriangles()} triangles in the cut")
         task: |
           #version 460
           #extension GL_EXT_mesh_shader : require
@@ -103,16 +107,23 @@ operations:
               mat4 m;
               vec4 eye;   // camera position; w = pixels per unit at distance 1
               vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
-              vec4 place; // where this copy is drawn
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
               lodTris lodTris;
           } pc;
 
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
           // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
           float projected(float err, vec4 sphere) {
               if (err >= 1e29) return 1e30;
-              float d = max(length(sphere.xyz + pc.place.xyz - pc.eye.xyz) - sphere.w, 1e-4);
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
               return err / d * pc.eye.w;
           }
 
@@ -135,7 +146,7 @@ operations:
           // Is the sphere at least partly inside the four side planes of the view frustum?
           bool inFrustum(vec4 sphere) {
               mat4 vp = pc.p * pc.m;
-              vec3 c = sphere.xyz + pc.place.xyz;
+              vec3 c = toWorld(sphere.xyz);
               for (int i = 0; i < 4; i++) {
                   int axis = i / 2;
                   float sgn = (i % 2 == 0) ? 1.0 : -1.0;
@@ -173,16 +184,23 @@ operations:
               mat4 m;
               vec4 eye;   // camera position; w = pixels per unit at distance 1
               vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
-              vec4 place; // where this copy is drawn
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
               lodTris lodTris;
           } pc;
 
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
           // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
           float projected(float err, vec4 sphere) {
               if (err >= 1e29) return 1e30;
-              float d = max(length(sphere.xyz + pc.place.xyz - pc.eye.xyz) - sphere.w, 1e-4);
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
               return err / d * pc.eye.w;
           }
 
@@ -224,7 +242,7 @@ operations:
               vec4 t = pc.lodTris.t[tri];
               for (int k = 0; k < 3; k++) {
                   int v = 3 * i + k;
-                  vec3 pos = pc.lodVerts.v[int(t[k])].xyz + pc.place.xyz;
+                  vec3 pos = toWorld(pc.lodVerts.v[int(t[k])].xyz);
                   gl_MeshVerticesEXT[v].gl_Position = pc.p * pc.m * vec4(pos, 1.0);
                   clusterId[v] = c;
                   level[v] = int(errors.z);
@@ -250,16 +268,23 @@ operations:
               mat4 m;
               vec4 eye;   // camera position; w = pixels per unit at distance 1
               vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
-              vec4 place; // where this copy is drawn
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
               lodTris lodTris;
           } pc;
 
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
           // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
           float projected(float err, vec4 sphere) {
               if (err >= 1e29) return 1e30;
-              float d = max(length(sphere.xyz + pc.place.xyz - pc.eye.xyz) - sphere.w, 1e-4);
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
               return err / d * pc.eye.w;
           }
 

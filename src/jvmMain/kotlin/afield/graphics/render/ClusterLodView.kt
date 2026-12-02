@@ -30,7 +30,7 @@ import kotlin.math.tan
  *     mat4 p; mat4 m;   // camera
  *     vec4 eye;         // camera position, w = pixels per unit at distance 1
  *     vec4 lod;         // x = threshold in pixels, y = seconds, z = cluster count, w = triangle count
- *     vec4 place;       // xyz = where this copy of the mesh is drawn
+ *     vec4 place;       // xyz = where this copy of the mesh is drawn, w = its turn about y
  *     lodVerts lodVerts; lodClusters lodClusters; lodTris lodTris;
  * } pc;
  * ```
@@ -68,6 +68,9 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
     /** Screen-space error threshold in pixels: a cluster is drawn when its projected error is at most this and its group's is above it. */
     var pixels = 1.0
 
+    /** Turn about y, in radians, applied to every attached copy (the shaders' `place.w`). */
+    var turn = 0.0
+
     /** Vertical field of view used to turn object-space error into pixels, in degrees. */
     var fovDegrees = 60.0
 
@@ -75,6 +78,26 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
 
     /** Pixels per unit at distance 1, for the window's current height. */
     fun projScale(): Float = (renderer.window.height / (2 * tan(Math.toRadians(fovDegrees / 2)))).toFloat()
+
+    /**
+     * How many triangles the shaders draw for a copy at [place] with threshold `pixels * scale`:
+     * the same cut, made on the CPU with [afield.geometry.mesh.ClusterGpu.selected].
+     */
+    fun drawnTriangles(place: Vec3 = vec(0, 0, 0), scale: Double = 1.0): Int {
+        // the eye in the mesh's own frame: undo the copy's move, then its turn
+        val dx = camera.at.x - place.x
+        val dz = camera.at.z - place.z
+        val c = kotlin.math.cos(turn).toFloat()
+        val s = kotlin.math.sin(turn).toFloat()
+        val ex = c * dx - s * dz
+        val ez = s * dx + c * dz
+        val ey = camera.at.y - place.y
+        val px = (pixels * scale).toFloat()
+        val proj = projScale()
+        var n = 0
+        for (k in 0 until gpu.clusterCount) if (gpu.selected(k, px, ex, ey, ez, proj)) n += gpu.clusters[16 * k + 11].toInt()
+        return n
+    }
 
     /**
      * Binds the camera, threshold and buffers to [m]'s push constants and sizes it to draw three
@@ -110,7 +133,7 @@ class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()
         if (push.offsets.containsKey("m")) push.setPushConstant("m", camera.m) { error("m") }
         bind("eye") { vec(camera.at.x, camera.at.y, camera.at.z, projScale()) }
         bind("lod") { vec(pixels * scale, (System.nanoTime() - start) / 1e9, gpu.clusterCount, gpu.triangleCount) }
-        bind("place") { vec(place.x, place.y, place.z, 0) }
+        bind("place") { vec(place.x, place.y, place.z, turn) }
         bind("lodVerts") { vertices }
         bind("lodClusters") { clusters }
         bind("lodTris") { triangles }
