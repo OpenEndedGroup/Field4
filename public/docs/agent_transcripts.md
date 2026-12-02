@@ -5721,10 +5721,12 @@ macro run exact_triangle_coverage
 
 ### nanite_cluster_lod
 
-**Nanite-style cluster level of detail, crack free.** CPU boxes build a cluster DAG over a bumpy torus
-with `ClusterLod`, show the crack two separately simplified halves open and the locked border that
-closes it, the DAG with its cut, and triangles drawn against the error threshold; beneath a renderer, a
-box draws the view-dependent cut coloured by cluster id at two thresholds. See
+**Nanite-style cluster level of detail, cut on the GPU.** CPU boxes build a cluster DAG over a bumpy
+torus with `ClusterLod`, show the crack two separately simplified halves open and the locked border
+that closes it, the DAG with its cut, and triangles drawn against the error threshold. Beneath a
+renderer, `ClusterLodView` uploads the DAG once and a box's vertex shader makes the view-dependent cut,
+coloured by cluster at two thresholds; two child boxes inherit that vertex shader and override only the
+fragment shader, shading by DAG level and outlining triangles. See
 [Cluster level of detail](afield_four_graphics.md#cluster-lod).
 
 ```diffstatic {data-lang=text}
@@ -5733,6 +5735,21 @@ macro run nanite_cluster_lod
 ```
 
 [Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod/metadata.edn)
+
+### nanite_cluster_lod_mesh
+
+**The cluster cut in task and mesh shaders.** A million-triangle torus uploaded once with
+`ClusterLodView`; a task shader makes the cut and a frustum test per cluster and launches mesh
+workgroups only for the clusters it keeps, and the mesh shader emits their triangles, coloured by DAG
+level with their edges drawn. Needs a GPU with mesh shaders. See
+[With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders).
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod_mesh --file dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml
+macro run nanite_cluster_lod_mesh
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod_mesh/metadata.edn)
 
 ### atmospheric_sky
 

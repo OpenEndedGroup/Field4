@@ -1175,6 +1175,9 @@ object DemoTranscriptExecSmokeTest {
         // Opens a Vulkan window to draw the cluster cut; ClusterLod itself (build, cut, cutView,
         // simplify, coloredSoup) is graded headless by ClusterLodTest.
         "nanite_cluster_lod",
+        // Needs VK_EXT_mesh_shader for its task and mesh shaders; ClusterLod and the packed arrays the
+        // task shader reads are graded headless by ClusterLodTest.
+        "nanite_cluster_lod_mesh",
         // Opens a Vulkan window and renders the fabricated renderer's fixed and virtual shadow maps;
         // the same harness call is graded on the GPU by the docs smoke docs.fabricate.virtual-shadows.
         "virtual_shadow_maps",
