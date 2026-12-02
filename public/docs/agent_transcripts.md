@@ -3901,6 +3901,33 @@ with the CPU library and its plotter hatching, is [Hölder dither](holder_dither
 
 [Open →](offline.html?file=assets/agent_transcripts/holder_dither_gpu/metadata.edn)
 
+### gpu_demo_fur
+
+**Shell fur on a torus.** One box beneath the renderer draws a torus 64 times, each copy pushed out
+along its normals, and its fragment shader keeps only the pixels inside a strand, so the stack of
+shells reads as fur. Sliders for the shell count, fur length, strand density and gravity. The
+walkthrough is [Classic GPU tech demos](gpu_tech_demos.md#shell-fur).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_fur/metadata.edn)
+
+### gpu_demo_hatching
+
+**Hatching by tone with a tonal art map.** A lit torus drawn in pen strokes: six nested stroke
+tones, generated in the fragment shader and blended by the lighting, after Praun et al. 2001.
+Sliders for stroke spacing and width, the light's direction and the tone curve. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#hatching-by-tone).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_hatching/metadata.edn)
+
+### gpu_demo_car_paint
+
+**Layered car paint.** A torus in a red base coat, metallic flakes and a Fresnel clear coat, the
+three stages side by side or one at a time. Sliders for the stage, flake size, sparkle and
+clear-coat strength. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#layered-car-paint).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_car_paint/metadata.edn)
+
 ### madp_chargrid
 
 **A picture as a grid of glyph indices.** A box's program writes numbers into a 40 × 25 grid with
