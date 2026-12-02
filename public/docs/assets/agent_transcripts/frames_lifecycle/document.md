@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 3 · re-run replaces, it does not stack
@@ -196,9 +196,99 @@ frames {
     }
 ```
 
-## 4. 2 · stops itself after six seconds
+## 4. 5 · glides when asked
 
-<!-- field-box id="frames_lifecycle_stops" index="3" -->
+<!-- field-box id="frames_lifecycle_glider" index="3" -->
+
+### Narrative
+
+From `code`
+
+A handler runs on the frame loop, so it can take as many frames as it likes before it
+replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
+and answers with the number of frames that took.
+
+```edn [field-box id="frames_lifecycle_glider" role="properties"]
+{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 44 "characters" 1239 "sha256" "a0f429be91d7c7d2602fa8faece9a1f1b9e76bc04060c1c0a066b1b664ef9e2c"}]}
+```
+
+```kotlin [field-property box="frames_lifecycle_glider" name="code" path="frames_lifecycle_glider_code_.kt"]
+// A handler runs on the frame loop, so it can take as many frames as it likes before it
+// replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
+// and answers with the number of frames that took.
+var x = 300.0
+var y = 125.0
+
+val draw: () -> Unit = {
+    val border = fline {
+        rect(6.0, 6.0, 588.0, 238.0)
+        color = vec(0.55, 0.62, 0.72, 0.7)
+        thickness = 1.4
+    }
+    val disc = fline {
+        circle(x, y, 14.0)
+        color = vec(0.92, 0.59, 0.27, 1.0)
+        filled = true
+        stroked = false
+    }
+    lines(border, disc, channel = "main", w = 600.0, h = 250.0, fitToSize = true)
+}
+draw()
+
+onMessage<Vec2> {
+    val x0 = x
+    val y0 = y
+    val started = AnimationClock.nowSeconds()
+    var nextDraw = 0.0
+    var frames = 0
+    var t = 0.0
+    while (t < 1.0) {
+        val elapsed = AnimationClock.nowSeconds() - started
+        t = (elapsed / 0.6).coerceAtMost(1.0)
+        val ease = t * t * (3 - 2 * t)
+        x = x0 + (payload.x - x0) * ease
+        y = y0 + (payload.y - y0) * ease
+        if (elapsed >= nextDraw || t >= 1.0) {
+            draw()
+            nextDraw = elapsed + 1.0 / 30.0
+        }
+        frame()
+        frames++
+    }
+    reply(frames)
+}
+```
+
+## 5. 6 · asks, and waits
+
+<!-- field-box id="frames_lifecycle_asker" index="4" -->
+
+### Narrative
+
+From `code`
+
+Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
+the four glides happen one after another, never at once.
+
+```edn [field-box id="frames_lifecycle_asker" role="properties"]
+{"id" "frames_lifecycle_asker" "index" 4 "name" "6 · asks, and waits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 · asks, and waits" "_tombstone" false "frame" #afield/rect [700.0 1100.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_asker_code_.kt" "lines" 9 "characters" 573 "sha256" "ac7d9347ade0996092086238ef0ba600d5838ec7c1529508c0f9e46ee97257e5"}]}
+```
+
+```kotlin [field-property box="frames_lifecycle_asker" name="code" path="frames_lifecycle_asker_code_.kt"]
+// Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
+// the four glides happen one after another, never at once.
+val glider = thisBox.named("5 · glides when asked")
+go {
+    val corners = [vec(60.0, 60.0), vec(540.0, 60.0), vec(540.0, 190.0), vec(60.0, 190.0)]
+    val counts = corners.map { glider.sendAndAwait<Vec2, Int>(it).getOrNull() ?: 0 }
+    markdown("each glide took ${counts.joinToString(", ")} frames: as many as the loop ran in 0.6 s")
+    check(counts.all { it > 1 }) { "a glide should take more than one frame: $counts" }
+}
+```
+
+## 6. 2 · stops itself after six seconds
+
+<!-- field-box id="frames_lifecycle_stops" index="5" -->
 
 ### Narrative
 
@@ -208,7 +298,7 @@ After six seconds, end() cancels this animation. Its .end block paints the red
 final frame before the loop stops.
 
 ```edn [field-box id="frames_lifecycle_stops" role="properties"]
-{"id" "frames_lifecycle_stops" "index" 3 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2267 "sha256" "c681f8682e866f7f7602c2b103070cd22581e0aa9a550f1e0ad28f00ab9e4ea0"}]}
+{"id" "frames_lifecycle_stops" "index" 5 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2267 "sha256" "c681f8682e866f7f7602c2b103070cd22581e0aa9a550f1e0ad28f00ab9e4ea0"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_stops" name="code" path="frames_lifecycle_stops_code_.kt"]
