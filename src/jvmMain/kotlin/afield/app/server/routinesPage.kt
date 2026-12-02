@@ -46,6 +46,10 @@ internal val routineEfforts = setOf("", "low", "medium", "high", "xhigh", "max")
 private val routineCron = Regex("[0-9*/,\\- ]{9,64}")
 private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:\\[\\]-]{0,63})?")
 private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc)")
+
+/** A token from `claude setup-token`, once whitespace is gone: a paste of one that the terminal
+ * wrapped arrives with a line break inside it. */
+private val routineSignInToken = Regex("[A-Za-z0-9._-]{20,1000}")
 private const val ROUTINE_TEXT_LIMIT = 200_000
 
 /**
@@ -146,6 +150,16 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
             null
         }
         "scheduler-install" -> RoutineCommand(listOf("install-scheduler", "--apply", "--json"))
+        // The token goes to stdin, never into an argument another process could read.
+        "sign-in-token" -> request.text.filterNot { it.isWhitespace() }.takeIf { routineSignInToken.matches(it) }?.let {
+            RoutineCommand(listOf("install-scheduler", "--apply", "--json", "--env=CLAUDE_CODE_OAUTH_TOKEN"), it + "\n")
+        }
+        "sign-in-forget" -> RoutineCommand(listOf("install-scheduler", "--apply", "--json", "--unset-env=CLAUDE_CODE_OAUTH_TOKEN"))
+        "sign-in-check" -> if (request.runner in setOf("claude", "codex")) {
+            RoutineCommand(listOf("check-sign-in", "--runner=${request.runner}", "--json"))
+        } else {
+            null
+        }
         "scheduler-uninstall" -> RoutineCommand(listOf("uninstall-scheduler", "--json"))
         else -> null
     }
@@ -252,7 +266,8 @@ internal fun Route.installRoutinesRoutes(policy: DocsAccessPolicy) {
         val command = routineActionCommand(request)
             ?: return@post call.respond(HttpStatusCode.BadRequest, "not a valid ${request.action} request")
         // Proposing an edit waits for the landing queue to take it; everything else answers at once.
-        val timeout = if (request.action == "propose-edit") 180L else 60L
+        // A sign-in check waits for the agent's answer.
+        val timeout = if (request.action == "propose-edit" || request.action == "sign-in-check") 180L else 60L
         val (code, output) = withContext(Dispatchers.IO) { runRoutinesTool(checkout, command.arguments, command.stdin, timeout) }
         if (code != 0) {
             return@post call.respond(HttpStatusCode.Conflict, output.ifBlank { "tools/routines.py ${command.arguments.first()} exited $code" })

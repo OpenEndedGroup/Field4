@@ -94,7 +94,11 @@ echoing it (or reads the first line of a piped stdin) and stores it in the job's
 `EnvironmentVariables`. A run started from the page or a shell gets them too. The plist is written owner-only, a reinstall (the page's button included)
 keeps what is there, `--unset-env NAME` removes one, and without `--apply` the printed job shows
 names, never values. For Claude runs, make the token once with `claude setup-token`; the
-interactive sign-in can lapse overnight.
+interactive sign-in can lapse overnight. The page's **This machine** section takes the token
+(whitespace removed, since the terminal wraps it), stores it this way and tests it;
+`routines.py check-sign-in --runner claude|codex` is the same test: one short request, made the
+way a scheduled run makes it. A run whose log ends in a sign-in refusal reads "could not sign in"
+in its history.
 
 An older install that passed names (`install-scheduler docs-voice ... --agent codex`) keeps that
 fixed list until it is reinstalled; the first configuration written keeps those routines on, with

@@ -88,4 +88,21 @@ class RoutinesPageTest {
             assertNull(routineActionCommand(RoutineAction(action = "mail-reply", name = "scout", id = "20261202-151719-014209-routine", notes = listOf(bad))), bad.toString())
         }
     }
+
+    @Test
+    fun aPastedTokenGoesOverStdinWithTheTerminalsLineBreakRemoved() {
+        // `claude setup-token` prints the token wrapped across two lines; a paste keeps the break.
+        val stored = routineActionCommand(RoutineAction(action = "sign-in-token", text = "sk-ant-oat01-abcdefghij\nKLMNOP_qrs-tuv \n"))
+        assertEquals(listOf("install-scheduler", "--apply", "--json", "--env=CLAUDE_CODE_OAUTH_TOKEN"), stored?.arguments)
+        assertEquals("sk-ant-oat01-abcdefghijKLMNOP_qrs-tuv\n", stored?.stdin)
+        for (bad in listOf("", "short", "sk-ant-oat01-abcdefghij;rm -rf /", "x".repeat(1001))) {
+            assertNull(routineActionCommand(RoutineAction(action = "sign-in-token", text = bad)), bad)
+        }
+        assertEquals(
+            listOf("install-scheduler", "--apply", "--json", "--unset-env=CLAUDE_CODE_OAUTH_TOKEN"),
+            routineActionCommand(RoutineAction(action = "sign-in-forget"))?.arguments,
+        )
+        assertEquals(listOf("check-sign-in", "--runner=codex", "--json"), routineActionCommand(RoutineAction(action = "sign-in-check", runner = "codex"))?.arguments)
+        for (runner in listOf(null, "", "field", "--x")) assertNull(routineActionCommand(RoutineAction(action = "sign-in-check", runner = runner)), runner.toString())
+    }
 }
