@@ -19,6 +19,88 @@ p = 1 is the ordinary average; as p grows the mean tends to the largest g<sub>i<
 follows every pencil's midlines and you get crosshatching; as p falls it tends to the smallest, so
 ink appears only where all the pencils are far from their lines at once, which is a grid of dots.
 
+## One pencil on a flat tone
+
+The simplest case is one pencil and a picture of a single grey a. A pixel is white where a > g, and
+g rises evenly from 0 on a line to 1 halfway between two, so the white bands are a × spacing wide
+and the black ones (1 − a) × spacing. Tone sets the width of the strokes and nothing else. These are
+the six tones of the paper's Fig. 12, from a = 0.3 to 0.8, with the lines at 45°:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/tone_ramp.png" alt="six square panels in two rows of black and white diagonal stripes, all at the same spacing. Top row a = 0.3, 0.4, 0.5: wide black stripes with thin white gaps, the white widening to equal stripes at 0.5. Bottom row a = 0.6, 0.7, 0.8: the white bands keep widening and the black stripes thin to fine lines" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-tone-ramp" embed=true}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+// One pencil, lines 24 pixels apart, at the 45 degrees of the paper's figure.
+val pencil = HolderDither.pencils(1, angle = PI / 4, spacing = 24.0)
+val tones = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+val panels = tones.map { a -> HolderDither.toArgb(HolderDither.dither(Tone.of(200, 200) { _, _ -> a }, 1.0, pencil)) }
+val (pixels, w, h) = HolderDither.montage(panels, 200, 200, columns = 3)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+## Patterns on a flat tone
+
+With more than one pencil the exponent decides the shape of the marks. On a flat tone of 0.5, with
+every pencil's lines passing through the middle of the panel (the paper's common reference point),
+two perpendicular pencils give the paper's Fig. 15. Left to right, top to bottom, p is ∞, 2, 1, 0,
+−1 and −∞:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/patterns_2.png" alt="six square panels of black and white patterns from two perpendicular pencils. Top row: p = infinity, small white squares in a black grid; p = 2, round white holes; p = 1, a black and white diamond checkerboard. Bottom row: p = 0, round black dots on white; p = -1, rounded black squares; p = -infinity, small sharp black squares on white" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-patterns-2" embed=true}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val size = 240
+val flat = Tone.of(size, size) { _, _ -> 0.5 }
+val powers = [Double.POSITIVE_INFINITY, 2.0, 1.0, 0.0, -1.0, Double.NEGATIVE_INFINITY]
+
+// Two pencils 40 pixels apart, one line of each through the panel's centre.
+val pencils = HolderDither.pencils(2, angle = 0.0, spacing = 40.0, originX = size / 2.0, originY = size / 2.0)
+val panels = powers.map { p -> HolderDither.toArgb(HolderDither.dither(flat, p, pencils)) }
+val (pixels, w, h) = HolderDither.montage(panels, size, size, columns = 3)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+The maximum leaves white only where both pencils are below the tone, a square of a² of each cell;
+the arithmetic mean leaves a diamond of half; the minimum is white wherever either pencil is, and
+the black shrinks to squares of (1 − a)². Coverage only ever grows as p falls, which is the paper's
+Eq. 4. Three pencils at π/3 put the same sequence on a triangular lattice, the paper's Fig. 16:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/patterns_3.png" alt="six square panels of patterns from three pencils at 60 degrees. Top row: p = infinity, small white hexagons in black; p = 2, round white holes on a hexagonal grid; p = 1, larger white hexagons. Bottom row: p = 0, round black dots; p = -1, rounded black triangles; p = -infinity, small sharp black triangles pointing alternately up and down on white" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-patterns-3" embed=true}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val size = 240
+val flat = Tone.of(size, size) { _, _ -> 0.5 }
+val powers = [Double.POSITIVE_INFINITY, 2.0, 1.0, 0.0, -1.0, Double.NEGATIVE_INFINITY]
+val pencils = HolderDither.pencils(3, angle = 0.0, spacing = 40.0, originX = size / 2.0, originY = size / 2.0)
+val panels = powers.map { p -> HolderDither.toArgb(HolderDither.dither(flat, p, pencils)) }
+val (pixels, w, h) = HolderDither.montage(panels, size, size, columns = 3)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+Six pencils at π/6 no longer share a lattice. Their lines all pass through the centre, so the
+pattern has rotational symmetry about it and none of translation, the paper's Fig. 17. A darker
+tone, 0.3, and a finer spacing show the lace that p = −1 makes of the pencils' white lines. The
+paper's figure has more white at the maximum and more black at the minimum than any one tone gives
+here, so its panels were probably not all made at the same tone:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/patterns_6.png" alt="six square panels of patterns from six pencils at 30 degrees, each symmetric about its centre. Top row: p = infinity, nearly solid black with a few white specks; p = 2 and p = 1, white dots and short dashes in rings round a central dot on black. Bottom row: p = 0, a black field pierced by white stars and rings; p = -1, a lace of white lines and rosettes over black; p = -infinity, mostly white with black wedges arranged in rosettes" wait="2" timeout="120" capture="box" open-outputs="true" padding="12" name="holder-dither-patterns-6" embed=true}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val size = 240
+val flat = Tone.of(size, size) { _, _ -> 0.3 }
+val powers = [Double.POSITIVE_INFINITY, 2.0, 1.0, 0.0, -1.0, Double.NEGATIVE_INFINITY]
+val pencils = HolderDither.pencils(6, angle = 0.0, spacing = 22.0, originX = size / 2.0, originY = size / 2.0)
+val panels = powers.map { p -> HolderDither.toArgb(HolderDither.dither(flat, p, pencils)) }
+val (pixels, w, h) = HolderDither.montage(panels, size, size, columns = 3)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
 ## The p sweep
 
 This box loads a rendered photograph, turns it grey, and dithers it with the same two pencils at
@@ -69,6 +151,52 @@ val three = HolderDither.dither(tone, p, HolderDither.pencils(3, angle = PI / 4,
 
 val (pixels, w, h) =
     HolderDither.montage([HolderDither.toArgb(two), HolderDither.toArgb(three)], tone.width, tone.height, columns = 2)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+## Stationary pencils on a portrait
+
+The paper's Fig. 14 puts the same three arrangements on a photograph: one pencil gives parallel
+hatching, two perpendicular ones at p = 2 a square grid of dots, and three at π/3 a hexagonal one.
+The pencils stay put; only the dots' size follows the picture. This is Alexander Gardner's 1863
+portrait of Lincoln, the photograph the paper uses for its Fig. 18:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/stationary.png" alt="three black and white dithers of the Lincoln portrait side by side, all with lines 5 pixels apart. Left, one diagonal pencil: parallel diagonal hatching, thick in the hair, beard and coat and thin on the forehead and cheeks. Middle, two pencils at p = 2: a square grid of black dots that grow and merge in the shadows. Right, three pencils: the same on a hexagonal grid" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-stationary" embed=true scale="1.4"}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 360).grey()
+
+// One, two and three pencils 5 pixels apart, combined with the root-mean-square mean, p = 2.
+val panels =
+    [1, 2, 3].map { n ->
+        HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = -PI / 4, spacing = 5.0)))
+    }
+val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 3)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+The period is the other control. The paper's Figs. 20 and 21 hold the arrangement and p fixed and
+widen the spacing; at a fine period the marks disappear into tone, at a coarse one the pattern
+takes over the picture. Top, two pencils; bottom, three; both at p = 2, with lines 3, 4, 6 and 8
+pixels apart:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/periods.png" alt="eight dithers of the Lincoln portrait in two rows of four. Top row, two perpendicular pencils at p = 2 with the spacing growing left to right: at 3 pixels a fine, almost continuous-tone image, then visible square dot grids that grow coarser until at 8 pixels the face is drawn with large dots. Bottom row, the same with three pencils: hexagonal dot grids, coarsening left to right" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-periods" embed=true scale="1.4"}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 260).grey()
+val spacings = [3.0, 4.0, 6.0, 8.0]
+
+val panels =
+    [2, 3].flatMap { n ->
+        spacings.map { s ->
+            HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = PI / 4, spacing = s)))
+        }
+    }
+val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 4)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
@@ -148,29 +276,24 @@ where that candidate won.
 
 ## Engraving with a single pencil
 
-One pencil on its own is the simplest Hölder dither and the one closest to an engraving. With a
-single pencil there is nothing to average: a pixel is ink where the tone f is at or below the
-triangle wave g, so on a flat tone f the black bands are (1 − f) × spacing wide. Tone sets stroke
-width, and the lines stay evenly spaced.
-
-To make the lines follow the form, the pencil's normal is chosen per pixel with the paper's rule:
-of K directions around the circle, take the one with the largest contrast
-s(x − 0.1 R v) − s(x + R v) on a blurred copy of the picture.
+With one pencil on a photograph the lines can follow the form. The paper's rule picks the pencil's
+normal per pixel: of K directions around the circle, take the one with the largest contrast
+s(x − 0.1 R v) − s(x + R v) on a smoothed copy of the picture.
 [`HolderEngraving.paperOrientation`](reference/graphics.md#holderdither-kt) returns that as an
 [`OrientationField`](reference/graphics.md#holderdither-kt) of normals, and `field.pencils(spacing)`
 turns it into per-pixel pencils for `dither`. A normal along the gradient puts the lines along the
-tangent, around the forehead and down the cheeks; `rotated(PI / 2)` turns every pencil a quarter
-turn so the lines run along the gradient instead. These are the two halves of the paper's
-Fig. 18, on the same 1863 portrait of Lincoln by Alexander Gardner:
+tangent, round the forehead and down the cheeks; `rotated(PI / 2)` turns every pencil a quarter
+turn so the lines run along the gradient instead. These are the paper's Fig. 18a and 18b, with its
+K = 30:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of a bearded portrait of Lincoln side by side. Left, lines along the tangent: fine parallel black lines curve around the hair, the brow, the eye sockets and the beard, thick in the shadows and thin on the lit forehead and cheeks, with a grainy texture of short strokes on the grey background. Right, lines along the gradient: the same lines turned a quarter turn, so they radiate across the outlines of the head and beard like bristles" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true scale="1.4"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of the Lincoln portrait side by side. Left, lines along the tangent: fine black lines curve round the hair, the brow, the eye sockets, the nose and the beard, thick in the shadows and thin or gone on the lit forehead and cheeks; the grey background is a mat of short scratchy strokes in every direction. Right, lines along the gradient: the same lines turned a quarter turn, so they cross the outlines of the head and beard like bristles, over the same scratchy background" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
-val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 480).grey()
+val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 600).grey()
 
-// K = 30 directions, as in the paper's Fig. 18, read from a blurred copy with an 8 pixel stencil.
-val field = HolderEngraving.paperOrientation(face.blur(4), directions = 30, radius = 8.0)
+// K = 30 directions, as in the paper's Fig. 18, read from a smoothed copy with a 10 pixel stencil.
+val field = HolderEngraving.paperOrientation(face.blur(6), directions = 30, radius = 10.0)
 
 // One pencil, lines 5 pixels apart. p does not matter with a single pencil.
 val tangent = HolderDither.dither(face, 1.0, field.pencils(spacing = 5.0))
@@ -187,85 +310,121 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 
 Each pixel's pencil is still a straight, stationary one; the picture only decides which of the K
-it is. That is why widths come out right, and also why the lines break where neighbouring pixels
-choose different directions, most visibly on the flat background, where only the photograph's
-grain decides.
+it is, which is why the widths come out right. Where the picture has an edge the choice is clear
+and the lines are clean. Where it is flat, on this photograph's grey background or a smooth cheek,
+every contrast is tiny and the winner is decided by the grain, so neighbouring pixels take unrelated
+directions and the lines break into scratches. The paper's own Lincoln has a white background,
+where this does not show.
 
-## A smoother orientation
+## A flat-area fallback
 
-[`HolderEngraving.structureTensorOrientation`](reference/graphics.md#holderdither-kt) is a
-steadier estimate of the same axis, not in the paper. It averages the outer product of the
-gradient over a neighbourhood (the structure tensor) and takes its main direction, so opposite
-gradients on either side of a ridge agree and the axis turns smoothly. `bias` adds a little of a
-fixed direction, so a flat background settles into horizontal lines, as an engraver's does.
+The fix is to stop trusting the rule where it has nothing to go on. `paperOrientation` keeps the
+winning contrast as the field's `confidence`, and `withFallback(other, low, high)` swaps in another
+field's direction where the confidence is below `low`, blending the two up to `high`. The fallback
+here is [`HolderEngraving.structureTensorOrientation`](reference/graphics.md#holderdither-kt), a
+smooth estimate of the same axis that is not in the paper: it averages the outer product of the
+gradient over a neighbourhood, so opposite gradients either side of a ridge agree, and `bias` adds
+a little of a fixed direction so that truly flat areas settle into horizontal lines.
 
-A smooth axis cannot be fed straight to the pencils. The paper (Sec. 5.2–5.3, Fig. 13) explains
-why: with the normal varying continuously, n(x) · x is no longer a distance, its gradient is no
-longer of length one, and a band meant to be 2ε wide comes out about 2ε / ‖∇F‖, so lines crowd,
-swell and scatter. Snapping the smooth axis to a set of directions with `quantized(15)` keeps each
-region a stationary pencil again. The three panels are the paper's rule, the smooth axis used
-directly, and the smooth axis snapped to 15 directions:
+The smooth field cannot be used on its own, though, and the middle panel shows why. With the normal
+turning continuously, n(x) · x is no longer a distance, its gradient is no longer of length one,
+and a band meant to be 2ε wide comes out about 2ε / ‖∇F‖: lines crowd, swell and swirl into
+fingerprints. This is the failure the paper warns of in its Sec. 5.3 and shows in Fig. 13, kept here
+for comparison. Snapping the blended field back to the K directions with `quantized(30)` makes
+every region a stationary pencil again. Left to right: the paper's rule, the smooth field used
+directly, and the paper's rule with the fallback, snapped:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's direction search: lines follow the head and beard but break into short grainy strokes on the background and in the hair. Middle, the smooth structure-tensor axis used directly: the face dissolves into swirls, blotches and fingerprint-like whorls of uneven width, with clean horizontal lines only on the flat background. Right, the same axis snapped to 15 directions: even, unbroken lines that sweep round the forehead, the eye sockets, the nose and the beard, thick in the shadows and thin in the light, over a background of horizontal lines" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true scale="1.6"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's rule: lines follow the head and beard, the background a mat of scratchy strokes. Middle, the smooth structure-tensor axis used directly, the paper's warned failure: the face dissolves into swirls and fingerprint whorls of uneven width. Right, the paper's rule with the fallback: the same clean lines round the forehead, eyes, nose and beard, the background now even horizontal lines and the lit forehead almost bare paper" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 480).grey()
 
-// The paper's rule, and the structure tensor averaged over 8 pixels with a slight horizontal bias.
-val paper = HolderEngraving.paperOrientation(face.blur(4), directions = 30, radius = 8.0)
-val smooth = HolderEngraving.structureTensorOrientation(face, tensorRadius = 8, bias = 2e-4)
+// The paper's rule, and the structure tensor averaged over 10 pixels with a slight horizontal bias.
+val paper = HolderEngraving.paperOrientation(face.blur(5), directions = 30, radius = 8.0)
+val smooth = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, tensorRadius = 10, bias = 3e-5)
+
+// Below a contrast of 0.03 the smooth direction takes over, fully; above 0.08 the paper's rule keeps it.
+val clean = paper.withFallback(smooth, low = 0.03, high = 0.08).quantized(30)
 
 val panels =
-    [paper, smooth, smooth.quantized(15)].map { field ->
-        HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 5.0)))
+    [paper, smooth, clean].map { field ->
+        HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 4.0)))
     }
 val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 3)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
 
 
+`withFallback` takes any field, so `OrientationField.constant(width, height, PI / 2)` gives flat
+areas plain horizontal hatching instead. A threshold of 0 everywhere is the paper's rule unchanged.
+
+## Three pencils between minimum and maximum
+
+The paper's Fig. 18c is a composite: three pencils, the first along the gradient chosen from seven
+directions, and a dithering function that slides between their minimum and their maximum,
+g = (1 − t) min g<sub>i</sub> + t max g<sub>i</sub> (its Eq. 8). Here t is the local tone, so the
+light areas take the maximum's sparse crossings and the shadows the minimum's fine white mesh.
+[`HolderEngraving.ditherMinMax`](reference/graphics.md#holderdither-kt) is that function; like the
+paper's figure it uses no grey layers and no noise:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/composite.png" alt="a black and white dither of the Lincoln portrait made of tiny marks on a triangular weave: sparse fine dots on the lit forehead, cheeks and collar, denser dots through the background, and nearly solid black with small white flecks in the hair, beard and coat, so the portrait reads almost like a photograph" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-composite" embed=true}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 560).grey()
+
+// Seven directions, as in the paper's Fig. 18c; three pencils 4 pixels apart.
+val field = HolderEngraving.paperOrientation(face.blur(6), directions = 7, radius = 10.0)
+val bits = HolderEngraving.ditherMinMax(face, field.pencils(spacing = 4.0, count = 3))
+display("main", PngEncoder.encode(HolderDither.toArgb(bits), face.width, face.height))
+```
+
+
 ## Lines that bend, for a plotter
 
-Straight pencils give the look of an engraving, but no single line in them bends; each region is
-a patch of parallel segments. For a plotter the lines themselves should follow the form.
-[`HolderEngraving.streamlines`](reference/graphics.md#holderdither-kt) traces evenly spaced
-streamlines through an orientation field (Jobard and Lefer's method, not in the paper): each line
-runs along the tangent until it reaches the edge or comes within half a spacing of another, and
-new lines start a spacing to either side of the ones already drawn.
-[`engraveLines`](reference/graphics.md#holderdither-kt) then turns tone into ink with a pen of
-fixed width, the way the single pencil does: the line is drawn where its wanted width
-(1 − f) × spacing reaches half a pen, and extra passes one pen width apart are added beside it as
-the shadow deepens, so dark areas become wider bands of the same bending line:
+Straight pencils give the look of an engraving, but no single line in them bends; each region is a
+patch of parallel segments. For a plotter the lines themselves should follow the form, and with a
+pen of one width the tone has to come from how close together the lines are and how often the pen
+goes over them. [`HolderEngraving.streamlines`](reference/graphics.md#holderdither-kt) traces evenly
+spaced streamlines through an orientation field (Jobard and Lefer's method, not in the paper): each
+line runs along the tangent until it reaches the edge or comes too close to another, and new lines
+start beside the ones already drawn. Given a separation that changes over the picture, here
+[`toneSpacing`](reference/graphics.md#holderdither-kt) from 1.2 pixels in black to 8 in white, the
+lines crowd into the shadows and spread out in the light.
+[`toneStrokes`](reference/graphics.md#holderdither-kt) then lifts the pen where the picture is
+lighter than a cutoff, which gives the strokes a plotter draws. Shown here as a raster with
+[`engrave`](reference/graphics.md#holderdither-kt), each line inked (1 − f) × 2 pixels wide, the
+darker parts of every line are also heavier:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/plotter_streamlines.png" alt="the Lincoln portrait drawn only with thin grey pen lines on white. Long continuous lines sweep round the head: horizontal across the background, bending up over the hair, round the eye sockets, along the nose and down through the beard and coat. In the hair, eyebrows, beard and coat each line is doubled or tripled by parallel passes into a dark band; on the lit forehead and cheeks the lines break up and vanish" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-plotter-streamlines" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/plotter_streamlines.png" alt="the Lincoln portrait drawn only with black pen lines on white. Long continuous lines sweep round the head: widely spaced and horizontal across the background, bending over the hair, round the eye sockets, along the nose and down through the beard. In the hair, eyebrows, beard and coat the lines pack close together and thicken into dark masses; on the lit forehead, cheeks and collar the pen lifts and the paper is bare" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-plotter-streamlines" embed=true}
 import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
 
-val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 400).grey()
+val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 560).grey()
 
 // A wider average for streamlines than for pencils: a line has to stay on course for its whole length.
 val field = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, tensorRadius = 10, bias = 2e-4)
-val paths = HolderEngraving.streamlines(field, spacing = 5.0, step = 1.0)
 
-// One pen 1 pixel wide; passes are added beside a line where the tone wants it wider.
-val pen = HolderEngraving.engraveLines(face, paths, spacing = 5.0, penWidth = 1.0)
-pen.color = vec(0, 0, 0, 1)
-pen.thickness = 1.0
+// Lines 1.2 pixels apart in black and 8 in white, along tone squared so the mid-tones stay open.
+val spacing = HolderEngraving.toneSpacing(face, darkest = 1.2, lightest = 8.0, gamma = 2.0)
+val paths = HolderEngraving.streamlines(field, 1.2, spacing, step = 0.8)
 
-// A sheet of white paper under the pen, the size of the picture.
-val (pw, ph) = [face.width.toDouble(), face.height.toDouble()]
-val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).lineTo(0, 0)
-sheet.color = vec(1, 1, 1, 1)
-sheet.filled = true
-sheet.stroked = false
-lines(sheet, pen, channel = "main", w = 600.0, h = 808.0, fitToSize = true)
+// For the plotter: one FLine of strokes, the pen lifted where the picture is lighter than 0.88.
+val pen = HolderEngraving.toneStrokes(face, paths, cutoff = 0.88)
+
+// To look at it here, the same streamlines inked as a raster, each (1 - f) x 2 pixels wide,
+// so the darker stretches of every line are also heavier.
+val paper = HolderEngraving.engrave(face, paths, spacing = 2.0)
+display("main", PngEncoder.encode(HolderDither.toArgb(paper), face.width, face.height))
 println("${paths.size} streamlines, ${HolderDither.length([pen]).toInt()} pixels of pen travel")
 ```
 
 
 The same streamlines also make a raster: [`engrave(tone, paths, spacing)`](reference/graphics.md#holderdither-kt)
 inks each one with a width of (1 − f) × spacing, so it swells in the shadows and thins to nothing
-in the light.
+in the light, and [`engraveLines`](reference/graphics.md#holderdither-kt) does the same with
+parallel passes of a fixed pen.
 
 ## Multilevel layers and noise
 
@@ -280,8 +439,13 @@ import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 480).grey()
-val field = HolderEngraving.structureTensorOrientation(face, tensorRadius = 8, bias = 2e-4).quantized(15)
-val pencils = field.pencils(spacing = 7.0)
+// The paper's rule with the flat-area fallback, as above.
+val smooth = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, tensorRadius = 10, bias = 3e-5)
+val field =
+    HolderEngraving.paperOrientation(face.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.03, high = 0.08)
+        .quantized(30)
+val pencils = field.pencils(spacing = 5.0)
 
 val binary = HolderEngraving.levels(face, 1.0, pencilsAt = pencils)
 val layered = HolderEngraving.levels(face, 1.0, layers = 3.0, pencilsAt = pencils)
@@ -298,31 +462,87 @@ display("main", PngEncoder.encode(pixels, w, h))
 
 ## Colour
 
-For colour the paper compares each channel with the same geometric function. Here green and blue
-sample it a little further along, so the three channels' lines interleave and mix optically instead
-of landing on top of each other:
+The paper's colour is coloured pencil, not printing ink. Red, green and blue are each compared with
+the same dithering function, through the layers of Eq. 7, so where a channel is bright its marks
+are paper and where it is dark they are ink; the marks come out in the picture's own colours, on
+white. Three layers make each mark one of four strengths rather than solid, and threshold noise
+roughens their edges a little, with the later layers' noise read at shifted coordinates for green
+and blue so the colours do not sit exactly on one another.
+[`HolderEngraving.levelsRgb`](reference/graphics.md#holderdither-kt) is that rendering. With two
+pencils that follow the picture (the paper's rule with the fallback, as above) and lines 3 pixels
+apart, it gives the light, fine crosshatch of the paper's Figs. 1, 2 and 5. The painting is
+Vermeer's *Girl with a Pearl Earring*, about 1665, in the public domain:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour.png" alt="a colour dither of the spheres using only fully saturated colours: a fine diagonal weave of magenta, green, yellow, red and blue dots and lines. The red sphere reads red, the gold sphere dark olive, the blue sphere blue, and the lit wall behind them yellow and white" wait="2" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_pencil.png" alt="a coloured-pencil rendering of Vermeer's Girl with a Pearl Earring on white: a fine crosshatch of tiny coloured marks that curve with the face and turban. The blue turban is drawn in blue and pale blue marks, the face in sparse pink and ochre marks over a lot of white paper, the lips red, the yellow cloth ochre, and the dark background a dense mesh of brown, green and black marks" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-pencil" embed=true scale="1.2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
-val photo = RgbTone.load("public/docs/assets/holder_dither/spheres.jpg", width = 720)
-val bright = RgbTone(photo.red.map { it.pow(0.6) }, photo.green.map { it.pow(0.6) }, photo.blue.map { it.pow(0.6) })
+val painting = RgbTone.load("public/docs/assets/holder_dither/vermeer_face.jpg")
+val guide = painting.grey()
 
-// Three pencils, 5 pixels apart; green and blue sample the pattern 2 and 4 pixels further on.
-val pixels =
-    HolderDither.ditherRgb(bright, p = 2.0, HolderDither.pencils(3, angle = PI / 4, spacing = 5.0), channelOffset = 2.0)
-display("main", PngEncoder.encode(pixels, bright.width, bright.height))
+// The paper's rule over 30 directions, with the smooth field where the contrast is too low to trust.
+val smooth = HolderEngraving.structureTensorOrientation(guide, gradientBlur = 2, tensorRadius = 8)
+val field =
+    HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.02, high = 0.06)
+        .quantized(30)
+
+// Two crossing pencils 3 pixels apart at p = 4; three layers and a little noise, per channel.
+val pixels = HolderEngraving.levelsRgb(
+    painting,
+    p = 4.0,
+    layers = 3.0,
+    noise = 0.25,
+    pencilsAt = field.pencils(spacing = 3.0, count = 2),
+)
+display("main", PngEncoder.encode(pixels, painting.width, painting.height))
 ```
 
 
+The exponent changes the tone as well as the marks. The paper's Fig. 19 runs a portrait from the
+maximum to the minimum; here is the same sweep on the face, p = ∞, 4, 2 and 1 in the top row and
+−1, −2, −4 and −∞ below. As p falls the crossings open into dots and the picture lightens, with no
+change to the tones themselves:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_sweep.png" alt="eight coloured-pencil crops of the girl's face, eyes, nose and lips in two rows of four. Top row, p = infinity to 1: a dense fine crosshatch of brown, pink and ochre marks, the eyes, nostrils and red lips clear, lightening a little from left to right. Bottom row, p = -1 to -infinity: the marks break into sparse coloured dots on white and the face turns pale, with the lips pink and the eyes still dark" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-sweep" embed=true scale="1"}
+import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
+
+val painting = RgbTone.load("public/docs/assets/holder_dither/vermeer_face.jpg")
+val guide = painting.grey()
+val smooth = HolderEngraving.structureTensorOrientation(guide, gradientBlur = 2, tensorRadius = 8)
+val field =
+    HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.02, high = 0.06)
+        .quantized(30)
+val pencils = field.pencils(spacing = 3.0, count = 2)
+
+// The face, from the brow to the chin.
+val (x0, y0, cw, ch) = [30, 120, 250, 300]
+fun crop(px: IntArray) = IntArray(cw * ch) { px[(y0 + it / cw) * painting.width + x0 + it % cw] }
+
+val powers = [Double.POSITIVE_INFINITY, 4.0, 2.0, 1.0, -1.0, -2.0, -4.0, Double.NEGATIVE_INFINITY]
+val panels = powers.map { p ->
+    crop(HolderEngraving.levelsRgb(painting, p, layers = 3.0, noise = 0.25, pencilsAt = pencils))
+}
+val (pixels, w, h) = HolderDither.montage(panels, cw, ch, columns = 4)
+display("main", PngEncoder.encode(pixels, w, h))
+```
+
+
+[`HolderDither.ditherRgb`](reference/graphics.md#holderdither-kt) is the plain binary version of
+the same idea, one layer and no noise, so each channel is either on or off and the colours are the
+eight primaries.
+
 ### CMYK
 
-Printing works the other way round: inks on white paper take light away.
+This and the next two figures are Field's extension, not the paper's. Printing works the other
+way round from the colour above: inks on white paper take light away.
 [`CmykTone.from(image, blackGeneration)`](reference/graphics.md#holderdither-kt) separates a
 picture into cyan, magenta, yellow and black coverage. Black generation moves that fraction of the
-grey part of each colour, min(c, m, y), into black, and under-colour removal takes it back out of
-the other three, so the colour inks are not laid under it.
+grey part of each colour, min(c, m, y), into black, from `blackStart` up, and under-colour
+removal takes it back out of the other three, so the colour inks are not laid under it. With a
+start of 0.6 black prints only the real shadows and the colour inks carry the rest.
 [`HolderEngraving.ditherCmyk`](reference/graphics.md#holderdither-kt) dithers each ink against its
 own pencils and multiplies the printed inks together on white, as overprinted transparent inks
 do. `screens(spacing)` gives each ink two pencils at its classic screen angle (cyan 15°, magenta
@@ -335,8 +555,8 @@ import afield.media.image.util.PngEncoder
 
 val photo = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
 
-// 70% of the grey goes to black; the rest stays as cyan, magenta and yellow.
-val inks = CmykTone.from(photo, blackGeneration = 0.7)
+// Black only where the grey component passes 0.6; below that, cyan, magenta and yellow.
+val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.6)
 
 // Two pencils per ink, 6 pixels apart, at each ink's screen angle; p = -1 makes dots.
 val pixels = HolderEngraving.ditherCmyk(inks, p = -1.0, HolderEngraving.screens(spacing = 6.0))
@@ -344,43 +564,58 @@ display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 ```
 
 
-`orientedScreens(field, spacing)` swaps the fixed grids for single pencils that follow the
-picture, each ink's lines turned from the field by that ink's screen angle, so the four sets of
-lines cross one another instead of printing on top of each other:
+`orientedScreens(field, spacing)` swaps the fixed grids for single pencils, a line screen, each
+ink's lines turned from a shared field by that ink's screen angle so the four sets cross instead of
+printing on top of one another. The field is the smooth one with a fallback to horizontal: a car's
+bodywork is smooth enough to bend the lines, while the foliage behind, where the tensor finds no
+steady direction, keeps a plain straight screen instead of a noisy one. The photograph is lifted a
+little first, as the print is darker than the screen:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_lines.png" alt="the same red sports car printed with fine lines of cyan, magenta, yellow and black instead of dots. The lines curve with the car's bonnet, wings and headlamp and with the foliage behind, each ink at its own angle, crossing into a woven texture; the body reads red, the trees dark green and black" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-lines" embed=true}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
-val photo = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
-val inks = CmykTone.from(photo, blackGeneration = 0.7)
+val raw = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
+val photo = RgbTone(raw.red.map { it.pow(0.6) }, raw.green.map { it.pow(0.6) }, raw.blue.map { it.pow(0.6) })
+val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.7)
 
-// One orientation field from the grey picture, snapped to 15 directions, shared by all four inks.
-val field = HolderEngraving.structureTensorOrientation(photo.grey(), tensorRadius = 6, bias = 2e-4).quantized(15)
+// One field for all four inks: the smooth axis where the picture has one, horizontal where it has not.
+val grey = photo.grey()
+val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-4)
+val field =
+    smooth
+        .withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012)
+        .quantized(24)
 val pixels = HolderEngraving.ditherCmyk(inks, p = 1.0, HolderEngraving.orientedScreens(field, spacing = 5.0))
 display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 ```
 
 
 For a plotter with four pens, run the streamlines once per ink, through the field turned by that
-ink's angle, and give each its own colour. Each `FLine` is one pen's drawing:
+ink's angle, spaced by that ink's coverage as the black-and-white plot above is spaced by tone, and
+give each its own colour. Each `FLine` is one pen's drawing:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/cmyk_plotter.png" alt="the red sports car drawn with four coloured pens on white: long curving cyan, magenta, yellow and black lines that cross each other at different angles. Magenta and yellow lines pack densely over the red body, darker crossings gather in the shadows under the trees and the car, and the brightest sky is left as bare paper" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-cmyk-plotter" embed=true}
 import afield.graphics.dither.*
 
-val photo = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
-val inks = CmykTone.from(photo, blackGeneration = 0.7)
-val field = HolderEngraving.structureTensorOrientation(photo.grey(), gradientBlur = 2, tensorRadius = 8, bias = 2e-4)
+val raw = RgbTone.load("public/docs/assets/madp_tetra/toyota_sports_800.jpg")
+val photo = RgbTone(raw.red.map { it.pow(0.6) }, raw.green.map { it.pow(0.6) }, raw.blue.map { it.pow(0.6) })
+val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.7)
+val grey = photo.grey()
+val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-4)
+val field = smooth.withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012)
 
-// One pen per ink: streamlines turned by the ink's screen angle, inked where that ink is wanted.
-// Yellow goes down first, as the lightest ink, so the darker pens draw over it.
+// One pen per ink: streamlines turned by the ink's screen angle, closer together where more of that
+// ink is wanted, and lifted where it is hardly wanted at all. Yellow goes down first, as the lightest.
 val pens =
     [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
-        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), spacing = 6.0, step = 1.0)
-        val pen = HolderEngraving.engraveLines(inks.lightness(ink), paths, spacing = 6.0, penWidth = 1.0)
+        val light = inks.lightness(ink)
+        val spacing = HolderEngraving.toneSpacing(light, darkest = 1.4, lightest = 14.0, gamma = 1.5)
+        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.4, spacing, step = 1.0)
+        val pen = HolderEngraving.toneStrokes(light, paths, cutoff = 0.8)
         pen.color =
             vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
-        pen.thickness = 1.0
+        pen.thickness = 1.6
         pen
     }
 
@@ -389,7 +624,7 @@ val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).line
 sheet.color = vec(1, 1, 1, 1)
 sheet.filled = true
 sheet.stroked = false
-lines(sheet, *pens.toTypedArray(), channel = "main", w = 1024.0, h = 682.0, fitToSize = true)
+lines(sheet, *pens.toTypedArray(), channel = "main", w = 1600.0, h = 1066.0, fitToSize = true)
 ```
 
 
@@ -399,11 +634,13 @@ The same function is short enough to run per pixel in a fragment shader. This bo
 triangle over the renderer's window and dithers a photograph bound as a texture. Its controls are
 sliders for p, the number of pencils (1 to 4), the fixed pencils' angle and the line spacing in
 window pixels; **follow** for fixed pencils, lines along the tangent or lines along the gradient,
-with the paper's K directions and stencil radius R; **colour** for grey, RGB on one shared
-pattern, or CMYK with each ink at its own screen angle; and **layers** and **noise** for the
-multilevel thresholds. Each feeds a push constant, read every frame, so dragging a slider changes
-the picture immediately. It starts as single-pencil engraving along the tangent; the per-pixel rule keeps clean lines at outlines and leaves grain where the picture is flat, which is where the CPU's smoothed orientation helps. Run it beneath a
-renderer, as the [texturing lesson](afield_four_graphics.md#texturing) does:
+with the paper's K directions and stencil radius R; **colour** for grey, the paper's coloured
+pencil, or CMYK with each ink at its own screen angle; **layers** and **noise** for the multilevel
+thresholds; and **flat-area fallback**, the contrast below which a smoothed direction replaces the
+k* choice, as `withFallback` does on the CPU (0 is the paper's rule unchanged). Each feeds a push
+constant, read every frame, so dragging a slider changes the picture immediately. It starts as
+single-pencil engraving along the tangent with the fallback on. Run it beneath a renderer, as the
+[texturing lesson](afield_four_graphics.md#texturing) does:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="700" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
@@ -416,13 +653,14 @@ photo.transferNow()
 var power = 1.0
 var pencils = 1.0
 var angle = 0.6
-var spacing = 18.0
+var spacing = 7.0
 var follow = 1.0
 var directions = 30.0
 var radius = 16.0
 var colour = 0.0
 var layers = 1.0
 var noise = 0.0
+var confidence = 0.08
 
 slider("p", min = -8.0, max = 8.0, step = 0.1, initialValue = power) { power = it }
 slider("pencils", min = 1.0, max = 4.0, step = 1.0, initialValue = pencils) { pencils = it }
@@ -434,6 +672,9 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) {
+    confidence = it
+}
 
 var module = moduleHere()
 var m = Mesh()
@@ -450,6 +691,7 @@ m.radius = { radius.toFloat() }
 m.colour = { colour.toFloat() }
 m.layers = { layers.toFloat() }
 m.noise = { noise.toFloat() }
+m.confidence = { confidence.toFloat() }
 
 // One triangle covering the window, so the fragment shader runs once per window pixel.
 m.set(3, 1) {
@@ -462,10 +704,13 @@ m.set(3, 1) {
 The box's **fragment** property holds the dither. The pattern is computed in window pixels from
 `gl_FragCoord`, so the line spacing stays the same as the window grows; the picture is sampled
 across the window by `uv`. With **follow** on, the shader tries K directions at each pixel, as
-`paperOrientation` does, using `dFdx`/`dFdy` of `uv` for the size of a window pixel. The shader
-has only the paper's per-pixel rule; the smoothed orientation and the streamlines need the whole
-picture at once, and are on the CPU. In CMYK mode each ink is shaded against its own pencils,
-turned by its screen angle, and the inks are multiplied on white:
+`paperOrientation` does, using `dFdx`/`dFdy` of `uv` for the size of a window pixel. Where the
+winning contrast is below the fallback threshold it blends in the main axis of a structure tensor
+summed from a 5 × 5 grid of gradient samples round the pixel, then snaps the result back to the K
+directions. The streamlines need the whole picture at once, and are on the CPU. In colour mode the
+three channels share one geometric function, as in the paper; in CMYK mode each ink is shaded
+against its own pencils, turned by its screen angle, black only in the shadows, and the inks are
+multiplied on white:
 
 ```diffstatic {data-lang=glsl}
 // M(t): 0 on a line, 1 halfway between two (Eq. 3).
@@ -506,7 +751,7 @@ mode. The box is also a [starting point](agent_transcripts.md#holder_dither_gpu)
 | Call | What it does |
 | --- | --- |
 | `Pencil(angle, spacing, phase)` | One pencil; `angle` is its normal's direction in radians, `spacing` in pixels, `phase` in periods. `at(x, y)` is g<sub>i</sub>. |
-| `HolderDither.pencils(count, angle, spacing)` | `count` pencils turned π/count apart, the first with its lines at `angle`. |
+| `HolderDither.pencils(count, angle, spacing, originX, originY)` | `count` pencils turned π/count apart, the first with its lines at `angle`, one line of each through the origin. |
 | `HolderDither.holderMean(values, p)` | The power mean, with the geometric mean at p = 0, max and min at ±∞, and 0 for p ≤ 0 when any value is 0. |
 | `HolderDither.value(x, y, pencils, p)` | The dithering function g at one point. |
 | `HolderDither.dither(tone, p, pencils)` | White (`true`) where the tone is above g; `pencils` may be a function of the pixel. |
@@ -520,18 +765,24 @@ mode. The box is also a [starting point](agent_transcripts.md#holder_dither_gpu)
 | `field.pencils(spacing, count, offset)`, `rotated(angle)`, `quantized(directions)`, `tangent(x, y)` | Per-pixel pencils from a field, turned, snapped to directions, or its line direction at a point. |
 | `HolderEngraving.streamlines(field, spacing, step)` | Evenly spaced streamlines along the field's lines, one FLine each (not in the paper). |
 | `HolderEngraving.engrave(tone, lines, spacing)`, `engraveLines(tone, lines, spacing, penWidth)` | Streamlines inked (1 − f) × spacing wide, as a raster or as fixed-width pen passes. |
-| `CmykTone.from(image, blackGeneration)`, `cmyk[ink]`, `lightness(ink)` | Separation into ink coverage with black generation and under-colour removal. |
+| `CmykTone.from(image, blackGeneration, blackStart)`, `cmyk[ink]`, `lightness(ink)` | Separation into ink coverage with black generation from `blackStart` up and under-colour removal. |
 | `HolderEngraving.ditherCmyk(cmyk, p, screens(spacing))`, `orientedScreens(field, spacing)`, `composite(size, masks)` | Each ink on its own screen or oriented lines, overprinted on white. `Ink` holds each ink's colour and screen angle. |
 | `HolderEngraving.levels(tone, p, layers, scale, noise, pencilsAt)`, `toArgb(tone)` | The paper's multilevel layers (Eq. 7) and threshold noise, as grey levels. |
+| `HolderEngraving.levelsRgb(image, p, layers, scale, noise, pencilsAt)` | The paper's colour: Eq. 7 per channel against one function, in the picture's own colours. |
+| `HolderEngraving.ditherMinMax(tone, pencilsAt, weight)` | The composite of Eq. 8, (1 − t) min + t max of the pencils, t from `weight`. |
+| `field.confidence`, `withFallback(other, low, high)`, `OrientationField.constant(w, h, normal)` | How sure a field is per pixel, and another field's direction where it is not (not in the paper). |
+| `HolderEngraving.streamlines(field, minSpacing, separation, step)`, `toneSpacing(tone, darkest, lightest)`, `toneStrokes(tone, lines, cutoff)` | Streamlines whose spacing follows tone, and their strokes cut to the darker parts. |
 
 The method, its formulas and the RGB and orientation schemes are Ergun Akleman's; the
 [paper](https://arxiv.org/abs/2611.39169) has more variations, among them radial pencils and
-blends of two dithering functions. The structure-tensor orientation, the streamlines and the CMYK
-separation are Field's additions.
+blends of two dithering functions. The structure-tensor orientation, the flat-area fallback, the
+streamlines and the CMYK separation are Field's additions.
 
 The Lincoln portrait is Alexander Gardner's photograph of 8 November 1863, in the public domain
 ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg)),
-cropped and scaled; the car is "Toyota Sports 800 (No.20)" by 先従隗始, CC0, from
+cropped and scaled; Vermeer's *Girl with a Pearl Earring* (about 1665, Mauritshuis) is in the
+public domain ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg)),
+cropped to the head; the car is "Toyota Sports 800 (No.20)" by 先従隗始, CC0, from
 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Toyota_Sports_800_(No.20)_(23101511322).jpg).
 
 ## Where to go next

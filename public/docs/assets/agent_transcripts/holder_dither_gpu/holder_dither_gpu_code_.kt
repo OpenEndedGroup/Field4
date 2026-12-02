@@ -8,13 +8,14 @@ photo.transferNow()
 var power = 1.0
 var pencils = 1.0
 var angle = 0.6
-var spacing = 18.0
+var spacing = 7.0
 var follow = 1.0
 var directions = 30.0
 var radius = 16.0
 var colour = 0.0
 var layers = 1.0
 var noise = 0.0
+var confidence = 0.08
 
 slider("p", min = -8.0, max = 8.0, step = 0.1, initialValue = power) { power = it }
 slider("pencils", min = 1.0, max = 4.0, step = 1.0, initialValue = pencils) { pencils = it }
@@ -26,6 +27,7 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) { confidence = it }
 
 var module = moduleHere()
 var m = Mesh()
@@ -42,6 +44,7 @@ m.radius = { radius.toFloat() }
 m.colour = { colour.toFloat() }
 m.layers = { layers.toFloat() }
 m.noise = { noise.toFloat() }
+m.confidence = { confidence.toFloat() }
 
 // One triangle covering the window, so the fragment shader runs once per window pixel.
 m.set(3, 1) {

@@ -259,4 +259,88 @@ class HolderDitherTest {
         assertTrue(step[9, 0] > 0.0 && step[10, 0] < 1.0)
         assertEquals(0.25, Tone.of(1, 1) { _, _ -> 0.5 }.map { it * it }.values[0], eps)
     }
+
+    @Test
+    fun constantTonePatternsHaveThePapersCoverage() {
+        // Fig. 15: two perpendicular pencils on a flat 0.5. White where 0.5 > g: the maximum leaves a
+        // square of a² = 1/4 per cell, the arithmetic mean a diamond of 1/2, the minimum 1 − (1 − a)² = 3/4.
+        val flat = Tone.of(200, 200) { _, _ -> 0.5 }
+        val pencils = HolderDither.pencils(2, angle = 0.0, spacing = 20.0, originX = 100.0, originY = 100.0)
+        fun white(p: Double) = 1 - HolderDither.inkFraction(HolderDither.dither(flat, p, pencils))
+        assertEquals(0.25, white(Double.POSITIVE_INFINITY), 0.02)
+        assertEquals(0.5, white(1.0), 0.02)
+        assertEquals(0.75, white(Double.NEGATIVE_INFINITY), 0.02)
+        // Coverage is ordered by p (Eq. 4): more white as p falls.
+        val sweep = listOf(Double.POSITIVE_INFINITY, 2.0, 1.0, 0.0, -1.0, Double.NEGATIVE_INFINITY).map(::white)
+        assertTrue(sweep.zipWithNext().all { (a, b) -> a <= b + 1e-9 })
+        // One line of every pencil passes through the reference point.
+        for (pencil in HolderDither.pencils(6, spacing = 13.0, originX = 37.0, originY = -5.0)) {
+            assertEquals(0.0, pencil.at(37.0, -5.0), 1e-9)
+        }
+    }
+
+    @Test
+    fun fallbackReplacesUnsureDirections() {
+        // Left half flat, right half a vertical edge: the paper's rule is unsure on the left only.
+        val tone = Tone.of(40, 20) { x, _ -> if (x < 20) 0.5 else if (x < 30) 0.2 else 0.8 }
+        val raw = HolderEngraving.paperOrientation(tone, directions = 8, radius = 3.0)
+        assertEquals(0.0, raw.confidence!![5 * 40 + 5], eps)
+        assertTrue(raw.confidence[5 * 40 + 29] > 0.5)
+        val fallback = OrientationField.constant(40, 20, PI / 2)
+        val clean = raw.withFallback(fallback, low = 0.05, high = 0.1)
+        assertEquals(PI / 2, abs(clean[5, 5]), 1e-9)
+        assertEquals(cos(2 * raw[29, 5]), cos(2 * clean[29, 5]), 1e-9)
+        // Quantizing and turning keep the confidence; a field without one is returned unchanged.
+        assertSame(raw.confidence, clean.quantized(8).rotated(0.3).confidence)
+        val bare = OrientationField(2, 2, DoubleArray(4))
+        assertSame(bare, bare.withFallback(fallback, 0.1))
+        val tensor = HolderEngraving.structureTensorOrientation(tone, tensorRadius = 2)
+        assertTrue(tensor.confidence!![5 * 40 + 29] > tensor.confidence[5 * 40 + 5])
+    }
+
+    @Test
+    fun blackStartKeepsMidtonesInTheColourInks() {
+        fun grey(v: Double) = RgbTone(Tone.of(1, 1) { _, _ -> v }, Tone.of(1, 1) { _, _ -> v }, Tone.of(1, 1) { _, _ -> v })
+        val soft = CmykTone.from(grey(0.5), blackGeneration = 1.0, blackStart = 0.6)
+        assertEquals(0.0, soft.black.values[0], eps)
+        assertEquals(0.5, soft.cyan.values[0], eps)
+        assertEquals(0.5, CmykTone.from(grey(0.2), blackStart = 0.6).black.values[0], 1e-9)
+    }
+
+    @Test
+    fun colourLevelsDrawInThePicturesOwnColour() {
+        // A pure red picture: red is always lit, blue and green never, so every mark is red or black.
+        val red = RgbTone(Tone.of(30, 30) { _, _ -> 1.0 }, Tone.of(30, 30) { _, _ -> 0.0 }, Tone.of(30, 30) { _, _ -> 0.0 })
+        val pencils = HolderDither.pencils(2, spacing = 5.0)
+        val out = HolderEngraving.levelsRgb(red, 2.0, layers = 3.0) { _, _ -> pencils }
+        assertTrue(out.all { it and 0xffff == 0 })
+        // Mid grey with one layer is the binary dither on every channel.
+        val mid = Tone.of(30, 30) { _, _ -> 0.5 }
+        val bits = HolderDither.dither(mid, 2.0, pencils)
+        val grey = HolderEngraving.levelsRgb(RgbTone(mid, mid, mid), 2.0) { _, _ -> pencils }
+        assertTrue(grey.indices.all { (grey[it] == 0xffffffff.toInt()) == bits[it] })
+    }
+
+    @Test
+    fun minMaxCompositeMovesBetweenTheTwoExtremes() {
+        val tone = Tone.of(60, 60) { _, _ -> 0.5 }
+        val pencils = HolderDither.pencils(3, spacing = 8.0)
+        val atMin = HolderEngraving.ditherMinMax(tone, { _, _ -> pencils }, weight = Tone.of(60, 60) { _, _ -> 0.0 })
+        val atMax = HolderEngraving.ditherMinMax(tone, { _, _ -> pencils }, weight = Tone.of(60, 60) { _, _ -> 1.0 })
+        assertContentEquals(HolderDither.dither(tone, Double.NEGATIVE_INFINITY, pencils), atMin)
+        assertContentEquals(HolderDither.dither(tone, Double.POSITIVE_INFINITY, pencils), atMax)
+    }
+
+    @Test
+    fun variableStreamlinesCrowdIntoTheShadows() {
+        // Top half dark, bottom half light; horizontal lines everywhere.
+        val tone = Tone.of(80, 80) { _, y -> if (y < 40) 0.0 else 1.0 }
+        val field = OrientationField.constant(80, 80, PI / 2)
+        val lines = HolderEngraving.streamlines(field, 2.0, HolderEngraving.toneSpacing(tone, 2.0, 8.0, blur = 0), step = 1.0)
+        val ys = lines.map { it.nodes[0].to.y.toDouble() }
+        assertTrue(ys.count { it < 38 } > 2 * ys.count { it > 42 })
+        // Strokes are cut where the tone is lighter than the cutoff.
+        val cut = HolderEngraving.toneStrokes(tone, lines, cutoff = 0.5)
+        assertTrue(cut.nodes.all { it.to.y.toDouble() < 40.5 })
+    }
 }
