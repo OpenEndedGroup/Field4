@@ -413,11 +413,10 @@ ui.up("Alt")
 ui.pause(1200)
 ```
 
-++alt+shift+f++ (**Fit Selected**, rebindable as `fit-selected`) zooms in as well as out, until the
-selection and its open output panels just fill the space beside the editor. That space is kept
-clear whether the editor is open or not, so a box you fit with the editor closed is still in full
-view when you open it. Use it for a close look at one small box, or to see a box and a large output
-panel together at the biggest size that fits.
+For a closer look at one small box, select it and press ++alt+shift+f++ (**Fit Selected**,
+rebindable as `fit-selected`). Field zooms in or out until the selection and its open output panels
+fill the space beside the editor. It leaves room for the editor even when it's closed, so you can
+open it afterwards and still see the whole selection.
 
 ## Bookmarks
 
@@ -432,7 +431,8 @@ To return to a part of the document you visit often, save its view in one of nin
 
 A slot stores a view rather than a box reference. Restoring one reapplies, in this order:
 
-- the visible layers, active layer and drawing layer visibility. Older bookmarks keep the current layer state
+- which layers were visible, which was active, and whether the drawing layer was showing. Older
+  bookmarks keep the current layer state
 - the canvas pan position and zoom, and the split with each pane's position if the canvas was split
 - the open or closed state of the nested disclosures, before anything is selected
 - the size of each output panel that was open, and the open or closed state of every output
@@ -558,11 +558,10 @@ ui.pause(900)
 
 ## Snapping
 
-Boxes can snap to each other while you drag or resize them. Snapping is on while you hold Control,
-while Caps Lock is on, or after **Toggle Box Snapping** in the command palette, which stays on until
-you run it again. Control works mid-drag: start dragging, then press it to snap and release it to
-move freely again (press it after the click, since ++ctrl++-click opens the context menu on macOS).
-With none of these, dragging and resizing are freeform, which is what you want while sketching.
+Start dragging or resizing a box, then hold ++ctrl++ to snap it to its neighbours. Release the key
+to move freely again. On macOS, press Control after the drag starts because ++ctrl++-click opens
+the context menu. To keep snapping on without holding Control, turn on Caps Lock or use **Toggle
+Box Snapping** in the command palette.
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1100x330" clip="0,0,460,330" hide-toasts=true video="assets/snapping/snapping.mp4" fps="20" transcript="assets/transcripts/snapping_setup.yaml" padding="0" wait="0" timeout="180" embed=true hidden=true name="snapping-guide" alt="Four boxes: left and right in a row with a wide gap between them, mover below them, and narrow at the bottom. F1 opens the command palette and Toggle Box Snapping turns snapping on. Mover is dragged left until a cyan guide line joins its left edge to left's, and it snaps into line. Then it is dragged up into the gap: guides show its top level with the other two, with tick marks for the equal gaps either side, and it lands evenly spaced. Last, narrow's right edge is dragged out until a guide meets mover's right edge, and it snaps to that width."}
 /*

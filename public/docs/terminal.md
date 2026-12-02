@@ -18,8 +18,8 @@ its output, or use **Kill** in the header to end it.
 Pass `command` to run something other than your shell. The first word is found on your `PATH` and
 in the usual install places (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`), so it works
 in a Field started from the Dock as well. Give each terminal its own channel name and a box can
-show several. This one runs [`btop`](https://github.com/aristocratos/btop), a system monitor
-(`brew install btop`; `top` works the same way if you do not have it):
+show several. Try the [`btop` system monitor](https://github.com/aristocratos/btop) below.
+Install it with `brew install btop`, or pass `["top"]` to use `top`.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/terminal/btop.png" capture="box" wait="4" padding="16" timeout="180" embed=true name="terminal-btop" w="560" h="200" alt="A Field box with an open output panel titled 'btop' holding a terminal running btop: boxed panes of per-core CPU graphs, memory and disk use, network traffic, and a table of processes sorted by CPU use."}
 terminal("btop", command = ["btop"], height = 600)
@@ -108,6 +108,7 @@ started.
     At most four terminals run at once across Field, including any that Field's own pages have
     opened. A fifth `terminal()` throws; kill one first.
 
-Every parameter of `terminal()` and every member of `FieldTerminal` is in the reference, under
-[terminalOutput.kt](reference/visualization.md#terminaloutput-kt). See also: [Box Output](box_output.md) for channels and panels, and
-[Output Panel Sizing](output_panel_sizing.md) for how a panel takes its size.
+Look up the arguments to `terminal()` and the methods on `FieldTerminal` in
+[terminalOutput.kt](reference/visualization.md#terminaloutput-kt).
+[Box Output](box_output.md) covers channels, and [Output Panel Sizing](output_panel_sizing.md)
+explains how the terminal panel gets its size.

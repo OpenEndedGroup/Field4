@@ -132,10 +132,9 @@ The drawing above runs in a box's output panel. If you'd like to try a separate 
 window too, the next starting point takes you there. You can skip it and continue to the
 [Survival Guide](survivalGuide.md) if you want to stay with the basics for now.
 
-Return to Welcome, open **Templates** and click **first-graphics**. This opens an editable `first-graphics`
-copy with two connected boxes. The window draws with Vulkan, the GPU graphics system Field uses,
-so first open the **Vulkan** panel on the Welcome page and check that it finds a working GPU
-driver. You also need a desktop session for the window to appear in.
+The window draws with Vulkan, Field's GPU graphics system. Back on Welcome, open the **Vulkan**
+panel and check that Field found a working GPU driver. You'll also need a desktop session. Then choose
+**first-graphics** under **Templates** to open your own copy of the two connected boxes.
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1100x720" clip="0,0,1100,600" screenshot="assets/first_steps/first-graphics.png" macro-file="../../dev_docs/agents/transcripts/docs_capture/first_graphics.yaml" capture-box="first_graphics_renderer" padding="0" wait="0" timeout="120" embed=true hidden=true name="first-graphics-document" alt="The first-graphics document has two connected boxes: 1 · Launch the renderer above 2 · Launch the triangle. The renderer's Kotlin is open on the right."}
 ui.openEditor("first_graphics_renderer")
@@ -182,8 +181,8 @@ work and AI history are kept, see [Your code, AI and local history](privacy.md).
 you want to make, [Where to Go Next](staging.md) maps the documentation and suggests a page to
 start from in each section.
 
-To get either example again in another document, press ++cmd+t++ and insert the `first-steps` or
-`first-graphics` [template](templates.md#templates-that-come-with-field).
+To bring either drawing into a document you're already working on, press ++cmd+t++ and insert
+the `first-steps` or `first-graphics` [template](templates.md#templates-that-come-with-field).
 
 ## See also
 

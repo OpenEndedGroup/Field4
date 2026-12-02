@@ -281,13 +281,14 @@ docs runner or the screenshot API is about to photograph a box, so that a figure
 content rather than to whatever width the box was dragged to. It works in the opposite direction
 from everything above: it measures the panels and then grows
 `box.style.width` to fit them (`src/jsMain/kotlin/afield/app/client/Main.kt:1652#if (desiredWidth > currentWidth + 2.0)`).
-Its height sibling `fitOutputDisclosuresForScreenshot` sets panel heights too, but only on panels
-the live sizer does not own. It asks `window.fieldSizerOwnsPanelHeight`, the sizer's own answer: an
-open panel in `content` mode that nobody has dragged is already its content's height, and the next
-auto-size pass would put that height back whatever the prep wrote. It also leaves alone a panel
-whose frames all state their own height, and a panel that holds only controls. What is left (a `fixed` panel, a dragged one) gets the
-floor: 260 px for a panel holding an input, button or SVG, 120 px otherwise, and 36 px over the
-height it measures.
+`fitOutputDisclosuresForScreenshot` prepares panel heights. It calls
+`window.fieldSizerOwnsPanelHeight` to find open panels in `content` mode that are still following
+their content. The live sizer sets those heights, including during a capture. The prep pass also
+skips panels made entirely of controls, or whose frames all declare their own height.
+For the remaining panels, such as a `fixed` panel or one you dragged, the prep pass uses a
+declared iframe height if available. Otherwise it adds 36 px to the measured height and applies
+a minimum. That's 220 px for a panel containing an iframe, 260 px for one with an input,
+text area, select, button or SVG, and 120 px otherwise. It caps the result based on window height.
 
 The floor used to apply to every panel. The clip was measured over the floored layout, and the
 sizer then shrank each panel back before the picture was taken, so every panel below a floored one
