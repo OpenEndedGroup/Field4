@@ -651,6 +651,60 @@ class Factory(Isolated):
                 self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), "mine")
 
+    def test_a_run_that_could_not_sign_in_says_so_and_the_machine_section_flags_it(self):
+        failed = ("# routine alpha at 2026-12-02T19:15:49+01:00 in /r\n# runner: claude\n"
+                  "Failed to authenticate: this login reached its time limit and cannot be renewed.\n\n# exit 1\n")
+        self.assertEqual(routines.sign_in_failure(failed), "claude")
+        self.assertIsNone(routines.sign_in_failure(failed.replace("# exit 1", "# exit 0")))
+        self.assertIsNone(routines.sign_in_failure("# runner: claude\nthe build failed\n# exit 1\n"))
+        write_routine(self.tmp, "alpha", runner="claude")
+        write_routine(self.tmp, "beta", runner="codex")
+        routines.configure("alpha", self.tmp, enabled=True)
+        routines.configure("beta", self.tmp, enabled=True)
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None)))
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True, exist_ok=True)
+        log = logs / "20261202-191549-000000.log"
+        log.write_text(failed)
+        (logs / "last-run.json").write_text(json.dumps({"log": str(log), "exit": 1, "startedAt": "2026-12-02T19:15:49+01:00"}))
+        routine = routines.find("alpha", self.tmp)
+        self.assertTrue(routines._verdict(routine, failed).startswith("could not sign in to claude"))
+        found = {"claude": "/bin/claude", "codex": None}
+        with mock.patch("field_agent.find_executable", side_effect=found.get):
+            machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
+            by = {r["runner"]: r for r in machine["runners"]}
+            self.assertEqual(by["claude"]["usedBy"], ["alpha"])
+            self.assertFalse(by["claude"]["tokenStored"])
+            self.assertEqual([f["name"] for f in by["claude"]["failedSignIn"]], ["alpha"])
+            self.assertFalse(by["codex"]["installed"])
+            # A token stored after the failure answers it: the warning goes until a run fails again.
+            os.utime(log, (1, 1))
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "t"})))
+            machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
+            claude = next(r for r in machine["runners"] if r["runner"] == "claude")
+            self.assertTrue(claude["tokenStored"])
+            self.assertEqual(claude["failedSignIn"], [])
+
+    def test_check_sign_in_asks_the_agent_with_the_jobs_token(self):
+        agent = self.tmp / "agent.py"
+        agent.write_text("import os, sys\nsys.stdin.read()\n"
+                         "if os.environ.get('CLAUDE_CODE_OAUTH_TOKEN') == 'good':\n    print('OK')\n"
+                         "else:\n    for _ in range(2):\n        print('\\x1b[31mERROR:\\x1b[0m Failed to authenticate. API Error: 401 OAuth access token is invalid.')\n    sys.exit(1)\n")
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        with mock.patch("field_agent.headless_argv", return_value=[sys.executable, str(agent)]), \
+                mock.patch.dict("os.environ", {"CLAUDE_CODE_OAUTH_TOKEN": "good"}):
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "half"})))
+            refused = routines.check_sign_in("claude")
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["message"], "ERROR: Failed to authenticate. API Error: 401 OAuth access token is invalid.")
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "good"})))
+            self.assertTrue(routines.check_sign_in("claude")["ok"])
+        with mock.patch("field_agent.headless_argv", return_value=None):
+            self.assertEqual(routines.check_sign_in("codex")["message"], "codex is not installed on this machine")
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")

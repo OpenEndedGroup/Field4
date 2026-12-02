@@ -596,6 +596,20 @@ def scheduler_environment() -> dict:
     return {k: str(v) for k, v in variables.items()} if isinstance(variables, dict) else {}
 
 
+def with_job_environment(env: dict, *, job_wins: bool = False) -> dict:
+    """*env* plus the variables the dispatcher's job hands its runs (never FIELD_AGENT, which picks
+    the runner). With *job_wins*, the job's value replaces the caller's: a sign-in check should try
+    what the night will use, not whatever this process happened to inherit."""
+    for name, value in scheduler_environment().items():
+        if name == "FIELD_AGENT":
+            continue
+        if job_wins:
+            env[name] = value
+        else:
+            env.setdefault(name, value)
+    return env
+
+
 def read_env_value(name: str) -> str:
     """One secret from the terminal without echo, or the first line of a piped stdin."""
     if sys.stdin.isatty():
@@ -857,6 +871,83 @@ def scheduler_state(repo: Path) -> dict:
             "lastTick": beat.get("at"), "platform": sys.platform}
 
 
+UNATTENDED_TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
+
+
+def _last_run_failure(name: str, since: float) -> str | None:
+    """When this routine's last run could not sign in, and the failure is newer than *since*."""
+    try:
+        last = json.loads((RUN_LOGS / name / "last-run.json").read_text())
+        log = Path(last["log"])
+        if last.get("exit") in (None, 0) or log.stat().st_mtime < since:
+            return None
+        return last.get("startedAt") if sign_in_failure(_read_tail(log, 8000)) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def machine_state(repo: Path, routines: list[Routine], config: dict) -> dict:
+    """What this machine needs before the routines it runs can run unattended, per runner: is it
+    installed, does the dispatcher's job hold a sign-in that lasts, did a recent run fail to sign
+    in. Cheap enough for every page load; `check-sign-in` is the real test."""
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    owned = scheduled_names(repo)
+    env = scheduler_environment()
+    try:
+        stored_at = scheduler_path().stat().st_mtime if UNATTENDED_TOKEN in env else 0.0
+    except OSError:
+        stored_at = 0.0
+    runners: dict[str, dict] = {}
+    for r in routines:
+        if r.kind != "agent" or r.name not in owned:
+            continue
+        runner = runner_choice(r, entry_for(config, r.name))["runner"]
+        info = runners.setdefault(runner, {"runner": runner, "usedBy": [], "failedSignIn": []})
+        info["usedBy"].append(r.name)
+        failed = _last_run_failure(r.name, stored_at)
+        if failed:
+            info["failedSignIn"].append({"name": r.name, "at": failed})
+    for runner, info in runners.items():
+        path = None if runner == "field" else field_agent.find_executable(runner)
+        info["installed"] = runner == "field" or path is not None
+        info["path"] = path
+        if runner == "claude":
+            info["tokenStored"] = UNATTENDED_TOKEN in env
+    return {"runners": sorted(runners.values(), key=lambda i: i["runner"])}
+
+
+def check_sign_in(runner: str) -> dict:
+    """Ask *runner* for one word the way a scheduled run would ask it (headless, with the
+    dispatcher's environment, from an empty folder): the only test of a sign-in that does not
+    take its word for it. `claude auth status` says "logged in" for any token string."""
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    argv = field_agent.headless_argv(runner, edits=False)
+    if argv is None:
+        return {"runner": runner, "ok": False, "message": f"{runner} is not installed on this machine"}
+    env = dict(os.environ)
+    env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [str(Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"])
+    with_job_environment(env, job_wins=True)
+    with tempfile.TemporaryDirectory(prefix="routine-sign-in-") as folder:
+        try:
+            done = subprocess.run(argv, cwd=folder, env=env, input="Reply with the single word OK.\n",
+                                  capture_output=True, text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            return {"runner": runner, "ok": False, "message": f"{runner} gave no answer in 120 s"}
+        except OSError as error:
+            return {"runner": runner, "ok": False, "message": str(error)}
+    text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", "\n".join(part for part in (done.stdout, done.stderr) if part)).strip()
+    lines = []
+    for line in text.splitlines():
+        if line.strip() and line.strip() not in lines:  # codex repeats its refusal on every retry
+            lines.append(line.strip())
+    ok = done.returncode == 0 and not SIGN_IN_FAILURE.search(text)
+    return {"runner": runner, "ok": ok, "exit": done.returncode, "usingToken": UNATTENDED_TOKEN in env,
+            "message": _clip("\n".join(lines[-4:]) if lines else f"exit {done.returncode}, no output", 1200)}
+
+
 def uninstall_scheduler() -> str:
     path = scheduler_path()
     if not path.exists():
@@ -975,9 +1066,7 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [str(Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"])
     # A run started from the page or a shell gets what the dispatcher's job gives its runs (the
     # Claude token), so "Run now" signs in the way the night does. The caller's own value wins.
-    for name, value in scheduler_environment().items():
-        if name != "FIELD_AGENT":
-            env.setdefault(name, value)
+    with_job_environment(env)
     stdin = None
     entry = entry_for(load_config(repo), routine.name)
     choice = runner_choice(routine, entry, runner, model, effort)
@@ -1104,7 +1193,27 @@ def _date_of(name: str) -> str:
     return f"{match.group(1)}-{match.group(2)}-{match.group(3)}" if match else ""
 
 
+# What claude and codex print when a run never got past signing in. A run that fails this way
+# did no work at all, and the fix is on this machine, not in the routine.
+SIGN_IN_FAILURE = re.compile(r"Failed to authenticate|login reached its time limit|Invalid API key|"
+                             r"Please run /login|OAuth token has expired|authentication_error|"
+                             r"Not logged in|401 Unauthorized", re.IGNORECASE)
+
+
+def sign_in_failure(text: str) -> str | None:
+    """The runner a failed run's log could not sign in to, or None. Only a run that exited non-zero
+    counts, and only its last lines, so a routine that merely discusses sign-in is not flagged."""
+    code = re.search(r"(?m)^# exit (-?\d+)\s*$", text)
+    if not code or code.group(1) == "0" or not SIGN_IN_FAILURE.search(text[-4000:]):
+        return None
+    runner = re.search(r"(?m)^# runner: (\w+)", text)
+    return runner.group(1) if runner else "the agent"
+
+
 def _verdict(routine: Routine, text: str) -> str:
+    failed = sign_in_failure(text)
+    if failed:
+        return f"could not sign in to {failed}: nothing ran (see This machine, at the top of the Routines page)"
     pattern = routine.get("verdict")
     if pattern:
         try:
@@ -1229,7 +1338,8 @@ def status(repo: Path = HERE) -> dict:
             "now": status_command(r, repo), "adopted": schedulers, "errors": r.errors,
         })
     return {"repo": str(checkout), "routines": entries, "conflicts": conflicts(routines),
-            "scheduler": scheduler_state(checkout), "timezone": str(now.tzinfo), "now": now.isoformat()}
+            "scheduler": scheduler_state(checkout), "machine": machine_state(checkout, routines, config),
+            "timezone": str(now.tzinfo), "now": now.isoformat()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1715,6 +1825,9 @@ def main(argv: list[str] | None = None) -> int:
     p_scheduler.add_argument("--unset-env", action="append", default=[], metavar="NAME")
     p_scheduler.add_argument("--apply", action="store_true")
     p_scheduler.add_argument("--json", action="store_true")
+    p_sign_in = sub.add_parser("check-sign-in", help="Ask a runner for one word, the way a scheduled run would: does its sign-in work unattended?")
+    p_sign_in.add_argument("--runner", choices=["claude", "codex"], default="claude")
+    p_sign_in.add_argument("--json", action="store_true")
     p_unscheduler = sub.add_parser("uninstall-scheduler", help="Stop Field's dispatcher and retire its job file.")
     p_unscheduler.add_argument("--json", action="store_true")
     p_configure = sub.add_parser("configure", help="Change this machine's choices for a routine (empty string = the routine's own).")
@@ -1871,6 +1984,11 @@ def main(argv: list[str] | None = None) -> int:
             shown.setdefault("EnvironmentVariables", {})[name] = "<read on --apply>"
         print(plistlib.dumps(shown).decode(), end="")
         return 0
+    if args.mode == "check-sign-in":
+        result = check_sign_in(args.runner)
+        emit(result, ("signed in: " if result["ok"] else "not signed in: ") + result["message"])
+        # With --json the verdict is in the answer, so the page reads it rather than an error.
+        return 0 if result["ok"] or args.json else 1
     if args.mode == "uninstall-scheduler":
         message = uninstall_scheduler()
         return emit({"message": message}, message)
