@@ -72,6 +72,7 @@ class RoutinesPageTest {
         )
         for (request in refused) assertNull(routineActionCommand(request), request.toString())
         for (source in listOf("", "--json", "a\nb", "x".repeat(1001))) assertNull(routineReportArguments("scout", source), source)
+        assertEquals(listOf("show", "scout", "/r/a.log", "--json", "--whole"), routineReportArguments("scout", "/r/a.log", whole = true))
         assertNull(routineDetailArguments("Scout"))
     }
 
