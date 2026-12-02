@@ -1702,9 +1702,10 @@ open class RenderToTexture(
 
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
+                // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
                 command.inRenderPassInstance = true
                 KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
-                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
 
                 val targetViewports = if (parameters.viewports.isNotEmpty()) parameters.viewports
                 else listOf(Rect(0.0, 0.0, width.toDouble(), height.toDouble()))
