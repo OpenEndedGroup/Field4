@@ -1405,8 +1405,10 @@ from one surface to the next, finding where it meets each face and turning it th
 
 ### Surface by surface
 
-A Cooke triplet is two positive lenses with a negative one between them, the stop in the gap after
-the middle one. Each fan below comes from a star at a different angle; every bend is computed at a
+A Cooke triplet is two positive lenses with a negative one between them, the stop in the gap before
+the middle one. This one is Geiser's f/4 design for a 50 mm lens covering ±20°, as tabulated in
+José Sasián's [Cooke triplet lecture](https://wp.optics.arizona.edu/jsasian/wp-content/uploads/sites/33/2016/03/L20_OPTI517_Cooke_triplet.pdf)
+(slide 7), shrunk here to the phone lens's 4 mm. Each fan below comes from a star at a different angle; every bend is computed at a
 surface, nothing is approximated. Drag the field angle and watch the fan from the edge of the picture
 stop meeting at the sensor.
 
@@ -1415,9 +1417,9 @@ stop meeting at the sensor.
 import afield.simulation.optics.*
 :::endfold
 
-// The prescription: radius, distance to the next surface, index after it (mm).
-// The classic proportions, scaled so the focal length is 4 mm.
-val triplet = LensPrescription.cookeTriplet()
+// Geiser's f/4 triplet: radius, distance to the next surface, index after it,
+// published at 50 mm and scaled here to the phone lens's 4 mm.
+val triplet = LensPrescription.cookeTriplet(focalLength = 4.0)
 val cyan = vec(0.4, 0.9, 1.0, 1.0)
 val orange = vec(1.0, 0.6, 0.2, 1.0)
 var field = 15.0
@@ -1636,6 +1638,75 @@ controlGroup {
 The sensor's pixels are about 1 µm. At strength 1 the spots are a few pixels at most, out to the
 corner of the picture; take the aspheres away and the same lens smears each star over tens of pixels.
 
+### Three elements against six
+
+The same comparison as spots: the triplet (top row, at its own f/4) and the phone lens (bottom row, at
+f/1.8, more than twice as wide) at the same four angles, every panel 50 µm across. The triplet is fine
+in the middle of its ±20° field; at the phone's 28° and 38° its rays no longer meet, or no longer get
+through at all.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/triplet_vs_phone_spots.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-triplet_vs_phone_spots" alt="Two rows of four spot diagram panels: the triplet's spots, top, small in the middle and spreading into wide smears at 28 and 38 degrees; the phone lens's spots, bottom, tiny at every angle, with a readout of their sizes"}
+:::fold imports
+import afield.geometry.path.FLine
+import afield.simulation.optics.*
+:::endfold
+
+val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
+val rowColors = [vec(1.0, 0.6, 0.2, 0.9), vec(0.4, 0.9, 1.0, 0.9)]
+val fields = [0.0, 15.0, 28.0, 38.0]
+val panel = 130.0 // px per panel, 50 µm across
+val pxPerMm = panel / 0.050
+
+val parts = mutableListOf<FLine>()
+val rows = mutableListOf<String>()
+for ((row, lens) in lenses.withIndex()) {
+    val sizes = mutableListOf<String>()
+    for ((n, field) in fields.withIndex()) {
+        val left = 40.0 + n * (panel + 15)
+        val top = 20.0 + row * (panel + 25)
+        parts += fline {
+            moveTo(left, top)
+            lineTo(left + panel, top)
+            lineTo(left + panel, top + panel)
+            lineTo(left, top + panel)
+            lineTo(left, top)
+            color = vec(1.0, 1.0, 1.0, 0.3)
+            thickness = 1.0
+        }
+        val spot = lens.spot(field, grid = 25)
+        if (spot.isEmpty()) {
+            sizes += "${field.f0}°: no rays"
+            continue
+        }
+        val cx = spot.sumOf { it[0] } / spot.size
+        val cy = spot.sumOf { it[1] } / spot.size
+        parts += fline {
+            for (p in spot) {
+                val x = left + panel / 2 + (p[0] - cx) * pxPerMm
+                val y = top + panel / 2 - (p[1] - cy) * pxPerMm
+                if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
+            }
+            pointed = true
+            pointSize = 0.6
+            stroked = false
+            color = rowColors[row]
+        }
+        sizes += "${field.f0}°: ${(1000 * lens.rmsSpotRadius(field, grid = 25)).f1} µm"
+    }
+    rows += "${if (row == 0) "triplet" else "phone lens"}: " + sizes.joinToString(", ")
+}
+showPlane(
+    parts,
+    channel = "spots",
+    width = 600,
+    height = 338,
+    padding = 0.0,
+    window = Rect(0.0, 0.0, 640.0, 360.0),
+    interactive = false,
+)
+markdown("readout", "rms spot radius. " + rows.joinToString("; "))
+```
+
 ### A flat field
 
 Even a lens without spherical aberration has a deeper problem: the sharp image of a flat scene is not
@@ -1655,7 +1726,7 @@ import afield.simulation.optics.*
 import kotlin.math.abs
 :::endfold
 
-val lenses = [LensPrescription.cookeTriplet(), LensPrescription.smartphone()]
+val lenses = [LensPrescription.cookeTriplet(focalLength = 4.0), LensPrescription.smartphone()]
 val colors = [vec(1.0, 0.6, 0.2, 1.0), vec(0.4, 0.9, 1.0, 1.0)]
 val faint = [vec(1.0, 0.6, 0.2, 0.5), vec(0.4, 0.9, 1.0, 0.5)]
 val left = 70.0
@@ -1715,8 +1786,8 @@ markdown(
 )
 ```
 
-The triplet's curves leave the plot before 20°: its image is a bowl, and a flat sensor can be sharp
-only in the middle. The phone lens's curves stay within about 15 µm of the sensor out to the corner,
+The triplet's curves bend away past 20°, the edge of the field it was designed for, and leave the
+plot by 25°: its image is a bowl, and a flat sensor can be sharp only in the middle. The phone lens's curves stay within about 15 µm of the sensor out to the corner,
 less than the depth of focus at f/1.8. Its Petzval sum is not zero; the strong aspheres on the last two elements bend each fan's
 focus back onto the plane anyway, ray by ray, which a set of spheres cannot do.
 
@@ -1734,6 +1805,7 @@ were traced in Field from the patent's own tables.
 - Richard Feynman, [*QED: The Strange Theory of Light and Matter*](https://archive.org/details/qedstrangetheory0000feyn_x8n8): why light seems to take the quickest path. The link is the Internet Archive's lending copy.
 - Matt Pharr, Wenzel Jakob and Greg Humphreys, *Physically Based Rendering*, [the chapter on cameras and film](https://pbr-book.org/4ed/Cameras_and_Film), free online: pinholes, thin lenses and real lens systems in code.
 - Rudolf Kingslake, [*A History of the Photographic Lens*](https://archive.org/details/historyofphotogr0000king) (1989). The link is the Internet Archive's lending copy.
+- José Sasián, [*Cooke triplet*](https://wp.optics.arizona.edu/jsasian/wp-content/uploads/sites/33/2016/03/L20_OPTI517_Cooke_triplet.pdf), OPTI 517 lecture notes, University of Arizona: slide 7 tabulates Geiser's f/4 triplet traced in [Thick lenses](#thick-lenses).
 - [The Smartphone Lens](https://www.pencilofrays.com/smartphone-lens/), on *Pencil of Rays*: the six-element patent lens of [Thick lenses](#thick-lenses), rebuilt and explained surface by surface, with the Petzval argument in full.
 - Yuhong Yao and Yoshikazu Shinohara (Apple), [*Imaging lens system*, US 2017/0299845 A1](https://patents.google.com/patent/US20170299845A1/en) (2017): the patent whose first example (Tables 1–3) is the phone lens traced here.
 

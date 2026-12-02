@@ -395,25 +395,37 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
             LensPrescription("singlet", listOf(LensSurface(r1, thickness, index), LensSurface(r2, back, 1.0)), semiDiameter)
 
         /**
-         * A Cooke triplet (two positive crown elements around a negative flint, stop in the air gap after
-         * the flint), in the proportions of the classic f/4.5 textbook design, scaled to a 4 mm focal
-         * length and focused paraxially, for comparison with [smartphone].
+         * A Cooke triplet: two positive LAK9 elements around a negative SF5 one, the stop on the flint's
+         * front face. The design is Geiser's f/4, ±20°, 50 mm triplet as tabulated in José Sasián, *Lens
+         * Design OPTI 517*, lecture "Cooke triplet", slide 7 (University of Arizona): radii 23.713,
+         * 7331.288, −24.456, 21.896, 86.759, −20.4942 mm; spacings 4.831, 5.86, 0.975, 4.822, 3.127 mm and
+         * 41.10346 mm to the image. Indices are Schott's d-line values, LAK9 1.6910 and SF5 1.6727.
+         * [focalLength] scales the whole design (the published one is about 50 mm); the stop is sized so
+         * the entrance pupil is focal length / 4.
          */
-        fun cookeTriplet(): LensPrescription {
-            val base = LensPrescription(
-                "Cooke triplet",
-                listOf(
-                    LensSurface(21.48, 2.0, 1.6204),
-                    LensSurface(-124.1, 5.26, 1.0),
-                    LensSurface(-19.1, 1.25, 1.6170),
-                    LensSurface(22.0, 1.0, 1.0),
-                    LensSurface(Double.POSITIVE_INFINITY, 3.69, 1.0, stop = true),
-                    LensSurface(328.9, 2.25, 1.6204),
-                    LensSurface(-16.7, 43.0, 1.0),
-                ),
-                stopSemiDiameter = 4.4,
+        fun cookeTriplet(focalLength: Double = 50.0): LensPrescription {
+            val lak9 = 1.6910
+            val sf5 = 1.6727
+            val surfaces = listOf(
+                LensSurface(23.713, 4.831, lak9),
+                LensSurface(7331.288, 5.86, 1.0),
+                LensSurface(Double.POSITIVE_INFINITY, 0.0, 1.0, stop = true),
+                LensSurface(-24.456, 0.975, sf5),
+                LensSurface(21.896, 4.822, 1.0),
+                LensSurface(86.759, 3.127, lak9),
+                LensSurface(-20.4942, 41.10346, 1.0),
             )
-            return base.scaled(4.0 / base.paraxialFocalLength()).focused()
+            // The stop radius that passes an axial beam of radius f/8 (f/4): a paraxial ray to the stop.
+            val probe = LensPrescription("probe", surfaces, 1.0)
+            val f = probe.paraxialFocalLength()
+            var y = f / 8
+            var nu = 0.0
+            for ((i, s) in surfaces.withIndex()) {
+                if (s.stop) break
+                nu -= y * (s.index - probe.indexBefore(i)) * s.curvature
+                y += s.thickness * nu / s.index
+            }
+            return LensPrescription("Cooke triplet (Geiser, f/4)", surfaces, y).scaled(focalLength / f)
         }
 
         /**

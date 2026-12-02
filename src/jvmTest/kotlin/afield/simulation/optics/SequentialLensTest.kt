@@ -65,8 +65,13 @@ class SequentialLensTest {
     @Test
     fun smartphoneLensHasTheFlatterField() {
         val phone = LensPrescription.smartphone()
-        val triplet = LensPrescription.cookeTriplet()
+        // Geiser's published triplet is a 50 mm lens; at 4 mm it covers the phone lens's sensor.
+        // So scaling it to 50 mm barely changes the published radii.
+        assertEquals(23.713, LensPrescription.cookeTriplet(50.0).surfaces[0].radius, 0.25)
+        val triplet = LensPrescription.cookeTriplet(4.0)
         assertEquals(4.0, triplet.paraxialFocalLength(), 1e-6)
+        // Its published image distance is the paraxial focus to within a few hundredths of a millimetre at 50 mm.
+        assertTrue(abs(LensPrescription.cookeTriplet(50.0).focusShift(0.0, tangential = true, eps = 0.01)) < 0.3)
         val tripletShift = abs(triplet.focusShift(20.0, tangential = true))
         val phoneShift = abs(phone.focusShift(30.0, tangential = true))
         assertTrue(tripletShift > 3 * phoneShift, "triplet $tripletShift mm vs phone $phoneShift mm")
