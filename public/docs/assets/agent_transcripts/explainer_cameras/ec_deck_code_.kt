@@ -1,6 +1,6 @@
 import kotlinx.html.*
 
-// Cameras and lenses, in six sections. Each figure is a box of the same name to the right.
+// Cameras and lenses, in seven sections. Each figure is a box of the same name to the right.
 presentation(title = "Cameras and lenses") {
     section("Recording light") {
         step("Cameras and lenses", id = "opening") {
@@ -370,6 +370,86 @@ presentation(title = "Cameras and lenses") {
             control("dispersion", "angle", 50.0)
             cue("More dispersion") { control("dispersion", "dispersion", 4.0, glideMs = 2000) }
             markdownNote("1 is ordinary crown glass. Next exaggerates the spread four times. [[back]] [[next]]")
+        }
+    }
+    section("Thick lenses") {
+        step("Surface by surface", id = "triplet") {
+            audience {
+                figureBeside("triplet_trace") {
+                    +"""
+                    ## Surface by surface
+
+                    A real lens is several glasses. Trace each ray to every face and turn it
+                    there by Snell's law: this is a Cooke triplet.""".md
+                }
+            }
+            control("triplet_trace", "field angle", 15.0)
+            cue("Wider") { control("triplet_trace", "field angle", 25.0, glideMs = 2000) }
+            markdownNote("Next tilts the orange star out past the 20° this lens was made for. [[back]] [[next]]")
+        }
+        step("Aspheres", id = "asphere") {
+            audience {
+                figureBeside("asphere_singlet") {
+                    +"""
+                    ## Aspheres
+
+                    A sphere plus a little A₄ρ⁴. One coefficient, and the rim rays meet the
+                    middle ones.""".md
+                }
+            }
+            control("asphere_singlet", "A4", 0.0)
+            cue("Add A₄") { control("asphere_singlet", "A4", 0.0009, glideMs = 2000) }
+            markdownNote("A₄ = 0 is a plain sphere. Next bends its rim until the rays meet. [[back]] [[next]]")
+        }
+        step("A smartphone lens", id = "smartphone") {
+            audience {
+                figureBeside("smartphone_lens") {
+                    +"""
+                    ## A smartphone lens
+
+                    Six plastic elements from an Apple patent, every face an asphere. The
+                    rims turn over to steer the steep rays back onto the sensor.""".md
+                }
+            }
+            markdownNote("4 mm focal length, f/1.8, 5 mm from front to sensor. [[back]] [[next]]")
+        }
+        step("Spot diagrams", id = "spots") {
+            audience {
+                figureBeside("smartphone_spots") {
+                    +"""
+                    ## Spot diagrams
+
+                    Where the rays from one star land, 20 µm across. Take the aspheres
+                    away and they smear.""".md
+                }
+            }
+            control("smartphone_spots", "asphere strength", 1.0)
+            cue("No aspheres") { control("smartphone_spots", "asphere strength", 0.0, glideMs = 2500) }
+            markdownNote("Strength 1 is the patent's design. Next fades every asphere term to zero. [[back]] [[next]]")
+        }
+        step("Three elements against six", id = "triplet-vs-phone") {
+            audience {
+                figureBeside("triplet_vs_phone_spots") {
+                    +"""
+                    ## Three elements against six
+
+                    The triplet is sharp in the middle of its field. Out at the phone's
+                    corners its rays no longer meet.""".md
+                }
+            }
+            markdownNote("Top: the triplet at f/4. Bottom: the phone lens at f/1.8. [[back]] [[next]]")
+        }
+        step("A flat field", id = "flat-field") {
+            audience {
+                figureBeside("field_curvature") {
+                    +"""
+                    ## A flat field
+
+                    Spheres focus a flat scene onto a bowl. The phone lens's aspheres bend
+                    each focus back onto the flat sensor.""".md
+                }
+            }
+            markdownNote("How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]")
         }
     }
     section("Further reading") {

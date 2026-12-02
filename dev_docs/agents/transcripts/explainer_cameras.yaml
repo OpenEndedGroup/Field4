@@ -3,7 +3,8 @@ description: >
   An explainer deck about cameras and lenses, after Bartosz Ciechanowski's "Cameras and Lenses"
   (https://ciechanow.ski/cameras-and-lenses/), in our own words and with figures made in Field. It
   follows the essay's order: a sensor counting light, a box with a hole, glass, light as a wave,
-  lenses, aperture and focus, and the faults of real lenses. The deck box holds the presentation;
+  lenses, aperture and focus, the faults of real lenses, and thick lenses traced surface by surface
+  (a Cooke triplet and a six-element smartphone lens from its patent). The deck box holds the presentation;
   each figure is its own box, laid out to the right of the deck in slide order. Run deck in Field's
   Electron app: the talk starts each figure when its slide comes up and stops it when the talk
   moves on. The sensor images are ray-traced on the CPU by afield.simulation.optics.

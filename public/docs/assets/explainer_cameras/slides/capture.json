@@ -1,7 +1,7 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_cameras.yaml",
- "transcriptSha256": "05f1eec33704bf1da2fb3df294adff1ebc5995a10b628fc726f9727ebeb1045a",
+ "transcriptSha256": "18f80615b6dc906a1dfac37b0f8de38c39a1d4e8dd8005dcaec12ab8b82fc881",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
