@@ -2800,12 +2800,13 @@ Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 202
 128 triangles rather than per object, so the near side of a mesh can be dense while the far side is
 coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
 
-Here a million-triangle torus is drawn that way, coloured by level and with every triangle
-outlined. The patches nearest the camera come from the finest levels; coarser levels take over as
-the surface turns away and recedes, and they meet without a crack:
+Below, three million-triangle tori are drawn by task and mesh shaders while the camera closes in,
+circles and pulls back out. Colour is the DAG level: red and yellow are the finest levels, green,
+cyan and blue the coarser ones. As the camera approaches, the cut moves to finer levels, and as it
+pulls back the surface gives way to coarser ones, with no seam between neighbouring patches:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-hero.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="30" timeout="600" max-width="1600" embed=true name="cluster-lod-hero" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml" capture-box="lod_mesh" alt="A bumpy torus seen from slightly above, its surface a patchwork of colour by level of detail with every triangle faintly outlined: a magenta patch of the finest level on the nearest flank, broad orange and yellow regions of coarser levels across the front and sides, and green, the coarsest drawn, around the far rim of the hole."}
-// dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml, box "clusters by mesh shader"
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_video" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml" video="assets/afield_four_graphics/cluster-lod-video.mp4" duration="12" wait="1" timeout="600" embed=true hidden=true name="cluster-lod-video" alt="Three bumpy tori, their surfaces patched in colour by level of detail with faint triangle edges, turning while the camera dollies in, circles and pulls back. Far away they are green, cyan and blue; as the camera closes in, yellow and red patches of the finest levels spread across the near surfaces, and recede again as it leaves."}
+// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml, box "cluster LOD video"
 ```
 
 `ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
@@ -2947,10 +2948,19 @@ barrier();
 EmitMeshTasksEXT(kept, 1, 1);
 ```
 
-The picture at the top of this section is this box on a 1,048,576-triangle torus: 16,781 clusters
-and 2.1 million triangles over 14 levels, uploaded once. At a 6-pixel threshold from that camera
-the cut keeps about 50,000 triangles, and the task shader re-makes it every frame, so moving the
-camera or the slider costs nothing on the CPU.
+Here one million-triangle torus is drawn that way, coloured by level and with every triangle
+outlined. The patches nearest the camera come from the finest levels; coarser levels take over as
+the surface turns away and recedes, and they meet without a crack:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-hero.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="30" timeout="600" max-width="1600" embed=true name="cluster-lod-hero" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml" capture-box="lod_mesh" alt="A bumpy torus seen from slightly above, its surface a patchwork of colour by level of detail with every triangle faintly outlined: a magenta patch of the finest level on the nearest flank, broad orange and yellow regions of coarser levels across the front and sides, and green, the coarsest drawn, around the far rim of the hole."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml, box "clusters by mesh shader"
+```
+
+This is a 1,048,576-triangle torus: 16,781 clusters and 2.1 million triangles over 14 levels,
+uploaded once. From that camera the cut keeps 121,094 triangles at 1 pixel, 57,632 at 6 and 47,200
+at 12. The task shader makes the cut again every frame, so moving the camera or the slider costs
+nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
+which is how the box prints it when the slider moves.
 
 `ClusterLodTest` checks, over a 9,216-triangle torus, that every group's border is the same before
 and after simplification, that errors and bounding spheres rise up the DAG, that every cut, by

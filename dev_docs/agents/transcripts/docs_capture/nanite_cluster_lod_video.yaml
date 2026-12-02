@@ -69,12 +69,12 @@ operations:
           /*
           The cluster-LOD video: three copies of a million-triangle torus drawn by task and mesh shaders while
           the camera dollies in, circles and pulls back out over twelve seconds, and the tori turn once. The
-          threshold stays at 2 pixels, so the cut refines as the camera closes in and coarsens as it leaves.
+          threshold stays at 4 pixels, so the cut refines as the camera closes in and coarsens as it leaves.
           The path is a function of time, so the video loops.
           */
           val (torusPos, torusIdx) = ClusterLod.torus(1024, 512, bumps = 0.05f)
           val view = ClusterLodView(ClusterLod.build(torusPos, torusIdx))
-          view.pixels = 2.0
+          view.pixels = 4.0
 
           val module = meshModuleHere()
           renderer += "cluster-lod-video" to module
@@ -312,13 +312,12 @@ operations:
           void main() {
               vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
               float light = 0.35 + 0.65 * abs(dot(n, normalize(vec3(0.4, 0.8, 0.3))));
-              // every triangle a slightly different shade of its cluster, with its edges drawn, so the
-              // cut's changes read as the camera moves
-              vec3 base = hue(fract(float(clusterId) * 0.61803)) * (0.75 + 0.25 * fract(float(triangleId) * 0.37));
-              vec3 w = fwidth(bary);
-              vec3 e = smoothstep(vec3(0.0), w * 1.2, bary);
-              float edge = 1.0 - min(min(e.x, e.y), e.z);
-              color = vec4(mix(base * light, vec3(0.05), edge * 0.7), 1.0);
+              // hue by DAG level, so the cut's level visibly changes with distance; each cluster a little
+          // lighter or darker, and every triangle's edges drawn faintly
+          vec3 base = mix(hue(0.58 + float(level) * 0.15), vec3(1.0), 0.2) * (0.78 + 0.22 * fract(float(clusterId) * 0.61803));
+          vec3 e = smoothstep(vec3(0.0), fwidth(bary) * 1.1, bary);
+          float edge = 1.0 - min(min(e.x, e.y), e.z);
+          color = vec4(mix(base * light, base * 0.25, edge * 0.6), 1.0);
           }
   - connect:
       parent: agent_graphics_context
