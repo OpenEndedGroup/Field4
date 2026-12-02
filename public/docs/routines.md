@@ -54,8 +54,9 @@ see it in full:
   follow it once it is on `main`.
 - **Runs.** Every report and run log on this computer, newest first. Choose one to read it.
 - **Mailbox.** What the routine left for you to decide, such as the scout's digest of cards to say
-  yes, no or later to, and what you have told it. Answer a message, or write a new one; the next
-  run reads your messages before it does anything else.
+  yes, no or later to, and what you have told it. To answer one part of a message, select it and
+  write your note in the margin beside it; answer the whole message below, or write a new one. The
+  next run reads your messages before it does anything else.
 
 From a terminal, in your checkout:
 
