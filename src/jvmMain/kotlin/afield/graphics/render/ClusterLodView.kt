@@ -1,0 +1,123 @@
+@file:afield.runtime.completion.CompletionCategory("Graphics")
+
+package afield.graphics.render
+
+import afield.document.context.fromContext
+import afield.geometry.mesh.ClusterDag
+import afield.graphics.vulkan.Renderer
+import afield.graphics.vulkan.buffers.FrameBufferGroup
+import afield.graphics.vulkan.buffers.Structure
+import afield.graphics.vulkan.buffers.bindPushConstant
+import afield.graphics.vulkan.buffers.defaultBuffer
+import afield.graphics.vulkan.buffers.setPushConstant
+import afield.graphics.vulkan.util.Camera
+import afield.math.linalg.Vec3
+import afield.math.linalg.vec
+import kotlin.math.tan
+
+/**
+ * The GPU side of a [ClusterDag]: the DAG uploaded once into three buffers, a [camera] and a
+ * screen-space error threshold, ready to be drawn by shaders in a box beneath the renderer.
+ *
+ * The cut is made by the shaders, not here. [attach] hands a `Mesh` (vertex-shader path) or a
+ * `MeshMesh` (task/mesh-shader path) everything they read through push constants:
+ *
+ * ```glsl
+ * layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };     // x, y, z, 1
+ * layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; };  // 4 per cluster
+ * layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };      // i0, i1, i2, cluster
+ * layout(push_constant) uniform pcs {
+ *     mat4 p; mat4 m;   // camera
+ *     vec4 eye;         // camera position, w = pixels per unit at distance 1
+ *     vec4 lod;         // x = threshold in pixels, y = seconds, z = cluster count, w = triangle count
+ *     vec4 place;       // xyz = where this copy of the mesh is drawn
+ *     lodVerts lodVerts; lodClusters lodClusters; lodTris lodTris;
+ * } pc;
+ * ```
+ *
+ * The cluster records are laid out as in [afield.geometry.mesh.ClusterGpu]. Any member the shaders
+ * do not declare is skipped, so a box can trim the block or set a member itself after [attach].
+ *
+ * ```kotlin
+ * val view = ClusterLodView(ClusterLod.build(pos, idx))
+ * view.attach(m)          // m is the box's Mesh; it draws 3 vertices per triangle of every level
+ * ```
+ *
+ * @property dag the DAG being drawn
+ * @property renderer the renderer the buffers belong to
+ */
+class ClusterLodView(val dag: ClusterDag, val renderer: Renderer = fromContext()) {
+
+    /** The packed DAG. */
+    val gpu = dag.gpu
+
+    /** `x, y, z, 1` per vertex. */
+    val vertices: FrameBufferGroup = upload("lodVerts", gpu.vertices)
+
+    /** Four `vec4`s per cluster. */
+    val clusters: FrameBufferGroup = upload("lodClusters", gpu.clusters)
+
+    /** One `vec4` per triangle of every level: three vertex indices and the cluster. */
+    val triangles: FrameBufferGroup = upload("lodTris", gpu.triangles)
+
+    /** The camera every attached mesh is drawn through. */
+    val camera = Camera(renderer)
+
+    /** Screen-space error threshold in pixels: a cluster is drawn when its projected error is at most this and its group's is above it. */
+    var pixels = 1.0
+
+    /** Vertical field of view used to turn object-space error into pixels, in degrees. */
+    var fovDegrees = 60.0
+
+    private val start = System.nanoTime()
+
+    /** Pixels per unit at distance 1, for the window's current height. */
+    fun projScale(): Float = (renderer.window.height / (2 * tan(Math.toRadians(fovDegrees / 2)))).toFloat()
+
+    /**
+     * Binds the camera, threshold and buffers to [m]'s push constants and sizes it to draw three
+     * vertices per triangle of every level; the vertex shader collapses the triangles that are not
+     * in the cut. [place] moves this copy; [scale] multiplies [pixels] for it.
+     */
+    fun attach(m: Mesh, place: Vec3 = vec(0, 0, 0), scale: Double = 1.0): Mesh {
+        m.resize(3 * gpu.triangleCount)
+        bindAll(m.push, place, scale)
+        return m
+    }
+
+    /**
+     * Binds the same push constants to a mesh-shader dispatch, launching one task workgroup per 32
+     * clusters. The task shader makes the cut and emits mesh workgroups for the clusters it keeps.
+     */
+    fun attach(mm: MeshMesh, place: Vec3 = vec(0, 0, 0), scale: Double = 1.0, clustersPerTaskGroup: Int = 32): MeshMesh {
+        mm.initializePushConstantsFromModule(mm.inside)
+        mm.x = (gpu.clusterCount + clustersPerTaskGroup - 1) / clustersPerTaskGroup
+        mm.y = 1
+        mm.z = 1
+        bindAll(mm.push, place, scale)
+        return mm
+    }
+
+    private fun bindAll(push: Structure, place: Vec3, scale: Double) {
+        fun bind(name: String, value: () -> Any?) {
+            if (push.offsets.containsKey(name)) push.bindPushConstant(name, value) { error(name) }
+        }
+        if (push.offsets.containsKey("p")) push.setPushConstant("p", camera.p) { error("p") }
+        if (push.offsets.containsKey("m")) push.setPushConstant("m", camera.m) { error("m") }
+        bind("eye") { vec(camera.at.x, camera.at.y, camera.at.z, projScale()) }
+        bind("lod") { vec(pixels * scale, (System.nanoTime() - start) / 1e9, gpu.clusterCount, gpu.triangleCount) }
+        bind("place") { vec(place.x, place.y, place.z, 0) }
+        bind("lodVerts") { vertices }
+        bind("lodClusters") { clusters }
+        bind("lodTris") { triangles }
+    }
+
+    private fun upload(name: String, data: FloatArray): FrameBufferGroup {
+        val buffer = defaultBuffer(name = name) {
+            writeOnce()
+            size = data.size * 4L
+        }.toBuffer(renderer)
+        buffer.write { put(data) }
+        return buffer
+    }
+}

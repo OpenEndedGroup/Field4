@@ -65,6 +65,29 @@ class ClusterLodTest {
     }
 
     @Test
+    fun gpuPackingMatchesTheDag() {
+        val g = dag.gpu
+        assertTrue(ClusterLod.available, ClusterLod.describe())
+        assertEquals(dag.clusters.size, g.clusterCount)
+        assertEquals(dag.clusters.sumOf { it.triangleCount }, g.triangleCount)
+        for (c in dag.clusters) {
+            val o = c.id * 16
+            val first = g.clusters[o + 12].toInt()
+            assertTrue(g.clusters[o + 13] <= ClusterLod.MAX_VERTICES)
+            for (t in 0 until c.triangleCount) {
+                for (k in 0..2) assertEquals(c.indices[3 * t + k], g.triangles[4 * (first + t) + k].toInt())
+                assertEquals(c.id, g.triangles[4 * (first + t) + 3].toInt())
+            }
+        }
+        // the shader's test agrees with cutView
+        for (z in listOf(1.5f, 4f)) for (px in listOf(1f, 8f)) {
+            val cpu = dag.cutView(px, 0f, 0.4f, z, 800f).map { it.id }.toSet()
+            val shader = (0 until g.clusterCount).filter { g.selected(it, px, 0f, 0.4f, z, 800f) }.toSet()
+            assertEquals(cpu, shader)
+        }
+    }
+
+    @Test
     fun unlockedSimplificationCracksASeam() {
         // two halves of one grid simplified separately: unlocked, the shared seam disagrees; locked, it matches
         val (p, idx) = ClusterLod.torus(64, 32)

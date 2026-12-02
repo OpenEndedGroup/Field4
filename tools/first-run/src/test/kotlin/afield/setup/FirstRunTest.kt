@@ -120,7 +120,7 @@ class FirstRunTest {
         }
     }
     @Test fun noveltyPreparationIsExplicitAndAppended() {
-        assertEquals("novelty", extrasCatalog.last().id)
+        assertEquals("novelty", extrasCatalog[extrasCatalog.size - 2].id)
         for (platform in listOf("linux", "mac", "windows")) {
             assertEquals("prepareNovelty", preparationCommands(setOf("novelty"), platform).single().last())
             assertTrue("uv" in extraTools(setOf("novelty"), platform))
@@ -128,6 +128,15 @@ class FirstRunTest {
         val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
         assertTrue(artifactCandidates(root, "novelty", "mac").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/bin/novelty"))
         assertTrue(artifactCandidates(root, "novelty", "windows").single().path.replace('\\', '/').endsWith("optional/novelty/.venv/Scripts/novelty.exe"))
+    }
+    @Test fun meshoptimizerPreparationIsExplicitAndAppended() {
+        assertEquals("meshoptimizer", extrasCatalog.last().id)
+        for (platform in listOf("linux", "mac", "windows")) {
+            assertEquals("prepareMeshoptimizer", preparationCommands(setOf("meshoptimizer"), platform).single().last())
+        }
+        val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile
+        assertTrue(artifactCandidates(root, "meshoptimizer", "mac").single().path.replace('\\', '/').endsWith("build/meshoptimizer/liblwjgl_meshoptimizer.dylib"))
+        assertTrue(artifactCandidates(root, "meshoptimizer", "windows").single().path.replace('\\', '/').endsWith("build/meshoptimizer/lwjgl_meshoptimizer.dll"))
     }
     @Test fun nativeArtifactChecksHonorOverridesAndWindowsOutputLayouts() {
         val root = File(System.getProperty("java.io.tmpdir"), "field-setup-checkout").absoluteFile

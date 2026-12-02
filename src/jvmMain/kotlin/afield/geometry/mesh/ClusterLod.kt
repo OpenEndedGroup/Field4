@@ -37,8 +37,13 @@ import kotlin.math.sqrt
  * ```
  *
  * Simplification and clustering are meshoptimizer's (`meshopt_simplify` with
- * `meshopt_SimplifyLockBorder`, `meshopt_buildMeshlets`) through LWJGL. Field draws a cut through
- * the ordinary `Mesh` path by rebuilding its index buffer; a task/mesh-shader path is future work.
+ * `meshopt_SimplifyLockBorder`, `meshopt_buildMeshlets`) through LWJGL. meshoptimizer's native
+ * library is an optional extra: first-run setup's **meshoptimizer**, or `./gradlew
+ * prepareMeshoptimizer`. [describe] says whether it was found; [build] stops with that advice when it
+ * was not.
+ *
+ * [ClusterDag.gpu] packs the whole DAG into arrays a shader can read, so a box beneath the renderer
+ * can make the cut on the GPU, in a vertex shader or in a task shader.
  */
 object ClusterLod {
 
@@ -51,12 +56,42 @@ object ClusterLod {
     /** Clusters per group before simplification. */
     const val GROUP_SIZE = 4
 
+    private val nativeStatus: String? by lazy { loadNative() }
+
+    /** True when meshoptimizer's native library loaded. */
+    val available: Boolean get() = nativeStatus == null
+
+    /** One line: where meshoptimizer came from, or why it is missing and how to prepare it. */
+    fun describe(): String = nativeStatus ?: "meshoptimizer: loaded (${System.getProperty("org.lwjgl.meshoptimizer.libname") ?: "from the classpath"})"
+
+    /** Throws with [describe]'s advice when meshoptimizer is missing. */
+    fun requireNative() {
+        nativeStatus?.let { throw IllegalStateException(it) }
+    }
+
+    private fun loadNative(): String? {
+        val configured = System.getenv("AFIELD_MESHOPTIMIZER_LIBRARY")?.takeIf { it.isNotBlank() }
+            ?: java.io.File("build/meshoptimizer.path").takeIf { it.isFile }?.readText()?.trim()
+        if (configured != null && System.getProperty("org.lwjgl.meshoptimizer.libname") == null && java.io.File(configured).isFile)
+            System.setProperty("org.lwjgl.meshoptimizer.libname", java.io.File(configured).absolutePath)
+        return try {
+            val probe = MemoryUtil.memAllocFloat(3).put(floatArrayOf(0f, 0f, 0f)).flip()
+            try { MeshOptimizer.meshopt_simplifyScale(probe, 1, 12) } finally { MemoryUtil.memFree(probe) }
+            null
+        } catch (t: Throwable) {
+            "meshoptimizer: native library not found (${t.javaClass.simpleName}: ${t.message?.take(160)}). " +
+                "Prepare it with first-run setup's meshoptimizer extra or ./gradlew prepareMeshoptimizer, " +
+                "or point AFIELD_MESHOPTIMIZER_LIBRARY at liblwjgl_meshoptimizer."
+        }
+    }
+
     /**
      * Builds the cluster DAG over [positions] (x, y, z per vertex) and [indices] (three per
      * triangle). All levels index the same vertex array: simplification only collapses onto
      * existing vertices.
      */
     fun build(positions: FloatArray, indices: IntArray, maxLevels: Int = 16): ClusterDag {
+        requireNative()
         val clusters = ArrayList<LodCluster>()
         val groups = ArrayList<LodGroup>()
         var current = splitClusters(positions, indices).map { tris ->
@@ -99,6 +134,7 @@ object ClusterLod {
      * error meshoptimizer reports (multiply by [meshScale] for object space).
      */
     fun simplify(positions: FloatArray, indices: IntArray, targetIndexCount: Int, lockBorder: Boolean, targetError: Float = 1f): Pair<IntArray, Float> {
+        requireNative()
         val pos = MemoryUtil.memAllocFloat(positions.size).put(positions).flip()
         val idx = MemoryUtil.memAllocInt(indices.size).put(indices).flip()
         val dst = MemoryUtil.memAllocInt(indices.size)
@@ -114,6 +150,7 @@ object ClusterLod {
 
     /** meshoptimizer's scale for turning a relative simplification error into object space. */
     fun meshScale(positions: FloatArray): Float {
+        requireNative()
         val pos = MemoryUtil.memAllocFloat(positions.size).put(positions).flip()
         try {
             return MeshOptimizer.meshopt_simplifyScale(pos, (positions.size / 3).toLong(), 12)
@@ -124,6 +161,7 @@ object ClusterLod {
 
     /** Cuts [indices] into clusters of at most [MAX_TRIANGLES] triangles with `meshopt_buildMeshlets`; each is returned as global indices. */
     fun splitClusters(positions: FloatArray, indices: IntArray): List<IntArray> {
+        requireNative()
         if (indices.isEmpty()) return emptyList()
         val vcount = (positions.size / 3).toLong()
         val bound = MeshOptimizer.meshopt_buildMeshletsBound(indices.size.toLong(), MAX_VERTICES.toLong(), MAX_TRIANGLES.toLong()).toInt()
@@ -340,6 +378,9 @@ class ClusterDag(val positions: FloatArray, val indices: IntArray, val clusters:
         return p to col
     }
 
+    /** The whole DAG packed for a shader; see [ClusterGpu]. Built once and cached. */
+    val gpu: ClusterGpu by lazy { ClusterGpu.of(this) }
+
     /** A stable, saturated colour for cluster [id]. */
     fun clusterColor(id: Int): FloatArray {
         val h = ((id * 0.61803398875) % 1.0).toFloat() * 6f
@@ -347,5 +388,82 @@ class ClusterDag(val positions: FloatArray, val indices: IntArray, val clusters:
         val i = h.toInt() % 6; val f = h - h.toInt()
         val p = v * (1 - s); val q = v * (1 - s * f); val t = v * (1 - s * (1 - f))
         return when (i) { 0 -> floatArrayOf(v, t, p); 1 -> floatArrayOf(q, v, p); 2 -> floatArrayOf(p, v, t); 3 -> floatArrayOf(p, q, v); 4 -> floatArrayOf(t, p, v); else -> floatArrayOf(v, p, q) }
+    }
+}
+
+/**
+ * A [ClusterDag] packed into float arrays a shader reads as `vec4`s, so the cut can be made on the
+ * GPU with the DAG uploaded once. Every array is four floats per entry; integers are stored as
+ * floats (exact below 2^24).
+ *
+ * - [vertices]: `x, y, z, 1` per vertex.
+ * - [clusters]: four `vec4`s per cluster: `center.xyz, radius`; `parentCenter.xyz, parentRadius`;
+ *   `selfError, parentError, level, triangleCount`; `firstTriangle, vertexCount, 0, id`. An infinite parent error is stored as [INFINITE_ERROR].
+ * - [triangles]: per triangle of every cluster at every level, `i0, i1, i2` (into [vertices]) and
+ *   its cluster, each cluster's triangles contiguous from its `firstTriangle`. A vertex shader
+ *   drawing `3 * triangleCount` vertices, or a mesh shader per cluster, reads it directly.
+ *
+ * @property vertices one vec4 per vertex
+ * @property clusters four vec4s per cluster
+ * @property triangles one vec4 per triangle, global indices and cluster id
+ * @property clusterCount number of clusters
+ * @property triangleCount number of triangles across every level
+ */
+class ClusterGpu(
+    val vertices: FloatArray,
+    val clusters: FloatArray,
+    val triangles: FloatArray,
+    val clusterCount: Int,
+    val triangleCount: Int,
+) {
+    companion object {
+        /** Stand-in for an infinite parent error, large enough to compare as infinite in a shader. */
+        const val INFINITE_ERROR = 1e30f
+
+        /** Packs [dag]. */
+        fun of(dag: ClusterDag): ClusterGpu {
+            val p = dag.positions
+            val nv = p.size / 3
+            val vertices = FloatArray(nv * 4) { i -> if (i % 4 == 3) 1f else p[3 * (i / 4) + i % 4] }
+            val cs = dag.clusters
+            val totalTris = cs.sumOf { it.triangleCount }
+            val clusters = FloatArray(cs.size * 16)
+            val triangles = FloatArray(totalTris * 4)
+            var tri = 0
+            for (c in cs) {
+                val o = c.id * 16
+                for (k in 0..2) { clusters[o + k] = c.center[k]; clusters[o + 4 + k] = c.parentCenter[k] }
+                clusters[o + 3] = c.radius
+                clusters[o + 7] = c.parentRadius
+                clusters[o + 8] = c.selfError
+                clusters[o + 9] = if (c.parentError.isInfinite()) INFINITE_ERROR else c.parentError
+                clusters[o + 10] = c.level.toFloat()
+                clusters[o + 11] = c.triangleCount.toFloat()
+                clusters[o + 12] = tri.toFloat()
+                clusters[o + 13] = c.indices.distinct().size.toFloat()
+                clusters[o + 15] = c.id.toFloat()
+                for (t in 0 until c.triangleCount) {
+                    for (k in 0..2) triangles[4 * tri + k] = c.indices[3 * t + k].toFloat()
+                    triangles[4 * tri + 3] = c.id.toFloat()
+                    tri++
+                }
+            }
+            return ClusterGpu(vertices, clusters, triangles, cs.size, totalTris)
+        }
+    }
+
+    /**
+     * The same test a shader makes, on the CPU: is cluster [c] in the cut at [pixels] for an eye at
+     * ([ex], [ey], [ez]) and projection factor [projScale]? Matches [ClusterDag.cutView].
+     */
+    fun selected(c: Int, pixels: Float, ex: Float, ey: Float, ez: Float, projScale: Float): Boolean {
+        val o = c * 16
+        fun proj(err: Float, x: Float, y: Float, z: Float, r: Float): Float {
+            if (err >= INFINITE_ERROR) return Float.POSITIVE_INFINITY
+            val d = max(sqrt((x - ex) * (x - ex) + (y - ey) * (y - ey) + (z - ez) * (z - ez)) - r, 1e-4f)
+            return err / d * projScale
+        }
+        return proj(clusters[o + 8], clusters[o], clusters[o + 1], clusters[o + 2], clusters[o + 3]) <= pixels &&
+            proj(clusters[o + 9], clusters[o + 4], clusters[o + 5], clusters[o + 6], clusters[o + 7]) > pixels
     }
 }
