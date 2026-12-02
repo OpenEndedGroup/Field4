@@ -484,7 +484,31 @@ object CeresNativeLibrary : NativeCapability {
             ?: System.getenv("AFIELD_CERES_LIBRARY")
                 ?.takeIf { it.isNotBlank() }
                 ?.let(Path::of)
-            ?: Path.of("build", "ken-ceres-redistributable", libraryFileName)
+            ?: Path.of("build", "ken-ceres-redistributable", libraryFileName).let { local ->
+                if (java.nio.file.Files.isRegularFile(local)) local
+                else inPrimaryCheckout(Path.of("").toAbsolutePath(), local) ?: local
+            }
+
+    /**
+     * [relative] in the primary checkout, when [cwd] is a linked git worktree that has not built it.
+     *
+     * `build/` is untracked, so a fresh worktree has no wrapper until someone runs
+     * `buildCeresRedistributable` in it. The lander's worktree never does: on 2026-12-03 its
+     * web-publication refresh replayed a solving sheet against no solver, the sheet read its
+     * unsolved value, and the scene's own check bounced the branch. A worktree's `.git` is a file,
+     * `gitdir: <primary>/.git/worktrees/<name>`, whose `commondir` names the shared `.git`.
+     * Null when [cwd] is not a linked worktree or the primary checkout has no copy either.
+     */
+    internal fun inPrimaryCheckout(cwd: Path, relative: Path): Path? = runCatching {
+        val dotGit = cwd.resolve(".git")
+        if (!java.nio.file.Files.isRegularFile(dotGit)) return null
+        val gitDir = java.nio.file.Files.readString(dotGit).trim().removePrefix("gitdir:").trim()
+            .let { cwd.resolve(it).normalize() }
+        val commonDir = gitDir.resolve("commondir").takeIf { java.nio.file.Files.isRegularFile(it) }
+            ?.let { gitDir.resolve(java.nio.file.Files.readString(it).trim()).normalize() }
+            ?: return null
+        commonDir.parent?.resolve(relative)?.takeIf { java.nio.file.Files.isRegularFile(it) }
+    }.getOrNull()
 
     /** What to tell someone whose [defaultPath] is not there, in the shell they are actually in. */
     val HOW_TO_BUILD: String
