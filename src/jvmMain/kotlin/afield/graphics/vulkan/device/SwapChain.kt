@@ -34,13 +34,6 @@ class SwapChain(
 ) {
     private val bestEffortPresentation = window.bestEffortPresentation
 
-    /**
-     * How long [acquireNextImage] waits for an image: two refresh periods, and never less than
-     * 16 ms. Under FIFO with every image queued, an acquire legitimately waits up to one whole
-     * refresh, so a timeout at or below that period drops frames: a fixed 16 ms skipped about one
-     * frame in seventeen at 60 Hz (16.67 ms) on Linux/NVIDIA. The 20 fps once blamed on it was the
-     * display asleep (KWin's DPMS fallback timer), not this. `four.vsync-pacing.gpu` guards it.
-     */
     /** The present mode this swapchain was made with. */
     var presentMode: Int = KHRSurface.VK_PRESENT_MODE_FIFO_KHR
         private set
@@ -77,6 +70,13 @@ class SwapChain(
             "Is it asleep (DPMS) or the window hidden? Vsync off (Options.vsync = false) is not paced this way.")
     }
 
+    /**
+     * How long [acquireNextImage] waits for an image: two refresh periods, and never less than
+     * 16 ms. Under FIFO with every image queued, an acquire legitimately waits up to one whole
+     * refresh, so a timeout at or below that period drops frames: a fixed 16 ms skipped about one
+     * frame in seventeen at 60 Hz (16.67 ms) on Linux/NVIDIA. The 20 fps once blamed on it was the
+     * display asleep (KWin's DPMS fallback timer), not this. `four.vsync-pacing.gpu` guards it.
+     */
     private val acquireTimeoutNs = max(16_000_000L, 2L * 1_000_000_000L / window.refreshRateHz.coerceAtLeast(1))
     /** The logical device this chain's images and semaphores belong to. */
     val device: Device
