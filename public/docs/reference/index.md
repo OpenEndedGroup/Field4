@@ -694,7 +694,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45363 public symbols across 2006 source files**, 27332 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45366 public symbols across 2006 source files**, 27335 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -711,7 +711,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
-| [Simulation](simulation.md) | 63 | 2087 | 1261 (60%) | Making a shape behave. |
+| [Simulation](simulation.md) | 63 | 2090 | 1264 (60%) | Making a shape behave. |
 | [Imaging](imaging.md) | 56 | 976 | 532 (54%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 24 | 1381 | 1252 (90%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
@@ -2037,7 +2037,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [PingPongRenderToTexture.kt](graphics.md#pingpongrendertotexture-kt) | Graphics | 43 | 21 | Feedback rendering: `PingPongRenderToTexture` keeps a ring of images per color attachment, so a module can sample the previous frame while drawing the next. | [Field 4 Graphics](../afield_four_graphics.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [PingPongRestoreSmoke.kt](examples.md#pingpongrestoresmoke-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr>logging/<wbr></small> [PinnedConsole.kt](workspace.md#pinnedconsole-kt) | Workspace | 13 | 12 | A `LogSink` that pins chosen channels to a small, non-scrolling region at the *top* of the terminal while every other log line scrolls normally below it. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>machines/<wbr></small> [pinwheel.kt](simulation.md#pinwheel-kt) | Simulation | 33 | 33 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>machines/<wbr></small> [pinwheel.kt](simulation.md#pinwheel-kt) | Simulation | 36 | 36 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>machines/<wbr></small> [pinwheel_drawing.kt](simulation.md#pinwheel-drawing-kt) | Simulation | 4 | 4 |  | [The Pinwheel Calculator](../pinwheel_calculator.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [PipelineCache.kt](graphics.md#pipelinecache-kt) | Graphics | 4 | 0 | A Vulkan pipeline cache that the renderer passes to the pipelines it builds on one `Device`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [PlanarContact.kt](graphics.md#planarcontact-kt) | Graphics | 13 | 5 | Finds where two parts touch on a shared plane, and audits apertures cut through that contact, in double precision. | [Solids that cannot fail: Manifold in Field](../manifold.md) |

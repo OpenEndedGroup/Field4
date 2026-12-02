@@ -11,6 +11,28 @@ travel from column to column. The mechanism is as lcamtuf describes it in
 [How did pinwheel calculators work?](https://blog.coredump.cx/p/how-did-pinwheel-calculators-work)
 (2026), which has photographs and video of a real machine; the drawings here are new.
 
+Here is one turn of the crank adding 1 to 9999. The single pin on the right-hand disk passes
+under its gear, and then the carry runs leftwards one column at a time, each orange carry pin
+reaching its gear just after the column to its right has rolled over:
+
+```diffstatic_runner {data-lang=kotlin video="assets/pinwheel_calculator/ripple.mp4" capture="box" execution="launch" duration="11" fps="24" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" w="800" embed=true name="pinwheel-ripple-video" alt="The machine drawn in line: four steel input disks under six brass gears and seven-segment digits reading 009999, a crank handle at the right. The handle turns once; the drum turns with it, the one pin on the right disk flares gold as it passes under its gear and the right digit rolls to 0. An orange wedge rises, the next disk's orange carry pin swings up and trips the next column, and the zeros spread leftwards one column at a time until the digits read 010000 and the blue counter below ticks to 1"}
+:::static
+import afield.simulation.machines.*
+
+// One turn takes eight seconds, then the result holds for three.
+val turnSeconds = 8.0
+val start = System.nanoTime()
+loop {
+    val t = (System.nanoTime() - start) / 1e9 % 11.0
+    val calc = PinwheelCalculator()
+    calc.setAccumulator(9999)
+    calc.setInput(1)
+    calc.beginTurn()
+    calc.advanceTo(360.0 * minOf(t / turnSeconds, 1.0))
+    lines(pinwheelDrawing(calc), w = 760.0, h = 340.0, fitToSize = true)
+}
+```
+
 ## A digit is a number of pins
 
 Each input digit is a disk with nine pins that can slide out of its rim. Moving the setting lever
@@ -139,6 +161,40 @@ val stages =
     }
 lines(pinwheelGrid(stages), w = 760.0, h = 160.0, fitToSize = true)
 println("79 × 123 = ${calc.accumulatorValue}, counter ${calc.counterValue}")
+```
+
+Here is the whole multiplication as it happens, a second a turn, with the drum sliding one
+column along between runs of the crank:
+
+```diffstatic_runner {data-lang=kotlin video="assets/pinwheel_calculator/multiply.mp4" capture="box" execution="launch" duration="12" fps="24" open-outputs="true" wait-output="true" wait-output-kind="display" timeout="300" w="800" embed=true name="pinwheel-multiply-video" alt="The machine with 79 set: seven and nine pins out on the two right-hand disks. The crank turns three times and the digits count up 79, 158, 237 with the counter at 3; the drum slides one column left and two more turns bring 1817 with the counter at 23; it slides again and one turn brings 9717, the counter reading 123"}
+:::static
+import afield.simulation.machines.*
+
+// The operator's moves: crank three times, shift, twice, shift, once. A turn takes a second, a shift 0.7.
+val moves = ["turn", "turn", "turn", "shift", "turn", "turn", "shift", "turn"]
+fun seconds(move: String) = if (move == "turn") 1.0 else 0.7
+
+val start = System.nanoTime()
+loop {
+    var t = (System.nanoTime() - start) / 1e9 % 12.0
+    val calc = PinwheelCalculator()
+    calc.setInput(79)
+    var slide = 0.0
+    for (move in moves) {
+        val part = minOf(t / seconds(move), 1.0)
+        if (part <= 0.0) break
+        if (move == "turn") {
+            calc.beginTurn()
+            calc.advanceTo(360.0 * part)
+        } else if (part < 1.0) {
+            slide = part
+        } else {
+            calc.shiftCarriage(1)
+        }
+        t -= seconds(move)
+    }
+    lines(pinwheelDrawing(calc, slide = slide), w = 760.0, h = 340.0, fitToSize = true)
+}
 ```
 
 ## Dividing is subtracting until the bell

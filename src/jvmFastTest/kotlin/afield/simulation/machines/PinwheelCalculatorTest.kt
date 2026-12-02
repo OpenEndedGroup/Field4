@@ -94,6 +94,16 @@ class PinwheelCalculatorTest {
         assertFalse(a.turning)
     }
 
+    @Test fun recordsWhenEachColumnMovedThisTurn() {
+        val c = PinwheelCalculator().apply { setAccumulator(9999); setInput(1) }
+        c.crank()
+        assertEquals(PinwheelCalculator.PIN_START, c.movedAt[0])
+        assertEquals(PinwheelCalculator.CARRY_START + 3 * PinwheelCalculator.CARRY_SPACING, c.carriedAt[4])
+        assertEquals(PinwheelCalculator.COUNTER_ANGLE, c.countedAt)
+        c.beginTurn()
+        assertTrue(c.movedAt[0].isNaN())
+    }
+
     @Test fun drawingIsNotEmpty() {
         val c = PinwheelCalculator()
         c.setInput(3)

@@ -75,6 +75,19 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
 
     private var nextEvent = 0
 
+    /**
+     * The crank angle at which each accumulator column last moved in the current turn (NaN if it
+     * has not), so a drawing can light a gear for a moment after it turns.
+     */
+    val movedAt = DoubleArray(accumulatorDigits) { Double.NaN }
+
+    /** The crank angle at which each column's carry pin last fired in the current turn (NaN if it has not). */
+    val carriedAt = DoubleArray(accumulatorDigits) { Double.NaN }
+
+    /** The crank angle at which the counter last moved in the current turn (NaN if it has not). */
+    var countedAt = Double.NaN
+        private set
+
     /** Every event of one turn, in crank-angle order: pins, then staggered carries, then the counter. */
     val events: List<PinwheelEvent> =
         (0 until 9).map { PinwheelEvent(PIN_START + it * PIN_SPACING, PinwheelEventKind.PIN, it) } +
@@ -127,6 +140,9 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
         direction = if (forward) 1 else -1
         angle = 0.0
         nextEvent = 0
+        movedAt.fill(Double.NaN)
+        carriedAt.fill(Double.NaN)
+        countedAt = Double.NaN
     }
 
     /** True while a turn is in progress. */
@@ -218,6 +234,7 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
             var any = false
             for (disk in 0 until inputDigits) {
                 if (input[disk] > e.column) {
+                    movedAt[disk + carriage] = e.angle
                     stepAccumulator(disk + carriage)
                     any = true
                 }
@@ -227,12 +244,15 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
         PinwheelEventKind.CARRY ->
             if (carryArmed[e.column]) {
                 carryArmed[e.column] = false
+                movedAt[e.column] = e.angle
+                carriedAt[e.column] = e.angle
                 stepAccumulator(e.column)
                 true
             } else {
                 false
             }
         PinwheelEventKind.COUNTER -> {
+            countedAt = e.angle
             stepCounter()
             true
         }

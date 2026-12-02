@@ -26,16 +26,19 @@ private val bright = Vec4(1f, 0.93f, 0.72f, 1f)
 private val carryInk = Vec4(1f, 0.48f, 0.22f, 1f)
 private val counterInk = Vec4(0.62f, 0.85f, 1f, 1f)
 private val counterRed = Vec4(1f, 0.35f, 0.32f, 1f)
-private val flash = Vec4(1f, 0.95f, 0.5f, 1f)
+private val flash = Vec4(1f, 0.82f, 0.18f, 1f)
 
 /** Horizontal distance between neighbouring columns in a [pinwheelDrawing]. */
 const val PINWHEEL_COLUMN_WIDTH = 90.0
 
 /**
  * Draws [calc] as it stands now. [highlight], usually the event just returned by
- * [PinwheelCalculator.step], is drawn lit: the gears and digits it moved glow.
+ * [PinwheelCalculator.step], is drawn lit: the gears and digits it moved glow. Mid-turn, pins
+ * passing under the gears and gears that have just moved are lit too, so a turn scrubbed by crank
+ * angle reads as well as one stepped by event. [slide], between 0 and 1, draws the drum part way
+ * through a carriage shift to the next column, for animating one.
  */
-fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null): List<FLine> {
+fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null, slide: Double = 0.0): List<FLine> {
     val out = ArrayList<FLine>()
     val w = PINWHEEL_COLUMN_WIDTH
     val diskR = 32.0
@@ -54,11 +57,17 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
             PinwheelEventKind.COUNTER -> Unit
         }
     }
+    // Columns that moved within the last few degrees of crank glow as they turn.
+    val glow = 14.0
+    fun recent(at: Double) = calc.turning && !at.isNaN() && calc.angle - at in 0.0..glow
+    for (c in 0 until n) if (recent(calc.movedAt[c])) lit += c
 
     // Accumulator column x positions do not move; the input drum slides under them with the carriage.
-    fun accX(c: Int) = (n - 1 - c) * w
+    fun accX(c: Double) = (n - 1 - c) * w
 
-    fun diskX(d: Int) = accX(d + calc.carriage)
+    fun accX(c: Int) = accX(c.toDouble())
+
+    fun diskX(d: Int) = accX(d + calc.carriage + slide)
 
     // Carriage rail.
     out += line(accX(n - 1) - w / 2, digitY - 24, accX(0) + w / 2, digitY - 24, dim, 1.0)
@@ -72,10 +81,12 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
             val out1 = p < calc.input[d]
             val r0 = diskR - 6
             val r1 = if (out1) diskR + 9 else diskR + 1
-            val isLit = highlight?.kind == PinwheelEventKind.PIN && highlight.column == p && out1
+            val pinAngle = PinwheelCalculator.PIN_START + p * PinwheelCalculator.PIN_SPACING
+            val engaging = calc.turning && kotlin.math.abs(calc.angle - pinAngle) < PinwheelCalculator.PIN_SPACING / 2
+            val isLit = out1 && (engaging || highlight?.kind == PinwheelEventKind.PIN && highlight.column == p)
             out += line(
                 cx + r0 * cos(a), diskY + r0 * sin(a), cx + r1 * cos(a), diskY + r1 * sin(a),
-                if (isLit) flash else if (out1) bright else dim, if (out1) 3.0 else 2.0,
+                if (isLit) flash else if (out1) bright else dim, if (isLit) 5.0 else if (out1) 3.0 else 2.0,
             )
         }
         // The carry pin for the accumulator column this disk drives.
@@ -83,7 +94,7 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
         if (col in 1 until n) {
             val ca = PinwheelCalculator.CARRY_START + (col - 1) * PinwheelCalculator.CARRY_SPACING
             val a = (90.0 + ca - calc.angle) * PI / 180
-            val armed = calc.carryArmed[col]
+            val armed = calc.carryArmed[col] || recent(calc.carriedAt[col])
             val r1 = if (armed) diskR + 9 else diskR + 3
             out += line(cx + (diskR - 6) * cos(a), diskY + (diskR - 6) * sin(a), cx + r1 * cos(a), diskY + r1 * sin(a),
                 if (armed) carryInk else carryInk.withAlpha(0.45f), if (armed) 3.5 else 2.0)
@@ -120,7 +131,7 @@ fun pinwheelDrawing(calc: PinwheelCalculator, highlight: PinwheelEvent? = null):
 
     // Crank counter, on the carriage under the accumulator, with a marker at the column it counts.
     val ink = if (calc.counterNegative) counterRed else counterInk
-    val counterLit = highlight?.kind == PinwheelEventKind.COUNTER
+    val counterLit = highlight?.kind == PinwheelEventKind.COUNTER || recent(calc.countedAt)
     for (c in 0 until calc.counterDigits) {
         val cx = accX(c)
         out += sevenSegment(calc.counter[c], cx, counterY, 12.0, if (counterLit && c == calc.carriage) flash else ink, 2.5)
