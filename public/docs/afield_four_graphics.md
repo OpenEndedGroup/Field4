@@ -2815,8 +2815,7 @@ every vertex it started with:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "locked borders"
-val (freeL, freeR) = simplifyBoth(false)
-val (lockL, lockR) = simplifyBoth(true)
+val lockL = ClusterLod.simplify(pos, left, target, lockBorder = true).first
 ```
 
 Locking would freeze the mesh if the borders stayed in the same place. They do not: at the next
@@ -2854,8 +2853,7 @@ val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount }
 `dag.cutView(pixels, eyeX, eyeY, eyeZ, projScale)` projects each error to pixels from the
 camera, dividing by the distance to the nearest point of a bounding sphere. A group's sphere
 encloses its members' spheres, so projected errors still rise up the DAG and the cut stays crack
-free. The box below draws the same torus twice, each cluster in its own colour from
-`dag.coloredSoup(cut)`: the left one at the slider's threshold, the right one at eight times it.
+free. The box below draws the same torus twice, each cluster in its own colour: the left one at the slider's threshold, the right one at eight times it.
 The near side of each torus is finer than the far side:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-render.png" capture="native-window" native-wait-frames="30" timeout="240" max-width="1600" embed=true name="cluster-lod-render" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_draw" alt="Two bumpy tori in a native window, their surfaces a patchwork of coloured clusters. The left torus has many small patches; the right, at eight times the error threshold, far fewer and larger ones, finest on the side nearest the camera."}

@@ -45,11 +45,12 @@ operations:
               thickness = 1.0
           }
 
-          fun simplifyBoth(lock: Boolean) = ClusterLod.simplify(pos, left, left.size / 4 / 3 * 3, lock).first to
-                  ClusterLod.simplify(pos, right, right.size / 4 / 3 * 3, lock).first
-
-          val (freeL, freeR) = simplifyBoth(false)
-          val (lockL, lockR) = simplifyBoth(true)
+          // each half simplified to a quarter of its indices, freely and then with its border locked
+          val target = left.size / 4 / 3 * 3
+          val freeL = ClusterLod.simplify(pos, left, target, lockBorder = false).first
+          val freeR = ClusterLod.simplify(pos, right, target, lockBorder = false).first
+          val lockL = ClusterLod.simplify(pos, left, target, lockBorder = true).first
+          val lockR = ClusterLod.simplify(pos, right, target, lockBorder = true).first
           val orange = vec(0.95, 0.55, 0.2, 1.0)
           val blue = vec(0.3, 0.65, 1.0, 1.0)
 
@@ -133,27 +134,31 @@ operations:
               color = vec(0.6, 0.6, 0.6, 0.18)
               thickness = 0.6
           }
-          val dots = dag.clusters.map { c ->
-              val p = at(c)
-              fline {
-                  circle(p.x, p.y, if (c.id in cut) 6.0 else 3.0)
-                  filled = true
-                  color = if (c.id in cut) vec(0.95, 0.55, 0.2, 1.0) else vec(0.45, 0.6, 0.8, 1.0)
+          val dots =
+              dag.clusters.map { c ->
+                  val p = at(c)
+                  fline {
+                      circle(p.x, p.y, if (c.id in cut) 6.0 else 3.0)
+                      filled = true
+                      color = if (c.id in cut) vec(0.95, 0.55, 0.2, 1.0) else vec(0.45, 0.6, 0.8, 1.0)
+                  }
               }
-          }
           // The water line: the cut runs through every level whose clusters have selfError <= t < parentError.
           val water = fline {
-              val pts = (0 until dag.levels).mapNotNull { l ->
-                  val row = byLevel[l]!!.filter { it.id in cut }
-                  if (row.isEmpty()) null else l
-              }
+              val pts =
+                  (0 until dag.levels).mapNotNull { l ->
+                      val row = byLevel[l]!!.filter { it.id in cut }
+                      if (row.isEmpty()) null else l
+                  }
               moveTo(0.0, 80.0 + pts.average() * 110.0)
               lineTo(width, 80.0 + pts.average() * 110.0)
               color = vec(0.95, 0.55, 0.2, 0.5)
               thickness = 2.0
           }
           lines([edges, water] + dots, channel = "dag", w = width, h = 80.0 + dag.levels * 110.0, fitToSize = true)
-          println("cut at error ${"%.4f".format(threshold)}: ${cut.size} clusters, ${dag.cut(threshold).sumOf { it.triangleCount }} triangles")
+          println(
+              "cut at error ${threshold.f4}: ${cut.size} clusters, ${dag.cut(threshold).sumOf { it.triangleCount }} triangles",
+          )
   - execute:
       box: lod_dag
       property: code
@@ -176,7 +181,9 @@ operations:
           chart.yKind = ScaleKind.LOG
           chart.line("cut", thresholds, tris)
           showChart(chart)
-          println("${idx.size / 3} triangles, ${dag.levels} levels; ${tris.first()} at ${thresholds.first()}, ${tris.last()} at ${thresholds.last()}")
+          println(
+              "${idx.size / 3} triangles, ${dag.levels} levels; ${tris.first()} at ${thresholds.first()}, ${tris.last()} at ${thresholds.last()}",
+          )
   - execute:
       box: lod_counts
       property: code
@@ -289,7 +296,7 @@ operations:
                       }
                       for (t in 0 until n / 3) tri.add(3 * t, 3 * t + 1, 3 * t + 2)
                   }
-                  println("threshold ${"%.1f".format(pixels * c.scale)} px: ${cut.size} clusters, ${n / 3} triangles")
+                  println("threshold ${(pixels * c.scale).f1} px: ${cut.size} clusters, ${n / 3} triangles")
               }
               frame()
               true

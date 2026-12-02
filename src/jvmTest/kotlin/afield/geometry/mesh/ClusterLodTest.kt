@@ -48,6 +48,9 @@ class ClusterLodTest {
         // view-dependent cuts too
         for (z in listOf(1.5f, 3f, 8f)) for (px in listOf(0.5f, 2f, 10f)) checkClosed(dag.cutView(px, 0f, 0.4f, z, 800f), "view z=$z px=$px")
         assertEquals(mesh.second.size / 3, dag.cut(0f).sumOf { it.triangleCount })
+        val (soupPos, soupCol) = dag.coloredSoup(dag.cut(0f))
+        assertEquals(mesh.second.size * 3, soupPos.size)
+        assertEquals(mesh.second.size * 4, soupCol.size)
     }
 
     private fun checkClosed(sel: List<LodCluster>, what: String) {
