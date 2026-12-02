@@ -3761,6 +3761,74 @@
         "public/docs/assets/agent_transcripts/muse_sequencer/muse_sliders_code_.kt": "7bfca898fcba7352769cf99b80d397cc1619b037084ac25416d2eef5cf3be238"
       }
     },
+    "assets/agent_transcripts/nanite_cluster_lod/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T10:04:57.844Z",
+      "channels": 1,
+      "file": "assets/web_publications/nanite_cluster_lod/document/metadata.edn",
+      "files": {
+        "assets/web_publications/nanite_cluster_lod/document/metadata.edn": "1a0276f004e95bb2acbd1e2c8c9b497fc7ea8a36edea0c1b2a6d3d31716c8de8",
+        "assets/web_publications/nanite_cluster_lod/document/outputs.json": "fda0eb7a05472b5343b9ed90fd6d682f5c9533eb462c10e7314aec0e2ab35aac",
+        "assets/web_publications/nanite_cluster_lod/outputs/0.html": "f6b931dca69d5421b51c04ffc6f45b5284fb52ae9c5a309849bb5057aaaa4588"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/nanite_cluster_lod/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/nanite_cluster_lod.yaml": "8a333db06c1c12eb1fe15194a23131d4c7fcd4fc3de416ac353e3d33cc0f835f",
+        "public/docs/afield_four_graphics.md#capture-box=lod_draw": "bf5c8aab599d91c660976ab715373bc4ee34f1cffea9e4a89bb04f82f3d1df35",
+        "public/docs/assets/afield_four_graphics/cluster-lod-render.png": "1496126d0370f2f9e913a0f2ba9143ed2be284f32138e0474f922ad6156a836e",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/agent_graphics_context_code_.kt": "e90393b044932ad7e022f5505bec768466f0d819aaa553c877bfe061d981c6d2",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/guides/afield_four_graphics.md": "338ab7bbcf6fa059510c3f3b44b3d9c8fcce8521e0f40f464d75f17de757e7df",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_counts_code_.kt": "d37f2f46865a303b4ddd603e5b25ba2d5eb8d8c910037be56e6a6aaa994e7a41",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_crack_code_.kt": "67763cd9537f2d1f628c80db83d3495d13197071a740de1b2aceeb92e6a83c14",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_dag_code_.kt": "0da6f687c3741c15784bd78ff9e51eac937870edc4a188cb5599d869a8378350",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_draw_code_.kt": "9e9f132652e5c77478b645e4569d1be6f5659e582f4c87403219c141a432331f",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_draw_fragment_.glsl": "4f828d524082e1a118deea03ee544e16421bdcf55a4abfe4433eeb28a658f0bf",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_draw_vertex_.glsl": "be4711d30998b8226a3fcc4679247bdac0e091f70a51b8dc033215a276e197b1",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_levels_code_.kt": "0d8ea7f34005bb5ba237ea03dc15112754b00fa85fffd42479c4740559c12406",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_levels_fragment_.glsl": "e8f66c5c513836b8c8676347391b14bb7f8122b94cb9886e005ece7a86b4b3fa",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_wire_code_.kt": "38b5ee792148187f6e9b53555ea006654c0f727cb59267223847e055b4726933",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/lod_wire_fragment_.glsl": "697e3a938fae8e3cd85ced18b2a9bd764f74a1cdf4bee39e908ce55bd4906cd2",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod/metadata.edn": "18bd126c03ff422661bd217c54b40a7524af0bd197fce256bf7e7dfbdeb9a356"
+      },
+      "supplementalSources": [
+        "public/docs/afield_four_graphics.md#capture-box=lod_draw",
+        "public/docs/assets/afield_four_graphics/cluster-lod-render.png"
+      ]
+    },
+    "assets/agent_transcripts/nanite_cluster_lod_mesh/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-02T10:04:59.782Z",
+      "channels": 1,
+      "file": "assets/web_publications/nanite_cluster_lod_mesh/document/metadata.edn",
+      "files": {
+        "assets/web_publications/nanite_cluster_lod_mesh/document/metadata.edn": "3289fe8673d6bda6e18dabd5358365efc9f9ce569e8c385e5a84f4ad2461e163",
+        "assets/web_publications/nanite_cluster_lod_mesh/document/outputs.json": "d7e8a35f26a9c5d616c5185c50ea76df70b45547d0bb1fc3a2b4dd487060c4a4",
+        "assets/web_publications/nanite_cluster_lod_mesh/outputs/0.html": "205246aebd518b7bbbce84a31304826e0a57812372e5aab6060dd4818d3e3eac"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/nanite_cluster_lod_mesh/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml": "d81a6830b34cf2f781e20e7de6f4b358a0aa503ef935571fcd58f2774e5da43d",
+        "public/docs/afield_four_graphics.md#capture-box=lod_mesh": "6f0e6bd80907fb051c5abf16192b6ac99aa25b681475b4318151a72500689a62",
+        "public/docs/assets/afield_four_graphics/cluster-lod-hero.png": "5d65fd449145929235985d35462c4bb0731e59b83aba6dcc950262e890bcd4ee",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/agent_graphics_context_code_.kt": "e90393b044932ad7e022f5505bec768466f0d819aaa553c877bfe061d981c6d2",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/guides/afield_four_graphics.md": "60a83444f49a3364c6e053a6eea9a7f4ce2523e0ff089a234c83487eb89f4be9",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/lod_mesh_code_.kt": "f50a02be4fd9b93c60c4eb9d20183110945ebef72260c2a827dccb80ef414f04",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/lod_mesh_fragment_.glsl": "5393b5371ccbd069d98ff49ea3213b1a91bf4ef222e9cb4a4adb490c9e4b141c",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/lod_mesh_mesh_.glsl": "8507fafe9ef9eab10a2f650e20b78b8bf2680e5660167914783214019506f77b",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/lod_mesh_task_.glsl": "13cf7ad7f26f20566475b63a0907015fdf6c870400890d675b6d542a013d7bb4",
+        "public/docs/assets/agent_transcripts/nanite_cluster_lod_mesh/metadata.edn": "f5c7a52a29d6ceea9b0bb47a14583d3741ccc688a1a38e252c33a7b1d92964df"
+      },
+      "supplementalSources": [
+        "public/docs/afield_four_graphics.md#capture-box=lod_mesh",
+        "public/docs/assets/afield_four_graphics/cluster-lod-hero.png"
+      ]
+    },
     "assets/agent_transcripts/neural_clouds/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:12:36.934Z",
