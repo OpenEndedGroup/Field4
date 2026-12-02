@@ -23,6 +23,14 @@ This guide summarizes the layout and responsibilities of the Field 4 Vulkan stac
 - `afield/four/device/VulkanNames.kt`: Debug utilities to name objects and insert command buffer labels when validation is on.
 - `afield/four/device/timing.kt`: GPU profiler (timestamps, pipeline stats, perf counters) with per-frame query pool management and result decoding.
 
+### Frame pacing and vsync
+
+With `Options.vsync` on (the default) the present mode is FIFO on macOS, MAILBOX-then-FIFO on Windows and FIFO_RELAXED-then-FIFO on Linux; `Options.enableVR` prefers a non-blocking mode, and `AFIELD_PRESENT_MODE` (`fifo`, `fifo_relaxed`, `mailbox`, `immediate`) forces one for diagnosis. The swapchain logs `[swapchain] present mode …` with the modes the surface offered.
+
+Under FIFO the pacing happens in `vkAcquireNextImageKHR`: once every image is queued, an acquire waits up to one whole refresh for the display to release one. `SwapChain.acquireNextImage` gives it two refresh periods (from `Window.refreshRateHz`, at least 16 ms) before raising a retryable `ImageNotAvailable`, so a hidden Wayland surface cannot stall the Runloop. The timeout has to exceed a refresh. It used to be a fixed 16 ms, under the 16.67 ms of a 60 Hz display, so acquires timed out and frames were skipped. An empty scene ran at 20–31 fps on Linux/NVIDIA (RTX 4090, Xwayland, 60 Hz) and 60 fps once fixed; a 120 Hz Mac never tripped it.
+
+`four.vsync-pacing.gpu` (`VsyncPacingProbe`) times an empty scene and fails below 0.75 × the monitor's refresh rate. It counts `Renderer.submittedSceneFrames`, not `render()` calls: a call whose acquire timed out returns without a frame. It also prints the `acquire`, `wait_*`, `submit` and `present` CPU spans. `--no-vsync` reports the uncapped rate.
+
 ## Buffers & Memory
 - `afield/four/buffers/VulkanBuffer.kt`: VMA-backed buffer wrapper with mapping, staging, device-address queries, and helpers for barriers/zeroing/writing/reading.
 - `afield/four/buffers/VBuffer.kt`: Vertex buffer utility with paired staging/device buffers, transfer helpers, and watermark tracking.
