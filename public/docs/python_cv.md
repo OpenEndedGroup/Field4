@@ -344,6 +344,14 @@ MouseEvents(renderer).onDown("left", "seed") { e ->
 The picture is the scene as the transcript leaves it: the dancer seeded by a point, the block seeded
 by the second box while the clip plays.
 
+Playing, with the block seeded a few seconds in, its outline appearing and staying while the dancer's
+follows every turn of the skirt:
+
+```diffstatic_runner {data-lang=python capture="native-window" capture-box="seg_camera_quad" macro-file="../../dev_docs/agents/transcripts/docs_capture/fieldcv_segment_video.yaml" graphics-context=true video="assets/python_cv/segment_tracking.mp4" duration="14" wait="8" timeout="400" embed=true hidden=true name="python-cv-segment-tracking-video" requires="jep,python:cv2,python:torch,python:transformers" alt="The hand-tinted Serpentine Dance playing in a native Field render window. A yellow outline follows the dancer's skirt as it billows and folds; a few seconds in, a second small outline appears around the white block at the right of the stage and stays on it."}
+:::static
+seg.add(point=(0.79, 0.73))  # the white block, a few seconds in
+```
+
 On an Apple M-series laptop, at the clip's 480 × 360, EdgeTAM runs at about 7 frames a second on
 the GPU (MPS) for one object and 4 for two; on the CPU it is under one frame a second, and SAM 2.1
 tiny on the GPU about 1.5. The pipeline waits for the model, so the clip plays slower than its own
