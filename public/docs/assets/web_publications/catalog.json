@@ -1936,12 +1936,12 @@
     },
     "assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T07:44:53.555Z",
+      "capturedAt": "2026-12-02T08:47:56.542Z",
       "channels": 1,
       "file": "assets/web_publications/fieldcv_segment_tracking/document/metadata.edn",
       "files": {
         "assets/web_publications/fieldcv_segment_tracking/document/metadata.edn": "8745c79b94ff6830efb091d5003a5774194dec8714fca3d452e3b4e6b155a68e",
-        "assets/web_publications/fieldcv_segment_tracking/document/outputs.json": "d7c774a02304c96920609138b511e61f59d0f2ba3f72c21cca33a41c4276820c",
+        "assets/web_publications/fieldcv_segment_tracking/document/outputs.json": "ba28c582c822040cf034ac8265d23ec9ac3c3b865c3a232f54b55e6c2b9bd4cf",
         "assets/web_publications/fieldcv_segment_tracking/outputs/0.html": "2fb390948d91a3109eecc83e4a8696be37b0d3a186877e467b200b9055167a7c"
       },
       "kinds": [
@@ -1961,7 +1961,7 @@
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_outlines_vertex_.glsl": "0bd6c935c9fce99edf28a10dc952940e2f089f3f8a99d1b859413d262c04993a",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_source_code_.kt": "f7c5b6dd8330b1fcbab44f3a85d4c2b0d3bd8abcc44c6cb8fb20fd6831382bb5",
         "public/docs/assets/python_cv/segment_tracking.png": "0ef9677eba312bb2b44fa53ea704e40496b6fb7aad5c798820165cb6f9f5e122",
-        "public/docs/python_cv.md#capture-box=seg_camera_quad": "a6fc6f6c972669af0dc39eca3e906e112c1156fab013efeec1852fd2f9446dfc"
+        "public/docs/python_cv.md#capture-box=seg_camera_quad": "812eaabc1fe5feafa60254a9f9222f5d194366ca129072dde68e3fee594165fa"
       },
       "supplementalSources": [
         "public/docs/assets/python_cv/segment_tracking.png",
