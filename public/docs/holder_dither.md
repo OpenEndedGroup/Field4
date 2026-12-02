@@ -30,8 +30,8 @@ the six tones of the paper's Fig. 12, from a = 0.3 to 0.8, with the lines at 45�
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
-// One pencil, lines 24 pixels apart running at 45 degrees (y points down, so -PI / 4 is the paper's 45).
-val pencil = HolderDither.pencils(1, angle = -PI / 4, spacing = 24.0)
+// One pencil, lines 24 pixels apart, at the 45 degrees of the paper's figure.
+val pencil = HolderDither.pencils(1, angle = PI / 4, spacing = 24.0)
 val tones = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 val panels = tones.map { a -> HolderDither.toArgb(HolderDither.dither(Tone.of(200, 200) { _, _ -> a }, 1.0, pencil)) }
 val (pixels, w, h) = HolderDither.montage(panels, 200, 200, columns = 3)
@@ -162,7 +162,7 @@ hatching, two perpendicular ones at p = 2 a square grid of dots, and three at π
 The pencils stay put; only the dots' size follows the picture. This is Alexander Gardner's 1863
 portrait of Lincoln, the photograph the paper uses for its Fig. 18:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/stationary.png" alt="three black and white dithers of the Lincoln portrait side by side, all with lines 5 pixels apart. Left, one diagonal pencil: parallel diagonal hatching, thick in the hair, beard and coat and thin on the forehead and cheeks. Middle, two pencils at p = 2: a square grid of black dots that grow and merge in the shadows. Right, three pencils: the same on a hexagonal grid" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-stationary" embed=true max-width="1400"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/stationary.png" alt="three black and white dithers of the Lincoln portrait side by side, all with lines 5 pixels apart. Left, one diagonal pencil: parallel diagonal hatching, thick in the hair, beard and coat and thin on the forehead and cheeks. Middle, two pencils at p = 2: a square grid of black dots that grow and merge in the shadows. Right, three pencils: the same on a hexagonal grid" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-stationary" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -182,7 +182,7 @@ widen the spacing; at a fine period the marks disappear into tone, at a coarse o
 takes over the picture. Top, two pencils; bottom, three; both at p = 2, with lines 3, 4, 6 and 8
 pixels apart:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/periods.png" alt="eight dithers of the Lincoln portrait in two rows of four. Top row, two perpendicular pencils at p = 2 with the spacing growing left to right: at 3 pixels a fine, almost continuous-tone image, then visible square dot grids that grow coarser until at 8 pixels the face is drawn with large dots. Bottom row, the same with three pencils: hexagonal dot grids, coarsening left to right" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-periods" embed=true max-width="1400"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/periods.png" alt="eight dithers of the Lincoln portrait in two rows of four. Top row, two perpendicular pencils at p = 2 with the spacing growing left to right: at 3 pixels a fine, almost continuous-tone image, then visible square dot grids that grow coarser until at 8 pixels the face is drawn with large dots. Bottom row, the same with three pencils: hexagonal dot grids, coarsening left to right" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-periods" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -282,7 +282,7 @@ tangent, round the forehead and down the cheeks; `rotated(PI / 2)` turns every p
 turn so the lines run along the gradient instead. These are the paper's Fig. 18a and 18b, with its
 K = 30:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of the Lincoln portrait side by side. Left, lines along the tangent: fine black lines curve round the hair, the brow, the eye sockets, the nose and the beard, thick in the shadows and thin or gone on the lit forehead and cheeks; the grey background is a mat of short scratchy strokes in every direction. Right, lines along the gradient: the same lines turned a quarter turn, so they cross the outlines of the head and beard like bristles, over the same scratchy background" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true max-width="1400"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/single_pencil.png" alt="two black and white single-pencil dithers of the Lincoln portrait side by side. Left, lines along the tangent: fine black lines curve round the hair, the brow, the eye sockets, the nose and the beard, thick in the shadows and thin or gone on the lit forehead and cheeks; the grey background is a mat of short scratchy strokes in every direction. Right, lines along the gradient: the same lines turned a quarter turn, so they cross the outlines of the head and beard like bristles, over the same scratchy background" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-single-pencil" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -330,7 +330,7 @@ for comparison. Snapping the blended field back to the K directions with `quanti
 every region a stationary pencil again. Left to right: the paper's rule, the smooth field used
 directly, and the paper's rule with the fallback, snapped:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's rule: lines follow the head and beard, the background a mat of scratchy strokes. Middle, the smooth structure-tensor axis used directly, the paper's warned failure: the face dissolves into swirls and fingerprint whorls of uneven width. Right, the paper's rule with the fallback: the same clean lines round the forehead, eyes, nose and beard, the background now even horizontal lines and the lit forehead almost bare paper" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true max-width="1500"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/orientation_compare.png" alt="three single-pencil dithers of the Lincoln portrait in a row. Left, the paper's rule: lines follow the head and beard, the background a mat of scratchy strokes. Middle, the smooth structure-tensor axis used directly, the paper's warned failure: the face dissolves into swirls and fingerprint whorls of uneven width. Right, the paper's rule with the fallback: the same clean lines round the forehead, eyes, nose and beard, the background now even horizontal lines and the lit forehead almost bare paper" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-orientation-compare" embed=true scale="1.4"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -388,11 +388,13 @@ start beside the ones already drawn. Given a separation that changes over the pi
 [`toneSpacing`](reference/graphics.md#holderdither-kt) from 1.2 pixels in black to 8 in white, the
 lines crowd into the shadows and spread out in the light.
 [`toneStrokes`](reference/graphics.md#holderdither-kt) then lifts the pen where the picture is
-lighter than a cutoff. Drawn three times, with cutoffs 0.88, 0.55 and 0.3 and a heavier pen each
-time, the darker parts of every line are also wider:
+lighter than a cutoff, which gives the strokes a plotter draws. Shown here as a raster with
+[`engrave`](reference/graphics.md#holderdither-kt), each line inked (1 − f) × 2 pixels wide, the
+darker parts of every line are also heavier:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/plotter_streamlines.png" alt="the Lincoln portrait drawn only with black pen lines on white. Long continuous lines sweep round the head: widely spaced and horizontal across the background, bending over the hair, round the eye sockets, along the nose and down through the beard. In the hair, eyebrows, beard and coat the lines pack close together and thicken into dark masses; on the lit forehead, cheeks and collar the pen lifts and the paper is bare" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-plotter-streamlines" embed=true}
 import afield.graphics.dither.*
+import afield.media.image.util.PngEncoder
 
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 560).grey()
 
@@ -403,22 +405,14 @@ val field = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, t
 val spacing = HolderEngraving.toneSpacing(face, darkest = 1.2, lightest = 8.0, gamma = 2.0)
 val paths = HolderEngraving.streamlines(field, 1.2, spacing, step = 0.8)
 
-// Three passes of a black pen, each heavier and only where the picture is darker.
-val pens = [0.88 to 0.6, 0.55 to 1.1, 0.3 to 1.7].map { (cutoff, width) ->
-    val pen = HolderEngraving.toneStrokes(face, paths, cutoff = cutoff)
-    pen.color = vec(0, 0, 0, 1)
-    pen.thickness = width
-    pen
-}
+// For the plotter: one FLine of strokes, the pen lifted where the picture is lighter than 0.88.
+val pen = HolderEngraving.toneStrokes(face, paths, cutoff = 0.88)
 
-// A sheet of white paper under the pen, the size of the picture, drawn at one pixel per pixel.
-val (pw, ph) = [face.width.toDouble(), face.height.toDouble()]
-val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).lineTo(0, 0)
-sheet.color = vec(1, 1, 1, 1)
-sheet.filled = true
-sheet.stroked = false
-lines(sheet, *pens.toTypedArray(), channel = "main", w = pw, h = ph)
-println("${paths.size} streamlines, ${HolderDither.length(pens).toInt()} pixels of pen travel")
+// To look at it here, the same streamlines inked as a raster, each (1 - f) x 2 pixels wide,
+// so the darker stretches of every line are also heavier.
+val paper = HolderEngraving.engrave(face, paths, spacing = 2.0)
+display("main", PngEncoder.encode(HolderDither.toArgb(paper), face.width, face.height))
+println("${paths.size} streamlines, ${HolderDither.length([pen]).toInt()} pixels of pen travel")
 ```
 
 
@@ -473,7 +467,7 @@ pencils that follow the picture (the paper's rule with the fallback, as above) a
 apart, it gives the light, fine crosshatch of the paper's Figs. 1, 2 and 5. The painting is
 Vermeer's *Girl with a Pearl Earring*, about 1665, in the public domain:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_pencil.png" alt="a coloured-pencil rendering of Vermeer's Girl with a Pearl Earring on white: a fine crosshatch of tiny coloured marks that curve with the face and turban. The blue turban is drawn in blue and pale blue marks, the face in sparse pink and ochre marks over a lot of white paper, the lips red, the yellow cloth ochre, and the dark background a dense mesh of brown, green and black marks" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-pencil" embed=true}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_pencil.png" alt="a coloured-pencil rendering of Vermeer's Girl with a Pearl Earring on white: a fine crosshatch of tiny coloured marks that curve with the face and turban. The blue turban is drawn in blue and pale blue marks, the face in sparse pink and ochre marks over a lot of white paper, the lips red, the yellow cloth ochre, and the dark background a dense mesh of brown, green and black marks" wait="3" timeout="240" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-pencil" embed=true scale="1.2"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -497,7 +491,7 @@ maximum to the minimum; here is the same sweep on the face, p = ∞, 4, 2 and 1 
 −1, −2, −4 and −∞ below. As p falls the crossings open into dots and the picture lightens, with no
 change to the tones themselves:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_sweep.png" alt="eight coloured-pencil crops of the girl's face, eyes, nose and lips in two rows of four. Top row, p = infinity to 1: a dense fine crosshatch of brown, pink and ochre marks, the eyes, nostrils and red lips clear, lightening a little from left to right. Bottom row, p = -1 to -infinity: the marks break into sparse coloured dots on white and the face turns pale, with the lips pink and the eyes still dark" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-sweep" embed=true max-width="1400"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/colour_sweep.png" alt="eight coloured-pencil crops of the girl's face, eyes, nose and lips in two rows of four. Top row, p = infinity to 1: a dense fine crosshatch of brown, pink and ochre marks, the eyes, nostrils and red lips clear, lightening a little from left to right. Bottom row, p = -1 to -infinity: the marks break into sparse coloured dots on white and the face turns pale, with the lips pink and the eyes still dark" wait="3" timeout="300" capture="box" open-outputs="true" padding="12" name="holder-dither-colour-sweep" embed=true scale="1"}
 import afield.graphics.dither.*
 import afield.media.image.util.PngEncoder
 
@@ -600,7 +594,7 @@ val pens = [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
     val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.4, spacing, step = 1.0)
     val pen = HolderEngraving.toneStrokes(light, paths, cutoff = 0.8)
     pen.color = vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
-    pen.thickness = 1.0
+    pen.thickness = 1.6
     pen
 }
 
@@ -609,7 +603,7 @@ val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).line
 sheet.color = vec(1, 1, 1, 1)
 sheet.filled = true
 sheet.stroked = false
-lines(sheet, *pens.toTypedArray(), channel = "main", w = pw, h = ph)
+lines(sheet, *pens.toTypedArray(), channel = "main", w = 1600.0, h = 1066.0, fitToSize = true)
 ```
 
 
@@ -627,7 +621,7 @@ constant, read every frame, so dragging a slider changes the picture immediately
 single-pencil engraving along the tangent with the fallback on. Run it beneath a renderer, as the
 [texturing lesson](afield_four_graphics.md#texturing) does:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="900" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/holder_dither/gpu.png" alt="a native render window filled by the fragment shader's single-pencil dither of the Lincoln portrait, fitted to the window height: along the outlines of the hair, the cheeks, the collar and the coat the black lines turn to run with the edge, thick in the shadows; inside the face and on the flat background, where the direction changes from pixel to pixel, they break into a grain of short strokes" wait="0.5" timeout="60" capture="native-window" native-wait-frames="4" trim-native=true graphics-context=true embed=true name="holder-dither-gpu" max-width="700" macro-file="../../dev_docs/agents/transcripts/holder_dither_gpu.yaml" capture-box="holder_dither_gpu"}
 // The photograph the fragment shader dithers, bound by the shader's name for it: Alexander Gardner's
 // 1863 portrait of Lincoln, the paper's Fig. 18 subject. spheres.jpg is a colour one for CMYK.
 prop<LoadedTexture>(photo) = LoadedTexture("public/docs/assets/holder_dither/lincoln.jpg")
@@ -638,13 +632,14 @@ photo.transferNow()
 var power = 1.0
 var pencils = 1.0
 var angle = 0.6
-var spacing = 18.0
+var spacing = 7.0
 var follow = 1.0
 var directions = 30.0
 var radius = 16.0
 var colour = 0.0
 var layers = 1.0
 var noise = 0.0
+var confidence = 0.08
 
 slider("p", min = -8.0, max = 8.0, step = 0.1, initialValue = power) { power = it }
 slider("pencils", min = 1.0, max = 4.0, step = 1.0, initialValue = pencils) { pencils = it }
@@ -656,6 +651,7 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) { confidence = it }
 
 var module = moduleHere()
 var m = Mesh()
@@ -672,6 +668,7 @@ m.radius = { radius.toFloat() }
 m.colour = { colour.toFloat() }
 m.layers = { layers.toFloat() }
 m.noise = { noise.toFloat() }
+m.confidence = { confidence.toFloat() }
 
 // One triangle covering the window, so the fragment shader runs once per window pixel.
 m.set(3, 1) {
