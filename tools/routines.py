@@ -80,6 +80,7 @@ MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$")
 MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc)$")
 RECENT = 7
 HISTORY = 30
+ROUTINE_CLAUDE_TOOLS = "Bash Read Edit Write Grep Glob Agent TodoWrite WebFetch WebSearch"
 LOG_DAYS = 30
 
 
@@ -719,6 +720,10 @@ def agent_argv(choice: dict, *, scheduled: bool) -> list[str] | None:
             extra += ["-c", f"model_reasoning_effort={'xhigh' if choice['effort'] == 'max' else choice['effort']}"]
         argv[-1:-1] = extra
     elif choice["runner"] == "claude":
+        if "--allowedTools" in argv:
+            # self-improve and consolidate launch their three agents with the Agent tool; the scout
+            # may read a page directly. The lander's fixer keeps field_agent's narrower list.
+            argv[argv.index("--allowedTools") + 1] = ROUTINE_CLAUDE_TOOLS
         if choice["model"]:
             argv += ["--model", choice["model"]]
         if choice["effort"]:
@@ -824,14 +829,42 @@ def uninstall_scheduler() -> str:
     return f"stopped Field's scheduler; its job file is kept as {retired}"
 
 
-def tick(routines: list[Routine], repo: Path, dry_run: bool) -> int:
+def _claimed(name: str, slot: dt.datetime) -> bool:
+    try:
+        return float((RUN_LOGS / name / "last-scheduled-slot").read_text()) >= slot.timestamp()
+    except (OSError, ValueError):
+        return False
+
+
+def dispatch(routine: Routine, repo: Path, slot: dt.datetime) -> int:
+    """`run <name> --scheduled-slot` in a process of its own, so one wake can start routines whose
+    windows overlap (nightly CI, consolidation and self-improvement all run through the small
+    hours). The child claims the slot under the routine's own lock, as an in-process run does."""
+    folder = RUN_LOGS / routine.name
+    folder.mkdir(parents=True, exist_ok=True)
+    argv = [python_for_schedulers(), str(TOOLS / "routines.py"), "--repo", str(repo), "run", routine.name,
+            "--scheduled-slot", slot.isoformat()]
+    with (folder / "start.out").open("ab") as out:
+        process = subprocess.Popen(argv, cwd=primary_checkout(repo), stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+    print(f"{routine.name}: dispatched slot {slot.isoformat()} (pid {process.pid})")
+    return process.pid
+
+
+def tick(routines: list[Routine], repo: Path, dry_run: bool, detach: bool = False) -> int:
+    """Start each routine whose latest slot is still inside its window and not yet claimed. With
+    *detach* (what the scheduler's job does) each starts in its own process and the wake returns at
+    once, so overlapping routines run side by side; a `quiet: yes` routine waits while any other
+    runs, and nothing else starts while it does. Without, they run here one after another."""
     now = local_clock()
     result = 0
     if not dry_run:
         heartbeat()
-    # One dispatch at a time on this machine. Recheck each slot after earlier work returns.
     try:
         with routine_lock(".scheduler"):
+            if detach:
+                everyone = [r.name for r in discover(repo)]
+                quiet_running = any(_running(n) and find(n, repo).get("quiet").lower() in ("yes", "true") for n in everyone)
             for routine in routines:
                 current = now if dry_run else local_clock()
                 slot = latest_slot(routine, current)
@@ -839,6 +872,14 @@ def tick(routines: list[Routine], repo: Path, dry_run: bool) -> int:
                     continue
                 if dry_run:
                     print(f"{routine.name}: slot {slot.isoformat()}")
+                elif detach:
+                    if _running(routine.name) or _claimed(routine.name, slot) or quiet_running:
+                        continue
+                    if routine.get("quiet").lower() in ("yes", "true") and any(_running(n) for n in everyone):
+                        continue
+                    dispatch(routine, repo, slot)
+                    if routine.get("quiet").lower() in ("yes", "true"):
+                        quiet_running = True
                 else:
                     code = run(routine, repo, scheduled_slot=slot)
                     if code == 130:
@@ -1615,6 +1656,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("name")
     p_run.add_argument("--catch-up", action="store_true", help="Run the latest missing slot once; never replay older slots.")
     p_run.add_argument("--dry-run", action="store_true", help="Print what would run, and the prompt, and stop.")
+    p_run.add_argument("--scheduled-slot", help=argparse.SUPPRESS)
     for p_with_runner in (p_run,):
         p_with_runner.add_argument("--runner", choices=RUNNERS)
         p_with_runner.add_argument("--model")
@@ -1724,7 +1766,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.mode == "run":
-        return run(find(args.name, repo), repo, args.dry_run, args.catch_up,
+        slot = dt.datetime.fromisoformat(args.scheduled_slot) if args.scheduled_slot else None
+        if slot is not None and slot.tzinfo is None:
+            raise SystemExit("--scheduled-slot needs an offset")
+        return run(find(args.name, repo), repo, args.dry_run, args.catch_up, scheduled_slot=slot,
                    runner=args.runner, model=args.model, effort=args.effort)
     if args.mode == "tick" and not args.names:
         # Config mode: whatever this machine enabled. A routine that has gone from the checkout or
@@ -1741,11 +1786,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(exc, file=sys.stderr)
                 continue
             names.append(name)
-        return tick(factory_routines(names, repo), repo, args.dry_run) if names else (heartbeat() or 0) if not args.dry_run else 0
+        return tick(factory_routines(names, repo), repo, args.dry_run, detach=True) if names else (heartbeat() or 0) if not args.dry_run else 0
     if args.mode in ("tick", "install-scheduler"):
         routines = factory_routines(args.names, repo)
         if args.mode == "tick":
-            return tick(routines, repo, args.dry_run)
+            return tick(routines, repo, args.dry_run, detach=True)
         job = scheduler_plist(repo, [r.name for r in routines], args.agent)
         body = plistlib.dumps(job)
         if args.apply:
