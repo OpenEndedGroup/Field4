@@ -4,7 +4,7 @@
 
 Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. `SoundPathMap.kt` is the one to read first: the declared, re-derived-from-the-code map of every route Field has from a box to something audible, which [Making a sound in Field: every path there is](../sound_paths.md) renders as a page. [Sonic Pi](../sonic_pi.md) covers owned mode in full.
 
-108 source file(s), 2788 public symbol(s), 1496 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+108 source file(s), 2789 public symbol(s), 1497 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -597,6 +597,8 @@ Loris's own algorithms and run natively through [`LorisClient`](audio.md#loris-k
 ## PhaseWarp.kt { #phasewarp-kt }
 
 `src/jvmMain/kotlin/afield/audio/analysis/waveform/PhaseWarp.kt` — [read the source](source/jvmMain/afield/audio/analysis/waveform/PhaseWarp/)
+
+**Used in:** [Elastic waveform morphing](../waveform_morph.md)
 
 ### Top-level functions { #phasewarp-kt-functions }
 
@@ -4769,8 +4771,9 @@ The listening clips for linear prediction on `spectral_examples.md`. The voice i
 | <a id="lpcdocs-kt--lpcdocs--sr"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">SR</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L14) | Sample rate of every clip. |
 | <a id="lpcdocs-kt--lpcdocs--vowelvoice"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">vowelVoice</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Signal</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L19) | The synthetic voice: 120 Hz buzz with vibrato, formants sweeping a-e-i-o-u every 2.5 s. |
 | [<code class="highlight"><span class="k">fun</span> <span class="nf">vowelVoice</span><span class="p">(</span><span class="n">pitch</span><span class="p">:</span> <span class="nc">Param</span><span class="p">)</span><span class="p">:</span> <span class="nc">Signal</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L23) | The same vowel sweep with a caller-supplied glottal pitch. |
-| <a id="lpcdocs-kt--lpcdocs--scene"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">scene</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Signal</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L29) | One clip's signal graph, by name. |
-| <a id="lpcdocs-kt--lpcdocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L40) | Render scene `name` for five seconds to a mono WAV at `outPath`. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">vowelVoice</span><span class="p">(</span><span class="n">pitch</span><span class="p">:</span> <span class="nc">Param</span><span class="p">,</span> <span class="n">vowel</span><span class="p">:</span> <span class="nc">Param</span><span class="p">)</span><span class="p">:</span> <span class="nc">Signal</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L27) | Drive both the glottal pitch and the vowel position (0=A, 1=E, 2=I, 3=O, 4=U). |
+| <a id="lpcdocs-kt--lpcdocs--scene"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">scene</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Signal</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L33) | One clip's signal graph, by name. |
+| <a id="lpcdocs-kt--lpcdocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/LpcDocs/#L44) | Render scene `name` for five seconds to a mono WAV at `outPath`. |
 
 ## Midi.kt { #midi-kt }
 

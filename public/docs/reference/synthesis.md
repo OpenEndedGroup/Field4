@@ -2955,7 +2955,7 @@ hands back a fresh instance every time it is read.
 
 `src/jvmMain/kotlin/afield/audio/synth/Oscillators.kt` — [read the source](source/jvmMain/afield/audio/synth/Oscillators/)
 
-**Used in:** [Sound](../explainer_sound.md), [Signal examples: time and frequency](../spectral_examples.md), [Csound](../csound.md)
+**Used in:** [Sound](../explainer_sound.md), [Signal examples: time and frequency](../spectral_examples.md), [Elastic waveform morphing](../waveform_morph.md)
 
 ### Phasor { #oscillators-kt-phasor }
 
@@ -3467,7 +3467,7 @@ Karplus-Strong resonator driven by its input signal.
 
 `src/jvmMain/kotlin/afield/audio/synth/Piano.kt` — [read the source](source/jvmMain/afield/audio/synth/Piano/)
 
-**Used in:** [Sound: from a pattern to something you can hear](../sound.md), [Patterns: writing rhythm as a function of time](../pattern_language.md)
+**Used in:** [Sound: from a pattern to something you can hear](../sound.md), [Patterns: writing rhythm as a function of time](../pattern_language.md), [Elastic waveform morphing](../waveform_morph.md)
 
 ### Top-level functions { #piano-kt-functions }
 
@@ -3827,7 +3827,7 @@ is what reaches [`FieldAudioEngine`](synthesis.md#fieldaudioengine-kt-fieldaudio
 
 `src/jvmMain/kotlin/afield/audio/synth/Signal.kt` — [read the source](source/jvmMain/afield/audio/synth/Signal/)
 
-**Used in:** [How to make sound in Field](../sound_paths.md), [Faust](../faust.md), [Signal examples: time and frequency](../spectral_examples.md)
+**Used in:** [How to make sound in Field](../sound_paths.md), [Elastic waveform morphing](../waveform_morph.md), [Faust](../faust.md)
 
 ### Top-level functions { #signal-kt-functions }
 
