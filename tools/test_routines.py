@@ -578,8 +578,12 @@ class Factory(Isolated):
         with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
             codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
             claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
-        self.assertEqual(codex[-6:], ["--ephemeral", "--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+            named = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True, session_id="s-1")
+        # No --ephemeral: Codex keeps the session, so the page can open it again.
+        self.assertEqual(codex[-5:], ["--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+        self.assertNotIn("--ephemeral", codex)
         self.assertEqual(claude[-4:], ["--model", "opus", "--effort", "high"])
+        self.assertEqual(named[-2:], ["--session-id", "s-1"])
 
     def test_check_knows_the_recommendation_keys(self):
         write_routine(self.tmp, "good", runner="claude", **{"claude-model": "opus", "effort": "high"})
@@ -764,6 +768,66 @@ class Factory(Isolated):
         for bad in ("Field scheduler", "Claude scheduled task field4-other", "a\nb"):
             with self.assertRaises(SystemExit):
                 routines.configure("alpha", self.tmp, paused_elsewhere=bad)
+
+    def test_a_runs_session_is_read_from_its_log_and_resumed_only_while_it_exists(self):
+        projects, sessions = self.tmp / "claude-projects", self.tmp / "codex-sessions"
+        for name, value in (("CLAUDE_PROJECTS", projects), ("CODEX_SESSIONS", sessions)):
+            patcher = mock.patch.object(routines, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        sid = "0b7d1c2e-1111-4222-8333-944455556666"
+        claude_head = f"# routine alpha at 2026-12-03T00:32:00+01:00 in {self.tmp}\n# runner: claude\n# session: claude {sid}\n"
+        self.assertEqual(routines.run_session(claude_head),
+                         {"agent": "claude", "id": sid, "cwd": str(self.tmp), "resumable": False})
+        (projects / "-x").mkdir(parents=True)
+        (projects / "-x" / f"{sid}.jsonl").write_text("{}")
+        self.assertTrue(routines.run_session(claude_head)["resumable"])
+        codex_head = ("# routine beta at 2026-12-02T15:05:53+01:00 in /r\nOpenAI Codex v0.169.0\n--------\n"
+                      f"session id: {sid}\n--------\nuser\n")
+        self.assertEqual(routines.run_session(codex_head)["agent"], "codex")
+        self.assertFalse(routines.run_session(codex_head)["resumable"])
+        (sessions / "2026/12/02").mkdir(parents=True)
+        (sessions / "2026/12/02" / f"rollout-2026-12-02T15-06-00-{sid}.jsonl").write_text("{}")
+        self.assertTrue(routines.run_session(codex_head)["resumable"])
+        self.assertIsNone(routines.run_session("# routine gamma at 2026-12-03T00:00:00+01:00 in /r\nplain output\n"))
+
+        write_routine(self.tmp, "alpha", runner="claude")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261203-003200-000000.log"
+        log.write_text(claude_head + "work\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv, cwd = routines.resume_argv(routine, str(log))
+            self.assertEqual(argv, ["/bin/claude", "--resume", sid])
+            self.assertEqual(cwd, self.tmp)
+            for bad in ("/etc/passwd", str(self.tmp / "elsewhere.log")):
+                with self.assertRaises(SystemExit):
+                    routines.resume_argv(routine, bad)
+            (projects / "-x" / f"{sid}.jsonl").unlink()
+            with self.assertRaisesRegex(SystemExit, "use Hand off"):
+                routines.resume_argv(routine, str(log))
+
+    def test_a_handoff_brief_says_what_the_run_did_and_starts_its_agent_on_it(self):
+        write_routine(self.tmp, "alpha", runner="codex")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261202-150553-000000.log"
+        log.write_text("# routine alpha at 2026-12-02T15:05:53+01:00 in /r\nOpenAI Codex v0.169.0\n"
+                       "exec\n/bin/zsh -lc 'ls' in /r\n succeeded in 3ms:\nfile\n"
+                       "codex\nQueued docs/teaching-code-x for landing.\ntokens used\n1,000\n"
+                       "Queued docs/teaching-code-x for landing.\n\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        asked = routines.post("alpha", "routine", "Land this one?", "docs/teaching-code-x is ready")
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv, cwd = routines.handoff_argv(routine, str(log), self.tmp)
+        brief = logs / "handoffs" / "20261202-150553-000000.md"
+        text = brief.read_text()
+        self.assertEqual(argv[0], "/bin/codex")
+        self.assertIn(str(brief), argv[1])
+        self.assertIn("runner codex; exit 0", text)
+        self.assertIn("Queued docs/teaching-code-x for landing.", text.split("## What it said last")[1])
+        self.assertIn(asked["id"], text)
 
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")

@@ -138,6 +138,16 @@ definition changes the way everything else on `main` does.
 With Codex the dispatcher uses ephemeral CLI sessions. Routines that seed worktrees and use the
 lander need an executor that can run those repo commands.
 
+## Picking a run up again
+
+Each agent run keeps its session: the runner gives Claude a `--session-id` and writes it in the log
+(`# session: claude <id>`), and Codex runs without `--ephemeral`, so its banner's `session id:` stays
+resumable. `routines.py resume <name> <log>` checks the log is that routine's, sets the scheduler
+job's environment and becomes `claude --resume <id>` or `codex resume <id>` in the folder the run used;
+`routines.py handoff <name> <log>` writes `~/.afield/routines/<name>/handoffs/<log>.md` and starts a
+fresh interactive session told to read it. The Runs tab runs either in a Field terminal page
+(`continue` and `handoff` on `POST /api/routines/action`); `--print` shows the command instead.
+
 ## Mailboxes
 
 Each routine has a mailbox, `~/.afield/routines/<name>/mailbox/`: what an unattended run leaves for

@@ -123,6 +123,21 @@ journal:
 
 ![The Runs tab for Nightly CI with the night's journal report open: the heading Nightly AI-CI with the date, the verdict, the build and Kotlin warning sections, a triage table of three warnings with their class, the fix and whether it was verified, and the gate reds it fixed on its branch](assets/routines/report.jpg)
 
+### Picking a run up again
+
+Open a run's log, and two buttons sit above it. **Continue in Claude Code** (or **in Codex**)
+opens that run's own conversation again in a Field terminal page, in the folder it ran in, so you
+can ask what it was thinking or tell it to try something else; it signs in with the same token the
+run used. Every run started by Field's runner from 3 December on keeps its session for this.
+**Hand off to a new session** is for a run whose session is gone, or one too long to carry on
+usefully: it writes a brief of the run (how it ended, what it said last, the branches it names and
+what it left in its mailbox) and starts a fresh session of the same agent that reads the brief and
+begins by telling you what the run did.
+
+The same two are a command away: `python3 tools/routines.py resume <routine> <log>` and
+`python3 tools/routines.py handoff <routine> <log>`, where `<log>` is a run's log under
+`~/.afield/routines/<routine>/`.
+
 ### The mailbox
 
 A routine writes to you when a run reaches a decision that is yours: the scout's digest of idea cards
@@ -260,5 +275,6 @@ in its report. The file format, and how to add a routine of your own, are in [`r
   routine file format, the scheduler's configuration and how to add a routine of your own.
 - [`routines/MAILBOX.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/MAILBOX.md):
   what a run may post to you, and how it reads your answers.
-- Next to build: a **Continue** button on a run, opening its Claude or Codex session again in a Field
-  terminal so you can pick up where it left off; and a handoff file for runs whose session is gone.
+- Open questions: a run's session is kept only from 3 December, so older runs can only be handed off;
+  Pi is not yet a routine runner, though it can resume sessions the same way; and **Continue** opens a
+  terminal of its own rather than a box on your canvas.

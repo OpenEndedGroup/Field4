@@ -144,6 +144,8 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .md .mdlink { color: var(--cyan); border-bottom: 1px dotted var(--field-border-strong); }
 .logview .rendered { margin: 3px 0 6px 18px; }
 .logview .report { padding: 10px 4px 4px; }
+.run-tools .row { margin: 0 0 8px; }
+.run-tools:empty { display: none; }
 .logview .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
 #machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
@@ -968,6 +970,7 @@ function runsTab() {
   clearInterval(liveTail);
   const viewer = el("div", { class: "logview" }, el("p", { class: "muted", text: openSource ? "Reading…" : "Choose a run to read its report or log." }));
   const opened = new Set();
+  const runTools = el("div", { class: "run-tools" });
   const rows = [];
   // The log of the run that is going now: it has no `# exit` line yet, and it is the one last-run.json names.
   const liveLog = detail.running ? detail.lastRun?.log : null;
@@ -981,6 +984,7 @@ function runsTab() {
     openSource = source;
     clearInterval(liveTail);
     for (const other of rows) other.classList.toggle("on", other === row);
+    runTools.replaceChildren(...pickUpButtons(byLog[source]));
     opened.clear();
     whole = false;
     delete viewer.dataset.rendered;
@@ -1001,6 +1005,37 @@ function runsTab() {
     }
   };
   const byLog = Object.fromEntries(detail.runs.map(x => [x.source, x]));
+  // Pick a run up again: its own agent session, reopened in a Field terminal, or a fresh one briefed
+  // on it (the brief is written beside the run's logs). Only a runner log of an agent routine.
+  const pickUpButtons = (run) => {
+    if (!run || detail.kind !== "agent") return [];
+    const status = el("span", { class: "status-line" });
+    const open = (action, label) => el("button", { class: action === "continue" ? "primary" : "", text: label, onclick: async (event) => {
+      event.target.disabled = true;
+      status.className = "status-line muted";
+      status.textContent = "Starting a terminal…";
+      try {
+        const terminal = await act({ action, name: detail.name, source: run.source });
+        const url = `/terminal.html?id=${encodeURIComponent(terminal.id)}`;
+        window.open(url, "_blank", "noopener");
+        status.className = "status-line ok";
+        status.replaceChildren("Opened in a terminal page. ", el("a", { href: url, target: "_blank", rel: "noopener", text: "Open it again" }), ".");
+      } catch (error) {
+        status.className = "status-line bad";
+        status.textContent = String(error.message || error);
+      }
+      event.target.disabled = false;
+    } });
+    const session = run.session;
+    const name = { claude: "Claude Code", codex: "Codex" }[session?.agent] || "its agent";
+    const why = !session ? "This run recorded no agent session (runs before 3 December did not)."
+      : !session.resumable ? `${name} no longer has this run's session.` : "";
+    return [el("div", { class: "row" },
+      session?.resumable ? open("continue", `Continue in ${name}`) : null,
+      open("handoff", "Hand off to a new session"),
+      why ? el("span", { class: "muted", text: why }) : el("span", { class: "muted", text: "Opens the run's own conversation, in the folder it ran in." }),
+      status)];
+  };
   const entries = [...detail.reports];
   for (const run of detail.runs) if (!entries.some(e => e.source === run.source)) entries.push({ date: (run.startedAt || "").slice(0, 10), verdict: run.verdict, source: run.source });
   entries.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (byLog[b.source]?.startedAt || "").localeCompare(byLog[a.source]?.startedAt || ""));
@@ -1024,7 +1059,7 @@ function runsTab() {
   // Keep the open run in view when the list scrolls on its own.
   if (openSource) setTimeout(() => rows.find(r => r.classList.contains("on"))?.scrollIntoView({ block: "nearest" }), 0);
   return el("div", {}, entries.length ? wrap : el("p", { class: "muted", text: "No runs found on this machine yet." }),
-    el("div", { class: "block" }, el("h3", { text: "Report" }), viewer));
+    el("div", { class: "block" }, el("h3", { text: "Report" }), runTools, viewer));
 }
 
 // ---------------------------------------------------------------------------------------------

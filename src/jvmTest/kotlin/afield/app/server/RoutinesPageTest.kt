@@ -107,6 +107,20 @@ class RoutinesPageTest {
     }
 
     @Test
+    fun continueAndHandoffRunAFixedCommandOnOneOfTheRoutinesLogs() {
+        val log = "/Users/marc/.afield/routines/scout/20261202-191549-393411.log"
+        assertEquals(listOf("tools/routines.py", "resume", "scout", log),
+            routineTerminalArguments(RoutineAction(action = "continue", name = "scout", source = log)))
+        assertEquals(listOf("tools/routines.py", "handoff", "scout", log),
+            routineTerminalArguments(RoutineAction(action = "handoff", name = "scout", source = log)))
+        for (bad in listOf("", "--whole", "nightly/ci-journal:reports/2026-12-02.md", "/etc/passwd", "a\nb.log")) {
+            assertNull(routineTerminalArguments(RoutineAction(action = "continue", name = "scout", source = bad)), bad)
+        }
+        assertNull(routineTerminalArguments(RoutineAction(action = "continue", name = "Not A Name", source = log)))
+        assertNull(routineTerminalArguments(RoutineAction(action = "start", name = "scout", source = log)))
+    }
+
+    @Test
     fun aPastedTokenGoesOverStdinWithTheTerminalsLineBreakRemoved() {
         // `claude setup-token` prints the token wrapped across two lines; a paste keeps the break.
         val stored = routineActionCommand(RoutineAction(action = "sign-in-token", text = "sk-ant-oat01-abcdefghij\nKLMNOP_qrs-tuv \n"))
