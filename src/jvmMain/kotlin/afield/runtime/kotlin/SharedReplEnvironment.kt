@@ -9,7 +9,10 @@ import kotlin.script.experimental.host.ScriptingHostConfiguration
 import kotlin.script.experimental.host.with
 import kotlin.script.experimental.jvm.util.scriptCompilationClasspathFromContext
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
+import org.jetbrains.kotlin.com.intellij.psi.PsiElementFinder
 import org.jetbrains.kotlin.fir.FirModuleData
+import org.jetbrains.kotlin.fir.java.FirJavaElementFinder
+import org.jetbrains.kotlin.fir.session.FirJvmSessionFactory
 import org.jetbrains.kotlin.fir.extensions.FirReplHistoryProvider
 import org.jetbrains.kotlin.fir.symbols.impl.FirReplSnippetSymbol
 import org.jetbrains.kotlin.scripting.compiler.plugin.impl.K2ReplCompilationState
@@ -88,6 +91,12 @@ object SharedReplEnvironment {
         Router.current = lease.history
         try { body() } finally {
             Router.current = previous
+            // Each compile registers its snippet session as the project's Java element finder, and
+            // the last one stayed registered: a heap dump showed it keeping whichever engine compiled
+            // last reachable after that engine was disposed. The next compile registers its own.
+            PsiElementFinder.EP.getPoint(state.project).let { point ->
+                if (point.extensionList.any { it is FirJavaElementFinder }) point.unregisterExtension(FirJavaElementFinder::class.java)
+            }
             val snippets = list.filter(::isSnippet)
             list.removeAll(snippets)
             lease.mine.clear(); lease.mine.addAll(snippets)
@@ -97,19 +106,30 @@ object SharedReplEnvironment {
     /**
      * Forgets [lease]'s snippet modules; the engine is being disposed.
      *
-     * Two caches of the shared environment also reach every engine that compiled in it (found with
-     * the footprint probe's JFR old-object trace): the scripting provider's refined configuration per
-     * script, whose refine handlers are bound to the engine, and the Java-enhancement cache of the
-     * shared session context, keyed by symbols from snippet sessions. Both are cleared here; they
-     * refill lazily, so a release costs the next compile some Java enhancement work.
+     * The scripting provider's cache of refined configurations, one per script, reaches every
+     * engine that compiled in the environment (its refine handlers are bound to the engine), so it
+     * is cleared here; it refills lazily.
      */
     fun release(lease: Lease) = lock.withLock {
         lease.released = true; lease.mine.clear()
         for (donor in donors.values) {
             clearMap(field(donor, "scriptConfigurationsProvider"), "cache")
-            val components = path(field(donor, "sessionFactoryContext"), "predefinedJavaComponents")
-            clearMap(path(path(components, "enhancementStorage"), "cacheByOwner"), "map")
         }
+    }
+
+    /**
+     * The engine's own session-factory context. A context carries the Java components its sessions
+     * share, among them the enhanced-symbol cache: shared, it filled with symbols from every
+     * engine's snippet sessions, and one engine's scope caches then reached the others (heap dump:
+     * `FirIntersectionOverrideStorage` -> `JavaClassMembersEnhancementScope` ->
+     * `FirEnhancedSymbolsStorage` -> another engine's `FirNamedFunctionSymbol` -> its session). The
+     * library package-part provider, built in the constructor, is the donor's.
+     */
+    private fun engineContext(donor: K2ReplCompilationState): FirJvmSessionFactory.Context {
+        val d = field(donor, "sessionFactoryContext") as FirJvmSessionFactory.Context
+        val c = FirJvmSessionFactory.Context(d.jvmTarget, d.projectEnvironment, d.librariesScope, d.registerJvmDeserializationExtension, d.inlineConstTracker)
+        FirJvmSessionFactory.Context::class.java.getDeclaredField("packagePartProviderForLibraries").apply { isAccessible = true }.set(c, d.packagePartProviderForLibraries)
+        return c
     }
 
     private fun path(o: Any?, name: String): Any? {
@@ -165,7 +185,7 @@ object SharedReplEnvironment {
             config, engineHost,
             field(donor, "projectEnvironment"), field(donor, "moduleDataProvider"),
             collector,
-            field(donor, "compilerContext"), field(donor, "sharedLibrarySession"), field(donor, "sessionFactoryContext"),
+            field(donor, "compilerContext"), field(donor, "sharedLibrarySession"), engineContext(donor),
             field(donor, "scriptConfigurationsProvider"),
         ) as K2ReplCompilationState
     }

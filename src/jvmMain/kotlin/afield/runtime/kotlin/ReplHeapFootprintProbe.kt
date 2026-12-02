@@ -30,7 +30,9 @@ expect:
  * `AFIELD_SHARED_REPL_ENV=1` measures [SharedReplEnvironment]. After each population is disposed,
  * the heap is measured again (`leftPerEngine`). `AFIELD_REPL_FOOTPRINT_TRACE=1` records a JFR
  * old-object sample with reference chains to `AFIELD_REPL_FOOTPRINT_JFR` (read with `jfr print
- * --events OldObjectSample`), which is how the shared mode's retainers were found. Results live in
+ * --events OldObjectSample`), which is how the shared mode's retainers were found;
+ * `AFIELD_REPL_FOOTPRINT_HPROF=<file>` dumps the live heap at the end, disposed engines included
+ * if anything still reaches them. Results live in
  * `dev_docs/REPL_HEAP_FOOTPRINT.md`.
  */
 object ReplHeapFootprintProbe {
@@ -99,6 +101,10 @@ object ReplHeapFootprintProbe {
             // What disposed engines leave behind: a box's every run replaces its engine.
             val after = usedAfterGc()
             println("ReplHeapFootprint N=$n afterDispose=${after shr 20} MiB leftPerEngine=${(after - base) / n / 1024} KiB")
+        }
+        System.getenv("AFIELD_REPL_FOOTPRINT_HPROF")?.let { out ->
+            ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean::class.java).dumpHeap(out, true)
+            println("TRACE heap dumped to $out")
         }
         jfr?.let {
             val out = java.nio.file.Path.of(System.getenv("AFIELD_REPL_FOOTPRINT_JFR") ?: "build/repl-footprint.jfr")
