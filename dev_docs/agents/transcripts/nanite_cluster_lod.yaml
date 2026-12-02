@@ -268,21 +268,29 @@ operations:
               slider("Error threshold (pixels)", min = 0.1, max = 10.0, initialValue = view.pixels) { view.pixels = it }
           }
           displayOpen("Cluster LOD")
-          println("${view.gpu.clusterCount} clusters, ${view.gpu.triangleCount} triangles over ${view.dag.levels} levels, uploaded once")
+          println(
+              "${view.gpu.clusterCount} clusters, ${view.gpu.triangleCount} triangles over ${view.dag.levels} levels, uploaded once",
+          )
         vertex: |
           #version 450
           #extension GL_EXT_buffer_reference : require
 
           // The cluster DAG, uploaded once by ClusterLodView.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
               vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -317,8 +325,8 @@ operations:
           layout(location = 2) flat out float selfError;
           layout(location = 3) flat out float parentError;
           layout(location = 4) flat out int triangleId; // index of the triangle within its cluster
-          layout(location = 5) out vec3 bary;           // barycentric coordinates, for edges
-          layout(location = 6) out vec3 wpos;           // world position
+          layout(location = 5) out vec3 bary; // barycentric coordinates, for edges
+          layout(location = 6) out vec3 wpos; // world position
 
           void main() {
               // three vertices per triangle of every level; a triangle outside the cut collapses to nothing
@@ -347,15 +355,21 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // The cluster DAG, uploaded once by ClusterLodView.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
               vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -393,7 +407,9 @@ operations:
           layout(location = 6) in vec3 wpos;
           layout(location = 0) out vec4 color;
 
-          vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+          vec3 hue(float h) {
+              return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+          }
 
           void main() {
               // flat facets from screen-space derivatives
@@ -434,15 +450,21 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // The cluster DAG, uploaded once by ClusterLodView.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
               vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -480,7 +502,9 @@ operations:
           layout(location = 6) in vec3 wpos;
           layout(location = 0) out vec4 color;
 
-          vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+          vec3 hue(float h) {
+              return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+          }
 
           void main() {
               vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
@@ -520,15 +544,21 @@ operations:
           #extension GL_EXT_buffer_reference : require
 
           // The cluster DAG, uploaded once by ClusterLodView.
-          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
-          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
-          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+          layout(std430, buffer_reference) readonly buffer lodVerts {
+              vec4 v[];
+          }; // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters {
+              vec4 c[];
+          }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris {
+              vec4 t[];
+          }; // i0, i1, i2, cluster
 
           layout(push_constant) uniform pcs {
               mat4 p;
               mat4 m;
-              vec4 eye;   // camera position; w = pixels per unit at distance 1
-              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 eye; // camera position; w = pixels per unit at distance 1
+              vec4 lod; // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
               vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
               lodVerts lodVerts;
               lodClusters lodClusters;
@@ -566,7 +596,9 @@ operations:
           layout(location = 6) in vec3 wpos;
           layout(location = 0) out vec4 color;
 
-          vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+          vec3 hue(float h) {
+              return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+          }
 
           void main() {
               vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
