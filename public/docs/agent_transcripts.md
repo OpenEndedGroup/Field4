@@ -412,7 +412,7 @@ explains the opt-in and the tools.
 
 One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A
 second box prints the lines AI4 reads about them when a turn starts: the sparkline's samples as
-numbers, and which step carries the glyph.
+numbers, the histogram's bins, range, fullest bin and skew, and which step carries the glyph.
 [What the model hears without asking](ai4_tools.md#what-the-model-hears-without-asking) explains them;
 [Sparklines](visualizers.md#sparklines) shows the marker itself.
 
