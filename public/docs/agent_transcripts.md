@@ -1391,6 +1391,10 @@ with `sendAndAwait` and checks the answers. Run **Ring** and watch the canvas: a
 each send, a purple branch where Ring answers for a relay, a green arc for each reply. See
 [Actors and message passing](funFeatures.md#actors-message-passing).
 
+```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/actor_relay.png" capture="box" open-outputs="true" wait="4.0" embed=true hidden=true timeout="180" padding="12" name="gallery-actor-relay" alt="Ring's outputs after two laps: a sequence chart with five grey lanes, one per relay, and an orange line stepping from lane to lane down ten hops, dot by dot, then a census listing each of the five relays as having held the token 2 times" macro-file="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring"}
+// The transcript builds the ring and runs Ring; this is Ring after the token's two laps.
+```
+
 [Open →](offline.html?file=assets/agent_transcripts/actor_relay/metadata.edn)
 
 ### nested_workshop
