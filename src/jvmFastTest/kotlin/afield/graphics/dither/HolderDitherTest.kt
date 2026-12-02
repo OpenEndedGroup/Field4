@@ -1,6 +1,8 @@
 package afield.graphics.dither
 
 import afield.geometry.path.FLine
+import afield.graphics.render.color
+import afield.graphics.render.thickness
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -342,5 +344,35 @@ class HolderDitherTest {
         // Strokes are cut where the tone is lighter than the cutoff.
         val cut = HolderEngraving.toneStrokes(tone, lines, cutoff = 0.5)
         assertTrue(cut.nodes.all { it.to.y.toDouble() < 40.5 })
+    }
+
+    @Test
+    fun supersampledCmykKeepsSubpixelLineWidths() {
+        // A 25% cyan line screen 4 pixels apart: each line is one pixel wide, which a binary
+        // dither can only draw as whole pixels; at 4 x 4 points per pixel the mean stays 25%.
+        val n = 32
+        val flat = Tone.of(n, n) { _, _ -> 0.0 }
+        val image = CmykTone(Tone.of(n, n) { _, _ -> 0.25 }, flat, flat, flat)
+        val screen = HolderEngraving.screens(4.0, count = 1)
+        val fine = HolderEngraving.ditherCmyk(image, 1.0, screen, supersample = 4)
+        val red = fine.map { (it shr 16 and 255) / 255.0 }.average()
+        assertEquals(0.75, red, 0.03)
+        // Partly inked pixels exist only with supersampling.
+        assertTrue(fine.any { val r = it shr 16 and 255; r in 1..254 })
+        assertContentEquals(HolderEngraving.ditherCmyk(image, 1.0, screen), HolderEngraving.ditherCmyk(image, 1.0, screen, supersample = 1))
+    }
+
+    @Test
+    fun plotMultipliesPensOntoWhite() {
+        fun pen(ink: Ink, y: Double) = FLine().moveTo(0.0, y).lineTo(20.0, y).also {
+            it.color = HolderEngraving.penColor(ink)
+            it.thickness = 4.0
+        }
+        val px = HolderEngraving.plot(listOf(pen(Ink.CYAN, 10.0), pen(Ink.YELLOW, 10.0)), 20, 20, scale = 2.0)
+        assertEquals(40 * 40, px.size)
+        // Bare paper is white; cyan over yellow is green.
+        assertEquals(0xffffffff.toInt(), px[0])
+        val mid = px[20 * 40 + 20]
+        assertTrue((mid shr 16 and 255) < 10 && (mid shr 8 and 255) > 140 && (mid and 255) < 10)
     }
 }
