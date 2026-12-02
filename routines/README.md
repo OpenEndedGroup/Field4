@@ -58,6 +58,14 @@ so it is never on `main` and never pushed; the routine creates it on its first r
 the playbook and the safety rules are here, on `main`, so they are reviewed and land like any other
 change.
 
+The review routines (`docs-voice`, `docs-teaching-code`) remember something different: which files
+of `main` they have already reviewed. That lives on `main` itself, in `coverage.json` beside the
+routine, and lands in the same commit as the batch, so it never claims work that bounced.
+`tools/review_coverage.py` reads it (`status`), adds to it (`record`) and closes a finished range
+(`complete`). Each entry is the git blob the file was reviewed as, so a file somebody changes later
+comes back as *to revisit*, and only that change needs reading. Without it, a pass that ran out of
+time left nothing behind, and the next one started again from the last whole-range trailer.
+
 ## Changing a routine
 
 Edit the files here on a branch and land it. A scheduled run reads `main`'s instructions the next

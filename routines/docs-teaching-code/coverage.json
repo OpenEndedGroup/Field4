@@ -1,0 +1,41 @@
+{
+  "routine": "docs-teaching-code",
+  "baseline": "863485c4bd816a1ac079112f79224af3e258a70d",
+  "include": [
+    "public/docs/**/*.md",
+    "public/docs/assets/*/metadata.edn",
+    "public/docs/assets/**/*_.kt",
+    "public/docs/assets/**/*_.glsl",
+    "dev_docs/agents/transcripts/**/*.yaml",
+    "dev_docs/agents/demos/**",
+    "templates/**"
+  ],
+  "exclude": [
+    "public/docs/reference/**",
+    "public/docs/generated/**",
+    "public/docs/assets/agent_transcripts/**",
+    "public/docs/assets/web_publications/**",
+    "**/backups/**",
+    "**/versions.edn",
+    "**/history_metrics.edn",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.mp4",
+    "**/*.wav"
+  ],
+  "code": true,
+  "files": {
+    "dev_docs/agents/transcripts/pinwheel_calculator.yaml": {
+      "blob": "168bc8e9ee89a76a379dda11b2c1c7c81e319f9c",
+      "reviewed": "2026-12-02",
+      "edited": true,
+      "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    },
+    "public/docs/pinwheel_calculator.md": {
+      "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",
+      "reviewed": "2026-12-02",
+      "edited": true,
+      "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    }
+  }
+}
