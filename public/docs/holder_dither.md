@@ -791,3 +791,11 @@ cropped to the head; the car is "Toyota Sports 800 (No.20)" by 先従隗始, CC0
   GPU box is built from.
 - [Shape-aware ASCII](ascii_shape.md) is another way to turn a picture into marks, by character shape.
 - [FLine examples](fline_examples.md) shows what else you can do with the hatching strokes.
+- [Engraved maps from heightmaps](engraved_atlas.md) hatches and cross-hatches terrain by its
+  slope and contours rather than by a picture's tone.
+- [A pen that sees](a_pen_that_sees.md#hatching-around-a-drawing) hatches around a drawing's
+  strokes with a learned, trembling pen.
+- [Knight tours and uncrossed paths](knight_tour_workshop.md#a-plotter-sheet) has `plotterSvg`,
+  which writes FLines such as the hatching strokes as an SVG for a pen plotter.
+- [Stipple transport](stipple_transport.md) builds a stippled image by moving particles instead
+  of thresholding against pencils.
