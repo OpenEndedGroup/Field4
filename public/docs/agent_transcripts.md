@@ -3909,6 +3909,8 @@ shells reads as fur; fins along the silhouette fill in its outline. Sliders for 
 fur length, strand density, gravity and fins. The
 walkthrough is [Classic GPU tech demos](gpu_tech_demos.md#shell-fur).
 
+![A torus covered in short light brown fur, its strands catching the light on the upper left](assets/gpu_tech_demos/fur.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/gpu_demo_fur/metadata.edn)
 
 ### gpu_demo_hatching
