@@ -61,12 +61,12 @@ Snippet history and script variables are negligible for a one-line snippet.
 
 ### Real code boxes through the backdoor, N=40 (per box, delta of the `meter` box)
 
-| setting                                         | per box  |
-|-------------------------------------------------|----------|
-| default                                         | 63.3 MiB (N=10: 85 MiB) |
-| `AFIELD_COMPLETION_DELEGATES=8`                 | 43.6 MiB |
-| `AFIELD_SHARED_REPL_ENV=1`                      | 30.5 MiB (N=10: 24.5 MiB) |
-| both                                            | 10.9 MiB |
+| setting                                         | before the retention fixes | after |
+|-------------------------------------------------|----------|----------|
+| default                                         | 63.3 MiB (N=10: 85 MiB) | 63.3 MiB |
+| `AFIELD_COMPLETION_DELEGATES=8`                 | 43.6 MiB | 43.6 MiB |
+| `AFIELD_SHARED_REPL_ENV=1`                      | 30.5 MiB | 26.6 MiB |
+| both                                            | 10.9 MiB | 7.0 MiB |
 
 Every run box held one K2 engine and one K1 completion delegate (class histogram at N=40: 45
 `KotlinInterface2`, 41 `KotlinInterface`). So a run box costs about twice a bare engine, and the
@@ -99,28 +99,75 @@ Three things had to be worked round:
    are bound to the engine) and the Java enhancement cache of the shared
    `FirSharableJavaComponents`. `release` clears both, and they refill lazily.
 
-Results:
+### What kept disposed engines alive, and the fixes
 
-- Bare engines: 25.2 → 2.1 MiB per engine at N=50, 2.2 MiB at N=250 (686 MiB for 250 engines
-  against 5.8 GiB). Builds are faster (173 vs 283 ms per engine at N=250). With completion warmed:
-  50.0 → 25.6 MiB.
-- Real boxes, N=40: 63.3 → 30.5 MiB per box.
-- Per-engine semantics: the probe's own-`x` check and the diagnostic check pass for every engine.
-  15 of the 16 K2 REPL smoke tests pass with the flag on, among them variable rebinding, snippet
-  declarations, rerun compile cache, bootstrap gate, shadowed names, Wither and spare engines.
+The probe now has `AFIELD_REPL_FOOTPRINT_HPROF=<file>` to dump the live heap at the end. Shortest
+paths from GC roots to every `KotlinInterface2` in the dump (weak `referent` edges skipped) named
+these retaining chains. The probe's live keeper engine leads into the shared parts:
 
-What blocks making it the default:
+1. `K2ReplCompilationState.projectEnvironment` → `MockProject` → extension area →
+   `PsiElementFinder` extension point → `FirJavaElementFinder` → the snippet `FirCliSession` of
+   whichever engine compiled last → its `FirScriptCompilationComponent` → host configuration →
+   compilation configuration → refine handler → that engine. Each compile registers its own
+   session as the project's Java element finder and unregisters the previous one, so the last one
+   stays. **Fix:** after each shared compile, `entered` unregisters `FirJavaElementFinder` (the
+   next compile registers its own).
+2. The keeper's snippet session → `FirIntersectionOverrideStorage` → `JavaClassMembersEnhancementScope`
+   → `FirSignatureEnhancement.enhancementsCache` (the shared context's `FirEnhancedSymbolsStorage`)
+   → another engine's `FirNamedFunctionSymbol` → its `FirSourceModuleData` → session → that engine.
+   Java members enhanced for one engine's snippets went into a cache every engine shared.
+   **Fix:** each engine gets its own `FirJvmSessionFactory.Context`, and so its own Java components.
+3. Fix 2 built the context through its constructor, and the constructor makes a library
+   `PackagePartProvider`. The environment keeps every provider it hands out (for
+   `updateClasspath`), so each engine left ~2.5 MiB of `ModuleMapping`/`PackageParts` behind.
+   A diff of class histograms across disposal rounds showed it. **Fix:** the context is allocated
+   without its constructor, and the donor's fields (its package-part provider among them) are copied
+   in, with new Java components.
+4. Before any of these, `CliScriptConfigurationsProvider.cache` (refined configurations whose refine
+   handlers are bound to the engine), found with the JFR old-object trace, is cleared on release.
 
-- `kotlin.engine-release.smoke` check C fails with the flag on: a disposed K2 engine (and its K1
-  delegate) stays reachable. The two caches above were cleared and it is still reachable; the next
-  retainer was not found. Disposed bare engines leave about 2–2.6 MiB each in shared mode,
-  against nothing in default mode (three rounds of 50 at N=50: 136 → 300 → 392 → 536 MiB).
-- Re-running one real box 40 times grows the heap 3.7 MiB per run with the flag on, but also
-  3.1 MiB per run with it off. The re-run growth is a separate leak on main (the 2026-10-10
-  note's "one box re-run until OOM"), not caused by this experiment.
-- Compiles are serialized across boxes.
-- A donor keeps its document's class loader for the life of the JVM (one donor per document loader).
-- Diagnostics the environment itself reports (not per snippet) go to the donor's collector.
+After these fixes the dump holds only the keeper. Three disposal rounds of 50 engines plateau at
+298 / 297 / 285 MiB, where they grew 136 → 300 → 392 → 536 MiB before.
+
+### Concurrency
+
+Shared compiles run on one dedicated thread (`SharedReplEnvironment.dispatcher`), and each takes
+the global lock there. Boxes waiting for the environment suspend; they no longer park
+`Dispatchers.Default` threads on the lock. `resolveTypesViaFir` (completion) takes the same lock
+from whatever thread asks. If a compile is running it waits for it: a stall of up to one compile,
+not a deadlock, because a compile never waits for another thread (its refinement handlers only
+resolve Maven artifacts and read the document's published classes). The probe's
+`AFIELD_REPL_FOOTPRINT_PARALLEL=1` builds and runs 50 engines at once. It passes in both modes:
+the whole population takes 7 s with the flag off and 6 s shared.
+
+With the flag off, an engine allocates no `Lease` and calls no `SharedReplEnvironment` code. The one
+structural difference from main is that its `FirReplHistoryProviderImpl` lives in a field rather
+than only in the host configuration: the same single object, reached the same way by the compiler.
+
+### Results after the fixes
+
+- Bare engines: 2.8 MiB per engine at N=250 (824 MiB used for 250 engines, against 5.8 GiB with the
+  flag off), with builds at 85 ms per engine against 283 ms. At N=10 it is 8.7 MiB per engine,
+  because the donor's warm-up is spread over fewer engines.
+- Real boxes, N=40: 63.3 → 26.6 MiB per box, and 7.0 MiB with a completion budget of 8.
+- All 17 smoke ids (16 K2 REPL tests and the probe) pass with the flags off, and also with
+  `AFIELD_SHARED_REPL_ENV=1 AFIELD_COMPLETION_DELEGATES=2`. That includes `kotlin.engine-release.smoke`.
+
+### Before turning it on by default
+
+The probe and the smoke set pass, but they compile one-line snippets. These are still open:
+
+- Compiles of different boxes are serialized. On a many-core machine, a document that starts many
+  boxes at once may take longer to come up (the parallel probe was not slower, but its snippets are trivial).
+- A donor keeps its document's class loader for the life of the JVM (one donor per document loader),
+  so closing and reopening documents leaves a donor each time.
+- Diagnostics that the environment itself reports, rather than a snippet, go to the donor's collector.
+- It relies on compiler internals: `K2ReplCompilationState`'s constructor and field names, the
+  `Context` fields, and the `moduleDataHistory` list. A compiler uplift can break it. The failure is
+  loud (reflection throws when the engine is built), not silent.
+
+My judgement: safe to try as an opt-in, but not yet as the default. It wants a week of real use
+with large documents first, and a guard that the reflective fields still exist after each compiler uplift.
 
 ## Experiment 2: a budget of K1 completion delegates (`AFIELD_COMPLETION_DELEGATES=<n>`)
 
@@ -134,12 +181,17 @@ edit warms it). It touches completion only, never run semantics.
 
 Real boxes, N=40, budget 8: 63.3 → 43.6 MiB per box. With the shared environment as well: 10.9 MiB.
 
+## The re-run growth was not a leak
+
+Re-running one box 40 times had looked like +3.1 MiB per run with the flags off. That measurement
+took its baseline before the re-run box existed, so it charged the box's own engine and completion
+delegate (~63 MiB) to the re-runs. Measured properly (class histograms after 10 runs and after 60
+runs of the same box, after GC), the heap fell by 43 MiB over the 50 runs with the flags off and by
+2 MiB with both flags on. Re-running a box does not grow the heap.
+
 ## What would cut more
 
-- Find the last retainer of a disposed engine in shared mode (start from the probe's JFR trace,
-  `AFIELD_REPL_FOOTPRINT_TRACE=1`, with several rounds so leaked objects dominate the sample).
 - Share the K1 completion delegates' environment the same way, or move completion to the K2 /
-  Analysis API path so the K1 delegate is not needed.
-- Find the existing ~3 MiB-per-re-run growth of one box.
-- Not tried: interning names. They are ~35 MB of 1.2 GiB, and sharing the session removes the
-  duplicates anyway.
+  Analysis API path so that the K1 delegate is not needed. It is now the larger half of a run box.
+- Interning names was not tried. They are ~35 MB of 1.2 GiB, and sharing the session already
+  removes the duplicates.
