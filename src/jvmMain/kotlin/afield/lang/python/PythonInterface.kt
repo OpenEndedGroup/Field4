@@ -353,6 +353,7 @@ class PythonExecution : BoxExecution {
                 }
             }
             inited = true
+            PythonExit.arm()
 
 
             val startupText = """
