@@ -7860,11 +7860,11 @@
       "channels": 0,
       "reason": "No output-area channels; the code remains available.",
       "sources": {
-        "dev_docs/agents/transcripts/ai4_marker_notes.yaml": "97f2778d20bada094cce05c5b0b9e5138ee3e29028478e76ca9aa0cc90f3ffaf",
+        "dev_docs/agents/transcripts/ai4_marker_notes.yaml": "1c0fd970d1c23a9639121d159f9d6aa3395c06b9cb94b646fcdd640fbb262ed1",
         "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_heard_code_.kt": "ffb2a0aadb2dcf5a60b451b30c7f462c220ced76bf01b25ef0c2009490f41a60",
-        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_wave_code_.kt": "f4d871fcd167d4c99eac3fc43f1b8209a22989f762ddcfb498dfa372b6fb78ff",
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/ai4_marker_wave_code_.kt": "8d1a7bf92a926c60c9603d7fed42e286ff90e4286312ffa37bc9a6c24dfc0672",
         "public/docs/assets/agent_transcripts/ai4_marker_notes/guides/ai4_tools.md": "a66fdd4169d55ad9df166f5b439f54fd720be9a914daf3aaff571a85f9d4f8ef",
-        "public/docs/assets/agent_transcripts/ai4_marker_notes/metadata.edn": "78aa902ace21c66119fa7c353662a52592bc4168b125859cc68dd11e7be95c02"
+        "public/docs/assets/agent_transcripts/ai4_marker_notes/metadata.edn": "8f6e5af5ae8c77e1ac717de7cafc746d1354d5827adfcc4d6170b77485ae96c0"
       }
     },
     "assets/agent_transcripts/ai4_repo_tools/metadata.edn": {
