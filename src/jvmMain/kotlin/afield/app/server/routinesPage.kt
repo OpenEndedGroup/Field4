@@ -109,7 +109,22 @@ data class RoutineAction(
     val text: String = "",
     val file: String = "",
     val notes: List<RoutineNote> = emptyList(),
+    /** A run's log, as the Runs tab lists it: what `continue` and `handoff` pick up. */
+    val source: String = "",
 )
+
+/**
+ * `continue` and `handoff` start a Field terminal rather than answering: the fixed command
+ * `tools/routines.py resume|handoff <name> <log>`, which checks the log is the routine's own,
+ * gives the agent the scheduler job's environment (the Claude token never passes through here or
+ * the page) and becomes the agent in the run's folder. The page names neither command nor folder.
+ */
+internal fun routineTerminalArguments(request: RoutineAction): List<String>? {
+    val mode = mapOf("continue" to "resume", "handoff" to "handoff")[request.action] ?: return null
+    val log = routineReportArguments(request.name, request.source) ?: return null
+    if (!request.source.endsWith(".log")) return null
+    return listOf("tools/routines.py", mode, log[1], log[2])
+}
 
 /** A `routines.py` invocation: its arguments, and what goes to its stdin. */
 internal data class RoutineCommand(val arguments: List<String>, val stdin: String? = null)
@@ -275,6 +290,16 @@ internal fun Route.installRoutinesRoutes(policy: DocsAccessPolicy) {
         if (call.refuseUnlessSameSiteDocsClient(docsPassPolicy(policy))) return@post
         val checkout = routinesCheckout() ?: return@post call.respond(HttpStatusCode.ServiceUnavailable, NO_ROUTINES_CHECKOUT)
         val request = call.receive<RoutineAction>()
+        if (request.action == "continue" || request.action == "handoff") {
+            val arguments = routineTerminalArguments(request)
+                ?: return@post call.respond(HttpStatusCode.BadRequest, "not a run log of ${request.name}")
+            val title = "${request.name}: " + if (request.action == "continue") "its own session" else "handoff"
+            return@post startCodeTerminal(docsNotesPython() + arguments, checkout, title, 120, 36)
+                .fold(
+                    { call.respondText(routineJson.encodeToString(TerminalInfo.serializer(), it), ContentType.Application.Json) },
+                    { call.respond(HttpStatusCode.Conflict, it.message ?: "could not start a terminal") },
+                )
+        }
         val command = routineActionCommand(request)
             ?: return@post call.respond(HttpStatusCode.BadRequest, "not a valid ${request.action} request")
         // Proposing an edit waits for the landing queue to take it; everything else answers at once.

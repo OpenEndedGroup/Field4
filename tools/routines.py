@@ -54,6 +54,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import uuid
 from contextlib import contextmanager
 from zoneinfo import ZoneInfo
 
@@ -757,14 +758,16 @@ def runner_choice(routine: Routine, entry: dict, runner: str | None = None, mode
             "effort": effort or entry.get("effort") or suggested["effort"], "source": source}
 
 
-def agent_argv(choice: dict, *, scheduled: bool) -> list[str] | None:
+def agent_argv(choice: dict, *, scheduled: bool, session_id: str | None = None) -> list[str] | None:
     sys.path.insert(0, str(TOOLS))
     import field_agent  # noqa: PLC0415
     argv = field_agent.headless_argv(choice["runner"], edits=True)
     if argv is None:
         return None
     if choice["runner"] == "codex":
-        extra = ["--ephemeral"] if scheduled else []
+        # Not --ephemeral: Codex keeps the session, so "Continue" on the Routines page can open it
+        # again (`codex resume <id>`; the id is in the banner the run's log begins with).
+        extra = []
         if choice["model"]:
             extra += ["--model", choice["model"]]
         if choice["effort"]:
@@ -779,6 +782,9 @@ def agent_argv(choice: dict, *, scheduled: bool) -> list[str] | None:
             argv += ["--model", choice["model"]]
         if choice["effort"]:
             argv += ["--effort", choice["effort"]]
+        if session_id:
+            # Chosen by the runner and written in the log, so `claude --resume <id>` can open it again.
+            argv += ["--session-id", session_id]
     return argv
 
 
@@ -1128,10 +1134,12 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     entry = entry_for(load_config(repo), routine.name)
     choice = runner_choice(routine, entry, runner, model, effort)
     agent = choice["runner"]
+    session_id = None
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
     else:
-        argv = agent_argv(choice, scheduled=scheduled_slot is not None)
+        session_id = str(uuid.uuid4()) if agent == "claude" else None
+        argv = agent_argv(choice, scheduled=scheduled_slot is not None, session_id=session_id)
         if argv is None and scheduled_slot is None:
             print(f"no agent installed for {agent!r} (the Routines page, FIELD_AGENT or ~/.afield/agent)", file=sys.stderr)
             return 2
@@ -1175,6 +1183,8 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                      "trigger": "schedule" if scheduled_slot is not None else ("catch-up" if catch_up else "manual")}
             if scheduled_slot is not None:
                 state["scheduledAt"] = scheduled_slot.isoformat()
+            if routine.kind == "agent" and session_id:
+                state["session"] = {"agent": agent, "id": session_id}
             def record():
                 temporary = logs / "last-run.tmp"
                 temporary.write_text(json.dumps(state, indent=2) + "\n")
@@ -1186,6 +1196,8 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                     out.write(f"# scheduled for {scheduled_slot.isoformat()}\n")
                 out.write(f"# runner: {agent}" + (f" · model {choice['model']}" if choice["model"] else "")
                           + (f" · effort {choice['effort']}" if choice["effort"] else "") + "\n")
+                if routine.kind == "agent" and session_id:
+                    out.write(f"# session: {agent} {session_id}\n")
                 out.write(f"# argv: {shlex.join(argv or [])}\n")
                 out.flush()
                 try:
@@ -1595,6 +1607,47 @@ def report_text(routine: Routine, repo: Path, source: str, whole: bool = False) 
     return _read_tail(path, LOG_WHOLE if whole else LOG_TAIL)
 
 
+CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
+CODEX_SESSIONS = Path.home() / ".codex" / "sessions"
+SESSION_ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def session_on_disk(agent: str, session: str, started: str | None = None) -> bool:
+    """Whether *agent* still has *session*, so `--resume` would find it. Claude keeps a session per
+    project folder (`~/.claude/projects/<folder>/<id>.jsonl`); Codex by date
+    (`~/.codex/sessions/YYYY/MM/DD/rollout-...-<id>.jsonl`), so the run's start date narrows the look."""
+    if not SESSION_ID.fullmatch(session or ""):
+        return False
+    if agent == "claude":
+        return any(CLAUDE_PROJECTS.glob(f"*/{session}.jsonl"))
+    if agent == "codex":
+        days = []
+        if started:
+            try:
+                day = dt.datetime.fromisoformat(started).date()
+                days = [day + dt.timedelta(days=d) for d in (0, -1, 1)]
+            except ValueError:
+                pass
+        folders = [CODEX_SESSIONS / f"{d:%Y/%m/%d}" for d in days] or [CODEX_SESSIONS]
+        return any(any(folder.glob(f"rollout-*{session}.jsonl")) for folder in folders)
+    return False
+
+
+def run_session(head: str) -> dict | None:
+    """The agent session a runner log belongs to, from its first lines: the `# session:` header the
+    runner writes for Claude, or Codex's own banner (`session id: ...`)."""
+    started = re.search(r"(?m)^# routine \S+ at (\S+) in (.+)$", head)
+    found = re.search(r"(?m)^# session: (claude|codex) (\S+)\s*$", head)
+    agent, session = (found.group(1), found.group(2)) if found else (None, None)
+    if not found and re.search(r"(?m)^OpenAI Codex v", head):
+        banner = re.search(r"(?m)^session id: (\S+)\s*$", head)
+        agent, session = ("codex", banner.group(1)) if banner else (None, None)
+    if not session:
+        return None
+    return {"agent": agent, "id": session, "cwd": started.group(2).strip() if started else None,
+            "resumable": session_on_disk(agent, session, started.group(1) if started else None)}
+
+
 def run_records(routine: Routine) -> list[dict]:
     """The runner's own logs, newest first, with what their header and last lines say."""
     records = []
@@ -1602,7 +1655,7 @@ def run_records(routine: Routine) -> list[dict]:
     for path in sorted(logs.glob("2*.log"), reverse=True)[:HISTORY] if logs.is_dir() else []:
         try:
             text = _read_tail(path, 64_000)
-            head = path.open(encoding="utf-8", errors="replace").read(2000)
+            head = path.open(encoding="utf-8", errors="replace").read(4000)
         except OSError:
             continue
         started = re.search(r"(?m)^# routine \S+ at (\S+)", head)
@@ -1611,6 +1664,7 @@ def run_records(routine: Routine) -> list[dict]:
         records.append({"source": str(path), "startedAt": started.group(1) if started else None,
                         "scheduled": "# scheduled for" in head, "runner": runner.group(1) if runner else "",
                         "exit": int(code.group(1)) if code else None, "verdict": _verdict(routine, text),
+                        "session": run_session(head),
                         "bytes": path.stat().st_size, "modifiedAt": dt.datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat()})
     return records
 
@@ -1668,6 +1722,144 @@ def running_since(name: str) -> str | None:
         return json.loads((RUN_LOGS / name / "last-run.json").read_text()).get("startedAt")
     except (OSError, ValueError):
         return None
+
+
+# ---------------------------------------------------------------------------------------------
+# Picking up a run: its own session again, or a fresh one from a brief
+
+
+def own_log(routine: Routine, source: str) -> Path:
+    """*source* as one of *routine*'s runner logs, or a refusal: nothing else may be resumed."""
+    try:
+        path = Path(source).expanduser().resolve(strict=True)
+    except OSError:
+        raise SystemExit(f"{routine.name}: no run log at {source}") from None
+    if path.parent != (RUN_LOGS / routine.name).resolve() or path.suffix != ".log":
+        raise SystemExit(f"{routine.name}: {source} is not one of its run logs")
+    return path
+
+
+def agent_env() -> dict:
+    """What a run's agent sees, for an interactive session started from the page: the tool PATHs
+    and the scheduler job's variables (the Claude token), the job's value winning."""
+    env = dict(os.environ)
+    env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [str(Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"])
+    return with_job_environment(env, job_wins=True)
+
+
+def resume_argv(routine: Routine, source: str) -> tuple[list[str], Path]:
+    """The command that opens a run's own agent session again, and the folder it must run in (a
+    Claude session belongs to the folder it was made in)."""
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    path = own_log(routine, source)
+    session = run_session(path.open(encoding="utf-8", errors="replace").read(4000))
+    if session is None:
+        raise SystemExit(f"{routine.name}: that run recorded no agent session (runs before 2026-12-03 did not); use Hand off")
+    if not session["resumable"]:
+        raise SystemExit(f"{routine.name}: {session['agent']} no longer has session {session['id']}; use Hand off")
+    exe = field_agent.find_executable(session["agent"])
+    if exe is None:
+        raise SystemExit(f"{session['agent']} is not installed on this machine")
+    cwd = Path(session["cwd"] or primary_checkout(HERE))
+    if not cwd.is_dir():
+        raise SystemExit(f"the run's folder {cwd} is gone, and its session belongs to it; use Hand off")
+    argv = [exe, "--resume", session["id"]] if session["agent"] == "claude" else [exe, "resume", session["id"]]
+    return argv, cwd
+
+
+BRANCH_MENTION = re.compile(r"\b(?:docs|nightly|claude|codex|routines|scout)/[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]")
+
+
+def run_outcome(text: str) -> str:
+    """What a run said last: Codex's final message, or the last lines of a plain log."""
+    lines = text.split("\n")
+    if "tokens used" in lines:
+        end = len(lines) - 1 - lines[::-1].index("tokens used")
+        marks = [i for i, line in enumerate(lines[:end]) if line == "codex"]
+        if marks:
+            return "\n".join(lines[marks[-1] + 1:end]).strip()
+    body = [line for line in lines if line.strip() and not line.startswith("# ")]
+    return "\n".join(body[-40:])
+
+
+def handoff_brief(routine: Routine, source: str, repo: Path) -> Path:
+    """A brief of one run for a fresh agent session: what ran, how it ended, what it said last,
+    the branches it names, and what is open in its mailbox. Written beside the run's logs."""
+    path = own_log(routine, source)
+    head = path.open(encoding="utf-8", errors="replace").read(4000)
+    text = _read_tail(path, 400_000)
+    began, code, ended = _log_ends(path)
+    runner = re.search(r"(?m)^# runner: (.+)$", head)
+    runner_name = runner.group(1) if runner else ("codex" if re.search(r"(?m)^OpenAI Codex v", head) else "unknown")
+    session = run_session(head)
+    took = f", took {round((ended - began) / 60)} min" if began and code is not None else ""
+    # Only names that are branches here: a log is full of paths such as public/docs/x.md.
+    local = set((_git(primary_checkout(repo), "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split())
+    branches = []
+    for found in BRANCH_MENTION.findall(text):
+        if found in local and found not in branches:
+            branches.append(found)
+    open_mail = [m for m in messages(routine.name) if m.get("from") == "routine" and m.get("state") == "open"]
+    started_at = dt.datetime.fromtimestamp(began).astimezone().isoformat(timespec="minutes") if began else "unknown"
+    lines = [
+        f"# Handoff: {routine.get('title') or routine.name}, the run of {started_at}",
+        "",
+        f"You are picking up a run of the Field·4 routine `{routine.name}` with Marc, who is here now.",
+        f"The routine is `routines/{routine.name}/ROUTINE.md` (read main's copy:",
+        f"`git -C {primary_checkout(repo)} show main:routines/{routine.name}/ROUTINE.md`).",
+        "",
+        "## The run",
+        "",
+        f"- Started {started_at}; runner {runner_name}; "
+        + (f"exit {code}{took}." if code is not None else "no exit line, so it was stopped or is still going."),
+        f"- Its full log is `{path}` ({path.stat().st_size:,} bytes). It is long: read its end first,"
+        f" `tail -n 200 {path}`, then search it for what you need.",
+    ]
+    if session:
+        lines.append(f"- Its own {session['agent']} session was `{session['id']}`"
+                     + ("" if session["resumable"] else ", which no longer exists") + ".")
+    if branches:
+        lines += ["", "## Branches it names", ""] + [f"- `{b}`" for b in branches[:20]]
+    if open_mail:
+        lines += ["", "## Waiting for Marc in its mailbox", ""] + [f"- `{m['id']}`: {m.get('subject', '')}" for m in open_mail]
+    lines += ["", "## What it said last", "", run_outcome(text) or "(nothing)", "",
+              "## Now", "",
+              "Start by telling Marc, in a few lines, what the run did and what it left open, then ask",
+              "what he wants to change. Work on the branches it left, in a worktree "
+              f"(`python3 {primary_checkout(repo)}/tools/worktree_seed.py`), and land through the queue as the routine does.", ""]
+    handoffs = RUN_LOGS / routine.name / "handoffs"
+    handoffs.mkdir(parents=True, exist_ok=True)
+    brief = handoffs / f"{path.stem}.md"
+    brief.write_text("\n".join(lines), encoding="utf-8")
+    return brief
+
+
+def handoff_argv(routine: Routine, source: str, repo: Path) -> tuple[list[str], Path]:
+    """A fresh interactive session of the run's agent (or this machine's default), told to read
+    the brief and carry on from it, in the primary checkout."""
+    sys.path.insert(0, str(TOOLS))
+    import field_agent  # noqa: PLC0415
+    brief = handoff_brief(routine, source, repo)
+    head = own_log(routine, source).open(encoding="utf-8", errors="replace").read(4000)
+    runner = re.search(r"(?m)^# runner: (claude|codex)\b", head)
+    agent = runner.group(1) if runner else ("codex" if re.search(r"(?m)^OpenAI Codex v", head) else runner_choice(routine, {})["runner"])
+    if agent not in ("claude", "codex"):
+        agent = "claude"
+    exe = field_agent.find_executable(agent)
+    if exe is None:
+        raise SystemExit(f"{agent} is not installed on this machine")
+    prompt = (f"Read {brief}: a handoff from a run of the Field·4 routine {routine.name}. "
+              "Then carry on from where that run stopped, with Marc.")
+    return [exe, prompt], primary_checkout(repo)
+
+
+def exec_in_terminal(argv: list[str], cwd: Path, note: str) -> int:
+    """Become *argv* in *cwd*, keeping the terminal: the page's Field terminal runs this command."""
+    print(note, flush=True)
+    os.chdir(cwd)
+    os.execvpe(argv[0], argv, agent_env())
+    return 0  # not reached
 
 
 def detail(name: str, repo: Path) -> dict:
@@ -1977,6 +2169,14 @@ def main(argv: list[str] | None = None) -> int:
     p_show.add_argument("source")
     p_show.add_argument("--whole", action="store_true", help=f"Up to {LOG_WHOLE // 1_000_000} MB, not the last {LOG_TAIL // 1000} kB.")
     p_show.add_argument("--json", action="store_true")
+    p_resume = sub.add_parser("resume", help="Open a run's own agent session again, here (the Routines page runs this in a Field terminal).")
+    p_resume.add_argument("name")
+    p_resume.add_argument("source", help="The run's log, as the Runs tab lists it.")
+    p_resume.add_argument("--print", action="store_true", help="Print the command instead of running it.")
+    p_handoff = sub.add_parser("handoff", help="Brief a fresh agent session on a run, and start it here.")
+    p_handoff.add_argument("name")
+    p_handoff.add_argument("source")
+    p_handoff.add_argument("--print", action="store_true", help="Write the brief and print the command instead of running it.")
     p_start = sub.add_parser("start", help="`run` in the background; returns at once.")
     p_start.add_argument("name")
     p_start.add_argument("--runner", choices=RUNNERS)
@@ -2136,6 +2336,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "show":
         text = report_text(find(args.name, repo), repo, args.source, args.whole)
         return emit({"source": args.source, "text": text}, text)
+    if args.mode in ("resume", "handoff"):
+        routine = find(args.name, repo)
+        argv, cwd = resume_argv(routine, args.source) if args.mode == "resume" else handoff_argv(routine, args.source, repo)
+        if args.print:
+            print(json.dumps({"argv": argv, "cwd": str(cwd)}))
+            return 0
+        what = "its own session again" if args.mode == "resume" else "a fresh session, briefed on it"
+        return exec_in_terminal(argv, cwd, f"{routine.name}: opening {what}, in {cwd}\n")
     if args.mode == "start":
         result = start(find(args.name, repo), repo, args.runner, args.model, args.effort)
         return emit(result, f"started {args.name} (pid {result['pid']})")
