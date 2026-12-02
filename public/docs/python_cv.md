@@ -322,7 +322,7 @@ Python box reads those points back with `field.clicks("clicks")`, and its `publi
 `for point in clicks.new(): seg.add(point=point)`. Because the camera quad fills the window, a
 click's place in the window (`e.uv`) is its place in the image:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/python_cv/segment_tracking.png" alt="A native Field render window showing the hand-tinted Serpentine Dance, with yellow GPU-drawn outlines that follow the dancer's spread skirt and the small white block at the right of the stage." wait="25" timeout="400" capture="native-window" native-wait-frames="90" trim-native=true graphics-context=true embed=true name="python-cv-segment-tracking" macro-file="../../dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml" capture-box="seg_camera_quad" requires="jep,python:cv2,python:torch,python:transformers"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/python_cv/segment_tracking.png" alt="A native Field render window showing the hand-tinted Serpentine Dance, with yellow GPU-drawn outlines that follow the dancer's spread skirt and the small white block at the right of the stage." wait="25" timeout="400" capture="native-window" native-wait-frames="90" trim-native=true graphics-context=true embed=true name="python-cv-segment-tracking" max-width=1600 macro-file="../../dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml" capture-box="seg_camera_quad" requires="jep,python:cv2,python:torch,python:transformers"}
 :::static
 val clicks = NumpyShared.lines("clicks")
 val taken = mutableListOf<Vec2>()

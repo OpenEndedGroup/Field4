@@ -1936,31 +1936,32 @@
     },
     "assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-02T06:57:50.371Z",
+      "capturedAt": "2026-12-02T07:44:53.555Z",
       "channels": 1,
       "file": "assets/web_publications/fieldcv_segment_tracking/document/metadata.edn",
       "files": {
-        "assets/web_publications/fieldcv_segment_tracking/document/metadata.edn": "2981650987d7f4b01ee417e028a95d4e349ba74931adbda0be782ab5c9ce31b6",
-        "assets/web_publications/fieldcv_segment_tracking/document/outputs.json": "9a196be7750210ee2e56c0b3d1b990d519f85c46f69cbbd0b4a5c868ea15e4c9",
-        "assets/web_publications/fieldcv_segment_tracking/outputs/0.html": "bbb5f48e2814deffd430aea3036f7c36ab440d9ff6ffd6a9632bae80ff110c03"
+        "assets/web_publications/fieldcv_segment_tracking/document/metadata.edn": "8745c79b94ff6830efb091d5003a5774194dec8714fca3d452e3b4e6b155a68e",
+        "assets/web_publications/fieldcv_segment_tracking/document/outputs.json": "d7c774a02304c96920609138b511e61f59d0f2ba3f72c21cca33a41c4276820c",
+        "assets/web_publications/fieldcv_segment_tracking/outputs/0.html": "2fb390948d91a3109eecc83e4a8696be37b0d3a186877e467b200b9055167a7c"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/fieldcv_segment_tracking/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml": "cbe32a6d08744125422d5ad8fad2319e0800f9e0cd018ecc4378c82b3b8422b4",
-        "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn": "61e4b5405c3807187f12949baab8cdf98a30dc2614fda1c98cef8e7f6b0f9da7",
+        "dev_docs/agents/transcripts/fieldcv_segment_tracking.yaml": "f7e894174cba356ec7ae67b4134b05d69e148f8620ef9edea771a2ebe4484cc4",
+        "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn": "b2fd57af3493b1710befbaf216c5b11970f9d7901e17da6f5d17b8a5a4d23f88",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_add_code_.kt": "c8b8cae5f847a7c4660923f12c783c48808d997251a651e6ed8f9a47876e7cf2",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_camera_quad_code_.kt": "a2a9ef72599918bd6679ad479edf18936e8b8d113cb37727ce0f950225c1e61b",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_camera_quad_fragment_.glsl": "12c91dc5eb2d2d10c52d778f537a732fa56030a1e04c7a6090e8794054eda5ff",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_camera_quad_vertex_.glsl": "dd2d7db69ea2fe8c1252e0afb598cd6fa5a61674c267dbf9b0ac891393037ed2",
+        "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_clicks_code_.kt": "7c9e1e3b27c24b7216edd1d51c1986c05e1b056e4b6ae2ef087a15dea34b3581",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_outlines_code_.kt": "8e06f300191655aee492427de2890cad34175f08fc11ed00ac016e5703990383",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_outlines_fragment_.glsl": "266a49ce9f7ffbf8e66aba80ea26b4eda2eb0c3ba9e687bc149512c66c04226f",
         "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_outlines_vertex_.glsl": "0bd6c935c9fce99edf28a10dc952940e2f089f3f8a99d1b859413d262c04993a",
-        "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_source_code_.kt": "c682a2a3bfcedc2f980b041804c9554ac7145b048986c11249b4ef0f06e16c9d",
-        "public/docs/assets/python_cv/segment_tracking.png": "11b71a8c26b660769d418773d7749b9e4e70103b692f1f8a8f02a2f37f9a32f2",
-        "public/docs/python_cv.md#capture-box=seg_camera_quad": "d9d7a94a03423f66efd1419e6ae2c23d5267ca22fa7706e3b7217726d132e7f6"
+        "public/docs/assets/agent_transcripts/fieldcv_segment_tracking/seg_source_code_.kt": "f7c5b6dd8330b1fcbab44f3a85d4c2b0d3bd8abcc44c6cb8fb20fd6831382bb5",
+        "public/docs/assets/python_cv/segment_tracking.png": "0ef9677eba312bb2b44fa53ea704e40496b6fb7aad5c798820165cb6f9f5e122",
+        "public/docs/python_cv.md#capture-box=seg_camera_quad": "a6fc6f6c972669af0dc39eca3e906e112c1156fab013efeec1852fd2f9446dfc"
       },
       "supplementalSources": [
         "public/docs/assets/python_cv/segment_tracking.png",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-02T06:57:50.371Z",
+  "capturedAt": "2026-12-02T07:44:53.555Z",
   "documentName": "fieldcv_segment_tracking",
   "outputs": [
     {
@@ -8,8 +8,8 @@
       "channel": "Vulkan window · still image",
       "open": true,
       "path": "outputs/0.html",
-      "width": 3993,
-      "height": 2488,
+      "width": 1600,
+      "height": 995,
       "kinds": [
         "native-image"
       ],
