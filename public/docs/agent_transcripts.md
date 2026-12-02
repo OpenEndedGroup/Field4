@@ -3905,7 +3905,8 @@ with the CPU library and its plotter hatching, is [Hölder dither](holder_dither
 
 **Shell fur on a torus.** One box beneath the renderer draws a torus 64 times, each copy pushed out
 along its normals, and its fragment shader keeps only the pixels inside a strand, so the stack of
-shells reads as fur. Sliders for the shell count, fur length, strand density and gravity. The
+shells reads as fur; fins along the silhouette fill in its outline. Sliders for the shell count,
+fur length, strand density, gravity and fins. The
 walkthrough is [Classic GPU tech demos](gpu_tech_demos.md#shell-fur).
 
 [Open →](offline.html?file=assets/agent_transcripts/gpu_demo_fur/metadata.edn)
@@ -3927,6 +3928,16 @@ clear-coat strength. The walkthrough is
 [Classic GPU tech demos](gpu_tech_demos.md#layered-car-paint).
 
 [Open →](offline.html?file=assets/agent_transcripts/gpu_demo_car_paint/metadata.edn)
+
+### gpu_demo_shading_steps
+
+**Six steps of shading.** Six coarse tori beneath the renderer, each one step further than the
+last: points, flat facets, per-vertex (Gouraud) lighting, per-pixel (Phong) lighting, bump mapping
+and an environment reflection, after ATI's Principles of Shading. Sliders for the step shown and
+the bump height. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#principles-of-shading).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_shading_steps/metadata.edn)
 
 ### madp_chargrid
 
