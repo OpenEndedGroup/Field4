@@ -27,6 +27,77 @@ class WaveformMorphTest {
     }
 
     @Test
+    fun `authored phase sweeps share their clock and hold their final map`() {
+        val cycle = FloatArray(128) { sin(2 * PI * it / 128).toFloat() }
+        val fixed = PhaseWarpSweep.bake(cycle, 1.0, rowsPerSecond = 8.0) { PhaseWarp() }
+        val changing = PhaseWarpSweep.bake(cycle, 1.0, rowsPerSecond = 8.0) { seconds ->
+            PhaseWarp(coefficients = [1.4 * seconds, 0.0].toDoubleArray())
+        }
+        val dry = renderSignalsOffline(0.05, fixed.voice(125.0), sampleRate = 8_000)[0]
+        val first = renderSignalsOffline(0.05, changing.voice(125.0), sampleRate = 8_000)[0]
+        val final = renderSignalsOffline(0.05, changing.voice(125.0, startSeconds = 1.0), sampleRate = 8_000)[0]
+        assertTrue(dry.indices.maxOf { abs(dry[it] - first[it]) } < 0.1)
+        assertTrue(dry.indices.maxOf { abs(dry[it] - final[it]) } > 0.5)
+        assertTrue(final.copyOfRange(0, 64).contentEquals(final.copyOfRange(64, 128)))
+    }
+
+    @Test
+    fun `landmarks keep the same strictly ordered anchor rows with and without local DTW`() {
+        val rate = 8_000
+        val takes = [8_000, 12_000].map { frames ->
+            val samples = FloatArray(frames) { sin(2 * PI * 200 * it / rate).toFloat() }
+            WaveformSurface.analyzeWithPitch(samples, rate) { 200.0 }
+        }
+        val anchors = [WaveformLandmark([0.30, 0.82]), WaveformLandmark([0.31, 0.95])]
+        for (radius in [0.0, 0.3]) {
+            val fit = WaveformRegistration.fit(takes, WaveformRegistrationSettings(12, radius), anchors)
+            val clocks = (0 until fit.timeRows).map { fit.sourceTimes(it).toList() }
+            assertTrue(anchors.all { it.sourceSeconds in clocks })
+            assertTrue(clocks.zipWithNext().all { (a, b) -> a.indices.all { a[it] < b[it] } })
+        }
+    }
+
+    @Test
+    fun `remainder follows multiple overlapping attacks and adds back`() {
+        val rate = 8_000
+        val samples = FloatArray(800) { 0.45f }
+        val surface = WaveformSurface.analyzeWithPitch(samples, rate) { null }
+        val split = surface.splitRemainder([0.010, 0.020, 0.055], 0.020, 0.004)
+        for (i in samples.indices) {
+            assertEquals(samples[i], split.transients[i] + split.bed[i], 1e-6f)
+        }
+        assertEquals(0f, split.transients[0])
+        assertEquals(0.45f, split.transients[180], 1e-6f)
+        assertEquals(0.45f, split.transients[500], 1e-6f)
+    }
+
+    @Test
+    fun `a shared phase template gives the same clocks and sound when sources are permuted`() {
+        val rate = 8_000
+        val takes = (0..3).map { source ->
+            val samples = FloatArray(4_000 + 360 * source) { i ->
+                val phase = 2 * PI * 200 * i / rate + source * 0.11
+                val envelope = sin(PI * i / (4_000 + 360 * source))
+                ((sin(phase) + 0.22 * sin((source + 2) * phase + 0.3)) * envelope).toFloat()
+            }
+            WaveformSurface.analyzeWithPitch(samples, rate) { seconds ->
+                200.0.takeIf { seconds > 0.025 + 0.007 * source }
+            }
+        }
+        val settings = WaveformRegistrationSettings(timeRows = 20, reference = WaveformReference.SHARED_TEMPLATE)
+        val weights = [0.13, 0.24, 0.31, 0.32]
+        val first = WaveformRegistration.fit(takes, settings)
+        val reversed = WaveformRegistration.fit(takes.reversed(), settings)
+        for (row in 0 until settings.timeRows) {
+            assertTrue(first.sourceTimes(row).contentEquals(reversed.sourceTimes(row).reversedArray()))
+        }
+        val left = BakedWaveformMorph.bake(first, WaveformMix(weights.toDoubleArray())).render(rate)
+        val right = BakedWaveformMorph.bake(reversed, WaveformMix(weights.reversed().toDoubleArray())).render(rate)
+        assertEquals(left.size, right.size)
+        assertTrue(left.indices.maxOf { abs(left[it] - right[it]) } < 1e-6f)
+    }
+
+    @Test
     fun `stretch magnitude reports the limiting constraint`() {
         val shaped = PhaseWarp(0.25, [0.8, -1.2].toDoubleArray())
         assertEquals(6.0, shaped.maxStretchMagnitude)

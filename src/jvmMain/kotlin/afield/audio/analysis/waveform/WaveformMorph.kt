@@ -154,12 +154,15 @@ class BakedWaveformMorph private constructor(
                     } / active.sumOf { available[it] }
                 }
                 val rms = slices.indices.sumOf { weights.envelope[it] * slices[it].rms }
-                val maps = slices.indices.map { i ->
-                    if (i == 0) identity else registration.phaseWarp(row, i).phaseMap(size)
+                fun phaseMap(source: Int, stretch: Double): PhaseMap {
+                    if (source == 0 && registration.reference == WaveformReference.FIRST_SOURCE) return identity
+                    val warp = registration.phaseWarp(row, source)
+                    return if (stretch == 1.0) warp.phaseMap(size) else warp.scaled(stretch).phaseMap(size)
                 }
-                val placement = if (weights.phaseStretch == 1.0) maps else slices.indices.map { i ->
-                    if (i == 0) identity else registration.phaseWarp(row, i).scaled(weights.phaseStretch).phaseMap(size)
-                }
+
+                val maps = slices.indices.map { phaseMap(it, 1.0) }
+                val placement = if (weights.phaseStretch == 1.0) maps else
+                    slices.indices.map { phaseMap(it, weights.phaseStretch) }
                 // A source with no cyclic component contributes a zero row. Its sound is in the
                 // attack and residual layers, which have separate weights.
                 val shapes = slices.map { if (it.rms > 1e-7) it.shape else FloatArray(size) }

@@ -16,3 +16,17 @@ resampled to 22,050 Hz PCM16 with FFmpeg. The flute excerpt is 4.4 seconds, the 
 The sung vowels use Field's `LpcDocs.vowelVoice` formant graph with a glottal pitch of 174.614 Hz.
 The piano recordings use Field's physical piano model. The synthetic recovery, topology
 and octave studies generate their own cycles.
+
+## Performed vocal excerpts
+
+The two performances of “Row, Row, Row Your Boat” are from **VocalSet** 1.2 by Julia Wilkins,
+Prem Seetharaman, Alison Wahl and Bryan Pardo (ISMIR 2018). The [dataset archive](https://zenodo.org/records/1442513)
+is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| Excerpt | Member of `VocalSet11.zip` |
+| --- | --- |
+| [Straight take](row-straight-source.wav) | `FULL/female1/excerpts/straight/f1_row_straight.wav` |
+| [Vibrato take](row-vibrato-source.wav) | `FULL/female9/excerpts/vibrato/f9_row_vibrato.wav` |
+
+The source files were converted to mono 22,050 Hz PCM16. The listening takes are level-matched.
+The blends apply new timing, mix the two pitch contours and resynthesize the waveform.

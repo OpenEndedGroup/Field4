@@ -1,5 +1,9 @@
 package afield.examples.audio
 
+import afield.audio.analysis.waveform.PhaseWarp
+import afield.audio.analysis.waveform.PhaseWarpSweep
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformSurface
 import afield.audio.analysis.waveform.WaveformMix
 import afield.audio.analysis.waveform.bandlimit
 import afield.audio.analysis.waveform.periodicSample
@@ -10,6 +14,7 @@ import afield.audio.synth.Const
 import afield.audio.synth.Delay
 import afield.audio.synth.FFT
 import afield.audio.synth.Line
+import afield.audio.synth.LpcVocoder
 import afield.audio.synth.MarfFieldClock
 import afield.audio.synth.Param
 import afield.audio.synth.SamplesSignal
@@ -17,6 +22,7 @@ import afield.audio.synth.Signal
 import afield.audio.synth.SineOsc
 import afield.audio.synth.StereoAudioSample
 import afield.audio.synth.SynthContext
+import afield.audio.synth.WhiteNoise
 import afield.audio.synth.curves
 import afield.audio.synth.marf
 import afield.audio.synth.nums
@@ -24,10 +30,13 @@ import afield.audio.synth.pat
 import afield.audio.synth.patHzToMidi
 import afield.audio.synth.patMidiToHz
 import afield.audio.synth.renderSignalsOffline
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.sqrt
+import kotlin.math.sin
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -40,6 +49,9 @@ internal object WaveformMorphLongScores {
         "music-marf-lanterns" -> marfLanterns()
         "music-crosscurrent" -> crosscurrent()
         "music-faultline" -> faultline()
+        "music-remainder-orchard" -> remainderOrchard()
+        "phase-field-fixed" -> phaseField(composed = false)
+        "phase-field-composed" -> phaseField(composed = true)
         else -> error("Unknown waveform score: $name")
     }
 
@@ -381,4 +393,95 @@ internal object WaveformMorphLongScores {
                 }
             }
         }
+
+    private fun phaseField(composed: Boolean): FloatArray {
+        val cps = 0.72
+        val bars = 24
+        val duration = bars / cps + 1.1
+        val score = FloatArray((duration * rate).roundToInt())
+        val cycle = WaveformMorphStudies.surface("clarinet").slice(0.83).shape
+
+        fun ease(x: Double): Double {
+            val t = x.coerceIn(0.0, 1.0)
+            return t * t * (3.0 - 2.0 * t)
+        }
+
+        val sweep = PhaseWarpSweep.bake(cycle, duration, rowsPerSecond = 36.0) { second ->
+            val bar = second * cps
+            val arc = if (composed) ease((bar - 4) / 4) * ease((24 - bar) / 4) else 0.0
+            val opening = 2 * PI * bar / 7.0
+            val counter = 2 * PI * bar / 4.5
+            val shimmer = 2 * PI * bar / 2.75
+            val turning = ease((bar - 11) / 3)
+            PhaseWarp(
+                coefficients = [
+                    arc * 0.95 * cos(opening),
+                    arc * 0.88 * sin(opening),
+                    arc * (0.22 + 0.95 * turning) * cos(counter),
+                    arc * (0.22 + 0.95 * turning) * sin(counter),
+                    0.0,
+                    0.0,
+                    arc * turning * 0.63 * cos(shimmer),
+                    arc * turning * 0.63 * sin(shimmer),
+                ].toDoubleArray(),
+            )
+        }
+
+        val melody = "<62 65 [69 ~] [67 64] 62 [65 67] 72 [69 ~]>"
+        for (note in notes(melody, cps, bars)) {
+            add(score, note, sweep.voice(note.hz, startSeconds = note.start), 0.16f, attack = 0.09, release = 0.22)
+        }
+        val bass = "<[38 ~] [38 45] [41 ~] ~ [36 ~] [36 43] [38 ~] ~>"
+        for (note in notes(bass, cps, bars)) {
+            add(score, note, tone(note.hz, 0.16f), 0.10f, attack = 0.05, release = 0.16)
+        }
+        return score
+    }
+    private fun remainderOrchard(): FloatArray {
+        val cps = 0.78
+        val bars = 24
+        val duration = bars / cps + 1.6
+        val score = FloatArray((duration * rate).roundToInt())
+        val body = bank(registration("cello", "clarinet"))
+        val donor = WaveformSurface.analyze(
+            WaveformMorphStudies.recordedAsset("row-vibrato"), rate,
+            WaveformAnalysis(minHz = 195.0, maxHz = 620.0),
+        )
+        val attackTimes = [0.44, 2.57, 3.61, 5.02, 6.76, 7.56, 8.15, 8.99, 9.73, 11.32]
+        val layer = donor.splitRemainder(attackTimes, attackSeconds = 0.13)
+        fun excerpt(samples: FloatArray, seconds: Double, length: Double): FloatArray {
+            val start = (seconds * rate).roundToInt()
+            return samples.copyOfRange(start, start + (length * rate).roundToInt())
+        }
+
+        val melody = "<62 [65 69] 72 [69 ~] [67 64] 65 [62 ~] 57>"
+        for (note in notes(melody, cps, bars)) {
+            val voice = body.voice(Const(0.36f), Const(0.42f), note.hz, attackGain = 0f, residualGain = 0f)
+            add(score, note, voice, 0.70f, attack = 0.04, release = 0.26)
+        }
+        val bass = "<[38 ~] [38 45] [36 ~] ~ [34 ~] [36 43] [38 ~] ~>"
+        for (note in notes(bass, cps, bars)) {
+            add(score, note, tone(note.hz, 0.14f), 0.13f, attack = 0.025, release = 0.17)
+        }
+
+        val breathCues = [6.48, 3.13, 8.51, 12.20, 0.72, 10.24]
+        val breathRhythm = "<[~ .6 ~ .9] [~ .4 ~ ~ ~ .8] [1 ~ ~ .45] [~ .55 ~ ~]>"
+        for ((index, hit) in notes(breathRhythm, cps, bars).withIndex()) {
+            if (hit.start * cps < 8.0 - 1e-6) continue
+            val contour = excerpt(layer.bed, breathCues[index % breathCues.size], 0.37)
+            val filter = LpcVocoder(SamplesSignal(contour), order = 24, frameSize = 512, hop = 96, whiten = false)
+            val noise = WhiteNoise(821L + index) / filter
+            add(score, hit.copy(end = hit.start + 0.31), noise, (6.0 * hit.key).toFloat(), attack = 0.012, release = 0.10)
+        }
+
+        val tapRhythm = "<[1 ~ ~ .7] [~ .55 ~ ~ ~ .8] [~ 1 ~ .5] [~ ~ .7 ~]>"
+        for ((index, hit) in notes(tapRhythm, cps, bars).withIndex()) {
+            if (hit.start * cps < 16.0 - 1e-6) continue
+            val attack = excerpt(layer.transients, attackTimes[index % attackTimes.size], 0.13)
+            val strike = SamplesSignal(attack)
+            add(score, hit.copy(end = hit.start + 0.105), strike, (6.5 * hit.key).toFloat(), attack = 0.005, release = 0.055)
+        }
+        return finish(score, delay = 0.22f, wet = 0.14f)
+    }
+
 }

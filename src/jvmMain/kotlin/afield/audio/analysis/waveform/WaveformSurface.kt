@@ -7,6 +7,7 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.round
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Parameters for pitch-synchronous analysis of a monophonic buffer. */
@@ -21,6 +22,9 @@ data class WaveformAnalysis(
 
 /** One slice through a waveform surface. The shape is zero-mean and approximately unit RMS. */
 data class WaveformSlice(val hz: Double, val rms: Double, val shape: FloatArray)
+
+/** Additive snapshots of the non-periodic part of a waveform surface, on its original clock. */
+data class WaveformRemainder(val transients: FloatArray, val bed: FloatArray)
 
 private data class Cycle(
     val center: Double,
@@ -55,6 +59,41 @@ class WaveformSurface private constructor(
     fun periodic(): FloatArray = periodicSignal.copyOf()
     fun attack(): FloatArray = onset.copyOf()
     fun residual(): FloatArray = remainder.copyOf()
+
+    /**
+     * Split the entire remainder at caller-supplied attacks, even within a long phrase.
+     * Each window starts at an entry in [onsetsSeconds], spans [attackSeconds], and tapers
+     * at each edge. Overlapping windows take their maximum so the split still adds back.
+     * Resynthesize [WaveformRemainder.bed] with a noise source to remove the original waveform phase.
+     */
+    fun splitRemainder(
+        onsetsSeconds: List<Double>,
+        attackSeconds: Double = 0.10,
+        taperSeconds: Double = 0.006,
+    ): WaveformRemainder {
+        require(attackSeconds.isFinite() && attackSeconds > 0)
+        require(taperSeconds.isFinite() && taperSeconds in 0.0..(attackSeconds * 0.5))
+        require(onsetsSeconds.all { it.isFinite() && it >= 0 && it < durationSeconds })
+        val size = (attackSeconds * sampleRate).roundToInt().coerceIn(1, length)
+        val ramp = (taperSeconds * sampleRate).roundToInt()
+        val mask = FloatArray(length)
+        for (seconds in onsetsSeconds) {
+            val start = (seconds * sampleRate).roundToInt().coerceAtMost(length - 1)
+            for (i in 0 until minOf(size, length - start)) {
+                val edge = minOf(i, size - 1 - i)
+                val t = if (ramp == 0) 1f else (edge.toFloat() / ramp).coerceAtMost(1f)
+                mask[start + i] = maxOf(mask[start + i], t * t * (3f - 2f * t))
+            }
+        }
+        val transients = FloatArray(length)
+        val bed = FloatArray(length)
+        for (i in 0 until length) {
+            val excess = onset[i] + remainder[i]
+            transients[i] = excess * mask[i]
+            bed[i] = excess - transients[i]
+        }
+        return WaveformRemainder(transients, bed)
+    }
 
     /** Native timing and phase; the additive layers can be auditioned separately. */
     fun reconstruct(attackGain: Float = 1f, residualGain: Float = 1f): FloatArray =
