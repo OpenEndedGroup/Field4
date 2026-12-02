@@ -91,7 +91,7 @@ every minute. With no names, `tick` dispatches whatever this machine's configura
 launchd hands a job none of your shell's environment, so a variable every run needs goes into the
 job itself: `install-scheduler --apply --env CLAUDE_CODE_OAUTH_TOKEN` asks for its value without
 echoing it (or reads the first line of a piped stdin) and stores it in the job's
-`EnvironmentVariables`. The plist is written owner-only, a reinstall (the page's button included)
+`EnvironmentVariables`. A run started from the page or a shell gets them too. The plist is written owner-only, a reinstall (the page's button included)
 keeps what is there, `--unset-env NAME` removes one, and without `--apply` the printed job shows
 names, never values. For Claude runs, make the token once with `claude setup-token`; the
 interactive sign-in can lapse overnight.
