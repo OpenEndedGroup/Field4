@@ -1368,6 +1368,7 @@ def status(repo: Path = HERE) -> dict:
         entries.append({
             "suggestedSchedule": suggested[r.name], "config": entry, "recommended": recommendation(r),
             "runner": runner_choice(r, entry), "running": _running(r.name), "mail": mail_counts(r.name),
+            "runningSince": running_since(r.name), "durations": duration_stats(r.name),
             "nextAt": upcoming.isoformat() if upcoming else None,
             "health": schedule_health(r, recent, bool(schedulers), journal_locks=journal_lock_paths(r, checkout)),
             "name": r.name, "title": r.get("title"), "summary": r.get("summary"), "kind": r.kind,
@@ -1583,6 +1584,55 @@ def run_records(routine: Routine) -> list[dict]:
     return records
 
 
+def _log_ends(path: Path) -> tuple[float | None, int | None, float]:
+    """A runner log's start (from its header), exit code (from its last line) and mtime, which is
+    when the runner wrote that exit line. Reads 400 bytes at each end, so it is cheap per log."""
+    with path.open("rb") as handle:
+        head = handle.read(400).decode("utf-8", errors="replace")
+        size = handle.seek(0, os.SEEK_END)
+        handle.seek(max(0, size - 400))
+        tail = handle.read().decode("utf-8", errors="replace")
+    mtime = path.stat().st_mtime
+    started = re.search(r"(?m)^# routine \S+ at (\S+)", head)
+    code = re.search(r"(?m)^# exit (-?\d+)\s*$", tail)
+    try:
+        began = dt.datetime.fromisoformat(started.group(1)).timestamp() if started else None
+    except ValueError:
+        began = None
+    return began, int(code.group(1)) if code else None, mtime
+
+
+def duration_stats(name: str) -> dict | None:
+    """How long this routine's finished runs on this machine took: the median, the range and how
+    many runs that is, over the last HISTORY runner logs. Only exit-0 runs count, since a run that
+    failed at once or was stopped says nothing about how long the work takes."""
+    logs = RUN_LOGS / name
+    seconds = []
+    for path in sorted(logs.glob("2*.log"), reverse=True)[:HISTORY] if logs.is_dir() else []:
+        try:
+            began, code, ended = _log_ends(path)
+        except OSError:
+            continue
+        if began is not None and code == 0:
+            seconds.append(max(0.0, ended - began))
+    if not seconds:
+        return None
+    seconds.sort()
+    n = len(seconds)
+    median = seconds[n // 2] if n % 2 else (seconds[n // 2 - 1] + seconds[n // 2]) / 2
+    return {"runs": n, "median": round(median), "min": round(seconds[0]), "max": round(seconds[-1])}
+
+
+def running_since(name: str) -> str | None:
+    """When the run going now started, from last-run.json; None when nothing is running."""
+    if not _running(name):
+        return None
+    try:
+        return json.loads((RUN_LOGS / name / "last-run.json").read_text()).get("startedAt")
+    except (OSError, ValueError):
+        return None
+
+
 def detail(name: str, repo: Path) -> dict:
     definition = find(name, repo)
     checkout = primary_checkout(repo)
@@ -1608,6 +1658,7 @@ def detail(name: str, repo: Path) -> dict:
         "when": describe_schedule(routine.get("schedule")),
         "reports": recent_runs(routine, checkout, HISTORY), "runs": run_records(routine),
         "running": _running(name), "lastRun": last, "mailbox": messages(name), "paths": paths,
+        "runningSince": running_since(name), "durations": duration_stats(name),
     }
 
 

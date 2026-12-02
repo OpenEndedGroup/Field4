@@ -710,6 +710,22 @@ class Factory(Isolated):
         with mock.patch("field_agent.headless_argv", return_value=None):
             self.assertEqual(routines.check_sign_in("codex")["message"], "codex is not installed on this machine")
 
+    def test_duration_stats_count_finished_runs_from_header_to_exit_line(self):
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        start = dt.datetime(2026, 12, 1, 21, 0, tzinfo=dt.timezone.utc)
+        for i, (minutes, code) in enumerate([(4, 0), (6, 0), (5, 0), (0.1, 1)]):
+            began = start + dt.timedelta(days=i)
+            log = logs / f"2026120{i + 1}-210000-000000.log"
+            log.write_text(f"# routine alpha at {began.isoformat()} in /r\n" + "x\n" * 500 + f"# exit {code}\n")
+            ended = (began + dt.timedelta(minutes=minutes)).timestamp()
+            os.utime(log, (ended, ended))
+        # The failed run is not a measure of the work; nor is one still going (no exit line).
+        (logs / "20261206-210000-000000.log").write_text(f"# routine alpha at {start.isoformat()} in /r\n")
+        self.assertEqual(routines.duration_stats("alpha"), {"runs": 3, "median": 300, "min": 240, "max": 360})
+        self.assertIsNone(routines.duration_stats("nothing"))
+        self.assertIsNone(routines.running_since("alpha"))
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")
