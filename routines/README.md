@@ -2,8 +2,10 @@
 
 Work that runs on a schedule, unattended, against this checkout: the overnight loops that improve,
 test and benchmark Field, and the housekeeping that keeps their worktrees from filling the disk.
-Each folder here is one routine. Field's dispatcher reads the schedules in this checkout.
-The operating system wakes it once a minute, and `/routines.html` shows how each routine last went. The public page is `public/docs/routines.md`.
+Each folder here is one routine. Field's own scheduler runs them: the operating system wakes its
+dispatcher once a minute, and `/routines.html` (Welcome → AI → Routines) is where you choose which
+routines it runs on this machine, when, and with which agent and model, read their run histories,
+and answer their mailboxes. The public page is `public/docs/routines.md`.
 
 | Routine | What it does | Kind |
 | --- | --- | --- |
@@ -28,7 +30,9 @@ regex needs no quoting), then the instructions a run follows.
 | `name` | The folder name. |
 | `title`, `summary` | What `/routines.html` and `routines.py list` show. |
 | `kind` | `agent`: a coding agent follows the body. `command`: a scheduler runs `command` directly, no agent. |
-| `codex-model` | Optional model for this routine when it runs through Codex CLI. |
+| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex` or `field`. A machine's choice on the Routines page wins over it. |
+| `claude-model`, `codex-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`). |
+| `effort` | The reasoning effort it recommends: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `command` | For `command` routines: an argv, relative to the checkout. |
 | `schedule` | The suggested time, as five-field cron in local time. |
 | `runtime-hours` | How long a run takes, used to spot clashes. |
@@ -68,27 +72,51 @@ routine naming a script that does not exist fails the build rather than the nigh
 ## Field's scheduler
 
 ```bash
-python3 tools/routines.py install-scheduler docs-teaching-code docs-voice --agent codex --apply
+python3 tools/routines.py install-scheduler --apply      # once per machine; the page has a button for it
+python3 tools/routines.py configure nightly-ci --enabled yes --runner claude --model opus
 python3 tools/routines.py status
 ```
 
-This installs one macOS LaunchAgent, `com.field4.scheduler`. The listed names are the complete
-set owned by the dispatcher on this host. To add a routine, rerun the install command with the
-full new list. Existing launchd, cron and agent-managed schedules keep working independently.
-Move a routine to the dispatcher only once its previous schedule has been retired.
+This installs one macOS LaunchAgent, `com.field4.scheduler`, that runs `tools/routines.py tick`
+every minute. With no names, `tick` dispatches whatever this machine's configuration enables:
+`~/.afield/routines/config.json`, which the Routines page edits. An entry per routine holds
+
+| Field | Meaning |
+| --- | --- |
+| `enabled` | Field's scheduler runs it. |
+| `schedule` | Five-field cron that replaces the routine's suggested `schedule` on this machine (daily, weekly or every N hours). |
+| `runner`, `model`, `effort` | Who runs an agent routine. Unset, the order is `FIELD_AGENT`, the routine's own `runner` / `<runner>-model` / `effort`, then `~/.afield/agent`. |
+| `note` | A standing note from Marc, appended to every run's prompt. For a one-off, use the mailbox. |
+
+An older install that passed names (`install-scheduler docs-voice ... --agent codex`) keeps that
+fixed list until it is reinstalled; the first configuration written keeps those routines on, with
+that runner. Existing launchd, cron and agent-managed schedules keep working independently, and
+the page says when a routine is scheduled twice. Move a routine to Field's scheduler only once its
+previous schedule has been retired.
 
 Field reads the routine schedules on each wake. It checks the latest daily, weekly or every-N-hours
 slot and starts work while the slot is still within `runtime-hours`. It records a claim before
 launching, so a repeated wake or a restart won't replay a failed or interrupted slot. The dispatcher
 runs one routine at a time, records exit codes and deadlines in `~/.afield/routines/<name>/`, and
-bounds scheduled runs by `runtime-hours`. Use `run <name>` for a deliberate rerun. On other systems,
-use a system timer to invoke `tools/routines.py tick <names>` once a minute.
+bounds scheduled runs by `runtime-hours`. Each wake also writes `scheduler-heartbeat.json`, which
+the page reads to say whether anything is listening. On other systems, call
+`tools/routines.py tick` from a system timer once a minute.
 
-The process selected by `--agent` executes each agent routine headlessly. With Codex the dispatcher
-uses ephemeral CLI sessions. Routines that seed worktrees and use the lander need an executor
-that can run those repo commands. The definitions, checkpoints and delivery history stay in Field.
-The current docs cadence is teaching code on Wednesdays and prose on Saturdays, both at 14:00
-host-local time.
+`start <name>` runs a routine now in the background (the page's **Run now**), and `stop <name>`
+sends its runner SIGTERM, which ends the agent's whole process group and records exit 130. Editing
+a `ROUTINE.md` or `PLAYBOOK.md` on the page commits it on a branch `routines/<name>-<stamp>` off
+`main` (git plumbing; no checkout is touched) and enqueues it with `tools/land.py`, so a routine's
+definition changes the way everything else on `main` does.
+
+With Codex the dispatcher uses ephemeral CLI sessions. Routines that seed worktrees and use the
+lander need an executor that can run those repo commands.
+
+## Mailboxes
+
+Each routine has a mailbox, `~/.afield/routines/<name>/mailbox/`: what an unattended run leaves for
+Marc to decide, and what he tells the next run. Every agent routine starts with
+`tools/routines.py mail inbox <name>` and posts with `mail post`; the page's Mailbox tab is where
+Marc reads and answers. The convention a run follows is [`MAILBOX.md`](MAILBOX.md).
 
 ## Adopting one through another scheduler
 

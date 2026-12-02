@@ -3,16 +3,19 @@
 Want Field to run its tests overnight, keep an eye on performance, or look through the day's
 links for ideas? The checkout comes with routines for these jobs and more. Each one is a folder in
 [`routines/`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md), with instructions
-you can read and change. Field can dispatch the routines you select from their repository schedules.
-On macOS, one `launchd` job wakes the dispatcher. From your checkout:
+you can read and change. Field runs them with its own scheduler. You choose which ones run on
+your computer, when, and which agent and model run each, on the **Routines** page: open the
+welcome page, then the **AI** panel, then **Routines**. On macOS one `launchd` job wakes the
+scheduler every minute; the page installs it, or from your checkout:
 
 ```diffstatic {data-lang=bash}
-python3 tools/routines.py install-scheduler docs-teaching-code docs-voice --agent codex --apply
+python3 tools/routines.py install-scheduler --apply
+python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
-That schedules the teaching-code and prose reviews. The scheduler starts a fresh headless
-agent for each due review, keeps the run log, and leaves delivery to the landing queue.
+For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
+keeps the run's log, and leaves delivery to the landing queue.
 
 None of them is needed to use Field. They are for people who work on Field, or on a fork of it,
 and want the same overnight help. [How Field Is Built](how_field_is_built.md#while-nobody-is-looking)
@@ -35,11 +38,27 @@ None of the agent routines pushes, opens a pull request or commits on `main`. Ea
 work on branches for you to review, and `weekly-changelog` lands only through the queue. The
 details, and the rules each run must follow, are in that routine's `ROUTINE.md` (for example [`routines/nightly-ci/ROUTINE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/nightly-ci/ROUTINE.md)).
 
-## Seeing them
+## The Routines page
 
-On the welcome page, open the **AI** panel and press **Routines**. The page that opens lists every
-routine with its suggested time, what it needs and uses, how its recent runs went, and whether this
-computer already schedules it. From a terminal, in your checkout:
+The page lists every routine with how its recent runs went, whether it is due, overdue or running,
+what schedules it on this computer, and how many of its messages are waiting for you. Choose one to
+see it in full:
+
+- **Schedule & runner.** Turn on **Field runs it**, and set the time if the suggested one does not
+  suit you. Agent routines also take a runner (Claude Code, Codex or Field's own AI4), a model and
+  a reasoning effort. A routine can recommend all three in its `ROUTINE.md`; what you choose here
+  wins, for this computer. **Run now** starts it at once, and **Stop this run** ends it.
+- **Prompt.** What the agent is given, and a standing note of your own that is added to every run.
+  Below it are the routine's `ROUTINE.md` and `PLAYBOOK.md`, which you can edit. **Land this edit**
+  puts your change on a branch and sends it through the [landing queue](landing_queue.md), so runs
+  follow it once it is on `main`.
+- **Runs.** Every report and run log on this computer, newest first. Choose one to read it.
+- **Mailbox.** What the routine left for you to decide, such as the scout's digest of cards to say
+  yes, no or later to, and what you have told it. To answer one part of a message, select it and
+  write your note in the margin beside it; answer the whole message below, or write a new one. The
+  next run reads your messages before it does anything else.
+
+From a terminal, in your checkout:
 
 ```diffstatic {data-lang=bash}
 :::static
@@ -59,10 +78,11 @@ weekly-changelog   Sundays at 21:30             agent    no runs found
 If a routine that needs a quiet machine overlaps another routine at their suggested times,
 `status` says so. A benchmark taken while three agents are compiling measures the agents.
 
-## Adopting one
+## Running one from another scheduler
 
-Each routine's **Adopt it** buttons, and `tools/routines.py install`, produce what a scheduler
-needs, in one of three forms.
+If you would rather a different scheduler ran a routine, the page's **Other schedulers** tab, and
+`tools/routines.py install`, produce what that scheduler needs, in one of three forms. Schedule a
+routine in one place only: the page warns you when two schedulers both run it.
 
 **An agent's scheduled tasks.** If your agent can schedule its own tasks (Claude Code's scheduled
 tasks, for example), ask it to create one:
@@ -136,8 +156,9 @@ checked out beside your checkout. It holds a `SCRATCHPAD.md` of standing guidanc
 ideas not to try again, plus a report for every night. The routine creates the journal on its first
 run. It stays on your computer: it is never merged into `main` and never pushed.
 
-To steer a routine, edit its journal's `SCRATCHPAD.md`: add a theme, a backlog item, or something
-it should stop trying. To read a night, open `reports/<date>.md` there, then
+To steer a routine for one night, write to its mailbox on the Routines page. For standing
+guidance, edit its journal's `SCRATCHPAD.md`: add a theme, a backlog item, or something it should
+stop trying. To read a night, open `reports/<date>.md` there, then
 `git diff main...<branch>` for each branch it recommends.
 
 ## Changing a routine

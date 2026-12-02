@@ -3,6 +3,7 @@ name: consolidate
 title: Nightly consolidation
 summary: Reads the day's work and starts three agents on deep improvements to what Field already has (code quality, existing systems' features, and the paths between them), judges them, and leaves branches and a report for the morning.
 kind: agent
+runner: claude
 schedule: 30 5 * * *
 runtime-hours: 4
 disk-gib: 11
@@ -15,6 +16,10 @@ verdict: (?m)(\d+ merge / \d+ continue(?: / \d+ delete)?)|^_?(skipped[^\n]*)
 ---
 
 # Nightly consolidation
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox consolidate`.
+Messages there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 You are running Field·4's nightly consolidation loop, unattended. Nobody is awake, so never ask
 a question: make the best call, record your reasoning, and carry on.

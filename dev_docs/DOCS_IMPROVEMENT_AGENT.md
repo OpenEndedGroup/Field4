@@ -591,7 +591,7 @@ count in those files was observed, not predicted.
 Welcome adds eight state-changing kit routes and four read routes, inventoried in
 `server_surface_inventory.md` and `FieldApiCorsExposureTest`. These use the same application-wide
 browser-origin policy and loopback bind default as Welcome's Maven and project controls. They add
-no route-specific access policy: the current mutating census is **56 of 64** without one. Registering
+no route-specific access policy: the current mutating census is **56 of 65** without one. Registering
 a package only snapshots it; runtime preparation and restart, document activation and the optional
 existing-project launcher are explicit actions. The existing-project adapter verifies the dedicated
 host's workspace before reusing its port. Older measurements and counts above remain historical.
