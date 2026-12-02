@@ -20,9 +20,13 @@ object LpcDocs {
         vowelVoice(mod(120f, SineOsc(Param(5f)) * 3f + SineOsc(Param(0.2f)) * 15f))
 
     /** The same vowel sweep with a caller-supplied glottal pitch. */
-    fun vowelVoice(pitch: Param): Signal {
+    fun vowelVoice(pitch: Param): Signal =
+        vowelVoice(pitch, mod(0f, Phasor(Param(0.4f)) * 4f))
+
+    /** Drive both the glottal pitch and the vowel position (0=A, 1=E, 2=I, 3=O, 4=U). */
+    fun vowelVoice(pitch: Param, vowel: Param): Signal {
         val buzz = Impulse(pitch) * 4f + WhiteNoise(3L) * 0.02f
-        return buzz / FormantFilter(mod(0f, Phasor(Param(0.4f)) * 4f))
+        return buzz / FormantFilter(vowel)
     }
 
     /** One clip's signal graph, by name. */

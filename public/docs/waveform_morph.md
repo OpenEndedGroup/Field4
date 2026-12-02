@@ -16,22 +16,39 @@ their sample values fixed.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/player.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="760" h="140" name="waveform-morph-player" alt="Field audio player with a waveform for the trumpet and clarinet blend"}
 import afield.audio.analysis.waveform.BakedWaveformMorph
+import afield.audio.analysis.waveform.WaveformAnalysis
 import afield.audio.analysis.waveform.WaveformMix
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
 
-val pair = WaveformMorphStudies.instrumentPair("trumpet", "clarinet")
-val middle = doubleArrayOf(0.5, 0.5)
-val weights = WaveformMix(shape = middle, deformation = doubleArrayOf(0.15, 0.85))
-val morph = BakedWaveformMorph.bake(pair, weights)
-val rate = WaveformMorphStudies.sampleRate
-displayAudioSamples(morph.render(rate), rate, label = "Trumpet and clarinet")
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+val fit = WaveformRegistration.fit(["trumpet", "clarinet"].map(::analyzed))
+val weights = WaveformMix(
+    shape = [0.5, 0.5].toDoubleArray(),
+    deformation = [0.15, 0.85].toDoubleArray(),
+)
+val sound = BakedWaveformMorph.bake(fit, weights)
+displayAudioSamples(sound.render(rate), rate, label = "Trumpet and clarinet")
 ```
 
 For your own sounds, load mono WAV files with `WavFloatArrayLoader.loadWavToFloatArray(path)`
 and pass each file's samples and sample rate to `WaveformSurface.analyze`. Set
 `WaveformAnalysis(minHz = …, maxHz = …)` to the range you expect to hear. Pass the analyzed sounds
 to `WaveformRegistration.fit` once. Keep that result around while you change `WaveformMix` and
-rebake. The example above loads a registration with those steps already done.
+rebake. The box above shows all three steps from the source recordings.
 
 In a launched audio box, call `audio(morph.voice())` as you would with any other
 [Field signal](sound.md). For a note at a chosen pitch, bake with `relativePitch = true` and
@@ -49,7 +66,7 @@ shared across voices. Use `render(rate)` to audition the same signal offline.
 | `attack` | The early part of the difference between the input and the periodic model |
 | `residual` | The rest of that difference, including noise and any errors in the periodic model |
 
-For a two-source mix, `doubleArrayOf(0.25, 0.75)` gives the second source three quarters of
+For a two-source mix, `[0.25, 0.75].toDoubleArray()` gives the second source three quarters of
 the weight. Each weight array sums to one. The geometry and time weights are nonnegative so
 their maps keep going forward. Sample values can extrapolate with signed `shape` weights.
 `phaseStretch` scales the log speed of the phase placement map before integrating. The map
@@ -64,19 +81,33 @@ On this fixture, waveform RMSE falls from 0.260 with rotation alone to 0.034 wit
 registration. The fitted map is about 0.007 cycles RMS from the known map.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/recovery.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="780" h="360" name="waveform-morph-recovery" alt="A fitted phase map closely follows the known phase map over a full cycle"}
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.PhaseWarp
+import afield.audio.analysis.waveform.fitPhaseWarp
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
 
-val recovery = WaveformMorphStudies.syntheticRecovery()
-val u = (0..128).map { it / 128.0 }
-val known = recovery.known.phaseMap()
-val fitted = recovery.fitted.phaseMap()
+:::fold Periodic interpolation
+fun readCycle(table: FloatArray, phase: Double): Float {
+    val index = (phase - floor(phase)) * table.size
+    val i = index.toInt()
+    val fraction = (index - i).toFloat()
+    return table[i] + (table[(i + 1) % table.size] - table[i]) * fraction
+}
+:::endfold
+
+val n = 256
+val reference = FloatArray(n) { i ->
+    val p = 2 * PI * i / n
+    (sin(p) + 0.43 * sin(2 * p + 0.7) + 0.28 * sin(4 * p + 0.1)).toFloat()
+}
+val known = PhaseWarp(0.09, [0.46, -0.18, 0.12, 0.2, 0.0, 0.0].toDoubleArray()).phaseMap(n)
+val moving = FloatArray(n) { i -> readCycle(reference, known.inverse(i.toDouble() / n)) }
+val fitted = fitPhaseWarp(reference, moving, harmonics = 3, regularization = 0.001).phaseMap(n)
+val phase = (0..128).map { it / 128.0 }
 showSignals(
-    "Known" to u.map { known.at(it) - it },
-    "Fitted" to u.map { fitted.at(it) - it },
-    x = u,
-    xTitle = "Reference phase (cycles)",
-    yTitle = "Displacement (cycles)",
-    height = 285,
+    "Known" to phase.map { known.at(it) - it }, "Fitted" to phase.map { fitted.at(it) - it },
+    x = phase, xTitle = "Reference phase (cycles)", yTitle = "Displacement (cycles)", height = 285,
 )
 ```
 
@@ -87,10 +118,32 @@ and it has six. The phase map preserves the order of points around the cycle. Th
 of their **values** can still create or remove crossings. In the listening clip one row of the
 blend plays per note, all at the same pitch.
 
+Move the blend amount through about 0.8 and follow the new pair of lobes as it appears.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.elasticWaveform
+import afield.audio.analysis.waveform.fitPhaseWarp
+import kotlin.math.PI
+import kotlin.math.sin
+
+val amount = 0.8
+val a = FloatArray(128) { i -> sin(2 * PI * i / 128 + 0.08).toFloat() }
+val b =
+    FloatArray(128) { i ->
+        val phase = 2 * PI * i / 128
+        (sin(phase + 0.08) + 1.15 * sin(3 * phase + 0.43)).toFloat()
+    }
+val warp = fitPhaseWarp(a, b)
+val blend = elasticWaveform(a, b, warp, amount)
+showSignals("First" to a.toList(), "Blend" to blend.toList(), "Last" to b.toList())
+val note = renderSignalsOffline(0.7, WavetableOsc(blend, Param(150f)) * 0.22f, sampleRate = 22_050)[0]
+displayAudioSamples(note, 22_050, channel = "note")
+```
+
 **Changing zero crossings**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/02-topology.wav" audio-spec="02-topology" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-02-topology"}
-afield.examples.audio.WaveformMorphStudies.clip("02-topology")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 ## 03 · Reconstruct a variable-pitch source
@@ -103,19 +156,19 @@ can hear the note edges, breaths and errors the oscillator left behind.
 **Flute phrase, original**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/03-original.wav" audio-spec="03-original" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-03-original"}
-afield.examples.audio.WaveformMorphStudies.clip("03-original")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Periodic layer**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/03-periodic.wav" audio-spec="03-periodic" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-03-periodic"}
-afield.examples.audio.WaveformMorphStudies.clip("03-periodic")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **What the oscillator left behind · boosted 32 dB**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/03-residual.wav" audio-spec="03-residual" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-03-residual"}
-afield.examples.audio.WaveformMorphStudies.clip("03-residual")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 Adding the two remainder layers back reproduces every sample of the published original WAV.
@@ -129,18 +182,61 @@ phrase and the vertical axis is phase within one cycle. The flat bands show wher
 layer has little energy.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/surface.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="730" h="350" name="waveform-morph-surface" alt="The flute phrase as a phase-by-time image, with breaks between notes"}
+import afield.audio.analysis.waveform.WaveformAnalysis
 import afield.audio.analysis.waveform.WaveformSurface
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+import kotlin.math.pow
 
-val source = WaveformMorphStudies.longSource(0)
-val rate = WaveformMorphStudies.sampleRate
-val surface = WaveformSurface.analyze(source, rate, WaveformMorphStudies.analysis)
-val columns =
-    List(280) { i ->
-        val row = surface.slice(i * surface.durationSeconds / 279)
-        row.shape.map { it * row.rms }
+:::fold Cut five notes from a recording
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+fun taper(samples: FloatArray, start: Int, length: Int, seconds: Double) {
+    val span = (seconds * rate).toInt().coerceAtMost(length / 2)
+    for (i in 0 until span) {
+        val gain = i.toFloat() / span
+        samples[start + i] *= gain
+        samples[start + length - 1 - i] *= gain
     }
+}
+
+fun phrase(name: String, lengths: List<Double>): FloatArray {
+    val source = StereoAudioSample(recording(name), sampleRate = rate.toFloat())
+    val pitches = [0.0, 5.0, 2.0, -2.0, 4.0]
+    val gains = [0.48, 0.92, 0.57, 1.0, 0.73]
+    val gap = (rate * 0.045).toInt()
+    val sizes = lengths.map { (it * rate).toInt() }
+    val samples = FloatArray(sizes.sum() + gap * (sizes.size - 1))
+    var offset = 0
+    for (note in sizes.indices) {
+        val ratio = 2.0.pow(pitches[note] / 12)
+        for (i in 0 until sizes[note]) samples[offset + i] = (source.readLeft(i * ratio) * gains[note]).toFloat()
+        taper(samples, offset, sizes[note], 0.035)
+        offset += sizes[note] + gap
+    }
+    return samples
+}
+:::endfold
+
+val source = phrase("flute", [0.9, 1.5, 0.62, 1.6, 0.85])
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+val surface = WaveformSurface.analyze(source, rate, settings)
+val periodic = surface.periodic()
+val difference = FloatArray(source.size) { (source[it] - periodic[it]) * 40f }
+val columns = List(280) { i ->
+    val row = surface.slice(i * surface.durationSeconds / 279)
+    row.shape.map { it * row.rms }
+}
+displayAudioSamples(difference, rate, channel = "Remainder ×40")
 showHeatmap(columns, transpose = true, width = 720, height = 300, colormap = "gray")
+displayOpen("output")
 ```
 
 ## 04 · Compare four blends of one note
@@ -150,28 +246,105 @@ sources. The three oscillator clips share a 587.33 Hz frequency, duration, and n
 can differ when the values cancel. The audio crossfade preserves the sources' own pitch and
 phase, so beat frequencies there are part of the comparison.
 
+Use one period from the middle of each held note. The four render paths are visible together so you can compare exactly what they share.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.analysis.waveform.circularWaveformShift
+import afield.audio.analysis.waveform.elasticWaveform
+import afield.audio.analysis.waveform.fitPhaseWarp
+import afield.audio.analysis.waveform.spectralWaveformBlend
+import afield.audio.engine.WavFloatArrayLoader
+import afield.audio.synth.FFT
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sqrt
+
+:::fold Loading, periodic reads and spectral cutoff
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun readCycle(table: FloatArray, phase: Double): Float {
+    val index = (phase - floor(phase)) * table.size
+    val i = index.toInt()
+    val fraction = (index - i).toFloat()
+    return table[i] + (table[(i + 1) % table.size] - table[i]) * fraction
+}
+
+fun limitHarmonics(cycle: FloatArray, harmonics: Int): FloatArray {
+    val n = cycle.size
+    val fft = FFT(n)
+    val spectrum = FloatArray(2 * n)
+    fft.realToComplex(cycle, spectrum)
+    fft.forward(spectrum)
+    for (bin in harmonics + 1 until n - harmonics) {
+        spectrum[2 * bin] = 0f
+        spectrum[2 * bin + 1] = 0f
+    }
+    fft.inverse(spectrum)
+    return FloatArray(n) { spectrum[2 * it] }
+}
+
+fun rms(values: FloatArray): Double = sqrt(values.sumOf { it.toDouble() * it } / values.size)
+:::endfold
+
+val start = (0.48 * rate).toInt()
+val trumpet = recording("trumpet").copyOfRange(start, start + rate)
+val clarinet = recording("clarinet").copyOfRange(start, start + rate)
+val a = WaveformSurface.analyze(trumpet, rate, settings).slice(0.35).shape
+val b = WaveformSurface.analyze(clarinet, rate, settings).slice(0.35).shape
+val shift = circularWaveformShift(a, b)
+val aligned = FloatArray(b.size) { i -> readCycle(b, i.toDouble() / b.size + shift) }
+val warp = fitPhaseWarp(a, aligned)
+val gain = (0.5 * (rms(trumpet) + rms(clarinet))).toFloat()
+
+fun play(table: FloatArray): FloatArray {
+    val note = WavetableOsc(limitHarmonics(table, 16), Param(587.33f)) * gain
+    return renderSignalsOffline(1.0, note, sampleRate = rate)[0]
+}
+
+val crossfade = FloatArray(rate) { i -> (trumpet[i] + clarinet[i]) * 0.5f }
+val direct = play(FloatArray(a.size) { i -> (a[i] + aligned[i]) * 0.5f })
+val fourier = play(spectralWaveformBlend(a, aligned, 0.5))
+val elastic = play(elasticWaveform(a, aligned, warp, 0.5))
+displayAudioSamples(crossfade, rate, channel = "Audio")
+displayAudioSamples(direct, rate, channel = "Direct")
+displayAudioSamples(fourier, rate, channel = "Fourier")
+displayAudioSamples(elastic, rate, channel = "Elastic")
+```
+
 **Audio crossfade**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-audio.wav" audio-spec="04-audio" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-audio"}
-afield.examples.audio.WaveformMorphStudies.clip("04-audio")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Direct waveform blend**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-waveform.wav" audio-spec="04-waveform" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-waveform"}
-afield.examples.audio.WaveformMorphStudies.clip("04-waveform")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Fourier blend**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-fourier.wav" audio-spec="04-fourier" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-fourier"}
-afield.examples.audio.WaveformMorphStudies.clip("04-fourier")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Elastic blend**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-elastic.wav" audio-spec="04-elastic" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-elastic"}
-afield.examples.audio.WaveformMorphStudies.clip("04-elastic")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 The order is raw audio crossfade, pitch-normalized waveform blend, Fourier magnitude and
@@ -184,7 +357,7 @@ then the difference amplified 16 times. The subtraction contains changes in harm
 and phase, including phase changes that can be hard to hear in a held tone.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-waveform-elastic.wav" audio-spec="04-waveform-elastic" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-waveform-elastic"}
-afield.examples.audio.WaveformMorphStudies.clip("04-waveform-elastic")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 
@@ -196,22 +369,199 @@ The vowel source is Field's [formant synth](reference/synthesis.md#filters-kt-fo
 a known pitch. The cello and vowels share a C4 base so the changes in the vowel can be heard
 against a held bowed note.
 
+Change the two names, or switch one side to a sung vowel. Both sides can follow the same C4 base while keeping their relative pitch contours.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.BakedWaveformMorph
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+
+:::fold Recording and vowel sources
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun taper(samples: FloatArray, start: Int, length: Int, seconds: Double) {
+    val span = (seconds * rate).toInt().coerceAtMost(length / 2)
+    for (i in 0 until span) {
+        val gain = i.toFloat() / span
+        samples[start + i] *= gain
+        samples[start + length - 1 - i] *= gain
+    }
+}
+
+fun vowelVoice(pitch: Param, vowel: Param): Signal {
+    val buzz = Impulse(pitch) * 4f + WhiteNoise(3L) * 0.02f
+    return buzz / FormantFilter(vowel)
+}
+
+fun sungVowels(): WaveformSurface {
+    val hz = 174.614
+    val vowel = Param(0f).also { it.mod = Phasor(Param(0.4f)) * 4f }
+    val voice = vowelVoice(Param(hz.toFloat()), vowel)
+    val samples = renderSignalsOffline(2.6, voice, sampleRate = rate)[0]
+    val gain = (0.4f / samples.maxOf { abs(it) }).coerceAtMost(12f)
+    taper(samples, 0, samples.size, 0.11)
+    for (i in samples.indices) samples[i] *= gain
+    return WaveformSurface.analyzeWithPitch(samples, rate, settings) { hz }
+}
+:::endfold
+
+val first = analyzed("cello")
+val second = sungVowels()  // Try analyzed("flute") or analyzed("clarinet").
+val fit = WaveformRegistration.fit([first, second])
+val weights = WaveformMix([0.5, 0.5].toDoubleArray())
+val blend = BakedWaveformMorph.bake(fit, weights, relativePitch = true)
+displayAudioSamples(blend.render(rate, baseHz = 261.626, residualGain = 0.18f), rate)
+```
+
 **Flute and cello**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-flute-cello.wav" audio-spec="05-flute-cello" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-flute-cello"}
-afield.examples.audio.WaveformMorphStudies.clip("05-flute-cello")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Cello and sung vowels**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-cello-voice.wav" audio-spec="05-cello-voice" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-cello-voice"}
-afield.examples.audio.WaveformMorphStudies.clip("05-cello-voice")
+Unit // The audio-renderer attribute builds this listening asset.
+```
+
+Each row of this little score gives a start, end, MIDI pitch, vowel position, and level. The same pitch array drives the glottal oscillator and guides the waveform analysis.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.BakedWaveformMorph
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+:::fold Audio sources, interpolation and score row
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun vowelVoice(pitch: Param, vowel: Param): Signal {
+    val buzz = Impulse(pitch) * 4f + WhiteNoise(3L) * 0.02f
+    return buzz / FormantFilter(vowel)
+}
+
+fun lerp(a: Double, b: Double, fraction: Double): Double = a + (b - a) * fraction
+
+fun smooth(value: Double): Double {
+    val t = value.coerceIn(0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+}
+
+data class Syllable(val start: Double, val end: Double, val midi: Double, val vowel: Double, val level: Double)
+:::endfold
+
+val notes = [
+    Syllable(0.0, 0.63, 57.0, 3.8, 0.8),
+    Syllable(0.63, 1.08, 60.0, 3.0, 0.83),
+    Syllable(1.08, 1.82, 62.0, 0.25, 1.0),
+    Syllable(1.82, 2.28, 65.0, 0.9, 0.91),
+    Syllable(2.28, 2.65, 64.0, 1.8, 0.83),
+    Syllable(2.65, 3.24, 62.0, 0.48, 0.89),
+    Syllable(3.43, 3.95, 57.0, 3.6, 0.77),
+    Syllable(3.95, 4.39, 60.0, 1.8, 0.83),
+    Syllable(4.39, 5.65, 62.0, 0.16, 0.94),
+]
+val seconds = 5.65
+val count = (seconds * rate).roundToInt()
+val hz = FloatArray(count)
+val vowel = FloatArray(count)
+val level = FloatArray(count)
+var note = 0
+for (i in 0 until count) {
+    val time = i.toDouble() / rate
+    while (note < notes.lastIndex && time >= notes[note + 1].start) note++
+    val current = notes[note]
+    val previous = notes[maxOf(0, note - 1)]
+    val held = time - current.start
+    val glide = smooth(held / 0.12)
+    val startPitch = if (previous.end == current.start) previous.midi else current.midi - 0.7
+    val vibrato = 0.23 * smooth((held - 0.12) / 0.4) * sin(2 * PI * 5.2 * time)
+    hz[i] = patMidiToHz(lerp(startPitch, current.midi, glide) + vibrato).toFloat()
+    vowel[i] = lerp(previous.vowel, current.vowel, smooth(held / 0.16)).toFloat()
+    val beginsPhrase = note == 0 || previous.end < current.start
+    val endsPhrase = note == notes.lastIndex || notes[note + 1].start > current.end
+    val rise = smooth(held / if (beginsPhrase) 0.075 else 0.035)
+    val fall = smooth((current.end - time) / if (endsPhrase) 0.16 else 0.04)
+    val envelope = lerp(if (beginsPhrase) 0.0 else 0.72, 1.0, rise) *
+        lerp(if (endsPhrase) 0.0 else 0.72, 1.0, fall)
+    level[i] = if (time >= current.end) 0f else (current.level * envelope).toFloat()
+}
+fun control(samples: FloatArray) = Param(0f).also { it.mod = SamplesSignal(samples) }
+val source = vowelVoice(control(hz), control(vowel)) * SamplesSignal(level)
+val sung = renderSignalsOffline(seconds, source, sampleRate = rate)[0]
+val gain = 0.52f / sung.maxOf { abs(it) }.coerceAtLeast(1e-5f)
+for (i in sung.indices) sung[i] *= gain
+val voice = WaveformSurface.analyzeWithPitch(sung, rate, settings) { time ->
+    val index = (time * rate).roundToInt().coerceIn(sung.indices)
+    hz[index].toDouble().takeIf { level[index] > 0.025f }
+}
+
+val fit = WaveformRegistration.fit(
+    [analyzed("cello"), voice],
+    WaveformRegistrationSettings(timeRows = 210, timeRadius = 0.0),
+)
+val singing = [0.0, 1.0].toDoubleArray()
+val weights = WaveformMix(
+    shape = [0.38, 0.62].toDoubleArray(), deformation = [0.58, 0.42].toDoubleArray(),
+    pitch = singing, envelope = singing, time = singing, attack = singing, residual = singing,
+)
+val blend = BakedWaveformMorph.bake(fit, weights).render(rate, attackGain = 0.30f, residualGain = 0.10f)
+displayAudioSamples(sung, rate, channel = "Voice")
+displayAudioSamples(blend, rate, channel = "Cello and voice")
+```
+
+**Sung phrase, unblended**
+
+The same voice sings a short D-minor phrase with a breath, slides between notes, and vibrato
+that grows during longer vowels. The cello blend below follows its exact pitch and timing
+while borrowing the bowed cycle shape.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-sung-phrase.wav" audio-spec="05-sung-phrase" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-sung-phrase"}
+Unit // The audio-renderer attribute builds this listening asset.
+```
+
+**Cello and sung phrase**
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-cello-song.wav" audio-spec="05-cello-song" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-cello-song"}
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Trumpet and clarinet**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-trumpet-clarinet.wav" audio-spec="05-trumpet-clarinet" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-trumpet-clarinet"}
-afield.examples.audio.WaveformMorphStudies.clip("05-trumpet-clarinet")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 The cello sample is a unison section. Differences between players can leak into the residual.
@@ -227,7 +577,7 @@ octave: between 0.18 and 0.58 seconds into the strike, the 880 Hz partial is abo
 the 440 Hz partial. The pitch estimate and the strongest partial can tell you different things.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-piano-prepared.wav" audio-spec="05-piano-prepared" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-piano-prepared"}
-afield.examples.audio.WaveformMorphStudies.pianoPreparationComparison()
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 For a pitch check, play F4 on the plain piano and keep A4 on the prepared piano.
@@ -238,7 +588,7 @@ midpoint's sustain windows. Listen in order to
 **F4 → automatic blend → prepared A4**.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-piano-pitch-gap.wav" audio-spec="05-piano-pitch-gap" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-piano-pitch-gap"}
-afield.examples.audio.WaveformMorphStudies.pianoPreparationComparison(midi = 69, plainMidi = 65)
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 A second pass supplies the two scheduled MIDI pitches to the analysis and turns down the
@@ -247,22 +597,58 @@ with every window voiced. In two sustain windows, the component near G4 is 4–1
 than its octave. The two source strikes are the same in both examples.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-piano-score-pitch.wav" audio-spec="05-piano-score-pitch" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-piano-score-pitch"}
-afield.examples.audio.WaveformMorphStudies.pianoPreparationComparison(
-    midi = 69,
-    plainMidi = 65,
-    midpointResidualGain = 0.18f,
-    useScorePitch = true,
-)
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
-To change the pitches or the preparation, render the comparison in a Kotlin box.
-`midi` sets the prepared key and `plainMidi` sets the first key. The mass is in grams.
+Set the two keys, play them through the piano model, and feed their MIDI frequencies back into
+the analyzer. Set `guidePitch = false` to hear what the automatic detector keeps.
 
 ```diffstatic {data-lang=kotlin}
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.BakedWaveformMorph
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
 
-val comparison = WaveformMorphStudies.pianoPreparationComparison(midi = 69, boltGrams = 1.8, plainMidi = 65)
-displayAudioSamples(comparison, WaveformMorphStudies.sampleRate, label = "Piano · elastic · prepared")
+:::fold Piano strike and loose bolt
+val rate = 22_050
+
+fun pianoStrike(key: Int, preparations: List<PianoPreparation>): FloatArray =
+    pianoRender(
+        2.1,
+        Piano(sampleRate = rate, room = Param(0f), thump = Param(0.5f), preparations = preparations),
+    ) {
+        noteOn(key, 0.73, atFrame = (rate * 0.035).toLong())
+        noteOff(key, atFrame = (rate * 1.56).toLong())
+    }.mono
+
+fun looseBolt(key: Int, grams: Double = 1.8): PianoPreparation = PianoPreparation(
+    key..key, position = Param(0.30f), mass = Param(grams.toFloat()),
+    rattle = Param(0.75f), gap = Param(0.12f), string = 1,
+)
+:::endfold
+
+val plainKey = 65
+val preparedKey = 69
+val guidePitch = true
+val dry = pianoStrike(plainKey, [])
+val prepared = pianoStrike(preparedKey, [looseBolt(preparedKey)])
+fun analyze(samples: FloatArray, key: Int): WaveformSurface {
+    val hz = patMidiToHz(key.toDouble())
+    val settings = WaveformAnalysis(minHz = hz * 0.55, maxHz = hz * 1.4, attackSeconds = 0.13)
+    if (!guidePitch) return WaveformSurface.analyze(samples, rate, settings)
+    return WaveformSurface.analyzeWithPitch(samples, rate, settings) { time ->
+        hz.takeIf { time in 0.035..1.68 }
+    }
+}
+
+val fit = WaveformRegistration.fit(
+    [analyze(dry, plainKey), analyze(prepared, preparedKey)],
+    WaveformRegistrationSettings(timeRadius = 0.10),
+)
+val morph = BakedWaveformMorph.bake(fit, WaveformMix([0.5, 0.5].toDoubleArray()))
+displayAudioSamples(morph.render(rate, residualGain = if (guidePitch) 0.18f else 1f), rate)
 ```
 
 ### Prepared cello
@@ -273,7 +659,57 @@ The blend follows the pitch of the cello and the scheduled D5 on the piano. It b
 piano strike and half the raw remainder, which carries some of the bolt's rattle.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-prepared-cello.wav" audio-spec="05-prepared-cello" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-prepared-cello"}
-afield.examples.audio.WaveformMorphStudies.clip("05-prepared-cello")
+Unit // The audio-renderer attribute builds this listening asset.
+```
+
+For the bowed version, keep the D5 preparation and exchange the plain piano for the recorded cello.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.BakedWaveformMorph
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+
+:::fold Recorded cello and piano model
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun pianoStrike(key: Int, preparations: List<PianoPreparation>): FloatArray =
+    pianoRender(
+        2.1,
+        Piano(sampleRate = rate, room = Param(0f), thump = Param(0.5f), preparations = preparations),
+    ) {
+        noteOn(key, 0.73, atFrame = (rate * 0.035).toLong())
+        noteOff(key, atFrame = (rate * 1.56).toLong())
+    }.mono
+
+fun looseBolt(key: Int, grams: Double = 1.8): PianoPreparation = PianoPreparation(
+    key..key, position = Param(0.30f), mass = Param(grams.toFloat()),
+    rattle = Param(0.75f), gap = Param(0.12f), string = 1,
+)
+:::endfold
+
+val key = 74
+val piano = pianoStrike(key, [looseBolt(key)])
+val prepared = WaveformSurface.analyzeWithPitch(piano, rate, settings) { time ->
+    patMidiToHz(key.toDouble()).takeIf { time in 0.035..1.68 }
+}
+val fit = WaveformRegistration.fit([analyzed("cello"), prepared], WaveformRegistrationSettings(timeRadius = 0.12))
+val morph = BakedWaveformMorph.bake(fit, WaveformMix([0.5, 0.5].toDoubleArray()))
+displayAudioSamples(morph.render(rate, residualGain = 0.5f), rate)
 ```
 
 ## 06 · Align two evolving phrases
@@ -285,19 +721,19 @@ matched in proportion to source duration and with timing fitted by dynamic time 
 **Clarinet phrase, original**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/06-second.wav" audio-spec="06-second" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-06-second"}
-afield.examples.audio.WaveformMorphStudies.clip("06-second")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Linear timing**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/06-linear-time.wav" audio-spec="06-linear-time" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-06-linear-time"}
-afield.examples.audio.WaveformMorphStudies.clip("06-linear-time")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **DTW timing**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/06-dtw.wav" audio-spec="06-dtw" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-06-dtw"}
-afield.examples.audio.WaveformMorphStudies.clip("06-dtw")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 The clock plot lets you see how far corresponding notes move. A horizontal stretch means
@@ -305,21 +741,61 @@ the second recording moves more slowly over that part of the reference. At the f
 onsets, mean timing error drops from 442 ms with linear timing to 22 ms with DTW.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/timing.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="780" h="360" name="waveform-morph-timing" alt="The clarinet time map bends away from a linear mapping as note lengths change"}
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+import kotlin.math.pow
 
-val aligned = WaveformMorphStudies.longRegistration()
+:::fold Cut five notes from a recording
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+fun taper(samples: FloatArray, start: Int, length: Int, seconds: Double) {
+    val span = (seconds * rate).toInt().coerceAtMost(length / 2)
+    for (i in 0 until span) {
+        val gain = i.toFloat() / span
+        samples[start + i] *= gain
+        samples[start + length - 1 - i] *= gain
+    }
+}
+
+fun phrase(name: String, lengths: List<Double>): FloatArray {
+    val source = StereoAudioSample(recording(name), sampleRate = rate.toFloat())
+    val pitches = [0.0, 5.0, 2.0, -2.0, 4.0]
+    val gains = [0.48, 0.92, 0.57, 1.0, 0.73]
+    val gap = (rate * 0.045).toInt()
+    val sizes = lengths.map { (it * rate).toInt() }
+    val samples = FloatArray(sizes.sum() + gap * (sizes.size - 1))
+    var offset = 0
+    for (note in sizes.indices) {
+        val ratio = 2.0.pow(pitches[note] / 12)
+        for (i in 0 until sizes[note]) samples[offset + i] = (source.readLeft(i * ratio) * gains[note]).toFloat()
+        taper(samples, offset, sizes[note], 0.035)
+        offset += sizes[note] + gap
+    }
+    return samples
+}
+:::endfold
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+val a = phrase("flute", [0.9, 1.5, 0.62, 1.6, 0.85])
+val b = phrase("clarinet", [1.48, 0.66, 1.18, 0.75, 1.54])
+val sources = [a, b].map { WaveformSurface.analyze(it, rate, settings) }
+val aligned = WaveformRegistration.fit(sources, WaveformRegistrationSettings(timeRows = 132, timeRadius = 0.27))
 val clocks = (0 until aligned.timeRows).map(aligned::sourceTimes)
 val flute = clocks.map { it[0] }
 val clarinet = clocks.map { it[1] }
 val linear = flute.map { it * clarinet.last() / flute.last() }
-showSignals(
-    "Linear time" to linear,
-    "DTW" to clarinet,
-    x = flute,
-    xTitle = "Flute (s)",
-    yTitle = "Clarinet (s)",
-    height = 285,
-)
+showSignals("Linear time" to linear, "DTW" to clarinet, x = flute, xTitle = "Flute (s)", yTitle = "Clarinet (s)", height = 285)
 ```
 
 ## 07 · Move the residual to another sound
@@ -329,28 +805,68 @@ the cello pitch and borrow what its periodic model left behind. The final clip s
 residual through [`LpcWhiten`](reference/audio.md#lpc-kt-lpcwhiten) first, so its
 broad spectral envelope is reduced. The solo residual is amplified for listening.
 
+Take the difference between the original flute and its periodic part. You can run that difference through LPC before adding it to the bowed cello.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+:::fold Recording and analysis
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun rms(values: FloatArray): Double = sqrt(values.sumOf { it.toDouble() * it } / values.size)
+:::endfold
+
+val whiten = true
+val donor = recording("flute")
+val periodicFlute = WaveformSurface.analyze(donor, rate, settings).periodic()
+val cello = analyzed("cello").periodic()
+val remainder = FloatArray(donor.size) { donor[it] - periodicFlute[it] }
+val carrier = if (whiten) {
+    val filtered = SamplesSignal(remainder) / LpcWhiten(order = 20, frameSize = 512, hop = 128)
+    renderSignalsOffline(donor.size.toDouble() / rate, filtered, sampleRate = rate)[0]
+} else remainder
+val available = carrier.copyOf(cello.size)
+val gain = 0.25 * rms(cello) / rms(available).coerceAtLeast(0.0001)
+val result = FloatArray(cello.size) { i -> (cello[i] + gain * available[i]).toFloat() }
+displayAudioSamples(result, rate)
+```
+
 **Cello periodic layer**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/07-cello.wav" audio-spec="07-cello" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-07-cello"}
-afield.examples.audio.WaveformMorphStudies.clip("07-cello")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Solo flute residual**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/07-flute-residual.wav" audio-spec="07-flute-residual" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-07-flute-residual"}
-afield.examples.audio.WaveformMorphStudies.clip("07-flute-residual")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **Residual transfer**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/07-transfer.wav" audio-spec="07-transfer" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-07-transfer"}
-afield.examples.audio.WaveformMorphStudies.clip("07-transfer")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 **LPC-whitened transfer**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/07-lpc.wav" audio-spec="07-lpc" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-07-lpc"}
-afield.examples.audio.WaveformMorphStudies.clip("07-lpc")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 The additive remainder can contain anything the oscillator missed, including a pitched
@@ -368,22 +884,39 @@ The listening clip below sweeps continuously around the same four sources on a s
 **Four way path**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/08-four-way.wav" audio-spec="08-four-way" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-08-four-way"}
-afield.examples.audio.WaveformMorphStudies.clip("08-four-way")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/waveform_morph/pad.png" capture="box" open-outputs="true" embed=true wait="1.5" timeout="120" w="760" h="380" name="waveform-morph-pad" alt="Field XY control for blending flute, cello, trumpet and clarinet, with a Render blend button"}
 import afield.audio.analysis.waveform.BakedWaveformMorph
 import afield.audio.analysis.waveform.WaveformMix
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
 
-val registration = WaveformMorphStudies.fourWay
+:::fold Load and analyze the four sources
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+:::endfold
+
+val registration = WaveformRegistration.fit(["flute", "cello", "trumpet", "clarinet"].map(::analyzed))
 var x = 0.5
 var y = 0.5
 fun audition() {
-    val cornerWeights = doubleArrayOf((1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y)
+    val cornerWeights = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y].toDoubleArray()
     val mix = WaveformMix(cornerWeights)
     val sound = BakedWaveformMorph.bake(registration, mix, relativePitch = true)
-    val rate = WaveformMorphStudies.sampleRate
     displayAudioSamples(sound.render(rate, baseHz = 261.626), rate, channel = "blend", label = "Four-way blend")
 }
 
@@ -406,8 +939,33 @@ two Field `Param` signals. The grid interpolates between baked blends with one s
 oscillator phase and a fixed four-second clock. Relaunch the box to play another note.
 
 ```diffstatic {data-lang=kotlin}
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformMorphGrid
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
 
+:::fold Load and analyze the four sources
+val rate = 22_050
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+:::endfold
+
+val fit = WaveformRegistration.fit(["flute", "cello", "trumpet", "clarinet"].map(::analyzed))
+val morph = WaveformMorphGrid.bake(fit, resolution = 5, relativePitch = true, durationSeconds = 4.0) { x, y ->
+    val weights = [(1 - x) * (1 - y), x * (1 - y), (1 - x) * y, x * y]
+    WaveformMix(weights.toDoubleArray())
+}
 val x = Param(0.5f)
 val y = Param(0.5f)
 controlGroup("performance") {
@@ -416,7 +974,7 @@ controlGroup("performance") {
         y.base = 0.5f - 0.5f * it.y
     }
 }
-audio(WaveformMorphStudies.fourWayGrid.voice(x, y, baseHz = 261.626), gain = 0.8f)
+audio(morph.voice(x, y, baseHz = 261.626), gain = 0.8f)
 ```
 
 The first source supplies the common time and phase axes. Each new source needs one fit against
@@ -433,30 +991,267 @@ survives at 330 Hz. The oscillator keeps running at 165 Hz.
 **Inside the blend**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/09-interior.wav" audio-spec="09-interior" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-09-interior"}
-afield.examples.audio.WaveformMorphStudies.clip("09-interior")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
-**Extrapolated shape and phase**
+**Extrapolated shape and phase · continuous sweep**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/09-extrapolated.wav" audio-spec="09-extrapolated" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-09-extrapolated"}
-afield.examples.audio.WaveformMorphStudies.clip("09-extrapolated")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
-The signed weights change the values. Separately, more than doubling the log-speed coefficients bends the
-phase placement while preserving the correspondence between the source cycles. The map repeats
-its stretch on each half of the cycle, so it keeps the half-cycle symmetry after cancellation.
-The clips have equal RMS. Listen for the octave.
+The sweep starts inside the blend and approaches the cancellation at 2.6 seconds. For the next
+two seconds the shape weights stay there while the phase stretch increases. Listen to the
+octave change colour as its upper partials move. The sweep then continues past cancellation,
+bringing the 165 Hz component back with reversed polarity, before returning to the starting
+shape. The oscillator runs at 165 Hz throughout. Each table is level-matched, and playback
+interpolates between the tables without restarting the note.
+
+Here are the actual control points. Each row at 160 Hz is a new warped cycle. The audio-rate oscillator reads the two surrounding rows at the same phase.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.PhaseWarp
+import afield.audio.analysis.waveform.elasticWaveform
+import afield.audio.synth.FFT
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+:::fold Build the two source cycles and filter high harmonics
+fun lerp(a: Double, b: Double, fraction: Double): Double = a + (b - a) * fraction
+
+fun rms(values: FloatArray): Double = sqrt(values.sumOf { it.toDouble() * it } / values.size)
+
+fun readCycle(table: FloatArray, phase: Double): Float {
+    val index = (phase - floor(phase)) * table.size
+    val i = index.toInt()
+    val fraction = (index - i).toFloat()
+    return table[i] + (table[(i + 1) % table.size] - table[i]) * fraction
+}
+
+fun limitHarmonics(cycle: FloatArray, harmonics: Int): FloatArray {
+    val n = cycle.size
+    val fft = FFT(n)
+    val spectrum = FloatArray(2 * n)
+    fft.realToComplex(cycle, spectrum)
+    fft.forward(spectrum)
+    for (bin in harmonics + 1 until n - harmonics) {
+        spectrum[2 * bin] = 0f
+        spectrum[2 * bin + 1] = 0f
+    }
+    fft.inverse(spectrum)
+    return FloatArray(n) { spectrum[2 * it] }
+}
+
+fun extrapolationRow(shapeMix: Double, phaseStretch: Double): FloatArray {
+    val size = 256
+    val a = FloatArray(size) { i ->
+        val p = 2 * PI * i / size
+        (sin(p) + 0.14 * sin(2 * p) + 0.06 * sin(4 * p)).toFloat()
+    }
+    val correspondingB = FloatArray(size) { i ->
+        val p = 2 * PI * i / size
+        (0.6 * sin(p) + 0.38 * sin(2 * p) - 0.08 * sin(4 * p)).toFloat()
+    }
+    val warp = PhaseWarp(rotation = 0.035, coefficients = [0.0, 0.0, 0.45, -0.20].toDoubleArray())
+    val map = warp.phaseMap(size)
+    val b = FloatArray(size) { i -> readCycle(correspondingB, map.inverse(i.toDouble() / size)) }
+    return elasticWaveform(a, b, warp, shapeMix, phaseMix = 0.65, phaseStretch = phaseStretch)
+}
+:::endfold
+
+// At weight 2.5 all surviving harmonics are even. Sweep phase stretch here before
+// bringing the fundamental back with opposite polarity, then return to the first table.
+val times = [0.0, 1.0, 2.6, 4.5, 5.05, 6.4, 8.0, 8.2]
+val shapeWeights = [0.65, 1.1, 2.5, 2.5, 2.75, 4.8, 0.65, 0.65]
+val phaseStretches = [1.0, 1.3, 1.4, 6.4, 3.8, 2.9, 1.0, 1.0]
+val framesPerSecond = 160.0
+var segment = 0
+val tables = Array((times.last() * framesPerSecond).toInt() + 1) { row ->
+    val second = row / framesPerSecond
+    while (segment < times.lastIndex - 1 && second > times[segment + 1]) segment++
+    val t = (second - times[segment]) / (times[segment + 1] - times[segment])
+    val progress = t * t * (3.0 - 2.0 * t)
+    val shape = lerp(shapeWeights[segment], shapeWeights[segment + 1], progress)
+    val stretch = lerp(phaseStretches[segment], phaseStretches[segment + 1], progress)
+    val cycle = extrapolationRow(shape, stretch)
+    val wave = limitHarmonics(cycle, 32)
+    val gain = (0.18 / rms(wave)).toFloat()
+    FloatArray(wave.size) { wave[it] * gain }
+}
+val voice = object : Signal() {
+    private var tablePosition = 0.0
+    private var phase = 0.0
+
+    override fun generate(output: FloatArray, numFrames: Int, ctx: SynthContext) {
+        val tableStep = framesPerSecond / ctx.sampleRate
+        val phaseStep = 165.0 / ctx.sampleRate
+        for (i in 0 until numFrames) {
+            val row = tablePosition.toInt().coerceAtMost(tables.lastIndex - 1)
+            val a = readCycle(tables[row], phase).toDouble()
+            val b = readCycle(tables[row + 1], phase).toDouble()
+            output[i] = lerp(a, b, tablePosition - row).toFloat()
+            tablePosition = (tablePosition + tableStep).coerceAtMost(tables.lastIndex.toDouble())
+            phase += phaseStep
+            phase -= floor(phase)
+        }
+    }
+}
+
+val rate = 22_050
+displayAudioSamples(renderSignalsOffline(times.last(), voice, sampleRate = rate)[0], rate)
+```
 
 ## Play the blends
 
 ### Hammer and bow
 
-A D-minor phrase begins each note near the prepared piano and moves into the bowed cello. The
-piano contributes the transient, while the cello supplies most of the level and pitch
-trajectory. Hear the shorter notes answer against a low cello line.
+A D-minor phrase begins with a freshly modelled piano strike at each played key, then
+crossfades into the bowed waveform over about 230 ms. The strike plays on its own time
+axis, and the morph supplies the pitched body. Hear the short notes answer against a
+low cello line.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-hammer-and-bow.wav" audio-spec="music-hammer-and-bow" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-hammer-and-bow"}
-afield.examples.audio.WaveformMorphStudies.clip("music-hammer-and-bow")
+Unit // The audio-renderer attribute builds this listening asset.
+```
+
+Watch the two ramps. The first moves through the shape mix and the second drives deformation. Each short piano sample starts at the actual MIDI key and hands off to the moving wavetable.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformMorphGrid
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+:::fold Schedule pattern events and mix their notes
+val rate = 22_050
+
+fun play(
+    score: FloatArray,
+    pattern: PatPattern<String>,
+    cps: Double,
+    gain: Float,
+    attack: Double,
+    tail: Double = 0.07,
+    voice: (hz: Double, duration: Double, index: Int) -> Signal,
+) {
+    val duration = score.size.toDouble() / rate
+    for ((index, event) in pattern.scheduled(cps = cps, clock = null).takeWhile { it.start < duration - 0.40 }.withIndex()) {
+        val key = event.value.toDoubleOrNull() ?: continue
+        val length = (event.end - event.start + tail).coerceAtMost(2.6)
+        val source = renderSignalsOffline(length, voice(patMidiToHz(key), length, index), sampleRate = rate)[0]
+        val start = (event.start * rate).roundToInt()
+        val count = min(score.size - start, source.size)
+        val rise = (attack * rate).coerceAtLeast(1.0)
+        val fall = (tail * rate).coerceAtLeast(1.0)
+        for (i in 0 until count) {
+            val edge = min(i / rise, (count - 1 - i) / fall).coerceIn(0.0, 1.0)
+            val window = edge * edge * (3 - 2 * edge)
+            score[start + i] += (gain * window * source[i]).toFloat()
+        }
+    }
+}
+
+fun finish(score: FloatArray, echo: Float, delay: Float): FloatArray {
+    val mix = SamplesSignal(score) / Delay(delayTime = Param(delay), feedback = Param(0.36f), mix = Param(echo))
+    val result = renderSignalsOffline(score.size.toDouble() / rate, mix, sampleRate = rate)[0]
+    val gain = 0.62f / result.maxOf { abs(it) }.coerceAtLeast(1e-5f)
+    val fade = rate / 4
+    return FloatArray(result.size) { i ->
+        val tail = ((result.lastIndex - i).toFloat() / fade).coerceIn(0f, 1f)
+        result[i] * gain * tail
+    }
+}
+
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun pianoStrike(key: Int, preparations: List<PianoPreparation>): FloatArray =
+    pianoRender(
+        2.1,
+        Piano(sampleRate = rate, room = Param(0f), thump = Param(0.5f), preparations = preparations),
+    ) {
+        noteOn(key, 0.73, atFrame = (rate * 0.035).toLong())
+        noteOff(key, atFrame = (rate * 1.56).toLong())
+    }.mono
+
+fun looseBolt(key: Int, grams: Double = 1.8): PianoPreparation = PianoPreparation(
+    key..key, position = Param(0.30f), mass = Param(grams.toFloat()),
+    rattle = Param(0.75f), gap = Param(0.12f), string = 1,
+)
+
+fun hammerStrike(key: Int): FloatArray {
+    val preparation = PianoPreparation(
+        key..key, position = Param(0.30f), mass = Param(0.65f), damping = Param(5f), string = 1,
+    )
+    val samples = pianoRender(
+        0.26,
+        Piano(sampleRate = rate, room = Param(0f), thump = Param(0.15f), preparations = [preparation]),
+    ) { noteOn(key, 0.69, atFrame = 0) }.mono
+    val gain = 0.22f / samples.maxOf { abs(it) }.coerceAtLeast(1e-5f)
+    return FloatArray(samples.size) { samples[it] * gain }
+}
+
+fun pair(x: Double) = [1 - x, x].toDoubleArray()
+:::endfold
+
+val key = 74
+val piano = pianoStrike(key, [looseBolt(key)])
+val prepared = WaveformSurface.analyzeWithPitch(piano, rate, settings) { t ->
+    patMidiToHz(key.toDouble()).takeIf { t in 0.035..1.68 }
+}
+
+val registration = WaveformRegistration.fit(
+    [analyzed("cello"), prepared],
+    WaveformRegistrationSettings(timeRows = 76, timeRadius = 0.12),
+)
+val bank = WaveformMorphGrid.bake(registration, resolution = 5, relativePitch = true, durationSeconds = 2.6) { x, y ->
+    WaveformMix(
+        shape = pair(x),
+        deformation = pair(y),
+        pitch = pair(0.0),
+        envelope = pair(0.20),
+        time = pair(0.35),
+        phaseStretch = 1 + y * 0.65,
+    )
+}
+
+val duration = 11.6
+val score = FloatArray((duration * rate).roundToInt())
+
+val strikes = HashMap<Int, FloatArray>()
+// D minor up to the ninth, then a descending answer. A keyed strike opens into the bow.
+play(score, pat("<50 [57 ~] 62 [60 57] 53 [57 55] 52 [48 ~]>"), cps = 0.88, gain = 0.8f, attack = 0.004) { hz, length, i ->
+    val finalShape = if (i % 5 == 3) 0.68f else 0.16f
+    val shape = Line(0.96f, finalShape, (length * 0.62).toFloat())
+    val geometry = Line(0.25f, 0.83f, (length * 0.65).toFloat())
+    val key = patHzToMidi(hz).roundToInt()
+    val hammer = SamplesSignal(strikes.getOrPut(key) { hammerStrike(key) })
+    val bow = bank.voice(shape, geometry, hz, attackGain = 0f, residualGain = 0f)
+    val bowMix = Line(0f, 1f, min(0.23, length * 0.58).toFloat())
+    hammer * (Const(1f) - bowMix) + bow * bowMix
+}
+play(score, pat("<38 ~ 45 ~ 41 ~ 40 ~>"), cps = 0.88, gain = 0.52f, attack = 0.13) { hz, _, _ ->
+    bank.voice(Const(0.20f), Const(0.15f), hz, attackGain = 0f, residualGain = 0f)
+}
+val result = finish(score, echo = 0.18f, delay = 0.29f)
+
+displayAudioSamples(result, rate)
 ```
 
 ### Sung strings
@@ -465,7 +1260,135 @@ One line moves from bow to vowel and back against a lower open fifth. Listen for
 colour changing inside the sustained notes. Pitch, envelope and phase move independently.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-sung-strings.wav" audio-spec="music-sung-strings" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-sung-strings"}
-afield.examples.audio.WaveformMorphStudies.clip("music-sung-strings")
+Unit // The audio-renderer attribute builds this listening asset.
+```
+
+Reverse the direction of every other lead voice, then give the lower fifth a much slower ramp.
+
+```diffstatic {data-lang=kotlin}
+import afield.audio.analysis.waveform.WaveformAnalysis
+import afield.audio.analysis.waveform.WaveformMix
+import afield.audio.analysis.waveform.WaveformMorphGrid
+import afield.audio.analysis.waveform.WaveformRegistration
+import afield.audio.analysis.waveform.WaveformRegistrationSettings
+import afield.audio.analysis.waveform.WaveformSurface
+import afield.audio.engine.WavFloatArrayLoader
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+:::fold Schedule pattern events and mix their notes
+val rate = 22_050
+
+fun play(
+    score: FloatArray,
+    pattern: PatPattern<String>,
+    cps: Double,
+    gain: Float,
+    attack: Double,
+    tail: Double = 0.07,
+    voice: (hz: Double, duration: Double, index: Int) -> Signal,
+) {
+    val duration = score.size.toDouble() / rate
+    for ((index, event) in pattern.scheduled(cps = cps, clock = null).takeWhile { it.start < duration - 0.40 }.withIndex()) {
+        val key = event.value.toDoubleOrNull() ?: continue
+        val length = (event.end - event.start + tail).coerceAtMost(2.6)
+        val source = renderSignalsOffline(length, voice(patMidiToHz(key), length, index), sampleRate = rate)[0]
+        val start = (event.start * rate).roundToInt()
+        val count = min(score.size - start, source.size)
+        val rise = (attack * rate).coerceAtLeast(1.0)
+        val fall = (tail * rate).coerceAtLeast(1.0)
+        for (i in 0 until count) {
+            val edge = min(i / rise, (count - 1 - i) / fall).coerceIn(0.0, 1.0)
+            val window = edge * edge * (3 - 2 * edge)
+            score[start + i] += (gain * window * source[i]).toFloat()
+        }
+    }
+}
+
+fun finish(score: FloatArray, echo: Float, delay: Float): FloatArray {
+    val mix = SamplesSignal(score) / Delay(delayTime = Param(delay), feedback = Param(0.36f), mix = Param(echo))
+    val result = renderSignalsOffline(score.size.toDouble() / rate, mix, sampleRate = rate)[0]
+    val gain = 0.62f / result.maxOf { abs(it) }.coerceAtLeast(1e-5f)
+    val fade = rate / 4
+    return FloatArray(result.size) { i ->
+        val tail = ((result.lastIndex - i).toFloat() / fade).coerceIn(0f, 1f)
+        result[i] * gain * tail
+    }
+}
+
+fun recording(name: String): FloatArray {
+    val wav = WavFloatArrayLoader.loadWavToFloatArray("%docs/assets/waveform_morph/$name-source.wav")
+    require(wav.sampleRate == rate)
+    val peak = wav.samples.maxOf { abs(it) }
+    val gain = (0.4f / peak).coerceAtMost(12f)
+    return FloatArray(wav.samples.size) { wav.samples[it] * gain }
+}
+
+val settings = WaveformAnalysis(minHz = 90.0, maxHz = 1_020.0, attackSeconds = 0.15)
+fun analyzed(name: String): WaveformSurface = WaveformSurface.analyze(recording(name), rate, settings)
+
+fun taper(samples: FloatArray, start: Int, length: Int, seconds: Double) {
+    val span = (seconds * rate).toInt().coerceAtMost(length / 2)
+    for (i in 0 until span) {
+        val gain = i.toFloat() / span
+        samples[start + i] *= gain
+        samples[start + length - 1 - i] *= gain
+    }
+}
+
+fun vowelVoice(pitch: Param, vowel: Param): Signal {
+    val buzz = Impulse(pitch) * 4f + WhiteNoise(3L) * 0.02f
+    return buzz / FormantFilter(vowel)
+}
+
+fun sungVowels(): WaveformSurface {
+    val hz = 174.614
+    val vowel = Param(0f).also { it.mod = Phasor(Param(0.4f)) * 4f }
+    val voice = vowelVoice(Param(hz.toFloat()), vowel)
+    val samples = renderSignalsOffline(2.6, voice, sampleRate = rate)[0]
+    val gain = (0.4f / samples.maxOf { abs(it) }).coerceAtMost(12f)
+    taper(samples, 0, samples.size, 0.11)
+    for (i in samples.indices) samples[i] *= gain
+    return WaveformSurface.analyzeWithPitch(samples, rate, settings) { hz }
+}
+
+fun pair(x: Double) = [1 - x, x].toDoubleArray()
+:::endfold
+
+val registration = WaveformRegistration.fit(
+    [analyzed("cello"), sungVowels()],
+    WaveformRegistrationSettings(timeRows = 84, timeRadius = 0.0),
+)
+val bank = WaveformMorphGrid.bake(registration, resolution = 5, relativePitch = true, durationSeconds = 2.6) { x, y ->
+    WaveformMix(
+        shape = pair(x),
+        deformation = pair(y),
+        pitch = pair(0.28),
+        envelope = pair(0.42),
+        time = pair(0.5),
+        attack = pair(0.12),
+        residual = pair(x),
+        phaseStretch = 0.65 + 1.1 * y,
+    )
+}
+
+val duration = 13.8
+val score = FloatArray((duration * rate).roundToInt())
+
+// Alternating A and E above an open lower fifth. The voices move in opposing timbre directions.
+play(score, pat("<57 64 65 [62 60] 57 60 55 57>"), cps = 0.69, gain = 0.86f, attack = 0.08, tail = 0.47) { hz, length, i ->
+    val start = if (i % 2 == 0) 0.06f else 0.93f
+    val shape = Line(start, 1f - start, (length * 0.84).toFloat())
+    val geometry = Line(0.18f, 0.90f, (length * 0.55).toFloat())
+    bank.voice(shape, geometry, hz, attackGain = 0.22f, residualGain = 0.07f)
+}
+play(score, pat("<[45,52] [45,55] [41,53] [43,55]>"), cps = 0.345, gain = 0.24f, attack = 0.32, tail = 0.50) { hz, _, _ ->
+    bank.voice(Line(0.12f, 0.45f, 2.3f), Const(0.28f), hz, attackGain = 0f, residualGain = 0.06f)
+}
+val result = finish(score, echo = 0.23f, delay = 0.37f)
+
+displayAudioSamples(result, rate)
 ```
 
 ### Octave switches
@@ -475,22 +1398,131 @@ change which harmonic dominates midway through. The bass holds the fundamental c
 underneath them.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-octave-switches.wav" audio-spec="music-octave-switches" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-octave-switches"}
-afield.examples.audio.WaveformMorphStudies.clip("music-octave-switches")
+Unit // The audio-renderer attribute builds this listening asset.
 ```
 
-The scores use Field's mini-notation for note onsets, durations and MIDI pitches. At each onset
-the graph gets its own oscillator phase. Here is a compact way to replay one in a Field box.
+The bass repeats in the original register while the upper line switches which harmonic
+carries the note. Watch `share`: it holds low, rises during a note, holds high, then falls. Both
+oscillators start at the same phase and use the same score pitch. Shortening the ascending ramp
+changes the accent without changing when the next MIDI note lands.
 
 ```diffstatic {data-lang=kotlin}
-import afield.examples.audio.WaveformMorphMusic
-import afield.examples.audio.WaveformMorphStudies
+import afield.audio.analysis.waveform.PhaseWarp
+import afield.audio.analysis.waveform.elasticWaveform
+import afield.audio.synth.FFT
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-val score = WaveformMorphMusic.render("music-hammer-and-bow")
-displayAudioSamples(score, WaveformMorphStudies.sampleRate, label = "Hammer and bow")
+:::fold Schedule pattern events and mix their notes
+val rate = 22_050
+
+fun play(
+    score: FloatArray,
+    pattern: PatPattern<String>,
+    cps: Double,
+    gain: Float,
+    attack: Double,
+    tail: Double = 0.07,
+    voice: (hz: Double, duration: Double, index: Int) -> Signal,
+) {
+    val duration = score.size.toDouble() / rate
+    for ((index, event) in pattern.scheduled(cps = cps, clock = null).takeWhile { it.start < duration - 0.40 }.withIndex()) {
+        val key = event.value.toDoubleOrNull() ?: continue
+        val length = (event.end - event.start + tail).coerceAtMost(2.6)
+        val source = renderSignalsOffline(length, voice(patMidiToHz(key), length, index), sampleRate = rate)[0]
+        val start = (event.start * rate).roundToInt()
+        val count = min(score.size - start, source.size)
+        val rise = (attack * rate).coerceAtLeast(1.0)
+        val fall = (tail * rate).coerceAtLeast(1.0)
+        for (i in 0 until count) {
+            val edge = min(i / rise, (count - 1 - i) / fall).coerceIn(0.0, 1.0)
+            val window = edge * edge * (3 - 2 * edge)
+            score[start + i] += (gain * window * source[i]).toFloat()
+        }
+    }
+}
+
+fun finish(score: FloatArray, echo: Float, delay: Float): FloatArray {
+    val mix = SamplesSignal(score) / Delay(delayTime = Param(delay), feedback = Param(0.36f), mix = Param(echo))
+    val result = renderSignalsOffline(score.size.toDouble() / rate, mix, sampleRate = rate)[0]
+    val gain = 0.62f / result.maxOf { abs(it) }.coerceAtLeast(1e-5f)
+    val fade = rate / 4
+    return FloatArray(result.size) { i ->
+        val tail = ((result.lastIndex - i).toFloat() / fade).coerceIn(0f, 1f)
+        result[i] * gain * tail
+    }
+}
+
+fun readCycle(table: FloatArray, phase: Double): Float {
+    val index = (phase - floor(phase)) * table.size
+    val i = index.toInt()
+    val fraction = (index - i).toFloat()
+    return table[i] + (table[(i + 1) % table.size] - table[i]) * fraction
+}
+
+fun limitHarmonics(cycle: FloatArray, harmonics: Int): FloatArray {
+    val n = cycle.size
+    val fft = FFT(n)
+    val spectrum = FloatArray(2 * n)
+    fft.realToComplex(cycle, spectrum)
+    fft.forward(spectrum)
+    for (bin in harmonics + 1 until n - harmonics) {
+        spectrum[2 * bin] = 0f
+        spectrum[2 * bin + 1] = 0f
+    }
+    fft.inverse(spectrum)
+    return FloatArray(n) { spectrum[2 * it] }
+}
+
+fun extrapolationRow(shapeMix: Double, phaseStretch: Double): FloatArray {
+    val size = 256
+    val a = FloatArray(size) { i ->
+        val p = 2 * PI * i / size
+        (sin(p) + 0.14 * sin(2 * p) + 0.06 * sin(4 * p)).toFloat()
+    }
+    val correspondingB = FloatArray(size) { i ->
+        val p = 2 * PI * i / size
+        (0.6 * sin(p) + 0.38 * sin(2 * p) - 0.08 * sin(4 * p)).toFloat()
+    }
+    val warp = PhaseWarp(rotation = 0.035, coefficients = [0.0, 0.0, 0.45, -0.20].toDoubleArray())
+    val map = warp.phaseMap(size)
+    val b = FloatArray(size) { i -> readCycle(correspondingB, map.inverse(i.toDouble() / size)) }
+    return elasticWaveform(a, b, warp, shapeMix, phaseMix = 0.65, phaseStretch = phaseStretch)
+}
+:::endfold
+
+val score = FloatArray((10.2 * rate).roundToInt())
+val inside = extrapolationRow(0.65, 1.0)
+val outside = extrapolationRow(2.5, 2.2)
+fun normalized(table: FloatArray): FloatArray {
+    val limited = limitHarmonics(table, 16)
+    val scale = 0.19 / kotlin.math.sqrt(limited.sumOf { it.toDouble() * it } / limited.size)
+    return FloatArray(limited.size) { (limited[it] * scale).toFloat() }
+}
+val low = normalized(inside)
+val high = normalized(outside)
+// The central controls change which partial carries the riff. Both oscillators use the same pitch.
+play(score, pat("<[45 48 52 ~] [55 52 48 45] [48 ~ 52 57] [55 52 48 ~]>"), cps = 0.57, gain = 0.9f, attack = 0.015) { hz, length, i ->
+    val pitch = Param(hz.toFloat())
+    val share: Signal = when (i % 4) {
+        0 -> Const(0f)
+        1 -> Line(0f, 1f, (length * 0.40).toFloat())
+        2 -> Const(1f)
+        else -> Line(1f, 0f, (length * 0.72).toFloat())
+    }
+    WavetableOsc(low, pitch) * (Const(1f) - share) + WavetableOsc(high, pitch) * share
+}
+play(score, pat("<[33 ~ ~ 33] [36 ~ 31 ~] [29 ~ ~ 29] [31 ~ 33 ~]>"), cps = 0.57, gain = 0.52f, attack = 0.015, tail = 0.12) { hz, _, _ ->
+    WavetableOsc(low, Param(hz.toFloat()))
+}
+val result = finish(score, echo = 0.27f, delay = 0.219f)
+
+displayAudioSamples(result, rate)
 ```
-
-The note patterns and their per-note controls are in
-[`WaveformMorphMusic.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt).
 
 ## Use the pieces separately
 
@@ -536,7 +1568,7 @@ val alignment =
     dynamicTimeWarp(first.size, second.size, radius = 0.3) { i, j ->
         abs(first[i] - second[j])
     }
-println(alignment?.path)
+println(alignment?.path?.toString() ?: "No alignment inside this band")
 ```
 
 Audio registration compares relative pitch, log RMS, change in level, voicedness and the first
