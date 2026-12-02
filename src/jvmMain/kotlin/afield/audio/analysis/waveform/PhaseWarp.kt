@@ -175,6 +175,7 @@ fun fitPhaseWarp(
 /**
  * Blend periodic waveforms by interpolating their values and their registered phase positions
  * independently. [shapeMix] may extrapolate sample values; [phaseMix] must be convex.
+ * [phaseStretch] scales the placement map while preserving which samples are paired.
  */
 fun elasticWaveform(
     first: FloatArray,
@@ -182,12 +183,15 @@ fun elasticWaveform(
     warp: PhaseWarp,
     shapeMix: Double,
     phaseMix: Double = shapeMix,
+    phaseStretch: Double = 1.0,
 ): FloatArray {
     require(first.size == second.size && first.size >= 4)
     require(phaseMix in 0.0..1.0 && shapeMix.isFinite())
     val identity = PhaseWarp().phaseMap(first.size)
-    return blendWaveforms(listOf(first, second), listOf(identity, warp.phaseMap(first.size)),
-        doubleArrayOf(1 - shapeMix, shapeMix), doubleArrayOf(1 - phaseMix, phaseMix))
+    val maps = listOf(identity, warp.phaseMap(first.size))
+    val placement = if (phaseStretch == 1.0) maps else listOf(identity, warp.scaled(phaseStretch).phaseMap(first.size))
+    return blendWaveforms(listOf(first, second), maps,
+        doubleArrayOf(1 - shapeMix, shapeMix), doubleArrayOf(1 - phaseMix, phaseMix), placement)
 }
 
 internal fun blendWaveforms(
@@ -195,10 +199,11 @@ internal fun blendWaveforms(
     maps: List<PhaseMap>,
     amplitude: DoubleArray,
     geometry: DoubleArray,
+    placement: List<PhaseMap> = maps,
 ): FloatArray {
     val size = rows[0].size
     val combined = PhaseMap(DoubleArray(size + 1) { i ->
-        maps.indices.sumOf { k -> geometry[k] * maps[k].at(i.toDouble() / size) }
+        placement.indices.sumOf { k -> geometry[k] * placement[k].at(i.toDouble() / size) }
     })
     return FloatArray(size) { i ->
         val u = combined.inverse(i.toDouble() / size)

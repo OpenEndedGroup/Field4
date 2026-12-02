@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 27449 of 45542 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 27453 of 45547 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2116 undocumented entry points** (types, top-level functions and values) and 15192 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2116 undocumented entry points** (types, top-level functions and values) and 15193 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -738,7 +738,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [FieldVrWorkspace.kt](../src/jvmMain/kotlin/afield/media/browser/FieldVrWorkspace.kt) | Imaging | — | 0 | 15 | 16% |
 | [PuppetBrowserVrInput.kt](../src/jvmMain/kotlin/afield/media/browser/PuppetBrowserVrInput.kt) | Imaging | — | 0 | 15 | 31% |
 | [OpenAiIdeCodexBridge.kt](../src/jvmMain/kotlin/afield/ai/models/OpenAiIdeCodexBridge.kt) | AI4 | — | 0 | 14 | 26% |
-| [WaveformMorphStudies.kt](../src/jvmMain/kotlin/afield/examples/audio/WaveformMorphStudies.kt) | Examples | — | 0 | 14 | 30% |
+| [WaveformMorphStudies.kt](../src/jvmMain/kotlin/afield/examples/audio/WaveformMorphStudies.kt) | Examples | — | 0 | 14 | 36% |
 | [RigidMotion.kt](../src/jvmMain/kotlin/afield/geometry/kinematics/RigidMotion.kt) | Graphics | — | 0 | 14 | 64% |
 | [BrepTessellator.kt](../src/jvmMain/kotlin/afield/geometry/rhino/BrepTessellator.kt) | Graphics | — | 0 | 14 | 48% |
 | [FabricatePostStack.kt](../src/jvmMain/kotlin/afield/graphics/scene/fabricated/FabricatePostStack.kt) | Renderers | — | 0 | 14 | 17% |
@@ -1193,6 +1193,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [FakeMcpServer.kt](../src/jvmMain/kotlin/afield/examples/ai/FakeMcpServer.kt) | Examples | — | 0 | 1 | 50% |
 | [McpClientSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/ai/McpClientSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
 | [RectslBoxToolsSmokeTest.kt](../src/jvmMain/kotlin/afield/examples/ai/RectslBoxToolsSmokeTest.kt) | Examples | — | 0 | 1 | 50% |
+| [WaveformMorphMusic.kt](../src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt) | Examples | — | 0 | 1 | 50% |
 | [KirigamiPopUp.kt](../src/jvmMain/kotlin/afield/examples/chain/KirigamiPopUp.kt) | Examples | — | 0 | 1 | 87% |
 | [KirigamiSolidChain.kt](../src/jvmMain/kotlin/afield/examples/chain/KirigamiSolidChain.kt) | Examples | — | 0 | 1 | 94% |
 | [PhotoToSolidChain.kt](../src/jvmMain/kotlin/afield/examples/chain/PhotoToSolidChain.kt) | Examples | — | 0 | 1 | 88% |

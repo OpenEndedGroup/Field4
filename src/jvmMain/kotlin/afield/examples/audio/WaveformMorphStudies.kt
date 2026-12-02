@@ -18,6 +18,7 @@ import afield.audio.analysis.waveform.spectralWaveformBlend
 import afield.audio.engine.WavFloatArrayLoader
 import afield.audio.engine.WavFloatArrayWriter
 import afield.audio.synth.FFT
+import afield.audio.synth.LpcDocs
 import afield.audio.synth.LpcWhiten
 import afield.audio.synth.Param
 import afield.audio.synth.Piano
@@ -66,12 +67,10 @@ object WaveformMorphStudies {
             check(it.sampleRate == sampleRate)
         }.samples.let(::levelMatch)
     } }
+    private const val VOWEL_HZ = 174.614
     private val voiceAudio by lazy {
-        val voice = WavFloatArrayLoader.loadWavToFloatArray(assets.resolve("spectral_examples/speech-sung.wav").toString())
-        // Tiny Voca's existing render. Use Field's sample interpolation for the analysis-rate conversion.
-        val reader = StereoAudioSample(voice.samples, sampleRate = voice.sampleRate.toFloat())
-        val ratio = voice.sampleRate.toDouble() / sampleRate
-        FloatArray((voice.samples.size / ratio).toInt()) { reader.readLeft(it * ratio) }
+        val voice = renderSignalsOffline(2.6, LpcDocs.vowelVoice(Param(VOWEL_HZ.toFloat())), sampleRate = sampleRate)[0]
+        levelMatch(voice.also { taper(it, 0, it.size, 0.11) })
     }
 
     private fun levelMatch(samples: FloatArray): FloatArray {
@@ -82,7 +81,9 @@ object WaveformMorphStudies {
     fun recorded(name: String): FloatArray = (if (name == "voice") voiceAudio else instrumentAudio.getValue(name).value).copyOf()
 
     private val surfaces = (instruments + "voice").associateWith { name -> lazy {
-        WaveformSurface.analyze(recorded(name), sampleRate, analysis)
+        val samples = recorded(name)
+        if (name == "voice") WaveformSurface.analyzeWithPitch(samples, sampleRate, analysis) { VOWEL_HZ }
+        else WaveformSurface.analyze(samples, sampleRate, analysis)
     } }
 
     fun surface(name: String): WaveformSurface = surfaces.getValue(name).value
@@ -256,20 +257,8 @@ object WaveformMorphStudies {
         useScorePitch: Boolean = false,
     ): FloatArray {
         require(midi in 36..84 && plainMidi in 36..84 && boltGrams.isFinite() && boltGrams >= 0)
-        fun strike(key: Int, preparations: List<PianoPreparation>) = pianoRender(
-            PIANO_TAKE_SECONDS,
-            Piano(sampleRate = sampleRate, room = Param(0f), thump = Param(0.5f), preparations = preparations),
-        ) {
-            noteOn(key, 0.73, atFrame = (sampleRate * 0.035).toLong())
-            noteOff(key, atFrame = (sampleRate * 1.56).toLong())
-        }.mono
-
-        val clean = strike(plainMidi, emptyList())
-        val bolt = PianoPreparation(
-            midi..midi, position = Param(0.30f), mass = Param(boltGrams.toFloat()),
-            rattle = Param(0.75f), gap = Param(0.12f), string = 1,
-        )
-        val prepared = strike(midi, listOf(bolt))
+        val clean = pianoStrike(plainMidi, emptyList())
+        val prepared = pianoStrike(midi, listOf(looseBolt(midi, boltGrams)))
         fun analyze(samples: FloatArray, key: Int): WaveformSurface {
             val pitch = patMidiToHz(key.toDouble())
             val settings = WaveformAnalysis(minHz = pitch * 0.55, maxHz = pitch * 1.4, attackSeconds = 0.13)
@@ -284,9 +273,47 @@ object WaveformMorphStudies {
         val surfaces = listOf(analyze(clean, plainMidi), analyze(prepared, midi))
         val fit = WaveformRegistration.fit(surfaces, WaveformRegistrationSettings(timeRadius = 0.10))
         val middle = BakedWaveformMorph.bake(fit, WaveformMix.pair(0.5)).render(sampleRate, residualGain = midpointResidualGain)
-        val takes = listOf(clean, middle, prepared)
-        val gain = 0.64f / takes.maxOf { take -> take.maxOf { abs(it) } }.coerceAtLeast(1e-5f)
-        val gap = (PIANO_GAP_SECONDS * sampleRate).toInt()
+        return listeningSequence(listOf(clean, middle, prepared), PIANO_GAP_SECONDS, peak = 0.64f)
+    }
+
+    private fun pianoStrike(key: Int, preparations: List<PianoPreparation>): FloatArray =
+        pianoRender(
+            PIANO_TAKE_SECONDS,
+            Piano(sampleRate = sampleRate, room = Param(0f), thump = Param(0.5f), preparations = preparations),
+        ) {
+            noteOn(key, 0.73, atFrame = (sampleRate * 0.035).toLong())
+            noteOff(key, atFrame = (sampleRate * 1.56).toLong())
+        }.mono
+
+    private fun looseBolt(key: Int, grams: Double = 1.8): PianoPreparation = PianoPreparation(
+        key..key, position = Param(0.30f), mass = Param(grams.toFloat()),
+        rattle = Param(0.75f), gap = Param(0.12f), string = 1,
+    )
+
+    internal val preparedPiano by lazy {
+        val key = 74 // D5, near the recorded cello section's 588 Hz median.
+        val piano = levelMatch(pianoStrike(key, listOf(looseBolt(key))))
+        val frequency = patMidiToHz(key.toDouble())
+        val prepared = WaveformSurface.analyzeWithPitch(piano, sampleRate, analysis) { time ->
+            frequency.takeIf { time in 0.035..1.68 }
+        }
+        piano to prepared
+    }
+
+    /** Recorded bowed cello, an elastic midpoint, and Field's prepared piano at about 588 Hz. */
+    fun preparedCelloComparison(): FloatArray {
+        val (piano, prepared) = preparedPiano
+        val registration = WaveformRegistration.fit(
+            listOf(surface("cello"), prepared), WaveformRegistrationSettings(timeRadius = 0.12),
+        )
+        val morph = BakedWaveformMorph.bake(registration, WaveformMix.pair(0.5))
+        val samples = morph.render(sampleRate, residualGain = 0.5f)
+        return listeningSequence(listOf(recorded("cello"), samples, piano), PIANO_GAP_SECONDS, peak = 0.60f)
+    }
+
+    private fun listeningSequence(takes: List<FloatArray>, gapSeconds: Double, peak: Float? = null): FloatArray {
+        val gain = if (peak == null) 1f else peak / takes.maxOf { take -> take.maxOf { abs(it) } }.coerceAtLeast(1e-5f)
+        val gap = (gapSeconds * sampleRate).toInt()
         val result = FloatArray(takes.sumOf { it.size } + gap * (takes.size - 1))
         var start = 0
         for (take in takes) {
@@ -297,18 +324,46 @@ object WaveformMorphStudies {
         return result
     }
 
+    /**
+     * Two prepared periodic tables share a fundamental. At shape weight 2.5 the weighted
+     * first harmonic cancels. The second and fourth harmonics survive the phase extrapolation.
+     */
+    fun extrapolationRow(shapeMix: Double, phaseStretch: Double): FloatArray {
+        val size = 256
+        val a = FloatArray(size) { i ->
+            val p = 2 * PI * i / size
+            (sin(p) + 0.14 * sin(2 * p) + 0.06 * sin(4 * p)).toFloat()
+        }
+        val correspondingB = FloatArray(size) { i ->
+            val p = 2 * PI * i / size
+            (0.6 * sin(p) + 0.38 * sin(2 * p) - 0.08 * sin(4 * p)).toFloat()
+        }
+        val warp = PhaseWarp(rotation = 0.035, coefficients = doubleArrayOf(0.0, 0.0, 0.45, -0.20))
+        val map = warp.phaseMap(size)
+        val b = FloatArray(size) { i -> periodicSample(correspondingB, map.inverse(i.toDouble() / size)).toFloat() }
+        return elasticWaveform(a, b, warp, shapeMix, phaseMix = 0.65, phaseStretch = phaseStretch)
+    }
+
+    private fun extrapolationClip(extrapolated: Boolean): FloatArray {
+        val cycle = if (extrapolated) extrapolationRow(2.5, 2.2) else extrapolationRow(0.65, 1.0)
+        val wave = bandlimit(cycle, FFT(cycle.size))[5]
+        val gain = (0.18 / rms(wave)).toFloat()
+        return renderSignalsOffline(1.7, WavetableOsc(wave, Param(165f)) * gain, sampleRate = sampleRate)[0]
+    }
+
     private const val PIANO_TAKE_SECONDS = 2.1
     private const val PIANO_GAP_SECONDS = 0.2
     private const val PLAIN_F4 = 65
     private const val PREPARED_A4 = 69
 
     val clipNames: List<String> = listOf(
-        "02-topology", "03-original", "03-periodic", "03-reconstruction",
-        "04-audio", "04-waveform", "04-fourier", "04-elastic",
-        "05-flute-cello", "05-cello-voice", "05-trumpet-clarinet", "05-piano-prepared", "05-piano-pitch-gap", "05-piano-score-pitch",
+        "02-topology", "03-original", "03-periodic", "03-residual",
+        "04-audio", "04-waveform", "04-fourier", "04-elastic", "04-waveform-elastic",
+        "05-flute-cello", "05-cello-voice", "05-trumpet-clarinet", "05-piano-prepared", "05-piano-pitch-gap", "05-piano-score-pitch", "05-prepared-cello",
         "06-second", "06-linear-time", "06-dtw",
         "07-cello", "07-flute-residual", "07-transfer", "07-lpc",
         "08-four-way", "09-interior", "09-extrapolated",
+        "music-hammer-and-bow", "music-sung-strings", "music-octave-switches",
     )
 
     /** All generated audio passes through the same offline renderer used by live Field signals. */
@@ -321,15 +376,29 @@ object WaveformMorphStudies {
             }.toFloatArray()
             "03-original" -> longSource(0)
             "03-periodic" -> longSurfaces[0].periodic()
-            "03-reconstruction" -> longSurfaces[0].reconstruct()
+            "03-residual" -> {
+                val original = longAudio[0]
+                val periodic = longSurfaces[0].periodic()
+                FloatArray(original.size) { (original[it] - periodic[it]) * 40f }
+            }
             "04-audio", "04-waveform", "04-fourier", "04-elastic" -> stationary.getValue(name.substringAfter('-')).copyOf()
-            "05-flute-cello", "05-cello-voice", "05-trumpet-clarinet" -> {
+            "04-waveform-elastic" -> {
+                val a = stationary.getValue("waveform")
+                val b = stationary.getValue("elastic")
+                val difference = FloatArray(a.size) { 16f * (b[it] - a[it]) }
+                listeningSequence(listOf(a, b, a, b, difference), 0.10)
+            }
+            "05-flute-cello", "05-trumpet-clarinet" -> {
                 val names = name.substringAfter('-').split('-')
                 BakedWaveformMorph.bake(instrumentPair(names[0], names[1]), WaveformMix.pair(0.5)).render(sampleRate)
             }
+            "05-cello-voice" -> BakedWaveformMorph.bake(
+                instrumentPair("cello", "voice"), WaveformMix.pair(0.5), relativePitch = true,
+            ).render(sampleRate, baseHz = 261.626, residualGain = 0.18f)
             "05-piano-prepared" -> pianoPreparationComparison()
             "05-piano-pitch-gap" -> pianoPreparationComparison(midi = PREPARED_A4, plainMidi = PLAIN_F4)
             "05-piano-score-pitch" -> pianoPreparationComparison(midi = PREPARED_A4, plainMidi = PLAIN_F4, midpointResidualGain = 0.18f, useScorePitch = true)
+            "05-prepared-cello" -> preparedCelloComparison()
             "06-second" -> longSource(1)
             "06-linear-time", "06-dtw" -> {
                 val reg = longRegistration(if (name == "06-dtw") 0.27 else 0.0)
@@ -339,14 +408,8 @@ object WaveformMorphStudies {
             "07-flute-residual" -> levelMatch(fluteRemainder(surface("flute")))
             "07-transfer", "07-lpc" -> residualTransfer(name == "07-lpc")
             "08-four-way" -> fourWayPath()
-            "09-interior", "09-extrapolated" -> {
-                val extrapolated = name == "09-extrapolated"
-                val geometry = doubleArrayOf(0.15, 0.85)
-                val shape = if (extrapolated) doubleArrayOf(-0.35, 1.35) else geometry
-                val mix = WaveformMix(shape, geometry, geometry, geometry, geometry, geometry, geometry,
-                    phaseStretch = if (extrapolated) 1.7 else 1.0)
-                BakedWaveformMorph.bake(instrumentPair("trumpet", "clarinet"), mix).render(sampleRate)
-            }
+            "09-interior", "09-extrapolated" -> extrapolationClip(name == "09-extrapolated")
+            "music-hammer-and-bow", "music-sung-strings", "music-octave-switches" -> WaveformMorphMusic.render(name)
             else -> error("Unknown waveform study clip: $name")
         }
         return samples.also { taper(it, 0, it.size, 0.012) }
@@ -414,6 +477,18 @@ object WaveformMorphStudies {
         val aligned = onsetError(time)
         val linear = onsetError(longRegistration(0.0))
         println("06 Mean onset alignment error: linear %.3f s, DTW %.3f s".format(Locale.ROOT, linear, aligned))
+        val inside = extrapolationRow(0.65, 1.0)
+        val outside = extrapolationRow(2.5, 2.2)
+        val spectrum = FloatArray(2 * inside.size)
+        val fft = FFT(inside.size)
+        fft.realToComplex(inside, spectrum)
+        fft.forward(spectrum)
+        val firstInside = kotlin.math.hypot(spectrum[2].toDouble(), spectrum[3].toDouble())
+        fft.realToComplex(outside, spectrum)
+        fft.forward(spectrum)
+        val firstOutside = kotlin.math.hypot(spectrum[2].toDouble(), spectrum[3].toDouble())
+        val secondOutside = kotlin.math.hypot(spectrum[4].toDouble(), spectrum[5].toDouble())
+        check(firstOutside < firstInside * 0.01 && firstOutside < secondOutside * 0.01)
         for (name in clipNames) {
             val samples = clip(name)
             check(samples.all { it.isFinite() } && rms(samples) > 0.00001)

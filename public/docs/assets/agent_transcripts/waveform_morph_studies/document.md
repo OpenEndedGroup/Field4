@@ -160,30 +160,20 @@ println("Rotation RMSE: ${recovery.shiftError}, elastic: ${recovery.warpError}")
 <!-- field-box id="extrapolate" index="6" -->
 
 ```edn [field-box id="extrapolate" role="properties"]
-{"id" "extrapolate" "index" 6 "name" "09 Extrapolate shape and phase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "09 Extrapolate shape and phase" "_tombstone" false "frame" #afield/rect [800.0 420.0 310.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "extrapolate_code_.kt" "lines" 20 "characters" 703 "sha256" "eddd09f3cf9962a6ad996b628c3d018754037df9db57fca398f1364461f76740"}]}
+{"id" "extrapolate" "index" 6 "name" "09 Extrapolate shape and phase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "09 Extrapolate shape and phase" "_tombstone" false "frame" #afield/rect [800.0 420.0 310.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "extrapolate_code_.kt" "lines" 10 "characters" 452 "sha256" "ceef7f10060e262d999982e85131915324edc44ab8404a45669cc40322b951b4"}]}
 ```
 
 ```kotlin [field-property box="extrapolate" name="code" path="extrapolate_code_.kt"]
-import afield.audio.analysis.waveform.BakedWaveformMorph
-import afield.audio.analysis.waveform.WaveformMix
 import afield.examples.audio.WaveformMorphStudies
 
-val shape = 1.35
-val phaseStretch = 1.7
-val balance = doubleArrayOf(0.15, 0.85)
-val fit = WaveformMorphStudies.instrumentPair("trumpet", "clarinet")
-val weights = WaveformMix(
-    shape = doubleArrayOf(1 - shape, shape),
-    deformation = balance,
-    pitch = balance,
-    envelope = balance,
-    time = balance,
-    attack = balance,
-    residual = balance,
-    phaseStretch = phaseStretch,
-)
+// At 2.5 the shared fundamental cancels and the octave comes through.
+val shape = 2.5
+val phaseStretch = 2.2
+val pitch = 165f
 val rate = WaveformMorphStudies.sampleRate
-displayAudioSamples(BakedWaveformMorph.bake(fit, weights).render(rate), rate, label = "Extrapolated blend")
+val row = WaveformMorphStudies.extrapolationRow(shape, phaseStretch)
+val note = renderSignalsOffline(1.7, WavetableOsc(row, Param(pitch)) * 0.25f, sampleRate = rate)[0]
+displayAudioSamples(note, rate, label = "Extrapolated cycle")
 ```
 
 ## 8. 05 Morph across instruments

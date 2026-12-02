@@ -8,7 +8,7 @@ recording.
 
 ## Make a blend
 
-[Open the nine studies](agent_transcripts.md#waveform_morph_studies) to run and edit them in Field.
+[Open the nine studies](agent_transcripts.md#waveform_morph_studies) to run and edit them in Field, or start by [listening to the three scores](#play-the-blends).
 
 Paste this into a Kotlin box. It plays a blend of a recorded trumpet and clarinet. Change the
 deformation weight to move the peaks and troughs across the cycle while leaving the blend of
@@ -52,8 +52,8 @@ shared across voices. Use `render(rate)` to audition the same signal offline.
 For a two-source mix, `doubleArrayOf(0.25, 0.75)` gives the second source three quarters of
 the weight. Each weight array sums to one. The geometry and time weights are nonnegative so
 their maps keep going forward. Sample values can extrapolate with signed `shape` weights.
-`phaseStretch` scales the Fourier coefficients of log speed before integrating, so extrapolated
-geometry still has positive speed.
+`phaseStretch` scales the log speed of the phase placement map before integrating. The map
+keeps going forward, and the original correspondence still selects which source samples to pair.
 
 ## 01 · Recover a known deformation
 
@@ -95,9 +95,10 @@ afield.examples.audio.WaveformMorphStudies.clip("02-topology")
 
 ## 03 · Reconstruct a variable-pitch source
 
-Play the source phrase, then just the periodic reconstruction, then the two add-back layers
-with the periodic reconstruction. The phrase is cut from a flute recording, with five pitches,
-unequal note lengths and short rests. Listen to where the breaths, note edges, and tails go.
+The flute phrase has five pitches, unequal note lengths and short rests. Its original and
+periodic layer are close enough to sound alike. Subtract the periodic layer and the difference
+sits 35 dB below the original in RMS. The third player boosts that difference by 32 dB so you
+can hear the note edges, breaths and errors the oscillator left behind.
 
 **Flute phrase, original**
 
@@ -111,15 +112,14 @@ afield.examples.audio.WaveformMorphStudies.clip("03-original")
 afield.examples.audio.WaveformMorphStudies.clip("03-periodic")
 ```
 
-**Recombined layers**
+**What the oscillator left behind · boosted 32 dB**
 
-```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/03-reconstruction.wav" audio-spec="03-reconstruction" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-03-reconstruction"}
-afield.examples.audio.WaveformMorphStudies.clip("03-reconstruction")
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/03-residual.wav" audio-spec="03-residual" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-03-residual"}
+afield.examples.audio.WaveformMorphStudies.clip("03-residual")
 ```
 
-The full sum recovers the input to floating-point precision because the last two layers split the
-difference from the periodic resynthesis. The periodic-only error is the independent measure of
-how much the model captured. You can inspect `surface.pitchFrames` to tell where YIN lost pitch
+Adding the two remainder layers back reproduces every sample of the published original WAV.
+The periodic-only error measures how much of this phrase the oscillator captured. You can inspect `surface.pitchFrames` to tell where YIN lost pitch
 and line up the result with `periodic()`, `attack()` and `residual()`, which all share the
 source's sample clock. The fit uses the centre of the samples that actually contributed to each
 YIN estimate.
@@ -176,14 +176,25 @@ afield.examples.audio.WaveformMorphStudies.clip("04-elastic")
 
 The order is raw audio crossfade, pitch-normalized waveform blend, Fourier magnitude and
 shortest-arc phase blend, and elastic blend. The last three use Field's `WavetableOsc` on the
-same pair of representative cycles after circular alignment. This holds articulation out of the comparison. The four
-files let you hear what the two phase correspondences do with the same cycles.
+same pair of representative cycles after circular alignment.
+
+These two sources sound similar through all three oscillators. The direct and elastic versions
+differ by about 26 dB below the note in the sustain. Hear direct, elastic, direct, elastic,
+then the difference amplified 16 times. The subtraction contains changes in harmonic amplitude
+and phase, including phase changes that can be hard to hear in a held tone.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/04-waveform-elastic.wav" audio-spec="04-waveform-elastic" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-04-waveform-elastic"}
+afield.examples.audio.WaveformMorphStudies.clip("04-waveform-elastic")
+```
+
 
 ## 05 · Blend across instruments
 
 The next three clips run an evolving oscillator through the fitted surfaces. Hear flute to
-cello section, cello section to sung voice, and trumpet to clarinet, each at the midpoint.
-The sung voice is the Tiny Voca and LPC resynthesis from [Signal Examples](spectral_examples.md#speech-a-box-that-talks).
+cello section, cello section to sung vowels, and trumpet to clarinet, each at the midpoint.
+The vowel source is Field's [formant synth](reference/synthesis.md#filters-kt-formantfilter), driven at
+a known pitch. The cello and vowels share a C4 base so the changes in the vowel can be heard
+against a held bowed note.
 
 **Flute and cello**
 
@@ -191,7 +202,7 @@ The sung voice is the Tiny Voca and LPC resynthesis from [Signal Examples](spect
 afield.examples.audio.WaveformMorphStudies.clip("05-flute-cello")
 ```
 
-**Cello and sung voice**
+**Cello and sung vowels**
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-cello-voice.wav" audio-spec="05-cello-voice" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-cello-voice"}
 afield.examples.audio.WaveformMorphStudies.clip("05-cello-voice")
@@ -252,6 +263,17 @@ import afield.examples.audio.WaveformMorphStudies
 
 val comparison = WaveformMorphStudies.pianoPreparationComparison(midi = 69, boltGrams = 1.8, plainMidi = 65)
 displayAudioSamples(comparison, WaveformMorphStudies.sampleRate, label = "Piano · elastic · prepared")
+```
+
+### Prepared cello
+
+The cello recording and the prepared piano D5 are both near 588 Hz. Hear **bowed cello →
+midpoint → prepared piano**. The prepared source uses the same loose bolt as the A4 study.
+The blend follows the pitch of the cello and the scheduled D5 on the piano. It brings in the
+piano strike and half the raw remainder, which carries some of the bolt's rattle.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/05-prepared-cello.wav" audio-spec="05-prepared-cello" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-05-prepared-cello"}
+afield.examples.audio.WaveformMorphStudies.clip("05-prepared-cello")
 ```
 
 ## 06 · Align two evolving phrases
@@ -403,10 +425,10 @@ endpoints and weights.
 
 ## 09 · Extrapolate shape and phase
 
-The first clip uses trumpet and clarinet weights of 0.15 and 0.85. The second keeps the same
-pitch, envelope, time, attack, and residual mix, but uses shape weights −0.35 and 1.35 and scales
-the fitted log phase speed by 1.7. The signed weights push the waveform beyond the clarinet's
-values. The phase edit compresses or stretches the same parts of the cycle more strongly.
+The two source cycles have first-harmonic amplitudes of 1.0 and 0.6, with stronger even harmonics
+in the second. Inside the blend, you hear the oscillator's 165 Hz fundamental. With shape weights
+−1.5 and 2.5, the first harmonic cancels: `−1.5 × 1.0 + 2.5 × 0.6 = 0`. The second harmonic
+survives at 330 Hz. The oscillator keeps running at 165 Hz.
 
 **Inside the blend**
 
@@ -419,6 +441,56 @@ afield.examples.audio.WaveformMorphStudies.clip("09-interior")
 ```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/09-extrapolated.wav" audio-spec="09-extrapolated" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-09-extrapolated"}
 afield.examples.audio.WaveformMorphStudies.clip("09-extrapolated")
 ```
+
+The signed weights change the values. Separately, more than doubling the log-speed coefficients bends the
+phase placement while preserving the correspondence between the source cycles. The map repeats
+its stretch on each half of the cycle, so it keeps the half-cycle symmetry after cancellation.
+The clips have equal RMS. Listen for the octave.
+
+## Play the blends
+
+### Hammer and bow
+
+A D-minor phrase begins each note near the prepared piano and moves into the bowed cello. The
+piano contributes the transient, while the cello supplies most of the level and pitch
+trajectory. Hear the shorter notes answer against a low cello line.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-hammer-and-bow.wav" audio-spec="music-hammer-and-bow" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-hammer-and-bow"}
+afield.examples.audio.WaveformMorphStudies.clip("music-hammer-and-bow")
+```
+
+### Sung strings
+
+One line moves from bow to vowel and back against a lower open fifth. Listen for the vowel
+colour changing inside the sustained notes. Pitch, envelope and phase move independently.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-sung-strings.wav" audio-spec="music-sung-strings" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-sung-strings"}
+afield.examples.audio.WaveformMorphStudies.clip("music-sung-strings")
+```
+
+### Octave switches
+
+A short repeating score uses the two cycles from study 09 at several pitches. Some notes
+change which harmonic dominates midway through. The bass holds the fundamental cycle
+underneath them.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/waveform_morph/music-octave-switches.wav" audio-spec="music-octave-switches" audio-renderer="afield.examples.audio.WaveformMorphStudies" embed=true hidden=true name="wave-morph-music-octave-switches"}
+afield.examples.audio.WaveformMorphStudies.clip("music-octave-switches")
+```
+
+The scores use Field's mini-notation for note onsets, durations and MIDI pitches. At each onset
+the graph gets its own oscillator phase. Here is a compact way to replay one in a Field box.
+
+```diffstatic {data-lang=kotlin}
+import afield.examples.audio.WaveformMorphMusic
+import afield.examples.audio.WaveformMorphStudies
+
+val score = WaveformMorphMusic.render("music-hammer-and-bow")
+displayAudioSamples(score, WaveformMorphStudies.sampleRate, label = "Hammer and bow")
+```
+
+The note patterns and their per-note controls are in
+[`WaveformMorphMusic.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt).
 
 ## Use the pieces separately
 

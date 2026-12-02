@@ -13,5 +13,6 @@ Each excerpt starts at the beginning of its recording. They were mixed down to m
 resampled to 22,050 Hz PCM16 with FFmpeg. The flute excerpt is 4.4 seconds, the others
 2.6 seconds. Each has a 50 ms fade at the end.
 
-The [sung voice](../spectral_examples/speech-sung.wav) was already made inside Field with Tiny
-Voca and LPC resynthesis. The synthetic recovery and topology studies generate their own cycles.
+The sung vowels use Field's `LpcDocs.vowelVoice` formant graph with a glottal pitch of 174.614 Hz.
+The piano recordings use Field's physical piano model. The synthetic recovery, topology
+and octave studies generate their own cycles.

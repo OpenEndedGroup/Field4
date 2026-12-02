@@ -696,13 +696,13 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45542 public symbols across 2018 source files**, 27449 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45547 public symbols across 2019 source files**, 27453 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 249 | 819 | 368 (44%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 250 | 823 | 371 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
@@ -721,7 +721,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Visualization](visualization.md) | 82 | 2195 | 1559 (71%) | Turning a value into something you can look at, without leaving the box. |
 | [Synthesis](synthesis.md) | 56 | 2060 | 1160 (56%) | Field's own signal graph — the part of the audio stack that makes samples rather than arranging them. |
 | [Patterns](patterns.md) | 41 | 1360 | 750 (55%) | Musical time, as a value. |
-| [Audio](audio.md) | 108 | 2787 | 1495 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
+| [Audio](audio.md) | 108 | 2788 | 1496 (53%) | Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. |
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 137 | 3419 | 1741 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 268 | 3744 | 1613 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
@@ -1686,7 +1686,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spatial/<wbr></small> [lp_polytope.kt](graphics.md#lp-polytope-kt) | Graphics | 55 | 53 | The three-dimensional companion of lp_trajectories.kt: the same linear-programming methods, as curve generators, on a convex polytope `{ x : nᵢ·x ≤ bᵢ }` in space. | [Linear programs as curves](../lp_curves.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spatial/<wbr></small> [lp_trajectories.kt](graphics.md#lp-trajectories-kt) | Graphics | 50 | 50 | Linear-programming algorithms on a convex polygon, used as curve generators. | [Linear programs as curves](../lp_curves.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Lpc.kt](audio.md#lpc-kt) | Audio | 40 | 37 |  | [Signal examples: time and frequency](../spectral_examples.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [LpcDocs.kt](audio.md#lpcdocs-kt) | Audio | 5 | 5 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [LpcDocs.kt](audio.md#lpcdocs-kt) | Audio | 6 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>inference/<wbr>onnx/<wbr></small> [Lpips.kt](machine-learning.md#lpips-kt) | Machine learning | 16 | 16 | LPIPS: how different two pictures look, as a learned perceptual distance. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>inference/<wbr>onnx/<wbr></small> [LpipsSmokeTest.kt](machine-learning.md#lpipssmoketest-kt) | Machine learning · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>io/<wbr>timecode/<wbr></small> [Ltc.kt](networking.md#ltc-kt) | Networking | 31 | 20 | Linear timecode as audio: `LtcEncoder` renders SMPTE LTC frames to samples, `LtcDecoder` reads them back from a live or recorded signal, and `TimecodeWav` writes and reads the mono `.wav` files LTC usually travels in. | [SMPTE Timecode: LTC and MIDI Time Code](../smpte_timecode.md) |
@@ -2719,7 +2719,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [WaveDiscovery.kt](graphics.md#wavediscovery-kt) | Graphics | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformMorph.kt](audio.md#waveformmorph-kt) | Audio | 16 | 6 |  | [Elastic waveform morphing](../waveform_morph.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformMorphGrid.kt](audio.md#waveformmorphgrid-kt) | Audio | 6 | 3 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformMorphStudies.kt](examples.md#waveformmorphstudies-kt) | Examples | 20 | 6 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformMorphMusic.kt](examples.md#waveformmorphmusic-kt) | Examples | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformMorphStudies.kt](examples.md#waveformmorphstudies-kt) | Examples | 22 | 8 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformRegistration.kt](audio.md#waveformregistration-kt) | Audio | 12 | 5 |  | [Elastic waveform morphing](../waveform_morph.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>waveform/<wbr></small> [WaveformSurface.kt](audio.md#waveformsurface-kt) | Audio | 23 | 7 |  | [Elastic waveform morphing](../waveform_morph.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>functions/<wbr></small> [WaveshapeWorkedExample.kt](examples.md#waveshapeworkedexample-kt) | Examples | 6 | 3 |  |  |
