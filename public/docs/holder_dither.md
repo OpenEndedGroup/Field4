@@ -169,9 +169,10 @@ import afield.media.image.util.PngEncoder
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 360).grey()
 
 // One, two and three pencils 5 pixels apart, combined with the root-mean-square mean, p = 2.
-val panels = [1, 2, 3].map { n ->
-    HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = -PI / 4, spacing = 5.0)))
-}
+val panels =
+    [1, 2, 3].map { n ->
+        HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = -PI / 4, spacing = 5.0)))
+    }
 val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 3)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
@@ -189,9 +190,12 @@ import afield.media.image.util.PngEncoder
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 260).grey()
 val spacings = [3.0, 4.0, 6.0, 8.0]
 
-val panels = [2, 3].flatMap { n ->
-    spacings.map { s -> HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = PI / 4, spacing = s))) }
-}
+val panels =
+    [2, 3].flatMap { n ->
+        spacings.map { s ->
+            HolderDither.toArgb(HolderDither.dither(face, 2.0, HolderDither.pencils(n, angle = PI / 4, spacing = s)))
+        }
+    }
 val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 4)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
@@ -343,9 +347,10 @@ val smooth = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, 
 // Below a contrast of 0.03 the smooth direction takes over, fully; above 0.08 the paper's rule keeps it.
 val clean = paper.withFallback(smooth, low = 0.03, high = 0.08).quantized(30)
 
-val panels = [paper, smooth, clean].map { field ->
-    HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 4.0)))
-}
+val panels =
+    [paper, smooth, clean].map { field ->
+        HolderDither.toArgb(HolderDither.dither(face, 1.0, field.pencils(spacing = 4.0)))
+    }
 val (pixels, w, h) = HolderDither.montage(panels, face.width, face.height, columns = 3)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
@@ -436,9 +441,10 @@ import afield.media.image.util.PngEncoder
 val face = RgbTone.load("public/docs/assets/holder_dither/lincoln.jpg", width = 480).grey()
 // The paper's rule with the flat-area fallback, as above.
 val smooth = HolderEngraving.structureTensorOrientation(face, gradientBlur = 2, tensorRadius = 10, bias = 3e-5)
-val field = HolderEngraving.paperOrientation(face.blur(5), directions = 30, radius = 8.0)
-    .withFallback(smooth, low = 0.03, high = 0.08)
-    .quantized(30)
+val field =
+    HolderEngraving.paperOrientation(face.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.03, high = 0.08)
+        .quantized(30)
 val pencils = field.pencils(spacing = 5.0)
 
 val binary = HolderEngraving.levels(face, 1.0, pencilsAt = pencils)
@@ -476,12 +482,19 @@ val guide = painting.grey()
 
 // The paper's rule over 30 directions, with the smooth field where the contrast is too low to trust.
 val smooth = HolderEngraving.structureTensorOrientation(guide, gradientBlur = 2, tensorRadius = 8)
-val field = HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
-    .withFallback(smooth, low = 0.02, high = 0.06)
-    .quantized(30)
+val field =
+    HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.02, high = 0.06)
+        .quantized(30)
 
 // Two crossing pencils 3 pixels apart at p = 4; three layers and a little noise, per channel.
-val pixels = HolderEngraving.levelsRgb(painting, p = 4.0, layers = 3.0, noise = 0.25, pencilsAt = field.pencils(spacing = 3.0, count = 2))
+val pixels = HolderEngraving.levelsRgb(
+    painting,
+    p = 4.0,
+    layers = 3.0,
+    noise = 0.25,
+    pencilsAt = field.pencils(spacing = 3.0, count = 2),
+)
 display("main", PngEncoder.encode(pixels, painting.width, painting.height))
 ```
 
@@ -498,9 +511,10 @@ import afield.media.image.util.PngEncoder
 val painting = RgbTone.load("public/docs/assets/holder_dither/vermeer_face.jpg")
 val guide = painting.grey()
 val smooth = HolderEngraving.structureTensorOrientation(guide, gradientBlur = 2, tensorRadius = 8)
-val field = HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
-    .withFallback(smooth, low = 0.02, high = 0.06)
-    .quantized(30)
+val field =
+    HolderEngraving.paperOrientation(guide.blur(5), directions = 30, radius = 8.0)
+        .withFallback(smooth, low = 0.02, high = 0.06)
+        .quantized(30)
 val pencils = field.pencils(spacing = 3.0, count = 2)
 
 // The face, from the brow to the chin.
@@ -508,7 +522,9 @@ val (x0, y0, cw, ch) = [30, 120, 250, 300]
 fun crop(px: IntArray) = IntArray(cw * ch) { px[(y0 + it / cw) * painting.width + x0 + it % cw] }
 
 val powers = [Double.POSITIVE_INFINITY, 4.0, 2.0, 1.0, -1.0, -2.0, -4.0, Double.NEGATIVE_INFINITY]
-val panels = powers.map { p -> crop(HolderEngraving.levelsRgb(painting, p, layers = 3.0, noise = 0.25, pencilsAt = pencils)) }
+val panels = powers.map { p ->
+    crop(HolderEngraving.levelsRgb(painting, p, layers = 3.0, noise = 0.25, pencilsAt = pencils))
+}
 val (pixels, w, h) = HolderDither.montage(panels, cw, ch, columns = 4)
 display("main", PngEncoder.encode(pixels, w, h))
 ```
@@ -566,7 +582,10 @@ val inks = CmykTone.from(photo, blackGeneration = 1.0, blackStart = 0.7)
 // One field for all four inks: the smooth axis where the picture has one, horizontal where it has not.
 val grey = photo.grey()
 val smooth = HolderEngraving.structureTensorOrientation(grey, gradientBlur = 3, tensorRadius = 14, bias = 1e-4)
-val field = smooth.withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012).quantized(24)
+val field =
+    smooth
+        .withFallback(OrientationField.constant(grey.width, grey.height, PI / 2), low = 0.005, high = 0.012)
+        .quantized(24)
 val pixels = HolderEngraving.ditherCmyk(inks, p = 1.0, HolderEngraving.orientedScreens(field, spacing = 5.0))
 display("main", PngEncoder.encode(pixels, photo.width, photo.height))
 ```
@@ -588,15 +607,17 @@ val field = smooth.withFallback(OrientationField.constant(grey.width, grey.heigh
 
 // One pen per ink: streamlines turned by the ink's screen angle, closer together where more of that
 // ink is wanted, and lifted where it is hardly wanted at all. Yellow goes down first, as the lightest.
-val pens = [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
-    val light = inks.lightness(ink)
-    val spacing = HolderEngraving.toneSpacing(light, darkest = 1.4, lightest = 14.0, gamma = 1.5)
-    val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.4, spacing, step = 1.0)
-    val pen = HolderEngraving.toneStrokes(light, paths, cutoff = 0.8)
-    pen.color = vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
-    pen.thickness = 1.6
-    pen
-}
+val pens =
+    [Ink.YELLOW, Ink.CYAN, Ink.MAGENTA, Ink.BLACK].map { ink ->
+        val light = inks.lightness(ink)
+        val spacing = HolderEngraving.toneSpacing(light, darkest = 1.4, lightest = 14.0, gamma = 1.5)
+        val paths = HolderEngraving.streamlines(field.rotated(ink.screenAngle), 1.4, spacing, step = 1.0)
+        val pen = HolderEngraving.toneStrokes(light, paths, cutoff = 0.8)
+        pen.color =
+            vec((ink.argb shr 16 and 255) / 255.0, (ink.argb shr 8 and 255) / 255.0, (ink.argb and 255) / 255.0, 1)
+        pen.thickness = 1.6
+        pen
+    }
 
 val (pw, ph) = [photo.width.toDouble(), photo.height.toDouble()]
 val sheet = FLine().moveTo(0, 0).lineTo(pw, 0).lineTo(pw, ph).lineTo(0, ph).lineTo(0, 0)
@@ -651,7 +672,9 @@ slider("radius R (px)", min = 1.0, max = 24.0, step = 0.5, initialValue = radius
 slider("colour: grey, RGB, CMYK", min = 0.0, max = 2.0, step = 1.0, initialValue = colour) { colour = it }
 slider("layers L", min = 1.0, max = 6.0, step = 0.1, initialValue = layers) { layers = it }
 slider("noise", min = 0.0, max = 1.0, step = 0.01, initialValue = noise) { noise = it }
-slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) { confidence = it }
+slider("flat-area fallback (0: raw paper rule)", min = 0.0, max = 0.2, step = 0.005, initialValue = confidence) {
+    confidence = it
+}
 
 var module = moduleHere()
 var m = Mesh()
