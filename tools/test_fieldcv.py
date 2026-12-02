@@ -262,12 +262,12 @@ class SegmentWithoutTorch(unittest.TestCase):
             seg.add()
 
 
-def _cached_edgetam():
+def _cached_edgetam(device="cpu"):
     """EdgeTAM, only when torch, transformers and the weights are already here: no downloads."""
     import os
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     try:
-        return cv4.Segment(device="cpu")
+        return cv4.Segment(device=device)
     except Exception:  # noqa: BLE001 - any missing piece means skip
         return None
 
@@ -283,6 +283,35 @@ class SegmentModel(unittest.TestCase):
         x0, y0, x1, y1 = r["bboxes"][0]
         self.assertAlmostEqual((x0 + x1) / 2 * W, x + 30, delta=12)
         self.assertAlmostEqual(r["areas"][0], 60 * 60 / (W * H), delta=0.03)
+
+
+    def test_two_segments_on_two_threads_do_not_abort_the_process(self):
+        # Re-running a Field box builds a new Segment while the old pipeline's thread is mid-frame.
+        # On MPS that used to abort the process (a Metal command-buffer assertion), taking Field
+        # with it. Two models stepping at once, on the default device, must simply both finish.
+        import threading
+        first = _cached_edgetam(device=None)
+        if first is None:
+            self.skipTest("EdgeTAM needs the track group and cached weights (yonigozlan/EdgeTAM-hf)")
+        segments = [first, _cached_edgetam(device=None)]
+        done, errors = [], []
+
+        def run(seg):
+            try:
+                seg.add(point=(90 / W, 110 / H))
+                for i in range(4):
+                    seg(cv4.Frame(square_on_texture(60 + 8 * i, 80), i, i * 40))
+                done.append(seg)
+            except Exception as e:  # noqa: BLE001 - reported below
+                errors.append(e)
+
+        threads = [threading.Thread(target=run, args=(s,)) for s in segments]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(300)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(done), 2)
 
 
 if __name__ == "__main__":

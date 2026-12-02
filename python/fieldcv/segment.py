@@ -25,6 +25,7 @@ a small server that does the same for EdgeTAM and SAM 2 behind an HTTP API.
 
 from __future__ import annotations
 
+import threading
 import time
 
 import cv2
@@ -40,6 +41,13 @@ MODELS = {
 
 # BGR, one per object ID, for draw()
 PALETTE = [(60, 220, 255), (255, 120, 60), (90, 255, 90), (255, 80, 220), (80, 160, 255), (255, 255, 80)]
+
+
+# torch drives MPS through one command stream per process. Two threads using it at once (re-running
+# a box builds a new Segment while the old pipeline's thread is still mid-frame) trip a Metal
+# assertion that aborts the whole process, and inside Field that process is Field. Every model call
+# takes this lock.
+_MODEL_LOCK = threading.RLock()
 
 
 def _device(device: str | None) -> str:
@@ -75,8 +83,9 @@ class _Transformers:
         log.set_verbosity_error()
         log.disable_progress_bar()
         try:
-            self.model = getattr(transformers, cls).from_pretrained(repo).to(self.device).eval()
-            self.processor = transformers.Sam2VideoProcessor.from_pretrained(repo)
+            with _MODEL_LOCK:
+                self.model = getattr(transformers, cls).from_pretrained(repo).to(self.device).eval()
+                self.processor = transformers.Sam2VideoProcessor.from_pretrained(repo)
         finally:
             log.set_verbosity(verbosity)
             log.enable_progress_bar()
@@ -84,10 +93,15 @@ class _Transformers:
         self.reset()
 
     def reset(self) -> None:
-        self.session = self.processor.init_video_session(inference_device=self.device, dtype=self.torch.float32)
-        self.index = 0
+        with _MODEL_LOCK:
+            self.session = self.processor.init_video_session(inference_device=self.device, dtype=self.torch.float32)
+            self.index = 0
 
     def step(self, rgb: np.ndarray, prompts: list) -> dict[int, np.ndarray]:
+        with _MODEL_LOCK:
+            return self._step(rgb, prompts)
+
+    def _step(self, rgb: np.ndarray, prompts: list) -> dict[int, np.ndarray]:
         h, w = rgb.shape[:2]
         inputs = self.processor(images=rgb, device=self.device, return_tensors="pt")
         # one call per prompt kind, every object at once: separate calls for objects on the same
