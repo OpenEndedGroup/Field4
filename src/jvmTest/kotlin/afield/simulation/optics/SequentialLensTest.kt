@@ -31,6 +31,15 @@ class SequentialLensTest {
         assertTrue(rim.image!![1] < -1e-3, "a positive spherical lens over-bends its rim rays: ${rim.image!![1]}")
     }
 
+    /** One A₄ term on the back face of a spherical singlet cancels its spherical aberration: the docs' asphere figure. */
+    @Test
+    fun anAsphereTermCorrectsASinglet() {
+        fun rms(a4: Double) = LensPrescription(
+            "s", listOf(LensSurface(7.0, 3.0, 1.545), LensSurface(-16.0, 8.0, 1.0, asphere = listOf(a4))), 2.5,
+        ).focused().rmsSpotRadius(0.0)
+        assertTrue(rms(0.0009) < 0.05 * rms(0.0), "spherical ${rms(0.0)} mm vs aspheric ${rms(0.0009)} mm")
+    }
+
     /** The even-asphere sag adds A₄ρ⁴ + A₆ρ⁶ to the conic, and a k = −1 conic is a paraboloid. */
     @Test
     fun evenAsphereSag() {

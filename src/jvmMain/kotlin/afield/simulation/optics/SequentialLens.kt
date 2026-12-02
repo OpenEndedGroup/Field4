@@ -297,9 +297,11 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
             f.color = Vec4(1f, 1f, 1f, 0.8f)
             f.thickness = 2.5
         }
+        val images = fields.mapNotNull { trace(it, 0.0, 0.0).image?.let { p -> abs(p[1]) } }
+        val sensorHalf = max(clear.last(), (images.maxOrNull() ?: 0.0) * 1.1)
         out += FLine().also { f ->
-            f.moveTo(px(sensorZ), py(-clear.max()))
-            f.lineTo(px(sensorZ), py(clear.max()))
+            f.moveTo(px(sensorZ), py(-sensorHalf))
+            f.lineTo(px(sensorZ), py(sensorHalf))
             f.color = Vec4(1f, 1f, 1f, 0.6f)
             f.thickness = 2.0
         }
@@ -313,7 +315,8 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
                 val z0 = vertices.min() - 0.15 * (sensorZ - vertices.min())
                 val t = (z0 - p0[2]) / (p1[2] - p0[2])
                 f.moveTo(px(z0), py(p0[1] + t * (p1[1] - p0[1])))
-                for (p in r.points.drop(1)) f.lineTo(px(p[2]), py(p[1]))
+                // The stop is not drawn as a corner: in the patent lens it lies behind the first vertex.
+                for ((i, p) in r.points.drop(1).withIndex()) if (i >= surfaces.size || !surfaces[i].stop) f.lineTo(px(p[2]), py(p[1]))
                 f.color = colors[n % colors.size]
                 f.thickness = 1.0
             }

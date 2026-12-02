@@ -1471,8 +1471,10 @@ the *even asphere*: a conic plus a polynomial in the height ρ from the axis,
 z(ρ) = cρ² / (1 + √(1 − (1 + k)c²ρ²)) + A₄ρ⁴ + A₆ρ⁶ + A₈ρ⁸ + …
 
 where c is one over the radius at the middle and k the conic constant (0 a sphere, −1 a paraboloid).
-Below, a single plastic lens with a spherical front and an aspheric back. Drag A₄: a negative one
-flattens the rim of the back face, the rim rays bend less, and at the right value they all meet.
+Below, a single plastic lens with a spherical front and an aspheric back. At A₄ = 0 it is the lens of
+[Spheres miss](#spheres-miss): the rim rays cross the axis short of the middle ones. A positive A₄
+pulls the rim of the back face towards the sensor, flatter than the sphere, so the rim rays bend less;
+near A₄ = 0.0009 they all meet. Drag past it and the rim rays cross too late.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/asphere_singlet.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-asphere_singlet" alt="A side view of one thick lens with parallel rays converging behind it to a tight focus at the sensor, a readout of the A4 coefficient and the spot size, and an A4 slider"}
 :::fold imports
@@ -1481,7 +1483,7 @@ import afield.simulation.optics.*
 
 // A 10 mm lens at f/2: spherical front, even-asphere back, sensor at the paraxial focus.
 val cyan = vec(0.4, 0.9, 1.0, 1.0)
-var a4 = -0.0006
+var a4 = 0.0009
 
 fun draw() {
     val lens = LensPrescription(
@@ -1508,7 +1510,7 @@ fun draw() {
 
 draw()
 controlGroup {
-    slider("A4", -0.0015, 0.0005, step = 0.00005, initialValue = -0.0006) {
+    slider("A4", -0.0005, 0.002, step = 0.00005, initialValue = 0.0009) {
         a4 = it
         draw()
     }
@@ -1525,17 +1527,17 @@ asphere with up to nine coefficients, typed in from the patent's tables. Four of
 same plastic (n = 1.545); the second is a denser one (n = 1.640), darker here, which spreads colours
 differently and so corrects the others' colour.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/smartphone_lens.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-smartphone_lens" alt="A side view of six thin, strongly wavy plastic lens elements, a filter and a sensor, with three fans of rays from straight ahead, 20 degrees and 35 degrees each meeting at its own point on the flat sensor"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/smartphone_lens.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-smartphone_lens" alt="A side view of six thin, strongly wavy plastic lens elements, a filter and a sensor, with three fans of rays from straight ahead, 15 degrees and 28 degrees each meeting at its own point on the flat sensor"}
 :::fold imports
 import afield.simulation.optics.*
 :::endfold
 
 // US 2017/0299845 A1, lens system 110 (Tables 1, 2A-2C).
 val phone = LensPrescription.smartphone()
-val fans = [0.0, 20.0, 35.0]
+val fans = [0.0, 15.0, 28.0]
 val colors = [vec(0.4, 0.9, 1.0, 1.0), vec(0.6, 1.0, 0.5, 1.0), vec(1.0, 0.6, 0.2, 1.0)]
 
-val parts = phone.sideView(fans, colors, scale = 95.0, left = 60.0, axis = 180.0, maxFieldDeg = 38.0, rays = 9)
+val parts = phone.sideView(fans, colors, scale = 75.0, left = 90.0, axis = 180.0, maxFieldDeg = 38.0, rays = 9)
 showPlane(
     parts,
     channel = "side",
@@ -1554,13 +1556,13 @@ markdown(
 The last two elements look nothing like lenses. Near the axis the sixth is a weak negative meniscus;
 towards its rim it turns over and becomes positive. Rays from the middle of the picture use only its
 centre and rays from the edge only its rim, so each part of the picture gets its own correction, and
-the steep fan at 35° is bent back to land on the sensor at a gentle angle.
+the steep fan at 28° is bent back to land on the sensor at a gentle angle.
 
 ### Spot diagrams
 
 To see how sharp a lens is, trace a grid of rays through the whole stop from one star and mark where
 each lands on the sensor. A perfect lens puts them all on one point; the cloud is the *spot diagram*.
-Here are the phone lens's spots at four angles, drawn 100 µm across. The slider multiplies every
+Here are the phone lens's spots at four angles, each panel 20 µm across. The slider multiplies every
 asphere coefficient of the patent lens: at 1 it is the patent's design, at 0 only the spheres and
 conics are left.
 
@@ -1572,8 +1574,8 @@ import afield.simulation.optics.*
 
 val patent = LensPrescription.smartphone()
 val fields = [0.0, 15.0, 28.0, 38.0]
-val panel = 150.0 // px per panel, 100 µm across
-val umPerPanel = 100.0
+val panel = 150.0 // px per panel, 20 µm across
+val umPerPanel = 20.0
 var strength = 1.0
 
 fun draw() {
@@ -1604,7 +1606,7 @@ fun draw() {
                 if (x in left..left + panel && y in top..top + panel) moveTo(x, y)
             }
             pointed = true
-            pointSize = 1.5
+            pointSize = 0.6
             stroked = false
             color = vec(0.4, 0.9, 1.0, 0.9)
         }
