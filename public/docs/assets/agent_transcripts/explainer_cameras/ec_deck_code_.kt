@@ -455,6 +455,50 @@ presentation(title = "Cameras and lenses") {
                 "How far off the sensor each angle focuses: orange the triplet, cyan the phone. [[back]] [[next]]",
             )
         }
+        step("Rims", id = "rims") {
+            audience {
+                figureBeside("lens_rims") {
+                    +"""
+                    ## Rims
+
+                    A real element has an edge. A ray that meets a face beyond its rim is
+                    stopped there, and from the corner of the picture the front and back
+                    rims cut the beam: vignetting.""".md
+                }
+            }
+            markdownNote(
+                "Rim ticks on the triplet's outer elements; from 20° the fan loses its edges to them. [[back]] [[next]]",
+            )
+        }
+        step("Relative illumination", id = "relative-illumination") {
+            audience {
+                figureBeside("relative_illumination") {
+                    +"""
+                    ## Relative illumination
+
+                    The corners are darker twice over: the rims cut the beam, and what is
+                    left comes in tilted. Traced ray by ray, against cos⁴θ.""".md
+                }
+            }
+            markdownNote(
+                "Brightness against field angle: orange the triplet, faint orange with rims, cyan the phone, grey cos⁴θ. [[back]] [[next]]",
+            )
+        }
+        step("Folded light", id = "folded-light") {
+            audience {
+                figureBeside("periscope") {
+                    +"""
+                    ## Folded light
+
+                    A phone is thinner than a telephoto lens is long, so a prism turns the
+                    light into a lens lying along it. Lower the prism's index and the
+                    steepest rays leak out.""".md
+                }
+            }
+            markdownNote(
+                "The periscope: a right-angled prism in front of the triplet. Rays that leak through the long face end in red. [[back]] [[next]]",
+            )
+        }
     }
     section("Further reading") {
         step("Further reading", id = "further-reading") {
