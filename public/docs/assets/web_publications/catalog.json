@@ -1,4 +1,150 @@
 {
+  "deferred": {
+    "assets/agent_transcripts/ceres_free_variables/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/confluence_grid/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/debruijn_tilings_3d_demo/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/debruijn_tilings_demo/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/geodesic_carving/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/geometry_from_disk/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/lp_curves/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/lp_curves_3d/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/madp_geometry/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/manifold_solids/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/mesh_geometry_examples/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/mesh_repair_demo/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/one_cotangent_laplacian/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/polytope_canonical_gallery/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/polytope_conway_demo/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/polytope_conway_gallery/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/polytope_holes_and_chains/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/solidsl_gallery/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/solidsl_notation/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/three_handles/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/three_inspector_wall/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/agent_transcripts/typography_worked_example/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    },
+    "assets/three_output_gallery/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "4fed4b7a732aac6ef0e0c58df47a122b2b35c06dae15afda30dea21d5545e067",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-03"
+    }
+  },
   "documents": {
     "assets/agent_transcripts/a_pen_that_sees/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
