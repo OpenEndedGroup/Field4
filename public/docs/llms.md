@@ -10,6 +10,107 @@ one above it.
 Open **Welcome → AI → LLMs**, or go to `/llms.html`. The left of the page lists every job and
 the registration it runs on; the right lists the registrations, with a form for adding one.
 
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x2600" clip-selector="#docs-llms-crop" screenshot="assets/llms/page.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-page" alt="The whole LLMs page. On the left, What uses what: the coding agents (Coding agent, the landing queue fixer and questions, the docs revision pass, handoff sessions), the routines each with its registration, AI4's chat, small jobs, fallback and the jobs that inherit them, and the cold reader. On the right, the registrations, CLIs then API endpoints, each with what it runs, the key it found and Check, Edit and Remove; below them the Register an LLM form. Private endpoint addresses and home-folder paths read as redacted."}
+ui.eval(
+    """
+    document.getElementById("docs-llms-frame")?.remove()
+    document.getElementById("docs-llms-crop")?.remove()
+    const frame = document.createElement("iframe")
+    frame.id = "docs-llms-frame"
+    frame.src = "/llms.html?redact"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:2600px;border:0;background:#111;z-index:2147483000"
+    document.body.appendChild(frame)
+    return true""".trimIndent(),
+)
+var ready = false
+for (i in 0 until 120) {
+    ui.pause(250)
+    ready =
+        ui.eval(
+                """
+                const d = document.getElementById("docs-llms-frame")?.contentDocument
+                return !!d && d.querySelectorAll("#registrations .reg").length > 0 && !!d.querySelector("table.uses select") &&
+                    /redacted/.test(d.getElementById("file").textContent)""".trimIndent(),
+            )
+            .toString() == "true"
+    if (ready) break
+}
+check(ready) { "/llms.html?redact did not render" }
+ui.pause(1000)
+ui.eval(
+    """
+    const frame = document.getElementById("docs-llms-frame")
+    const box = frame.contentDocument.querySelector("main").getBoundingClientRect()
+    const outer = frame.getBoundingClientRect()
+    const crop = document.createElement("div")
+    crop.id = "docs-llms-crop"
+    crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
+        (outer.left + box.left) + "px;top:" + (outer.top + box.top) + "px;width:" + box.width + "px;height:" + Math.min(box.height, 2590 - box.top) + "px"
+    document.body.appendChild(crop)
+    return true""".trimIndent(),
+)
+```
+
+`/llms.html?redact` is the same page with home-folder paths and the addresses of private endpoints
+masked, for showing it to someone else.
+
+Welcome's **AI** panel shows the three broadest choices, and its **LLMs** button opens the page:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1300" clip-selector="#docs-llms-crop" screenshot="assets/llms/welcome-panel.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-welcome-panel" alt="Welcome's AI section opened, its summary naming the AI4 chat registration, and its LLMs block: pickers for AI4 chat, AI4 small jobs and coding agent, each saying what it inherits, and an LLMs button that opens the page."}
+ui.eval(
+    """
+    document.getElementById("docs-llms-frame")?.remove()
+    document.getElementById("docs-llms-crop")?.remove()
+    const frame = document.createElement("iframe")
+    frame.id = "docs-llms-frame"
+    frame.src = "/welcome"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1300px;border:0;background:#111;z-index:2147483000"
+    document.body.appendChild(frame)
+    return true""".trimIndent(),
+)
+var ready = false
+for (i in 0 until 120) {
+    ui.pause(250)
+    ready =
+        ui.eval(
+                """
+                const d = document.getElementById("docs-llms-frame")?.contentDocument
+                if (!d) return false
+                const splash = d.getElementById("splash-screen")
+                if (splash && !splash.classList.contains("hidden")) return false
+                const panel = d.getElementById("ai-settings-details")
+                const llms = d.getElementById("llm-registry-panel")
+                if (!panel || !llms || llms.hidden || !d.querySelector("#llm-registry-uses select")) return false
+                if (!panel.open) panel.querySelector("summary").click()
+                panel.scrollIntoView({block:"start"})
+                return panel.open""".trimIndent(),
+            )
+            .toString() == "true"
+    if (ready) break
+}
+check(ready) { "/welcome did not show what this capture frames" }
+ui.pause(1000)
+ui.eval(
+    """
+    const frame = document.getElementById("docs-llms-frame")
+    const d = frame.contentDocument
+    const outer = frame.getBoundingClientRect()
+    // Welcome's AI section from its summary row to the end of the LLMs block.
+    const section = d.getElementById("ai-settings-details").getBoundingClientRect()
+    const block = d.getElementById("llm-registry-panel").getBoundingClientRect()
+    const top = section.top
+    const left = section.left
+    const width = section.width
+    const height = block.bottom - section.top + 4
+    const crop = document.createElement("div")
+    crop.id = "docs-llms-crop"
+    crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
+        (outer.left + left) + "px;top:" + (outer.top + top) + "px;width:" + width + "px;height:" + height + "px"
+    document.body.appendChild(crop)
+    return true""".trimIndent(),
+)
+```
+
 ## The common case
 
 A fresh machine already has a registration for each CLI (`claude`, `codex`, `pi`, `field`)
@@ -43,6 +144,60 @@ extra arguments:
 Register the same CLI more than once to keep two settings at hand: `claude` and
 `claude-opus-5-5`, or `pi` and `pi-sol-high`. A routine that suggests a model and effort uses
 them when the registration it runs on names none.
+
+Here is the form for a Pi registration that runs OpenAI's `gpt-6.1-sol` through Pi at high
+thinking, without Pi's extensions:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1100" clip-selector="#docs-llms-crop" screenshot="assets/llms/register-pi.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-register-pi" alt="The LLMs page's Register an LLM form: name pi-sol, kind CLI: Pi, with the hint that Pi signs itself in with pi auth login and takes a provider/id model, model openai/gpt-6.1-sol, effort high, extra arguments --no-extensions, and Register."}
+ui.eval(
+    """
+    document.getElementById("docs-llms-frame")?.remove()
+    document.getElementById("docs-llms-crop")?.remove()
+    const frame = document.createElement("iframe")
+    frame.id = "docs-llms-frame"
+    frame.src = "/llms.html"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1100px;border:0;background:#111;z-index:2147483000"
+    document.body.appendChild(frame)
+    return true""".trimIndent(),
+)
+var formReady = false
+for (i in 0 until 80) {
+    ui.pause(250)
+    formReady =
+        ui.eval(
+                """
+                const d = document.getElementById("docs-llms-frame")?.contentDocument
+                const kind = d?.getElementById("llm-add-kind")
+                if (!kind) return false
+                kind.value = "cli:pi"
+                kind.dispatchEvent(new Event("change"))
+                d.getElementById("llm-add-name").value = "pi-sol"
+                d.getElementById("llm-add-model").value = "openai/gpt-6.1-sol"
+                d.getElementById("llm-add-effort").value = "high"
+                d.getElementById("llm-add-args").value = "--no-extensions"
+                d.getElementById("add").scrollIntoView({block:"start"})
+                return d.getElementById("llm-add-effort").value === "high" && d.getElementById("llm-add-base-url").closest("div").hidden""".trimIndent(),
+            )
+            .toString() == "true"
+    if (formReady) break
+}
+check(formReady) { "The LLMs page's form did not load" }
+ui.pause(800)
+ui.eval(
+    """
+    const frame = document.getElementById("docs-llms-frame")
+    const box = frame.contentDocument.getElementById("add").getBoundingClientRect()
+    const outer = frame.getBoundingClientRect()
+    const crop = document.createElement("div")
+    crop.id = "docs-llms-crop"
+    crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
+        (outer.left + box.left) + "px;top:" + (outer.top + box.top) + "px;width:" + box.width + "px;height:" + (box.height + 4) + "px"
+    document.body.appendChild(crop)
+    return true""".trimIndent(),
+)
+```
+
+Choose **Register** and the new registration appears in the list, ready to be chosen for a job.
 
 An **API** registration is an endpoint AI4 talks to: a provider, a model, an effort, and
 where its key comes from.
@@ -81,7 +236,62 @@ A CLI signs itself in, and Field uses whatever it stored:
 
 ## What uses what
 
-Each job is a **use**. Coding agents:
+Each job is a **use**, and each row on the page is one. The coding agents, all inheriting
+**Coding agent** until one is given its own:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1300" clip-selector="#docs-llms-crop" screenshot="assets/llms/coding-agents.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-coding-agents" alt="The Coding agents group of What uses what on the LLMs page: Coding agent on its default, and the landing queue fixer, landing queue questions, docs revision pass and handoff sessions each inheriting it, every row saying where its choice came from and the FIELD_LLM variable that overrides it for one run."}
+ui.eval(
+    """
+    document.getElementById("docs-llms-frame")?.remove()
+    document.getElementById("docs-llms-crop")?.remove()
+    const frame = document.createElement("iframe")
+    frame.id = "docs-llms-frame"
+    frame.src = "/llms.html"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1300px;border:0;background:#111;z-index:2147483000"
+    document.body.appendChild(frame)
+    return true""".trimIndent(),
+)
+var ready = false
+for (i in 0 until 120) {
+    ui.pause(250)
+    ready =
+        ui.eval(
+                """
+                const d = document.getElementById("docs-llms-frame")?.contentDocument
+                if (!d) return false
+                const heading = [...d.querySelectorAll("#uses h3.group")].find(h => h.textContent === "Coding agents")
+                if (!heading || !d.querySelector("table.uses select")) return false
+                heading.scrollIntoView({block:"start"})
+                d.defaultView.scrollBy(0, -12)
+                return true""".trimIndent(),
+            )
+            .toString() == "true"
+    if (ready) break
+}
+check(ready) { "/llms.html did not show what this capture frames" }
+ui.pause(1000)
+ui.eval(
+    """
+    const frame = document.getElementById("docs-llms-frame")
+    const d = frame.contentDocument
+    const outer = frame.getBoundingClientRect()
+    const heading = [...d.querySelectorAll("#uses h3.group")].find(h => h.textContent === "Coding agents")
+    const table = heading.nextElementSibling
+    const panel = d.getElementById("uses").getBoundingClientRect()
+    const top = heading.getBoundingClientRect().top - 8
+    const left = panel.left
+    const width = panel.width
+    const height = table.getBoundingClientRect().bottom - top + 8
+    const crop = document.createElement("div")
+    crop.id = "docs-llms-crop"
+    crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
+        (outer.left + left) + "px;top:" + (outer.top + top) + "px;width:" + width + "px;height:" + height + "px"
+    document.body.appendChild(crop)
+    return true""".trimIndent(),
+)
+```
+
+The coding-agent uses:
 
 | Use | What it is | Inherits |
 | --- | --- | --- |
@@ -95,6 +305,60 @@ Each job is a **use**. Coding agents:
 
 A routine's own definition may suggest a runner. The suggestion beats **Coding agent**, but not
 a choice for **Routines** or for the routine itself.
+
+AI4's uses inherit from **AI4 chat** or **AI4 small jobs**:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1300" clip-selector="#docs-llms-crop" screenshot="assets/llms/ai4-uses.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-ai4" alt="The AI4 group of What uses what on the LLMs page: AI4 chat, small jobs and fallback with their registrations, and docs search, macros, tool-use improvement, box naming, autocomplete, knob names and the StackSL watchmaker inheriting from chat or small jobs."}
+ui.eval(
+    """
+    document.getElementById("docs-llms-frame")?.remove()
+    document.getElementById("docs-llms-crop")?.remove()
+    const frame = document.createElement("iframe")
+    frame.id = "docs-llms-frame"
+    frame.src = "/llms.html"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1300px;border:0;background:#111;z-index:2147483000"
+    document.body.appendChild(frame)
+    return true""".trimIndent(),
+)
+var ready = false
+for (i in 0 until 120) {
+    ui.pause(250)
+    ready =
+        ui.eval(
+                """
+                const d = document.getElementById("docs-llms-frame")?.contentDocument
+                if (!d) return false
+                const heading = [...d.querySelectorAll("#uses h3.group")].find(h => h.textContent === "AI4")
+                if (!heading || !d.querySelector("table.uses select")) return false
+                heading.scrollIntoView({block:"start"})
+                d.defaultView.scrollBy(0, -12)
+                return true""".trimIndent(),
+            )
+            .toString() == "true"
+    if (ready) break
+}
+check(ready) { "/llms.html did not show what this capture frames" }
+ui.pause(1000)
+ui.eval(
+    """
+    const frame = document.getElementById("docs-llms-frame")
+    const d = frame.contentDocument
+    const outer = frame.getBoundingClientRect()
+    const heading = [...d.querySelectorAll("#uses h3.group")].find(h => h.textContent === "AI4")
+    const table = heading.nextElementSibling
+    const panel = d.getElementById("uses").getBoundingClientRect()
+    const top = heading.getBoundingClientRect().top - 8
+    const left = panel.left
+    const width = panel.width
+    const height = table.getBoundingClientRect().bottom - top + 8
+    const crop = document.createElement("div")
+    crop.id = "docs-llms-crop"
+    crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
+        (outer.left + left) + "px;top:" + (outer.top + top) + "px;width:" + width + "px;height:" + height + "px"
+    document.body.appendChild(crop)
+    return true""".trimIndent(),
+)
+```
 
 AI4, and the tools that talk to an endpoint:
 

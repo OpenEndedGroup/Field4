@@ -13,6 +13,8 @@ main { width: min(1320px, 97vw); }
 header nav { display: flex; gap: 20px; flex-wrap: wrap; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+/* The right column's panels, apart as the columns are. */
+.side { display: grid; gap: 12px; align-content: start; }
 h2 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 10px; }
 h3.group { font-weight: 400; font-size: 13px; color: var(--cyan); margin: 18px 0 6px; }
 h3.group:first-of-type { margin-top: 0; }
@@ -42,6 +44,7 @@ table.uses select { width: 100%; }
 .form .hint { display: block; color: var(--soft); font-size: 11.5px; margin: 3px 0 0; }
 .form input[type=text] { width: min(340px, 100%); }
 .status-line { font-size: 12px; min-height: 1.4em; }
+.reg .status-line:empty { display: none; }
 .status-line.ok { color: var(--ok); }
 .status-line.bad { color: var(--danger); }
 #flash { position: sticky; top: 0; z-index: 3; padding: 0 6px; }
@@ -57,7 +60,7 @@ table.uses select { width: 100%; }
 <div id="flash" class="status-line" role="status" aria-live="polite"></div>
 <div class="layout">
   <section id="uses"><div class="muted">Reading the registry…</div></section>
-  <div>
+  <div class="side">
     <section id="registrations"></section>
     <section id="add"></section>
   </div>
@@ -66,6 +69,27 @@ table.uses select { width: 100%; }
 </main>
 <script>
 let state = null;
+
+// `?redact`: the page as it can be shown to someone else (a screen share, the docs' screenshot).
+// Every path under a home folder reads `~`, and every endpoint host other than a provider's public
+// one, or this machine's loopback, reads ‹host›. Names, models and choices stay.
+const redacting = new URLSearchParams(location.search).has("redact");
+
+/** A file's path on a redacted view: `~/...` under home, else only its last two parts. */
+function redactPath(path) {
+  if (!redacting || !path) return path;
+  const shown = redact(path);
+  return shown.startsWith("~") ? shown : "…/" + shown.split("/").slice(-2).join("/");
+}
+
+function redact(text) {
+  if (!redacting || text == null) return text;
+  const open = new Set(["localhost", "127.0.0.1", "[::1]",
+    ...Object.values(state?.providers || {}).map(p => { try { return new URL(p.baseUrl).hostname; } catch (_) { return ""; } })]);
+  return String(text)
+    .replace(/\/(?:Users|home)\/[^/\s]+/g, "~")
+    .replace(/(https?:\/\/)([^/:\s]+)/g, (whole, scheme, host) => open.has(host) ? whole : `${scheme}‹host›`);
+}
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -179,8 +203,8 @@ function registrationCard(name, r) {
   const status = el("div", { class: "status-line" });
   const facts = [];
   if (r.kind === "api") {
-    facts.push(`${r.baseUrl}`);
-    facts.push(r.keyFound ? `key: ${r.keyFound}` : `no key found in ${r.keySources.join(", ") || "anything"}`);
+    facts.push(redact(r.baseUrl));
+    facts.push(redact(r.keyFound ? `key: ${r.keyFound}` : `no key found in ${r.keySources.join(", ") || "anything"}`));
     if (r.contextTokens) facts.push(`context ${r.contextTokens} tokens`);
   } else if (r.args && r.args.length) facts.push(`extra arguments: ${r.args.join(" ")}`);
   facts.push(r.usedBy.length ? `chosen for ${r.usedBy.join(", ")}` : "not chosen for anything directly");
@@ -228,7 +252,7 @@ function renderAdd(editing = null, current = {}) {
   const effort = el("select", { id: "llm-add-effort" });
   const baseUrl = el("input", { id: "llm-add-base-url", type: "text", value: current.baseUrl || "", spellcheck: "false" });
   const contextTokens = el("input", { type: "text", value: current.contextTokens || "", placeholder: "learned from the server if blank", spellcheck: "false" });
-  const args = el("input", { type: "text", value: (current.args || []).join(" "), placeholder: "--no-extensions", spellcheck: "false" });
+  const args = el("input", { id: "llm-add-args", type: "text", value: (current.args || []).join(" "), placeholder: "--no-extensions", spellcheck: "false" });
   const keyEnv = el("input", { type: "text", value: "", spellcheck: "false" });
   const hint = el("span", { class: "hint" });
   const rows = {};
@@ -275,7 +299,8 @@ function render() {
   renderUses();
   renderRegistrations();
   if (!document.getElementById("add").childElementCount) renderAdd();
-  document.getElementById("file").textContent = `This machine's registry: ${state.file}. tools/llms.py reads and writes the same file.`;
+  document.getElementById("file").textContent = `This machine's registry: ${redactPath(state.file)}. tools/llms.py reads and writes the same file.`
+    + (redacting ? " Paths and private endpoint addresses are redacted on this view (?redact)." : "");
 }
 
 window.addEventListener("hashchange", () => state && renderUses());

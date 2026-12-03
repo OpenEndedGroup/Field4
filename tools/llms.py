@@ -580,7 +580,7 @@ def read_key(registration: dict, *, run_commands: bool = True) -> tuple[str, str
             with contextlib.suppress(OSError):
                 text = path.read_text(encoding="utf-8").strip()
                 if text:
-                    return text, str(path)
+                    return text, _home_relative(path)
         if not run_commands and "ant" in source and find_executable("ant"):
             return "", "ant auth login" + (f" --profile {source['ant']}" if source["ant"] else "")
         if run_commands and ("command" in source or "ant" in source):
@@ -594,6 +594,14 @@ def read_key(registration: dict, *, run_commands: bool = True) -> tuple[str, str
                 if done.returncode == 0 and done.stdout.strip():
                     return done.stdout.strip().splitlines()[-1].strip(), " ".join(argv)
     return None
+
+
+def _home_relative(path: Path) -> str:
+    """*path* as people write it, `~/...` under the home folder, so a page or log never spells out whose."""
+    try:
+        return "~/" + str(Path(path).resolve().relative_to(Path.home().resolve()))
+    except ValueError:
+        return str(path)
 
 
 def expand(path: str) -> Path:
@@ -749,7 +757,7 @@ def state(data: dict | None = None, *, routines: list[dict] | None = None) -> di
         except LookupError as exc:
             row.update(registration="", source="", problems=[str(exc)])
         uses.append(row)
-    return {"file": str(registry_path()), "registrations": regs, "uses": uses, "clis": cat["clis"],
+    return {"file": _home_relative(registry_path()), "registrations": regs, "uses": uses, "clis": cat["clis"],
             "providers": {k: {"title": v["title"], "baseUrl": v["baseUrl"], "efforts": v["efforts"],
                               "keySources": [_describe_source(s) for s in v["key"]]}
                           for k, v in cat["providers"].items()}}
