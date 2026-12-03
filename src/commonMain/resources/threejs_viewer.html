@@ -9964,14 +9964,14 @@ function markingDescribe(pick) {
         partId: source.id, group: groupName, path: [...path]};
 }
 /**
- * World bounds of the vertices `select(source)` keeps: false skips a source, true keeps all of it and a
+ * World bounds of the vertices `keepOf(source)` keeps: false skips a source, true keeps all of it and a
  * function keeps the vertices it accepts. `visibleOnly` also drops hidden parts and the half a section
  * has cut away. Vertices rather than bounding boxes, so an explode or a section is framed as drawn.
  */
-function markingBounds(select, visibleOnly) {
+function markingBounds(keepOf, visibleOnly) {
     const box = new THREE.Box3(), v = new THREE.Vector3();
     for (const s of featureSources()) {
-        const keep = select(s);
+        const keep = keepOf(s);
         if (!keep || (visibleOnly && (!s.slot.object.visible || inspectorState.hidden.has(s.id)))) continue;
         const object = s.slot.object, position = object.geometry.getAttribute('position');
         object.updateWorldMatrix(true, false);
