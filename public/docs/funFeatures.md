@@ -979,7 +979,7 @@ Nesting a box connects it to the box it is nested in, so a nested box sees what 
 
 ## Referencing
 
-Finally, `thisBox.named("foo")` returns the box called "foo", wherever it is in the document, and throws when there is none. Write the `thisBox.`: a bare `named("foo")` in a box finds an unrelated `named` that labels a value for a graphics module (`module += m named "mesh"`).
+Finally, `named("foo")` returns the box called "foo", wherever it is in the document, and throws when there is none.
 
 ## Collaborating
 
