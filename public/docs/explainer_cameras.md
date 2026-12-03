@@ -1872,7 +1872,10 @@ fun draw() {
         interactive = false,
     )
     val lost = 100 * lens.vignetting(20.0)
-    markdown("readout", "rims at ${(100 * rim).f0}% of the clear height: the rims stop ${lost.f0}% of the beam from 20°, none from straight ahead")
+    markdown(
+        "readout",
+        "rims at ${(100 * rim).f0}% of the clear height: the rims stop ${lost.f0}% of the beam from 20°, none from straight ahead",
+    )
 }
 
 draw()
