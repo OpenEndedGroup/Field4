@@ -232,10 +232,10 @@ This prints a line to add with `crontab -e`.
 
 Both `launchd` and `cron` run `tools/routines.py run <name>`. A routine that needs no agent runs
 its script directly. One that does is handed to an agent as a single session that may edit and
-run commands in your checkout. The runner is the first of: `--runner` on that run, the one you chose
-for this machine on the page, `FIELD_AGENT`, the routine's own recommendation, then the agent the
-landing queue uses ([Which agent](landing_queue.md#which-agent)), which is Claude Code unless you
-choose Codex. Each run's output is kept in
+run commands in your checkout. The runner is the first of: `--runner` on that run, the registration
+chosen for the routine on the [LLMs page](llms.md) (or its **Runs on** here), the one chosen for
+**Routines**, `FIELD_AGENT`, the routine's own recommendation, then **Coding agent**, which is
+Claude Code until you choose Codex, Pi or Field AI4. Each run's output is kept in
 `~/.afield/routines/<name>/` for 30 days. To see what a run would start without starting it:
 
 ```diffstatic {data-lang=bash}

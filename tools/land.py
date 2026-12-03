@@ -38,8 +38,8 @@ What the lander does with each round:
    if the fixer declines it bounces the item: the reason and the log path go in `status`, and
    `main` is untouched. Fix the branch, commit, and enqueue again.
 
-The fixer: at a red round, the agent (`claude -p`, or `codex exec` with FIELD_AGENT=codex; see
-tools/field_agent.py) runs in the lander's worktree on the exact tree that failed,
+The fixer: at a red round, the agent chosen for `lander.fixer` (`claude -p`, `codex exec`, `pi` or
+Field AI4; see tools/llms.py) runs in the lander's worktree on the exact tree that failed,
 once per item, for up to FIELD_LAND_FIXER_MIN (15) minutes. It decides whether the failure is a
 small mechanical slip one branch made (a missed count, a citation to something that moved, a
 misplaced KDoc). If so it edits; the lander checks the edit (at most 6 files and 60 lines, no
@@ -83,7 +83,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import field_agent  # noqa: E402  (which agent to ask: claude or codex)
+import field_agent  # noqa: E402  (which agent to ask: tools/llms.py's lander.fixer and lander.ask)
 
 PENDING, LANDED, BOUNCED = "pending", "landed", "bounced"
 DOC = "doc"
@@ -728,18 +728,19 @@ def _ask_huh(queue: Path) -> str:
 
 
 def _ask_agent(prompt: str, context: str, timeout: int = 300) -> str:
-    """Ask the configured agent (field_agent: claude -p or codex exec) about [context], read-only."""
-    agent = field_agent.configured_agent()
-    argv = field_agent.headless_argv(agent)
+    """Ask the agent chosen for `lander.ask` (tools/llms.py) about [context], read-only."""
+    who = field_agent.resolved("lander.ask")
+    agent = field_agent.describe(use="lander.ask")
+    argv = field_agent.llms.headless_argv(who)
     if argv is None:
-        return f"`{agent}` is not installed, so there is nothing to ask. The context it would have read:\n\n" + context
+        return f"`{who.cli}` is not installed, so there is nothing to ask. The context it would have read:\n\n" + context
     try:
         # stdout is the answer; codex narrates its progress on stderr, kept only for when there is no answer.
         result = subprocess.run(argv, input=prompt + context, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, timeout=timeout)
         return result.stdout.strip() or result.stderr.strip()[-2000:] or f"({agent} returned nothing)"
     except subprocess.TimeoutExpired:
-        return f"{field_agent.describe(agent)} took more than {timeout // 60} minutes; giving up."
+        return f"{agent} took more than {timeout // 60} minutes; giving up."
 
 
 # ---------------------------------------------------------------------------- bouncy?
@@ -1796,7 +1797,7 @@ def _fixer_command() -> list[str] | None:
     if custom:
         import shlex
         return shlex.split(custom)
-    return field_agent.headless_argv(edits=True)
+    return field_agent.headless_argv(edits=True, use="lander.fixer")
 
 
 def _fixer_context(members: list[dict], main_sha: str, wt: Path, log: Path, failures: str | None, queue: Path) -> str:
@@ -1982,7 +1983,7 @@ def _try_fixer(members: list[dict], main_sha: str, wt: Path, queue: Path, log: P
         _record_fixer(queue, out, outcome="rejected", branch=culprit["branch"],
                       reason=f"the fix does not apply to {culprit['branch']} on its own, so it is not that branch's alone ({reason})")
         return None
-    message = (f"Lander fixup: {reason}\n\nMade by the landing queue's fixer ({field_agent.describe()}) when {log.stem} went red;\n"
+    message = (f"Lander fixup: {reason}\n\nMade by the landing queue's fixer ({field_agent.describe(use='lander.fixer')}) when {log.stem} went red;\n"
                f"the full guard ran again on it before landing.\n\n"
                f"Lander-Fixup: {culprit['id']} {culprit['sha'][:12]}\n")
     fixer_env = {**env, "GIT_AUTHOR_NAME": "Field lander fixer", "GIT_AUTHOR_EMAIL": "lander-fixer@field.invalid"}

@@ -133,25 +133,20 @@ environment turns the fixer off, and `FIELD_LAND_FIXER_MIN` changes its time lim
 
 ## Which agent
 
-The fixer, `huh` and `bouncy` run Claude Code (`claude -p`) unless you choose Codex CLI
-(`codex exec`). The docs revision pass and its terminals on `/docs-pass.html` use the same
-choice. Set it for one shell with an environment variable:
+The fixer runs on the registration chosen for **Landing queue fixer**, and `huh` and `bouncy` on
+the one for **Landing queue questions**, on the [LLMs page](llms.md). Both inherit **Coding agent**,
+which is Claude Code (`claude -p`) until you choose Codex (`codex exec`), Pi (`pi -p`) or Field's
+own AI4. The registry is one file for the whole machine (`~/.afield/llms.json`), so a lander
+started by `launchd`, which never sees your shell's environment, agrees with it, and it is read
+each time an agent starts, so a change needs no restart. From a terminal:
 
 ```diffstatic {data-lang=bash}
 :::static
-export FIELD_AGENT=codex
+uv run python tools/llms.py use lander.fixer codex
 ```
 
-or for the whole machine, which also reaches a lander started by `launchd` that never sees your
-shell's environment:
-
-```diffstatic {data-lang=bash}
-:::static
-echo codex > ~/.afield/agent
-```
-
-The environment variable wins over the file, and with neither set the agent is `claude`. Any other
-name is ignored. The file is read each time an agent starts, so changing it needs no restart.
+For one run of the lander, `FIELD_LLM_LANDER_FIXER=pi` (or `FIELD_AGENT=codex` for every agent it
+starts) overrides the choice.
 
 The [overnight routines](routines.md) that land their work (`nightly-ci`, `weekly-changelog`,
 `docs-voice`, `docs-teaching-code`, `completion-corpus`) send it through this same queue, so their

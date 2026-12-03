@@ -1500,6 +1500,11 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     // DocumentedApiEvaluationTest, and the file had reached 4.1 GB. Automated servers already move
     // it (`automation_log_environment` in tools/verification_runtime.py); this covers the tests.
     systemProperty("afield.codeUse.path", "build/test-ai-logs/code-use/field-code-use.sqlite")
+    // No test reads this machine's LLM registry (~/.afield/llms.json): a test that wants one points
+    // `afield.ai.configDir` at its own folder (LlmRegistryTest), and every other one sees none, so AI4
+    // answers from the old settings exactly as it did before the registry.
+    environment("AFIELD_LLMS_FILE", "build/test-ai-logs/no-llm-registry/llms.json")
+    environment("AFIELD_LLMS_IMPORT", "off")
 
     // A test worker is a fresh JVM and does not inherit the build's system properties, so the
     // `-Dafield.…=write` switches our characterization tests document for regenerating their

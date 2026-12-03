@@ -151,6 +151,14 @@ journals stay on the orphan `nightly/journal` and `nightly/ci-journal` branches.
 holds only a stub prompt pointing at `main`'s copy, so change a routine by landing an edit there.
 `tools/routines.py status|install|run|check` (`routines/README.md`); `/routines.html` in Field.
 
+### Which LLM
+
+Every job that asks a model — the lander's fixer, the docs revision pass, each routine, every AI4
+use — resolves a registration in `~/.afield/llms.json` (`tools/llms.py`, `/llms.html`;
+[`dev_docs/ai/LLM_REGISTRY.md`](dev_docs/ai/LLM_REGISTRY.md)). Ask through `field_agent.resolved(use)`
+or `createLlmBridge(use = ...)`, never a hard-coded `claude -p` or key file; `FIELD_LLM_<USE>` overrides
+one for a run.
+
 ### Gradle hygiene
 
 - Use the wrapper: `./gradlew compileKotlinJvm` (Windows: `.\gradlew compileKotlinJvm`).

@@ -127,7 +127,7 @@
         <h2>2 · Drain the queue <span class="count" id="queue-count"></span></h2>
         <div class="chips" id="counts"></div>
         <div class="row">
-            <label>agent <select id="agent"><option value="claude">claude</option><option value="codex">codex</option></select></label>
+            <label>agent <select id="agent" title="Any CLI registration (the LLMs page); the first is the one chosen for docs.revise"><option value="">docs.revise</option></select></label> <a href="/llms.html#docs.revise" class="muted">LLMs</a>
             <label>at a time <input id="jobs" type="number" min="1" max="12" value="4"></label>
             <label>tags <input id="tags" placeholder="@voice @accuracy" size="18"></label>
             <label>pages <input id="pages" placeholder="sound.md index.md" size="22"></label>
@@ -144,7 +144,7 @@
 
     <section>
         <h2>3 · Handoffs <span class="count" id="handoff-count"></span></h2>
-        <p class="muted">Work an agent judged too big for a page, worked through in batches, in order: decisions first, because they change what the navigation work is; navigation next, because it moves the pages captures and code land on. <em>Start session</em> makes a worktree for one batch with a brief listing its handoffs, and gives you the command to run there. Or say in a sentence what the batch should do and press <em>Run</em>: an interactive agent (<code>claude</code>, or <code>codex</code> with <code>FIELD_AGENT=codex</code> or <code>~/.afield/agent</code>) works through the batch in that worktree, in a terminal page you answer it in. A blocking handoff holds its page's notes until it is closed.</p>
+        <p class="muted">Work an agent judged too big for a page, worked through in batches, in order: decisions first, because they change what the navigation work is; navigation next, because it moves the pages captures and code land on. <em>Start session</em> makes a worktree for one batch with a brief listing its handoffs, and gives you the command to run there. Or say in a sentence what the batch should do and press <em>Run</em>: an interactive agent (the one chosen for <em>Handoff sessions</em> on the <a href="/llms.html#handoff">LLMs page</a>: Claude Code, Codex or Pi) works through the batch in that worktree, in a terminal page you answer it in. A blocking handoff holds its page's notes until it is closed.</p>
         <div class="row"><button id="group-handoffs" type="button">Group handoffs into batches</button><span class="muted" id="group-hint"></span></div>
         <div id="handoffs"></div>
     </section>
@@ -352,8 +352,8 @@
             + `<td class="num"><select data-act="batch" title="move to another batch">${options}</select> <button data-act="read">${open ? "hide" : "read"}</button> <button data-act="taken">taken</button> <button data-act="done">done…</button> <button data-act="dropped" class="danger">drop…</button></td></tr>`;
     };
     // The agent the handoff terminals start: the server's configured one, not the pass's select.
-    const agentName = () => (view.status && view.status.agent) || "claude";
-    const agentLabel = () => agentName() === "codex" ? "Codex" : "Claude";
+    const agentName = () => (view.status && view.status.handoffAgent) || "claude";
+    const agentLabel = () => ({ codex: "Codex", pi: "Pi", field: "Field AI4" })[agentName()] || "Claude";
     // The sentence box under a batch's action: what this batch should do, run by the agent in its session.
     const renderSentence = (batch, openRows) => {
         const ready = openRows.filter(h => !batch.notLanded.includes(h.id));
@@ -506,8 +506,11 @@
             if (!response.ok) { $("posture").innerHTML = `<div class="notice bad">${esc(await response.text())}</div>`; return; }
             const body = await response.json();
             view.status = body.status || {}; view.job = body.job;
-            // The machine's configured agent (FIELD_AGENT / ~/.afield/agent) is the pass's default until someone picks one.
-            if (view.status.agent && !$("agent").dataset.touched) $("agent").value = view.status.agent;
+            // The registration chosen for docs.revise (the LLMs page) runs the pass unless someone picks another here.
+            if (view.status.agent) {
+                const first = $("agent").options[0];
+                first.textContent = `${view.status.agentDescribed || view.status.agent} (docs.revise)`;
+            }
             renderPosture(body); renderPass(view.status); renderCounts(view.status); renderProgress(view.status.progress);
             renderQuestions(view.status); renderHandoffs(view.status); renderChanges(view.status); renderBuiltLinks(view.status); renderJob(view.job); setButtons();
         } catch (error) {
@@ -519,6 +522,17 @@
     $("finish").onclick = async () => await confirmed("Remove the pass's worktree and branch? The work is already on main.") && act("finish");
     $("abandon").onclick = async () => await confirmed("Throw the whole pass away: remove its worktree and delete its branch, landed or not? Notes the agents resolved stay resolved in the store.") && act("finish", { abandon: true });
     $("agent").onchange = () => { $("agent").dataset.touched = "1"; };
+    // Every CLI registration may run a pass; "" (the first option) is whatever docs.revise resolves to.
+    fetch("/api/llms", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(registry => {
+        if (!registry) return;
+        for (const [name, reg] of Object.entries(registry.registrations)) {
+            if (reg.kind !== "cli") continue;
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = [name, reg.model, reg.effort].filter(Boolean).join(" · ");
+            $("agent").append(option);
+        }
+    }).catch(() => {});
     $("revise").onclick = () => act("revise", { agent: $("agent").value, jobs: Number($("jobs").value) || 4, tags: words($("tags").value), pages: words($("pages").value) });
     $("stop").onclick = () => act("stop");
     $("import-drafts").onclick = () => act("import-drafts");

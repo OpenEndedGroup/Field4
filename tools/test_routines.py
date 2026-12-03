@@ -52,6 +52,10 @@ class Isolated(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FIELD_WORKTREE_BASE": str(self.tmp / "wt"), "FIELD_WORKSPACE": str(self.tmp / "ws")})
         env.start()
         self.addCleanup(env.stop)
+        import llms
+        isolation = llms.isolated(home / ".afield")
+        isolation.__enter__()
+        self.addCleanup(isolation.__exit__, None, None, None)
 
 
 class FieldScheduler(Isolated):
@@ -108,7 +112,7 @@ class FieldScheduler(Isolated):
             self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
 
     def test_claude_routine_runs_may_launch_agents(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
         self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
 
@@ -549,24 +553,27 @@ class Factory(Isolated):
 
     def setUp(self) -> None:
         super().setUp()
-        import field_agent
-        saved = os.environ.pop("FIELD_AGENT", None)
-        self.addCleanup(lambda: saved is not None and os.environ.__setitem__("FIELD_AGENT", saved))
-        patcher = mock.patch.object(field_agent, "AGENT_FILE", self.tmp / "no-agent-file")
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def test_configure_round_trips_and_empty_clears(self):
+        import llms
         write_routine(self.tmp, "alpha")
         result = routines.configure("alpha", self.tmp, enabled=True, schedule="30 2 * * 3", runner="codex",
                                     model="gpt-x", effort="high", note="be brief")
-        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "runner": "codex",
-                                           "model": "gpt-x", "effort": "high", "note": "be brief"})
+        # The runner, model and effort are a registration in llms.json now, not this entry.
+        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "note": "be brief"})
+        data = llms.load()
+        self.assertEqual(data["uses"]["routine.alpha"], "codex-gpt-x-high")
+        self.assertEqual(data["registrations"]["codex-gpt-x-high"], {"cli": "codex", "model": "gpt-x", "effort": "high"})
+        self.assertEqual(routines.runner_choice(routines.find("alpha", self.tmp), {})["registration"], "codex-gpt-x-high")
         self.assertTrue(any("not installed" in w for w in result["warnings"]))
         routines.configure("alpha", self.tmp, schedule="", model="")
         entry = routines.load_config(self.tmp)["routines"]["alpha"]
         self.assertNotIn("schedule", entry)
-        self.assertNotIn("model", entry)
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "codex-high", "the same CLI and effort, no model")
+        routines.configure("alpha", self.tmp, runner="pi")
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "pi", "a bare CLI is its plainest registration")
+        routines.configure("alpha", self.tmp, runner="", model="", effort="")
+        self.assertNotIn("routine.alpha", llms.load()["uses"], "all three empty: inherit `routines` again")
         self.assertEqual(routines.enabled_names(routines.load_config(self.tmp)), {"alpha"})
 
     def test_configure_refuses_what_the_dispatcher_cannot_run(self):
@@ -589,22 +596,34 @@ class Factory(Isolated):
         self.assertEqual((entry["schedule"], entry["suggestedSchedule"]), ("0 3 * * *", "0 1 * * *"))
 
     def test_runner_choice_order_and_recommendation(self):
+        import llms
         write_routine(self.tmp, "alpha", runner="codex", **{"codex-model": "gpt-rec", "claude-model": "opus", "effort": "medium"})
         routine = routines.find("alpha", self.tmp)
-        self.assertEqual(routines.runner_choice(routine, {}),
-                         {"runner": "codex", "model": "gpt-rec", "effort": "medium", "source": "routine"})
+        choice = routines.runner_choice(routine, {})
+        self.assertEqual({k: choice[k] for k in ("runner", "registration", "model", "effort")},
+                         {"runner": "codex", "registration": "codex", "model": "gpt-rec", "effort": "medium"})
+        self.assertEqual(choice["source"], "suggested by routine.alpha")
         with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
-            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus")
-            machine = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"})
-            self.assertEqual((machine["runner"], machine["model"], machine["source"]), ("codex", "gpt-mine", "this machine"))
-        # A machine model chosen for codex is not handed to claude.
-        explicit = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"}, runner="claude")
+            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus", "FIELD_AGENT outranks the suggestion")
+        llms.add("codex-mine", {"cli": "codex", "model": "gpt-mine"})
+        llms.set_use("routine.alpha", "codex-mine")
+        mine = routines.runner_choice(routine, {})
+        self.assertEqual((mine["runner"], mine["model"], mine["source"]), ("codex", "gpt-mine", "llms.json: routine.alpha"))
+        with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
+            self.assertEqual(routines.runner_choice(routine, {})["registration"], "codex-mine",
+                             "the routine's own choice outranks FIELD_AGENT")
+        llms.set_use("routine.alpha", "")
+        llms.set_use("routines", "pi")
+        self.assertEqual(routines.runner_choice(routine, {})["runner"], "pi", "`routines` outranks the suggestion")
+        # A model chosen for codex is not handed to claude.
+        explicit = routines.runner_choice(routine, {}, runner="claude")
         self.assertEqual((explicit["runner"], explicit["model"]), ("claude", "opus"))
+        llms.set_use("routines", "")
         write_routine(self.tmp, "plain")
-        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default")
+        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default (inherited from agent)")
 
     def test_agent_argv_flags(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
             claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
             named = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True, session_id="s-1")
@@ -694,7 +713,7 @@ class Factory(Isolated):
         # The caller's own value wins (setdefault), so run without one: a session resumed with
         # CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ran this suite on 2026-12-03 and saw its own 0.
         without = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"}
-        with mock.patch("field_agent.find_executable", return_value=str(fake)), \
+        with mock.patch("llms.find_executable", return_value=str(fake)), \
                 mock.patch.dict("os.environ", without, clear=True), \
                 mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(routine, self.tmp), 0)
@@ -732,7 +751,7 @@ class Factory(Isolated):
         routine = routines.find("alpha", self.tmp)
         self.assertTrue(routines._verdict(routine, failed).startswith("could not sign in to claude"))
         found = {"claude": "/bin/claude", "codex": None}
-        with mock.patch("field_agent.find_executable", side_effect=found.get):
+        with mock.patch("llms.find_executable", side_effect=found.get):
             machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
             by = {r["runner"]: r for r in machine["runners"]}
             self.assertEqual(by["claude"]["usedBy"], ["alpha"])
@@ -853,7 +872,7 @@ class Factory(Isolated):
         log = logs / "20261203-003200-000000.log"
         log.write_text(claude_head + "work\n# exit 0\n")
         routine = routines.find("alpha", self.tmp)
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv, cwd = routines.resume_argv(routine, str(log))
             self.assertEqual(argv, ["/bin/claude", "--resume", sid])
             self.assertEqual(cwd, self.tmp)
@@ -875,7 +894,7 @@ class Factory(Isolated):
                        "Queued docs/teaching-code-x for landing.\n\n# exit 0\n")
         routine = routines.find("alpha", self.tmp)
         asked = routines.post("alpha", "routine", "Land this one?", "docs/teaching-code-x is ready")
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv, cwd = routines.handoff_argv(routine, str(log), self.tmp)
         brief = logs / "handoffs" / "20261202-150553-000000.md"
         text = brief.read_text()

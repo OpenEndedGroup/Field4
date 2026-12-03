@@ -30,8 +30,8 @@ regex needs no quoting), then the instructions a run follows.
 | `name` | The folder name. |
 | `title`, `summary` | What `/routines.html` and `routines.py list` show. |
 | `kind` | `agent`: a coding agent follows the body. `command`: a scheduler runs `command` directly, no agent. |
-| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex` or `field`. A machine's choice on the Routines page wins over it. |
-| `claude-model`, `codex-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`). |
+| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex`, `pi` or `field`. A choice for the routine, or for Routines, in the LLM registry wins over it. |
+| `claude-model`, `codex-model`, `pi-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`, `openai/gpt-6.1-sol`). |
 | `effort` | The reasoning effort it recommends: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `command` | For `command` routines: an argv, relative to the checkout. |
 | `schedule` | The suggested time, as five-field cron in local time. |
@@ -94,7 +94,7 @@ every minute. With no names, `tick` dispatches whatever this machine's configura
 | --- | --- |
 | `enabled` | Field's scheduler runs it. |
 | `schedule` | Five-field cron that replaces the routine's suggested `schedule` on this machine (daily, weekly or every N hours). |
-| `runner`, `model`, `effort` | Who runs an agent routine. Unset, the order is `FIELD_AGENT`, the routine's own `runner` / `<runner>-model` / `effort`, then `~/.afield/agent`. |
+| (runner) | Who runs an agent routine is `routine.<name>` in the LLM registry (`tools/llms.py`, `/llms.html`): its registration, else `routines`, `FIELD_AGENT`, the routine's own `runner`, then `agent`. The routine's `<runner>-model` and `effort` apply when the registration names none. Entries written before the registry kept `runner`, `model` and `effort` here; the registry imported them. |
 | `note` | A standing note from Marc, appended to every run's prompt. For a one-off, use the mailbox. |
 
 launchd hands a job none of your shell's environment, so a variable every run needs goes into the
@@ -177,7 +177,7 @@ python3 tools/routines.py run nightly-ci --dry-run                   # what a sc
 ```
 
 `run` is what launchd and cron call. A command routine runs its command; an agent routine goes to
-the agent `tools/field_agent.py` picks (`FIELD_AGENT` or `~/.afield/agent`) as one unattended
+the agent the LLM registry picks for `routine.<name>` (`tools/llms.py`) as one unattended
 session that may edit and run commands in the checkout. Its output is kept in
 `~/.afield/routines/<name>/` for 30 days.
 

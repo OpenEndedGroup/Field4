@@ -166,11 +166,12 @@ object Ai4GlslAutocomplete {
         activeBridge?.takeIf { bridgeRevision == revision }?.let { return it }
         val fastModel = System.getenv("AFIELD_SHADER_AUTOCOMPLETE_MODEL")
             ?: System.getenv("AFIELD_GLSL_AUTOCOMPLETE_MODEL")
-            ?: Ai4ModelDefaults.fastModel()
+            ?: Ai4ModelDefaults.modelFor("ai4.autocomplete")
         return createLlmBridge(
             model = fastModel,
             log = SilentLog,
-            reasoningEffort = LlmReasoningEffort.LOW
+            reasoningEffort = LlmReasoningEffort.LOW,
+            use = "ai4.autocomplete"
         ).also {
             threadByKey.clear()
             activeBridge = it

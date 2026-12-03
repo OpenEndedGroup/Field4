@@ -12,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import field_agent  # noqa: E402
+import llms  # noqa: E402
 
 
 class FieldAgentTest(unittest.TestCase):
@@ -21,44 +22,64 @@ class FieldAgentTest(unittest.TestCase):
         self.file = self.root / "agent"
         self.bin = self.root / "bin"
         self.bin.mkdir()
-        for name in ("claude", "codex"):
+        for name in ("claude", "codex", "pi"):
             exe = self.bin / name
             exe.write_text("#!/bin/sh\n")
             exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
-        env = {k: v for k, v in os.environ.items() if k != "FIELD_AGENT"}
-        env["PATH"] = str(self.bin)
-        self.patches = [mock.patch.dict(os.environ, env, clear=True), mock.patch.object(field_agent, "AGENT_FILE", self.file)]
-        for patch in self.patches:
-            patch.start()
+        self.isolation = llms.isolated(self.root, {"PATH": str(self.bin)})
+        self.isolation.__enter__()
+        self.install = mock.patch.object(llms, "INSTALL_DIRS", ())
+        self.install.start()
+        self.home = mock.patch.object(llms.Path, "home", return_value=self.root)
+        self.home.start()
 
     def tearDown(self) -> None:
-        for patch in reversed(self.patches):
-            patch.stop()
+        self.home.stop()
+        self.install.stop()
+        self.isolation.__exit__(None, None, None)
         self._tmp.cleanup()
 
-    def test_environment_then_file_then_claude(self) -> None:
+    def test_environment_then_registry_then_claude(self) -> None:
         self.assertEqual(field_agent.configured_agent(), "claude")
-        self.file.write_text("codex   # this machine\n")
+        llms.set_use("agent", "codex")
         self.assertEqual(field_agent.configured_agent(), "codex")
         os.environ["FIELD_AGENT"] = "CLAUDE"
         self.assertEqual(field_agent.configured_agent(), "claude")
         os.environ["FIELD_AGENT"] = "rm -rf /"
         self.assertEqual(field_agent.configured_agent(), "codex", "an unknown name falls through, it is never run")
+        os.environ["FIELD_LLM_LANDER_FIXER"] = "pi"
+        self.assertEqual(field_agent.configured_agent("lander.fixer"), "pi")
+        self.assertEqual(field_agent.configured_agent("lander.ask"), "codex")
+
+    def test_the_old_agent_file_is_imported_once(self) -> None:
+        self.file.write_text("codex   # this machine\n")
+        self.assertEqual(field_agent.configured_agent(), "codex")
+        self.file.write_text("claude\n")
+        self.assertEqual(field_agent.configured_agent(), "codex", "after the import only llms.json is read")
 
     def test_headless_commands_read_the_prompt_on_stdin(self) -> None:
-        claude, codex = str(self.bin / "claude"), str(self.bin / "codex")
+        claude, codex, pi = (str(self.bin / n) for n in ("claude", "codex", "pi"))
         self.assertEqual(field_agent.headless_argv("claude"), [claude, "-p", "--output-format", "text"])
         self.assertEqual(field_agent.headless_argv("codex"), [codex, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"])
+        self.assertEqual(field_agent.headless_argv("pi"), [pi, "-p", "--no-session", "--tools", "read,grep,find,ls"])
         self.assertIn("acceptEdits", field_agent.headless_argv("claude", edits=True))
         self.assertIn("danger-full-access", field_agent.headless_argv("codex", edits=True))
+        self.assertNotIn("--tools", field_agent.headless_argv("pi", edits=True), "with edits pi keeps its own tools")
         self.assertEqual(field_agent.describe("codex"), "codex exec")
+
+    def test_a_registrations_model_and_effort_reach_the_command(self) -> None:
+        llms.add("pi-sol", {"cli": "pi", "model": "openai/gpt-6.1-sol", "effort": "high", "args": ["--no-extensions"]})
+        llms.add("codex-max", {"cli": "codex", "model": "gpt-6.1-sol", "effort": "max"})
+        self.assertEqual(field_agent.headless_argv("pi-sol")[-5:], ["--model", "openai/gpt-6.1-sol", "--thinking", "high", "--no-extensions"])
+        self.assertEqual(field_agent.headless_argv("codex-max")[-5:], ["--model", "gpt-6.1-sol", "-c", "model_reasoning_effort=xhigh", "-"],
+                         "codex has no max: it gets xhigh, and the prompt still comes last")
+        self.assertEqual(field_agent.describe("pi-sol"), "pi · openai/gpt-6.1-sol · high")
 
     def test_a_missing_agent_is_none_not_a_bare_name(self) -> None:
         (self.bin / "codex").unlink()
-        with mock.patch.object(field_agent, "INSTALL_DIRS", ()):
-            self.assertIsNone(field_agent.headless_argv("codex"))
+        self.assertIsNone(field_agent.headless_argv("codex"))
 
-    def test_field_is_a_third_choice_that_needs_no_executable(self) -> None:
+    def test_field_is_a_fourth_choice_that_needs_no_executable(self) -> None:
         os.environ["FIELD_AGENT"] = "field"
         self.assertEqual(field_agent.configured_agent(), "field")
         argv = field_agent.headless_argv()

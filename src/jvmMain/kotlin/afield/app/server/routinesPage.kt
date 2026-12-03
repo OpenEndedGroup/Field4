@@ -37,14 +37,20 @@ private val routineName = Regex("[a-z][a-z0-9-]{1,40}")
 /** The schedulers `routines.py install` renders for. */
 internal val routineHarnesses = setOf("prompt", "launchd", "cron")
 
-/** The runners `routines.py configure` and `start` take; empty clears a choice. */
-internal val routineRunners = setOf("", "claude", "codex", "field")
+/**
+ * What `routines.py configure` and `start` take as a runner: a CLI registration from `llms.json`
+ * (`claude`, `codex`, `pi`, `field`, or one with its own model, such as `claude-opus-5-5`); empty
+ * clears a choice. `routines.py` refuses a name that is not registered.
+ */
+private val routineRunner = Regex("([a-z0-9][a-z0-9._-]{0,47})?")
+
+internal fun isRoutineRunner(value: String): Boolean = routineRunner.matches(value)
 
 /** The efforts `routines.py configure` and `start` take; empty clears a choice. */
-internal val routineEfforts = setOf("", "low", "medium", "high", "xhigh", "max")
+internal val routineEfforts = setOf("", "off", "minimal", "low", "medium", "high", "xhigh", "max")
 
 private val routineCron = Regex("[0-9*/,\\- ]{9,64}")
-private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:\\[\\]-]{0,63})?")
+private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:/@\\[\\]-]{0,127})?")
 private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc)")
 
 /** A token from `claude setup-token`, once whitespace is gone: a paste of one that the terminal
@@ -145,7 +151,7 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
             val runner = request.runner.orEmpty()
             val model = request.model.orEmpty()
             val effort = request.effort.orEmpty()
-            if (!named || runner !in routineRunners || !routineModel.matches(model) || effort !in routineEfforts) return null
+            if (!named || !isRoutineRunner(runner) || !routineModel.matches(model) || effort !in routineEfforts) return null
             val flags = listOf("--runner" to runner, "--model" to model, "--effort" to effort)
                 .filter { it.second.isNotEmpty() }.map { "${it.first}=${it.second}" }
             RoutineCommand(listOf("start", name, "--json") + flags)
@@ -208,7 +214,7 @@ private fun configureCommand(request: RoutineAction): RoutineCommand? {
     val schedule = request.schedule?.trim()
     val valid = routineName.matches(request.name) &&
         (schedule.isNullOrEmpty() || routineCron.matches(schedule)) &&
-        (request.runner == null || request.runner in routineRunners) &&
+        (request.runner == null || isRoutineRunner(request.runner)) &&
         (request.model == null || routineModel.matches(request.model)) &&
         (request.effort == null || request.effort in routineEfforts) &&
         (request.note == null || request.note.length <= 4000) &&

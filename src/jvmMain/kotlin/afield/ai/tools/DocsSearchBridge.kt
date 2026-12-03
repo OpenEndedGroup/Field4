@@ -37,8 +37,8 @@ import java.util.UUID
  */
 class DocsSearchBridge(
     private val log: LogSink = StdoutLog,
-    model: String = Ai4ModelDefaults.envOrDefault("AFIELD_DOCS_SEARCH_MODEL", Ai4ModelDefaults.flagshipModel()),
-    private val bridge: LlmBridge = createLlmBridge(model, log)
+    model: String = Ai4ModelDefaults.envOrDefault("AFIELD_DOCS_SEARCH_MODEL", Ai4ModelDefaults.modelFor("ai4.docs-search")),
+    private val bridge: LlmBridge = createLlmBridge(model, log, use = "ai4.docs-search")
 ) {
     private val trace: TraceLogger? = TraceLogger.fromEnv()
 

@@ -43,7 +43,7 @@ check and update the notes. This uses your key and can incur charges. Read or de
 at any time, set `AFIELD_AI4_DREAM=manual` to stop those background passes, or set
 `AFIELD_AI4_MEMORY=off` to turn memory off.
 
-Providers and model/account settings appear in **Welcome → AI**. With [Local AI](local_ai.md),
+Providers, models and keys are registrations on the [LLMs page](llms.md) (**Welcome → AI → LLMs**). With [Local AI](local_ai.md),
 requests go to the model endpoint you choose, which can run on this computer or another machine
 you own. Hosted-provider requests use your own API key or
 configured agent account and can incur that provider's charges. Provider retention and data handling

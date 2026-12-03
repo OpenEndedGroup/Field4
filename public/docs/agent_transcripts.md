@@ -534,7 +534,7 @@ See [Reading Saved AI4 Chats](ai4_chat_archive.md).
 
 **The repo tools Field's agent edits a checkout with**, in one box. It makes a three-file toy checkout
 in a temporary directory, then searches it, patches a misspelling, and reads the line back, all through
-the same tools AI4 calls when `FIELD_AGENT=field` hands it a docs revision or a landing question. The
+the same tools AI4 calls when a docs revision or a landing question runs on the `field` registration ([LLMs and Keys](llms.md)). The
 rest of its output is what the job's scope refuses: a path outside the readable list, `..`, a symbolic
 link out of the root, `.git`, a read-only page, and a generated file. No model and no API key.
 
