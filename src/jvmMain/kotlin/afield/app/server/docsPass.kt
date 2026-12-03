@@ -114,16 +114,16 @@ private val docsPassTag = Regex("[a-z][a-z0-9_-]{0,63}")
 private val docsPassPage = Regex("[A-Za-z0-9_./-]{1,200}")
 private val docsPassHandoffId = Regex("[0-9a-fA-F-]{8,36}")
 
-/**
- * The `docs_notes.py` arguments for [request], or `null` when anything in it is not what the page
- * would send. Arguments go to the process as an argv, never through a shell, so this is about
- * refusing nonsense early rather than about quoting.
- */
 /** A registration name as `tools/llms.py` allows one, or empty. */
 private val docsPassAgent = Regex("([a-z0-9][a-z0-9._-]{0,47})?")
 
 private fun agentArgument(agent: String): List<String> = if (agent.isEmpty()) emptyList() else listOf("--agent", agent)
 
+/**
+ * The `docs_notes.py` arguments for [request], or `null` when anything in it is not what the page
+ * would send. Arguments go to the process as an argv, never through a shell, so this is about
+ * refusing nonsense early rather than about quoting.
+ */
 internal fun docsPassArguments(request: DocsPassAction): List<String>? {
     fun safePath(value: String) = value.isNotBlank() && docsPassPage.matches(value) && value.first().isLetterOrDigit() &&
         value.split('/').none { it == ".." || it.isEmpty() }
