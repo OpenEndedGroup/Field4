@@ -794,6 +794,19 @@ run and every frame. A visualizer keeps its values there (the last 120 values of
 which is how it fills up across frames. A marker lives in memory only and is not saved
 with the document.
 
+Everything a marker draws goes into the editor beside its own line of code, and the code itself
+does not move:
+
+- a [histogram, a history or a one-line summary](#histogram-history-and-summary-stats) of the
+  values it has seen;
+- a [piano roll](#piano-rolls-in-the-editor) of the notes coming up;
+- a line over, or a box around, the note of a [pattern](#patterns-played-out-in-their-own-text)
+  that is sounding;
+- [glyphs above characters](#glyphs-above-a-string-bop) of a string of your own (`bop`);
+- a [sparkline](#sparklines) of recent values after the end of the line.
+
+[Which lines ran](#which-lines-ran) colours the line numbers too, but needs no marker.
+
 The editor will write one for you. Press ++cmd+shift+period++, or ++f1++ and **Insert Stack
 Mark**, and Field inserts `__m("…")` at the cursor with a fresh, unique id, such as
 `__m("Zq3kH0B-a7")`. The editor draws that text as a single rune, ᛟ, and the cursor steps over it
@@ -876,6 +889,13 @@ Those three calls all share the same basic idea:
 - `ᛟ.stats(value)` gives a compact summary panel.
 
 Here ᛟ is the [marker](#markers) rune the editor draws over `__m("…")`.
+
+AI4 cannot see these panels, so each one also reaches it as a line when a turn starts, worked out
+from the same values: a histogram as its bins, range, fullest bin, median and skew, such as
+`histogram: 100 samples in 8 bins, range 2.84e-04..1, mode 2.84e-04..0.125 (27), median 0.456,
+roughly symmetric`; a history as its latest value, range and trend; stats as mean, sd, median and
+range. A `pianoRoll` marker does the same with its notes, pitch range and what sounds now
+([AI4 tools](ai4_tools.md)).
 
 These functions are **passthroughs**. They return the value they were given, so you can drop them into a chain when you want to inspect the value flowing through a wire without changing the computation:
 
@@ -1016,6 +1036,96 @@ loop {
 ```
 
 Use it for sequencers, generative rhythm systems, or anything where you want to see future note structure without leaving the code.
+
+### Patterns, played out in their own text
+
+A [pattern](reference/patterns.md) knows which characters of its mini-notation string each note
+came from, so it can mark the note it is playing in the code itself. Hang either of two
+visualizers off a [marker](#markers) inside `respond`:
+
+- `patOverline(event)` draws a line above the note that is sounding. The line fills from left to
+  right over the note's length, and the last few notes stay behind it as fainter lines, so you can
+  see where the pattern has just been.
+- `patHighlight(event)` puts a box around the note.
+
+Both take a `color`, and they combine on the same marker. Here the drums get the overline alone and
+the melody gets both, in magenta:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-pat-overline.png" alt="two patterns in the editor: a blue line fills above the drum step that is playing, with fainter lines over the steps just played; the melody's current note is boxed in magenta under its own magenta line" wait="2.2" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="pat-overline"}
+:::static
+pat("bd [hh hh] sd <cp [cp cp]>").respond(cps = 0.5) { event ->
+    __m("drums").patOverline(event)
+} + pat("c e g <b [a f]>").respond(cps = 0.5) { event ->
+    __m("melody").patOverline(event, color = "#f0a")
+    __m("melody").patHighlight(event, color = "#f0a")
+}
+```
+
+`patOverline(event, trail = 0)` draws only the note that is playing. Give two calls on one marker
+different `key`s and each keeps its own line and trail. `clearPatOverline()` takes the lines down.
+
+### Glyphs above a string: `bop`
+
+`bop` marks characters of a string of your own. Write `__m("name").bop("…")` with the string
+directly after the marker, keep what it returns, and call `bop(i)` on it to put a small glyph above
+character `i`. The text stays where it is. Here a step string shows the step that is playing in
+blue, with a hollow pink glyph parked on the first step:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-bop-steps.png" alt="a step string in the editor with a hollow pink circle above its first x and a filled blue circle above the step that is playing" wait="2.0" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="bop-steps"}
+:::static
+val steps = __m("steps").bop("x . x x . x . .")
+var step = 0
+loop {
+    steps.clear()
+    steps.bop(0, color = "#f0a", filled = false)
+    steps.bop((step % 8) * 2, color = "#0af")
+    step++
+    for (i in 0 until 20) frame()
+}
+```
+
+Each index keeps its glyph until you clear it: `steps.clear(i)` removes one, and `steps.clear()`
+removes them all. `steps()` gives back the string itself.
+
+### Sparklines
+
+`__m("name").sparkline(value)` keeps the last 40 values it is given and draws them as a small line
+chart after the end of its line of code, with the latest value beside it. The code does not move.
+Pass `style = SparkStyle.BARS` for a bar per value, `size` for how many values to keep, and `min`
+and `max` to fix the range instead of following the values:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-sparklines.png" alt="the editor with a line chart of a wobbling sine after one line of code, ending in its latest value, and bars between 0 and 1 after another" wait="5.0" capture="editor" outputs="inline" padding="10" execution="launch" timeout="120" embed=true name="sparklines"}
+:::static
+var t = 0.0
+loop {
+    __m("wave").sparkline(sin(t) + 0.3 * sin(3.1 * t))
+    val level = abs(sin(0.7 * t))
+    __m("level").sparkline(level, style = SparkStyle.BARS, min = 0, max = 1)
+    t += 0.1
+    frame()
+}
+```
+
+A sparkline is also just text. `sparkline(values)` returns a string that draws as bars wherever Field
+shows text, in printed output as much as in the editor; `sparkline(values, SparkStyle.LINE)` draws a
+line through the values instead:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/visualizers-sparkline-text.png" alt="printed output under a box: a row of bars of the digits of pi, and below it a line tracing two periods of a sine" wait="1.0" capture="editor" outputs="inline" padding="10" timeout="120" embed=true name="sparkline-text"}
+:::static
+println(sparkline([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9]))
+println(sparkline((0 until 40).map { sin(it * 0.3) }, SparkStyle.LINE))
+```
+
+Each value takes half a character, so 40 values fit in 20 columns. The glyphs come from a small font
+of Field's own that is part of its Iosevka; text copied out of Field shows them as empty boxes.
+
+Field draws its own numbers this way too: each frame lane in the [profiler](profiling_timeline.md#complete-frames-and-named-scopes)
+has a spark of its frame times, the runtime details on the welcome page show the run loop's recent
+interval and work times, and an AI4 chat round shows how long each tool call took. When a box
+prints a sparkline, AI4 reads it as its shape and trend, such as
+`[sparkline: 40 bars, shape 0 1 2 3 4 5 6 7 8 9, rising, latest 1 of its range]`, since a model
+cannot see the glyphs; a marker's sparkline also reaches AI4 as a line with its latest value and
+range ([AI4 tools](ai4_tools.md)).
 
 ### Which lines ran
 
@@ -2518,7 +2628,7 @@ val after =
 check(after.trim('"').toDouble() > 0.8) { "the sweep did not move size: $after" }
 ```
 
-`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve.
+`playControl` moves the slider and runs its callback, so the playback drives whatever the slider drives. `recordControl(label, channel)` is the same recording without the button: it returns a recording whose `stop()` writes the curve. Arming the same control again, as a box that records on every run does, replaces the earlier recording rather than adding a second: the earlier one keeps what it took and stops listening.
 
 ### Presets and morphing
 

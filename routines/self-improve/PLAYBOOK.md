@@ -139,11 +139,15 @@ Also skim the two or three most recent `reports/*.md` to avoid repeating last ni
 entries are ideas from outside Field that Marc has read a card for and said yes to (the `scout`
 routine, `routines/scout/`). Each card names the method, what Field adds, the figures a build must
 reproduce, the license, and the nearest Field work. Treat them as backlog he has already chosen:
-when one fits tonight, prefer it for A or B, and build its listed figures from real code. Read that
-file only; it belongs to the scout's journal. Name the card's `key` and source link in your report,
-and credit the source on any page you write. Marc ticks an entry when he merges the branch built
-from it, so an unticked card may already have a branch: skip one that an earlier report built and
-whose branch still exists (`git -C $REPO branch --list <name>`).
+when one fits tonight, prefer it for A or B, and build its listed figures from real code. It belongs
+to the scout's journal, and the one write you make there is the tick below. Name the card's `key`
+and source link in your report, and credit the source on any page you write. **Tick a card when
+its branch lands:** once `main` has the `Land nightly/<date>/<N-slug>` commit for the branch built
+from it, change its `## [ ]` to `## [x]` in `approved.md` and commit that in the scout journal.
+Do the same at Step 1 for any earlier card whose branch has since landed. 2026-11-28: fifteen
+built-and-landed cards were still unticked, so every night re-read and re-weighed them ("we are
+repeating ourselves"). An unticked card whose branch exists but has not landed is in flight: skip
+it (`git -C $REPO branch --list <name>`).
 
 ## Step 2 — Build the digest
 

@@ -1,14 +1,14 @@
 # Map of the docs
 
-Turn a graph of every page on this site, the [agent transcripts](agent_transcripts.md) they open,
-and the source files their code calls. The map lays itself out as you
-watch: pages settle near the pages they link to, and source files cluster with the others in their
-directory. **flat (2D)** lays it out in the plane instead.
+Pick a page and see what it links to, from other pages to [agent transcripts](agent_transcripts.md)
+and the source files its examples call. The map lays itself out as you watch. Linked pages settle
+near each other, and files cluster by directory. Choose **flat (2D)** to see the connections in
+a plane.
 
 Drag to turn the map, right-drag to pan and scroll to zoom. Click a node to list what it links to
-and what links to it, then follow its title to open it: a page opens itself, and a source file
-opens its section of the [reference](reference/index.md). Clicking a node also gathers what it
-connects to around it, and double-clicking frames it. Switch on **cites file**, **calls (fences)**
+and what links to it. The node draws its neighbours closer as you select it. Double-click to
+centre it in the view, or follow its title to open the page or the file's section of the
+[reference](reference/index.md). Switch on **cites file**, **calls (fences)**
 or **mentions (prose)** and the source files move in beside the pages that use them. The map icon at
 the right of every page's title opens the map at that page.
 

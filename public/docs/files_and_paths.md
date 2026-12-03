@@ -56,12 +56,12 @@ out.parentFile.mkdirs()
 out.writeBytes(png)
 ```
 
-A resolution is cached only once the file exists, so resolving a name before you create it does not
-pin the wrong answer for the rest of the session.
+Field caches a path once the file exists. If you look up a plain name before creating the file,
+Field searches the roots again on the next lookup.
 
 ## Naming the root yourself
 
-Two roots have built-in names, and a leading `%` asks for one of them by hand rather than searching:
+Start a path with `%document` or `%project` to go straight to that root.
 
 ```diffstatic {data-lang=kotlin}
 val mine = "%document/data.csv".file // this document's files/ only, skipping the projects
@@ -69,9 +69,9 @@ val shared = "%project/palette.json".file // the project files/ only, skipping t
 val dir = "%document".path // the files/ directory itself
 ```
 
-`%project` needs the document to be in exactly one workspace project, or in one whose `files/`
-already holds the name. In a document that is in no project it throws; in a document that is in two
-and where the file is in neither, it throws as ambiguous.
+If the document belongs to one project, `%project` uses that project's `files/` folder. With
+several projects, the file has to exist in a project so Field can resolve it. With no project,
+or several projects and no matching file, resolution throws.
 
 In a writable document, asking for `%document/...` or reading `files.documentFilesDirectory`
 creates the document's `files/` directory if it is missing. In a read-only document, these lookups
@@ -205,11 +205,10 @@ object RhinoLayerPaths : StringCompletions {
 fun layer(@CompletesWith(RhinoLayerPaths::class) name: String): RhinoLayer
 ```
 
-`context.receiver` is the model itself: the value `model` holds right now, because Field is live
-and the box's variables outlive the run that made them. Completion never runs anything to get it,
-so there is no receiver for `Rhino3dm.load("house.3dm").layer("`, for a `val` you have typed but
-not yet run, or for a local inside a function. `context` also carries the box being edited and
-what has been typed so far.
+`context.receiver` is the value `model` currently holds. Completion uses values the box
+already holds, so `Rhino3dm.load("house.3dm").layer("` has no receiver yet. The same goes for a
+`val` you have typed but haven't run, or a local inside a function. `context` also tells the
+provider which box you're editing and what you've typed so far.
 
 Index access completes the same way. `FileManager["` offers the names registered so far, and with
 `val tools = PaintToolbox()`, both `tools["` and `tools.brush("` offer the tools it holds. For

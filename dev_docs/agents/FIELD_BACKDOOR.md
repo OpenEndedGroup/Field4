@@ -396,7 +396,7 @@ asymmetry is the other easy mistake: the `-window` commands take the box through
 | `screenshot-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --timeout` |
 | `screenshot-box` | `uid path` | `--padding --open-outputs --no-open-outputs --expect-outputs --no-pan --open-details --preserve-selection --include-notifications --scale --timeout` |
 | `native-screenshot` | `path` | `--uid --wait-frames --timeout` |
-| `record-native` | `path` | `--uid --duration --timeout` |
+| `record-native` | `path` | `--uid --duration --timeout --width --crf` |
 | `wait-native-renderer` | `[uid]` | `--frames --timeout` |
 | `record-window` | `path` | `--uid --property --with-editor --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
 | `record-editor` | `uid path` | `--property --padding --open-outputs --expect-outputs --no-pan --duration --fps --frame-synchronous --restart-target --timeout` |
@@ -440,6 +440,13 @@ What each family actually captures:
   `page-eval --view house 'FieldViewer.metadata()' --value` reads a view's metadata.
   `@JsExport` functions are module exports, not `window` globals, so reach them through
   their key chord or palette action rather than calling them by name.
+- `inspect-view VIEW`: drive a three view's inspector (restore a note, pick, hide parts, section).
+  `VIEW` is the viewer's uid (`<session>_<boxUid>_<channel>`) or a box alias, name or uid
+  (`--channel` when the box has several three views); a miss lists the views on the page, and a
+  view drawn by an earlier invocation is still there with `--document <name>`. `--section-at 1 0 0
+  10000 --section-loops` cuts at model `x = 10000` and returns each part's cut as model-space
+  loops; `--frame-section U0 U1 V0 V1` aims the camera at a window of the cut
+  ([Read a section as numbers](../agents/GEOMETRY_REVIEW.md#read-a-section-as-numbers)).
 
 - `canvas-flight`: flies the canvas through bookmarks (names or slots), live in the document's
   windows, or with `--record <mp4>` filmed frame by frame: the flight's clock is set per frame and

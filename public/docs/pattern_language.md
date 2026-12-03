@@ -1114,6 +1114,12 @@ pattern sets no `gain`, so `num("gain")` reads 0.
 Because a note is scheduled at its onset and carries its whole length, a pattern that
 crosses bar lines plays correctly without the consumer knowing anything about cycles.
 
+Each event also knows which characters of the mini-notation string it came from, so inside
+`respond` a [marker](visualizers.md#markers) can mark the note that is sounding in the code
+itself: `__m("drums").patOverline(event)` draws a line above it and `patHighlight(event)` boxes
+it. [Patterns, played out in their own text](visualizers.md#patterns-played-out-in-their-own-text)
+shows both.
+
 ---
 
 ## Where to go next

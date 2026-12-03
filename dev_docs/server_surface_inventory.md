@@ -25,9 +25,9 @@ the category, which is enough to decide whether the new door wanted a guard.
 It is not the whole story of Field's exposure, and two other guards own the parts it leaves
 out:
 
-- **state-changing HTTP routes** — 64 of them, 51 with a named verb and 13 that name no verb
+- **state-changing HTTP routes** — 65 of them, 52 with a named verb and 13 that name no verb
   at all — belong to `FieldApiCorsExposureTest.everyMutatingRouteAndItsGuardIsPinned`, which
-  has pinned them since 2026-08-12 and counts the routes without their own guard (**56 of 64**). The
+  has pinned them since 2026-08-12 and counts the routes without their own guard (**56 of 65**). The
   Local AI model-discovery probe has a same-site check and permits trusted remote Field clients. This
   page does not duplicate that table, but it does count the thirteen verbless routes below,
   because a door that answers every method has to appear in an inventory of doors;
@@ -69,7 +69,7 @@ default**. That inversion is the single most useful sentence on either page.
 
 ## HTTP read routes
 
-56 routes, 42 of them with no route-specific guard. `guard` is computed from the handler
+58 routes, 42 of them with no route-specific guard. `guard` is computed from the handler
 body by the docs-route vocabulary the mutating census also uses
 (`docsAnnotations.kt:739#fun ApplicationCall.refuseUnlessSameSiteDocsClient`,
 `docsAnnotations.kt:723#fun ApplicationCall.refuseUnlessLocalDocsClient`); there is no `install(Authentication)`
@@ -127,6 +127,8 @@ mutation; it is a different one.
 | `GET /api/remote-field/lan` | `FieldLanDiscovery.kt` | loopback + same-site |
 | `GET /api/routines` | `routinesPage.kt` | loopback + same-site |
 | `GET /api/routines/adopt` | `routinesPage.kt` | loopback + same-site |
+| `GET /api/routines/detail` | `routinesPage.kt` | loopback + same-site |
+| `GET /api/routines/report` | `routinesPage.kt` | loopback + same-site |
 | `GET /api/terminal` | `terminal.kt` | loopback + same-site |
 | `GET /api/webrtc-config` | `WebRTCRoutes.kt` | none |
 | `GET /api/vulkan-status` | `Server.kt` | loopback + same-site |
@@ -329,6 +331,7 @@ the file, and the reach is described per file below in prose that a human checke
 | `ai4Memory.kt` | 1 |
 | `WebRTC.kt` | 4 |
 | `UserKeybindingsManager.kt` | 2 |
+| `McpConfigCommand.kt` | 1 |
 | `VoiceTranscriber.kt` | 2 |
 | `chat.kt` | 2 |
 | `OutputRequests.kt` | 1 |
@@ -362,6 +365,7 @@ What each of those reaches, checked against the code rather than inferred from t
 | `ai4Memory.kt` | AI4 memory dreaming (`ai4-memory-dream`): consolidates the user's AI4 memory notes against the saved chats using the configured model, and replies with a summary; behind the existing `/ws` boundary |
 | `WebRTC.kt` | WebRTC sources and sinks (`dev_docs/WEBRTC_SOURCES_SINKS.md`), all on objects box code has already created: `webrtc-sink-status` records a sink's status line, `webrtc-publishers-subscribe` points a publisher list's pushes at the caller's socket and `webrtc-publishers-pick` calls that list's pick callbacks, which run box code the box itself registered. `webrtc-aaaframe-signed-in` takes an aaaframe session cookie from Field's sign-in window and writes it to the user's `~/.afield/webrtc/aaaframe-sign-ins.json` (0600); it accepts only a network box code has already registered, so a hostile frame can at worst replace that one server's login with a bad one (the next 4401 prompts a fresh sign-in). No guard beyond the `/ws` boundary, decided 2026-10-21 |
 | `UserKeybindingsManager.kt` | reload the user keybindings file; report the command inventory |
+| `McpConfigCommand.kt` | `open-user-mcp-config`: writes a starter `~/.afield/mcp.json` (disabled examples) when there is none and replies with its path, which the page opens as a file proxy. Takes no arguments; starts no server |
 | `VoiceTranscriber.kt` | AI4 push-to-talk: starts (once) and feeds a local Python Whisper worker, `python/fieldvoice/whisper_worker.py`, under the interpreter Field's Python boxes resolved or `FIELD_VOICE_PYTHON`. Each clip is written to a temp file, transcribed and deleted; the reply is text. No document or box state. No guard beyond the `/ws` boundary, decided 2026-10-04: the client supplies only audio bytes and prompt text, never a path, executable or code, so the worst a hostile frame can do is spend GPU time or start the worker |
 | `OutputRequests.kt` | a live box-registered JSON callback addressed by a run-specific random binding ID. Bounded messages and a 64-request queue; execution is serialized with the owner box/document context. Re-run, stop or deletion revokes the binding; read-only documents refuse requests. The callback may run arbitrary trusted box code. The binding ID is a capability, not separate user authentication; transport uses the existing `/ws` boundary |
 | `ButtonControlHandler.kt` | one control-widget callback |
@@ -524,6 +528,7 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 | `notation-anchor-selection` | `NotationServer.kt` |
 | `notation-scene` | `NotationServer.kt` |
 | `notation-selection` | `NotationServer.kt` |
+| `open-user-mcp-config` | `McpConfigCommand.kt` |
 | `output-ack` | `Server.kt` |
 | `output-request` | OutputRequests.kt |
 | `paste-boxes` | `Server.kt` |

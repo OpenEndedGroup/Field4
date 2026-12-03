@@ -99,50 +99,54 @@ three(height = 340) {
 
 <!-- field-box id="cotangent-operator" index="2" -->
 
-### Narrative
-
-From `code`
-
-A lumpy icosphere, then the three pieces every cotangent caller now shares.
-
 ```edn [field-box id="cotangent-operator" role="properties"]
-{"id" "cotangent-operator" "index" 2 "name" "The operator itself: weights, mass, and L on a lumpy sphere" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The operator itself: weights, mass, and L on a lumpy sphere" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cotangent-operator_code_.kt" "lines" 35 "characters" 1754 "sha256" "1391b0e5cf9cb4310002e5017bf4bd62b840816db92c6755207a5c9b7e3e2a84"}]}
+{"id" "cotangent-operator" "index" 2 "name" "The operator itself: weights, mass, and L on a lumpy sphere" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The operator itself: weights, mass, and L on a lumpy sphere" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0] "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cotangent-operator_code_.kt" "lines" 45 "characters" 1772 "sha256" "ff0ba21bc55809423d38adef46ab6a129ff7f1b7877a56c0c4f842a71a5c9757"}]}
 ```
 
 ```kotlin [field-property box="cotangent-operator" name="code" path="cotangent-operator_code_.kt"]
-// A lumpy icosphere, then the three pieces every cotangent caller now shares.
+val lumpAmplitude = 0.08f
+val noiseAmplitude = 0.025f
+val smoothingPasses = 20
+
 val sphere = icosphereMesh(4, 1.0)
 val lumpy = sphere.positions.copyOf()
 for (v in 0 until sphere.vertexCount) {
-    val bump = 1f + 0.08f * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
+    val bump = 1f + lumpAmplitude * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
     for (d in 0..2) lumpy[3 * v + d] *= bump
 }
 val ball = TriMesh(lumpy, sphere.indices.copyOf()).withVertexNormals()
-// Fine noise on top of the lumps, for the smoother to take away.
 val rough = ball.positions.copyOf()
-for (i in rough.indices) rough[i] += 0.025f * kotlin.math.sin(37f * i)
+for (i in rough.indices) rough[i] += noiseAmplitude * kotlin.math.sin(37f * i)
 val noisy = TriMesh(rough, ball.indices.copyOf()).withVertexNormals()
+
 val topo = ball.topology()
 val weights = topo.cotangentWeights()
 val mass = ball.barycentricVertexAreas()
 val laplacian = topo.cotangentLaplacianMatrix(weights)
 
-// L annihilates constants, and the lumped mass adds up to the surface area.
-var rowSumMax = 0.0
+// L sends a constant to zero, so every row sums to zero; the mass adds up to the surface area.
 val rowSums = DoubleArray(ball.vertexCount)
-for (col in 0 until laplacian.numCols) for (k in laplacian.col_idx[col] until laplacian.col_idx[col + 1]) rowSums[
-    laplacian.nz_rows[k]] += laplacian.nz_values[k]
-for (s in rowSums) rowSumMax = maxOf(rowSumMax, kotlin.math.abs(s))
-println("${topo.edgeCount} edge weights, ${weights.count { it < 0 }} negative (obtuse pairs)")
-println("sum of mass %.5f, surface area %.5f, max |L·1| %.2e".format(mass.sum(), ball.surfaceArea(), rowSumMax))
+for (col in 0 until laplacian.numCols) {
+    for (entry in laplacian.col_idx[col] until laplacian.col_idx[col + 1]) {
+        val row = laplacian.nz_rows[entry]
+        rowSums[row] += laplacian.nz_values[entry]
+    }
+}
+val totalMass = mass.sum()
+val area = ball.surfaceArea()
+val largestRowSum = rowSums.maxOf { kotlin.math.abs(it) }
+markdown(
+    "readout",
+    "${topo.edgeCount} edge weights, ${weights.count { it < 0 }} negative (obtuse pairs) · " +
+        "sum of mass ${totalMass.f5}, surface area ${area.f5} · max |L·1| ${"%.2e".format(largestRowSum)}",
+)
 
-// The same weights drive the smoother: cotangent Taubin against the lumpy input.
-val smoothed = noisy.taubinSmooth(20, cotangent = true)
+val smoothed = noisy.taubinSmooth(smoothingPasses, cotangent = true)
 three(height = 340) {
     columns(2)
     panel(title = "lumpy sphere with fine noise")
     mesh(noisy, wireframe = false)
-    panel(title = "taubinSmooth(20, cotangent = true)")
+    panel(title = "taubinSmooth($smoothingPasses, cotangent = true)")
     mesh(smoothed, wireframe = false)
 }
 ```

@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.buffers
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.Fence
@@ -356,6 +357,7 @@ class FrameBufferGroup(
         MemoryStack.stackPush().use { stack ->
             val copyRegion = VkBufferCopy.calloc(1, stack).srcOffset(0).dstOffset(0).size(copySize)
             vkCmdCopyBuffer(cmd.vkCommandBuffer, src.buffer, dst.buffer, copyRegion)
+            BarrierRecorder.work(cmd.vkCommandBuffer, "FrameBufferGroup.upload")
             recordTransferToShaderBarrier(cmd, dst, copySize)
         }
     }
@@ -383,7 +385,7 @@ class FrameBufferGroup(
             val dep = VkDependencyInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
                 .pBufferMemoryBarriers(barriers)
-            vkCmdPipelineBarrier2(cmd.vkCommandBuffer, dep)
+            BarrierRecorder.pipelineBarrier2(cmd.vkCommandBuffer, dep, "FrameBufferGroup.recordTransferToShaderBarrier")
         }
     }
 

@@ -23,6 +23,31 @@ This guide summarizes the layout and responsibilities of the Field 4 Vulkan stac
 - `afield/four/device/VulkanNames.kt`: Debug utilities to name objects and insert command buffer labels when validation is on.
 - `afield/four/device/timing.kt`: GPU profiler (timestamps, pipeline stats, perf counters) with per-frame query pool management and result decoding.
 
+### Frame pacing and vsync
+
+With `Options.vsync` on (the default) the present mode is FIFO on macOS, MAILBOX-then-FIFO on Windows and FIFO_RELAXED-then-FIFO on Linux; `Options.enableVR` prefers a non-blocking mode, and `AFIELD_PRESENT_MODE` (`fifo`, `fifo_relaxed`, `mailbox`, `immediate`) forces one for diagnosis. The swapchain logs `[swapchain] present mode …` with the modes the surface offered.
+
+Under FIFO the pacing happens in `vkAcquireNextImageKHR`: once every image is queued, an acquire waits up to one whole refresh for the display to release one. `SwapChain.acquireNextImage` gives it two refresh periods (from `Window.refreshRateHz`, at least 16 ms) before raising a retryable `ImageNotAvailable`, so a hidden Wayland surface cannot stall the Runloop. The timeout has to exceed a refresh. It used to be a fixed 16 ms, under the 16.67 ms of a 60 Hz display, so some acquires timed out and their frames were skipped: on a0 (RTX 4090, Xwayland, 60 Hz, display awake) 282 of 300 frames, against 300 of 300 now. A 120 Hz Mac never tripped it.
+
+A display in power saving (DPMS) is a different matter. KWin then paces presentation from a fallback timer, and FIFO with vsync on runs at about 20 fps whatever the GPU load; vsync off is not affected. If a renderer on Linux reports 20 fps with vsync on, check that the screen is awake before suspecting the frame loop. The swapchain warns about it: when a FIFO mode presents under 0.45 × the refresh rate while acquire waits take most of the time, it logs `[swapchain] presenting at … fps … Is it asleep (DPMS) or the window hidden?`, at most once a minute. A covered window can trip the same warning.
+
+`four.vsync-pacing.gpu` (`VsyncPacingProbe`) times an empty scene and fails below 0.75 × the monitor's refresh rate. It counts `Renderer.submittedSceneFrames`, not `render()` calls: a call whose acquire timed out returns without a frame. It also prints the `acquire`, `wait_*`, `submit` and `present` CPU spans. `--no-vsync` reports the uncapped rate. `--sweep` gives each frame a known cost, either a calibrated GPU spin shader or a CPU busy-wait, of 10, 18, 25 and 40 ms. It prints the frame intervals with vsync off and on, in refresh periods, with a judder count. It also prints the window geometry GLFW reports.
+
+Measured with `--sweep` on 2026-12-02, with vsync on and the default present mode:
+
+| load | a0 (RTX 4090, KWin Wayland, 60 Hz, FIFO) | Mac (M1 Max, KosmicKrisp, 120 Hz, FIFO) |
+| --- | --- | --- |
+| CPU 10 ms | 16.7 ms, every interval one period | 11.0 ms |
+| CPU 18 ms | 18.3 ms | 19.1 ms |
+| CPU 25 ms | 25.5 ms | 26.1 ms |
+| CPU 40 ms | 40.5 ms | 41.2 ms |
+| GPU 10 ms | 16.7 ms, no judder | 8.3 ms (calibration came out short) |
+| GPU 40 ms | 37.7 ms, no judder | 41.7 ms, mostly 5 periods |
+
+The figures are medians. Under load the CPU never waits on more than the frame's own cost. A frame that misses a refresh does not cost a second refresh on the CPU side, and CPU recording, GPU work and present overlap: the 3 swapchain images are all in flight. Nothing matches the three-refresh pattern. These are CPU-side intervals between submitted frames. Neither compositor snaps them to refresh multiples, so the cadence on screen is 1 or 2 refreshes per frame, chosen by the display. Linux has no scanout timestamps to confirm it: `VK_EXT_present_timing` is enabled on a0, but present ids (`Device.usePresentIndexing`) are Windows-only, so `FramePresentationLog` records no `scanout_timing` there.
+
+`Window`'s default size is the primary monitor's video mode. Under native Wayland GLFW reports that mode in pixels but takes window sizes in logical units, so on a0 (5120×2880 px at 1.5×) the default window opened at 7680×4320 px, overhanging the screen. GLFW's content scale says 2.0 there. `Window` therefore measures the real scale as framebuffer ÷ window size after creating the window, and shrinks a default window that overhangs (logged `[window] Wayland: … resizing to 3413x1920`). An explicit `Rect` is logical and is left alone.
+
 ## Buffers & Memory
 - `afield/four/buffers/VulkanBuffer.kt`: VMA-backed buffer wrapper with mapping, staging, device-address queries, and helpers for barriers/zeroing/writing/reading.
 - `afield/four/buffers/VBuffer.kt`: Vertex buffer utility with paired staging/device buffers, transfer helpers, and watermark tracking.

@@ -194,6 +194,26 @@ class ControlPresetsTest {
         assertEquals(listOf("a", "b"), scope.savedKeyNames(dir))
     }
 
+    /**
+     * The rerun-leak harness for `recordControl`: arming the same control ten times — what a box
+     * that records on every run does — leaves one gesture listener, not ten, and the last
+     * recording still hears gestures.
+     */
+    @Test
+    fun rearmingARecordingDoesNotPileUpListeners() {
+        val box = newBox()
+        box.plainLook(Look())
+        val before = controlGestureListenerCount()
+        val takes = (1..10).map { box.recordControl("size", "look") }
+        assertEquals(before + 1, controlGestureListenerCount(), "ten reruns leave one listener")
+        assertTrue(takes.dropLast(1).none { it.armed }, "superseded takes are disarmed")
+        box.gesture("size") { it.copy(value = 3.0) }
+        assertEquals(1, takes.last().sampleCount)
+        assertEquals(0, takes.first().sampleCount)
+        takes.last().stop()
+        assertEquals(before, controlGestureListenerCount())
+    }
+
     @Test
     fun recordingBakesATakeIntoKeys() {
         val box = newBox()

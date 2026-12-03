@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-246 source file(s), 795 public symbol(s), 360 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+252 source file(s), 823 public symbol(s), 371 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1252) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1307) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1153,6 +1153,34 @@ A document defines a study as capable as a library one, from box code alone.
 | --- | --- |
 | <a id="documentstudysmoketest-kt--documentstudysmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/DocumentStudySmokeTest/#L83) |  |
 
+## FakeMcpServer.kt { #fakemcpserver-kt }
+
+`src/jvmMain/kotlin/afield/examples/ai/FakeMcpServer.kt` — [read the source](source/jvmMain/afield/examples/ai/FakeMcpServer/)
+
+### FakeMcpServer { #fakemcpserver-kt-fakemcpserver }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">FakeMcpServer</span></code>](source/jvmMain/afield/examples/ai/FakeMcpServer/#L27)
+
+A stdio MCP server for [`McpClientSmokeTest`](examples.md#mcpclientsmoketest-kt-mcpclientsmoketest), written against the wire format rather than an SDK so the client is tested against something it did not produce. Tools: `echo`, `picture` (a PNG image block), `fail` (`isError`), `sleep` (for timeouts) and `crash` (exits with code 3 after a line on stderr).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="fakemcpserver-kt--fakemcpserver--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/FakeMcpServer/#L29) |  |
+
+## McpClientSmokeTest.kt { #mcpclientsmoketest-kt }
+
+`src/jvmMain/kotlin/afield/examples/ai/McpClientSmokeTest.kt` — [read the source](source/jvmMain/afield/examples/ai/McpClientSmokeTest/)
+
+### McpClientSmokeTest { #mcpclientsmoketest-kt-mcpclientsmoketest }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">McpClientSmokeTest</span></code>](source/jvmMain/afield/examples/ai/McpClientSmokeTest/#L44)
+
+AI4's MCP client ([`McpServers`](machine-learning.md#mcpservers-kt-mcpservers)) against a real stdio server, [`FakeMcpServer`](examples.md#fakemcpserver-kt-fakemcpserver), run in a child JVM from this one's classpath. No model: it goes through `ToolRegistry` the way both bridges do, and checks - tools appear only where [`ToolExecutionContext.mcp`](ai4.md#tools-kt--toolexecutioncontext--mcp) is set, as `fake__echo` to a model and `fake.echo` on the MCP face, with the server's schema; - undeclared tools carry UNDECLARED and are not read-only, and an `mcp.json` declaration is honoured; - text comes back as text, an image block as an image the Anthropic bridge nests in its tool_result, and `isError` as `error: true`; - a call past `timeoutSec` fails without killing the server; a crash fails the call with the exit code and stderr, and the next call starts the server again; - a server that cannot start is reported in the instructions rather than missing in silence; - [`McpServers.shutdown`](machine-learning.md#mcpservers-kt--mcpservers--shutdown) ends the process; - the starter file the "Open MCP Servers" command writes parses with no problems and starts nothing.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpclientsmoketest-kt--mcpclientsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/ai/McpClientSmokeTest/#L46) |  |
+
 ## RectslBoxToolsSmokeTest.kt { #rectslboxtoolssmoketest-kt }
 
 `src/jvmMain/kotlin/afield/examples/ai/RectslBoxToolsSmokeTest.kt` — [read the source](source/jvmMain/afield/examples/ai/RectslBoxToolsSmokeTest/)
@@ -1176,6 +1204,62 @@ Step-2 slice for box-authored AI tools: the RectSL studio tool set + the image-r
 | Declaration | Summary |
 | --- | --- |
 | <a id="trackingresonatorresynthesisexample-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/TrackingResonatorResynthesisExample/#L24) | Example: |
+
+## WaveformFollowupStudies.kt { #waveformfollowupstudies-kt }
+
+`src/jvmMain/kotlin/afield/examples/audio/WaveformFollowupStudies.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformFollowupStudies/)
+
+## WaveformMorphLongScores.kt { #waveformmorphlongscores-kt }
+
+`src/jvmMain/kotlin/afield/examples/audio/WaveformMorphLongScores.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformMorphLongScores/)
+
+## WaveformMorphMusic.kt { #waveformmorphmusic-kt }
+
+`src/jvmMain/kotlin/afield/examples/audio/WaveformMorphMusic.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformMorphMusic/)
+
+### WaveformMorphMusic { #waveformmorphmusic-kt-waveformmorphmusic }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">WaveformMorphMusic</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphMusic/#L35)
+
+Short scores that play the waveform controls at note rate and within individual notes.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="waveformmorphmusic-kt--waveformmorphmusic--render"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">render</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphMusic/#L38) |  |
+
+## WaveformMorphStudies.kt { #waveformmorphstudies-kt }
+
+`src/jvmMain/kotlin/afield/examples/audio/WaveformMorphStudies.kt` — [read the source](source/jvmMain/afield/examples/audio/WaveformMorphStudies/)
+
+### WaveformMorphStudies { #waveformmorphstudies-kt-waveformmorphstudies }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">WaveformMorphStudies</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L60)
+
+Reproducible study inputs, measurements and listening clips for the waveform morph guide.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--samplerate"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="n">sampleRate</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L61) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--instruments"></a>[<code class="highlight"><span class="k">val</span> <span class="n">instruments</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L62) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--analysis"></a>[<code class="highlight"><span class="k">val</span> <span class="n">analysis</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L63) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--recorded"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">recorded</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L86) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--surface"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">surface</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">WaveformSurface</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L94) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--recovery"></a>[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">Recovery</span><span class="p">(</span><span class="k">val</span> <span class="n">reference</span><span class="p">:</span> <span class="nc">FloatArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">moving</span><span class="p">:</span> <span class="nc">FloatArray</span><span class="p">,</span> <span class="k">val</span> <span class="n">known</span><span class="p">:</span> <span class="nc">PhaseWarp</span><span class="p">,</span> <span class="k">val</span> <span class="n">fitted</span><span class="p">:</span> <span class="nc">PhaseWarp</span><span class="p">,</span> <span class="k">val</span> <span class="n">shiftError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">warpError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">mapError</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L96) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--syntheticrecovery"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">syntheticRecovery</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Recovery</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L107) | A generated truth set whose cycle has several features to register. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--topologyrows"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">topologyRows</span><span class="p">(</span><span class="n">steps</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">17</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FloatArray</span><span class="p">&gt;</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L129) | Waveforms whose zero-crossing counts differ. The intermediate rows use one fixed fit. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--longsource"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">longSource</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L173) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--longregistration"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">longRegistration</span><span class="p">(</span><span class="n">timeRadius</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.27</span><span class="p">)</span><span class="p">:</span> <span class="nc">WaveformRegistration</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L177) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--fourway"></a>[<code class="highlight"><span class="k">val</span> <span class="n">fourWay</span><span class="p">:</span> <span class="nc">WaveformRegistration</span> <span class="k">by</span> <span class="n">lazy</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L199) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--cornerweights"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">cornerWeights</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">DoubleArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L202) | Bilinear source weights ordered flute, cello, trumpet, clarinet. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--instrumentpair"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">instrumentPair</span><span class="p">(</span><span class="n">first</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">second</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">WaveformRegistration</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L211) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--fourwaygrid"></a>[<code class="highlight"><span class="k">val</span> <span class="n">fourWayGrid</span><span class="p">:</span> <span class="nc">WaveformMorphGrid</span> <span class="k">by</span> <span class="n">lazy</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L213) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--pianopreparationcomparison"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">pianoPreparationComparison</span><span class="p">(</span><span class="n">midi</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">69</span><span class="p">,</span> <span class="n">boltGrams</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">1.8</span><span class="p">,</span> <span class="n">plainMidi</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="n">midi</span><span class="p">,</span> <span class="n">midpointResidualGain</span><span class="p">:</span> <span class="nc">Float</span> <span class="o">=</span> <span class="mi">1f</span><span class="p">,</span> <span class="n">useScorePitch</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L257) | An unprepared Field piano note, its elastic midpoint with a prepared note, then the prepared note at `midi`. Set `plainMidi` to change the pitch of the unprepared source. One string holds the loose bolt. The others preserve pitch evidence through the attack. `midpointResidualGain` changes the level of the raw, untransposed remainder in the blend. Set `useScorePitch` to guide the fit with the scheduled MIDI pitches for inharmonic strikes. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--preparedcellocomparison"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">preparedCelloComparison</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L309) | Recorded bowed cello, an elastic midpoint, and Field's prepared piano at about 588 Hz. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--extrapolationrow"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">extrapolationRow</span><span class="p">(</span><span class="n">shapeMix</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">phaseStretch</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L336) | Two prepared periodic tables share a fundamental. At shape weight 2.5 the weighted first harmonic cancels. The second and fourth harmonics survive the phase extrapolation. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--clipnames"></a>[<code class="highlight"><span class="k">val</span> <span class="n">clipNames</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L365) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--clip"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">clip</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">FloatArray</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L380) | All generated audio passes through the same offline renderer used by live Field signals. |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L433) |  |
+| <a id="waveformmorphstudies-kt--waveformmorphstudies--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/audio/WaveformMorphStudies/#L471) |  |
 
 ## BriefEditorExtensionWorkout.kt { #briefeditorextensionworkout-kt }
 

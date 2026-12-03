@@ -274,6 +274,8 @@ class IdeChatHelpers(
             fieldGraph = fieldGraph,
             inbox = inbox,
             suspendable = suspendable,
+            // The general chat (box panel and document chat) gets the MCP servers' tools.
+            mcp = true,
             // A chat that may edit and run its document may also work in Field's checkout (FieldCheckoutRepo).
             repoFiles = if (fieldGraph != null) afield.ai.tools.FieldCheckoutRepo.files else null,
             repoCommands = if (fieldGraph != null) afield.ai.tools.FieldCheckoutRepo.commands else null

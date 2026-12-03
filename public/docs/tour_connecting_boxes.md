@@ -118,18 +118,17 @@ Palette that never reads `petals` is left alone.
 
 ## Share a type between boxes
 
-As a document grows, a value can carry several related settings. Make a box named **Garden types**,
-select it, and choose **Make shared Kotlin declarations box** from the command palette. Write this
-class in it and run the box:
+Give the flower a colour as well as a petal count by putting both in one Kotlin class. Make a box
+named **Garden types**, select it, and choose **Make shared Kotlin declarations box** from the
+command palette. Write this class in it and run the box.
 
 ```diffstatic {data-lang=kotlin}
 data class Flower(val petals: Int, val color: String)
 ```
 
-The box now has an accent-coloured frame and says **shared Kotlin** under its name. It is an
-ordinary Kotlin box: it has the same imports as any other box, so a class you move into it from
-another box compiles as it did there, and its errors show in its editor. When it runs, its output
-lists the classes it shared.
+Look for the accent-coloured frame and **shared Kotlin** under the box's name. The box uses the
+usual Kotlin imports and shows errors in its editor. When you run it, the output lists the classes
+it shared.
 
 Now every Kotlin box in this document can use `Flower`. In **Garden settings**, publish one:
 

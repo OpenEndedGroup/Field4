@@ -187,6 +187,10 @@ class DocumentedApiEvaluationTest {
      * and "no cheap evaluator exists" are different sentences.
      */
     private val COMPILE_ONLY_REMAINDER: Map<String, String> = mapOf(
+        "readStats" to "nanite_cluster_lod_field transcript; reads counters the task shader writes, so it needs a live Renderer and a GPU with VK_EXT_mesh_shader; the transcript is COMPILE_ONLY and was run on a Linux/NVIDIA host",
+        "drawnTriangles" to "nanite_cluster_lod_mesh transcript; ClusterLodView needs a live Renderer for its buffers and window height, so the transcript is COMPILE_ONLY; the cut it counts is ClusterGpu.selected, graded against cutView by ClusterLodTest",
+        "meshModuleHere" to "nanite_cluster_lod_mesh transcript; a task/mesh-shader module needs a GPU with VK_EXT_mesh_shader, so the transcript is COMPILE_ONLY in CI; it was run on a Linux/NVIDIA host with the docs runner's linux-nvidia profile",
+        "onDown" to "python_cv.md click-to-track (fieldcv_segment_tracking); MouseEvents.onDown registers in CI but its callback needs a physical press on a native render window, which headless CI cannot make; the path after the press (NumpyShared.lines -> field.clicks -> Segment.add) was run in Field",
         "setMaterial" to "path_tracing_subsurface transcript; needs a live PathTracingRenderer on a Vulkan device, so the transcript is COMPILE_ONLY in CI; its slider callbacks call it in a running Field",
         "htmlForImage" to "virtual_shadow_maps transcript; wraps a GPU capture that needs a Vulkan window; the docs.fabricate.virtual-shadows smoke runs the capture it wraps",
         // The editable stereo panel needs an active ImGui context and Vulkan targets. Its canonical

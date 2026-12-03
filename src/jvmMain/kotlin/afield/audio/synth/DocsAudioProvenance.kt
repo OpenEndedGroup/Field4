@@ -149,6 +149,9 @@ object DocsAudioProvenance {
          */
         NEURAL_SPEECH("speech from the tiny-voca ONNX model, through speak(...)"),
 
+        /** Pitch-synchronous waveform studies, using test cycles, recordings and Field’s instrument models. */
+        WAVEFORM_MORPH("pitch-synchronous studies rendered from test cycles, recordings and Field instrument models"),
+
         /** Present in the tree, no producing code found. Must be in [UNDERIVABLE]. */
         UNDERIVABLE("no producing code found in the repository"),
     }
@@ -199,6 +202,7 @@ object DocsAudioProvenance {
         "afield.audio.synth.TptFilterDocs" to Origin.DOUGH_DSP,
         // A synthesized formant voice and its LPC envelope driving pulses, noise and saws. See spectral_examples.md.
         "afield.audio.synth.LpcDocs" to Origin.DOUGH_DSP,
+        "afield.examples.audio.WaveformMorphStudies" to Origin.WAVEFORM_MORPH,
         // Both of its figures are one Faust program rendered offline, so the family is the same at
         // eight voices and at one — the difference between them is voice allocation, not origin.
         "afield.audio.synth.FaustPolySoundDocs" to Origin.FAUST,
@@ -237,6 +241,9 @@ object DocsAudioProvenance {
         // A hand's track from a recorded body, read as notes and played by patRenderStereo on a
         // triangle patVoice. See chain_tracked_body.md.
         "afield.audio.synth.TrackedBodyDocs" to Origin.STAND_IN_SYNTH,
+        // An evolved creature's touch-downs as a stacked pattern of pinned Dirt samples, through
+        // patRenderStereoDirt with strict = true. See chain_creature_footfalls.md.
+        "afield.audio.synth.CreatureFootfallSoundDocs" to Origin.DIRT_SAMPLES,
         // Field's physically modelled piano (Piano), rendered offline: hammer, string modes,
         // soundboard, room. See sound.md#a-piano.
         "afield.audio.synth.PianoDocs" to Origin.MODAL_SYNTHESIS,

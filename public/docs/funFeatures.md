@@ -15,7 +15,7 @@ The first page of Field is the Welcome page: the first tab in our desktop app, a
 
 ![The welcome page in a fresh workspace: a document list with a search box and the Starting points, Templates and Kits disclosures on the left, the Changelog and a stack of collapsible panels on the right](assets/welcome/welcome-page.png)
 
-On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime, Vulkan and Python status, AI settings, preferences, and the OSC editor. The search box does full-text search over the whole workspace:
+On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime, Vulkan and Python status, AI settings, preferences, and the OSC editor. Open the runtime panel to see recent run-loop intervals and work times in a [sparkline](visualizers.md#sparklines). The search box does full-text search over the whole workspace:
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/welcoming.mp4" type="video/mp4">
@@ -224,6 +224,11 @@ Box code can also extend and decorate the text editor itself. In the video below
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/pat.mp4" type="video/mp4">
 </video>
+
+Place a [marker](visualizers.md#markers) with `__m("name")` to tell Field where to draw in the
+editor. That's how the [pattern in the video](visualizers.md#patterns-played-out-in-their-own-text)
+highlights notes as they play. You can also put [glyphs above a string](visualizers.md#glyphs-above-a-string-bop)
+or add [sparklines](visualizers.md#sparklines), histograms and piano rolls.
 
 
 ## Other output-area-related things
@@ -713,7 +718,8 @@ Edited keyframes are stored inside the box — the `defaults` argument is just t
 
 ## Time sliders & Custom UI
 
-Inserting the `timeSlider` [template](templates.md#templates-that-come-with-field) with ++cmd+t++ gets you a box that a) draws itself as a vertical line and b) launches and stops boxes it passes over:
+Press ++cmd+t++ and insert the `timeSlider` [template](templates.md#templates-that-come-with-field).
+Drag its vertical line across the canvas to launch and stop the boxes it passes over.
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/ts.mp4" type="video/mp4">

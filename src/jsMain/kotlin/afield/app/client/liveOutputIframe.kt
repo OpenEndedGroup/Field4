@@ -151,6 +151,7 @@ fun installLiveOutputIframeClient() {
             }
             request.guestId = guestId
         }
+        var lowered: () -> Unit = noLowering
         if (command.operation == "screenshot" || command.operation == "devtools") {
             // An output area panned off the canvas has no pixels to capture, and DevTools inspects
             // the frame at a point on screen. Bring it into view the way a reader would, by panning
@@ -180,19 +181,45 @@ fun installLiveOutputIframeClient() {
             request.captureRect.y = y
             request.captureRect.width = right - x
             request.captureRect.height = bottom - y
+            // The capture takes the tab's pixels over the iframe, so a box or panel lying on top of
+            // it would be in the picture. Lift this box above the others until the picture is taken.
+            if (!isWebview && coveredAt(frame, x, y, right, bottom)) {
+                val boxElement = box.unsafeCast<org.w3c.dom.HTMLElement>()
+                val previous = boxElement.style.zIndex
+                boxElement.style.zIndex = "2147483000"
+                lowered = { boxElement.style.zIndex = previous }
+            }
         }
-        val promise = window.asDynamic().fieldElectron.outputIframe(request).unsafeCast<Promise<dynamic>>()
-        promise.then({ answer: dynamic ->
-            val value = if (jsTypeOf(answer.value) == "undefined") JsonNull
-                else Json.parseToJsonElement(JSON.stringify(answer.value))
-            send(Message("live-output-iframe-reply").payload(
-                LiveOutputIframeReply(command.id, true, value, answer.frameUrl as? String ?: "")
-            ))
-        }, { error: dynamic ->
-            fail(error?.message as? String ?: error.toString())
-        })
+        val forward = {
+            val promise = window.asDynamic().fieldElectron.outputIframe(request).unsafeCast<Promise<dynamic>>()
+            promise.then({ answer: dynamic ->
+                lowered()
+                val value = if (jsTypeOf(answer.value) == "undefined") JsonNull
+                    else Json.parseToJsonElement(JSON.stringify(answer.value))
+                send(Message("live-output-iframe-reply").payload(
+                    LiveOutputIframeReply(command.id, true, value, answer.frameUrl as? String ?: "")
+                ))
+            }, { error: dynamic ->
+                lowered()
+                fail(error?.message as? String ?: error.toString())
+            })
+        }
+        // A lifted box is painted on the next frame; capture after it.
+        if (lowered === noLowering) forward()
+        else window.requestAnimationFrame { window.requestAnimationFrame { forward() } }
         Handled.yes
     }
+}
+
+private val noLowering: () -> Unit = {}
+
+/** Whether something other than [frame] is on top of it at any of nine points across the visible rectangle. */
+private fun coveredAt(frame: Element, left: Double, top: Double, right: Double, bottom: Double): Boolean {
+    for (i in 1..3) for (j in 1..3) {
+        val hit = document.elementFromPoint(left + (right - left) * i / 4.0, top + (bottom - top) * j / 4.0) ?: continue
+        if (hit != frame) return true
+    }
+    return false
 }
 
 /** The iframe or webview a navigation report names: `{frameName}` for an iframe, `{guestId}` for a webview. */

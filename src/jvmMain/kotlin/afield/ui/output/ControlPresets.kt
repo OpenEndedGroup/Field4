@@ -11,6 +11,10 @@ import afield.app.server.broadcastControllerControlUpdates
 import afield.audio.synth.MidiInput
 import afield.document.graph.Box
 import afield.document.workspace.FileManager
+import afield.runtime.lifecycle.LedgerSlot
+import afield.runtime.lifecycle.LifecycleLedger
+import afield.runtime.lifecycle.ReleasePolicy
+import afield.runtime.lifecycle.RunScope
 import afield.ui.controls.ControlLaw
 import afield.ui.controls.ControlLawSpec
 import afield.math.linalg.Vector2f
@@ -122,6 +126,9 @@ internal fun notifyControlGestureListeners(box: Box, control: ControllerControl)
 
 internal fun addControlGestureListener(listener: (Box, ControllerControl) -> Unit) { controlGestureListeners += listener }
 internal fun removeControlGestureListener(listener: (Box, ControllerControl) -> Unit) { controlGestureListeners -= listener }
+
+/** How many gesture listeners are installed — what the rerun-leak tests count. */
+internal fun controlGestureListenerCount(): Int = controlGestureListeners.size
 
 // ------------------------------------------------------------------------
 // Presets: keys of a KeyframeScope
@@ -265,10 +272,18 @@ class ControlRecording internal constructor(
         return reduceTakeIndices(take, tolerance * range).map { Keyframe(take[it * 3], take[it * 3 + 1], "linear") }
     }
 
-    /** Disarms and writes the take into the curve [curveName] (and `$curveName.y` for a vec2). */
-    fun stop(): KeyframeEvaluator {
+    /** Stops listening without baking: what a newer recording of the same control, or retirement, does. */
+    internal fun disarm() {
         armed = false
         removeControlGestureListener(listener)
+        recordings.remove(slotKey, this)
+    }
+
+    internal val slotKey: String get() = "${box.id}\u0000$channel\u0000$label"
+
+    /** Disarms and writes the take into the curve [curveName] (and `$curveName.y` for a vec2). */
+    fun stop(): KeyframeEvaluator {
+        disarm()
         val curve = box.keyframes(name = curveName)
         val keys = keys()
         if (keys.isNotEmpty()) curve.setKeys(keys)
@@ -278,9 +293,32 @@ class ControlRecording internal constructor(
     }
 }
 
-/** Arms a recording of the control labelled [label] in [channel]; see [ControlRecording]. */
-fun Box.recordControl(label: String, channel: String = "controls", curveName: String = label, tolerance: Double = 0.005): ControlRecording =
-    ControlRecording(this, channel, label, curveName, tolerance)
+// One armed recording per (box, channel, label): the keyed rerun idiom. A box that calls
+// recordControl on every run replaces its previous take's listener instead of adding one to the
+// process-wide gesture list each time, which is what it did before 2026-11-30.
+private val recordings = ConcurrentHashMap<String, ControlRecording>()
+
+/**
+ * Arms a recording of the control labelled [label] in [channel]; see [ControlRecording].
+ *
+ * Recordings are keyed by box, channel and label: arming the same control again (a rerun) disarms
+ * the previous recording, which keeps the samples it took but stops listening. The box's retirement
+ * disarms it too, through a [ReleasePolicy.KEYED] ownership in the [LifecycleLedger]; Stop does not.
+ */
+fun Box.recordControl(label: String, channel: String = "controls", curveName: String = label, tolerance: Double = 0.005): ControlRecording {
+    val rec = ControlRecording(this, channel, label, curveName, tolerance)
+    recordings.put(rec.slotKey, rec)?.disarm()
+    LifecycleLedger.claim(
+        "control-recording", "$channel:$label",
+        slot = LedgerSlot(recordings, rec.slotKey),
+        owner = this,
+        scope = RunScope.currentFor(this),
+        live = { recordings[rec.slotKey] === rec },
+        policy = ReleasePolicy.KEYED,
+        release = { rec.disarm() },
+    )
+    return rec
+}
 
 /**
  * Plays [curve] at [time] into the control labelled [label]: the control moves and its callback runs.

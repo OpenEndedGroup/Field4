@@ -7,7 +7,7 @@ the lander's `GUARDS` (`tools/check_staged_generated_artifacts.py`), is a `CHECK
 | guard | Gradle | precheck key | selected by |
 | --- | --- | --- | --- |
 | transcript registration | `checkTranscriptRegistration` | `transcript-registration` | a top-level `dev_docs/agents/transcripts/*.yaml`, `public/docs/agent_transcripts.md`, `DemoTranscriptExecSmokeTest.kt`, `AgentTranscriptMaterializer.kt` |
-| docs asset size budget | `checkDocAssetBudget` | `doc-asset-budget` | a `.png`/`.mp4`/`.webm`/`.gif` under `public/docs/assets/`, the exceptions register, `tools/check_doc_assets.py` |
+| docs asset size budget | `checkDocAssetBudget` | `doc-asset-budget` | a `.png`/`.mp4`/`.webm`/`.gif` under `public/docs/assets/`, a published box output `web_publications/*/outputs/*.html`, the exceptions register, `tools/check_doc_assets.py` |
 
 ## Transcript registration
 
@@ -39,6 +39,13 @@ at 6528x3672. Over the 217 videos: median 0.46 MB, p90 4.7 MB. The budget sits j
 
 - PNG: at most 2 MiB **and** at most 3840x2160 pixels (8.3 Mpx);
 - video (`.mp4`, `.webm`, `.gif`): at most 4 MiB.
+- published box output (`public/docs/assets/web_publications/<page>/outputs/<n>.html`, one
+  self-contained file per output channel, written by `tools/docs_publications.py`): at most 4 MiB.
+  Added 2026-11-29, when the vector scenes publication was found carrying 7.85 MB of SVG that no
+  budget saw. Measured that day over 1017 outputs: median 0.40 MB, p90 1.2 MB, p95 3.1 MB, max
+  20.5 MB; the 39 over 4 MiB were registered. Because every publication refresh rewrites outputs,
+  the refresh itself deletes the entry of an output that now fits (`prune_fitting_outputs`), so a
+  lander catch-up never bounces on a stale entry; growth past an entry still fails.
 
 The 188 assets over budget that day (164 PNG, 24 video) are listed by exact path in
 `dev_docs/testing/doc_asset_budget_exceptions.json`, each with its size and dimensions. The register
@@ -46,6 +53,14 @@ is enforced in both directions, like `expected_test_failures.json`: an unlisted 
 fails; an entry whose asset now fits, or is no longer tracked, fails until the entry is deleted; an
 entry with a wildcard fails; and a registered asset may not grow past its recorded bytes or
 dimensions.
+
+### Making a published output fit
+
+Most of a published output used to be copied CSS, not content: `publication-capture.js` wrote each
+element's whole computed style. Since 2026-11-29 it leaves out custom properties, values the clone
+inherits or gets from the user-agent stylesheet anyway, and SVG properties its attribute already
+gives (pixel-identical; vector scenes 7.85 MB -> 2.93 MB). What remains is drawing: shrink an
+output with fewer SVG elements (merge or decimate geometry, a coarser mesh), or show a raster.
 
 ### Making a capture fit
 

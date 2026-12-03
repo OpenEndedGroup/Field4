@@ -369,6 +369,37 @@ class SizeBudgetTest(unittest.TestCase):
         offenders, _ = cda.budget_problems(root, tracked, register={})
         self.assertEqual([video], [o.split(":")[0] for o in offenders])
 
+    def test_an_oversized_published_output_fails(self) -> None:
+        # The vector_scenes shape of 2026-11-29: a 4.4 MB SVG panel nothing measured.
+        heavy = "public/docs/assets/web_publications/vector_scenes/outputs/5.html"
+        light = "public/docs/assets/web_publications/vector_scenes/outputs/1.html"
+        other = "public/docs/assets/web_publications/vector_scenes/document/notes.html"
+        root, tracked = self.scratch({heavy: b"<" * (cda.PUBLICATION_OUTPUT_BUDGET_BYTES + 1),
+                                      light: b"<" * 30_000,
+                                      other: b"<" * (cda.PUBLICATION_OUTPUT_BUDGET_BYTES + 1)})
+        offenders, errors = cda.budget_problems(root, tracked, register={})
+        self.assertEqual([], errors)
+        self.assertEqual([heavy], [o.split(":")[0] for o in offenders])
+        self.assertIn("published output", offenders[0])
+
+    def test_a_publication_refresh_prunes_entries_of_outputs_that_now_fit(self) -> None:
+        import json
+        shrunk = "public/docs/assets/web_publications/a/outputs/0.html"
+        still = "public/docs/assets/web_publications/a/outputs/1.html"
+        elsewhere = "public/docs/assets/web_publications/b/outputs/0.html"
+        png = "public/docs/assets/x/listed.png"
+        root, _ = self.scratch({shrunk: b"<" * 1000,
+                                still: b"<" * (cda.PUBLICATION_OUTPUT_BUDGET_BYTES + 1),
+                                elsewhere: b"<" * 1000,
+                                png: _png_bytes(10, 10)})
+        entries = {shrunk: {"bytes": 5_000_000}, still: {"bytes": 5_000_000},
+                   elsewhere: {"bytes": 5_000_000}, png: {"bytes": 3_000_000}}
+        (root / cda.BUDGET_REGISTER).parent.mkdir(parents=True)
+        (root / cda.BUDGET_REGISTER).write_text(json.dumps({"assets": entries}))
+        removed = cda.prune_fitting_outputs(root, [root / "public/docs/assets/web_publications/a"])
+        self.assertEqual([shrunk], removed)
+        self.assertEqual({still, elsewhere, png}, set(cda.load_budget_register(root)))
+
     def test_the_register_is_enforced_both_ways(self) -> None:
         listed = "public/docs/assets/x/listed.png"
         fits = "public/docs/assets/x/fits.png"

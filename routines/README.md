@@ -2,9 +2,10 @@
 
 Work that runs on a schedule, unattended, against this checkout: the overnight loops that improve,
 test and benchmark Field, and the housekeeping that keeps their worktrees from filling the disk.
-Each folder here is one routine. Field does not schedule anything itself: `tools/routines.py`
-renders a routine for whatever scheduler you already use, and `/routines.html` in a running Field
-shows how each one last went. The public page is `public/docs/routines.md`.
+Each folder here is one routine. Field's own scheduler runs them: the operating system wakes its
+dispatcher once a minute, and `/routines.html` (Welcome → AI → Routines) is where you choose which
+routines it runs on this machine, when, and with which agent and model, read their run histories,
+and answer their mailboxes. The public page is `public/docs/routines.md`.
 
 | Routine | What it does | Kind |
 | --- | --- | --- |
@@ -14,6 +15,7 @@ shows how each one last went. The public page is `public/docs/routines.md`.
 | [`feel-bench`](feel-bench/ROUTINE.md) | `tools/feel_bench.py` against this computer's baseline, once the machine is quiet | command |
 | [`weekly-changelog`](weekly-changelog/ROUTINE.md) | The week's entries for the public What's New page, through the landing queue | agent |
 | [`docs-voice`](docs-voice/ROUTINE.md) | A reader-focused language catchup for new and extended public docs | agent |
+| [`docs-teaching-code`](docs-teaching-code/ROUTINE.md) | A runnable-example and starting-place catch-up | agent |
 | [`completion-corpus`](completion-corpus/ROUTINE.md) | The completion-corpus fixtures re-harvested from `main` and landed, before nightly CI checks them | command |
 | [`reap-worktrees`](reap-worktrees/ROUTINE.md) | Merged, idle worktrees removed; build output stripped from idle ones | command |
 | [`scout`](scout/ROUTINE.md) | Links from HN, lobste.rs, feeds and topic queries; every plausible page read, a card for each worth bringing into Field, a digest every three days for Marc to answer | agent |
@@ -28,6 +30,9 @@ regex needs no quoting), then the instructions a run follows.
 | `name` | The folder name. |
 | `title`, `summary` | What `/routines.html` and `routines.py list` show. |
 | `kind` | `agent`: a coding agent follows the body. `command`: a scheduler runs `command` directly, no agent. |
+| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex` or `field`. A machine's choice on the Routines page wins over it. |
+| `claude-model`, `codex-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`). |
+| `effort` | The reasoning effort it recommends: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `command` | For `command` routines: an argv, relative to the checkout. |
 | `schedule` | The suggested time, as five-field cron in local time. |
 | `runtime-hours` | How long a run takes, used to spot clashes. |
@@ -53,6 +58,14 @@ so it is never on `main` and never pushed; the routine creates it on its first r
 the playbook and the safety rules are here, on `main`, so they are reviewed and land like any other
 change.
 
+The review routines (`docs-voice`, `docs-teaching-code`) remember something different: which files
+of `main` they have already reviewed. That lives on `main` itself, in `coverage.json` beside the
+routine, and lands in the same commit as the batch, so it never claims work that bounced.
+`tools/review_coverage.py` reads it (`status`), adds to it (`record`) and closes a finished range
+(`complete`). Each entry is the git blob the file was reviewed as, so a file somebody changes later
+comes back as *to revisit*, and only that change needs reading. Without it, a pass that ran out of
+time left nothing behind, and the next one started again from the last whole-range trailer.
+
 ## Changing a routine
 
 Edit the files here on a branch and land it. A scheduled run reads `main`'s instructions the next
@@ -64,7 +77,75 @@ its report.
 `python3 tools/routines.py check` validates every routine; `tools/test_routines.py` runs it, so a
 routine naming a script that does not exist fails the build rather than the night.
 
-## Adopting one
+## Field's scheduler
+
+```bash
+python3 tools/routines.py install-scheduler --apply      # once per machine; the page has a button for it
+python3 tools/routines.py configure nightly-ci --enabled yes --runner claude --model opus
+python3 tools/routines.py status
+```
+
+This installs one macOS LaunchAgent, `com.field4.scheduler`, that runs `tools/routines.py tick`
+every minute. With no names, `tick` dispatches whatever this machine's configuration enables:
+`~/.afield/routines/config.json`, which the Routines page edits. An entry per routine holds
+
+| Field | Meaning |
+| --- | --- |
+| `enabled` | Field's scheduler runs it. |
+| `schedule` | Five-field cron that replaces the routine's suggested `schedule` on this machine (daily, weekly or every N hours). |
+| `runner`, `model`, `effort` | Who runs an agent routine. Unset, the order is `FIELD_AGENT`, the routine's own `runner` / `<runner>-model` / `effort`, then `~/.afield/agent`. |
+| `note` | A standing note from Marc, appended to every run's prompt. For a one-off, use the mailbox. |
+
+launchd hands a job none of your shell's environment, so a variable every run needs goes into the
+job itself: `install-scheduler --apply --env CLAUDE_CODE_OAUTH_TOKEN` asks for its value without
+echoing it (or reads the first line of a piped stdin) and stores it in the job's
+`EnvironmentVariables`. A run started from the page or a shell gets them too. The plist is written owner-only, a reinstall (the page's button included)
+keeps what is there, `--unset-env NAME` removes one, and without `--apply` the printed job shows
+names, never values. For Claude runs, make the token once with `claude setup-token`; the
+interactive sign-in can lapse overnight. The page's **This machine** section takes the token
+(whitespace removed, since the terminal wraps it), stores it this way and tests it;
+`routines.py check-sign-in --runner claude|codex` is the same test: one short request, made the
+way a scheduled run makes it. Its answer is kept in `~/.afield/routines/sign-in/<runner>.json` until the
+job changes, so a refused token stays red on the page after a reload. A run whose log ends in a sign-in refusal reads "could not sign in"
+in its history.
+
+An older install that passed names (`install-scheduler docs-voice ... --agent codex`) keeps that
+fixed list until it is reinstalled; the first configuration written keeps those routines on, with
+that runner. Existing launchd, cron and agent-managed schedules keep working independently, and
+the page says when a routine is scheduled twice. Move a routine to Field's scheduler only once its
+previous schedule has been retired or paused. Field finds a Claude scheduled task by its prompt but
+cannot see whether the app has paused it, so the page asks: **It's paused** records it in the entry's
+`pausedElsewhere` (`configure <name> --paused-elsewhere "<scheduler>"`), and it stops counting as a
+second scheduler until **It's back on** (`--resumed-elsewhere`).
+
+Field reads the routine schedules on each wake. It checks the latest daily, weekly or every-N-hours
+slot and starts work while the slot is still within `runtime-hours`. It records a claim before
+launching, so a repeated wake or a restart won't replay a failed or interrupted slot. Each due
+routine starts in a process of its own, so routines whose windows overlap (nightly CI, consolidation
+and self-improvement all run through the small hours) run side by side; a `quiet: yes` routine waits
+until nothing else runs, and nothing starts while it does. Runs record exit codes and deadlines in
+`~/.afield/routines/<name>/`, and are bounded by `runtime-hours`. Claude runs may use the Agent tool,
+which the routines that launch their own agents need. Each wake also writes `scheduler-heartbeat.json`, which
+the page reads to say whether anything is listening. On other systems, call
+`tools/routines.py tick` from a system timer once a minute.
+
+`start <name>` runs a routine now in the background (the page's **Run now**), and `stop <name>`
+sends its runner SIGTERM, which ends the agent's whole process group and records exit 130. Editing
+a `ROUTINE.md` or `PLAYBOOK.md` on the page commits it on a branch `routines/<name>-<stamp>` off
+`main` (git plumbing; no checkout is touched) and enqueues it with `tools/land.py`, so a routine's
+definition changes the way everything else on `main` does.
+
+With Codex the dispatcher uses ephemeral CLI sessions. Routines that seed worktrees and use the
+lander need an executor that can run those repo commands.
+
+## Mailboxes
+
+Each routine has a mailbox, `~/.afield/routines/<name>/mailbox/`: what an unattended run leaves for
+Marc to decide, and what he tells the next run. Every agent routine starts with
+`tools/routines.py mail inbox <name>` and posts with `mail post`; the page's Mailbox tab is where
+Marc reads and answers. The convention a run follows is [`MAILBOX.md`](MAILBOX.md).
+
+## Adopting one through another scheduler
 
 ```bash
 python3 tools/routines.py status

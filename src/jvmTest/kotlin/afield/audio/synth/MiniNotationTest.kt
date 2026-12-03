@@ -352,4 +352,33 @@ class MiniNotationTest {
         assertEquals(listOf("bd", "sd"), events.map { it.sourceSpan?.text })
         assertEquals(listOf("0.4", "0.9"), events.map { it.additionalSpans.lastOrNull()?.text })
     }
+
+    // ── the overline that Marker.patOverline draws ────────────────────────────────────────
+
+    @Test
+    fun `the overline fills over the note's length and the trail dims behind it`() {
+        val bd = PatDecorationRange(1, 6, 1, 8)
+        val hh = PatDecorationRange(1, 9, 1, 11)
+        val sd = PatDecorationRange(1, 12, 1, 14)
+        val decorations = patOverlineDecorations(
+            name = "pat", key = "active", color = "#0af", tick = 3,
+            sounding = listOf(sd), trail = listOf(hh, sd, bd),
+            durationMs = 500.0, delayMs = 20.0
+        )
+
+        val now = decorations.getValue("__pat_overline__pat__active__now0")
+        assertEquals(listOf(1, 12, 1, 14), listOf(now.lineStart, now.colStart, now.lineEnd, now.colEnd))
+        // The class alternates with the tick, so a repeated atom still restarts its fill.
+        assertEquals("patOver_pat_active_now1_0", now.classname)
+        assertTrue(now.classDef.getValue(now.classname).contains("animation: $PAT_OVERLINE_KEYFRAMES 500ms linear 20ms forwards"))
+        assertTrue(now.classDef.getValue(PAT_OVERLINE_KEYFRAMES).startsWith("@keyframes $PAT_OVERLINE_KEYFRAMES"))
+
+        // The sounding atom is not also drawn as trail; the rest keep their order and dim with age.
+        val trail = decorations.filterKeys { "trail" in it }.values.toList()
+        assertEquals(listOf(9, 6), trail.map { it.colStart })
+        val opacities = trail.map { Regex("opacity: ([0-9.]+)").find(it.classDef.getValue(it.classname))!!.groupValues[1].toDouble() }
+        assertTrue(opacities[0] > opacities[1], "trail should dim with age: $opacities")
+        // Nothing in the CSS may carry a double quote: the decoration payload is hand-built JSON.
+        assertTrue(decorations.values.flatMap { it.classDef.values }.none { '"' in it })
+    }
 }

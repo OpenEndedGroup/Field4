@@ -301,6 +301,14 @@ data class DocumentLoadStatus(
     val terminal: Boolean = false
 )
 
+/** Reply to `open-user-mcp-config`: where `~/.afield/mcp.json` is, and whether Field just wrote its starter. */
+@Serializable
+data class UserMcpConfigFile(
+    val path: String,
+    val created: Boolean = false,
+    val error: String = ""
+)
+
 @Serializable
 data class UserTheme(
     val css: String,
@@ -1466,7 +1474,11 @@ data class AgentNativeWindowRecord(
     val path: String,
     val durationSec: Int = 6,
     val waitFrames: Int = 30,
-    val uid: String? = null
+    val uid: String? = null,
+    /** Width the video is scaled to; null keeps the recorder's default (1280). */
+    val width: Int? = null,
+    /** x264 constant rate factor; higher is smaller (23 is x264's default). Null keeps it. */
+    val crf: Int? = null,
 )
 
 @Serializable

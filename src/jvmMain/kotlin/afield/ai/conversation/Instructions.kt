@@ -249,6 +249,8 @@ ${ctx.documentGuides.catalogueContext()}
     // What the schemas cannot tell the model: deferred tools (by name, to load), program-only tools, and every
     // tool from outside core — extensions and box-authored aiTools, which the adverts above never mention.
     Ai4BackdoorTools.registry.catalogue(ctx).takeIf { it.isNotEmpty() }?.let { ad("tools.catalogue", it) }
+    // Each MCP server's own instructions, or why its tools are missing (afield.ai.mcp.McpServers).
+    if (ctx.mcp) afield.ai.mcp.McpServers.instructions().takeIf { it.isNotEmpty() }?.let { ad("tools.mcp", it) }
 
     val hasGlslIncludeManifest = ctx.attachments.any { it.fileName == "afield://glsl-includes/manifest" }
     val includeGuidance = if (hasGlslIncludeManifest || lang.name.startsWith("GLSL", ignoreCase = true)) {
@@ -354,6 +356,12 @@ $includeGuidance
         val index = runCatching { memory.indexText() }.getOrElse { "Memory index unavailable: ${it.message ?: it.javaClass.simpleName}" }
         fragments += ContextFragment("memory.index", "\n\n$index", stability = Stability.VOLATILE)
     }
+    // What the document's self-describing panels show now: a web page's address, a slider's value.
+    run {
+        val registry = afield.ai.tools.Ai4BackdoorTools.registry
+        val toLoad by lazy { registry.deferredUnder(ctx).flatMap { (namespace, names) -> names.map { it to namespace } }.toMap() }
+        outputAreaContext(ctx, deferred = { name -> toLoad[name] }, available = { name -> registry.isAvailable(ctx, name) })?.let(fragments::add)
+    }
     // What the document's own boxes want the agent to know this turn (agentExtension { context(...) }).
     fragments += AgentExtensionRegistry.contextFragments(ctx.extensionDocumentKey(),
         ContextTurnView(mode.name.lowercase(), userPrompt.orEmpty(), ctx.focus?.box?.name))
@@ -386,6 +394,7 @@ fun fieldGraphToolGuidance(editorTurn: Boolean, seesOutput: Boolean = true): Str
     appendLine("  - Something the user names in this document (a box, a dropped file, a PDF) is found with ListBoxesRequest, not a search; read a file box with AttachmentRequest(file = its uid). Semantic, workspace and repo searches span every document and Field's source: use them only for what this document does not hold.")
     appendLine("  - RunBoxRequest runs a box once and waits for ITS verdict; LaunchBoxRequest starts one that keeps running (`loop { }`, animation); StopBoxRequest stops it; ReadBoxOutputRequest reads what it printed or displayed since a marker, and can wait for text.")
     if (seesOutput) appendLine("  - ViewBoxOutputRequest(box) captures what the box's output panels SHOW and attaches the picture, with its measured colours. After running a box that displays HTML, SVG, a table, a chart or a drawing, look at it before you say it is done, and fix what does not match the request: printed text and HTML source do not tell you what was drawn.")
+    appendLine("  - A box can show a live web page with web(url): the user browses it in Field's window, so its address may have moved on from the one in the code. ReadWebPageRequest(box) reads that page as the user has it — address, title, the text on screen, their selection, the full text, and find = ... to locate a phrase; ViewBoxOutputRequest pictures it from the same window. When the user asks about what a page says, read it; never guess from the box's code.")
     appendLine("  - Run/Launch compile the code themselves. `success: false` carries the compiler/runtime diagnostics in `error` and `errors`: fix and run again. Never claim a box works unless a Run/Launch result said success.")
     appendLine("  - Use these when the user asks to make, change, run or check boxes, or when running a box is the way to check an answer. Box code: the box is the implicit receiver; println(x); display(\"channel\", \"<html>\"); a parent shares a value with the boxes beneath it via `prop<Int>(level) = 3`, read in the child as `level` (plain `val`s stay local). Run the parent first.")
     if (editorTurn) {

@@ -26,10 +26,9 @@ petals * 2
 Printed text belongs to the editor and never appears on the canvas. To show something that stays visible under the box,
 display it.
 
-Printing works from any thread the box starts. Inside `go { }`, inside
-`withContext(Dispatchers.Default)` or `runInterruptible(Dispatchers.Default)`, in a plain `Thread`
-or on an executor, `println` and `display` still reach this box, after the run that started them
-has finished.
+If a box starts work in the background, `println` and `display` still send output to that box
+after the run that started it has finished. That includes `go { }`, `withContext(Dispatchers.Default)`,
+`runInterruptible(Dispatchers.Default)`, a plain `Thread` or an executor.
 
 ## Displaying into a panel
 
@@ -206,8 +205,3 @@ their own exported media.
 - [A Web Page in a Box](web.md): a web page in a panel, with back, forward and an address bar.
 - [Where Field's Output Goes](logging.md): output that is not a box's own, from the server and its
   logs.
-
-For the rules governing height, width and scrolling, see
-[How an output panel decides its size](output_panel_sizing.md).
-
-To run and interact with a command-line program from a box, see [A Terminal in a Box](terminal.md).

@@ -1,8 +1,7 @@
 # A Web Page in a Box
 
-`web()` puts a web page in a box's output area, with a small bar above it: back, forward, and an
-address you can type into. Click in the page and use it as you would in a browser; links you follow
-move the address along with them.
+Use `web()` to open a page under a box. Follow a link on the page or type another address in the
+bar above it. The back and forward buttons step through the pages you've visited in that panel.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/web/wikipedia.png" capture="box" capture-profile="electron" scale="1.5" wait="8" timeout="120" embed=true name="web-wikipedia" alt="A box's output panel titled web: a dark bar with back and forward buttons and the address https://en.wikipedia.org/wiki/IFrame, over Wikipedia's IFrame disambiguation page, which lists the HTML element, the video-compression frame, the video-game term and Apple's video format."}
 web("en.wikipedia.org/wiki/Iframe")
@@ -22,8 +21,10 @@ In Field's own window, a page can be any site. Sites that refuse to be shown ins
 login needs, which a page inside another page normally loses. Opened in another browser, a Field
 document shows only the sites that allow framing.
 
-Back and forward step through this panel's history, leaving the rest of Field and its other pages
-where they are.
+Type a few letters in the address bar to find matching recent addresses. Use ++arrow-down++ and
+++arrow-up++ to move through the list, ++enter++ or a click to open a match, and ++escape++ to close
+the list. When the list is closed, ++arrow-down++ shows all recent addresses. These addresses also
+appear in the code editor's completions when you type inside the quotes in `web("...")`.
 
 ## Working with the page from code
 
@@ -105,9 +106,9 @@ JSON, and a page object such as the style sheet has no JSON form.
 
 ## The page as FLines
 
-What a script reads can become Field's own geometry. This box shows Wikipedia again and, in a
-second panel, draws the page's layout: every `div` on the page's screen as an outline, raised by
-how deeply it is nested, in a 3D view you can orbit. The drawing keeps up as the page changes:
+Draw Wikipedia's layout in a second panel and orbit it in 3D. The box turns each visible
+`div` into an outline, stacked by how deeply it's nested. As the page changes, the drawing
+follows.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/web/layout.png" capture="box" capture-profile="electron" scale="1" wait="15" timeout="180" embed=true name="web-layout" alt="Two panels in one box. Above, Wikipedia's Main Page; below, a black 3D view of thin outlines, one rectangle for every div on the page's screen, stacked into a slanted block by how deeply each is nested, blue at the bottom of the stack and yellow at the top."}
 import kotlinx.serialization.json.*
@@ -169,11 +170,10 @@ watchIframe(page, watch) {
 }
 ```
 
-`watchIframe(page, expression)` evaluates `expression` every quarter of a second and runs its block
-when the value changes. Here the expression is a counter the page keeps itself: the `??=` installs
-the observers that bump it the first time, and finds them already there every time after, so
-evaluating it again and again adds nothing. Running the box again replaces its watch rather than
-adding a second, and stopping the box ends it. Scroll the page, or tip its `div`s with the script
+By default, `watchIframe(page, expression)` checks `expression` every quarter of a second and
+runs its block when the value changes. Once the page has loaded, `??=` installs observers that
+increment a counter whenever the layout might have changed. Later calls just read the counter.
+Rerunning the box replaces the watch of the same name, and stopping the box ends it. Scroll the page, or tip its `div`s with the script
 above, and the drawing follows. A box that draws a page another box shows reaches it with
 `outputIframe("Wiki", "wiki")`: the box's name, then the page's channel.
 
@@ -273,8 +273,8 @@ webProfile("github").history.visits(host = "github.com", limit = 10).forEach {
 address and title; `box` keeps one box's pages, by name or uid; and `limit` keeps the most recent
 that many. `sharedWebProfile.history` is the history of pages without a profile.
 
-Each visit's `from` is the address its page showed just before, so the history is also a graph of
-which page led to which. `links()` counts each step:
+To see how you got from page to page, use `links()`. It counts the steps from each visit's previous
+address, stored in `from`, to the address you opened.
 
 ```diffstatic {data-lang=kotlin}
 sharedWebProfile.history.links(host = "wikipedia.org").forEach { (step, count) ->
@@ -284,6 +284,38 @@ sharedWebProfile.history.links(host = "wikipedia.org").forEach { (step, count) -
 
 `history.clear()` forgets it all. The file is plain JSON, one visit per line, so other programs can
 read it too.
+
+The address bar's suggestions come from a separate, shorter list: the last 100 `http` and `https`
+addresses any web panel showed, kept in Field's browser storage for this server address (host and
+port) rather than in a document, so every profile and every document served from it shares the list
+and it survives a restart. `history.clear()` does not empty it.
+
+After a few Wikipedia pages and one GitHub page opened from the bar, typing `wiki` lists the
+Wikipedia ones, newest first, and ++arrow-down++ picks the top one:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="web_suggestions_box" clip-selector=".field-web" transcript="../../dev_docs/agents/transcripts/docs_capture/web_suggestions.yaml" screenshot="assets/web/suggestions.png" padding="6" wait="0" timeout="180" embed=true hidden=true name="web-suggestions" alt="A web panel's address bar with wiki typed into it, and under it a list of recent Wikipedia addresses, the top one highlighted; the GitHub address visited in between is not in the list."}
+val addresses = [
+    "en.wikipedia.org/wiki/Lissajous_curve",
+    "github.com/OpenEndedGroup",
+    "en.wikipedia.org/wiki/Spirograph",
+    "en.wikipedia.org/wiki/Harmonograph",
+]
+for (address in addresses) {
+    ui.clickSelector(".field-web-url")
+    ui.press("ControlOrMeta+A")
+    ui.typeSlowly(address, 20L)
+    ui.press("Enter")
+    ui.pause(1500)
+}
+ui.clickSelector(".field-web-url")
+ui.press("ControlOrMeta+A")
+ui.typeSlowly("wiki", 80L)
+ui.waitForSelector(".field-web-suggestions [role=option]", 5000.0)
+ui.press("ArrowDown")
+ui.moveMouse(2.0, 2.0)
+println("${ui.eval("return localStorage.getItem('field.web.history.v1')")}")
+ui.pause(400)
+```
 
 ## User scripts and styles
 
@@ -374,10 +406,9 @@ running in your ordinary [RemoteJS](remotejs.md) browser tab or headset, and nev
 
 ## Downloads
 
-A file a page offers for download (a link with `download`, an attachment, a file the page makes
-for you) is saved, without a dialog, into the document's `files/downloads/`, under the name the
-site gave it, with ` (1)`, ` (2)` and so on added if that name is taken. It is then a file like
-any other in the document: `"downloads/report.pdf".file` finds it.
+Web panels save downloads straight into the document's `files/downloads/` folder. Field uses the
+site's filename and appends ` (1)`, ` (2)` and so on if it's already taken. Read a download like any
+other file in the document. For example, `"downloads/report.pdf".file` finds the report.
 
 Use `onDownload` to respond when a download finishes:
 

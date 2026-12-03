@@ -1,6 +1,7 @@
 package afield.geometry.path
 
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -70,5 +71,73 @@ class StringArtTest {
             x in 25.0..75.0 && y in 25.0..75.0
         }
         assertTrue(middling(filled) > middling(outline), "filled ${middling(filled)} vs outline ${middling(outline)}")
+    }
+
+    @Test
+    fun aPinPairAndItsSwapLandOnTheSameStripPoint() {
+        val n = 40
+        for (a in 0 until n) for (b in 0 until n) {
+            if (a == b) continue
+            val (m, k) = pinPairToStrip(a, b, n)
+            assertEquals(pinPairToStrip(b, a, n), m to k, "{$a,$b} is unordered")
+            assertTrue(m >= 0.0 && m < n / 2.0 && k > 0.0 && k < n.toDouble(), "($m, $k) in the domain")
+            val (x, y) = stripToPinPair(m, k, n)
+            val back = setOf(Math.floorMod(x.roundToInt(), n), Math.floorMod(y.roundToInt(), n))
+            assertEquals(setOf(a, b), back, "strip point ($m, $k) maps back to {$a,$b}")
+        }
+    }
+
+    @Test
+    fun theStripsEdgesAreGluedWithAFlip() {
+        val n = 60
+        for (k in listOf(3.0, 17.5, 30.0, 51.0)) {
+            val (a1, b1) = stripToPinPair(n / 2.0, k, n)
+            val (a2, b2) = stripToPinPair(0.0, n - k, n)
+            assertEquals(setOf(a1, b1), setOf(a2, b2), "(N/2, $k) and (0, N - $k) are one chord")
+        }
+        // diameters sit on the middle line, short chords near the edges
+        assertEquals(n / 2.0, pinPairToStrip(7, 37, n).second, 1e-9)
+        val near = pinPairToStrip(7, 9, n).second
+        assertTrue(near < 3.0 || near > n - 3.0, "a short chord is near the rim, k = $near")
+    }
+
+    @Test
+    fun aGeneratrixSamplesItsFamilyRoundTheRing() {
+        val n = 100
+        val cardioid = Generatrix(offset = 0.0, multiplier = 2.0)
+        val chords = cardioid.chords(50, n)
+        assertEquals(49, chords.size, "pin 0's chord 0->0 is a point and is dropped")
+        assertEquals(2 to 4, chords.first(), "50 chords on 100 pins step t by 2")
+        assertEquals(98 to 96, chords.last(), "the far end wraps round the ring")
+        // a line on the torus: on the strip the gap grows steadily with the middle for t < N/2
+        val gaps = (1 until 20).map { pinPairToStrip(it.toDouble(), 2.0 * it, n).second }
+        assertTrue(gaps.zipWithNext().all { (p, q) -> q > p }, "gaps $gaps")
+        val wavy = cardioid.copy(amplitude = 5.0, frequency = 3.0)
+        val (_, b) = wavy.chordAt(1 / 12.0, n) // t = N / 12, a quarter of the third wave
+        assertEquals(2 * n / 12.0 + 5.0, b, 1e-9)
+        val arc = Generatrix(offset = 30.0, multiplier = 1.0, start = 10.0, span = 0.25)
+        val arcChords = arc.chords(26, n)
+        assertEquals(10 to 40, arcChords.first(), "an arc starts at its start pin")
+        assertEquals(35 to 65, arcChords.last(), "and covers a quarter of the ring")
+        val bent = arc.copy(harmonics = listOf(0.0, 4.0))
+        assertEquals(30.0 + 4.0 + 0.25 * n / 4 + 10.0, bent.chordAt(0.25, n).second, 1e-9)
+        val curve = wavy.stripCurve(n, 200.0, 200.0, samples = 400)
+        assertTrue(curve.nodes.count { it is FLine.MoveTo } >= 1)
+        assertTrue(curve.nodes.size >= 400)
+    }
+
+    @Test
+    fun fittedFamiliesSpendTheBudgetAndCoverTheTarget() {
+        val ring = FLine().moveTo(50, 0)
+        for (i in 1..64) {
+            val a = 2 * Math.PI * i / 64
+            ring.lineTo(50 * kotlin.math.cos(a), 50 * kotlin.math.sin(a))
+        }
+        val fit = ring.stringArtGeneratrix(strings = 240, families = 2, pins = 120, resolution = 120, iterations = 4)
+        assertEquals(2, fit.generatrices.size)
+        assertTrue(fit.strings in 200..240, "about the budget, got ${fit.strings}")
+        assertTrue(fit.remaining < 0.6, "a ring is an envelope of equal chords, ${fit.remaining} left")
+        val greedyFew = ring.stringArt(strings = 10, pins = 120, resolution = 120)
+        assertTrue(fit.remaining < greedyFew.remaining)
     }
 }

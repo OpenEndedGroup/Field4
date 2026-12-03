@@ -40,7 +40,10 @@ void main() {
         p.y = -p.y;
         float px = 3.0 / scale; // one pixel, in data units
         if (panel == 1 && abs(p.x + p.y - 0.5) < 0.7 * px * 1.4142) c = vec3(0.35); // the line x + y = 0.5
-        c = max(c, (panel == 0 ? BLUE : ORANGE) * splats(p, panel == 1, 2.2 * px));
+        // every draw lies near radius 1 (sd 0.08), and every posterior draw has x + y > 0.5, so
+        // pixels far from both get nothing; skipping them keeps the GPU's frame inside its watchdog
+        bool near = abs(length(p) - 1.0) < 0.5 && (panel == 0 || p.x + p.y > 0.4);
+        if (near) c = max(c, (panel == 0 ? BLUE : ORANGE) * splats(p, panel == 1, 2.2 * px));
     }
     else {
         // the Gaussian process on x in [0, 8], y in [-1.5, 2.5]

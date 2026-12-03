@@ -78,3 +78,6 @@
 .profile-box-cost-table td button { min-height:22px; padding:1px 6px; }
 .profile-box-cost-running td:first-child { color:#d7ad79; }
 .profile-box-cost-table th:nth-child(n+4) { text-align:right; }
+
+/* A frame lane's wall times as Field Spark glyphs (sparkline.js). */
+.profile-frame-spark { font-size: 18px; line-height: 1.1; margin: 2px 0 6px; color: var(--field-accent, #0af); white-space: nowrap; overflow: hidden; }

@@ -506,6 +506,56 @@ The session commands are `#help`, `#boxes` (load the live document into the base
 `#relations`, `#facts <relation>`, `#program`, `#why <goal>`, `#whynot <goal>` and `#reset`. A `#why`
 about a fact that is not there points you at `#whynot`, which is where you wanted to be.
 
+## A session AI4 keeps
+
+AI4 gets the same model as a tool, `DatalogSessionRequest`, and keeps it for the length of a chat.
+The document relations above are read again on every call, with two more from each box's last
+run: `ran(Id, ok)` or `ran(Id, failed)`, and `error(Id, Text)` for a failed one. Rules and facts
+the agent asserts stay until it retracts them. So a relation defined to answer the first question
+is still there for the second, and its rows follow the document. A box connected between two
+questions shows up in the second answer without the rule being asserted again.
+
+The operations are `assert`, `retract`, `query`, `why` (a derivation, or the narrowing walk when the
+fact does not hold), `relations` (what is kept, with how many rows each has now) and `reset`. An
+assert that would leave the program unsafe or unstratifiable is refused and the session stays as
+it was. Retracting a rule takes what it derived with it. Each chat focused on a box has its own
+session, and the document chat has one more.
+
+The idea comes from Carneiro Alves de Lima and Cabral Pinheiro,
+[*Cache the Knowledge, Not Just the Prompt: Dynamic Datalog as the Action Language for LLM Agents*](https://arxiv.org/abs/2611.29709).
+Their agents reused a kept relation in 179 of 180 cases, and agents working in SQL or Python wrote
+23–82% more output tokens for the same chains of questions. Field's version recomputes the model
+on each call rather than maintaining it incrementally. For a document's few hundred boxes that
+takes milliseconds.
+
+Measured in Field it has not yet paid for itself. Four related questions about a document were
+asked in one conversation, through `agent-task` on OpenAI `gpt-6.1-sol`, with the tool offered and
+with it withheld (`--withhold DatalogSessionRequest`). Each document is a tree under `loader` and a
+second root. The 400 and 1000 box documents are mostly text frames, because a code box starts its
+own Kotlin REPL and about 250 of them filled Field's 8 GB heap.
+
+| document | arm | rounds | input tokens | output tokens |
+| --- | --- | --- | --- | --- |
+| 9 boxes | session | 8, 8 | 216k, 215k | 600, 605 |
+| 9 boxes | withheld | 4, 3 | 143k, 123k | 232, 206 |
+| 60 boxes | session | 7 | 225k | 786 |
+| 60 boxes | withheld | 1 | 100k | 720 |
+| 400 boxes | session | 7, 7 | 324k, 295k | 1048, 1384 |
+| 400 boxes | withheld | 5, 5 | 222k, 223k | 932, 1103 |
+| 1000 boxes | session | 7, 6 | 254k, 209k | 1254, 1019 |
+| 1000 boxes | withheld | 5, 5 | 701k, 238k | 1093, 1141 |
+
+Every run answered every question correctly. With the session the model defined a relation once
+and named it again in most later queries. Without it, the model used `ListBoxesRequest`, from 60
+boxes on together with a [tool program](ai4_tools.md#many-calls-at-once) that walks the listing in
+JavaScript, which is the Python agent of the paper. Only at 1000 boxes did the session use fewer
+input tokens, and only in one of the two pairs. So the tool is deferred: a chat sees its name and
+loads it when a question needs it. These are a few runs on one model, on questions chosen to need
+recursion.
+
+[Keeping a Datalog session](ai4_tools.md#keeping-a-datalog-session) shows the calls and what they
+return.
+
 ## Rules that decide when notes play
 
 A program can also be a score. Write `event(Instrument, Note, Velocity, T)` rules, where `T` is a

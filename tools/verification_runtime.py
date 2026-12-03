@@ -697,6 +697,33 @@ def run_with_watchdog(
 VERIFICATION_LOCK_OWNER_ENV = "AFIELD_VERIFICATION_LOCK_OWNER"
 
 
+def gradle_build_lock_holder(repo_root: Path) -> dict | None:
+    """The raw Gradle build holding `.field-backdoor/gradle-build.lock`, or None when it is free.
+
+    settings.gradle.kts takes this POSIX record lock for the length of every root build and writes
+    its holder (pid, command, tasks, start) into the file. A wrapper's own Gradle children wait on
+    it; this lets the wrapper say who they are waiting for. Probing takes and drops the lock, which
+    is harmless: only another process's lock can make the probe fail.
+    """
+    path = repo_root / ".field-backdoor" / "gradle-build.lock"
+    if os.name == "nt" or not path.is_file():
+        return None
+    import fcntl
+
+    with path.open("r") as handle:
+        try:
+            fcntl.lockf(handle.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except OSError:
+            text = handle.read().strip()
+            try:
+                holder = json.loads(text) if text else {}
+            except ValueError:
+                holder = {"text": text}
+            return holder or {"text": "another Gradle build"}
+        fcntl.lockf(handle.fileno(), fcntl.LOCK_UN)
+    return None
+
+
 @contextmanager
 def verification_lock(
     repo_root: Path,
@@ -769,6 +796,13 @@ def verification_lock(
     handle.truncate()
     handle.write(json.dumps(owner, separators=(",", ":")))
     handle.flush()
+    gradle_holder = gradle_build_lock_holder(repo_root)
+    if gradle_holder is not None:
+        progress(
+            f"NOTE {label}: a raw Gradle build holds .field-backdoor/gradle-build.lock "
+            f"(pid {gradle_holder.get('pid', '?')}: {gradle_holder.get('command') or gradle_holder.get('text', '?')}); "
+            "this verification's builds will wait for it"
+        )
     previous_marker = os.environ.get(VERIFICATION_LOCK_OWNER_ENV)
     os.environ[VERIFICATION_LOCK_OWNER_ENV] = str(os.getpid())
     try:
@@ -783,3 +817,78 @@ def verification_lock(
         handle.flush()
         unlock()
         handle.close()
+
+
+#: The oldest Node the JS harnesses under tools/ run on. Node 16 is the first LTS with every
+#: feature they use: global `EventTarget` and `require('node:assert/strict')`
+#: (test_relative_pointer), `node:`-prefixed ESM imports and `--input-type=module`
+#: (test_field_publication), optional chaining and `globalThis` (the smoke JS tests).
+#: An nvm default of v10.8 on PATH failed seven suites with SyntaxErrors before this floor.
+#: It is also the JVM side's floor, `afield.media.image.util.NodeTool.DEFAULT_MIN_MAJOR` (raised
+#: from 14 to match): one floor for every Node the repo resolves. `test_verification_runtime`
+#: parses the Kotlin constant and fails if the two disagree.
+NODE_MINIMUM_MAJOR = 16
+
+_NODE = "node.exe" if os.name == "nt" else "node"
+#: Homebrew's Apple-silicon and Intel prefixes; last resort after PATH, Gradle and nvm.
+HOMEBREW_NODES = (f"/opt/homebrew/bin/{_NODE}", f"/usr/local/bin/{_NODE}")
+
+
+def node_major(node: str) -> tuple[int | None, str]:
+    """`(major, raw --version output or error)` for a Node binary; `None` when it does not start."""
+    try:
+        probe = subprocess.run([node, "--version"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, str(e)
+    raw = (probe.stdout or probe.stderr or "").strip()
+    match = re.match(r"v(\d+)\.", raw)
+    if probe.returncode != 0 or not match:
+        return None, (raw.splitlines() or ["no output"])[0]
+    return int(match.group(1)), raw
+
+
+def _version_key(path: Path) -> tuple[int, ...]:
+    return tuple(int(n) for n in re.findall(r"\d+", path.parent.parent.name)[:3])
+
+
+def node_candidates(repo: Path) -> list[str]:
+    """Every Node a tool might use, in preference order, without probing them.
+
+    Mirrors `afield.media.image.util.NodeTool` on the JVM side, then looks further: every
+    `node` on PATH in order (not just the first), Gradle's Node downloads (the repo's
+    `.gradle/nodejs` and `$GRADLE_USER_HOME/nodejs`), nvm installs, Homebrew's two prefixes;
+    each group newest first.
+    """
+    found = [str(Path(d) / _NODE) for d in (os.environ.get("PATH") or "").split(os.pathsep) if d]
+    rel = _NODE if os.name == "nt" else f"bin/{_NODE}"
+    gradle_homes = [repo / ".gradle", Path(os.environ.get("GRADLE_USER_HOME") or Path.home() / ".gradle")]
+    for home in gradle_homes:
+        found += [str(p) for p in sorted((home / "nodejs").glob(f"*/{rel}"), key=_version_key, reverse=True)]
+    nvm = Path(os.environ.get("NVM_DIR") or Path.home() / ".nvm") / "versions" / "node"
+    found += [str(p) for p in sorted(nvm.glob(f"*/bin/{_NODE}"), key=_version_key, reverse=True)]
+    found += HOMEBREW_NODES
+    return [c for c in dict.fromkeys(found) if os.path.isfile(c) and os.access(c, os.X_OK)]
+
+
+def field_node(repo: Path, minimum: int = NODE_MINIMUM_MAJOR) -> tuple[str | None, str]:
+    """The Node a tool or test under tools/ should run, or `None` and why not.
+
+    The one Node lookup for tools/. `AFIELD_NODE` / `NODE` is honoured verbatim, as
+    `NodeTool` does: asking for a binary by path gets that binary. Otherwise the first
+    `node_candidates` entry that starts and reports at least `minimum`. The reason names
+    `minimum` and every rejected candidate with its version, so a test that skips on it
+    says "needs Node 16+; rejected: .../v10.8.0/bin/node (v10.8.0)" instead of failing on
+    a SyntaxError inside a temp file.
+    """
+    for name in ("AFIELD_NODE", "NODE"):
+        explicit = os.environ.get(name)
+        if explicit and os.path.isfile(explicit) and os.access(explicit, os.X_OK):
+            return explicit, ""
+    rejected = []
+    for node in node_candidates(repo):
+        major, raw = node_major(node)
+        if major is not None and major >= minimum:
+            return node, ""
+        rejected.append(f"{node} ({raw})")
+    return None, (f"needs Node {minimum}+; rejected: {'; '.join(rejected)}" if rejected
+                  else f"needs Node {minimum}+; none installed (set AFIELD_NODE)")

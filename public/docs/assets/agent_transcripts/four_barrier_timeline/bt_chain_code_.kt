@@ -1,0 +1,36 @@
+import afield.graphics.scene.fabricated.FabricateBuiltChain
+import afield.graphics.scene.fabricated.FabricatePassLibrary
+import afield.graphics.scene.fabricated.addPassChain
+
+prop<FabricateBuiltChain>(chain)
+
+/*
+Declared once. Five passes, each with its own resolution: reduce to a half, reduce to a
+quarter, two aperture discs on the cheap quarter-resolution image, and a composite that
+rejoins at full resolution while sampling the small blur. `printReport` prints the plan
+— sizes, sampler wiring, shared targets, and the memory cost against one full-resolution
+target per pass. Read it before believing the picture: a chain planned at the wrong
+resolution renders something that looks perfectly plausible.
+*/
+once.chain {
+    val c = bundle.addPassChain(
+        FabricatePassLibrary.apertureChain(
+            nearRadius = 4f,
+            farRadius = 12f,
+            taps = 40,
+            blend = 0.92f,
+        ),
+        renderer = renderer,
+        printReport = true,
+    )
+    bundle.attachTo(renderer)
+    bundle.present(renderer = renderer)
+    c
+}
+
+// ── live knobs. Edit a number, hit run. No rebuild, no reallocation. ──
+chain.setPush("aperture-near", "radius", 4f)
+chain.setPush("aperture-far", "radius", 14f)
+chain.setPush("composite", "blend", 0.92f)
+
+println(chain.plan.report())

@@ -3,6 +3,7 @@ name: weekly-changelog
 title: Weekly What's New
 summary: Writes the week's entries for the public What's New page from main's landings, refreshes the lines-of-code graph on the reference index, checks them, and sends them through the landing queue.
 kind: agent
+runner: claude
 schedule: 30 21 * * 0
 runtime-hours: 1
 disk-gib: 3
@@ -14,6 +15,10 @@ status-command: python3 tools/docs_changelog.py status
 ---
 
 # Weekly What's New
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox
+weekly-changelog`. Messages there override this routine's defaults; post what only he can decide
+with `mail post` (`$REPO/routines/MAILBOX.md`).
 
 Bring Field·4's public "What's New" page, `public/docs/changelog.md`, up to date with the landings
 on `main` since its newest entry, and hand the result to the landing queue. The scheduler's prompt

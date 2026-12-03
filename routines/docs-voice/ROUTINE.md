@@ -3,6 +3,7 @@ name: docs-voice
 title: Documentation voice catchup
 summary: Reviews new and extended public documentation for Marc's voice and a clear journey for the reader, then lands the prose edits.
 kind: agent
+runner: codex
 schedule: 0 14 * * 6
 runtime-hours: 3
 disk-gib: 8
@@ -13,6 +14,10 @@ reports: runs
 ---
 
 # Documentation voice catchup
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox docs-voice`.
+Messages there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 Recommended model: **GPT-6.1 Terra**, when the scheduler offers it. This is a recommendation,
 not a model setting: the routine runner uses the agent configured for that scheduler.
@@ -30,23 +35,33 @@ change executable code, capture fences or their attributes in a language pass. W
 API question cannot be resolved from source and examples, preserve the claim and report it for
 follow-up rather than guessing.
 
-1. In `$REPO`, identify the latest landed commit on local `main` with subject beginning
-   `docs(voice): review through ` and a `Docs-Voice-Reviewed-Through: <full SHA>` trailer. Use
-   its trailer as the baseline, after checking that it is an ancestor of `main`. If there is no
-   valid landed marker, use `f717972085` (the November 17 full pass) as the baseline. The November
-   26 catchup at `34eabd346` was selective, so it is not a whole-site checkpoint. Set the target
-   to the current `main` SHA before starting; later landings belong to the next pass. Inspect the
-   history and diff from baseline to target under `public/docs/`, excluding `reference/` and
-   `assets/`. Include newly authored pages, added sections at the ends of previously polished
-   pages, and relevant prose changed alongside code. If a page was deleted, inspect its replacement
-   only if it exists in the target. Do not treat a filename list or a keyword scan as a review.
+1. Pin the target to the current local `main` SHA before starting; later landings belong to the
+   next pass. Where to start is in the ledger, `routines/docs-voice/coverage.json` on `main`: its
+   `baseline` is the last whole-range checkpoint, and its `files` are the pages earlier partial
+   passes already reviewed, each with the git blob it was reviewed as. Run
+   `python3 $REPO/tools/review_coverage.py status $REPO/routines/docs-voice/coverage.json --target <target>`
+   (`--json` for the full lists). It sorts every Markdown page changed since the baseline under
+   `public/docs/` (without `reference/`, `assets/` and `generated/`) into *covered* (reviewed and
+   not changed since: skip it), *to revisit* (changed since its review: read only that change, with
+   the `git diff <blob> <target>:<path>` it prints) and *unreviewed*. Start with what is to revisit,
+   then the unreviewed pages. A whole-range checkpoint is also recorded as a landed
+   `Docs-Voice-Reviewed-Through: <full SHA>` trailer; if one is newer than the ledger's baseline,
+   the ledger is stale, so report it and stop. Inspect history and diffs for each page you take:
+   include newly authored pages, added sections at the ends of previously polished pages, and
+   relevant prose changed alongside code. If a page was deleted, inspect its replacement only if it
+   exists in the target. Do not treat a filename list or a keyword scan as a review.
 2. Create a seeded worktree from that target, using a unique branch and path:
    `python3 $REPO/tools/worktree_seed.py add -C $REPO -b docs/voice-<unique-id> $WORKTREE_BASE/docs-voice-<unique-id> <target>`.
    Work there. Review the changed prose paragraph by paragraph in the context of each page, including
    introductions, transitions, instructions, captions and lists. On a new page, read the whole page.
-   Keep an explicit list of pages and sections reviewed and those left unfinished. If the diff is
-   too large to complete, land a clearly described partial batch without a review-through marker;
-   the next run must revisit the uncheckpointed range. Do not claim full coverage for a partial run.
+   Take pages whole: a page is reviewed when every changed passage on it is. After finishing a page,
+   record it in the worktree's ledger, as edited or not:
+   `python3 tools/review_coverage.py record routines/docs-voice/coverage.json <path> [--edited]`. Run
+   `record` after your last edit to that page, since it stores the page as it then is. Never record a
+   page you only skimmed or left half done; it would be skipped by every later pass. If the range is
+   too large to finish, land what you have as a partial batch: the ledger in it is what lets the
+   next pass carry on from here instead of starting over. Do not claim full coverage for a partial
+   run.
 3. Edit with a light hand. Prefer a concrete invitation or example to an abstract opening. Make it
    clear who is speaking and what the reader can do next. Repair awkward transitions and sentence
    rhythm. Look for repeated formulae such as `X, not Y`, `X, that is Y`, forced sets of three, and
@@ -57,12 +72,14 @@ follow-up rather than guessing.
    passages that already sound like Marc simply to leave a mark.
 4. Review the diff. Verify code and capture fences are unchanged, check `git diff --check`, and run
    the relevant checks described in `AGENTS.md`; run `uv run python tools/land.py precheck` before
-   enqueueing. If there are no edits, report the reviewed range and leave the checkpoint unchanged;
-   a future pass may revisit it. If edits exist, commit only your authored prose paths. For a fully
-   reviewed range, use subject `docs(voice): review through <short target SHA>` and put
-   `Docs-Voice-Reviewed-Through: <full target SHA>` in the commit message. Add that trailer only
-   after the entire selected range has actually been reviewed. For a partial batch use subject
-   `docs(voice): partial catchup` with no trailer. Never use `--no-verify`.
+   enqueueing. Commit only your authored prose paths and the ledger. If `review_coverage.py status`
+   in the worktree now reports nothing to revisit and nothing unreviewed, run
+   `python3 tools/review_coverage.py complete routines/docs-voice/coverage.json --target <target>`,
+   which moves the baseline to the target and empties the ledger. Then use subject
+   `docs(voice): review through <short target SHA>` with `Docs-Voice-Reviewed-Through: <full target SHA>`
+   in the commit message. Otherwise use subject `docs(voice): partial catchup` with no trailer. A
+   pass that reviewed pages but changed none still lands its ledger, as
+   `docs(voice): record review coverage`, so that work is not repeated. Never use `--no-verify`.
 5. Enqueue the committed branch with `uv run python tools/land.py enqueue`, then wait for its printed
    `land.py wait <id>` result. If it bounces, inspect the reason, fix what belongs to this pass and
    recheck before re-enqueueing; report an external blocker if it cannot be resolved. Once the
@@ -73,5 +90,6 @@ follow-up rather than guessing.
    material or technical uncertainties, checks and skips, and the actual landing and build results.
    Give Marc your ten favourite edits as short before-and-after examples, with page names. If fewer
    than ten edits were made, show the available examples without inventing more. Say explicitly if
-   the run was partial or if a build or landing did not succeed. The run log is the handoff; the
-   landed trailer is the durable checkpoint for a completed pass.
+   the run was partial or if a build or landing did not succeed. Give the ledger's counts before
+   and after the pass (covered, to revisit, unreviewed). The landed ledger is the durable record
+   between passes, and the trailer marks a completed range.

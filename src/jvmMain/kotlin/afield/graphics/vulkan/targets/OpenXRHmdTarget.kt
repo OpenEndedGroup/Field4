@@ -2792,6 +2792,8 @@ class OpenXRHmdTarget(
                     modules.forEach { (_, mp) -> mp.prepareSampledImagesFor(cmd) }
                     meshModules.forEach { (_, mp) -> mp.prepareSampledImagesFor(cmd) }
 
+                    // Flushes a carried barrier batch, which may not be issued inside a rendering instance.
+                    afield.graphics.vulkan.device.BarrierRecorder.work(cmd.vkCommandBuffer, "OpenXRHmdTarget.rendering")
                     cmd.inRenderPassInstance = true
                     KHRDynamicRendering.vkCmdBeginRenderingKHR(cmd.vkCommandBuffer, renderInfo)
 

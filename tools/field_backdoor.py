@@ -3620,6 +3620,8 @@ def build_command_parser() -> argparse.ArgumentParser:
     record_native.add_argument("--uid")
     record_native.add_argument("--duration", type=float, default=6.0, help="Seconds of the window to record")
     record_native.add_argument("--timeout", type=float)
+    record_native.add_argument("--width", type=int, help="Width the video is scaled to (default 1280)")
+    record_native.add_argument("--crf", type=int, help="x264 constant rate factor; higher is smaller")
 
     wait_native_renderer = subparsers.add_parser("wait-native-renderer", add_help=False)
     wait_native_renderer.add_argument("uid", nargs="?")
@@ -3746,6 +3748,18 @@ def build_command_parser() -> argparse.ArgumentParser:
     inspection.add_argument("--note")
     inspection.add_argument("--region", nargs=5, type=float, metavar=("CX","CY","WIDTH","HEIGHT","ANGLE"))
     inspection.add_argument("--section", nargs=4, type=float, metavar=("X", "Y", "Z", "FRACTION"))
+    inspection.add_argument("--channel", help="With a box uid as VIEW_ID, which of its three views (the output channel)")
+    inspection.add_argument("--section-at", nargs=4, type=float, metavar=("NX", "NY", "NZ", "OFFSET"),
+        help="Put the section on the model-space plane normal·p = OFFSET (model units, model axes)")
+    inspection.add_argument("--flip", action="store_true", help="With --section-at, keep the other half")
+    inspection.add_argument("--section-loops", action="store_true", help="Return the current cut per part as model-space loops")
+    inspection.add_argument("--section-up", nargs=3, type=float, metavar=("X", "Y", "Z"),
+        help="Model direction that reads as up (v) in the loops' uv frame and in --frame-section")
+    inspection.add_argument("--section-part", action="append", default=[], help="Only these part ids (repeatable)")
+    inspection.add_argument("--decimals", type=int, help="Round loop coordinates to this many decimals")
+    inspection.add_argument("--frame-section", nargs="*", type=float, metavar="U0 U1 V0 V1",
+        help="Point the camera square at the cut, framing this uv window (none: the whole cut)")
+    inspection.add_argument("--padding", type=float, help="With --frame-section, how much larger than the window to frame")
     inspection.add_argument("--hide", action="append", default=[])
     inspection.add_argument("--show", action="append", default=[])
     inspection.add_argument("--assembly", type=float)
@@ -3937,6 +3951,8 @@ def build_command_parser() -> argparse.ArgumentParser:
                                    help="off withholds RunToolProgramRequest (the tool-program A/B arm)")
     agent_task_parser.add_argument("--context", choices=("", "legacy"), default="",
                                    help="legacy sends instructions inside the stored message (the context-pipeline A/B arm)")
+    agent_task_parser.add_argument("--withhold", action="append", default=[],
+                                   help="A tool's simple name to withhold from the task, e.g. DatalogSessionRequest (an A/B arm); repeatable")
     agent_task_parser.add_argument("--follow-up", dest="follow_ups", action="append", default=[],
                                    help="A further user turn in the same conversation, after the goal's; repeatable")
     agent_task_parser.add_argument("--allow-remote-provider", action="store_true",
@@ -4493,7 +4509,8 @@ async def dispatch_command(
         event = await client.call_for_single_reply(
             "agent-native-window-record",
             {"path": os.path.abspath(args.path), "durationSec": max(1, round(args.duration)),
-             "uid": client.require_box_reference(args.uid)[0] if args.uid else None},
+             "uid": client.require_box_reference(args.uid)[0] if args.uid else None,
+             **({"width": args.width} if args.width else {}), **({"crf": args.crf} if args.crf is not None else {})},
             timeout=max(timeout, args.duration + 60.0),
         )
         data = event.get("payload") or {}
@@ -5128,7 +5145,27 @@ async def dispatch_command(
     if args.command == "inspect-view":
         from field_inspection import inspect_view
         state = json.loads(Path(args.state).read_text()) if args.state else None
-        data = await inspect_view(client, args.view_id, state=state,
+        if args.frame_section is not None and len(args.frame_section) not in (0, 4):
+            raise BackdoorError("--frame-section takes no values (the whole cut) or U0 U1 V0 V1")
+        up = list(args.section_up) if args.section_up else None
+        section_at = {"normal": args.section_at[:3], "offset": args.section_at[3], "flip": args.flip, "up": up} if args.section_at else None
+        section_loops = ({"up": up, "parts": args.section_part or None, "decimals": args.decimals}
+                         if args.section_loops else None)
+        frame_section = None
+        if args.frame_section is not None:
+            frame_section = {"up": up, "padding": args.padding}
+            if args.frame_section:
+                frame_section["window"] = {"u": args.frame_section[:2], "v": args.frame_section[2:]}
+        # VIEW_ID is the viewer's own uid (`<session>_<boxUid>_<channel>`) or, as for `page-eval --view`,
+        # a box's alias, name or uid; the page script resolves a box uid to the one view it shows.
+        view_id = args.view_id
+        if not args.received:
+            try:
+                view_id = client.require_box_reference(args.view_id)[0]
+            except BackdoorError:
+                pass
+        data = await inspect_view(client, view_id, state=state, channel=args.channel,
+            section_at=section_at, section_loops=section_loops, frame_section=frame_section,
             section={"normal": args.section[:3], "fraction": args.section[3]} if args.section else None,
             hidden={**{key: True for key in args.hide}, **{key: False for key in args.show}},
             assembly=args.assembly, xray=args.xray, xray_opacity=args.xray_opacity,
@@ -5242,6 +5279,7 @@ async def dispatch_command(
             "programs": args.programs,
             "context": args.context,
             "followUps": list(args.follow_ups),
+            "withhold": list(args.withhold),
             "allowRemote": agent_task_allow_remote(args.allow_remote_provider, os.environ),
         }
         if args.repo_root:

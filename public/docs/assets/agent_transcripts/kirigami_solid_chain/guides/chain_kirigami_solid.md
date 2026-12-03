@@ -1,6 +1,6 @@
 ---
 docs: chain_kirigami_solid/
 ---
-# A Kirigami Sheet, Cut and Counted
+# Kirigami: a Sheet That Opens Into a Shape, Cut and Counted
 
 Walks through this kirigami-to-solid chain step by step.

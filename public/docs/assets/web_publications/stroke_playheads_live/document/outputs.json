@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "capturedAt": "2026-11-30T09:20:10.845Z",
+  "documentName": "stroke_playheads_live",
+  "outputs": [
+    {
+      "uid": "spl_live",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "spl_measured",
+      "channel": "heard",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 712,
+      "height": 458,
+      "path": "outputs/1.html"
+    }
+  ]
+}

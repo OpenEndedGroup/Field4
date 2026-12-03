@@ -397,6 +397,21 @@ private class RunloopSchedulingState(private val config: RunloopSchedulingConfig
     }
 }
 
+private const val RECENT_BINS = 48
+
+/** The largest of each of [bins] consecutive slices of [samplesNs], in milliseconds and time order. */
+internal fun binMaxMs(samplesNs: LongArray, bins: Int): List<Double> {
+    if (samplesNs.isEmpty()) return emptyList()
+    val n = minOf(bins, samplesNs.size)
+    return List(n) { b ->
+        val from = (b.toLong() * samplesNs.size / n).toInt()
+        val to = ((b + 1).toLong() * samplesNs.size / n).toInt()
+        var m = 0L
+        for (i in from until to) if (samplesNs[i] > m) m = samplesNs[i]
+        m / 1_000_000.0
+    }
+}
+
 private class RunloopTimingMonitor(private val sampleCapacity: Int = 8192) {
     private val intervalSamplesNs = LongArray(sampleCapacity)
     private val workSamplesNs = LongArray(sampleCapacity)
@@ -445,6 +460,11 @@ private class RunloopTimingMonitor(private val sampleCapacity: Int = 8192) {
             work[offset] = workSamplesNs[source]
         }
 
+        // In time order, before the sort below: the largest sample in each of RECENT_BINS slices of
+        // the ring, so a sparkline of the whole buffer keeps its hitches instead of averaging them out.
+        val intervalRecentMaxMs = binMaxMs(intervals, RECENT_BINS)
+        val workRecentMaxMs = binMaxMs(work, RECENT_BINS)
+
         intervals.sort()
         work.sort()
 
@@ -489,7 +509,9 @@ private class RunloopTimingMonitor(private val sampleCapacity: Int = 8192) {
             intervalsOver1Ms = intervals.count { it > 1_000_000L },
             intervalsOver4Ms = intervals.count { it > 4_000_000L },
             intervalsOver8Ms = intervals.count { it > 8_000_000L },
-            intervalsOver16Ms = intervals.count { it > 16_000_000L }
+            intervalsOver16Ms = intervals.count { it > 16_000_000L },
+            intervalRecentMaxMs = intervalRecentMaxMs,
+            workRecentMaxMs = workRecentMaxMs
         )
     }
 }

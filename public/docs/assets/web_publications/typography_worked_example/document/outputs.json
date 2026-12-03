@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-28T14:01:36.640Z",
+  "capturedAt": "2026-11-30T12:31:45.380Z",
   "documentName": "typography_worked_example",
   "outputs": [
     {
@@ -50,13 +50,13 @@
     {
       "uid": "typo_points",
       "channel": "main",
-      "open": true,
+      "open": false,
       "warnings": [],
       "kinds": [
         "svg"
       ],
-      "width": 878,
-      "height": 606,
+      "width": 874,
+      "height": 340,
       "path": "outputs/4.html"
     },
     {

@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>novelty</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="top">
+  <span id="brand">novelty</span>
+  <span id="count"></span>
+  <span class="tabs" id="views">
+    <a data-view="grid" class="on">grid</a><a data-view="map">map</a><a data-view="xy">xy</a><a data-view="pcp">pcp</a><a data-view="tree">tree</a>
+  </span>
+  <select id="space" title="embedding space"></select>
+  <span id="selhist"><a class="btn" id="sel-back" title="previous selection ([)">‹</a><a class="btn" id="sel-fwd" title="next selection (])">›</a><select id="sel-list" title="selection history"></select></span>
+  <span id="job"></span>
+  <span class="grow"></span>
+  <input id="ingest-path" placeholder="ingest: folder or sweep archive" spellcheck="false" title="a folder of images, a Field sweep archive, or a folder of sweeps; files can also be dropped on the window">
+  <label class="tog" id="ingest-watch-l" title="watch: rescan this path every 30 s"><input type="checkbox" id="ingest-watch"><span>◉</span></label>
+  <a id="ingest-go" class="btn" title="ingest">+</a>
+  <a id="rail-tog" class="btn pane-tog" title="axes">◧</a><a id="side-tog" class="btn pane-tog" title="image · target · chat">◨</a>
+</div>
+<div id="main">
+  <div id="rail">
+    <div id="rail-head">
+      <input id="axis-filter" placeholder="axes" spellcheck="false">
+      <input id="expr" placeholder="ƒ" spellcheck="false" title="name = expression">
+      <div id="chips"></div>
+    </div>
+    <div id="axes"></div>
+  </div>
+  <div id="view">
+    <div id="grid-view" class="pane on">
+      <div id="grid-bar" class="bar">
+        <span id="sort-label" class="dim"></span>
+        <a id="sort-dir" class="btn">↓</a>
+        <span class="grow"></span>
+        <span id="grid-n" class="dim"></span>
+        <input type="range" id="cell" min="60" max="320" value="132">
+      </div>
+      <div id="grid-scroll"><div id="grid-spacer"></div><div id="grid"></div></div>
+    </div>
+    <div id="map-view" class="pane">
+      <div class="bar">
+        <span class="tabs" id="map-method"><a data-m="umap" class="on">umap</a><a data-m="tsne">tsne</a><a data-m="pca">pca</a></span>
+        <span class="tabs" id="map-dim"><a data-d="2" class="on">2d</a><a data-d="3">3d</a></span>
+        <label class="tog"><input type="checkbox" id="map-img" checked><span>img</span></label>
+        <label class="tog"><input type="checkbox" id="map-points" checked><span>pts</span></label>
+        <label class="tog"><input type="checkbox" id="map-contours" checked><span>iso</span></label>
+        <input type="range" id="map-size" min="8" max="160" value="44">
+        <a class="btn" id="map-all" title="frame all (a)">all</a><a class="btn" id="map-sel" title="frame selection (.)">sel</a>
+        <select id="color-axis"></select>
+        <span id="map-busy" class="busy"></span>
+      </div>
+      <div class="plot"><canvas id="map"></canvas></div>
+    </div>
+    <div id="xy-view" class="pane">
+      <div class="bar">
+        <select id="xy-x"></select><a class="tfb" id="xy-xtf"></a>
+        <a class="btn" id="xy-swap">⇄</a>
+        <select id="xy-y"></select><a class="tfb" id="xy-ytf"></a>
+        <select id="xy-z" title="a third axis makes it 3D"></select><a class="tfb" id="xy-ztf"></a>
+        <span class="grow"></span>
+        <label class="tog"><input type="checkbox" id="xy-contours" checked><span>iso</span></label>
+        <label class="tog"><input type="checkbox" id="xy-points" checked><span>pts</span></label>
+        <label class="tog"><input type="checkbox" id="xy-img"><span>img</span></label>
+        <input type="range" id="xy-size" min="8" max="140" value="36">
+        <a class="btn" id="xy-all" title="frame all (a)">all</a><a class="btn" id="xy-sel" title="frame selection (.)">sel</a>
+      </div>
+      <div class="plot"><canvas id="xy"></canvas></div>
+    </div>
+    <div id="pcp-view" class="pane">
+      <canvas id="pcp"></canvas>
+    </div>
+    <div id="tree-view" class="pane">
+      <div class="bar">
+        <input id="tree-metric" placeholder="metric" spellcheck="false" title="space | space + w*space + w*|axis| …">
+        <select id="tree-method"><option>ward</option><option>average</option><option>complete</option><option>single</option><option>divisive</option><option value="emeans">e-means</option></select>
+        <a class="btn" id="tree-up" title="up">↑</a><a class="btn" id="tree-root" title="root">⌂</a>
+        <span class="dim">k</span><input type="range" id="tree-k" min="2" max="64" value="12"><span id="tree-k-n"></span>
+        <span id="tree-busy" class="busy"></span>
+        <span class="grow"></span>
+        <span id="tree-sort" class="dim"></span>
+      </div>
+      <canvas id="dendro"></canvas>
+      <div id="tree"></div>
+    </div>
+  </div>
+  <div id="side">
+    <div class="tabs" id="side-tabs"><a data-side="chat">chat</a><a data-side="inspect" class="on">image</a><a data-side="target">target<sup id="lm-n"></sup></a></div>
+    <div id="chat" class="sidepane">
+      <div id="chat-log"></div>
+      <div id="chat-foot">
+        <textarea id="chat-input" rows="3" spellcheck="false"></textarea>
+        <div class="row"><a class="btn" id="chat-send">↵</a><a class="btn" id="chat-stop" title="stop">■</a><span id="chat-busy" class="busy"></span><span class="grow"></span><span id="chat-cost" class="dim"></span><a class="btn" id="chat-reset" title="new conversation">⟲</a></div>
+      </div>
+    </div>
+    <div id="inspect" class="sidepane on"></div>
+    <div id="target" class="sidepane">
+      <div class="row"><select id="t-load"></select><input id="t-name" placeholder="name" spellcheck="false"><a class="btn" id="t-new">new</a></div>
+      <div class="th"><span>like</span><span class="grow"></span><a class="btn" id="t-add-sel" title="selection as landmarks (+ key)">+ sel</a><a class="btn" id="t-sub-sel" title="selection as negative landmarks (− key)">− sel</a></div>
+      <div id="t-landmarks"></div>
+      <div class="th"><span>ranges</span><span class="grow"></span><a class="btn" id="t-from-brush" title="the rail's brushes become ranges">⇣ filters</a><a class="btn" id="t-clear-ranges">×</a></div>
+      <div id="t-ranges"></div>
+      <div class="th"><span>text</span><span class="grow"></span></div>
+      <div class="row"><input id="t-text" placeholder="+ words (CLIP)" spellcheck="false"></div>
+      <div id="t-texts"></div>
+      <div class="th"><span>mix</span><span class="grow"></span><select id="t-space"></select></div>
+      <div class="mix">
+        <label>like <input type="range" id="t-mix-sim" min="0" max="3" step="0.1" value="1"></label>
+        <label>ranges <input type="range" id="t-mix-ranges" min="0" max="3" step="0.1" value="1"></label>
+        <label>text <input type="range" id="t-mix-text" min="0" max="3" step="0.1" value="0.5"></label>
+      </div>
+      <div class="th"><span>best</span><span class="grow"></span><a class="btn" id="t-rank" title="sort everything by this target">rank</a></div>
+      <div id="t-best"></div>
+      <div id="t-desc"></div>
+      <textarea id="t-notes" placeholder="notes" spellcheck="false"></textarea>
+      <div class="row"><span class="grow"></span><a class="btn" id="t-save">save</a><a class="btn" id="t-export">export</a></div>
+      <div id="t-out"></div>
+    </div>
+  </div>
+</div>
+<div id="drop"></div>
+<div id="hover"><div class="imgs"></div><div class="txt"></div></div>
+<div id="progress"></div>
+<script src="/static/render.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/chat.js"></script>
+</body>
+</html>

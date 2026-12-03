@@ -104,6 +104,7 @@ object NativeLibraries {
         register("principalCurves") { afield.geometry.curves.principal.PrincipalCurvesLibrary }
         register("polyvector") { afield.geometry.vectorize.polyvector.PolyvectorLibrary }
         register("tetgen") { afield.geometry.mesh.tetgen.TetgenLibrary }
+        register("meshoptimizer") { afield.geometry.mesh.MeshoptimizerLibrary }
         register("manifold") { afield.geometry.solid.manifold.ManifoldLibrary }
         register("solidcraft") { afield.geometry.solid.solidcraft.SolidCraftLibrary }
         register("opennurbs") { afield.geometry.rhino.OpenNurbsLibrary }

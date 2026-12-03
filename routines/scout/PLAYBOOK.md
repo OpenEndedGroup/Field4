@@ -24,6 +24,10 @@ in the watch pool. Each answer and its reason is added to `SCRATCHPAD.md` under 
 Read the new ones before you judge anything today. A `no: we have this` means the repo search
 missed something; a `yes: with the drawing layer` tells you what kind of "What Field adds" lands.
 
+Marc may answer a digest in the scout's mailbox instead of the file (the inbox you read first
+quotes the digest message he is answering). Copy each answer onto its card's `verdict:` line in
+that digest, in his words, before you run `verdicts`, so both ways of answering reach the ledger.
+
 ## 2. Harvest
 
 `uv run --project $REPO python $REPO/tools/scout.py harvest`
@@ -165,8 +169,11 @@ and records it. Fix every `FAULT` line and run it again until there are none.
 Once three days have passed since the last digest and at least three cards are waiting, it writes
 `$JOURNAL/digests/<date>.md`. New ideas come first, then news touching work Field already has, each
 card under its title with links, points, license and nearest Field work, and an empty `verdict:`
-line for Marc. Name the digest's path in the report. Marc answers by editing the file (or asking an
-agent to), and step 1 reads it the next day.
+line for Marc. Name the digest's path in the report. Then post it to the mailbox, so it waits for
+him on the Routines page:
+`python3 $REPO/tools/routines.py mail post scout --subject "Digest <date>: <n> cards" < $JOURNAL/digests/<date>.md`.
+Marc answers by editing the file, or by replying in the mailbox with a line per card
+(`<title>: yes|no|later — reason`), and step 1 reads either the next day.
 
 ## 7. Report and commit
 

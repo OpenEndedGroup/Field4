@@ -396,6 +396,10 @@ frames {
 }
 ```
 
+For hatching that carries a picture's tone rather than following a drawing's strokes,
+[Hölder dither](holder_dither.md#hatching-as-flines-for-a-plotter) computes the strokes directly
+from a photograph: straight or bending lines, no learned pen, the same result every run.
+
 ## Training a pen that sees
 
 What a pen sees is computed the same way in Python, where it is trained, and in Kotlin, where it

@@ -8,8 +8,12 @@ writes into the checkout or reads the real ~/.afield, ~/.claude or LaunchAgents.
 
 from __future__ import annotations
 
+import datetime as dt
 import io
+import json
+import os
 import plistlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -48,6 +52,91 @@ class Isolated(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FIELD_WORKTREE_BASE": str(self.tmp / "wt"), "FIELD_WORKSPACE": str(self.tmp / "ws")})
         env.start()
         self.addCleanup(env.stop)
+
+
+class FieldScheduler(Isolated):
+    def test_two_ticks_launch_one_real_process_and_record_failure_once(self):
+        output = self.tmp / "attempts"
+        script = self.tmp / "worker.py"
+        script.write_text(f"from pathlib import Path\nwith Path({str(output)!r}).open('a') as f:\n"
+                          "    f.write('ran\\n')\nraise SystemExit(3)\n")
+        argv = shlex.join([sys.executable, str(script)])
+        write_routine(self.tmp, "alpha", kind="command", command=argv)
+        routine = routines.find("alpha", self.tmp)
+        now = dt.datetime(2026, 12, 2, 1, 10, tzinfo=dt.timezone.utc)
+        with mock.patch.object(routines, "local_clock", return_value=now), mock.patch.object(routines, "KeepAwake"):
+            self.assertEqual(routines.tick([routine], self.tmp, False), 3)
+            self.assertEqual(routines.tick([routine], self.tmp, False), 0)
+        self.assertEqual(output.read_text(), "ran\n")
+        state = json.loads((routines.RUN_LOGS / "alpha" / "last-run.json").read_text())
+        self.assertEqual(state["scheduledAt"], "2026-12-02T01:00:00+00:00")
+        self.assertEqual(state["exit"], 3)
+
+    def test_detached_ticks_start_overlapping_routines_side_by_side_once_each(self):
+        import time
+        env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
+        env.start()
+        self.addCleanup(env.stop)
+        stamps = self.tmp / "stamps"
+        stamps.mkdir()
+        for name in ("alpha", "beta"):
+            script = self.tmp / f"{name}.py"
+            script.write_text(f"import time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).write_text(str(time.time()))\n"
+                              "time.sleep(1.5)\n")
+            # Due this very minute, so the slot is open whichever minute the test runs in.
+            now = routines.local_clock()
+            write_routine(self.tmp, name, kind="command", command=shlex.join([sys.executable, str(script)]),
+                          schedule=f"{now.minute} {now.hour} * * *")
+        routines_ = [routines.find(n, self.tmp) for n in ("alpha", "beta")]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
+            for _ in range(50):
+                if all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock())) for r in routines_):
+                    break
+                time.sleep(0.1)
+            self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
+        self.assertEqual(out.getvalue().count("dispatched"), 2, out.getvalue())
+        for _ in range(100):
+            if all((stamps / n).exists() for n in ("alpha", "beta")) and not any(routines._running(n) for n in ("alpha", "beta")):
+                break
+            time.sleep(0.1)
+        started = [float((stamps / n).read_text()) for n in ("alpha", "beta")]
+        self.assertLess(abs(started[0] - started[1]), 1.0, "the second waited for the first")
+        for name in ("alpha", "beta"):
+            state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
+            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
+
+    def test_claude_routine_runs_may_launch_agents(self):
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
+        self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
+
+    def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
+        write_routine(self.tmp, "alpha", kind="command", command="false")
+        routine = routines.find("alpha", self.tmp)
+        now = dt.datetime(2026, 12, 2, 2, 1, tzinfo=dt.timezone.utc)
+        with mock.patch.object(routines, "local_clock", return_value=now), mock.patch.object(routines, "run") as run:
+            self.assertEqual(routines.tick([routine], self.tmp, False), 0)
+            run.assert_not_called()
+        self.assertEqual(routines.schedule_health(routine, [], True, now=now)["state"], "overdue")
+
+    def test_installed_scheduler_adopts_only_its_selected_routines_and_checkout(self):
+        write_routine(self.tmp, "alpha")
+        write_routine(self.tmp, "beta")
+        job = routines.scheduler_plist(self.tmp, ["alpha"], "codex")
+        self.assertEqual(job["StartInterval"], 60)
+        self.assertEqual(job["EnvironmentVariables"], {"FIELD_AGENT": "codex"})
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(job))
+        self.assertEqual(routines.scheduled_names(self.tmp), {"alpha"})
+        self.assertEqual(routines.scheduled_names(self.tmp / "unrelated"), set())
+
+    def test_bounded_run_terminates_on_timeout(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            routines.run_bounded([sys.executable, "-c", "import time; time.sleep(30)"],
+                                 timeout=0.05, input=None)
 
 
 class TheCheckoutsRoutines(unittest.TestCase):
@@ -361,9 +450,10 @@ class ScheduleHealth(Isolated):
     def test_whole_run_disk_budget_blocks_before_command_start(self):
         self.routine.meta['disk-gib'] = '36'
         from types import SimpleNamespace
-        with mock.patch.object(routines, 'local_clock', return_value=self.now), mock.patch.object(routines.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)), mock.patch.object(routines, 'run_paths', return_value={'REPO': str(self.tmp), 'WORKTREE_BASE': str(self.tmp/'wt'), 'WORKSPACE': str(self.tmp/'ws')}), mock.patch.object(routines.subprocess, 'run') as execute, redirect_stdout(io.StringIO()):
+        with mock.patch.object(routines, 'local_clock', return_value=self.now), mock.patch.object(routines.shutil, 'disk_usage', return_value=SimpleNamespace(free=20 * 1024**3)), mock.patch.object(routines, 'run_paths', return_value={'REPO': str(self.tmp), 'WORKTREE_BASE': str(self.tmp/'wt'), 'WORKSPACE': str(self.tmp/'ws')}), mock.patch.object(routines.subprocess, 'run') as execute, mock.patch.object(routines, 'run_bounded') as spawn, redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(self.routine, self.tmp), 2)
             execute.assert_not_called()
+            spawn.assert_not_called()
         self.assertEqual(self.health()['state'], 'failed')
 
     def test_missing_executable_is_a_failed_attempt_not_a_missing_night(self):
@@ -423,6 +513,373 @@ class ScheduleHealth(Isolated):
             self.assertFalse(routines.notify_health(report))
             self.assertTrue(routines.notify_health(report))
             self.assertEqual(send.call_count, 2)
+
+
+class Factory(Isolated):
+    """This machine's configuration, runner choice, the mailbox, the page's reads, and edits that land."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        import field_agent
+        saved = os.environ.pop("FIELD_AGENT", None)
+        self.addCleanup(lambda: saved is not None and os.environ.__setitem__("FIELD_AGENT", saved))
+        patcher = mock.patch.object(field_agent, "AGENT_FILE", self.tmp / "no-agent-file")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_configure_round_trips_and_empty_clears(self):
+        write_routine(self.tmp, "alpha")
+        result = routines.configure("alpha", self.tmp, enabled=True, schedule="30 2 * * 3", runner="codex",
+                                    model="gpt-x", effort="high", note="be brief")
+        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "runner": "codex",
+                                           "model": "gpt-x", "effort": "high", "note": "be brief"})
+        self.assertTrue(any("not installed" in w for w in result["warnings"]))
+        routines.configure("alpha", self.tmp, schedule="", model="")
+        entry = routines.load_config(self.tmp)["routines"]["alpha"]
+        self.assertNotIn("schedule", entry)
+        self.assertNotIn("model", entry)
+        self.assertEqual(routines.enabled_names(routines.load_config(self.tmp)), {"alpha"})
+
+    def test_configure_refuses_what_the_dispatcher_cannot_run(self):
+        write_routine(self.tmp, "alpha")
+        write_routine(self.tmp, "cmd", kind="command", command="true")
+        for kwargs in ({"schedule": "0 0 1 * *"}, {"schedule": "nonsense"}, {"runner": "gpt"},
+                       {"model": "a b"}, {"effort": "huge"}):
+            with self.assertRaises(SystemExit, msg=kwargs):
+                routines.configure("alpha", self.tmp, **kwargs)
+        with self.assertRaises(SystemExit):
+            routines.configure("cmd", self.tmp, runner="claude")
+        self.assertFalse(routines.config_path().exists())
+
+    def test_override_schedule_is_what_tick_and_status_use(self):
+        write_routine(self.tmp, "alpha", schedule="0 1 * * *")
+        routines.configure("alpha", self.tmp, schedule="0 3 * * *")
+        routine = routines.factory_routines(["alpha"], self.tmp)[0]
+        self.assertEqual(routine.get("schedule"), "0 3 * * *")
+        entry = routines.status(self.tmp)["routines"][0]
+        self.assertEqual((entry["schedule"], entry["suggestedSchedule"]), ("0 3 * * *", "0 1 * * *"))
+
+    def test_runner_choice_order_and_recommendation(self):
+        write_routine(self.tmp, "alpha", runner="codex", **{"codex-model": "gpt-rec", "claude-model": "opus", "effort": "medium"})
+        routine = routines.find("alpha", self.tmp)
+        self.assertEqual(routines.runner_choice(routine, {}),
+                         {"runner": "codex", "model": "gpt-rec", "effort": "medium", "source": "routine"})
+        with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
+            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus")
+            machine = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"})
+            self.assertEqual((machine["runner"], machine["model"], machine["source"]), ("codex", "gpt-mine", "this machine"))
+        # A machine model chosen for codex is not handed to claude.
+        explicit = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"}, runner="claude")
+        self.assertEqual((explicit["runner"], explicit["model"]), ("claude", "opus"))
+        write_routine(self.tmp, "plain")
+        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default")
+
+    def test_agent_argv_flags(self):
+        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
+            claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
+        self.assertEqual(codex[-6:], ["--ephemeral", "--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+        self.assertEqual(claude[-4:], ["--model", "opus", "--effort", "high"])
+
+    def test_check_knows_the_recommendation_keys(self):
+        write_routine(self.tmp, "good", runner="claude", **{"claude-model": "opus", "effort": "high"})
+        write_routine(self.tmp, "bad", runner="gpt", effort="huge")
+        write_routine(self.tmp, "cmd", kind="command", command="true", runner="claude")
+        faults = "\n".join(routines.check(self.tmp))
+        self.assertNotIn("routines/good/", faults)
+        self.assertIn("routines/bad/ROUTINE.md: runner must be", faults)
+        self.assertIn("routines/bad/ROUTINE.md: effort must be", faults)
+        self.assertIn("routines/cmd/ROUTINE.md: `runner` is for agent routines", faults)
+
+    def test_first_config_keeps_a_fixed_list_install(self):
+        write_routine(self.tmp, "alpha")
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, ["alpha"], "codex")))
+        self.assertEqual(routines.load_config(self.tmp)["routines"], {"alpha": {"enabled": True, "runner": "codex"}})
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None)))
+        self.assertEqual(routines.installed_scheduler(self.tmp)["names"], None)
+        self.assertEqual(routines.scheduled_names(self.tmp), set())
+        routines.configure("alpha", self.tmp, enabled=True)
+        self.assertEqual(routines.scheduled_names(self.tmp), {"alpha"})
+
+    def test_install_scheduler_env_is_kept_across_reinstalls_and_never_printed(self):
+        write_routine(self.tmp, "alpha")
+        launchctl = mock.patch.object(routines.subprocess, "run",
+                                      return_value=subprocess.CompletedProcess([], 0, "", ""))
+        quiet = mock.patch.object(sys, "stdout", io.StringIO())
+        with launchctl, quiet, mock.patch.object(sys, "platform", "darwin"):
+            with mock.patch.object(sys, "stdin", io.StringIO("secret-token\n")):
+                self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                                "--env", "CLAUDE_CODE_OAUTH_TOKEN"]), 0)
+            path = routines.scheduler_path()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(routines.scheduler_environment(), {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token"})
+            # The page's Reinstall passes no --env; the token survives it, and FIELD_AGENT follows --agent.
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                            "--agent", "codex"]), 0)
+            self.assertEqual(routines.scheduler_environment(),
+                             {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token", "FIELD_AGENT": "codex"})
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply"]), 0)
+            self.assertEqual(routines.scheduler_environment(), {"CLAUDE_CODE_OAUTH_TOKEN": "secret-token"})
+            self.assertEqual(routines.scheduler_state(self.tmp.resolve())["env"],
+                             ["CLAUDE_CODE_OAUTH_TOKEN"])
+            shown = io.StringIO()
+            with mock.patch.object(sys, "stdout", shown):
+                routines.main(["--repo", str(self.tmp), "install-scheduler"])
+            self.assertNotIn("secret-token", shown.getvalue())
+            self.assertIn("CLAUDE_CODE_OAUTH_TOKEN", shown.getvalue())
+            with self.assertRaises(SystemExit):
+                routines.main(["--repo", str(self.tmp), "install-scheduler", "--env", "BAD NAME"])
+            self.assertEqual(routines.main(["--repo", str(self.tmp), "install-scheduler", "--apply",
+                                            "--unset-env", "CLAUDE_CODE_OAUTH_TOKEN"]), 0)
+            self.assertEqual(routines.scheduler_environment(), {})
+
+    def test_a_manual_run_gets_the_scheduler_jobs_environment(self):
+        seen = self.tmp / "seen"
+        script = self.tmp / "show.py"
+        script.write_text(f"import os\nopen({str(seen)!r}, 'w').write(os.environ.get('ROUTINE_SECRET', '-'))\n")
+        write_routine(self.tmp, "alpha", kind="command", command=shlex.join([sys.executable, str(script)]))
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], "codex", {"ROUTINE_SECRET": "from-job"})))
+        routine = routines.find("alpha", self.tmp)
+        with mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            self.assertEqual(routines.run(routine, self.tmp), 0)
+            self.assertEqual(seen.read_text(), "from-job")
+            with mock.patch.dict("os.environ", {"ROUTINE_SECRET": "mine"}):
+                self.assertEqual(routines.run(routine, self.tmp), 0)
+        self.assertEqual(seen.read_text(), "mine")
+
+    def test_a_run_that_could_not_sign_in_says_so_and_the_machine_section_flags_it(self):
+        failed = ("# routine alpha at 2026-12-02T19:15:49+01:00 in /r\n# runner: claude\n"
+                  "Failed to authenticate: this login reached its time limit and cannot be renewed.\n\n# exit 1\n")
+        self.assertEqual(routines.sign_in_failure(failed), "claude")
+        self.assertIsNone(routines.sign_in_failure(failed.replace("# exit 1", "# exit 0")))
+        self.assertIsNone(routines.sign_in_failure("# runner: claude\nthe build failed\n# exit 1\n"))
+        write_routine(self.tmp, "alpha", runner="claude")
+        write_routine(self.tmp, "beta", runner="codex")
+        routines.configure("alpha", self.tmp, enabled=True)
+        routines.configure("beta", self.tmp, enabled=True)
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None)))
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True, exist_ok=True)
+        log = logs / "20261202-191549-000000.log"
+        log.write_text(failed)
+        (logs / "last-run.json").write_text(json.dumps({"log": str(log), "exit": 1, "startedAt": "2026-12-02T19:15:49+01:00"}))
+        routine = routines.find("alpha", self.tmp)
+        self.assertTrue(routines._verdict(routine, failed).startswith("could not sign in to claude"))
+        found = {"claude": "/bin/claude", "codex": None}
+        with mock.patch("field_agent.find_executable", side_effect=found.get):
+            machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
+            by = {r["runner"]: r for r in machine["runners"]}
+            self.assertEqual(by["claude"]["usedBy"], ["alpha"])
+            self.assertFalse(by["claude"]["tokenStored"])
+            self.assertEqual([f["name"] for f in by["claude"]["failedSignIn"]], ["alpha"])
+            self.assertFalse(by["codex"]["installed"])
+            # A token stored after the failure answers it: the warning goes until a run fails again.
+            os.utime(log, (1, 1))
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "t"})))
+            machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
+            claude = next(r for r in machine["runners"] if r["runner"] == "claude")
+            self.assertTrue(claude["tokenStored"])
+            self.assertEqual(claude["failedSignIn"], [])
+
+    def test_check_sign_in_asks_the_agent_with_the_jobs_token(self):
+        agent = self.tmp / "agent.py"
+        agent.write_text("import os, sys\nsys.stdin.read()\n"
+                         "if os.environ.get('CLAUDE_CODE_OAUTH_TOKEN') == 'good':\n    print('OK')\n"
+                         "else:\n    for _ in range(2):\n        print('\\x1b[31mERROR:\\x1b[0m Failed to authenticate. API Error: 401 OAuth access token is invalid.')\n    sys.exit(1)\n")
+        path = routines.scheduler_path()
+        path.parent.mkdir(parents=True)
+        with mock.patch("field_agent.headless_argv", return_value=[sys.executable, str(agent)]), \
+                mock.patch.dict("os.environ", {"CLAUDE_CODE_OAUTH_TOKEN": "good"}):
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "half"})))
+            refused = routines.check_sign_in("claude")
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["message"], "ERROR: Failed to authenticate. API Error: 401 OAuth access token is invalid.")
+            self.assertFalse(routines.last_sign_in_check("claude")["ok"])
+            path.write_bytes(plistlib.dumps(routines.scheduler_plist(self.tmp, [], None, {"CLAUDE_CODE_OAUTH_TOKEN": "good"})))
+            os.utime(path, (2, 2))
+            # Storing another token makes the refusal stale: the page stops showing it.
+            self.assertIsNone(routines.last_sign_in_check("claude"))
+            self.assertTrue(routines.check_sign_in("claude")["ok"])
+            self.assertTrue(routines.last_sign_in_check("claude")["ok"])
+        with mock.patch("field_agent.headless_argv", return_value=None):
+            self.assertEqual(routines.check_sign_in("codex")["message"], "codex is not installed on this machine")
+
+    def test_duration_stats_count_finished_runs_from_header_to_exit_line(self):
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        start = dt.datetime(2026, 12, 1, 21, 0, tzinfo=dt.timezone.utc)
+        for i, (minutes, code) in enumerate([(4, 0), (6, 0), (5, 0), (0.1, 1)]):
+            began = start + dt.timedelta(days=i)
+            log = logs / f"2026120{i + 1}-210000-000000.log"
+            log.write_text(f"# routine alpha at {began.isoformat()} in /r\n" + "x\n" * 500 + f"# exit {code}\n")
+            ended = (began + dt.timedelta(minutes=minutes)).timestamp()
+            os.utime(log, (ended, ended))
+        # The failed run is not a measure of the work; nor is one still going (no exit line).
+        (logs / "20261206-210000-000000.log").write_text(f"# routine alpha at {start.isoformat()} in /r\n")
+        # 240, 300 and 360 s: mean 300, sample standard deviation 60, so late from 360 s.
+        self.assertEqual(routines.duration_stats("alpha"),
+                         {"runs": 3, "median": 300, "mean": 300, "sd": 60, "late": 360, "min": 240, "max": 360})
+        self.assertIsNone(routines.duration_stats("nothing"))
+        self.assertIsNone(routines.running_since("alpha"))
+
+    def test_show_reads_a_long_logs_tail_and_whole_on_request(self):
+        write_routine(self.tmp, "alpha")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261202-210000-000000.log"
+        log.write_text("# routine alpha at 2026-12-02T21:00:00+01:00 in /r\n" + "x" * (routines.LOG_TAIL + 1000) + "\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        tail = routines.report_text(routine, self.tmp, str(log))
+        self.assertTrue(tail.startswith("[… the first "))
+        self.assertNotIn("# routine alpha", tail)
+        self.assertTrue(routines.report_text(routine, self.tmp, str(log), whole=True).startswith("# routine alpha"))
+
+    def test_a_claude_task_marked_paused_stops_counting_as_a_second_scheduler(self):
+        write_routine(self.tmp, "alpha")
+        task = routines.CLAUDE_TASKS / "field4-alpha"
+        task.mkdir(parents=True)
+        (task / "SKILL.md").write_text("follow routines/alpha/ROUTINE.md on main\n")
+        label = "Claude scheduled task field4-alpha"
+        routine = routines.find("alpha", self.tmp)
+        self.assertEqual(routines.adopted(routine, self.tmp), [label])
+        warned = routines.configure("alpha", self.tmp, enabled=True)
+        self.assertTrue(any("also scheduled by Claude scheduled task field4-alpha" in w for w in warned["warnings"]))
+
+        quiet = routines.configure("alpha", self.tmp, paused_elsewhere=label)
+        self.assertEqual(quiet["entry"]["pausedElsewhere"], [label])
+        self.assertFalse(any("also scheduled by" in w for w in quiet["warnings"]))
+        entry = next(e for e in routines.status(self.tmp)["routines"] if e["name"] == "alpha")
+        self.assertNotIn(label, entry["adopted"])
+        self.assertEqual(entry["pausedElsewhere"], [label])
+
+        back = routines.configure("alpha", self.tmp, resumed_elsewhere=label)
+        self.assertNotIn("pausedElsewhere", back["entry"])
+        self.assertTrue(any("also scheduled by" in w for w in back["warnings"]))
+        for bad in ("Field scheduler", "Claude scheduled task field4-other", "a\nb"):
+            with self.assertRaises(SystemExit):
+                routines.configure("alpha", self.tmp, paused_elsewhere=bad)
+
+    def test_mailbox_thread_and_inbox_delivers_once(self):
+        write_routine(self.tmp, "alpha")
+        asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 1, "unread": 0, "total": 1})
+        answer = routines.post("alpha", "marc", "", "yes to 2", reply_to=asked["id"])
+        self.assertEqual(answer["subject"], "Re: Digest")
+        self.assertEqual(routines.message("alpha", asked["id"])["state"], "answered")
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 0, "unread": 1, "total": 2})
+        peeked = routines.inbox("alpha", peek=True)
+        self.assertIn("> Card 1?", peeked)
+        self.assertIn("yes to 2", routines.inbox("alpha"))
+        self.assertIn("No new messages", routines.inbox("alpha"))
+        with self.assertRaises(SystemExit):
+            routines.message("alpha", "../../etc")
+        with self.assertRaises(SystemExit):
+            routines.set_state("alpha", answer["id"], "answered")
+
+    def test_margin_notes_anchor_to_the_message_and_reach_the_inbox_in_order(self):
+        write_routine(self.tmp, "alpha")
+        body = "# Digest\n\n## 1. Ray marching\nverdict:\n\n## 2. Tiny Datalog\nverdict:\n"
+        asked = routines.post("alpha", "routine", "Digest", body)
+        second, first = body.index("Tiny Datalog"), body.index("Ray marching")
+        answer = routines.post("alpha", "marc", "", "", reply_to=asked["id"], notes=[
+            {"start": second, "end": second + len("Tiny Datalog"), "comment": "later"},
+            {"start": first, "end": first + len("Ray marching"), "comment": "yes: the figures are the point"},
+        ])
+        self.assertEqual([n["quote"] for n in answer["notes"]], ["Ray marching", "Tiny Datalog"])
+        self.assertEqual([n["line"] for n in answer["notes"]], [3, 6])
+        self.assertEqual(answer["notes"][0]["prefix"], "# Digest\n\n## 1. ")
+        self.assertEqual(routines.message("alpha", asked["id"])["state"], "answered")
+        text = routines.inbox("alpha")
+        self.assertLess(text.index('On line 3, "Ray marching":\n  yes'), text.index('On line 6, "Tiny Datalog":\n  later'))
+        self.assertNotIn("And overall", text)
+        for bad in ([{"start": 5, "end": 500, "comment": "x"}], [{"start": 3, "end": 2, "comment": "x"}],
+                    [{"start": 0, "end": 2, "comment": " "}], [{"start": "a", "end": 2, "comment": "x"}]):
+            with self.assertRaises(SystemExit, msg=bad):
+                routines.post("alpha", "marc", "", "", reply_to=asked["id"], notes=bad)
+        with self.assertRaises(SystemExit):
+            routines.post("alpha", "marc", "", "", notes=[{"start": 0, "end": 1, "comment": "x"}])
+
+    def test_report_text_refuses_files_that_are_not_the_routines_reports(self):
+        write_routine(self.tmp, "alpha")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        (logs / "20261202-010000-000000.log").write_text("# routine alpha at 2026-12-02T01:00:00+00:00 in /x\n# exit 0\n")
+        secret = self.tmp / "secret.log"
+        secret.write_text("no")
+        routine = routines.find("alpha", self.tmp)
+        self.assertIn("# exit 0", routines.report_text(routine, self.tmp, str(logs / "20261202-010000-000000.log")))
+        for source in (str(secret), str(logs / ".." / ".." / "x.log"), "nightly/journal:reports/x.md", "/etc/passwd"):
+            with self.assertRaises(SystemExit, msg=source):
+                routines.report_text(routine, self.tmp, source)
+        records = routines.run_records(routine)
+        self.assertEqual((records[0]["exit"], records[0]["startedAt"]), (0, "2026-12-02T01:00:00+00:00"))
+
+    def test_start_runs_in_the_background_and_stop_ends_it(self):
+        folder = write_routine(self.tmp, "slow", kind="command", command=f"{sys.executable} routines/slow/go.py")
+        (folder / "go.py").write_text("import time\nprint('started', flush=True)\ntime.sleep(60)\n")
+        env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
+        env.start()
+        self.addCleanup(env.stop)
+        routine = routines.find("slow", self.tmp)
+        # The child process computes RUN_LOGS from HOME, the same folder the patch points this one at.
+        routines.start(routine, self.tmp)
+        import time
+        def child_started():
+            return any("started" in log.read_text() for log in (routines.RUN_LOGS / "slow").glob("2*.log"))
+        for _ in range(100):
+            if routines._running("slow") and child_started():
+                break
+            time.sleep(0.1)
+        self.assertTrue(routines._running("slow"))
+        with self.assertRaises(SystemExit):
+            routines.start(routine, self.tmp)
+        routines.stop(routine)
+        for _ in range(100):
+            if not routines._running("slow"):
+                break
+            time.sleep(0.1)
+        self.assertFalse(routines._running("slow"))
+        state = json.loads((routines.RUN_LOGS / "slow" / "last-run.json").read_text())
+        self.assertEqual((state["exit"], state["trigger"]), (130, "manual"))
+
+    def test_propose_edit_commits_a_branch_without_touching_the_checkout(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", str(self.tmp), *args], check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        write_routine(self.tmp, "alpha")
+        git("add", ".")
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "root")
+        before = (self.tmp / "routines/alpha/ROUTINE.md").read_text()
+        with self.assertRaises(SystemExit):
+            routines.propose_edit("alpha", self.tmp, "ROUTINE.md", "no frontmatter\n", enqueue=False)
+        with self.assertRaises(SystemExit):
+            routines.propose_edit("alpha", self.tmp, "../x", "text", enqueue=False)
+        self.assertIsNone(routines.propose_edit("alpha", self.tmp, "ROUTINE.md", before, enqueue=False)["branch"])
+        edited = before.replace("Do the thing.", "Do the better thing.")
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                                          "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}):
+            result = routines.propose_edit("alpha", self.tmp, "ROUTINE.md", edited, note="sharper", enqueue=False)
+        self.assertTrue(result["branch"].startswith("routines/alpha-"))
+        self.assertEqual(git("show", f"{result['branch']}:routines/alpha/ROUTINE.md") + "\n", edited)
+        self.assertEqual(git("log", "-1", "--format=%s", result["branch"]), "routines/alpha: sharper")
+        self.assertEqual((self.tmp / "routines/alpha/ROUTINE.md").read_text(), before)
+        self.assertEqual(git("status", "--porcelain"), "")
+        self.assertEqual(git("rev-parse", "--abbrev-ref", "HEAD"), "main")
+
+    def test_prompt_carries_the_mailbox_and_the_standing_note(self):
+        write_routine(self.tmp, "alpha")
+        prompt = routines.stub_prompt(routines.find("alpha", self.tmp), routines.run_paths(self.tmp), "Prefer code.")
+        self.assertIn("tools/routines.py mail inbox alpha", prompt)
+        self.assertTrue(prompt.endswith("Prefer code."))
+        detail = routines.detail("alpha", self.tmp)
+        for key in ("definition", "prompt", "runner", "reports", "runs", "mailbox", "config", "recommended"):
+            self.assertIn(key, detail)
 
 
 if __name__ == "__main__":

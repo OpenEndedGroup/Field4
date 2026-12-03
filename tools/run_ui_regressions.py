@@ -4518,6 +4518,21 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--uid", "@last", "--with-editor", "--no-pan", "--preserve-selection", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="println-adjacent-lines",
+            description="println on adjacent lines gives each line its own output panel under that line, a second run reuses them rather than stacking more, and print lines keep their inline chips.",
+            commands=[
+                "new-box --name PrintlnAdjacentLines",
+                shell_join(["set", "@last", "code", "--file", str(TOOLS_ROOT / "ui_regressions/println-adjacent-lines.kt")]),
+                "editor-open @last --property code",
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/println-adjacent-lines.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-editor", "@last", "{screenshot}", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="editor-open-edit-sync",
             description="Monaco edits sync to the selected box and survive property switches.",
             commands=[

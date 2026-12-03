@@ -152,5 +152,31 @@ def _kotlin_demo_corpus() -> set[str]:
     return names
 
 
+class GuardCorporaCheckFlagTest(unittest.TestCase):
+    def test_check_fails_on_a_stale_block_and_passes_on_a_fresh_one(self) -> None:
+        """`--check` is the read-only gate: exit 1 on a stale block, 0 on a current one, no writes."""
+        import contextlib
+        import io
+        import tempfile
+        from unittest import mock
+
+        fresh = gc.render()
+        stale = fresh.replace("|", "| 999999 ", 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "GUARD_CORPORA.md"
+            for block, want in ((fresh, 0), (stale, 1)):
+                page.write_text("intro\n" + block + "outro\n")
+                before = page.read_text()
+                out, err = io.StringIO(), io.StringIO()
+                with mock.patch.object(gc, "PAGE", page), mock.patch.object(gc, "render", return_value=fresh), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    got = gc.main(["--check"])
+                self.assertEqual(want, got, err.getvalue())
+                self.assertEqual(before, page.read_text(), "--check must not write the page")
+                self.assertEqual("", out.getvalue(), "--check prints no block")
+                if want:
+                    self.assertIn("STALE", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

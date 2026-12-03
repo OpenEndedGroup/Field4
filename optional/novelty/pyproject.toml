@@ -1,0 +1,31 @@
+[project]
+name = "novelty"
+version = "0.1.0"
+description = "Image dataset explorer: ingest incremental image dumps, score, embed, cluster, and build exportable targets."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "quart>=0.19",
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "open_clip_torch>=2.24",
+    "timm>=1.0",
+    "numpy>=1.26,<2.3",
+    "pillow>=10.0",
+    "scikit-learn>=1.4",
+    "umap-learn>=0.5.5",
+    "lpips>=0.1.4",
+    "scipy>=1.11",
+    "faiss-cpu>=1.16",
+    "claude-agent-sdk>=0.2.189",
+    "mcp>=2.3",
+]
+
+[project.scripts]
+novelty = "novelty.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["novelty"]
