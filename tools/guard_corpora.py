@@ -120,7 +120,19 @@ CORPORA: tuple[Row, ...] = (
         "index_entries",
         "entries on `public/docs/agent_transcripts.md`",
         "grep -oE '^### [a-z0-9_]+$' public/docs/agent_transcripts.md",
-        "must equal the top-level transcript count, both directions",
+        "the top-level transcripts plus the bundled saved documents, both directions: "
+        "`guard_corpora.py --check` fails on an entry that is neither and a transcript with no entry",
+    ),
+    Row(
+        "bundled_documents",
+        "bundled saved documents",
+        "sed -n '/^val BUNDLED_DOCUMENT_STARTING_POINTS/,/^)/p' "
+        "src/jvmMain/kotlin/afield/document/workspace/dir.kt | grep -oE '^ +\"[a-z0-9_]+\" to' | cut -d'\"' -f2",
+        "the keys of `BUNDLED_DOCUMENT_STARTING_POINTS`, the registry the index's "
+        "`<!-- transcript-index: bundled -->` section is held to: starting points that ship as saved "
+        "documents, not transcripts. Read from the registry, not the page, so an entry added to that section "
+        "with no document behind it is still an orphan. "
+        "Until 2026-12-03 the index row said it must equal the transcript count, and these made it 4 larger",
     ),
     Row(
         "starting_points",
@@ -160,6 +172,36 @@ def populations() -> dict[str, list[str]]:
     return {row.key: derive(row) for row in ALL_ROWS}
 
 
+def _names(lines: list[str]) -> set[str]:
+    return {Path(line).stem if "/" in line else line.removeprefix("### ").strip() for line in lines}
+
+
+def invariant_problems(counts: dict[str, list[str]]) -> list[str]:
+    """Where the index disagrees with `transcripts, top level` + `bundled saved-document entries`.
+
+    The equation `index = transcripts + bundled`, by name in both directions, is the invariant the
+    `index_entries` row states. Before 2026-12-03 the row said `index = transcripts` and nothing
+    checked it, so it was wrong for two months (420 vs 416, then 437 vs 433) without failing.
+    """
+    transcripts = _names(counts["transcripts_top"])
+    bundled = _names(counts["bundled_documents"])
+    index = [line.removeprefix("### ").strip() for line in counts["index_entries"]]
+    problems: list[str] = []
+    duplicates = sorted({n for n in index if index.count(n) > 1})
+    if duplicates:
+        problems.append(f"index entries appear twice: {duplicates}")
+    entries = set(index)
+    if unindexed := sorted(transcripts - entries):
+        problems.append(f"transcripts with no `### name` entry on public/docs/agent_transcripts.md: {unindexed}")
+    if orphans := sorted(entries - transcripts - bundled):
+        problems.append(
+            f"index entries that name neither a top-level transcript nor a bundled saved document: {orphans}"
+        )
+    if both := sorted(transcripts & bundled):
+        problems.append(f"names that are both a transcript and a bundled saved document: {both}")
+    return problems
+
+
 def _table(rows: tuple[Row, ...], counts: dict[str, list[str]], heading: str) -> list[str]:
     out = [heading, "", "| family | count | how | what it selects |", "| --- | --- | --- | --- |"]
     for row in rows:
@@ -189,6 +231,9 @@ def render() -> str:
         f"{len(counts['transcripts_recursive'])} = {len(counts['transcripts_top'])} + "
         f"{len(counts['transcripts_recursive']) - len(counts['transcripts_top'])} under "
         "`docs_capture/`. If you quote one of them, say which.",
+        "",
+        f"The index holds {len(counts['index_entries'])} = {len(counts['transcripts_top'])} transcripts + "
+        f"{len(counts['bundled_documents'])} bundled saved documents; `--check` fails when it does not.",
         "",
         END,
     ]
@@ -227,6 +272,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.check:
         sys.stdout.write(fresh)
+    problems = invariant_problems(populations())
+    for problem in problems:
+        print(f"guard_corpora: {problem}", file=sys.stderr)
+    if problems:
+        return 1
     if have != fresh:
         print(
             "\nguard_corpora: dev_docs/GUARD_CORPORA.md is STALE — run "
