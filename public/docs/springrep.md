@@ -76,7 +76,7 @@ one. Calls are serialised, so two boxes using springrep at once take turns.
     `native/field-springrep` is a small Rust crate over springrep at a pinned revision. It
     exposes one text command per call (`block ...`, `difference 3 4`, `mesh 7 0.05`) through a
     C ABI, built for `wasm32-unknown-unknown` by `native/field-springrep/build.sh` and vendored
-    as `src/jvmMain/resources/springrep/field_springrep.wasm` (about 3.3 MB). The JVM side hosts
+    as `src/jvmMain/resources/springrep/field_springrep.wasm` (about 4.4 MB). The JVM side hosts
     it in a JS + wasm GraalVM context the way [Faust](faust.md) hosts its compiler. A Rust panic
     traps the instance; Field starts a fresh one on the next call, and the solids of the old one
     are gone.
