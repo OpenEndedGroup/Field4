@@ -4,9 +4,10 @@
 
 Build shapes from oscillations, fit surfaces with plane waves, and take a mesh apart into its
 lowest modes. Open **spectral-geometry** from **Templates** on the Field welcome screen, then
-launch **Ellipse chain**, **Plane-wave instrument**, **Discover plane waves**, or
-**Manifold harmonics** with ++alt+arrow-up++ (Option for Alt on macOS). Change a coefficient
-and watch what it does to the geometry.
+launch **Ellipse chain**, **Plane-wave instrument**, **Discover plane waves**,
+**Manifold harmonics**, **Growing shell**, **Brain coral**, or **Curvature growth** with
+++alt+arrow-up++ (Option for Alt on macOS).
+Change a coefficient and watch what it does to the geometry.
 
 | Box | What to try |
 | --- | --- |
@@ -14,6 +15,9 @@ and watch what it does to the geometry.
 | Plane-wave instrument | Pick the Schwarz or gyroid field, then rotate one wavevector, change its wavelength, or solo it. **Animate lobes through their saddle** moves the level through a split and a merge while particles follow the surface. |
 | Discover plane waves | Compare Cartesian FFT, fixed shells, and adaptive discovery with the same wave budget and held-out sample set. Edit `shape` to try a sphere or a mesh with concavities. |
 | Manifold harmonics | Bring back position modes one eigenspace at a time. Increase **Heat time** to smooth the embedding. Switch the standing wave to move the zero contour and the particle flow. |
+| Growing shell | Increase **Rest stretch** to buckle a confined surface. Use **Growth stage** to inspect the folds as they form. |
+| Brain coral | Grow deep walls around a maze. Compare zero and positive **Curvature bias**, then adjust **Growth depth**. |
+| Curvature growth | Grow a coral lip forward with **Tip feeding** and **Curvature response**. Lower **Target edge length** and show the triangulation to see refinement. |
 
 ## Ellipses and clocks
 
@@ -228,6 +232,54 @@ falls inside a repeated eigenvalue, `basis.truncate` keeps the entire cluster. I
 eigenfunctions in such a cluster can vary with the eigensolver or the triangulation. The
 whole eigenspace has a consistent meaning. See [Vallet and Lévy, *Spectral Geometry Processing
 with Manifold Harmonics*](https://onlinelibrary.wiley.com/doi/10.1111/j.1467-8659.2008.01122.x).
+
+### Growing a shell from its rest metric
+
+Open **Growing shell** and launch it. The shell grows in front of you for 240 cycles, and then
+**Growth stage** scrubs back through it. Every cycle runs five passes in order:
+
+1. **Laplacian smoothing** moves each vertex part of the way toward the average of its neighbors.
+2. The box measures cotangent mean curvature on the smoothed surface and averages it over
+   **Curvature neighborhood**.
+3. Every edge's rest length grows by the same factor in each direction around a vertex. With
+   **Curvature bias**, the rest lengths grow faster where the surface bends.
+4. The mesh relaxes toward its new rest lengths under a small **Bending stiffness**, held on a
+   soft core: every vertex is pulled toward its starting distance from the center with
+   **Core stiffness**, and the core swells slowly by **Core growth** over the run. The skin
+   outgrows the core, so the extra area has to fold. Parts of the surface that face each other
+   closer than **Wall spacing** push apart.
+5. Edges that have grown past 1.4 × **Target edge length** split at their midpoints, and edges
+   flip toward six neighbors per vertex. The triangles keep their size while the area grows.
+
+**Metric creep** lets each rest length drift toward the edge's current length. A shell that
+stores its growth as compression buckles all at once, and a compressed spring network buckles
+at the size of one triangle. With a little creep and bending, the folds stay round.
+**Wall spacing** sets how wide the folds are: around 0.2 they crowd into fine wrinkles, and
+raising it toward 0.5 with a stronger **Rest stretch** gives broad, branching ridges.
+
+Every move is limited by the swept clearance between unconnected vertex–face and edge–edge
+features, so the surface never passes through itself. Folds can turn back over their own
+channels. The **smoothing** output shows both sides of the smoothing pass for the cycle on
+display, with a count of edges that bend more than 45°.
+
+### Growing coral
+
+In **Brain coral**, **Area pressure** amplifies small folds and bending sets their spacing.
+Material accumulates where the folds rise. The box measures cotangent mean curvature on the
+current 3D mesh, and **Curvature bias** feeds faster growth where that surface bends. Increase
+**Growth depth** to let the walls build up around the channels. Scrub **Growth stage** to
+follow the accumulation, and enable **Show triangulation** to see the extra faces along the walls.
+
+The growing material field sets the outline and height of the walls. With **Undercut walls**
+enabled, **Lip spread** lets the upper wall grow sideways into the channel. The wall narrows
+again at the crest, leaving a lip that can hide part of the channel when viewed from outside.
+The simulation samples curvature at the lip and uses it to update the next round of growth.
+
+The box cuts each seed triangle along the wall outline and builds the wall in several depth
+bands. Each band stays inside the cone over that seed triangle, and neighbors share their
+edge cuts. The wall footprint keeps a gap at every depth, so the overhanging lips stay
+embedded and the closed core remains genus zero. Switch off **Undercut walls** to see the
+material field directly, with controls for crest ribs and shared edge refinement.
 
 ### Stanford Bunny in manifold harmonics
 
