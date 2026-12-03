@@ -138,6 +138,57 @@ class PreviewServerTests(_Registry):
         self.assertNotEqual(0, result.returncode)
         self.assertIn("--older-than-hours, --dir or --all", result.stderr)
 
+    def test_stop_says_what_it_did_even_when_it_did_nothing(self) -> None:
+        self.start(self.tree)
+        result = self.tool("stop", "--older-than-hours", "16")
+        self.assertIn("1 registered: 0 stopped, 0 forgotten, 0 failed, 1 left running", result.stdout)
+
+
+class RegistryLockTests(_Registry):
+    """2026-12-03: a reaper `stop` waited 82 silent minutes on this lock, and nothing said who held it."""
+
+    def hold_lock(self) -> subprocess.Popen:
+        """Another preview_server process, inside locked_registry() until it is killed."""
+        holder = subprocess.Popen(
+            [sys.executable, "-c",
+             "import sys, time; sys.path.insert(0, sys.argv[1]); sys.argv = ['preview_server.py', 'stop', '--all']\n"
+             "import preview_server\n"
+             "with preview_server.locked_registry():\n"
+             "    print('held', flush=True); time.sleep(60)\n",
+             str(TOOL.parent)],
+            env=self.env, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.stdout.close)
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)
+        self.assertEqual("held", holder.stdout.readline().strip())
+        return holder
+
+    def test_a_held_lock_is_waited_for_with_the_holder_named_then_given_up(self) -> None:
+        holder = self.hold_lock()
+        self.env["FIELD4_PREVIEW_LOCK_TIMEOUT"] = "1.5"
+        began = time.monotonic()
+        result = self.tool("stop", "--all")
+        self.assertLess(time.monotonic() - began, 20)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("waiting for the registry lock", result.stderr)
+        self.assertIn("gave up after", result.stderr)
+        self.assertIn(f"pid {holder.pid} (`preview_server.py stop --all`", result.stderr)
+        self.assertIn("running", result.stderr)
+
+    def test_the_lock_is_taken_once_its_holder_lets_go(self) -> None:
+        holder = self.hold_lock()
+        self.env["FIELD4_PREVIEW_LOCK_TIMEOUT"] = "30"
+        waiter = subprocess.Popen([sys.executable, str(TOOL), "stop", "--all"], env=self.env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        time.sleep(1.5)
+        holder.kill()
+        out, err = waiter.communicate(timeout=20)
+        self.assertEqual(0, waiter.returncode, out + err)
+        self.assertIn("got the registry lock after", err)
+        self.assertIn("0 registered", out)
+        # Released cleanly: the record of the last holder is cleared, so nobody is named stale.
+        self.assertEqual("", self.registry.with_suffix(".lock").read_text())
+
 
 # Stands in for a worktree's ./field.sh: records what it was given, then runs a child that listens
 # on $PORT with its cwd in the worktree, as the Field JVM does under field.sh -> gradlew -> runJvm.
