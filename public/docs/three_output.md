@@ -967,6 +967,16 @@ only some children are visible. **Select all** shows or hides the entire scene.
 previous visibility; ++shift++-click a different part to move the solo without losing that
 previous view. An ordinary click ends solo mode and edits the current visibility.
 
+++alt++-press anywhere in the view to see what is under the pointer and to reframe the view. A
+caption above the pointer gives the part's assembly group, the **Parts** folders it sits in, its own
+label and the line of the box that drew it. Flick right for **Frame visible** (the visible
+parts, and only the kept side of a section), left for **Frame all** (hidden parts too) or down for
+**Frame this** (the group under the pointer). The camera keeps its direction and moves in or out
+until those parts fill the view. Release without moving to leave the menu open, so you can read it
+or click an entry; ++escape++ closes it. A script can ask the same question with
+`FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, and reframe with
+`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`.
+
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains
 its part name. Folder labels do not change geometry IDs or invalidate annotations. For example:
