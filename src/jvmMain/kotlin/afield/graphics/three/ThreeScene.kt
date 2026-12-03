@@ -512,6 +512,11 @@ data class ThreeLabel(
     val border: String? = null,
     /** A tooltip; plain text. */
     val title: String? = null,
+    /**
+     * The explode group the label travels with — the same number as a mesh's `group` — so it stays on
+     * its part as the explode slider pulls the parts apart; `-1` keeps it where it is.
+     */
+    val group: Int = -1,
 )
 
 /** An HTML block fixed to one corner of the view. See [ThreeSceneBuilder.overlay]. */

@@ -494,6 +494,8 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
      *
      * @param style `"chip"` (a boxed name), `"tag"` (small dim text) or `"diamond"` (a coloured marker).
      * @param color the text colour, or a diamond's fill, as a CSS colour.
+     * @param group the explode group to travel with, the same number as [mesh]'s `group`: the label
+     *   stays on its part as the explode slider pulls the parts apart. `-1`, the default, stays put.
      */
     fun label(
         at: Vec3,
@@ -503,9 +505,10 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
         background: String? = null,
         border: String? = null,
         title: String? = null,
+        group: Int = -1,
     ) {
         require(style in LABEL_STYLES) { "label style must be one of $LABEL_STYLES, got \"$style\"" }
-        labels += ThreeLabel(listOf(at.x.toDouble(), at.y.toDouble(), at.z.toDouble()), text, style, color, background, border, title)
+        labels += ThreeLabel(listOf(at.x.toDouble(), at.y.toDouble(), at.z.toDouble()), text, style, color, background, border, title, group)
     }
 
     /**
