@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-252 source file(s), 823 public symbol(s), 371 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+253 source file(s), 825 public symbol(s), 372 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -2352,6 +2352,20 @@ The reload-transition matrix, on a real device: one box, one graphics module, an
 | Declaration | Summary |
 | --- | --- |
 | <a id="shadertypedstructurepreamblesmoketest-kt--shadertypedstructurepreamblesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L15) |  |
+
+## ShaderUpdateTeardownRaceSmoke.kt { #shaderupdateteardownracesmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ShaderUpdateTeardownRaceSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/)
+
+### ShaderUpdateTeardownRaceSmoke { #shaderupdateteardownracesmoke-kt-shaderupdateteardownracesmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderUpdateTeardownRaceSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/#L49)
+
+A Renderer torn down while other threads are rebuilding pipelines on its device.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="shaderupdateteardownracesmoke-kt--shaderupdateteardownracesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/#L73) |  |
 
 ## ShapeAsciiGpuSmoke.kt { #shapeasciigpusmoke-kt }
 
