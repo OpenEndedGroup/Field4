@@ -119,6 +119,10 @@ class GuardCorporaTest(unittest.TestCase):
         """437 = 433 + 4 on 2026-12-03; before that the page said `index = transcripts` and was 4 off."""
         self.assertEqual([], gc.invariant_problems(self.counts))
         self.assertGreaterEqual(len(self.counts["bundled_documents"]), 1)
+        # The registry, not the page's bundled section, is the population: 2026-12-03's negative
+        # control appended `### ghost_entry` at the page's end, inside that section, and a
+        # section-derived row counted it as a bundled document.
+        self.assertIn("canonical_graphics", self.counts["bundled_documents"])
 
     def test_the_invariant_names_an_orphan_entry_and_an_unindexed_transcript(self) -> None:
         """Negative controls on synthetic populations: each direction of the equation fails by name."""

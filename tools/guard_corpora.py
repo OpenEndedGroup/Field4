@@ -125,11 +125,13 @@ CORPORA: tuple[Row, ...] = (
     ),
     Row(
         "bundled_documents",
-        "bundled saved-document entries",
-        "awk '/transcript-index: bundled/{f=1;next} f&&/^## /{f=0} f&&/^### [a-z0-9_]+$/' "
-        "public/docs/agent_transcripts.md",
-        "the index's `<!-- transcript-index: bundled -->` section, held to "
-        "`BUNDLED_DOCUMENT_STARTING_POINTS`: starting points that ship as saved documents, not transcripts. "
+        "bundled saved documents",
+        "sed -n '/^val BUNDLED_DOCUMENT_STARTING_POINTS/,/^)/p' "
+        "src/jvmMain/kotlin/afield/document/workspace/dir.kt | grep -oE '^ +\"[a-z0-9_]+\" to' | cut -d'\"' -f2",
+        "the keys of `BUNDLED_DOCUMENT_STARTING_POINTS`, the registry the index's "
+        "`<!-- transcript-index: bundled -->` section is held to: starting points that ship as saved "
+        "documents, not transcripts. Read from the registry, not the page, so an entry added to that section "
+        "with no document behind it is still an orphan. "
         "Until 2026-12-03 the index row said it must equal the transcript count, and these made it 4 larger",
     ),
     Row(
