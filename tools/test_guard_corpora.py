@@ -115,6 +115,26 @@ class GuardCorporaTest(unittest.TestCase):
             "transcript corpus, and the two guards that walk it disagree about what it holds.",
         )
 
+    def test_the_index_is_the_transcripts_plus_the_bundled_documents(self) -> None:
+        """437 = 433 + 4 on 2026-12-03; before that the page said `index = transcripts` and was 4 off."""
+        self.assertEqual([], gc.invariant_problems(self.counts))
+        self.assertGreaterEqual(len(self.counts["bundled_documents"]), 1)
+
+    def test_the_invariant_names_an_orphan_entry_and_an_unindexed_transcript(self) -> None:
+        """Negative controls on synthetic populations: each direction of the equation fails by name."""
+        base = {
+            "transcripts_top": ["dev_docs/agents/transcripts/a.yaml", "dev_docs/agents/transcripts/b.yaml"],
+            "bundled_documents": ["### saved"],
+            "index_entries": ["### a", "### b", "### saved"],
+        }
+        self.assertEqual([], gc.invariant_problems(base))
+        orphan = dict(base, index_entries=base["index_entries"] + ["### gone"])
+        self.assertIn("gone", " ".join(gc.invariant_problems(orphan)))
+        unindexed = dict(base, index_entries=["### a", "### saved"])
+        self.assertIn("'b'", " ".join(gc.invariant_problems(unindexed)))
+        twice = dict(base, index_entries=base["index_entries"] + ["### a"])
+        self.assertIn("twice", " ".join(gc.invariant_problems(twice)))
+
     def test_every_materialized_bundle_names_a_transcript(self) -> None:
         """A bundle left behind by a deleted transcript is a starting point the welcome screen offers and nothing produces."""
         transcripts = {Path(p).stem for p in self.counts["transcripts_top"]}
