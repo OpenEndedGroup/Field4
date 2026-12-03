@@ -1977,9 +1977,9 @@ slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
 }
 ```
 
-The [`box_of_smoke`](agent_transcripts.md#box_of_smoke) starting point builds it with its renderer. The emitter is a hot, dense jet near the floor; the smoke it releases rolls up into a mushroom cap as it rises:
+The [`box_of_smoke`](agent_transcripts.md#box_of_smoke) starting point builds it with its renderer. The emitter is a hot, dense jet near the floor that sways slowly from side to side. The first smoke it releases rolls up into a mushroom cap; within a few hundred frames the box is full of billowing smoke, still fed from below:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="smoke_renderer" transcript="dev_docs/agents/transcripts/box_of_smoke.yaml" screenshot="assets/afield_four_graphics/box-of-smoke.png" wait="20" timeout="240" native-wait-frames="4" embed=true hidden=true name="four-box-of-smoke" alt="grey smoke rolling up into a mushroom cap above a bright yellow-orange jet near the floor of a dark box"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="smoke_renderer" transcript="dev_docs/agents/transcripts/box_of_smoke.yaml" screenshot="assets/afield_four_graphics/box-of-smoke.png" wait="20" timeout="240" native-wait-frames="4" embed=true hidden=true name="four-box-of-smoke" alt="billowing grey smoke filling most of a dark box, fed by a bright yellow-orange jet near the floor"}
 // The transcript built the renderer and the smoke and launched them;
 // this waits for the plume to rise and captures the window.
 ```

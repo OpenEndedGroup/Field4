@@ -5001,7 +5001,7 @@ counts. Launch the measure box to see how far each count gets, cold and warm-sta
 box's `fragment` tab is the velocity step.
 [Smoke in a box: a pressure solve](afield_four_graphics.md#box-of-smoke) walks through it.
 
-![Grey smoke rolling up into a mushroom cap above a bright jet near the floor of a dark box](assets/afield_four_graphics/box-of-smoke.png)
+![Billowing grey smoke filling most of a dark box, fed by a bright jet near the floor](assets/afield_four_graphics/box-of-smoke.png)
 
 - Building and measuring the smoke:
   [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) —
