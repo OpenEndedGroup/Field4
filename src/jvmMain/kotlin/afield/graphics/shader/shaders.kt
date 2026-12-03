@@ -142,6 +142,7 @@ import afield.ui.slides.*
 import afield.ui.visualization.*
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.device.Instance.Companion.globalAsyncDebugHandler
+import afield.graphics.vulkan.device.DeviceClosedException
 import afield.graphics.render.*
 import afield.graphics.scene.*
 import afield.graphics.shader.*
@@ -3749,6 +3750,11 @@ private suspend fun updateShader(box: Box, key: ShaderReloadKey, generation: Lon
     val updates = mutableListOf<Pair<Module, Module.PipelineUpdate>>()
     try {
         for ((_, current) in currents) updates += current to current.buildPipelineUpdate(vi, fi)
+    } catch (closed: DeviceClosedException) {
+        // The renderer is being torn down; this box's module goes with it. Not the box's error.
+        updates.forEach { (current, update) -> current.destroyUnusedPipelineUpdate(update) }
+        lprintln("info,graphics", "shader update for '${box.name}' dropped: ${closed.message}")
+        return false
     } catch (t: Throwable) {
         updates.forEach { (current, update) -> current.destroyUnusedPipelineUpdate(update) }
         reportShaderStageError(
@@ -3763,7 +3769,8 @@ private suspend fun updateShader(box: Box, key: ShaderReloadKey, generation: Lon
 
     return withContext(Runloop.runLoop.main) {
         if (!isCurrentShaderGeneration(key, generation) || box._shader !== pointer ||
-            currents.any { (target, current) -> target.current !== current }) {
+            currents.any { (target, current) -> target.current !== current } ||
+            updates.any { (current, _) -> !current.parameters.renderer.device.lifetime.isOpen }) {
             updates.forEach { (current, update) -> current.destroyUnusedPipelineUpdate(update) }
             return@withContext false
         }
@@ -4219,6 +4226,9 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
 
     val pipelineUpdate = try {
         current.buildPipelineUpdate(ci)
+    } catch (closed: DeviceClosedException) {
+        lprintln("info,graphics", "compute shader update for '${box.name}' dropped: ${closed.message}")
+        return false
     } catch (t: Throwable) {
         reportShaderStageError(
             box,
@@ -4231,7 +4241,8 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
     }
 
     return withContext(Runloop.runLoop.main) {
-        if (!isCurrentShaderGeneration(key, generation) || box._computeShader !== pointer || pointer.current !== current) {
+        if (!isCurrentShaderGeneration(key, generation) || box._computeShader !== pointer || pointer.current !== current ||
+            !current.parameters.renderer.device.lifetime.isOpen) {
             current.destroyUnusedPipelineUpdate(pipelineUpdate)
             return@withContext false
         }

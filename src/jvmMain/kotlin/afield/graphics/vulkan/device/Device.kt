@@ -907,11 +907,19 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     }
 
     /**
+     * Guards object creation from threads other than the one that tears this device down; see
+     * [DeviceLifetime]. `Renderer.cleanup()` closes it before anything else.
+     */
+    val lifetime = DeviceLifetime("device")
+
+    /**
      * Close the reconstruction runtime if one was ever opened, then destroy the device. Everything
      * allocated from the device has to be gone first; [closeSubmissions] and [waitIdle] are how a
-     * renderer gets there.
+     * renderer gets there. A device torn down without a Renderer closes [lifetime] here, so a
+     * rebuild on another thread still finishes before the device goes.
      */
     fun cleanup() {
+        lifetime.close().forEach { it() }
         if (ngxDelegate.isInitialized()) ngxRuntime.getOrNull()?.close()
         vkDestroyDevice(vkDevice, null)
     }
