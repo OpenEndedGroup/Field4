@@ -494,6 +494,10 @@ def schedule_health(routine: Routine, recent: list[dict], scheduled: bool, *, no
             result.update(state=("recorded" if state.get("exit") == 0 else "failed") if "exit" in state else "interrupted",
                           message=(f"Runner exited {state['exit']}" if "exit" in state else
                                    "Runner disappeared without a completion record"))
+            picked = state.get("pickedUp")
+            if result["state"] != "recorded" and isinstance(picked, dict):
+                # Someone has it; the alarm has done its job. Not a claim that the work succeeded.
+                result.update(state="picked-up", message=f"{result['message']}; picked up {picked.get('at', '')} ({picked.get('by', '')})")
             return result
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -1797,6 +1801,32 @@ def resume_argv(routine: Routine, source: str) -> tuple[list[str], Path]:
     return argv, cwd
 
 
+def record_pickup(routine: Routine, source: str, how: str) -> dict | None:
+    """Note in last-run.json that someone picked up the routine's latest run, when that run failed
+    or was interrupted, so the health audit stops raising it: `resume`, `handoff` and `picked-up`
+    call this. A pickup acknowledges the failure; it does not claim the work then succeeded.
+    Returns the note, or None when *source* is not the latest run, that run succeeded, or another
+    run holds the lock (its record is a different run's)."""
+    path = own_log(routine, source)
+    try:
+        with routine_lock(routine.name):
+            record = RUN_LOGS / routine.name / "last-run.json"
+            try:
+                state = json.loads(record.read_text())
+            except (OSError, ValueError):
+                return None
+            if not state.get("log") or Path(state["log"]).expanduser().resolve() != path or state.get("exit") == 0:
+                return None
+            note = {"by": how, "at": local_clock().isoformat()}
+            state["pickedUp"] = note
+            temporary = record.with_suffix(".tmp")
+            temporary.write_text(json.dumps(state, indent=2) + "\n")
+            temporary.replace(record)
+            return note
+    except RuntimeError:
+        return None
+
+
 BRANCH_MENTION = re.compile(r"\b(?:docs|nightly|claude|codex|routines|scout)/[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]")
 
 
@@ -2210,6 +2240,11 @@ def main(argv: list[str] | None = None) -> int:
     p_handoff.add_argument("name")
     p_handoff.add_argument("source")
     p_handoff.add_argument("--print", action="store_true", help="Write the brief and print the command instead of running it.")
+    p_picked = sub.add_parser("picked-up", help="Note that a failed run was taken over some other way (a headless `claude -p --resume`, say), so the audit stops raising it.")
+    p_picked.add_argument("name")
+    p_picked.add_argument("source", help="The run's log.")
+    p_picked.add_argument("--by", default="by hand", help="Who or how, for the record.")
+    p_picked.add_argument("--json", action="store_true")
     p_start = sub.add_parser("start", help="`run` in the background; returns at once.")
     p_start.add_argument("name")
     p_start.add_argument("--runner", choices=RUNNERS)
@@ -2376,7 +2411,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"argv": argv, "cwd": str(cwd)}))
             return 0
         what = "its own session again" if args.mode == "resume" else "a fresh session, briefed on it"
+        record_pickup(routine, args.source, f"{args.mode} in a terminal")
         return exec_in_terminal(argv, cwd, f"{routine.name}: opening {what}, in {cwd}\n")
+    if args.mode == "picked-up":
+        note = record_pickup(find(args.name, repo), args.source, args.by)
+        return emit({"pickedUp": note}, f"{args.name}: picked up; the audit stops raising this run" if note else
+                    f"{args.name}: nothing to note (not the latest run, it succeeded, or a run holds the lock)")
     if args.mode == "start":
         result = start(find(args.name, repo), repo, args.runner, args.model, args.effort)
         return emit(result, f"started {args.name} (pid {result['pid']})")

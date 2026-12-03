@@ -431,6 +431,35 @@ class ScheduleHealth(Isolated):
         (folder / 'last-run.json').write_text(json.dumps(state))
         self.assertEqual(self.health()['state'], 'failed')
 
+    def test_a_picked_up_failure_stops_raising_the_alarm_but_a_success_needs_no_note(self):
+        # 2026-12-03: nightly-ci hit its 4 h cap at 04:33, was resumed and landed by 09:00, and
+        # the 12:31 audit still sent "nightly-ci: failed", because nothing wrote the pickup down.
+        import json
+        folder = routines.RUN_LOGS / 'alpha'
+        folder.mkdir(parents=True, exist_ok=True)
+        log, older = folder / '20261106-050000-000000.log', folder / '20261105-050000-000000.log'
+        log.write_text('# routine alpha at 2026-11-06T05:00:00+01:00 in /tmp\n# exit 124\n')
+        older.write_text('# routine alpha at 2026-11-05T05:00:00+01:00 in /tmp\n# exit 1\n')
+        state = {'startedAt': '2026-11-06T05:00:00+01:00', 'log': str(log), 'exit': 124}
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(older), 'resume'))
+        with routines.routine_lock('alpha'):
+            self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'failed')
+        with mock.patch.object(routines, 'local_clock', return_value=self.now):
+            note = routines.record_pickup(self.routine, str(log), 'resume in a terminal')
+        self.assertEqual(note, {'by': 'resume in a terminal', 'at': self.now.isoformat()})
+        result = self.health()
+        self.assertEqual(result['state'], 'picked-up')
+        self.assertIn('Runner exited 124; picked up', result['message'])
+        self.assertEqual(json.loads((folder / 'last-run.json').read_text())['exit'], 124)
+        state['exit'] = 0
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'recorded')
+        with self.assertRaises(SystemExit):
+            routines.record_pickup(self.routine, '/etc/passwd', 'resume')
+
     def test_catch_up_executes_once_and_records_completion(self):
         import json
         import shlex

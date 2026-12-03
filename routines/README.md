@@ -152,6 +152,13 @@ job's environment and becomes `claude --resume <id>` or `codex resume <id>` in t
 fresh interactive session told to read it. The Runs tab runs either in a Field terminal page
 (`continue` and `handoff` on `POST /api/routines/action`); `--print` shows the command instead.
 
+When the log is the routine's latest run and that run failed or was interrupted, `resume` and
+`handoff` first add `pickedUp: {by, at}` to `last-run.json`. Health then reports `picked-up`
+instead of `failed` or `interrupted`, so `audit` exits 0 for it and `--notify` stays quiet. The
+note acknowledges the failure; it does not claim the work then succeeded. `routines.py picked-up
+<name> <log> [--by TEXT]` writes the same note for a run taken over another way, such as a
+headless `claude -p --resume`.
+
 ## Mailboxes
 
 Each routine has a mailbox, `~/.afield/routines/<name>/mailbox/`: what an unattended run leaves for

@@ -258,8 +258,8 @@ function runClass(verdict) {
   return "";
 }
 
-const healthClass = { recorded: "ok", running: "field", awaiting: "", overdue: "bad", failed: "bad", interrupted: "bad", unscheduled: "", unknown: "warn" };
-const healthLabel = { recorded: "ran", running: "running", awaiting: "due", overdue: "overdue", failed: "failed", interrupted: "interrupted", unscheduled: "not scheduled", unknown: "unknown" };
+const healthClass = { recorded: "ok", running: "field", awaiting: "", overdue: "bad", failed: "bad", interrupted: "bad", "picked-up": "", unscheduled: "", unknown: "warn" };
+const healthLabel = { recorded: "ran", running: "running", awaiting: "due", overdue: "overdue", failed: "failed", interrupted: "interrupted", "picked-up": "picked up", unscheduled: "not scheduled", unknown: "unknown" };
 
 function describeCron(cron) {
   const parts = (cron || "").trim().split(/\s+/);
