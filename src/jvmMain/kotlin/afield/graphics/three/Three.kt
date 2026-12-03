@@ -13,6 +13,7 @@ import afield.lang.remotejs.JsFun
 import afield.ui.visualization.inspect
 
 import afield.geometry.path.FLine
+import afield.graphics.render.explodeGroup
 import afield.graphics.render.hoverColor
 import afield.graphics.render.onClick
 import afield.geometry.path.length
@@ -333,6 +334,10 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
      * @param hidden start hidden. Applied the first time the view sees this [id].
      * @param style colour, opacity and emphasis for the part, as [style] sets them. A colour replaces
      * the strokes' own.
+     *
+     * Each line comes apart under [inspect]'s explode with its own
+     * [explodeGroup][afield.graphics.render.explodeGroup], so one part can hold marks on many pieces
+     * of an assembly and each mark travels with its piece.
      */
     fun lines(
         lines: Collection<FLine>,
@@ -353,19 +358,27 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
         if (lines.isEmpty()) return
         @Suppress("NAME_SHADOWING") val panel = panel ?: (panels.size - 1).coerceAtLeast(0)
         val provenance = threeCallSite(sourceBox)
-        val sampled = buildThreeGeometryPayload("", lines, samplesPerCubic, autoFrame = false, editable = false)
-        fun add(geometry: ThreeGeometryData?, drawStyle: ThreeDrawStyle) {
-            if (geometry == null) return
-            drawables += ThreeDrawable(geometry, drawStyle, label = label, panel = panel, id = id)
-                .withIdentity(layer, metadata, hidden).copy(provenance = provenance)
+        // A drawable moves as one piece, so the part is one set of drawables per explode group, all
+        // under the same id. The names become indices in `payload`, once `inspect` has named the groups.
+        for ((groupName, members) in lines.groupBy { it.explodeGroup }) {
+            val sampled = buildThreeGeometryPayload("", members, samplesPerCubic, autoFrame = false, editable = false)
+            fun add(geometry: ThreeGeometryData?, drawStyle: ThreeDrawStyle) {
+                if (geometry == null) return
+                if (groupName != null) drawableExplodeGroups[drawables.size] = groupName
+                drawables += ThreeDrawable(geometry, drawStyle, label = label, panel = panel, id = id)
+                    .withIdentity(layer, metadata, hidden).copy(provenance = provenance)
+            }
+            add(sampled.fills, ThreeDrawStyle.flineFills)
+            add(sampled.lines, ThreeDrawStyle.lines)
+            add(sampled.points, ThreeDrawStyle.points)
+            namedLineSegments += sampled.meta?.lineSegments ?: 0
+            namedLinePoints += sampled.meta?.points ?: 0
         }
-        add(sampled.fills, ThreeDrawStyle.flineFills)
-        add(sampled.lines, ThreeDrawStyle.lines)
-        add(sampled.points, ThreeDrawStyle.points)
-        namedLineSegments += sampled.meta?.lineSegments ?: 0
-        namedLinePoints += sampled.meta?.points ?: 0
         if (style != null) style(id, style)
     }
+
+    /** The [explodeGroup][afield.graphics.render.explodeGroup] of each named-lines drawable that has one, by its index in [drawables]. */
+    private val drawableExplodeGroups = HashMap<Int, String>()
 
     /** What the named [lines] groups add to the HUD's line and point counts; their triangles are counted with every drawable's. */
     private var namedLineSegments = 0
@@ -810,9 +823,22 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
         // The FLine half is delegated wholesale to the existing builder rather than reimplemented, so
         // `three { lines(…) }` and `threeLines(…)` cannot disagree about what an FLine looks like —
         // including its interactive objects, its topology strings and its click callbacks.
+        // Lines name their explode group (FLine.explodeGroup); meshes number theirs. Both index the
+        // inspector's `groups`, and a name it does not list is added at the end as a group of its own.
+        val groupNames = inspector?.groups?.toMutableList()
+        fun groupIndex(name: String?): Int {
+            if (name == null || groupNames == null) return -1
+            val at = groupNames.indexOf(name)
+            if (at >= 0) return at
+            groupNames += name
+            return groupNames.size - 1
+        }
+        val lineGroups = if (groupNames != null && flines.any { it.explodeGroup != null }) flines.map { groupIndex(it.explodeGroup) } else null
         val base = if (flines.isNotEmpty()) {
-            buildThreeGeometryPayload(uid, flines, samplesPerCubic, autoFrame, editable = false)
+            buildThreeGeometryPayload(uid, flines, samplesPerCubic, autoFrame, editable = false, groupIndices = lineGroups)
         } else null
+        val placedDrawables = if (groupNames == null || drawableExplodeGroups.isEmpty()) drawables.toList()
+        else drawables.mapIndexed { index, d -> drawableExplodeGroups[index]?.let { d.copy(group = groupIndex(it)) } ?: d }
 
         val tracker = BoundsTracker()
         base?.bounds?.let { tracker.include(it) }
@@ -849,7 +875,7 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
                 points = (base?.meta?.points ?: 0) + namedLinePoints,
             ),
             autoFrame = autoFrame,
-            drawables = drawables.toList(),
+            drawables = placedDrawables,
             toolModules = toolModules.toList(),
             panels = panels.toList(),
             columns = columns,
@@ -858,7 +884,7 @@ class ThreeSceneBuilder internal constructor(private val samplesPerCubic: Int) {
             helpers = helpersEnabled(),
             frameWidth = frameWidth,
             frameHeight = frameHeight,
-            inspector = inspector,
+            inspector = if (groupNames != null && groupNames.size != inspector?.groups?.size) inspector?.copy(groups = groupNames.toList()) else inspector,
             cameraLink = cameraLink,
             cameraFollow = cameraFollow,
             turntable = turntable,
