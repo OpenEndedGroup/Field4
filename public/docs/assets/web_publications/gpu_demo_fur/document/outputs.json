@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-02T08:44:33.879Z",
+  "capturedAt": "2026-12-03T07:51:44.558Z",
   "documentName": "gpu_demo_fur",
   "outputs": [
     {
@@ -9,7 +9,7 @@
       "open": true,
       "path": "outputs/0.html",
       "width": 700,
-      "height": 524,
+      "height": 522,
       "kinds": [
         "native-image"
       ],
