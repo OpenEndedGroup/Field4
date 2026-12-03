@@ -1820,6 +1820,10 @@ were traced in Field from the patent's own tables.
 
 ### Rims
 
+<figure class="field-margin-figure" markdown>
+![The slide “Rims” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/rims.png)
+</figure>
+
 So far every lens was as wide as it needed to be. A real element has an edge, held in a barrel, and a
 ray that meets a face further out than its rim is stopped there. Give a surface a `semiDiameter` and
 `trace` stops such rays; the side view draws each rim as a short white tick and each stopped ray faint,
@@ -1868,7 +1872,10 @@ fun draw() {
         interactive = false,
     )
     val lost = 100 * lens.vignetting(20.0)
-    markdown("readout", "rims at ${(100 * rim).f0}% of the clear height: the rims stop ${lost.f0}% of the beam from 20°, none from straight ahead")
+    markdown(
+        "readout",
+        "rims at ${(100 * rim).f0}% of the clear height: the rims stop ${lost.f0}% of the beam from 20°, none from straight ahead",
+    )
 }
 
 draw()
@@ -1885,6 +1892,10 @@ larger, heavier and harder to correct, for light that only the corners of the pi
 is usually cheaper to let the corners be a little darker.
 
 ### Relative illumination
+
+<figure class="field-margin-figure" markdown>
+![The slide “Relative illumination” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/relative-illumination.png)
+</figure>
 
 How much darker? Two things dim the corner. The rims cut the beam, and the beam that is left comes in
 tilted: the stop looks narrower from the side, and the patch of sky it images lands on a larger patch
@@ -1976,6 +1987,10 @@ markdown(
 ```
 
 ### Folded light
+
+<figure class="field-margin-figure" markdown>
+![The slide “Folded light” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/folded-light.png)
+</figure>
 
 A phone is thinner than a telephoto lens is long. The way out is to lay the lens along the phone and
 turn the light into it with a prism: a *periscope* camera. Light comes down through the phone's back,
