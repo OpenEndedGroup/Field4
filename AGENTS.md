@@ -155,7 +155,9 @@ holds only a stub prompt pointing at `main`'s copy, so change a routine by landi
 
 - Use the wrapper: `./gradlew compileKotlinJvm` (Windows: `.\gradlew compileKotlinJvm`).
 - Never use machine-wide `killall` as Gradle cleanup; it destroys unrelated IDE, Field, and
-  sibling-worktree processes. `./gradlew --stop` is the checkout-aware daemon cleanup.
+  sibling-worktree processes. `./gradlew --stop` stops this checkout's JVMs only
+  (`tools/gradle_stop_here.py`); Gradle's own, `AFIELD_GRADLE_STOP_ALL=1 ./gradlew --stop`, stops
+  every worktree's daemons and the builds running on them.
 - A failed or stalled Gradle invocation is a failed verification. Record its first concrete
   error and inspect the owning daemon/lock before changing process state; only re-run after a
   specific repair or environment change.

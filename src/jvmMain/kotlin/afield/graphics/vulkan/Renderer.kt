@@ -1787,7 +1787,7 @@ class Renderer(
                 }
 
                 if (offscreen) {
-                    ctx.renderTarget.preTargets.values.forEach { it.render(cmd, imageIndex) }
+                    afield.graphics.vulkan.targets.renderTargetsCarrying(cmd, ctx.renderTarget.preTargets.values, imageIndex)
                 } else {
                     ctx.renderTarget.render(cmd, imageIndex)
                     recordedWindowCaptures = recordPendingWindowCaptures(ctx, ctxIndex, imageIndex, cmd)

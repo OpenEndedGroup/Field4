@@ -81,12 +81,14 @@ object BarrierRecorder {
 
     /**
      * Whether RenderToTexture holds a pass's post-render transitions so that the next pass's
-     * pre-render transitions join them in one call. Off by default: a raw `vkCmd…` recorded
-     * between passes without a [work] marker would run before the held barriers. See
-     * [BarrierBatchState].
+     * pre-render transitions join them in one call. On by default. Only a pass rendered from a
+     * granting loop carries (`renderTargetsCarrying`: a target's `before` list, a RenderTarget's
+     * pre-targets and chained targets), and that loop issues the held batch before any target that
+     * is not a RenderToTexture, so a raw `vkCmd…` from ray tracing, video, ImGui or a simulation
+     * cannot run ahead of it. Turn it off to measure the difference. See [BarrierBatchState].
      */
     @Volatile
-    var carryPostRenderBarriers = false
+    var carryPostRenderBarriers = true
 
     /**
      * Times an image barrier batch was asked to transition a subresource it already held a

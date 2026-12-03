@@ -9,9 +9,9 @@ description: |
 
   Run **capture**, give it a moment, then run **timeline**. Run both again after
   `BarrierRecorder.batchImageBarriers = false` to see the frame before RenderToTexture batched its
-  attachment transitions. **carry** flips `BarrierRecorder.carryPostRenderBarriers` and arms a new
-  capture; run **timeline** after it to see the calls drop to the render-graph line (83 to 44 here)
-  with the picture unchanged.
+  attachment transitions. **carry** flips `BarrierRecorder.carryPostRenderBarriers` (on by default) and arms a new
+  capture; run **timeline** after it to see the calls rise from 50 to 83 with carrying off, the
+  picture unchanged.
 
   The method is Patrick Ahrens' "Practical, efficient render graphs"
   (https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/).
