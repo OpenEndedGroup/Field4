@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T14:51:30.254Z",
+  "capturedAt": "2026-12-02T22:27:55.676Z",
   "documentName": "clothoid_spline",
   "outputs": [
     {
@@ -16,19 +16,19 @@
       "path": "outputs/0.html"
     },
     {
-      "uid": "clothoid-spline-shape",
-      "channel": "lines",
+      "uid": "clothoid-spline-sheet",
+      "channel": "spreadsheet",
       "open": true,
       "warnings": [],
       "kinds": [
         "svg"
       ],
-      "width": 480,
-      "height": 150,
+      "width": 542,
+      "height": 520,
       "path": "outputs/1.html"
     },
     {
-      "uid": "clothoid-spline-vs-cubic",
+      "uid": "clothoid-spline-sheet",
       "channel": "lines",
       "open": true,
       "warnings": [],
@@ -40,7 +40,7 @@
       "path": "outputs/2.html"
     },
     {
-      "uid": "clothoid-spline-corners",
+      "uid": "clothoid-spline-shape",
       "channel": "lines",
       "open": true,
       "warnings": [],
@@ -52,7 +52,7 @@
       "path": "outputs/3.html"
     },
     {
-      "uid": "clothoid-spline-circle",
+      "uid": "clothoid-spline-vs-cubic",
       "channel": "lines",
       "open": true,
       "warnings": [],
@@ -64,7 +64,7 @@
       "path": "outputs/4.html"
     },
     {
-      "uid": "clothoid-spline-heights",
+      "uid": "clothoid-spline-corners",
       "channel": "lines",
       "open": true,
       "warnings": [],
@@ -74,6 +74,30 @@
       "width": 480,
       "height": 150,
       "path": "outputs/5.html"
+    },
+    {
+      "uid": "clothoid-spline-circle",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "clothoid-spline-heights",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/7.html"
     }
   ]
 }

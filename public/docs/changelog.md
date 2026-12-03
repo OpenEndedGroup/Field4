@@ -4,7 +4,183 @@ What's new in Field·4? Here are the features and documentation we've added, new
 links to the pages where you can try them. For every commit in your own checkout, including small
 fixes and wording changes, open **Changelog** on the Welcome screen.
 
+## December 2026
+
+<!-- changelog: 938c9839e5..4f54357b37 -->
+### Cluster level of detail and elastic waveform morphing
+
+*2 December 2026*
+
+- **Cluster level of detail**: a cluster DAG built once and cut on the GPU each frame, drawn
+  through task and mesh shaders, up to a field of a billion triangles.
+  [Cluster level of detail](afield_four_graphics.md#cluster-lod).
+- **Elastic waveform morphing**: blend one waveform into another and play the morph as a score,
+  with nine studies to listen to. [Elastic waveform morphing](waveform_morph.md).
+- **CMYK Hölder dither** with supersampled line screens and pen plots. [CMYK](holder_dither.md#cmyk).
+- Python boxes no longer hang Field on exit.
+
+<!-- changelog: eeac4b730a..358a1aceec -->
+### Classic GPU tech demos, thick lenses and click to track
+
+*1–2 December 2026*
+
+- **Classic GPU tech demos**: shell fur with silhouette fins, tonal-art-map hatching and layered
+  car paint. [Classic GPU tech demos](gpu_tech_demos.md).
+- **The pinwheel calculator**, a mechanical calculator you can watch add and multiply, carries and
+  all. [The Pinwheel Calculator](pinwheel_calculator.md).
+- **Thick lenses** in the cameras deck: a sequential lens tracer, a Cooke triplet and a phone
+  lens. [Thick lenses](explainer_cameras.md#thick-lenses).
+- **Click to track**: click an object in a video and follow it with EdgeTAM or SAM 2.1.
+  [Click to track](python_cv.md#click-to-track).
+- The [Hölder dither](holder_dither.md) page reproduces the paper's figures and adds colour pencil.
+
+<!-- changelog: d3fc75ff45..66984c5186 -->
+### Tools from MCP servers, Novelty and Hölder dither
+
+*1 December 2026*
+
+- **AI4 can use tools from MCP servers**, configured from an "Open MCP Servers" command.
+  [Tools from an MCP server](aiFeatures.md#tools-from-an-mcp-server).
+- **Novelty**, an optional package for finding the new images in a night's renders.
+  [Novelty](novelty.md).
+- **Hölder dither**: tone into stipple, engraving and plotter hatching, on the CPU or in a
+  fragment shader. [Hölder dither](holder_dither.md).
+- Editor markers and charts describe themselves to AI4, so it reads a sparkline's trend.
+
+<!-- changelog: da0351138c..8b98ce6749 -->
+### Sparklines as text, conformal intervals and the barrier timeline
+
+*30 November – 1 December 2026*
+
+- **Sparklines** set in a font of Field's own, in printed output, the profiler and AI4's chat.
+  [Sparklines](visualizers.md#sparklines).
+- **Two kinds of uncertainty**: split conformal prediction beside Gaussian processes, with
+  intervals you can check. [Two kinds of uncertainty](gaussian_processes.md#two-kinds-of-uncertainty-calibration-and-decisions).
+- **AI4 keeps a Datalog session** over the live document. [A session AI4 keeps](datalog.md#a-session-ai4-keeps).
+- **The barrier timeline** shows the barriers a frame issues, and carried barriers halve them.
+  [What a frame waits for](afield_four_graphics.md#what-a-frame-waits-for).
+- `println` on adjacent lines gets a panel under each line.
+
 ## November 2026
+
+<!-- changelog: 9899250517..ecac2bcb14 -->
+### Hinged cubes, engraved maps and folds in 3D
+
+*30 November 2026*
+
+- **Folding hinged cubes**: the magic photo cube and a hexagonal kaleidocycle, folded in stages.
+  [Folding Hinged Cubes](hinged_cubes.md).
+- **Engraved maps** from a heightmap: contours, hachures and lettering, and the terrain in 3D.
+  [Engraved maps from heightmaps](engraved_atlas.md).
+- **Folds and repeats in 3D** in SolidSL, with a Menger sponge and a Sierpinski tetrahedron.
+  [Folds and repeats in 3D](solid_notation.md#folds-and-repeats-in-3d).
+- **String art on a Möbius strip**. [The chords as points on a Möbius strip](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+- **Live playheads** that follow a redrawn stroke. [Playing live](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays).
+- AI4 reads a box's web page and its output areas; sentence diagrams get
+  [filled and frosted shapes](sentence_diagrams.md#filled-and-frosted-shapes).
+
+<!-- changelog: 90c97cccc1..e4e9db51d5 -->
+### Exact solids with springrep
+
+*29–30 November 2026*
+
+**springrep** builds exact B-rep solids in a sandboxed WebAssembly kernel, with a benchmark
+against Field's other solid kernels. [Exact solids with springrep](springrep.md). The web
+page's address bar now suggests from your [history](web.md#history).
+
+<!-- changelog: df30d35e0e..afdc02a09b -->
+### Planning with a learned world model, and a creature's footfalls
+
+*28–29 November 2026*
+
+- **Push-T**: an exact 2D pushing simulation, a learned latent world model and a CEM planner
+  with subgoals, compared against planning on the exact model.
+  [Push-T: Planning with a Learned World Model](pusht_planning.md).
+- **A creature's footfalls, heard**: a walker from an overnight marathon run, its steps drawn
+  and played back as a rhythm. [A Creature's Footfalls, Heard](chain_creature_footfalls.md).
+- Web panels keep their size while a page navigates.
+
+<!-- changelog: 03295b09cd..473052cca9 -->
+### A changing list of FLines on the GPU, and creatures overnight
+
+*27–28 November 2026*
+
+- **FLineLayers** draws a changing list of FLines on the GPU, with hardware-line and joined
+  stroke modes. [A changing list of FLines](afield_four_graphics.md#fline-layers).
+- **Evolving creatures overnight**: seeded evolution, genomes saved as JSON and a resumable
+  marathon. [A hundred walkers overnight](evolving_creatures.md#a-hundred-walkers-overnight).
+- **One cotangent Laplacian** shared by every mesh tool that needs one.
+  [One cotangent Laplacian](mesh_examples.md#one-cotangent-laplacian).
+- **`kotlinx.browser`** in Kotlin head boxes. [The browser's own API](kotlin_in_the_head.md#the-browsers-own-api).
+- Web URLs autocomplete from history, and marking menus stay inside the Field window.
+
+<!-- changelog: e2b7fa3369..83b62dfdde -->
+### User scripts and boxes that run inside a web page
+
+*27 November 2026*
+
+- **User scripts and styles** for `web()` pages.
+  [User scripts and styles](web.md#user-scripts-and-styles).
+- **Javascript and Kotlin boxes run inside the page** as a head.
+  [Javascript boxes inside the page](web.md#javascript-boxes-inside-the-page).
+- **Downloads** from a page go into the document's files.
+  [Downloads](web.md#downloads).
+- **A kirigami sheet that pops up** out of plane when stretched, with a path-traced still.
+  [Stretched until it pops up](chain_kirigami_solid.md#stretched-until-it-pops-up).
+
+<!-- changelog: c3e876eebd..321c60c8cb -->
+### Web profiles, playheads along strokes, and a kirigami solid
+
+*27 November 2026*
+
+- **Web pages with their own logins**, cookies from code, a visit history and ad and tracker
+  blocking. [Profiles](web.md#profiles-a-page-with-its-own-logins),
+  [Cookies from code](web.md#cookies-from-code), [History](web.md#history).
+- **Playheads along drawn strokes**, with meetings you can hear.
+  [Playheads along strokes](chain_drawn_score.md#playheads-along-strokes).
+- **A kirigami sheet cut and bridged into a solid** you can count.
+  [A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md).
+- **Rotations in different orders** and **spherical harmonics** join the spectral studies.
+  [Spherical harmonics](spectral_geometry.md#spherical-harmonics).
+- Box code reports bracket mismatches the compiler used to let through.
+
+<!-- changelog: 4a71e78138..c692e4f8e5 -->
+### Teichmüller maps, kirigami and Stroke Studio
+
+*26 November 2026*
+
+- **Teichmüller maps**: an explainer deck with a Beltrami solver and live figures comparing
+  leaves. [Teichmüller maps](explainer_teichmuller.md).
+- **Kirigami**: rotating squares, and a square sheet designed to open into a circle.
+  [Kirigami](chain_kirigami_solid.md).
+- **Stroke Studio**, a world-space brush on a moving surface. [Stroke Studio](stroke_studio.md).
+- `Strand` gets its own section on the physics page. [`Strand`](physics.md#strand).
+
+<!-- changelog: 205a73ef95..fac69ad337 -->
+### More spatial rules, a walking slinky and an output-header menu
+
+*26 November 2026*
+
+- **Spatial rules** grows ropes, a tree, parallel processes and shapes pinned between points.
+  [Six finished pieces](spatial_rules.md#six-finished-pieces),
+  [Run processes in parallel](spatial_rules.md#run-processes-in-parallel).
+- **A slinky walking down stairs**, and down an up escalator.
+  [A slinky walking down stairs](physics.md#a-slinky-walking-down-stairs).
+- **++alt++-click an output header** for Delete, Solo, Open all and Fullscreen.
+  [Box output](box_output.md).
+- Cloth curvature pushes back on its neighbours. Ambient help highlights signatures, and the
+  docs use the Iosevka Field font.
+
+<!-- changelog: fd13914486..9320a99f07 -->
+### Spatial rules, and subsurface scattering
+
+*26 November 2026*
+
+- **Spatial rules**: a step-by-step tutorial that builds a web from seeds, bonds and beads.
+  [Spatial rules](spatial_rules.md).
+- **Subsurface scattering** in the path tracer from a colour and a radius.
+  [Subsurface scattering](path_tracing.md#subsurface-scattering-from-a-colour-and-a-radius).
+- k-means reports cluster balance and prunes distances exactly.
 
 <!-- changelog: abaccaa2a1..7badedb0a2 -->
 ### A web page in a box, and spectral geometry

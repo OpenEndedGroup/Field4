@@ -551,6 +551,14 @@ object Options {
     var vsync = true
 
     /**
+     * Forces the desktop present mode, overriding [vsync] and [enableVR]: `fifo`, `fifo_relaxed`,
+     * `mailbox` or `immediate`, from `AFIELD_PRESENT_MODE` or `afield.four.presentMode`. A mode the
+     * surface does not offer falls back to the normal choice. For diagnosing frame pacing.
+     */
+    var presentModeOverride: String? = (System.getProperty("afield.four.presentMode") ?: System.getenv("AFIELD_PRESENT_MODE"))
+        ?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+
+    /**
      * Upper bound on renderer frames per second; 0 (the default) leaves the loop uncapped. A
      * window the compositor is not showing is not throttled by [vsync] and can run at thousands of
      * frames a second, so anything measured per frame (motion vectors, frame-to-frame

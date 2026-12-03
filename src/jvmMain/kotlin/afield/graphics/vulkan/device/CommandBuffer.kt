@@ -149,6 +149,7 @@ class CommandBuffer(commandPool: CommandPool, primary: Boolean, oneTimeSubmit: B
      * primary to flush after `vkCmdEndRendering`.
      */
     fun endRecording() {
+        BarrierBatchState.beforeCommand(vkCommandBuffer.address(), "vkEndCommandBuffer")
         if (!inRenderPassInstance) {
             flushDeferredGraphicsHostReadBarriers()
         }
@@ -205,7 +206,7 @@ class CommandBuffer(commandPool: CommandPool, primary: Boolean, oneTimeSubmit: B
             val dep = VkDependencyInfo.calloc(stack)
                 .sType(VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
                 .pBufferMemoryBarriers(barriers)
-            vkCmdPipelineBarrier2(vkCommandBuffer, dep)
+            BarrierRecorder.pipelineBarrier2(vkCommandBuffer, dep, "CommandBuffer.flushDeferredGraphicsHostReadBarriers")
         }
 
         deferredGraphicsHostReadBuffers.clear()

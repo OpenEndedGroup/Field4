@@ -182,6 +182,27 @@ class KotlinInterface2(
     // Reference to the box this KotlinInterface is associated with (for @exported support)
     override var associatedBox: Any? = null
 
+    // This engine's own FIR snippet history (in shared mode the environment reaches it through
+    // [SharedReplEnvironment.Router]).
+    private val historyProvider = FirReplHistoryProviderImpl()
+    // Only an engine that may share an environment has a lease; otherwise nothing changes.
+    private val lease: SharedReplEnvironment.Lease? = if (SharedReplEnvironment.enabled) SharedReplEnvironment.Lease(historyProvider) else null
+
+    /**
+     * A compile in the [SharedReplEnvironment]: on its one compile thread, so boxes waiting for the
+     * environment wait as suspended coroutines, not as `Dispatchers.Default` threads parked on its lock.
+     */
+    private suspend fun compileShared(code: SourceCode) = withContext(SharedReplEnvironment.dispatcher) {
+        SharedReplEnvironment.entered(compilationState, lease!!) { runBlocking { compiler.compile(code, compilerConfig) } }
+    }
+
+    /** Whether this engine compiles in a [SharedReplEnvironment]. */
+    private val sharesEnvironment: Boolean
+
+    /** Runs [body] entered in the shared environment when this engine uses one. */
+    private inline fun <T> inEnvironment(crossinline body: () -> T): T =
+        if (sharesEnvironment) SharedReplEnvironment.entered(compilationState, lease!!) { body() } else body()
+
     // Disposable for the K2 REPL compilation state
     private val rootDisposable: Disposable = Disposer.newDisposable("K2ReplCompilationState")
 
@@ -243,7 +264,7 @@ class KotlinInterface2(
                 baseClassLoader(classLoader!!)
             }
             repl {
-                firReplHistoryProvider(FirReplHistoryProviderImpl())
+                firReplHistoryProvider(historyProvider)
                 isReplSnippetSource { _, _ -> true }
             }
         }
@@ -279,7 +300,12 @@ class KotlinInterface2(
         }
 
         // Create K2 REPL compilation state
-        compilationState = K2ReplCompiler.createCompilationState(
+        // Shared mode (experimental, off by default): one environment and library session for all
+        // engines with this classpath; see [SharedReplEnvironment].
+        sharesEnvironment = SharedReplEnvironment.enabled && propertyClasses.isEmpty()
+        compilationState = if (sharesEnvironment) {
+            SharedReplEnvironment.stateFor(classLoader!!, compilerConfig, myHostConfiguration, messageCollector)
+        } else K2ReplCompiler.createCompilationState(
             messageCollector,
             rootDisposable,
             compilerConfig,
@@ -567,11 +593,11 @@ class KotlinInterface2(
             try {
                 if (KotlinEngineConfig.offloadCompilation) {
                     // Offload the expensive compiler work, but keep this REPL state single-entered.
-                    r = withContext(compilationDispatcher) {
+                    r = if (sharesEnvironment) compileShared(code) else withContext(compilationDispatcher) {
                         compiler.compile(code, compilerConfig)
                     }
                 } else {
-                    r = compiler.compile(code, compilerConfig)
+                    r = if (sharesEnvironment) compileShared(code) else compiler.compile(code, compilerConfig)
                 }
             } catch (t: Throwable) {
                 context.debugScripts.discard(snapshot)
@@ -1005,6 +1031,8 @@ class KotlinInterface2(
                 delegate.associatedBox = next.associatedBox
                 true
             }
+            CompletionDelegateBudget.forget(this@KotlinInterface2)
+            if (kept) CompletionDelegateBudget.touch(next)
             if (!kept) delegate.dispose()
             lprintln("info,ki,startup", "K1 completion delegate for $filePrefix ${if (kept) "handed to the next engine" else "disposed: the next engine has its own"}")
         }
@@ -1012,6 +1040,24 @@ class KotlinInterface2(
 
     @Volatile
     private var completionDelegateHandedOn = false
+
+    /**
+     * Disposes this engine's K1 completion delegate, which [CompletionDelegateBudget] has evicted;
+     * the next completion or edit builds it again ([k1CompletionDelegate]).
+     */
+    internal suspend fun releaseCompletionDelegate() {
+        val d = k1CompletionDelegateMutex.withLock {
+            k1CompletionDelegate.also {
+                k1CompletionDelegate = null
+                k1CompletionDelegateBootstrapped = false
+                k1CompletionDelegatePreambleFingerprint = null
+            }
+        }
+        if (d != null) {
+            lprintln("info,completion", "K1 completion delegate for $filePrefix released: over the budget of ${CompletionDelegateBudget.capacity}")
+            d.dispose()
+        }
+    }
 
     private suspend fun k1CompletionDelegate(): KotlinInterface {
         return k1CompletionDelegateMutex.withLock {
@@ -1024,6 +1070,7 @@ class KotlinInterface2(
                 k1CompletionDelegatePreambleFingerprint == preambleFingerprint
             ) {
                 existing.associatedBox = associatedBox
+                CompletionDelegateBudget.touch(this@KotlinInterface2)
                 return@withLock existing
             }
 
@@ -1049,6 +1096,7 @@ class KotlinInterface2(
             created.associatedBox = associatedBox
             k1CompletionDelegate = created
             k1CompletionDelegateBootstrapped = false
+            CompletionDelegateBudget.touch(this@KotlinInterface2)
             // Asked for after this engine was disposed: it compiles nothing, and holds no project.
             if (disposed) created.dispose()
 
@@ -1451,7 +1499,10 @@ class KotlinInterface2(
      *
      * Returns a pair of (variableTypes, functionReturnTypes) where each maps name -> KClass.
      */
-    private fun resolveTypesViaFir(sourceText: String): Pair<Map<String, KClass<*>>, Map<String, KClass<*>>> {
+    private fun resolveTypesViaFir(sourceText: String): Pair<Map<String, KClass<*>>, Map<String, KClass<*>>> =
+        inEnvironment { resolveTypesViaFirHere(sourceText) }
+
+    private fun resolveTypesViaFirHere(sourceText: String): Pair<Map<String, KClass<*>>, Map<String, KClass<*>>> {
         val hash = sourceText.hashCode()
         if (hash == firCacheSourceHash && firTypeCache.isNotEmpty()) {
             return firTypeCache to firFunctionCache
@@ -3124,6 +3175,10 @@ class KotlinInterface2(
         bootstrapReady.complete(Unit)
     }
 
+    override suspend fun awaitBootstrap() {
+        bootstrapReady.await()
+    }
+
     private suspend fun execInternal(
         s: String,
         onCompileError: (List<ScriptDiagnostic>) -> Unit,
@@ -3291,6 +3346,7 @@ class KotlinInterface2(
      */
     override fun dispose() {
         disposed = true
+        CompletionDelegateBudget.forget(this)
         if (compilationStateUsers.get() == 0) releaseCompilationState()
         // Its own compiler project, which nothing else releases, unless it is being handed on.
         if (!completionDelegateHandedOn) k1CompletionDelegate?.dispose()
@@ -3321,7 +3377,10 @@ class KotlinInterface2(
     }
 
     private fun releaseCompilationState() {
-        if (compilationStateReleased.compareAndSet(false, true)) Disposer.dispose(rootDisposable)
+        if (compilationStateReleased.compareAndSet(false, true)) {
+            if (sharesEnvironment) SharedReplEnvironment.release(lease!!)
+            Disposer.dispose(rootDisposable)
+        }
     }
 
     private fun compileAfterDisposal(s: String): ResultWithDiagnostics<LinkedSnippet<CompiledScript>> {

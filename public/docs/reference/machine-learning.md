@@ -4,7 +4,7 @@
 
 Models small enough to train inside a box, in plain Kotlin, while you watch. Flow matching carries one 2D or 3D point cloud onto another and hands back the deformation between them; the multi-output regression head it trains is usable on its own. See [Flow Matching](../flow_matching.md).
 
-35 source file(s), 934 public symbol(s), 569 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+39 source file(s), 978 public symbol(s), 590 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1359,6 +1359,123 @@ A SigLIP 2 text encoder: [`encode`](machine-learning.md#siglip-kt--sigliptext--e
 | <a id="siglip-kt--sigliptext-companion--weights"></a>[<code class="highlight"><span class="k">val</span> <span class="nc">WEIGHTS</span></code>](source/jvmMain/afield/ai/learning/pen/siglip/#L164) | Where the SigLIP 2 text weights come from and are cached. |
 | <a id="siglip-kt--sigliptext-companion--default"></a>[<code class="highlight"><span class="k">val</span> <span class="n">default</span><span class="p">:</span> <span class="nc">SiglipText</span> <span class="k">by</span> <span class="n">lazy</span></code>](source/jvmMain/afield/ai/learning/pen/siglip/#L173) | The encoder from PenGPT's release, downloaded (375 MB) and loaded on first use. |
 | <a id="siglip-kt--sigliptext-companion--load"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">load</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="nc">File</span><span class="p">)</span><span class="p">:</span> <span class="nc">SiglipText</span></code>](source/jvmMain/afield/ai/learning/pen/siglip/#L176) | Load a SigLIP text tower packed the way PenGPT packs `siglip-text.npz`. |
+
+## McpConfig.kt { #mcpconfig-kt }
+
+`src/jvmMain/kotlin/afield/ai/mcp/McpConfig.kt` — [read the source](source/jvmMain/afield/ai/mcp/McpConfig/)
+
+### Top-level functions { #mcpconfig-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpconfig-kt--readmcpconfig"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">readMcpConfig</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;mcp.json&quot;</span><span class="p">)</span><span class="p">:</span> <span class="nc">McpConfig</span></code>](source/jvmMain/afield/ai/mcp/McpConfig/#L84) | Parse the file's text. A bad entry is skipped with a problem naming it; the rest still load. |
+
+### McpServerConfig { #mcpconfig-kt-mcpserverconfig }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">McpServerConfig</span><span class="p">(</span><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">command</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">args</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="k">val</span> <span class="n">env</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyMap</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="k">val</span> <span class="n">cwd</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">url</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">headers</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyMap</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="k">val</span> <span class="n">timeoutSec</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">120.0</span><span class="p">,</span> <span class="k">val</span> <span class="n">startupTimeoutSec</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">30.0</span><span class="p">,</span> <span class="k">val</span> <span class="n">exposure</span><span class="p">:</span> <span class="nc">ToolExposure</span> <span class="o">=</span> <span class="nc">ToolExposure</span><span class="p">.</span><span class="nc">DIRECT</span><span class="p">,</span> <span class="k">val</span> <span class="n">effects</span><span class="p">:</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">ToolEffect</span><span class="p">&gt;</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">toolEffects</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">ToolEffect</span><span class="p">&gt;</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyMap</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="k">val</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptySet</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="k">val</span> <span class="n">disabled</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpConfig/#L23)
+
+One MCP server from `~/.afield/mcp.json`. Either [`command`](machine-learning.md#mcpconfig-kt--mcpserverconfig--command) (stdio) or [`url`](machine-learning.md#mcpconfig-kt--mcpserverconfig--url) (streamable HTTP) is set.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpconfig-kt--mcpserverconfig--name"></a><code class="highlight"><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span></code> | The key in `mcpServers`; the namespace of the server's tools (`novelty` → `novelty.rank`). |
+| <a id="mcpconfig-kt--mcpserverconfig--command"></a><code class="highlight"><span class="k">val</span> <span class="n">command</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--args"></a><code class="highlight"><span class="k">val</span> <span class="n">args</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--env"></a><code class="highlight"><span class="k">val</span> <span class="n">env</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--cwd"></a><code class="highlight"><span class="k">val</span> <span class="n">cwd</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--url"></a><code class="highlight"><span class="k">val</span> <span class="n">url</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--headers"></a><code class="highlight"><span class="k">val</span> <span class="n">headers</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--timeoutsec"></a><code class="highlight"><span class="k">val</span> <span class="n">timeoutSec</span><span class="p">:</span> <span class="nc">Double</span></code> | How long one tool call may take before it fails with a timeout. |
+| <a id="mcpconfig-kt--mcpserverconfig--startuptimeoutsec"></a><code class="highlight"><span class="k">val</span> <span class="n">startupTimeoutSec</span><span class="p">:</span> <span class="nc">Double</span></code> | How long starting the server, its handshake and its tool list may take. |
+| <a id="mcpconfig-kt--mcpserverconfig--exposure"></a><code class="highlight"><span class="k">val</span> <span class="n">exposure</span><span class="p">:</span> <span class="nc">ToolExposure</span></code> | DIRECT sends every schema with every request; DEFERRED lists the names and loads schemas on request. |
+| <a id="mcpconfig-kt--mcpserverconfig--effects"></a><code class="highlight"><span class="k">val</span> <span class="n">effects</span><span class="p">:</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">ToolEffect</span><span class="p">&gt;</span><span class="o">?</span></code> | What every tool of this server does, as you declare it; null = undeclared (see [`McpTool.meta`](machine-learning.md#mcptool-kt--mcptool--meta)). |
+| <a id="mcpconfig-kt--mcpserverconfig--tooleffects"></a><code class="highlight"><span class="k">val</span> <span class="n">toolEffects</span><span class="p">:</span> <span class="nc">Map</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">,</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">ToolEffect</span><span class="p">&gt;</span><span class="p">&gt;</span></code> | Per-tool declarations by the server's own tool name, overriding [`effects`](machine-learning.md#mcpconfig-kt--mcpserverconfig--effects). |
+| <a id="mcpconfig-kt--mcpserverconfig--tools"></a><code class="highlight"><span class="k">val</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">Set</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> | Only these tools (the server's own names); empty = all. |
+| <a id="mcpconfig-kt--mcpserverconfig--disabled"></a><code class="highlight"><span class="k">val</span> <span class="n">disabled</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="mcpconfig-kt--mcpserverconfig--http"></a>[<code class="highlight"><span class="k">val</span> <span class="n">http</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/ai/mcp/McpConfig/#L46) |  |
+
+### McpConfig { #mcpconfig-kt-mcpconfig }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">McpConfig</span><span class="p">(</span><span class="k">val</span> <span class="n">servers</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">McpServerConfig</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">problems</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpConfig/#L50)
+
+What the file held: the servers it configures and anything wrong with it, said once per server.
+
+## McpConfigCommand.kt { #mcpconfigcommand-kt }
+
+`src/jvmMain/kotlin/afield/ai/mcp/McpConfigCommand.kt` — [read the source](source/jvmMain/afield/ai/mcp/McpConfigCommand/)
+
+### Top-level functions { #mcpconfigcommand-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpconfigcommand-kt--installmcpconfighandlers"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installMcpConfigHandlers</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpConfigCommand/#L53) | `open-user-mcp-config`: make sure the file exists and say where it is, so the page can open it as a file proxy. |
+
+## McpServers.kt { #mcpservers-kt }
+
+`src/jvmMain/kotlin/afield/ai/mcp/McpServers.kt` — [read the source](source/jvmMain/afield/ai/mcp/McpServers/)
+
+### McpServers { #mcpservers-kt-mcpservers }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">McpServers</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L50)
+
+The MCP servers configured in `~/.afield/mcp.json`, started when an AI4 conversation first asks for their tools and kept running until Field exits.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcpservers-kt--mcpservers--tools"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">tools</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">McpTool</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L60) | The configured servers' tools, starting any that are not running (in parallel, each within its startup timeout). |
+| <a id="mcpservers-kt--mcpservers--instructions"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">instructions</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L70) | One line per server for the instructions: its own instructions when running, else why it is missing. |
+| <a id="mcpservers-kt--mcpservers--status"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">status</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">McpServerStatus</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L79) | Every configured server and what state it is in. |
+| <a id="mcpservers-kt--mcpservers--shutdown"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">shutdown</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L85) | Stop every server. Field's shutdown hook does this; tests call it to start clean. |
+
+### McpServerStatus { #mcpservers-kt-mcpserverstatus }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">McpServerStatus</span><span class="p">(</span><span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">state</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">tools</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">message</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">pid</span><span class="p">:</span> <span class="nc">Long</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L103)
+
+What [`McpServers.status`](machine-learning.md#mcpservers-kt--mcpservers--status) reports for one server.
+
+### McpCallFailure { #mcpservers-kt-mcpcallfailure }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">McpCallFailure</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span> <span class="p">:</span> <span class="nc">RuntimeException</span><span class="p">(</span><span class="n">message</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpServers/#L353)
+
+A failed MCP call, with a message written for the model to read.
+
+## McpTool.kt { #mcptool-kt }
+
+`src/jvmMain/kotlin/afield/ai/mcp/McpTool.kt` — [read the source](source/jvmMain/afield/ai/mcp/McpTool/)
+
+### McpTool { #mcptool-kt-mcptool }
+
+[<code class="highlight"><span class="k">class</span> <span class="nc">McpTool</span> <span class="k">internal</span> <span class="k">constructor</span><span class="p">(</span><span class="k">private</span> <span class="k">val</span> <span class="n">config</span><span class="p">:</span> <span class="nc">McpServerConfig</span><span class="p">,</span> <span class="k">val</span> <span class="n">tool</span><span class="p">:</span> <span class="nc">Tool</span><span class="p">)</span> <span class="p">:</span> <span class="nc">DynamicAgentTool</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L43)
+
+One tool of an MCP server, as AI4 sees it: Field name `<server>.<tool>` (`novelty.rank`), wire name `<server>__<tool>` where a provider's name rules allow it, the server's description and input schema.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcptool-kt--mcptool--server"></a>[<code class="highlight"><span class="k">val</span> <span class="n">server</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L44) |  |
+| <a id="mcptool-kt--mcptool--name"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">name</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L46) |  |
+| <a id="mcptool-kt--mcptool--wirename"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">wireName</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L48) |  |
+| <a id="mcptool-kt--mcptool--description"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">description</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L52) |  |
+| <a id="mcptool-kt--mcptool--parametersschema"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">parametersSchema</span><span class="p">:</span> <span class="nc">JsonObject</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L56) |  |
+| <a id="mcptool-kt--mcptool--meta"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">meta</span><span class="p">:</span> <span class="nc">ToolMeta</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L64) |  |
+| <a id="mcptool-kt--mcptool--callfromtoolloop"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">callFromToolLoop</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="nc">ToolExecutionContext</span><span class="p">,</span> <span class="n">argsJson</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Any</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L71) |  |
+
+### McpToolResult { #mcptool-kt-mcptoolresult }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">McpToolResult</span><span class="p">(</span><span class="k">val</span> <span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">error</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">structuredContent</span><span class="p">:</span> <span class="nc">JsonNode</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="p">@</span><span class="n">get</span><span class="p">:</span><span class="nc">JsonIgnore</span> <span class="k">val</span> <span class="n">imageUrls</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span> <span class="o">=</span> <span class="nf">emptyList</span><span class="p">(</span><span class="p">)</span><span class="p">)</span> <span class="p">:</span> <span class="nc">CarriesToolImages</span><span class="p">,</span> <span class="nc">SummarisesForToolLog</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L91)
+
+What an MCP tool answered. The model reads [`text`](machine-learning.md#mcptool-kt--mcptoolresult--text) (the server's text blocks, in order) and sees [`toolImages`](machine-learning.md#mcptool-kt--mcptoolresult--toolimages) as images, the way a capture tool's pictures reach it. [`error`](machine-learning.md#mcptool-kt--mcptoolresult--error) is the server's `isError`, or Field's own verdict when the call never completed; both bridges count `error: true` as a failed call.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="mcptool-kt--mcptoolresult--tool"></a><code class="highlight"><span class="k">val</span> <span class="n">tool</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mcptool-kt--mcptoolresult--error"></a><code class="highlight"><span class="k">val</span> <span class="n">error</span><span class="p">:</span> <span class="nc">Boolean</span></code> |  |
+| <a id="mcptool-kt--mcptoolresult--text"></a><code class="highlight"><span class="k">val</span> <span class="n">text</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="mcptool-kt--mcptoolresult--structuredcontent"></a><code class="highlight"><span class="k">val</span> <span class="n">structuredContent</span><span class="p">:</span> <span class="nc">JsonNode</span><span class="o">?</span></code> | The server's `structuredContent`, sent only when it gave no text to read instead. |
+| <a id="mcptool-kt--mcptoolresult--images"></a><code class="highlight"><span class="k">val</span> <span class="n">images</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="mcptool-kt--mcptoolresult--toolimages"></a>[<code class="highlight"><span class="k">override</span> <span class="k">val</span> <span class="n">toolImages</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">ToolImage</span><span class="p">&gt;</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L102) |  |
+| <a id="mcptool-kt--mcptoolresult--toollogsummary"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toolLogSummary</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L107) |  |
+| <a id="mcptool-kt--mcptoolresult-companion--failed"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">failed</span><span class="p">(</span><span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L111) |  |
+| <a id="mcptool-kt--mcptoolresult-companion--of"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">of</span><span class="p">(</span><span class="n">tool</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">result</span><span class="p">:</span> <span class="nc">CallToolResult</span><span class="p">)</span><span class="p">:</span> <span class="nc">McpToolResult</span></code>](source/jvmMain/afield/ai/mcp/McpTool/#L113) |  |
 
 ## ChatHistory.kt { #chathistory-kt }
 

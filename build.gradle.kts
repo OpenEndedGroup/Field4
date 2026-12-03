@@ -1091,6 +1091,7 @@ kotlin {
                 implementation("org.lwjgl:lwjgl-openal:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-opengl:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-par:$lwjglVersion")
+                implementation("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion")
                 //                implementation("org.lwjgl:lwjgl-openvr:${lwjglVersion}")
                 implementation("org.lwjgl:lwjgl-openxr:$lwjglVersion")
                 implementation("org.lwjgl:lwjgl-stb:$lwjglVersion")
@@ -1126,6 +1127,8 @@ kotlin {
 
 //                implementation("io.insert-koin:koin-ktor:4.0.4")
                 implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
+                // AI4's MCP client (afield.ai.mcp): stdio and streamable-HTTP servers become AI4 tools.
+                implementation("io.modelcontextprotocol:kotlin-sdk-client:0.16.0")
 
                 implementation("org.jetbrains.trove4j:trove4j:20160824")
                 implementation("org.json:json:20240303")
@@ -1329,6 +1332,9 @@ kotlin {
                 // the guard call at the head of a handler left every one of them green: the
                 // guards were tested, their installation was not.
                 implementation("io.ktor:ktor-server-test-host:$ktorVersion")
+                // ClusterLodTest needs meshoptimizer's native library, which the app itself
+                // treats as an optional extra (prepareMeshoptimizer).
+                runtimeOnly("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion:$lwjglNatives")
             }
         }
 
@@ -2576,7 +2582,7 @@ tasks.register<Exec>("checkTranscriptRegistration") {
 
 tasks.register<Exec>("checkDocAssetBudget") {
     group = "verification"
-    description = "Fails when a tracked public/docs/assets PNG exceeds 2 MiB or 3840x2160, or a video exceeds 4 MiB, outside dev_docs/testing/doc_asset_budget_exceptions.json (enforced both ways)."
+    description = "Fails when a tracked public/docs/assets PNG exceeds 2 MiB or 3840x2160, a video exceeds 4 MiB, or a published box output (web_publications/*/outputs/*.html) exceeds 4 MiB, outside dev_docs/testing/doc_asset_budget_exceptions.json (enforced both ways)."
     workingDir = rootDir
     commandLine("uv", "run", "--project", ".", "--group", "backdoor", "--frozen", "python", "tools/check_doc_assets.py", "--budget-only")
 }
@@ -2864,6 +2870,8 @@ tasks.register<JavaExec>("runDocsSearchRetrievalHarness") {
 
 tasks.named<JavaExec>("runJvm").configure {
     val requiredJvmArgs = requiredRunJvmArgs()
+    // Field outlives the build: release .field-backdoor/gradle-build.lock as it starts (settings.gradle.kts).
+    extra["afield.releasesBuildLock"] = true
 
     doFirst {
         val merged = (jvmArgs ?: emptyList<Any>()).map { it.toString() }.toMutableList()
@@ -3958,6 +3966,38 @@ tasks.register<Exec>("prepareGltfpack") {
         if (gradle.startParameter.isOffline) listOf("--offline") else emptyList())
 }
 
+// meshoptimizer's native library, for ClusterLod's cluster level of detail. The Java bindings are
+// always on the classpath; the native library is an optional first-run extra ("meshoptimizer"),
+// unpacked into build/meshoptimizer/ and recorded in build/meshoptimizer.path. ClusterLod reads that
+// path (or AFIELD_MESHOPTIMIZER_LIBRARY) and says how to prepare it when it is missing.
+val meshoptimizerNatives by configurations.creating
+dependencies { meshoptimizerNatives("org.lwjgl:lwjgl-meshoptimizer:$lwjglVersion:$lwjglNatives") }
+tasks.register("prepareMeshoptimizer") {
+    group = "build"
+    description = "Unpacks meshoptimizer's native library (LWJGL $lwjglVersion) into build/meshoptimizer for ClusterLod."
+    val natives = meshoptimizerNatives
+    val outDir = layout.buildDirectory.dir("meshoptimizer")
+    val pathFile = layout.buildDirectory.file("meshoptimizer.path")
+    inputs.files(natives)
+    outputs.dir(outDir)
+    outputs.file(pathFile)
+    doLast {
+        val dir = outDir.get().asFile
+        dir.deleteRecursively(); dir.mkdirs()
+        var library: File? = null
+        natives.files.forEach { jar ->
+            zipTree(jar).matching { include("**/*lwjgl_meshoptimizer*") }.forEach { f ->
+                val target = File(dir, f.name)
+                f.copyTo(target, overwrite = true)
+                library = target
+            }
+        }
+        val found = library ?: throw GradleException("no meshoptimizer native library in ${natives.files}")
+        pathFile.get().asFile.writeText(found.absolutePath + "\n")
+        println("meshoptimizer native library: ${found.absolutePath}")
+    }
+}
+
 // Native preparation scripts use the platform Python command, like the source launcher.
 val nativeBuildPython = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
 
@@ -4734,4 +4774,10 @@ tasks.register<Exec>("prepareSentenceParser") {
     group = "optional"
     description = "Install the separate Stanza parser environment, download English models and verify CPU inference."
     commandLine(nativeBuildPython, "tools/prepare_sentence_parser.py")
+}
+
+tasks.register<Exec>("prepareNovelty") {
+    group = "optional"
+    description = "Install the separate novelty image-explorer environment (optional/novelty) and verify a CPU ingest."
+    commandLine(nativeBuildPython, "tools/prepare_novelty.py")
 }

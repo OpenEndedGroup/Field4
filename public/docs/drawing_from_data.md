@@ -1,7 +1,7 @@
 # Drawing from data
 
-Choose the route that starts with the material you have. Each leads to examples you can edit
-in a box.
+What have you got to work with? Start with a recording, a few points or a picture. The examples
+below give you something you can run and change in a box.
 
 ## Functions and measurements
 
@@ -30,8 +30,8 @@ If all you know is how far pairs are apart, start with
 Use [Imaging and Computer Vision](imaging_examples.md) to read and analyse pixels or
 [Depth & CLIP](onnx.md) to estimate depth and compare images. To make a picture from lines,
 start with [Paint and Pencil from FLines](paint_canvas.md) or [Watercolour and Ink](watercolor.md).
-A web page shown in a box is material too: [The page as FLines](web.md#the-page-as-flines) reads
-its layout with a script and draws it as outlines that follow the page as it changes.
+You can even draw the layout of a live web page. [The page as FLines](web.md#the-page-as-flines)
+turns the page's elements into outlines that move as the page changes.
 
 ## Geometry and solids
 

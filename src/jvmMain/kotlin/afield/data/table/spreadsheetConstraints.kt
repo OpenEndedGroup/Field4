@@ -17,6 +17,15 @@ import afield.math.optimization.ceres.constant
 import afield.math.optimization.ceres.evaluateOnJvm
 import afield.math.optimization.ceres.remapVariableBlocks
 import afield.math.optimization.ceres.variableBlocksRead
+import afield.math.units.Quantity
+import afield.math.units.withUnit
+import eu.sirotin.kotunil.core.Dimensions
+import eu.sirotin.kotunil.core.Expression
+import eu.sirotin.kotunil.core.div
+import eu.sirotin.kotunil.core.minus
+import eu.sirotin.kotunil.core.plus
+import eu.sirotin.kotunil.core.pow
+import eu.sirotin.kotunil.core.times
 import java.math.BigDecimal
 import java.math.MathContext
 import kotlin.math.abs
@@ -45,6 +54,179 @@ import kotlin.math.max
 class SpreadsheetTraced internal constructor(val value: Double, internal val expr: CeresExpr) {
     /** The [value] alone, so a traced cell reads as the number it currently is. */
     override fun toString(): String = value.toString()
+}
+
+/**
+ * A number computed from a variable cell that also has a unit: `=B3 | N` where B3 is `=free(500)`,
+ * or a traced number times a quantity. Arithmetic keeps the trace and the dimensions together, so
+ * `=sqrt(B4 / B2) / (2 * B1)` over a tension in newtons is still a frequency, and an assertion such
+ * as `=B5 eq (220 | Hz)` can still move B3. [traced] holds the value in SI units.
+ */
+class SpreadsheetTracedQuantity internal constructor(
+    val traced: SpreadsheetTraced,
+    /** The physical dimensions of [traced], as KotUniL records them. */
+    val dimensions: Dimensions,
+    /** The unit the value is shown in; SI when null. */
+    val displayUnit: Expression? = null,
+) {
+    /** The current value as an ordinary [Quantity], without the trace. */
+    val quantity: Quantity get() = Quantity(Expression(traced.value, dimensions), displayUnit)
+
+    /** The value as a number in [displayUnit], still traced. */
+    internal val displayTraced: SpreadsheetTraced
+        get() {
+            val k = displayUnit?.value?.takeIf { it != 0.0 } ?: return traced
+            return SpreadsheetTraced(traced.value / k, traced.expr / constant(k))
+        }
+
+    override fun toString(): String = quantity.toString()
+}
+
+private val DIMENSIONLESS = Dimensions(emptySet())
+
+private fun Dimensions.isDimensionless(): Boolean = factors.all { it.powerValue == 0.0 }
+
+/** A value's SI number, trace, dimensions and display unit, for arithmetic that keeps units. */
+private class UnitOperand(val value: Double, val expr: CeresExpr?, val dims: Dimensions, val displayUnit: Expression?) {
+    val dimensioned: Boolean get() = !dims.isDimensionless()
+}
+
+private fun unitOperand(value: Any?): UnitOperand? = when (val v = unwrapTracedInput(value)) {
+    is SpreadsheetTracedQuantity -> UnitOperand(v.traced.value, v.traced.expr, v.dimensions, v.displayUnit)
+    is Quantity -> UnitOperand(v.value, null, v.expression.dimensions, v.displayUnit)
+    is Expression -> UnitOperand(v.value, null, v.dimensions, null)
+    is SpreadsheetTraced -> UnitOperand(v.value, v.expr, DIMENSIONLESS, null)
+    else -> SpreadsheetEvalHelpers.scalarOrNull(v)?.let { UnitOperand(it, null, DIMENSIONLESS, null) }
+}
+
+/** A traced value with [dims]; a plain [SpreadsheetTraced] when the units cancel. */
+private fun tracedWithDimensions(traced: SpreadsheetTraced, dims: Dimensions, displayUnit: Expression?): Any =
+    if (dims.isDimensionless()) traced else SpreadsheetTracedQuantity(traced, dims, displayUnit)
+
+/** Whether a binary op should go through [spreadsheetTracedQuantityBinary]. */
+internal fun spreadsheetIsTracedQuantityPair(left: Any?, right: Any?): Boolean {
+    fun hasUnits(v: Any?) = v is Quantity || v is Expression
+    return left is SpreadsheetTracedQuantity || right is SpreadsheetTracedQuantity ||
+        (left is SpreadsheetTraced && hasUnits(right)) || (right is SpreadsheetTraced && hasUnits(left))
+}
+
+/**
+ * `+ - * /` where a traced value meets a unit: the trace is carried in SI and the dimensions are worked
+ * out by KotUniL, which also refuses to add metres to seconds. Null when neither side is traced, or
+ * for `%`, so the ordinary rules apply.
+ */
+internal fun spreadsheetTracedQuantityBinary(op: SpreadsheetBinaryOp, left: Any?, right: Any?): Any? {
+    val l = unitOperand(left) ?: return null
+    val r = unitOperand(right) ?: return null
+    if (l.expr == null && r.expr == null) return null
+    val unitL = Expression(1.0, l.dims)
+    val unitR = Expression(1.0, r.dims)
+    val le = l.expr ?: constant(l.value)
+    val re = r.expr ?: constant(r.value)
+    return when (op) {
+        SpreadsheetBinaryOp.ADD ->
+            tracedWithDimensions(SpreadsheetTraced(l.value + r.value, le + re), (unitL + unitR).dimensions, l.displayUnit ?: r.displayUnit)
+        SpreadsheetBinaryOp.SUBTRACT ->
+            tracedWithDimensions(SpreadsheetTraced(l.value - r.value, le - re), (unitL - unitR).dimensions, l.displayUnit ?: r.displayUnit)
+        // Scaling by a plain number keeps the unit it was written in, as it does for a Quantity.
+        SpreadsheetBinaryOp.MULTIPLY ->
+            tracedWithDimensions(
+                SpreadsheetTraced(l.value * r.value, le * re),
+                (unitL * unitR).dimensions,
+                when {
+                    !r.dimensioned -> l.displayUnit
+                    !l.dimensioned -> r.displayUnit
+                    else -> null
+                },
+            )
+        SpreadsheetBinaryOp.DIVIDE ->
+            tracedWithDimensions(
+                SpreadsheetTraced(l.value / r.value, le / re),
+                (unitL / unitR).dimensions,
+                if (!r.dimensioned) l.displayUnit else null,
+            )
+        SpreadsheetBinaryOp.REMAINDER -> null
+    }
+}
+
+/** `x | unit` for a cell value: a traced number becomes a traced quantity, anything else a [Quantity]. */
+internal fun spreadsheetWithUnit(value: Any?, unit: Expression): Any = when (val v = unwrapTracedInput(value)) {
+    is SpreadsheetTraced -> SpreadsheetTracedQuantity(
+        SpreadsheetTraced(v.value * unit.value, v.expr * constant(unit.value)),
+        unit.dimensions,
+        unit,
+    )
+    is SpreadsheetTracedQuantity -> SpreadsheetTracedQuantity(v.traced, v.dimensions, unit)
+    is Quantity -> Quantity(v.expression, unit)
+    is Expression -> Quantity(v, unit)
+    else -> v.withUnit(unit)
+}
+
+/** `x.to(unit)`: the same value shown in another, compatible, unit. */
+internal fun spreadsheetInUnit(value: Any?, unit: Expression): Any {
+    val v = unwrapTracedInput(value)
+    val dims = when (v) {
+        is SpreadsheetTracedQuantity -> v.dimensions
+        is Quantity -> v.expression.dimensions
+        is Expression -> v.dimensions
+        else -> error("'${SpreadsheetScalar(v)}' has no unit to convert to ${unit.unitSymbols()}; write it with | first")
+    }
+    dims.checkCompatibility(unit.dimensions)
+    return when (v) {
+        is SpreadsheetTracedQuantity -> SpreadsheetTracedQuantity(v.traced, v.dimensions, unit)
+        is Quantity -> Quantity(v.expression, unit)
+        else -> Quantity(v as Expression, unit)
+    }
+}
+
+/**
+ * `sqrt` and `pow` over a value with units: the dimensions are raised too, so `sqrt` of m²/s² is m/s.
+ * Null when [x] has no units, so the plain functions apply.
+ */
+internal fun spreadsheetUnitPower(x: Any?, power: Double, symbolic: (CeresExpr) -> CeresExpr): Any? {
+    val o = unitOperand(x) ?: return null
+    if (!o.dimensioned) return null
+    val dims = Expression(1.0, o.dims).pow(power).dimensions
+    val value = Math.pow(o.value, power)
+    if (o.expr == null) return Quantity(Expression(value, dims))
+    return tracedWithDimensions(SpreadsheetTraced(value, symbolic(o.expr)), dims, null)
+}
+
+/** `abs` over a value with units keeps them; null when [x] has none. */
+internal fun spreadsheetUnitAbs(x: Any?): Any? = when (val v = unwrapTracedInput(x)) {
+    is SpreadsheetTracedQuantity -> SpreadsheetTracedQuantity(
+        SpreadsheetTraced(abs(v.traced.value), afield.math.optimization.ceres.abs(v.traced.expr)),
+        v.dimensions,
+        v.displayUnit,
+    )
+    is Quantity -> Quantity(Expression(abs(v.value), v.expression.dimensions), v.displayUnit)
+    else -> null
+}
+
+/**
+ * The two sides of an assertion as numbers in one basis. Both with units: the left side's display unit,
+ * after checking they are the same kind of quantity, so `=B1 eq (5 | cm)` holds when B1 reads 0.05 m.
+ * One side with units: that
+ * side in the unit it is shown in, so `=B1 eq 5` reads as "5 of whatever B1 is in".
+ */
+internal fun spreadsheetAssertionOperands(relation: SpreadsheetRelation, left: Any?, right: Any?): List<Pair<Double, CeresExpr?>> {
+    val what = relation.name.lowercase()
+    val l = unitOperand(left) ?: error("$what needs numbers, found '${SpreadsheetScalar(left)}'")
+    val r = unitOperand(right) ?: error("$what needs numbers, found '${SpreadsheetScalar(right)}'")
+    if (l.dimensioned && r.dimensioned) {
+        runCatching { l.dims.checkCompatibility(r.dims) }.onFailure {
+            error("$what compares ${Expression(1.0, l.dims).unitSymbols()} with ${Expression(1.0, r.dims).unitSymbols()}")
+        }
+        // In the left side's display unit rather than SI: in SI a residual in centimetres is a hundred
+        // times smaller, and the weak stay that keeps each variable near its value wins.
+        val k = (l.displayUnit ?: r.displayUnit)?.value?.takeIf { it != 0.0 } ?: 1.0
+        return listOf(l, r).map { (it.value / k) to it.expr?.let { e -> e / constant(k) } }
+    }
+    fun inDisplay(o: UnitOperand): Pair<Double, CeresExpr?> {
+        val k = o.displayUnit?.value?.takeIf { o.dimensioned && it != 0.0 } ?: return o.value to o.expr
+        return (o.value / k) to o.expr?.let { it / constant(k) }
+    }
+    return listOf(inDisplay(l), inDisplay(r))
 }
 
 /** The three relations an assertion cell can state. */
@@ -101,6 +283,8 @@ internal fun assertionTolerance(left: Double, right: Double): Double = 1e-6 * (1
 /** A value as `(number, expression-or-null)`, for the traced arithmetic. Null when it is not a scalar. */
 internal fun spreadsheetTracedOperand(value: Any?): Pair<Double, CeresExpr?>? = when (val v = unwrapTracedInput(value)) {
     is SpreadsheetTraced -> v.value to v.expr
+    // As a plain number, a quantity reads in the unit it is shown in (the "quantity" scalar rule).
+    is SpreadsheetTracedQuantity -> v.displayTraced.let { it.value to it.expr }
     else -> SpreadsheetEvalHelpers.scalarOrNull(v)?.let { it to null }
 }
 

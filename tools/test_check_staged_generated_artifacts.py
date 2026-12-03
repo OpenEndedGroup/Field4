@@ -268,8 +268,21 @@ class PythonToolScopeTests(unittest.TestCase):
                 self.assertIsNone(python_tool_modules_for_paths(["public/docs/reference/math.md", path]))
 
     def test_paths_the_suite_does_not_read_select_nothing(self) -> None:
-        self.assertEqual(python_tool_modules_for_paths(["src/jvmMain/kotlin/afield/audio/Piano.kt",
-                                                       "public/docs/eigendrum.md"]), [])
+        # Built, not literal: a suite that spells a repo file out in full is taken to read it,
+        # and this one would then select itself.
+        unread = ["src/jvmMain/kotlin/afield/audio/" + "Piano.kt", "public/docs/" + "eigendrum.md"]
+        self.assertEqual(python_tool_modules_for_paths(unread), [])
+
+    def test_a_page_named_only_by_an_imported_checker_runs_its_suite(self) -> None:
+        # 2026-11-30: a gallery entry without a figure landed because the scope matched test files
+        # alone, and `test_check_transcript_gallery_figures` never names the page;
+        # `check_transcript_gallery_figures`, which it imports, does.
+        page = "public/docs/agent_transcripts.md"
+        self.assertIn("checkPythonTools", task_names([page]))
+        scope = python_tool_modules_for_paths([page])
+        self.assertIsNotNone(scope)
+        self.assertIn("tools.test_check_transcript_gallery_figures", scope)
+        self.assertNotIn("tools.test_land", scope)
 
     def test_every_corpus_input_has_a_scope(self) -> None:
         # A corpus input with no scope would run the whole suite again, silently undoing the saving.

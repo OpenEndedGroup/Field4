@@ -151,7 +151,23 @@ private fun sameEditor(a: dynamic, b: dynamic): Boolean {
     return weakHash(a) == weakHash(b)
 }
 
-private fun findReusableOutput(editor: dynamic, belowLine: Int, extraClass: String, allowNearby: Boolean = true): dynamic {
+/**
+ * The output panel that output for [belowLine] should go into, or null to open a new one.
+ *
+ * A panel on [belowLine] itself is reused. With [allowNearby], so is a panel one line away that was
+ * last written before [frameMarker]: a panel left by an earlier run whose line has since moved by one
+ * (a line was typed above it), so that re-running does not leave two panels stacked. A panel written
+ * in the same frame belongs to the line that wrote it. Until 2026-11-30 the nearby rule ignored the
+ * frame, so `println("a")` on line 1 and `println("b")` on line 2 both landed in line 1's panel and
+ * line 2 showed nothing.
+ */
+private fun findReusableOutput(
+    editor: dynamic,
+    belowLine: Int,
+    extraClass: String,
+    allowNearby: Boolean = true,
+    frameMarker: Int? = null
+): dynamic {
     val candidates = knownOutputs.filter { output ->
         val outputEditor = output.editor ?: return@filter false
         sameEditor(outputEditor, editor) && (output.kind as? String) == extraClass
@@ -166,7 +182,9 @@ private fun findReusableOutput(editor: dynamic, belowLine: Int, extraClass: Stri
     return candidates
         .filter {
             val line = (it.line as? Number)?.toInt() ?: return@filter false
-            kotlin.math.abs(line - belowLine) <= 1
+            val writtenAt = (it.frameMarker as? Number)?.toInt()
+            kotlin.math.abs(line - belowLine) <= 1 &&
+                (frameMarker == null || writtenAt == null || writtenAt < frameMarker)
         }
         .sortedWith(
             compareBy<dynamic> {
@@ -1701,9 +1719,11 @@ fun addOutput(
         editor,
         belowLine,
         extraClass,
-        allowNearby = !richHtml && extraClass != "error"
+        allowNearby = !richHtml && extraClass != "error",
+        frameMarker = frameMarker
     )
     if (found != null) {
+        found.frameMarker = frameMarker
         found.autoScroll = !replaceRichHtml
         val shouldPulse = if (replaceRichHtml) {
             val repeatedContent = updateOutputFlashSignature(found, textClean)
@@ -1890,6 +1910,7 @@ fun addOutput(
             output.domNodeAnnotation = domNodeAnnotation
             output.domNodeControl = domNodeControl
             output.insertionOrder = ++orderCounter
+            output.frameMarker = frameMarker
             output.kind = extraClass
             output.flashSignature = if (replaceRichHtml) textClean else null
             output.autoScroll = !replaceRichHtml

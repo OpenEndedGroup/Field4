@@ -18,10 +18,10 @@ markingMenu {
 ```
 
 The box is the implicit receiver, so these callbacks update its own `name`. They can call your
-functions, set properties, update an output, or start whatever action the box provides. A leaf closes
-the menu before its callback runs. Callbacks execute on Field's runloop with the owning box and
-session context, so property and FileManager lookups refer to the right document. Keep callbacks
-short; start longer work through your usual asynchronous path.
+functions, set properties, update an output, or start an action on the box. Choosing a command
+closes the menu before its callback runs. Field calls it on the runloop in the box's own session, so
+property and FileManager lookups use that document. Keep callbacks short and start longer work
+asynchronously.
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1060x720" clip="650,135,310,340" screenshot="assets/text_frames/marking-menu.png" transcript="../../dev_docs/agents/transcripts/docs_capture/text_frames.yaml" document="docs-marking-menus" fresh-document=true hide-toasts=true padding="0" wait="0" timeout="180" embed=true hidden=true name="custom-marking-submenu" alt="A custom Status marking submenu on a regular Field box. Ready is above, Needs work below, More opens another level, and Back is in the centre."}
 ui.eval(
@@ -48,10 +48,9 @@ Directions are `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, and `NW`. Append `2` for th
 example `N2`. An item and a submenu both take a direction and a label. Each submenu has its own
 compass, and can contain further submenus.
 
-A short hover over a submenu label opens the next level. Releasing on the label opens it too, so
-you can choose the next item with a click. Opening a level does not execute a leaf beneath the
-pointer. The circle at the centre returns to the previous level; ++escape++ goes back one level and
-cancels at the root. Releasing on the centre cancels a root menu.
+Hover briefly over a submenu label, or release on it, to open the next level. Then choose an
+item there. Click the centre circle or press ++escape++ to go back one level. At the outermost
+level, ++escape++ or releasing on the centre closes the menu.
 
 Rerunning `markingMenu { ... }` replaces that box's menu and its callbacks. An empty
 `markingMenu {}` clears it. Menu callbacks are runtime state, so rerun the installing code after
@@ -74,8 +73,9 @@ commands.
 
 ## Controls and visualizers inside a menu
 
-Use `output` to open a named box output inside the marking menu. Create the output with Field's
-usual APIs first. A control group can include controls and a live meter:
+Put a live gain slider in the menu by building it as a box output first. Then use `output` in
+the menu builder to open that channel. This example puts a slider, a text field and a meter
+under **Controls**.
 
 ```diffstatic {data-lang=kotlin}
 var gain = 0.4
@@ -97,8 +97,9 @@ The same `output(direction, label, channel, width, height)` call works inside a 
 height are in screen pixels and are clamped to the window. Choosing the entry opens a panel; its
 **Back** button or ++escape++ returns to the radial menu. **Close** dismisses the menu.
 
-The panel borrows the existing output, keeping its DOM, callbacks, canvas state and incoming updates
-alive. Closing it returns the output to its disclosure, with its open state and size preserved.
+The panel shows the same live output you see under the box. Its controls and callbacks keep
+working, the canvas keeps its state, and incoming updates still reach it. Closing the menu puts the output back under the box
+at its previous size and open or closed state.
 This also works with SVG, canvas visualizers and iframe views made with `display`; an iframe needs
 a browser that supports moving it without reloading. Run the box before opening its output entry.
 Nested box canvases and inline-value channels remain on the canvas. Text fields and slider gestures

@@ -151,5 +151,7 @@ part's points with the ball's.
 
 ## See also
 
+* [Folding Hinged Cubes](hinged_cubes.md) for parts joined by hinges and folded in stages, each fold a
+  `RigidMotion.rotation` about a hinge wherever earlier folds have carried it.
 * [Solids & Booleans (Manifold)](manifold.md) for `Solid`, hulls and `minGap`, the clearance between two solids
   standing still.

@@ -32,9 +32,11 @@ What the lander does with each round:
    the record of who landed what.
 4. Fast-forwards `main` to it. If `main` moved meanwhile (a human merged by hand), it starts the item
    again from step 1.
-5. On a red guard it first asks the fixer (below). Otherwise, or if the fixer declines, it bounces
-   the item: the reason and the log path go in `status`, and `main` is untouched. Fix the branch,
-   commit, and enqueue again.
+5. On a red guard it first re-runs each failure on plain `main` ("red on main already", below). If
+   every one fails there the same way, the round is no worse than `main`: it lands, `status` names
+   the red, and `events.jsonl` records a `main-red` event. Otherwise it asks the fixer (below), and
+   if the fixer declines it bounces the item: the reason and the log path go in `status`, and
+   `main` is untouched. Fix the branch, commit, and enqueue again.
 
 The fixer: at a red round, the agent (`claude -p`, or `codex exec` with FIELD_AGENT=codex; see
 tools/field_agent.py) runs in the lander's worktree on the exact tree that failed,
@@ -65,6 +67,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import datetime as dt
 import fcntl
 import io
@@ -75,6 +78,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -514,6 +518,8 @@ def _describe(state: str, item: dict, queue: Path | None = None) -> str:
             lines.append(f"         NOT pushed: {item['push_error']}")
         elif item.get("push"):
             lines.append("         push requested")
+        if item.get("main_red"):
+            lines.append(f"         landed over a red main (not this branch's): {item['main_red'][:220]}")
     elif state == BOUNCED:
         fixed = _superseded_by(queue, item) if queue is not None else None
         if fixed:
@@ -1480,15 +1486,13 @@ def _is_pull(item: dict) -> bool:
     return not _is_doc(item) and item["branch"].startswith("sync/origin")
 
 
-def _collect_failures(wt: Path, since: float, log: Path) -> str | None:
-    """Gradle prints a failing test as "AssertionError at Foo.kt:769"; the message itself is only in
-    the JUnit XML inside the lander's worktree, which the next round overwrites. Copy every failure
-    written during this round next to the log, and return a one-line summary of the first.
-    `checkPythonTools` writes the same XML (build/test-results/pythonTools), message = exception
-    line, body = traceback; both are kept."""
+def _round_failures(wt: Path, since: float, results: Path | None = None) -> list[tuple[str, str, str, str, str]]:
+    """(results dir, classname, name, message, body) for every failing test case written since
+    [since], under [wt]'s build/test-results (or in [results], whose cases count as pythonTools)."""
     import xml.etree.ElementTree as ET
-    found: list[tuple[str, str, str]] = []
-    for xml in sorted((wt / "build" / "test-results").glob("*/TEST-*.xml")):
+    found: list[tuple[str, str, str, str, str]] = []
+    xmls = sorted(results.glob("TEST-*.xml")) if results else sorted((wt / "build" / "test-results").glob("*/TEST-*.xml"))
+    for xml in xmls:
         if xml.stat().st_mtime < since:
             continue
         try:
@@ -1497,10 +1501,21 @@ def _collect_failures(wt: Path, since: float, log: Path) -> str | None:
             continue
         for case in root.iter("testcase"):
             for failure in list(case.findall("failure")) + list(case.findall("error")):
-                name = f"{case.get('classname', '').rsplit('.', 1)[-1]}.{case.get('name')}"
                 message = (failure.get("message") or "").strip()
                 body = (failure.text or "").strip()
-                found.append((name, message or body, body if body != message else ""))
+                found.append(("pythonTools" if results else xml.parent.name, case.get("classname", ""), case.get("name", ""),
+                              message or body, body if body != message else ""))
+    return found
+
+
+def _collect_failures(wt: Path, since: float, log: Path) -> str | None:
+    """Gradle prints a failing test as "AssertionError at Foo.kt:769"; the message itself is only in
+    the JUnit XML inside the lander's worktree, which the next round overwrites. Copy every failure
+    written during this round next to the log, and return a one-line summary of the first.
+    `checkPythonTools` writes the same XML (build/test-results/pythonTools), message = exception
+    line, body = traceback; both are kept."""
+    found = [(f"{classname.rsplit('.', 1)[-1]}.{name}", message, body)
+             for _, classname, name, message, body in _round_failures(wt, since)]
     if not found:
         return None
     path = log.with_suffix(".failures.txt")
@@ -1510,6 +1525,94 @@ def _collect_failures(wt: Path, since: float, log: Path) -> str | None:
     first_line = next((line.strip() for line in first_message.splitlines() if line.strip()), "")
     more = f" (+{len(found) - 1} more)" if len(found) > 1 else ""
     return f"{first_name}: {first_line[:220]}{more}; full messages: {path}"
+
+
+# ---------------------------------------------------------------------------- red on main already
+
+
+# A red round used to be blamed on its branches. On 2026-11-30 a gallery entry without a figure
+# reached main through a guard that never ran the gallery check (its suite was scoped away), and the
+# next two branches that ran the whole suite each bounced for it after an hour of bisecting. So
+# before the fixer or bisection, the lander re-runs each failure on plain main: when every one fails
+# there too, the round is no worse than main, and it lands with the red named. A failure the check
+# cannot re-run by itself (a JVM test, a hung module, a Gradle task with nothing to point at) leaves
+# the round to the usual path, which only ever errs toward blaming a branch, as before.
+MAIN_RED_MAX_RERUNS = 12
+_FAILED_TASK = re.compile(r"Execution failed for task ':([\w-]+)'")
+# Tasks whose failures are test cases (re-run by suite) or that only mean something beside others.
+_NOT_RERUN_ALONE = {"checkPythonTools", "checkTestTreeWrites", "recordTestTreeBaseline"}
+
+
+@dataclasses.dataclass
+class MainRedPlan:
+    """What a red round must reproduce on plain main to be main's red: each failing Python case,
+    by suite, and each failed Gradle task that is not a test task."""
+    cases: dict[str, set[tuple[str, str]]]
+    tasks: list[str]
+
+    def size(self) -> int:
+        return len(self.cases) + len(self.tasks)
+
+
+def main_red_plan(failures: list[tuple[str, str, str, str, str]], log_text: str) -> MainRedPlan | None:
+    """The re-runs that would show a red round's failures are all main's own, or None when one of
+    them cannot be re-run on its own (and so the round cannot be cleared)."""
+    cases: dict[str, set[tuple[str, str]]] = {}
+    for results_dir, classname, name, _message, _body in failures:
+        # Only a named case in a named class. A setUpModule / import holder or a hung module would
+        # "reproduce" on a main that lacks the module altogether.
+        if results_dir != "pythonTools" or not classname.startswith("tools.test_") \
+                or classname.count(".") < 2 or name == "module timed out":
+            return None
+        cases.setdefault(classname.rsplit(".", 1)[0], set()).add((classname, name))
+    tasks = list(dict.fromkeys(_FAILED_TASK.findall(log_text)))
+    if "checkPythonTools" in tasks and not cases:
+        return None  # the task failed without a failing case to point at
+    plan = MainRedPlan(cases, [task for task in tasks if task not in _NOT_RERUN_ALONE])
+    if not plan.size() or plan.size() > MAIN_RED_MAX_RERUNS:
+        return None
+    return plan
+
+
+def _red_on_main(wt: Path, main_sha: str, plan: MainRedPlan, env: dict, log: Path, out) -> bool:
+    """True when every failure in [plan] fails the same way on plain [main_sha]: the same case in
+    the same suite, or Gradle's own "Execution failed for task" for the same task. An exit code
+    alone is not enough: a test or task the batch adds fails on main for not existing. Leaves [wt]
+    at main."""
+    _reset(wt, main_sha)
+    env = {k: v for k, v in env.items() if k != "AFIELD_GUARD_CHANGED_PATHS_FILE"}
+    out.write(f"main-red check: re-running {plan.size()} failure(s) on plain main {main_sha[:9]}\n")
+    out.flush()
+    with tempfile.TemporaryDirectory(prefix="main-red-") as scratch:
+        for module, wanted in plan.cases.items():
+            results = Path(scratch) / module
+            results.mkdir()
+            out.write(f"main-red check: {module} ({len(wanted)} failing case(s))\n")
+            out.flush()
+            python = os.environ.get("FIELD_LAND_MAIN_RED_PYTHON", "").split() or \
+                ["uv", "run", "--project", ".", "--group", "backdoor", "--frozen", "python"]  # as checkPythonTools runs it
+            code = _run_watched([*python, "tools/run_python_tests.py", "--module", module],
+                                wt, {**env, "FIELD_PYTHON_TEST_RESULTS_DIR": str(results)}, log, out)
+            seen = {(classname, name) for _, classname, name, _, _ in _round_failures(wt, 0.0, results)}
+            missing = wanted - seen
+            if code is None or missing:
+                out.write("main-red check: " + ("went silent" if code is None else
+                          "passes on main: " + ", ".join(f"{c}.{n}" for c, n in sorted(missing)))
+                          + "; the failure is the batch's\n")
+                return False
+        for task in plan.tasks:
+            out.write(f"main-red check: ./gradlew {task}\n")
+            out.flush()
+            before = log.stat().st_size
+            code = _run_watched(["./gradlew", task], wt, env, log, out)
+            with log.open("rb") as f:
+                f.seek(before)
+                failed = f"Execution failed for task ':{task}'" in f.read().decode(errors="replace")
+            if code is None or code == 0 or not failed:
+                out.write(f"main-red check: :{task} does not fail on main; the failure is the batch's\n")
+                return False
+    out.write("main-red check: every failure fails on main too\n")
+    return True
 
 
 # ---------------------------------------------------------------------------- the fixer
@@ -1846,6 +1949,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
             names = "\n".join(f"- {m['branch']} ({m['id']})" for m in members)
             out.write(f"merge_regen: one regeneration and one guard for {len(members)} branch(es)\n")
             out.flush()
+            guard_from = log.stat().st_size
             code = _run_watched(
                 [sys.executable, str(wt / "tools/merge_regen.py"), "--regen-since", main_sha,
                  "-m", f"Regenerate generated artifacts after landing {len(members)} branch(es)\n\n{names}"],
@@ -1879,6 +1983,29 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
             return "blocked"
         if code != 0:
             failures = _collect_failures(wt, round_started, log)
+            with log.open("rb") as f:
+                f.seek(guard_from)
+                guard_text = f.read().decode(errors="replace")
+            plan = (main_red_plan(_round_failures(wt, round_started), guard_text)
+                    if "merge_regen: a guard failed on the batch" in guard_text else None)
+            if plan:
+                tip = _git(wt, "rev-parse", "HEAD")  # merge_regen committed the regeneration before its guard
+                with log.open("a") as out:
+                    red_on_main = _red_on_main(wt, main_sha, plan, env, log, out)
+                if red_on_main:
+                    red = failures or _first_error(log)
+                    _record_event(queue, "main-red", sha=main_sha, failures=red, log=str(log))
+                    why = _fast_forward_main(primary, main_sha, tip)
+                    if why is None:
+                        for item in members:
+                            item.update(landed_as=item["merged_as"], finished=_now(),
+                                        main_red=f"main {main_sha[:9]} was already red on this: {red}")
+                            _move(queue, item, LANDED)
+                        return "green"
+                    for item in members:
+                        _requeue(queue, item, f"{batch_id}: red only where main already is; {why}; retrying")
+                    return "blocked"
+                _git(wt, "checkout", "-q", "--force", "-B", LANDER_BRANCH, tip)  # back to the batch for the fixer
             with log.open("a") as out:
                 fixed = _try_fixer(members, main_sha, wt, queue, log, failures, env, out)
             _reset(wt, main_sha)

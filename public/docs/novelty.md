@@ -1,0 +1,274 @@
+# Novelty: finding new images in a night's renders
+
+A night of [keyframe sweeps](keyframe_autosweep.md) leaves a few thousand stills on disk. Most of
+them look like something you have seen before. Some are blank, some are noise, some are stripes. A
+few are new. Novelty is for the morning after: it reads the night's archives, measures and embeds
+every image, and lays the whole collection out so that the new, not-boring images stand out. You
+pick a few of them, and Novelty turns them into a *target* that the next night's sweep aims at.
+
+Novelty runs as its own server, with its own Python and models, on this machine or on a GPU box.
+A Field box shows it in its output area, and the AI chat in that document can drive it while you
+watch.
+
+![The Novelty explorer in a Field box's output area, on the grid view: a dark grid of 2,496 images sorted by interest, highest first, each with its score under it (0.998, 0.993, 0.993 and down). The first, an orange abstract with dark blots, is outlined in cyan and shown large in the image tab on the right, with its file name, size, nearest neighbours in the dino_norm space and a list of its measures as cyan bars. Down the left, the axis rail: a histogram for each measure (interest, the front and nov novelty columns), with the selected image's value marked on each](assets/novelty/grid.jpg)
+
+## A tour
+
+The pictures on this page are one corpus: 2,496 stills from a long Field session. The tour starts
+where a morning usually does, with everything sorted by `interest`.
+
+### The grid
+
+The grid is every image, sorted by the axis named at its top left. `interest` is the default:
+`(1 - boring) * rank(nov.dino_norm)`, high for images that are far from their neighbours and pass
+the boring gates. Click an image to open it in the **image** tab: its measures, its nearest
+neighbours in each embedding space, and buttons that search for similar images (`≈`) or add it to
+the target (`+`, `−`). The axis rail on the left has a histogram for every measure; drag on one to
+filter, and the selected image's value is marked on each.
+
+### The map
+
+The map lays the images out so that similar ones sit together: UMAP, t-SNE or PCA over the
+embedding space chosen in the top bar. Here it is UMAP over `dino_norm`, which compares structure
+regardless of colour and exposure. Cyan contours show where images crowd together; the images far
+from any contour are the unusual ones.
+
+![The map view: a UMAP layout of the same images as thumbnails, in irregular islands and clusters on a dark ground inside a thin box, with cyan density contours drawn around the crowded parts. One image near the centre right, the selected one, has a cyan outline. The bar above has umap, tsne and pca, 2d and 3d, img, pts and iso toggles, a size slider, all and sel framing buttons and a sort dropdown](assets/novelty/map.jpg)
+
+In 3D the layout sits in a box, and each of its three far walls carries the density of the two
+axes that span it. Drag to turn it; the wheel zooms.
+
+![The map in 3D: the thumbnails form a tilted cloud inside a wireframe box seen from above and to one side. Cyan density contours lie on the box's floor and on its two far walls, each the shadow of the cloud along one axis. The selected image is outlined in cyan in the middle of the cloud](assets/novelty/map3d.jpg)
+
+### Two measures against each other
+
+**xy** plots any two measures. Here, edge density across and colourfulness up: the flat blocks of
+colour stand alone at the top, and the dense, busy textures spread along the bottom right. The
+eight most interesting images are selected; their bounding box is marked on both axes with its
+values.
+
+![The xy view with norm.edge across and raw.colorful up. Thumbnails sit at their measured positions: a few saturated red and blue blocks high on the left, a dense mass of dark and textured images low down, spreading right into rust-coloured textures. Cyan density contours trace the dense part. Eight selected images have cyan frames, and a cyan rectangle encloses them, with its edges labelled on the axes: 7.8e-3 to 0.070 across, 0.073 to 0.301 up. The top bar reads top 8 by interest](assets/novelty/xy.jpg)
+
+Choose a third measure in the `z` slot and it becomes a box you can turn, with the density of
+each pair of axes on its walls.
+
+![The same view with raw.warmth as a third axis: the thumbnails stand in a 3D box, named along its edges norm.edge, raw.colorful and raw.warmth with values at each end. The warm rust textures lean towards the right, the saturated blocks rise to the top, and the eight selected images keep their cyan frames inside the cloud. Density contours lie on the floor and walls](assets/novelty/xyz.jpg)
+
+### Many measures at once
+
+**pcp** draws every image as a line across parallel axes: the measures you pin in the rail, or a
+default set. Drag on an axis to brush it. Here the brush on `boring`, at the right, keeps only the
+images below 0.15, and the lines that pass through it show what they look like on the other seven
+axes.
+
+![The parallel coordinates view: eight vertical axes, interest, nov.dino_norm, norm.edge, norm.coverage, raw.colorful, raw.warmth, raw.dark and boring, each with its range at top and bottom. Thousands of thin pink lines cross between them; those filtered out are grey. A yellow brush box on the boring axis covers its lowest values, and a yellow chip in the rail reads boring …–0.150. The top bar reads boring < 0.150](assets/novelty/pcp.jpg)
+
+### Families
+
+**tree** clusters the images into a dendrogram. Drag the yellow cut line, or set `k`, to choose how
+many families; below it, each family is a row of its images, best first, with its size and the mean
+of the sort axis. Click a node to zoom into that part of the tree. The method can be Ward, average,
+complete or single linkage, a divisive split, or e-means clusters joined by Ward, and `metric` takes
+a distance mixed from several spaces and measures.
+
+![The tree view: a Ward dendrogram in pink across the top, its leaves a dense comb, with a dashed yellow cut line through it and cyan dots where it cuts ten branches. Below, one row per cluster, each led by its mean interest and size (0.671 with 248 images, 0.563 with 183, 0.538 with 447 and so on) and then a strip of its images, best first: warm orange abstracts, dark scenes with small bright details, green textures, cracked rust surfaces](assets/novelty/tree.jpg)
+
+### A target for the next night
+
+A target says "like these images, within these ranges, leaning to these words". The **target** tab
+has a section for each: `+ sel` adds the selection as landmarks (and `− sel` as images to stay away
+from), `⇣ filters` turns the rail's brushes into ranges, and words go to CLIP. `mix` weighs the
+three. The **best** strip shows the closest matches as you edit, `rank` sorts everything by the
+target, and a description underneath says in words what the landmarks share.
+
+![The target tab beside the grid, which is now sorted by target*. The target is named warm and busy. Under like, three landmark images in cyan frames: the orange abstract, a dark blue image with thin red marks, and red and yellow flame shapes. Under ranges, boring up to 0.200; under text, glowing orange light. Three mix sliders, like, ranges and text, then a best strip of eight images led by the three landmarks, and a description beginning: Just like these 3 images, #909, #322, #1468. Against the whole corpus they are much more flip-symmetric (+1.7σ), more colourful (+1.4σ)](assets/novelty/target.jpg)
+
+`save` keeps the target, and `export` writes it as a package: the landmark embeddings, the
+ranges, the words and the description. A sweep scores its renders against that package without a
+server, and a later night can steer towards it.
+
+### Asking AI4
+
+Open the box's AI chat with ++cmd+4++ and ask in your own words. The chat has Novelty's tools,
+`novelty_rank`, `novelty_view`, `novelty_select`, `novelty_look`, `novelty_capture` and the rest,
+and they act on the explorer in *this* box, so you watch it move while the agent works. `look`
+sends the agent a contact sheet of the images it asks about, and `capture` a picture of the view on
+screen, so it can say what it sees rather than guess from numbers. Here it was asked:
+
+> Which part of this map is the most colourful? Select the ten most colourful images that are not
+> boring, look at them, and tell me in two sentences what they have in common.
+
+![The Field box with two output panels. Above, the explorer on the UMAP map, coloured by raw.colorful (a pink bar under each thumbnail), with ten images selected in cyan frames: a blue block, red and yellow flames, red blocks near the bottom. Its top bar reads Ten most colourful · boring <. Below, the box's AI Chat panel: the end of a contact sheet of the selected images labelled #1231, #216, #175 and #2255, then gpt-6.1-sol's capture of the map, the same view small, and its answer: The strongest colourfulness hotspot is the red-block cluster near the bottom of the map; I've selected the top ten by colourfulness with boring < 0.1. They share intensely saturated colour against deep black, mostly vivid red blocks or glowing, grainy forms, with a blue-dominated outlier](assets/novelty/ai.jpg)
+
+The agent set the colour axis, filtered out the boring images, selected ten and named the
+selection, looked at them and captured the map before answering. Tools that only read the corpus
+(`novelty_rank`, `novelty_find`, `novelty_neighbours`, `novelty_group_profile`, ...) run on the
+server. Tools that move the interface (`novelty_view`, `novelty_filter`, `novelty_select`,
+`novelty_capture`, ...) run in the box's page, and say so when the box is not showing it. The tools
+belong to this document and go away when the box no longer registers them; run the box again after
+updating Novelty to pick up new ones. Other requests to try:
+
+> Which cluster in the tree view is the darkest, and is it boring or just dark?
+
+> Make a target from the three you selected, but sparser on the left. Save it and export it.
+
+## Show it in a box
+
+With Novelty running (see [Installing](#installing)), this box shows it in an output area called
+`novelty`:
+
+```diffstatic {data-lang=kotlin}
+novelty()
+```
+
+It looks for the server at `$NOVELTY_URL`, else `http://127.0.0.1:8077`. To use a GPU box, pass the
+address of your tunnel, and choose the view to open on:
+
+```diffstatic {data-lang=kotlin}
+novelty("http://127.0.0.1:8078", view = "map", width = 1200, height = 720)
+```
+
+The explorer in a box keeps its views, the embedding space and the selection history in a slim top
+bar. `◧` folds away the axis rail and `◨` the image, target and chat side; a narrow panel starts with
+them folded. Click into it to use its keys: `1` to `5` for the views, `a` to frame everything, `[`
+and `]` back and forward through the selection history. Press ++escape++ twice to give the keyboard
+back to Field. Colour means one thing each: cyan is images (the selection, landmarks, subsets),
+yellow is axes (the sort and colour axes, brushes and ranges).
+
+`novelty()` returns the explorer, and `call` runs one of its tools on this box's page, the way the
+AI chat does. The answer arrives off the runloop with the tool's text and pictures:
+
+```diffstatic {data-lang=kotlin}
+val n = novelty()
+go {
+    val best = n.call("rank", "n" to 8).await()
+    println(best.text)
+    n.call("view", "view" to "map", "frame" to "selection").await()
+}
+```
+
+`n.page` is the live page, for `evaluate` and everything else [a page in a box](web.md) can do. Two
+explorers in one document need different tool names, such as `novelty(tools = "night2")`;
+`tools = null` shows the explorer without tools.
+
+## Ingesting a night
+
+Point Novelty at a sweep archive, the folder with `sweep.json` and `renders/*/manifest.json`, or a
+folder of archives. Each still is joined to its render's keys and manifest, so its lanes, parent
+weights, anchor, pole and gain become measures you can sort, plot and brush by. A plain folder of
+images works too. Ask the AI chat to ingest a path, or call it yourself:
+
+```diffstatic {data-lang=kotlin}
+novelty().call("ingest", "path" to "/data/sweeps/2026-11-30")
+```
+
+`novelty ingest <path>` does the same from a shell. The full explorer, at the server's own address
+in a browser, also has an ingest field that can rescan a path every 30 seconds while a sweep is
+running.
+
+Every image is measured for levels, contrast and colour; for structure on a levels-normalised copy
+(edge density, spectral slope, coverage, symmetry, clumpiness and more); and for the same by thirds
+of the frame. Three gates score it as blank, noise or stripes, and `boring` is the largest of them.
+It is embedded in six spaces: CLIP, DINOv2, DINOv2 on the normalised grayscale image, an LPIPS
+sketch, a colour histogram, and the measures themselves. `nov.<space>` is its distance to its five
+nearest neighbours, and `front.<space>` its distance to the nearest image from an earlier batch:
+did it break new ground on the night it arrived? Type `name = expression` in the rail's `ƒ` field to
+add an axis of your own, such as `interest = (1 - boring) * rank(front.dino_norm)`.
+
+## Installing
+
+Select **novelty image-corpus explorer** in first-run setup and approve **BUILD**, or run:
+
+```diffstatic {data-lang=bash}
+./gradlew prepareNovelty
+```
+
+That makes a separate environment in `optional/novelty` (Torch, OpenCLIP, DINOv2, LPIPS and faiss;
+several GB) and checks it by ingesting a small synthetic sweep. Model weights download the first
+time you ingest real images. Start the server and its feature worker with:
+
+```diffstatic {data-lang=bash}
+optional/novelty/start-background.sh
+```
+
+It answers on `http://127.0.0.1:8077` (`NOVELTY_PORT` changes that) and writes its logs to
+`optional/novelty/logs`. Images and measures live in `~/.field4/novelty`; set `NOVELTY_DATA` to
+keep them elsewhere.
+
+!!! note "The explorer's own chat tab"
+    The chat tab inside the explorer runs Claude through your logged-in Claude Code CLI, with no API
+    key, so it needs `claude` installed and logged in where the server runs. Field's AI chat needs
+    none of that: it talks to the server directly.
+
+### On a GPU box
+
+Ingesting is much faster on a GPU. Put Novelty on the GPU machine, start it there, and reach it
+through an SSH tunnel. On the GPU box:
+
+```diffstatic {data-lang=bash}
+cd Field4/optional/novelty
+uv sync --frozen --python 3.12
+./start-background.sh
+```
+
+On your machine:
+
+```diffstatic {data-lang=bash}
+ssh -f -N -o ServerAliveInterval=30 -L 8078:127.0.0.1:8077 you@gpu-box
+```
+
+Then `novelty("http://127.0.0.1:8078")` in a box. The server listens only on the GPU box itself; the
+tunnel is how you reach it.
+
+## For other programs
+
+### Other agents
+
+`novelty mcp` gives the same tools to any MCP client: Claude Code, Codex, or
+[Field's own MCP client](aiFeatures.md#tools-from-an-mcp-server). It passes each call to a running
+server. Without `--page`, the tools that move the interface act on whichever explorer page was used
+last; with `--page field-<box uid>` they act on that box's page.
+
+```diffstatic {data-lang=json}
+{
+  "mcpServers": {
+    "novelty": {
+      "command": "/path/to/Field4/optional/novelty/.venv/bin/novelty",
+      "args": ["mcp", "--url", "http://127.0.0.1:8078"]
+    }
+  }
+}
+```
+
+Inside Field, a box's own `novelty()` is usually the better choice: it needs no configuration,
+belongs to its document, and always acts on the page in that box.
+
+### The server's API
+
+| | |
+|---|---|
+| `GET /api/health` | `ok`, the image count, the compute device and the open pages |
+| `GET /api/tools` | every tool: name, description, JSON Schema, and kind: `server` (runs on the server), `ui` (runs in a page) or `headless` (server-only search and ranking) |
+| `POST /api/tool/<name>?page=<id>` | one call; the body is the arguments as JSON, the answer `{content: [...], is_error}` with text and image blocks |
+| `GET /api/pages` | the explorer pages connected now, most recently used first |
+
+A page takes its id from `?page=` in its address; `novelty()` uses `field-<box uid>`, and each
+browser tab of the full explorer gets one of its own. Interface tools sent without `page` go to the
+page used most recently. `?embed=1` gives the slim layout of a box, and `view=`, `side=` and
+`rail=0` choose what it opens on.
+
+## See also
+
+- [Sweeping saved keyframes overnight](keyframe_autosweep.md): what makes the archives Novelty reads.
+- [Let AI4 drive a live webpage](ai4_live_iframe.md): general tools for any page in a box.
+- [Novelty's README](https://github.com/OpenEndedGroup/Field4/blob/main/optional/novelty/README.md):
+  every measure, the expression and metric languages, the tree methods, and every control.
+
+??? aside "How these pictures are made"
+    `tools/capture_novelty_docs.py` starts a Field from the checkout, runs `novelty(...)` in a box
+    called Explorer, and for each figure runs a second box whose code calls Novelty's tools on
+    Explorer's page over HTTP, as the AI chat does, then screenshots Explorer. The AI chat figure is
+    a real panel turn, OpenAI `gpt-6.1-sol`, sent with `agent-task --chat-box Explorer`; the chat panel
+    was then opened beside the box and the picture cropped just below the answer. The server was the one on our GPU box, holding 2,496 stills from a Field
+    session's history rather than a sweep, reached through an SSH tunnel. The figures were made on
+    2026-12-01; the docs build cannot remake them without that server, so the JPEGs are committed.

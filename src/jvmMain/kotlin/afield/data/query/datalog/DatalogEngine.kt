@@ -54,6 +54,14 @@ class DlRelation(val name: String, val arity: Int) {
         return true
     }
 
+    /** Take one row out. Indices are dropped and rebuilt on the next lookup; removal is rare next to insert. */
+    fun remove(row: DlRow): Boolean {
+        if (!rowSet.remove(row)) return false
+        rounds.remove(row)
+        indices.clear()
+        return true
+    }
+
     /** Rows matching [pattern] at the positions set in [mask]. */
     fun lookup(pattern: Array<Any?>, mask: Int): Collection<DlRow> {
         if (mask == 0) return rowSet

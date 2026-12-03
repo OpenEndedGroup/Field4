@@ -2991,7 +2991,7 @@ loop { frame() }
 <!-- field-box id="text1_global_keys" index="26" -->
 
 ```edn [field-box id="text1_global_keys" role="properties"]
-{"id" "text1_global_keys" "index" 26 "name" "23 · Global looks / keyframes" "parents" ["root" "text1_body" "text1_navigation"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "text1_body" #afield/box "text1_navigation"} "name" "23 · Global looks / keyframes" "_tombstone" false "frame" #afield/rect [690.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_global_keys_code_.kt" "lines" 803 "characters" 25743 "sha256" "7488a78526486578b57975728575f2bd1d457b3e55e725e7ac68784dd3d0a09e"}]}
+{"id" "text1_global_keys" "index" 26 "name" "23 · Global looks / keyframes" "parents" ["root" "text1_body" "text1_navigation"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "text1_body" #afield/box "text1_navigation"} "name" "23 · Global looks / keyframes" "_tombstone" false "frame" #afield/rect [690.0 150.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_global_keys_code_.kt" "lines" 803 "characters" 25824 "sha256" "e973498ac78a6495e4629d53eb5942e86e837cc83e8dccb9965d16b40bfcc4c2"}]}
 ```
 
 ```kotlin [field-property box="text1_global_keys" name="code" path="text1_global_keys_code_.kt"]
@@ -3095,7 +3095,7 @@ drawingBox.controlGroup("text blur quality", restoreValues = false) {
     button(
         "Apply text blur quality",
         hoverText =
-            "Rebuild just the cached masks. Pose, physics, score and the headset session continue. Higher resolutions use more VRAM and take longer to prepare.",
+            "Rebuild just the shared blur atlas. Pose, physics, score and the headset session continue. Width × height scales the atlas density (2048 × 1024 is the default); the broad minimum keeps downsampled levels sharper. Both use more VRAM.",
     ) { down ->
         if (down) {
             runCatching {
@@ -3106,7 +3106,7 @@ drawingBox.controlGroup("text blur quality", restoreValues = false) {
                 drawing.requestTextBlurRebuild(quality)
                 markdown(
                     "text blur quality status",
-                    "Queued ${quality.estimatedBytes(poem.blurRequests.size) / (1024 * 1024)} MiB of text masks. Current settings appear in the frame output after preparation.",
+                    "Queued ${quality.estimatedBytes(poem.blurRequests) / (1024 * 1024)} MiB of text masks. Current settings appear in the frame output after preparation.",
                 )
             }
                 .onFailure {

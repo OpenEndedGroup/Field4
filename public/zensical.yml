@@ -112,7 +112,7 @@ nav:
     - A Tracked Body, Measured and Heard: chain_tracked_body.md
     - A Drawn Outline, Repaired and Offset: chain_squircle_offsets.md
     - A Rhino File, Path Traced: chain_rhino_render.md
-    - A Kirigami Sheet, Cut and Counted: chain_kirigami_solid.md
+    - "Kirigami: a Sheet That Opens Into a Shape, Cut and Counted": chain_kirigami_solid.md
     - A Creature's Footfalls, Heard: chain_creature_footfalls.md
     # Last in Long Way Round, after the chain pages and grouped: the explainer talks, which chains.md
     # introduces as their own section after the MADP tools. More are expected to join them.
@@ -238,6 +238,8 @@ nav:
       # Directly after the keyframes page, because it is that page's collection noun: one saved key
       # is a look, a directory of them is a space, and this is what explores the space overnight.
       - Sweeping Saved Keyframes Overnight: keyframe_autosweep.md
+      # The morning after the sweep: reading its archives back and picking what the next night aims at.
+      - "Novelty: New Images in a Night": novelty.md
       - State Estimation Examples: state_estimation_examples.md
       - Statistics & Dependence: statistics_examples.md
       # One page for both halves of signal processing: timeseries_examples.md (filters and
@@ -245,6 +247,7 @@ nav:
       # which already called itself that page's frequency-domain companion. The filename stays
       # spectral_examples.md so its inbound links and transcript keep working.
       - Signal Examples: spectral_examples.md
+      - Waveform Morphing: waveform_morph.md
       # After the signal toolkit: the matrix profile asks what in a signal repeats and what is unique.
       - "Motifs & Discords: the Matrix Profile": matrix_profile.md
       # After finding what repeats: continuing a recording, by recombining it (oracle) or by
@@ -275,6 +278,9 @@ nav:
       - Watercolour and Ink: watercolor.md
       - Brushes with Moving Hairs: paint_gestures.md
       - Paint Settings, Swept: paint_sweeps.md
+      # Pictures turned into hatching, dots and engraved lines by power means of line pencils, on the
+      # CPU (with plotter FLines) and in a fragment shader.
+      - Hölder Dither: holder_dither.md
       - Imaging & Computer Vision: imaging_examples.md
       - Depth & CLIP (ONNX): onnx.md
     - Geometry & Solids:
@@ -284,7 +290,10 @@ nav:
       - Solids & Booleans (Manifold): manifold.md
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
+      - Folding Hinged Cubes: hinged_cubes.md
+      - The Pinwheel Calculator: pinwheel_calculator.md
       - Parametric CAD (SolidCraft): solidcraft.md
+      - Exact Solids (springrep): springrep.md
       - Tetrahedral Meshing (TetGen): tetgen.md
       - Morse–Smale Complexes: morse_smale.md
       - Tracking Features (Time & Scale): topology_tracking.md
@@ -304,6 +313,9 @@ nav:
       - Sentence diagrams: sentence_diagrams.md
       - Euclid's Elements: euclid_elements.md
       - Voronoi, Contours & Clusters: spatial_geometry_examples.md
+      # Contours, hachures and sea ripples of a heightmap as an engraved atlas plate; beside the
+      # contour page whose marching squares draw it.
+      - Engraved Maps: engraved_atlas.md
       # One page for the multigrid: the flat tilings, the 3D tiling of rhombohedra, both printed
       # through Manifold, and the flat tiling's graph spectrum struck as a drum (eigendrum.md links
       # straight to that section, since Sound & Music has no entry for it).
@@ -446,6 +458,7 @@ nav:
       # by a Kepler solve in the vertex shader.
       - Satellites & Orbits (SGP4): satellites.md
       - Slug Filled Paths: slug_paths.md
+      - Classic GPU Tech Demos: gpu_tech_demos.md
       # Directly after the graphics contract and before the probes page, because it is the sequel
       # to one and the setup for the other: afield_four_graphics teaches the stateless compute
       # dispatch, this teaches what changes when the shader's input is its own last output, and

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-02T22:27:08.641Z",
+  "documentName": "actor_relay",
+  "outputs": [
+    {
+      "uid": "actor_relay_2",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "actor_relay_3",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "actor_relay_1",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "actor_relay_4",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "actor_relay_5",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "actor_relay_ring",
+      "channel": "chart",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "actor_relay_ring",
+      "channel": "census",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 200,
+      "height": 101,
+      "path": "outputs/6.html"
+    }
+  ]
+}

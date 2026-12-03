@@ -1396,6 +1396,13 @@ code {
     opacity: 0.75;
 }
 
+.ai-chat-round-spark {
+    color: var(--field-accent, #0af);
+    font-size: 1.3em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
 .ai-chat-round-sep {
     opacity: 0.5;
 }

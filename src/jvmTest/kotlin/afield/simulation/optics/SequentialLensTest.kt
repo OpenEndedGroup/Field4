@@ -1,0 +1,91 @@
+package afield.simulation.optics
+
+import afield.math.linalg.Vec4
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class SequentialLensTest {
+    /** A thick singlet's paraxial focal length is the thick-lens lensmaker's formula, and a very thin one is the thin lens. */
+    @Test
+    fun singletFocalLengthMatchesTheLensmakersFormula() {
+        val (r1, r2, t, n) = listOf(10.0, -15.0, 3.0, 1.5)
+        val c1 = 1 / r1
+        val c2 = 1 / r2
+        val expected = 1 / ((n - 1) * (c1 - c2 + (n - 1) * t * c1 * c2 / n))
+        assertEquals(expected, LensPrescription.singlet(r1, r2, t, n, 10.0, 1.0).paraxialFocalLength(), 1e-9)
+
+        val thin = LensPrescription.singlet(r1, r2, 1e-6, n, 10.0, 1.0).paraxialFocalLength()
+        assertEquals(1 / ((n - 1) * (c1 - c2)), thin, 1e-4)
+        // And a source at 30 comes to focus where the thin lens says.
+        assertEquals(1 / (1 / thin - 1 / 30.0), ThinLens.imageDistance(thin, 30.0), 1e-9)
+    }
+
+    /** Real rays close to the axis cross the axis at the paraxial focus; rays through the rim cross short of it (spherical aberration). */
+    @Test
+    fun realRaysNearTheAxisMeetAtTheParaxialFocus() {
+        val lens = LensPrescription.singlet(10.0, -15.0, 3.0, 1.5, 20.0, 3.0).focused()
+        val near = lens.trace(0.0, 0.0, 0.01)
+        assertTrue(abs(near.image!![1]) < 1e-5, "paraxial ray lands at ${near.image!![1]}")
+        val rim = lens.trace(0.0, 0.0, 1.0)
+        assertTrue(rim.image!![1] < -1e-3, "a positive spherical lens over-bends its rim rays: ${rim.image!![1]}")
+    }
+
+    /** One A₄ term on the back face of a spherical singlet cancels its spherical aberration: the docs' asphere figure. */
+    @Test
+    fun anAsphereTermCorrectsASinglet() {
+        fun rms(a4: Double) = LensPrescription(
+            "s", listOf(LensSurface(7.0, 3.0, 1.545), LensSurface(-16.0, 8.0, 1.0, asphere = listOf(a4))), 2.5,
+        ).focused().rmsSpotRadius(0.0)
+        assertTrue(rms(0.0009) < 0.05 * rms(0.0), "spherical ${rms(0.0)} mm vs aspheric ${rms(0.0009)} mm")
+    }
+
+    /** The even-asphere sag adds A₄ρ⁴ + A₆ρ⁶ to the conic, and a k = −1 conic is a paraboloid. */
+    @Test
+    fun evenAsphereSag() {
+        val s = LensSurface(2.0, 1.0, 1.5, conic = -1.0, asphere = listOf(0.01, -0.002))
+        val rho = 0.7
+        assertEquals(rho * rho / 4 + 0.01 * Math.pow(rho, 4.0) - 0.002 * Math.pow(rho, 6.0), s.sag(rho), 1e-12)
+        val h = 1e-6
+        assertEquals((s.sag(rho + h) - s.sag(rho - h)) / (2 * h), s.slope(rho), 1e-8)
+    }
+
+    /** The patent states f = 4 mm for lens system 110; the prescription as transcribed gives that within 1%, and it focuses on its sensor. */
+    @Test
+    fun smartphoneLensMatchesThePatent() {
+        val lens = LensPrescription.smartphone()
+        assertEquals(4.0, lens.paraxialFocalLength(), 0.04)
+        for (field in listOf(0.0, 20.0, 30.0)) {
+            val rms = lens.rmsSpotRadius(field)
+            assertTrue(rms < 0.01, "field $field: rms spot $rms mm")
+        }
+    }
+
+    /** At the same focal length, the triplet's tangential focus at 20° is far further off a flat sensor than the phone lens's at 30°: the flat field the aspheres buy. */
+    @Test
+    fun smartphoneLensHasTheFlatterField() {
+        val phone = LensPrescription.smartphone()
+        // Geiser's published triplet is a 50 mm lens; at 4 mm it covers the phone lens's sensor.
+        // So scaling it to 50 mm barely changes the published radii.
+        assertEquals(23.713, LensPrescription.cookeTriplet(50.0).surfaces[0].radius, 0.25)
+        val triplet = LensPrescription.cookeTriplet(4.0)
+        assertEquals(4.0, triplet.paraxialFocalLength(), 1e-6)
+        // Its published image distance is the paraxial focus to within a few hundredths of a millimetre at 50 mm.
+        assertTrue(abs(LensPrescription.cookeTriplet(50.0).focusShift(0.0, tangential = true, eps = 0.01)) < 0.3)
+        val tripletShift = abs(triplet.focusShift(20.0, tangential = true))
+        val phoneShift = abs(phone.focusShift(30.0, tangential = true))
+        assertTrue(tripletShift > 3 * phoneShift, "triplet $tripletShift mm vs phone $phoneShift mm")
+    }
+
+    /** Taking the aspheres away blurs the phone lens; the side view draws its elements, stop, sensor and one line per traced ray. */
+    @Test
+    fun asphereStrengthAndSideView() {
+        val phone = LensPrescription.smartphone()
+        assertTrue(phone.withAsphereStrength(0.0).rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0))
+        assertEquals(phone.rmsSpotRadius(15.0), phone.withAsphereStrength(1.0).rmsSpotRadius(15.0), 1e-12)
+        val lines = phone.sideView(listOf(0.0, 20.0), listOf(Vec4(1f, 1f, 1f, 1f)), scale = 75.0, left = 90.0, axis = 180.0, rays = 5)
+        // 6 lens elements + the filter, 2 stop marks, the sensor, and 2 fans of 5 rays.
+        assertEquals(7 + 2 + 1 + 10, lines.size)
+    }
+}

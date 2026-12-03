@@ -94,6 +94,7 @@ import afield.app.protocol.StateTreeReveal
 import afield.app.protocol.StateTreeRevealResult
 import afield.app.protocol.Stop_box
 import afield.app.protocol.SwitchToDocsIframe
+import afield.app.protocol.UserMcpConfigFile
 import afield.app.protocol.UserTheme
 import afield.app.protocol.WindowScreenshotRequest
 import afield.app.protocol.WindowScreenshotResponse
@@ -5460,6 +5461,19 @@ fun openUserKeybindingsProxyBox() = openUserConfigProxyBox(
     mimeType = "text/yaml",
     what = "keybindings"
 )
+
+/**
+ * Opens `~/.afield/mcp.json`, AI4's MCP servers, as a file-proxy box. The server says where it is and
+ * writes a starter file of disabled examples first when there is none.
+ */
+fun openUserMcpConfigProxyBox() {
+    sendWithReply(Message("open-user-mcp-config"), "open-user-mcp-config-${Uuid.random()}") { message, _ ->
+        val file = Json.decodeFromJsonElement<UserMcpConfigFile>(message.payload!!)
+        if (file.error.isNotBlank()) notify(file.error, "error")
+        else openUserConfigProxyBox(file.path, "mcp.json", "application/json", "MCP servers")
+        Handled.yes_remove
+    }
+}
 
 private fun createDocumentCopyProxyForDrop(dropped: DroppedFileProxy, x: Double, y: Double) {
     readDroppedFileBase64(dropped.file) { contentsBase64 ->

@@ -98,6 +98,6 @@ call adds an `LDC` and an `INVOKESTATIC` (5-6 bytes) and a site (about 100 bytes
   an SMAP line and falls back.
 - Nested same-name calls (`m.history(m.history(x))`) are numbered in evaluation order, inner first,
   while the text is numbered left to right, so their columns are swapped. Lines are right.
-- `Marker.bop(text)` is not annotated (it does not find a location); `BoppableString.bop` is.
+- `Marker.bop(text)` and `BoppableString.bop` are not annotated: `bop` finds its string by the marker's `__m("…")` text (`Marker.locationInSource`), not by its call site.
 - `.patHighlight(` (`patHighlightHintLine` in `TidalPatterns.kt`) still uses the stack search; it
   was not in the brief.

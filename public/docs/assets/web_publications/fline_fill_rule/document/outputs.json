@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-23T22:23:36.003Z",
+  "capturedAt": "2026-11-29T22:55:08.889Z",
   "documentName": "fline_fill_rule",
   "outputs": [
     {
@@ -21,7 +21,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 388,
+      "width": 392,
       "height": 108,
       "path": "outputs/1.html"
     },

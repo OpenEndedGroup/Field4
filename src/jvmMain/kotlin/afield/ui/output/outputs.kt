@@ -1316,11 +1316,14 @@ fun Box.slider(
     onUpdate: (Double) -> Unit
 ) {
     val sliderId = "slider-${UUID.randomUUID()}"
-    registerSliderCallback(sliderId, onUpdate)
+    // Where a person last moved it, for the note the agent reads; nothing else on the server keeps it.
+    val current = doubleArrayOf(initialValue.coerceIn(minOf(min, max), maxOf(min, max)))
+    registerSliderCallback(sliderId) { value -> current[0] = value; onUpdate(value) }
 
     val spec = ControlLawSpec(law, min, max, lawExponent, lawCenter).also { it.validate(label) }
     val html = buildSliderHtml(sliderId, label, min, max, step, initialValue, spec, significantDigits, hoverText = hoverText, unit = controlUnitSymbol(unit))
     display(channel, html)
+    describeOutputArea(channel, sliderId) { standaloneSliderNote(label, min, max, current[0]) }
 }
 
 /**
@@ -2111,6 +2114,10 @@ internal fun controlOwnerBoxId(controlId: String): String? =
     controllerControlGroups.entries.firstOrNull { (_, controls) -> controls.any { it.id == controlId } }?.key?.substringBefore('\u0000')
 
 private fun controllerControlGroupKey(boxId: String, channel: String): String = "$boxId\u0000$channel"
+
+/** The live controls [box]'s [controlGroup] in [channel] shows, with their values now. */
+internal fun controllerControlsIn(box: Box, channel: String): List<ControllerControl> =
+    controllerControlGroups[controllerControlGroupKey(box.id, channel)].orEmpty()
 
 private fun controlGroupControlKey(channel: String, type: String, label: String, ordinal: Int): String =
     listOf(channel, type, label, ordinal.toString()).joinToString("\u0000")
@@ -3189,6 +3196,10 @@ fun Box.controlGroup(channel: String = "controls", columns: Int, restoreValues: 
         val layout = if (columns == 1) "" else
             """ style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));width:min(${520 * columns}px,calc(100vw - 64px));max-width:${520 * columns}px;gap:6px" """
         display(channel, """<div class="control-group"$layout>$grouped</div>""")
+        // Any control's id is in the panel's HTML, so it names this showing of the group.
+        builder.buildControls().firstOrNull()?.id?.takeIf { it in grouped }?.let { signature ->
+            describeOutputArea(channel, signature) { controlGroupNote(this, channel) }
+        }
     }
     controlGroupShowings.merge(controllerControlGroupKey(id, channel), 1, Int::plus)
     builder.runAfterShown()

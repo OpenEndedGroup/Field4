@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="kirigami_deployed" index="0" -->
 
 ```edn [field-box id="kirigami_deployed" role="properties"]
-{"id" "kirigami_deployed" "index" 0 "name" "the same solid, opened" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the same solid, opened" "_tombstone" false "frame" #afield/rect [60.0 1600.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_deployed_code_.kt" "lines" 36 "characters" 1071 "sha256" "b8724a65e2337f2bb9cb750719f1007a5c4788bef2c804f64d6fa8de002afdc8"}]}
+{"id" "kirigami_deployed" "index" 0 "name" "the same solid, opened" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the same solid, opened" "_tombstone" false "frame" #afield/rect [60.0 1600.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_deployed_code_.kt" "lines" 34 "characters" 1184 "sha256" "adea900752486310b514f95cf4ce58915edb27bcfa5d25ccbee59d031a2e5f4d"}]}
 ```
 
 ```kotlin [field-property box="kirigami_deployed" name="code" path="kirigami_deployed_code_.kt"]
@@ -22,20 +22,18 @@ val closed = KirigamiSolidChain.measure(angle = 0.0)
 val stages = anglesDegrees.map { degrees ->
     degrees to KirigamiSolidChain.measure(angle = Math.toRadians(degrees))
 }
-for ((deg, m) in stages) {
-    val s = cos(m.angle) + sin(m.angle)
-    println(
-        "%4.0f deg  genus %d  parts %d  hull area x%.3f  (cos+sin)^2 %.3f  hinge gap %.0e"
-            .format(
-                deg,
-                m.genus,
-                m.parts,
-                m.hullArea / closed.hullArea,
-                s * s,
-                m.hingeGap,
-            ),
-    )
-}
+val rows =
+    stages.joinToString("\n") { (deg, m) ->
+        val s = cos(m.angle) + sin(m.angle)
+        "| ${deg.toInt()} deg | ${m.genus} | ${m.parts} | ${m.volume.f3} | " +
+            "${(m.hullArea / closed.hullArea).f3} | ${(s * s).f3} | ${"%.0e".format(m.hingeGap)} |"
+    }
+markdown(
+    "numbers",
+    """
+    | Opening | Genus | Parts | Volume | Hull area ratio | (cos θ + sin θ)² | Largest hinge gap |
+    | --- | --- | --- | --- | --- | --- | --- |""".trimIndent() + "\n" + rows,
+)
 
 showImgGrid(
     *stages

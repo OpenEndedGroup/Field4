@@ -1478,6 +1478,78 @@ opposite direction. The shader estimates the mip level it needs on screen, and t
 that demand to decide which tiles to load. Connect the wall to a renderer and point it at
 your own image directory.
 
+## What a frame waits for
+
+Every pass in a chain ends by telling the GPU what the next pass must wait for: a
+`vkCmdPipelineBarrier2` call naming which stages and memory a later stage depends on. Field writes
+these by hand where each pass is recorded. `BarrierRecorder` lists the barriers a few frames
+actually issue, in order, with the work recorded between them, and counts how many calls a render
+graph would have issued for the same frame.
+
+Open [the barrier timeline](agent_transcripts.md#four_barrier_timeline). It is the aperture chain
+from `four_pass_chain` with two boxes under the renderer. Run **capture**, which records the next
+three frames:
+
+```diffstatic {data-lang=kotlin}
+import afield.graphics.vulkan.device.BarrierRecorder
+
+BarrierRecorder.capture(frames = 3)
+```
+
+Then run **timeline**, which draws one of those frames:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/barrier-timeline.png" capture="box" open-outputs="true" padding="16" wait="2" timeout="240" embed=true name="four-barrier-timeline" macro-file="../../dev_docs/agents/transcripts/four_barrier_timeline.yaml" capture-box="bt_timeline" alt="A box's output on black: fourteen columns of small coloured squares, separated by thin grey rules, above a row of fourteen light grey bars. The first column is five blue squares, the second five orange squares beside two blue ones, and most of the rest are one orange square beside one blue square; a legend below names blue RenderToTexture.preRender, orange RenderToTexture.postRender and green Image.image_layout_transition"}
+// dev_docs/agents/transcripts/four_barrier_timeline.yaml, box "timeline"
+val report = BarrierRecorder.analyze()
+println(report.summary())
+lines(BarrierTimeline.lines(), w = 900.0, h = 160.0, fitToSize = true)
+```
+
+Each column is one barrier call and each square one barrier inside it, coloured by the code that
+issued it. The grey rules are work: a render pass or a dispatch. The bars underneath are what a
+render graph would issue, one call for each stretch with no work in it. Where two columns sit over
+one bar, two calls could have been one.
+
+Here, nearly every pass ends with a call that makes its output readable (orange) and the next pass
+begins with a separate call that makes its target writable (blue). Nothing is recorded between the
+two, so a scheduler that saw both passes would issue them as one call. On an M-series Mac with
+KosmicKrisp, over three frames:
+
+| Scene | Calls, unbatched | Batched per pass | Carried across passes | Render-graph calls |
+| --- | --- | --- | --- | --- |
+| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 42 |
+| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 155 | 153 |
+| particles (`gpu_state`, a ComputeMesh) | 12 | 14 | 14 | 9 |
+
+"Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
+this section was written. It now gathers one pass's transitions into a single call, which removed a
+quarter of the calls in the aperture chain. The remaining gap is between passes. Setting
+`BarrierRecorder.carryPostRenderBarriers = true` closes it: a pass's closing transitions are held
+until the next pass's opening ones join them, and anything else recorded first sends them out
+early. That reaches the render-graph count on both chains and leaves the picture pixel-identical.
+It is off by default. Code that records a Vulkan command between two passes without reporting it
+would run ahead of the held barriers, and a render graph would know the pass order instead of
+guessing it. That is not hypothetical: the first version of carrying left identical pixels and 50
+validation errors in three frames, because the held transitions went out inside the next rendering
+instance. With that fixed and the validation layer on, both chains above carry with no errors and
+no pixel difference. The particle scene barely uses render targets, so batching does nothing there: its
+call count changes from frame to frame with what the frame happens to record.
+Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
+one is needed; the only waste is in how they are grouped into calls.
+
+The method is Patrick Ahrens' [Practical, efficient render
+graphs](https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/), written for the
+Timberdoodle renderer and the Daxa task graph: record each resource's accesses, derive barriers from
+that, then batch, reorder and alias. Field records only the barriers and the work between them, not
+each dispatch's reads and writes, so its "render-graph calls" are an upper bound on what a full
+graph would issue.
+
+??? aside "How the numbers were taken"
+    The counts come from `tools/field_backdoor.py` on a live renderer: the transcript, then the
+    capture box run with `BarrierRecorder.batchImageBarriers` off and on, twice each, three frames
+    per capture. `dev_docs/BARRIER_RECORDER.md` has the method, the populations and what is not
+    routed through the recorder yet.
+
 ## Streaming a target over the network
 
 `FieldRTTStreamer` turns a render target into an encoded video stream, which is how a Field sketch drives a display it is not attached to. A render can also be streamed over WebRTC to other Field instances and to browser ShaderTrinkets ([WebRTC Streams](webrtc.md)), or shown in Field's own desktop app ([graphics in output areas](four_in_output_areas.md)). The largest consumer of `FieldRTTStreamer` is the Vision Pro front end; see [Apple Vision Pro](vision.md), which covers the stereo side-by-side layout, the media wire's pose tail, and `tagPosesFrom` for stamping a frame with the head pose it was rendered from:
@@ -2722,6 +2794,299 @@ do that.
 - **Exact coverage.** For a fixed document drawn exactly under any fill rule, use the
   [GPU tiger's](#gezira-gpu-tiger) `GeziraGpuScene`; for one exact filled path,
   [Slug](slug_paths.md).
+
+## Cluster level of detail { #cluster-lod }
+
+A dense mesh seen from far away spends most of its triangles on detail smaller than a pixel.
+Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 2021
+([talk video](https://www.youtube.com/watch?v=uvHhrPY8bwY)), picks a level of detail per cluster of
+128 triangles rather than per object, so the near side of a mesh can be dense while the far side is
+coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
+
+Below, 1,024 rocks of a million triangles each, a billion triangles in all, drawn by task and mesh
+shaders while the camera flies low over them. Colour is the level of the DAG each patch is drawn
+from: red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level
+coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
+the corner are read back from the GPU every frame:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_field_video.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" video-width="960" video-crf="33" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the nearest rocks red and orange with fine surface detail, farther ones yellow and green, the most distant cyan and blue. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
+```
+
+**A billion source triangles, drawn as 15 million at 409 frames a second.** The cut is 16 times
+faster than drawing every visible rock at full detail, and 22 times faster than drawing all 1.03
+billion triangles, which runs at 19 frames a second. Measured on an RTX 4090 at 1440 × 810 pixels
+with vsync off, the camera still and low over the field:
+
+| | triangles drawn | frame time | frames a second |
+| --- | --- | --- | --- |
+| cluster cut, 1 pixel | 15.0 million | 2.44 ms | 409 |
+| cluster cut, 4 pixels | 3.3 million | 2.13 ms | 470 |
+| brute force: every visible rock at full detail | 704 million | 39.2 ms | 25.5 |
+| brute force: all 1,024 rocks at full detail | 1.03 billion | 52.9 ms | 18.9 |
+
+[A billion triangles](#cluster-lod-billion) below shows how the field is built and how to switch
+to brute force yourself.
+
+`ClusterLod.build(positions, indices)` cuts the mesh into clusters, groups neighbouring clusters
+four at a time, simplifies each group to half its triangles, and cuts the result into clusters
+again, repeating until one group is left. Simplification and clustering are meshoptimizer's
+(`meshopt_simplify`, `meshopt_buildMeshlets`), through LWJGL.
+
+### Why the borders are locked
+
+Two neighbouring pieces simplified on their own each move their shared edge in their own way, and
+the edge no longer matches: a crack opens between them. Below, a strip of a torus cut into two
+halves, each simplified to a quarter of its triangles. On the left the halves were simplified
+freely; on the right with their borders locked (`meshopt_SimplifyLockBorder`), so the seam keeps
+every vertex it started with:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "locked borders"
+val lockL = ClusterLod.simplify(pos, left, target, lockBorder = true).first
+```
+
+Locking would freeze the mesh if the borders stayed in the same place. They do not: at the next
+level the groups are formed from different clusters, so last level's locked border is this level's
+interior and gets simplified then.
+
+### The DAG and the cut
+
+Every cluster carries two errors: `selfError`, the error of the simplification that made it (zero
+for the original clusters), and `parentError`, the error of the simplification its group went
+through. Each group's error is at least the largest error of its members, so errors only rise up
+the DAG. `dag.cut(t)` draws the clusters with `selfError <= t < parentError`. The members of a group
+share one `parentError`, and the clusters the group became share that same number as their
+`selfError`, so at any threshold a group is drawn either as its members or as its replacement:
+never both, never neither, and the two meet their neighbours along the same locked edges.
+
+One dot per cluster, original clusters at the top; grey lines join each group's members to the
+clusters it became, and the orange dots are the cut at the median group error, the "water line":
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-dag.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-dag" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_dag" alt="Rows of dots, one row per level, wide at the top and narrowing downward, joined by faint grey lines between levels. Orange dots, the clusters of the cut, fill most of the second row and two dots of the third, with an orange line between them."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "the cluster DAG"
+val cut = dag.cut(threshold).map { it.id }.toSet()
+```
+
+The triangles a cut draws fall steadily as the threshold rises: on a 147,456-triangle torus, all of
+them below an error of about 2e-4, and 2,698 at 0.1:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-counts.png" capture="box" open-outputs="true" wait="2" timeout="240" embed=true name="cluster-lod-counts" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_counts" alt="A log-log line chart of triangles drawn against object-space error threshold, flat at the full triangle count for small thresholds, then falling steadily to under three thousand triangles."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "triangles against threshold"
+val tris = thresholds.map { t -> dag.cut(t.toFloat()).sumOf { it.triangleCount } }
+```
+
+### Drawn beneath the renderer, cut on the GPU
+
+`dag.cutView(pixels, eyeX, eyeY, eyeZ, projScale)` projects each error to pixels from the
+camera, dividing by the distance to the nearest point of a bounding sphere. A group's sphere
+encloses its members' spheres, so projected errors still rise up the DAG and the cut stays crack
+free.
+
+Drawing makes the same test in a shader. `ClusterLodView(dag)` uploads the whole DAG once, as three
+buffers, and owns a `camera` and a threshold, `pixels`. `view.attach(mesh)` hands a `Mesh` those
+buffers, the camera and the threshold through push constants, and sizes it to three vertices per
+triangle of every level. The box's vertex shader looks up its triangle's cluster, makes the cut,
+and collapses the triangle to nothing if it is not in it; nothing is rebuilt on the CPU when the
+camera or the threshold moves. Here is the test, as it appears in the box's `vertex` property:
+
+```diffstatic {data-lang=glsl}
+// The cut: drawn when its own error is at most the threshold and its group's is above it.
+bool inCut(int c) {
+    vec4 self = pc.lodClusters.c[4 * c];
+    vec4 parent = pc.lodClusters.c[4 * c + 1];
+    vec4 errors = pc.lodClusters.c[4 * c + 2];
+    return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+}
+```
+
+The vertex shader passes the fragment shader everything it knows about the triangle: `clusterId`,
+the DAG `level`, the cluster's `selfError` and `parentError`, the `triangleId` within the cluster,
+barycentric coordinates `bary` and the world position `wpos`. The threshold, the eye and a clock
+are in the push constants (`pc.lod.x`, `pc.eye`, `pc.lod.y`). The back two tori below are the
+box itself, at the slider's threshold and at eight times it, coloured by cluster:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-render.png" capture="native-window" native-wait-frames="30" timeout="300" max-width="1600" embed=true name="cluster-lod-render" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_draw" alt="Four bumpy tori in a native window. Back left, pastel cluster patches at one pixel; back right, at eight pixels, fewer and larger patches. Front left, the same DAG shaded by level in two or three bold hues; front right, every cluster in a saturated colour with each triangle outlined in black."}
+// dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "clusters on the GPU"
+val view = ClusterLodView(ClusterLod.build(torusPos, torusIdx))
+val near = view.attach(Mesh(renderer, module), place = vec(-1.5, 0.0, -1.3))
+val far = view.attach(Mesh(renderer, module), place = vec(1.5, 0.0, -1.3), scale = 8.0)
+```
+
+### Hacking the shaders
+
+The two front tori are boxes connected beneath that one. Each has only a `fragment` property and
+four lines of code that find the parent's view with `fromContext<ClusterLodView>()` and attach a
+`Mesh` of their own. They have no `vertex` property, so they use the parent's: shader properties
+are inherited down box connections like any other, the way the
+[particle draw box](#compute-particles-then-draw-them) inherits `outputPositions`. Edit a fragment
+shader and the torus changes as soon as it compiles.
+
+The front left box colours by DAG level instead of by cluster, which shows where the cut sits: the
+level changes in patches across the surface, never along a crack.
+
+```diffstatic {data-lang=glsl}
+// hack: colour by DAG level instead of cluster -- level 0 (the original mesh) is red
+vec3 base = hue(float(level) * 0.11);
+color = vec4(base * light, 1.0);
+```
+
+The front right box shades every triangle a little differently within its cluster and draws its
+edges from the barycentric coordinates:
+
+```diffstatic {data-lang=glsl}
+vec3 base = hue(fract(float(clusterId) * 0.61803)) * (0.75 + 0.25 * fract(float(triangleId) * 0.37));
+vec3 w = fwidth(bary);
+vec3 e = smoothstep(vec3(0.0), w * 1.2, bary);
+float edge = 1.0 - min(min(e.x, e.y), e.z);
+color = vec4(mix(base * light, vec3(0.05), edge), 1.0);
+```
+
+Other things to try from the same inputs: a heat map of `selfError / distance * pc.eye.w` against
+`pc.lod.x`, which shows how close each cluster is to being swapped for its parent; or a dissolve
+that discards fragments of the clusters whose projected error is near the threshold, driven by
+`pc.lod.y`. The vertex shader is open to the same treatment: the cut is ordinary GLSL, so a
+different error metric, or a cut that is finer near a point of interest, is an edit to `inCut`.
+
+### Moving the vertices { #cluster-lod-moving-vertices }
+
+The vertex shader can move the surface as well as colour it. Every vertex position passes through
+one line, `vec3 pos = toWorld(pc.lodVerts.v[int(t[corner])].xyz);`, before it is projected and
+handed on as `wpos`. Change `pos` there and the triangle moves; the fragment shader takes its normal
+from `dFdx(wpos)` and `dFdy(wpos)`, so the lighting follows the new shape. On the mesh-shader path
+it is the same line in the `mesh` property (with `t[k]`, and the instance in the rock field). As
+with the fragment hacks, a child box can carry just its own `vertex` (or `mesh`) property and
+inherit the rest.
+
+Here a travelling wave lifts and lowers the torus, coloured by level as the camera holds still:
+
+```diffstatic {data-lang=glsl}
+// How far displace() below can move a vertex. inCut and culling grow every sphere by it, so a
+// moved vertex is never outside the sphere it is tested with.
+const float maxDisplacement = 0.2;
+
+// The displacement: a function of the vertex's position and the clock only, never of its cluster
+// or level, so a vertex shared by two clusters, or by two levels, moves to the same place.
+vec3 displace(vec3 p) {
+    return p + vec3(0.0, maxDisplacement * sin(2.0 * p.x + 1.7 * pc.lod.y) * cos(1.5 * p.z + 1.3 * pc.lod.y), 0.0);
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="lod_wave" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_wave.yaml" video="assets/afield_four_graphics/cluster-lod-wave.mp4" video-width="960" video-crf="30" duration="6" wait="2" timeout="300" embed=true hidden=true name="cluster-lod-wave" alt="A bumpy torus seen from above and in front, its surface rising and falling in a slow travelling wave; patches coloured by level of detail, red nearest and yellow and green farther away, stay joined edge to edge as the surface moves."}
+// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_wave.yaml, box "waving clusters"
+```
+
+A displacement works with the cut when it keeps to a few rules:
+
+- **It depends on the vertex, never on the cluster.** Position, vertex index, the clock, the
+  instance and your own push constants are fine; `clusterId`, `level` and `triangleId` are not. A
+  border vertex is shared, by index, between neighbouring clusters and between a group and the
+  clusters it became, and it must land in the same place in all of them or the seam opens.
+- **The tests know how far it reaches.** Clusters are culled with their bounding spheres and cut
+  with errors measured on the undisplaced mesh. Declare the largest offset, as `maxDisplacement` is
+  above, and add it to the sphere radius in `projected()` (and, on the mesh-shader path, in the
+  task shader's frustum test); otherwise a cluster whose triangles have moved outside its sphere can
+  be culled while on screen. The errors still describe the undisplaced surface, so a displacement
+  that changes the shape a lot makes the cut less exact.
+- **It is smooth at the scale of a cluster.** Coarse levels have few vertices, so they sample the
+  displacement sparsely. A bend, a twist, a sway, breathing, a per-instance morph all work; detail
+  finer than a cluster shimmers as the cut moves. Put fine detail into the mesh before
+  `ClusterLod.build`, or into the fragment shader.
+- **Positions are all there is per vertex.** `lodVerts` holds `x, y, z, 1` and nothing else: no
+  normals, texture coordinates or colours. A per-vertex attribute would have to be carried through
+  simplification and uploaded as another buffer.
+- **The topology stays.** A cluster has at most 128 triangles, drawn by two 64-triangle mesh
+  workgroups; a shader can move triangles, or collapse them, but not add new ones.
+- **`view.drawnTriangles()` ignores it.** It makes the cut on the CPU without the displacement.
+
+The task shader is the other stage worth opening. The cut there is ordinary GLSL, and the
+threshold (`pc.lod.x`), the eye (`pc.eye`) and a clock (`pc.lod.y`) are already in its push
+constants, so a different policy is a small edit: a finer threshold near the middle of the screen
+or a point of interest, a threshold that changes per instance, your own culling test, or instances
+that come and go over time.
+
+### With task and mesh shaders
+
+On a GPU with mesh shaders (`VK_EXT_mesh_shader`), `view.attach(meshMesh)` drives a
+`meshModuleHere()` box instead. Its `task` shader runs one invocation per cluster, makes the cut
+and a frustum test, and launches mesh workgroups only for the clusters it keeps; its `mesh` shader
+emits their triangles with the same outputs as the vertex shader above, so the same fragment
+shaders work unchanged. Vertices of clusters outside the cut are never processed at all:
+
+```diffstatic {data-lang=glsl}
+int c = int(gl_GlobalInvocationID.x);
+if (c < int(pc.lod.z) && inCut(c) && inFrustum(pc.lodClusters.c[4 * c])) {
+    uint slot = atomicAdd(kept, 2);
+    payload.entries[slot] = uint(c) * 2u;
+    payload.entries[slot + 1] = uint(c) * 2u + 1u;
+}
+barrier();
+EmitMeshTasksEXT(kept, 1, 1);
+```
+
+Here three million-triangle tori are drawn that way while the camera closes in, circles and pulls
+back out. Colour is the DAG level: red and yellow are the finest levels, green,
+cyan and blue the coarser ones. As the camera approaches, the cut moves to finer levels, and as it
+pulls back the surface gives way to coarser ones, with no seam between neighbouring patches:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_video" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml" video="assets/afield_four_graphics/cluster-lod-video.mp4" duration="12" wait="1" timeout="600" embed=true hidden=true name="cluster-lod-video" alt="Three bumpy tori, their surfaces patched in colour by level of detail with faint triangle edges, turning while the camera dollies in, circles and pulls back. Far away they are green, cyan and blue; as the camera closes in, yellow and red patches of the finest levels spread across the near surfaces, and recede again as it leaves."}
+// dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_video.yaml, box "cluster LOD video"
+```
+
+The mesh-shader starting point draws one such 1,048,576-triangle torus: 16,781 clusters and 2.1
+million triangles over 14 levels, uploaded once. From its camera the cut keeps 121,094 triangles at 1 pixel, 57,632 at 6 and 47,200
+at 12. The task shader makes the cut again every frame, so moving the camera or the slider costs
+nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
+which is how the box prints it when the slider moves.
+
+### A billion triangles { #cluster-lod-billion }
+
+The rock field at the top of this section is one DAG shared by many instances.
+`ClusterLod.rock(290)` makes a closed, lumpy million-triangle rock, and `view.instances(...)`
+uploads where each copy stands, how large it is and how it is turned. With instances, a `MeshMesh`
+launches its task workgroups once per instance, so the task shader knows which rock it is cutting:
+it skips a rock whose bounding sphere is off screen, then makes the cut for that rock's distance and
+size and frustum-tests each cluster it keeps:
+
+```diffstatic {data-lang=kotlin}
+view.instances(
+    (0 until side * side).map { k ->
+        val x = (k % side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+        val z = (k / side - side / 2 + rng.nextDouble(-0.3, 0.3)) * 2.8
+        ClusterLodView.Instance(vec(x, 0.0, z), scale = 0.6 + rng.nextDouble() * 0.9, turn = rng.nextDouble() * 6.283)
+    },
+)
+```
+
+The task shader also adds what it keeps to a small buffer of counters, `pc.lodStats`, which
+`view.readStats()` reads back; a box beneath the field prints them in the window with a fullscreen
+pass:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-field.png" capture="native-window" capture-profile="linux-nvidia" native-wait-frames="60" wait="3" timeout="900" max-width="1600" embed=true name="cluster-lod-field-still" hidden=true macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml" capture-box="lod_field" alt="Lumpy rocks to the horizon seen from just above, the nearest red and orange with fine detail, farther ones yellow and green, the most distant cyan and blue; counters in the top-left corner give the threshold, about a billion source triangles, the triangles and clusters drawn and the frame rate."}
+// dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml, box "billion-triangle rock field"
+```
+
+A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
+visible rock at full detail; the table at the top of this section compares the two.
+
+At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
+the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
+frame, is the next thing that would pay off here; this box does not do it yet.
+
+The renderer box of this starting point sets `Options.vsync = false`, so the frame rate shows the
+GPU's work rather than the display's presentation.
+
+`ClusterLodTest` checks, over a 9,216-triangle torus, that every group's border is the same before
+and after simplification, that errors and bounding spheres rise up the DAG, that every cut, by
+object-space error and from several eye positions, is closed (on the torus every edge is used by
+exactly two triangles) with no group drawn twice, and that the packed arrays and the shader's test
+agree with `cutView`. Open the [starting point](agent_transcripts.md#nanite_cluster_lod) to try
+the vertex-shader version, or [the mesh-shader one](agent_transcripts.md#nanite_cluster_lod_mesh).
+
+!!! note "meshoptimizer"
+    `ClusterLod` needs meshoptimizer's native library, an optional extra: choose **meshoptimizer**
+    in first-run setup, or run `./gradlew prepareMeshoptimizer`. `ClusterLod.describe()` in a box
+    says whether it was found.
 
 ## Stopping the renderer
 

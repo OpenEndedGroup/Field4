@@ -1,0 +1,22 @@
+# Field's WebAssembly shim over springrep (https://github.com/springcraft-ai/springrep, MIT OR
+# Apache-2.0, used here under MIT). Built by build.sh into
+# src/jvmMain/resources/springrep/field_springrep.wasm, which afield.geometry.brep.Springrep hosts on GraalWasm.
+[package]
+name = "field-springrep"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+springrep = { git = "https://github.com/springcraft-ai/springrep", rev = "a57e92b2c46b70d69eb614436c2f44f52155cb16" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

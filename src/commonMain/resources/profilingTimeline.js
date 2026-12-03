@@ -2,6 +2,7 @@ import { sendWithReply, clearReplyHandler } from "./afield.mjs";
 import { selectedSpans, profileSummary, profileFrameSummary, profileFrameBuckets, mergeProfileSpans } from "./profileTimelineModel.js";
 import { createProfileStacks } from "./profilingStacks.js";
 import { createProfileBoxCost } from "./profilingBoxCost.js";
+import { sparkline, binnedMax } from "./sparkline.js";
 
 const ROW = 32;
 let panel, canvas, overview, rows, detail, status, summary, filter, metric, laneViewport;
@@ -177,6 +178,12 @@ function renderFrames(range,search) {
         const card=el("section","profile-frame-card");card.dataset.frameLane=lane.id;
         card.append(el("h3","",`${lane.boxName} · ${lane.label}`));
         card.append(el("p","",`${s.count} complete frames · mean ${fmt(s.meanMs)} ms · p50 ${fmt(s.p50Ms)} · p95 ${fmt(s.p95Ms)} · p99 ${fmt(s.p99Ms)} · max ${fmt(s.maxMs)} ms`));
+        if(records.length>1){
+            // Each frame's wall time in capture order, the longest per slice when there are more frames than glyphs.
+            const spark=el("p","profile-frame-spark",sparkline(binnedMax(records.map(r=>r.wallMs),80),{min:0}));
+            spark.title=records.length>80?`longest frame in each of 80 slices of ${records.length} frames, oldest first`:`${records.length} frames, oldest first`;
+            card.append(spark);
+        }
         const budget=el("p",s.missed||s.allocationMissed?"profile-budget-miss":"",`${s.missed} interval budget misses · ${s.allocationMissed} allocation guide misses · mean CPU ${s.meanCpuMs===null?"unavailable":fmt(s.meanCpuMs)+" ms"} · ${bytes(s.meanBytes)} allocated/frame`);
         card.append(budget,button("Open frame owner",()=>{window.navigateToBoxProperty?.(lane.boxId,lane.strand,null,null);compact();}));
         const worst=el("div","profile-frame-worst");

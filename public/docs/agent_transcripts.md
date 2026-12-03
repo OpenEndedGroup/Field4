@@ -94,6 +94,25 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### pinwheel_calculator
+
+A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples
+from column to column, and a second box multiplies 79 by 123 with carriage shifts.
+See [The Pinwheel Calculator](pinwheel_calculator.md).
+
+![The pinwheel calculator drawn mid-turn: steel disks with pins, brass gears, seven-segment accumulator digits and an orange carry wedge raised](assets/pinwheel_calculator/scrub.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/pinwheel_calculator/metadata.edn)
+
+### mobius_string_art
+
+**Bend a family of strings on the pin-pair Möbius strip.** Sliders move a generatrix's multiplier,
+offset, wave and span while its chords and its curve on the strip redraw together; a second box
+fits six families to a heart and sets them beside the greedy string at the same budget. See
+[FLine examples](fline_examples.md#the-chords-as-points-on-a-mobius-strip).
+
+[Open →](offline.html?file=assets/agent_transcripts/mobius_string_art/metadata.edn)
+
 ### shader_study_region_checks
 
 Compare RectSL or StackSL revisions from Kotlin and check that pixels outside an
@@ -218,13 +237,29 @@ The glued view reports join lengths; its nearest-neighbour/2-opt route is not a 
 [Walkthrough and parameters](knight_tour_workshop.md) ·
 [Saved chat](assets/knight_tour_workshop/chat.txt)
 
+### engraved_atlas
+
+**A heightmap engraved as an atlas plate.** Seven CPU-only FLine boxes: Corsica from the public
+Terrain Tiles drawn with a heavy coast, contours, hachures down the slopes and ripple lines on the
+sea; the same plate over limned, full-wash and heightened colour; a close-up of the hachures written out
+row by row between the contours; a made-up island from ridged noise; sliders for hatch spacing,
+relief and light direction; a slider from the bare engraving to full colour; and a pen-plotter SVG. The Corsica boxes download two tiles once and
+read them from `~/.afield/cache/terrarium/` afterwards.
+
+![Engraved Corsica in brown ink on cream paper, hachures dense on the south-east slopes and broken ripple lines around the coast](assets/engraved_atlas/plate.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
+[Walkthrough and parameters](engraved_atlas.md)
+
 ### physical_piano
 
 A physically modelled grand piano, ported from [coopiano](https://github.com/peterc/coopiano).
 Start with `a4` for a rendered note and its spectrum, `string` for the shape of a vibrating string,
 or `piece` for a short phrase. The other boxes explore pedals, moving stiffness, close microphones,
 prepared strings and playing sound through the piano. `live`, `close live` and `prepared live` put
-controls on an instrument you can play. See `Piano` in [Synthesis](reference/synthesis.md) and the
+controls on an instrument you can play. `string sheet` tunes a string in a spreadsheet: length, mass
+per length and tension in units, the tension left free, and an assertion that the string sounds A3,
+so the sheet solves for the tension (528 N) and the box plays the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 [piano tour](sound.md#a-physically-modelled-piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
@@ -385,6 +420,18 @@ explains the opt-in and the tools.
 
 [Open →](offline.html?file=assets/agent_transcripts/ai4_iframe_hello/metadata.edn)
 
+### ai4_marker_notes
+
+One box keeps a sparkline at the end of a line of its code and moves a glyph along a step string. A
+second box prints the lines AI4 reads about them when a turn starts: the sparkline's samples as
+numbers, the histogram's bins, range, fullest bin and skew, and which step carries the glyph.
+[What the model hears without asking](ai4_tools.md#what-the-model-hears-without-asking) explains them;
+[Sparklines](visualizers.md#sparklines) shows the marker itself.
+
+![The editor with a line chart of a wobbling sine after one line of code, ending in its latest value, and bars between 0 and 1 after another](assets/visualizers-sparklines.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_marker_notes/metadata.edn)
+
 ### ai4_cold_reader
 
 One box gives AI4 two tools for reading this site as a newcomer: `cold_read_page` shows a page as it
@@ -410,7 +457,7 @@ Two sheets that solve for their cells. In **Temperature**, Celsius and Fahrenhei
 and one assertion relates them: type a number into either and the other follows. In **Rectangle**,
 width and height are held to an area of 40 and a width of at most 6. Run each box, then type into a
 variable cell. [Solving for cells](spreadsheets.md#solving-for-cells) explains `free`, `eq`, `le`
-and `ge`.
+and `ge`. For a variable with units, see `string sheet` in [physical_piano](#physical_piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/spreadsheet_constraints/metadata.edn)
 
@@ -589,6 +636,16 @@ its name, and run the boxes after `strokes` again. See
 ![Three crossing strokes, a blue wave, an orange rise and a green arc, with orange circles where two playheads met, beside a list of eight meetings by beat](assets/chain_drawn_score/playheads.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/stroke_playheads/metadata.edn)
+
+### stroke_playheads_live
+
+The live mode of [playheads along strokes](chain_drawn_score.md#playing-live-and-redrawing-as-it-plays),
+as three boxes. `strokes` draws the three crossing strokes; `live` asks the wave's track for a
+`liveVoice`, which loops on the audio thread and sounds the stroke's height as pitch, with a
+"redrawn" checkbox that restrokes the wave as it plays; `measured` renders the same voice block by
+block with a restroke at four seconds and plots the pitch heard against the pitch drawn.
+
+[Open →](offline.html?file=assets/agent_transcripts/stroke_playheads_live/metadata.edn)
 
 ### chain_tracked_body
 
@@ -998,6 +1055,15 @@ played (the proof ends in the fact `euc(20, 4, 16, 0)`) and shows that the snare
 
 [Open →](offline.html?file=assets/agent_transcripts/datalog_rhythm_rules/metadata.edn)
 
+### ai4_datalog_session
+
+[A session AI4 keeps](datalog.md#a-session-ai4-keeps): **the Datalog session behind AI4's
+`DatalogSessionRequest`, run from a box.** Three boxes, `loader`, `mesh` and `draw`, form a chain.
+The fourth asserts a `down` relation once, asks two questions that reuse it, then retracts the
+recursive rule and asks again, printing each turn's answer and the kept relations' row counts.
+
+[Open →](offline.html?file=assets/agent_transcripts/ai4_datalog_session/metadata.edn)
+
 ### frames_lifecycle
 
 **A frame loop, from start to cleanup.** The companion to
@@ -1009,7 +1075,10 @@ adding a second one: run it twice and the counter restarts in a new colour. It a
 frame rate, which is a different number on every machine. Box 4 is yours to drive: stop it inside
 its eight seconds, let it run out, or re-run it, and compare which cleanup lines appear. `.end { }`
 runs when the loop is cancelled, not when it finishes. Its cleanup lines collect in a separate channel that keeps the last
-twelve across launches, so an earlier run's lines are still there to compare.
+twelve across launches, so an earlier run's lines are still there to compare. Boxes 5 and 6 show a
+message handler using frames: 5 glides a disc to each point it is sent, over many frames, and only
+then replies; 6 sends it four corners with `sendAndAwait`, one after another, and prints how many
+frames each glide took.
 
 Every box redraws on a clock, 30 times a second at most, rather than on every frame, because the
 loop runs thousands of frames a second and drawing each one floods the output.
@@ -1130,7 +1199,9 @@ rules side by side on a ring. From the measuring sections of [Drawing with FLine
 **Curvature-continuous splines.** Three boxes: `clothoidSplineFrom` and `cubicSplineFrom` through the
 same eight points, with curvature combs and curvature plotted against distance; seven points on a
 circle giving the circle back; and a closed round shape with its comb. From [Drawing with
-FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom).
+FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom). Box 7 keeps splines in a
+[spreadsheet](spreadsheets.md#values-that-carry-units-vectors-and-drawings): points in cells, a clothoid and a
+cubic through them drawn in the grid, and a spline through box 1's knots, read from that box by name.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/clothoid_spline.png" capture="box" open-outputs="true" wait="3.0" embed=true hidden=true timeout="120" padding="12" name="gallery-clothoid-spline" alt="A rounded closed shape in blue through six white points, with grey curvature teeth along its inside" macro-file="../../dev_docs/agents/transcripts/clothoid_spline.yaml" capture-box="clothoid-spline-shape"}
 // The transcript builds and runs all three boxes; this is the closed-shape box.
@@ -1303,7 +1374,40 @@ parents, reads 9 because Right was connected first. Beside them, Studio holds pl
 Sketch finds with `fromContext` and `fromContextWithNameOrNull`. Disconnect Bloom from Right and
 re-run it to see it read 7.
 
+Below them, messages travel the other way. Bee asks itself a number and a question with
+`sendAndAwait`; it handles neither, so each climbs to the nearest box above it that handles its type.
+Comb, which answers `Int`s, doubles the number, and the question goes past Comb to Hive. Run Bee and
+watch the arcs Field draws between the boxes ([Actors and message passing](funFeatures.md#actors-message-passing)).
+
 [Open →](offline.html?file=assets/agent_transcripts/box_graph_demo/metadata.edn)
+
+### actor_relay
+
+**Boxes as actors.** Five relays pass a token round a ring. Each relay's `onMessage<Int>` holds the
+token for a moment, reports the hop and sends the token to the next relay by name. The report is a
+`Pair`, which no relay handles, so it climbs to their parent, Ring, which draws every hop as a
+sequence chart, one lane per relay. After two laps Ring asks each relay how often it held the token
+with `sendAndAwait` and checks the answers. Run **Ring** and watch the canvas: an orange arc for
+each send, a purple branch where Ring answers for a relay, a green arc for each reply. See
+[Actors and message passing](funFeatures.md#actors-message-passing).
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/actor_relay.png" capture="box" open-outputs="true" wait="4.0" embed=true hidden=true timeout="180" padding="12" name="gallery-actor-relay" alt="Ring's outputs after two laps: a sequence chart with five grey lanes, one per relay, and an orange line stepping from lane to lane down ten hops, dot by dot, then a census listing each of the five relays as having held the token 2 times" macro-file="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring"}
+// The transcript builds the ring and runs Ring; this is Ring after the token's two laps.
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/actor_relay/metadata.edn)
+
+### nested_workshop
+
+**Boxes inside boxes, and two layers.** Workshop holds Bench and Bench holds two sketches, so the
+canvas shows Workshop alone: open its nested area to find Bench, and Bench's to find the sketches.
+Nesting connects a box to the box it is in, so `size` from Workshop and `sides` from Bench both reach
+the sketches, which draw a polygon and a star from them, and a question a sketch sends itself climbs
+past Bench to Workshop. Plan reads the nesting back with `nested` and `nestedIn`. Workshop is on the
+`default` and `show` layers with a position on each: solo `show` in the layers panel and it moves. See
+[Nesting](funFeatures.md#nesting) and [Layers](layers.md#a-different-layout-on-each-layer).
+
+[Open →](offline.html?file=assets/agent_transcripts/nested_workshop/metadata.edn)
 
 ### mesh_geometry_examples
 
@@ -1560,7 +1664,8 @@ The moving ten are the same systems as time evolutions, through `Box.animateEvol
 schedule (how many steps, over how many seconds, on what ramp) plus a way to draw the state, with the step
 counter burned into every frame so each clip shows how far it got. They must be **launched**
 rather than run: a `Frames` that is only built never runs. None of the twenty opens a `Window` or a
-`Renderer`.
+`Renderer`. Each band is also on a [layer](layers.md) of its own, `measure` or `moving`: solo one in the
+layers panel (++alt+l++) to see that band alone.
 
 ![Two magma-coloured trail fields from the same 6000 agents: the sensing population has drawn a branching network of bright filaments and closed loops, the blind control is a featureless uniform disc](assets/alife_examples/physarum.png)
 
@@ -1670,6 +1775,15 @@ renders a clip offline; set `live = true` in that box to play it through an audi
 ![A spectrogram of a chirp: a rising diagonal ridge with two horizontal tone lines, the spectral centroid traced over it](assets/spectral_examples/spectrogram.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/spectral_examples/metadata.edn)
+
+### waveform_morph_studies
+
+Nine [waveform morphing studies](waveform_morph.md) with editable code and audio players.
+Recover a known phase warp, resynthesize a flute phrase, compare four ways to blend a note
+and align two phrases by dynamic time warping. The four-way box renders a continuous sweep by
+default. Set `live = true` and launch it to steer a note from an XY pad.
+
+[Open →](offline.html?file=assets/agent_transcripts/waveform_morph_studies/metadata.edn)
 
 ### imaging_cv_examples
 
@@ -1803,7 +1917,7 @@ middle of the chord and re-run to watch the two columns converge.
 
 ### kirigami_choi
 
-**Kirigami that programs its own shape**, the two boxes of [Kirigami](kirigami.md), after Gary P. T.
+**Kirigami that programs its own shape**, the two boxes that open [Kirigami: a Sheet That Opens Into a Shape](chain_kirigami_solid.md), after Gary P. T.
 Choi, Levi H. Dudte and L. Mahadevan,
 [Programming shape using kirigami tessellations](https://doi.org/10.1038/s41563-019-0452-y) (Nature
 Materials, 2019). *Rotating squares* opens the classic cut sheet under a slider, placing every square
@@ -2468,6 +2582,18 @@ instead of failing.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidcraft_intro/metadata.edn)
 
+### springrep_intro
+
+**Exact solids with nothing to install.** Two boxes from [Exact solids with springrep](springrep.md)
+build B-rep parts with springrep, an MIT Rust kernel Field runs on GraalWasm. The first is
+springrep's own bracket: it prints volume **18276.001643 mm³** and area **6452.128187 mm²** and
+writes an 8-face STEP file to `~/Downloads/bracket.step`. The second cuts two bores and a slot from
+a block, rounds the bores' top rims, and draws the tessellated part.
+
+![A grey block with two round holes whose top rims are rounded and a slot across its middle](assets/springrep/block.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/springrep_intro/metadata.edn)
+
 ### chamfer_everything
 
 **Chamfer one edge, then all of them.** The boxes from [Chamfer every edge](solidcraft.md#chamfer-every-edge)
@@ -2640,7 +2766,8 @@ box prints both; read apart, that pair of lines looks like a contradiction.
 The three boxes from the end of [SolidSL](solid_notation.md#open-this). *One shape, two evaluations*
 puts one part through both lowerings and shows the meshes side by side; *the same source as a GLSL
 raymarcher* prints the emitted shader and what the simplifier drops; *refusals, and the hybrid build*
-lists every refusal with its reason. The first and third fall back to the field lowering when
+lists every refusal with its reason. Two more draw the fold fractals: the Koch snowflake, and a
+slice through the Menger sponge and the Sierpinski tetrahedron. The first and third fall back to the field lowering when
 Manifold is not installed, and say so.
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_gallery/metadata.edn)
@@ -2898,6 +3025,19 @@ plane: its mean, two whole-field draws and its standard deviation. See
 
 [Open →](offline.html?file=assets/agent_transcripts/gp_drawing/metadata.edn)
 
+### gp_uncertainty
+
+**Uncertainty on a Gaussian process**, in three boxes with a slider each. Add measurements and watch
+the function's band collapse where they land while the measurement band stays as wide as the noise.
+Calibrate a split conformal interval around the GP and read its coverage on fresh test points as
+you move alpha. Raise the penalty for a shortfall and the best reserve moves away from the one a
+single fit would choose. See
+[Drawing with Gaussian processes](gaussian_processes.md#two-kinds-of-uncertainty-calibration-and-decisions).
+
+![Two panels of noisy dots along a wave with a gap in the middle; with more dots the blue function band collapses where they are and stays open in the gap, while the wider orange measurement band keeps its width](assets/gaussian_processes/aleatoric_epistemic.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gp_uncertainty/metadata.edn)
+
 ### chart_primitive
 
 **`Chart` — the FLine plot primitive**, in four boxes, one per thing the primitive is for: a chart in
@@ -3034,7 +3174,19 @@ checkbox to MIDI controller numbers and feeds them stand-in knob values, printin
 knob goes from 0 to 127. These are the two examples from
 [Presets and morphing](visualizers.md#presets-and-morphing) and [MIDI learn](visualizers.md#midi-learn).
 
+![A control group with a size slider, an offset pad, a tint colour picker and a ring checkbox, then a preset name field with store and recall buttons, calm and storm buttons, a preset morph slider, a rec size button and a MIDI learn button, above a dark square holding a blue circle](assets/visualizers-preset-bar.png)
+
 [Open ↗](offline.html?file=assets/agent_transcripts/controls_presets_morph_midi/metadata.edn)
+
+### rerun_registry_flat
+
+**A box that records a slider on every run, run ten times.** One pure-CPU box declares a size
+slider, arms `recordControl` on it, and writes how many armed recordings it holds. The transcript
+runs it ten times: the run number climbs to 10 and the count stays at 1, because arming the same
+control again replaces the previous recording instead of adding another listener. See
+[Presets and morphing](visualizers.md#presets-and-morphing).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rerun_registry_flat/metadata.edn)
 
 ### certified_envelope
 
@@ -3544,8 +3696,8 @@ nothing sounds until someone holds a key or ticks **sound**. Built on
 **An explainer deck on cameras and lenses.** A `deck` box holds a presentation after Bartosz
 Ciechanowski's [Cameras and Lenses](https://ciechanow.ski/cameras-and-lenses/), in our own words,
 in the essay's order: a sensor counting light, a box with a hole, glass, light as a wave, lenses,
-aperture and focus, and the faults of real lenses. Each figure is its own box to the right of the
-deck; the sensor pictures are ray-traced on the CPU by `afield.simulation.optics`. Run `deck` in
+aperture and focus, the faults of real lenses, and thick lenses up to a six-element smartphone lens
+traced from its patent. Each figure is its own box to the right of the deck; the sensor pictures are ray-traced on the CPU by `afield.simulation.optics`. Run `deck` in
 Field's Electron app; the talk starts each figure when its slide comes up.
 
 [Open →](offline.html?file=assets/agent_transcripts/explainer_cameras/metadata.edn)
@@ -3697,6 +3849,19 @@ and skips the Python.
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_webcam/metadata.edn)
 
+### fieldcv_segment_tracking
+
+**Click-to-track with EdgeTAM, outlines drawn by the GPU.** Five boxes under a render window and a
+Python root: a cell that seeds `fieldcv.Segment` with a point on the dancer in the *Serpentine Dance*
+sample and publishes each frame and every tracked object's outline through shared memory, a cell
+that seeds a second object (the white block on the stage) while the pipeline runs, and two Kotlin
+boxes that draw the frame as a texture and the outlines as GPU line geometry.
+`public/docs/python_cv.md` is the page; the Python cells need the optional `cv` and `track`
+dependency groups, which CI does not install, so `DemoTranscriptExecSmokeTest` compiles the two
+Kotlin boxes and skips the Python.
+
+[Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
+
 ### pure_data_demo
 
 **Pure Data inside Field.** Eight boxes: a Kotlin root whose `mainLanguage` makes three Pd boxes
@@ -3798,6 +3963,56 @@ A fourth checks the GPU's characters against the CPU's. The walkthrough is [Shap
 ```
 
 [Open →](offline.html?file=assets/agent_transcripts/ascii_shape/metadata.edn)
+
+### holder_dither_gpu
+
+**Hölder dither on the GPU.** One box beneath the renderer dithers a photograph in its fragment
+shader, after Ergun Akleman's [Hölder Dither](https://arxiv.org/abs/2611.39169): pencils of
+parallel lines combined by a power mean of exponent p, with sliders for p, the number of pencils,
+their angle and spacing, and checkboxes for edge-following pencils and colour. The walkthrough,
+with the CPU library and its plotter hatching, is [Hölder dither](holder_dither.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/holder_dither_gpu/metadata.edn)
+
+### gpu_demo_fur
+
+**Shell fur on a torus.** One box beneath the renderer draws a torus 64 times, each copy pushed out
+along its normals, and its fragment shader keeps only the pixels inside a strand, so the stack of
+shells reads as fur; fins along the silhouette fill in its outline. Sliders for the shell count,
+fur length, strand density, gravity and fins. The
+walkthrough is [Classic GPU tech demos](gpu_tech_demos.md#shell-fur).
+
+![A torus covered in short light brown fur, its strands catching the light on the upper left](assets/gpu_tech_demos/fur.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_fur/metadata.edn)
+
+### gpu_demo_hatching
+
+**Hatching by tone with a tonal art map.** A lit torus drawn in pen strokes: six nested stroke
+tones, generated in the fragment shader and blended by the lighting, after Praun et al. 2001.
+Sliders for stroke spacing and width, the light's direction and the tone curve. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#hatching-by-tone).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_hatching/metadata.edn)
+
+### gpu_demo_car_paint
+
+**Layered car paint.** A torus in a red base coat, metallic flakes and a Fresnel clear coat, the
+three stages side by side or one at a time. Sliders for the stage, flake size, sparkle and
+clear-coat strength. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#layered-car-paint).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_car_paint/metadata.edn)
+
+### gpu_demo_shading_steps
+
+**Six steps of shading.** Six coarse tori beneath the renderer, each one step further than the
+last: points, flat facets, per-vertex (Gouraud) lighting, per-pixel (Phong) lighting, bump mapping
+and an environment reflection, after ATI's Principles of Shading. Sliders for the step shown and
+the bump height. The walkthrough is
+[Classic GPU tech demos](gpu_tech_demos.md#principles-of-shading).
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_demo_shading_steps/metadata.edn)
 
 ### madp_chargrid
 
@@ -4529,6 +4744,20 @@ whose drawing becomes the list every frame.
 
 [Open →](offline.html?file=assets/agent_transcripts/fline_gpu_layers/metadata.edn)
 
+### engraved_terrain_3d
+
+**An engraved map draped over a 3D terrain.** The Corsica plate from
+[engraved maps](engraved_atlas.md#the-same-terrain-in-3d) on the Vulkan renderer: a renderer;
+"atlas layers", which owns an `FLineLayers` and the shared `Camera`; "terrain", a `Mesh` of the
+heightmap coloured in the heightened style and lit from the north-west, with a slider from bare
+paper to full colour; "draped plate", which lifts the engraving onto the surface; and "strokes",
+which draws it. Needs a GPU.
+
+![Corsica in 3D, green and ochre relief with dark hachures lying on the slopes and ripple lines on the sea](assets/engraved_atlas/terrain3d.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
+
 ### gpu_state
 
 A stateful GPU simulation: 40,000 particles whose positions and velocities live in a
@@ -4600,6 +4829,20 @@ write-up, and `tools/run_field_tests.py --id four.pass-chain.smoke` is the same 
 with assertions on the pixels.
 
 [Open →](offline.html?file=assets/agent_transcripts/four_pass_chain/metadata.edn)
+
+### four_barrier_timeline
+
+The aperture chain from `four_pass_chain`, with two more boxes under the renderer that show what a
+frame asks the GPU to wait for. **capture** records three frames of pipeline barriers, and
+**timeline** draws one of them: a column per barrier call, a square per barrier, and grey rules for
+the work in between. Underneath is a strip with the calls a render graph would issue. Run capture,
+then timeline. Set `BarrierRecorder.batchImageBarriers = false` and run both again to see the frame
+before `RenderToTexture` batched its attachment transitions. **carry** turns on
+`BarrierRecorder.carryPostRenderBarriers` (run it again to turn it off) and records again; run
+timeline after it to see the calls fall from 83 to 44 with the picture unchanged. The numbers are in
+`dev_docs/BARRIER_RECORDER.md`.
+
+[Open →](offline.html?file=assets/agent_transcripts/four_barrier_timeline/metadata.edn)
 
 ### four_simulation_chain
 
@@ -5209,6 +5452,17 @@ pass to put it on screen.
 
 [Open →](offline.html?file=assets/agent_transcripts/path_tracing_materials/metadata.edn)
 
+### hinged_photo_cube
+
+The magic photo cube as eight hinged cells: a slider for each of its three fold stages and one for
+the route, in a three.js view, the fold path traced in polished metals beneath a renderer box, and a
+kaleidocycle of six tetrahedra turned by one slider.
+See [Folding Hinged Cubes](hinged_cubes.md).
+
+![Three photo cubes path traced in metals on a checkerboard: closed, half folded and folded shut](assets/hinged_cubes/path_traced.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/hinged_photo_cube/metadata.edn)
+
 ### oidn_raster_particles
 
 **Open Image Denoise on a raster render.** A spiral of 3,000 particles drawn with stochastic
@@ -5579,6 +5833,60 @@ macro run exact_triangle_coverage
 ```
 
 [Open →](offline.html?file=assets/agent_transcripts/exact_triangle_coverage/metadata.edn)
+
+### nanite_cluster_lod
+
+**Nanite-style cluster level of detail, cut on the GPU.** CPU boxes build a cluster DAG over a bumpy
+torus with `ClusterLod`, show the crack two separately simplified halves open and the locked border
+that closes it, the DAG with its cut, and triangles drawn against the error threshold. Beneath a
+renderer, `ClusterLodView` uploads the DAG once and a box's vertex shader makes the view-dependent cut,
+coloured by cluster at two thresholds; two child boxes inherit that vertex shader and override only the
+fragment shader, shading by DAG level and outlining triangles. See
+[Cluster level of detail](afield_four_graphics.md#cluster-lod).
+
+![Four bumpy tori: two coloured by cluster at one and eight pixels, one shaded by level of detail, one with every triangle outlined](assets/afield_four_graphics/cluster-lod-render.png)
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod --file dev_docs/agents/transcripts/nanite_cluster_lod.yaml
+macro run nanite_cluster_lod
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod/metadata.edn)
+
+### nanite_cluster_lod_mesh
+
+**The cluster cut in task and mesh shaders.** A million-triangle torus uploaded once with
+`ClusterLodView`; a task shader makes the cut and a frustum test per cluster and launches mesh
+workgroups only for the clusters it keeps, and the mesh shader emits their triangles, coloured by DAG
+level with their edges drawn. Needs a GPU with mesh shaders. See
+[With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders).
+
+<video src="assets/afield_four_graphics/cluster-lod-video.mp4" autoplay loop muted playsinline title="Three million-triangle tori coloured by level of detail as the camera closes in and pulls back"></video>
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod_mesh --file dev_docs/agents/transcripts/nanite_cluster_lod_mesh.yaml
+macro run nanite_cluster_lod_mesh
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod_mesh/metadata.edn)
+
+### nanite_cluster_lod_field
+
+**A billion triangles with the cluster cut.** 1,024 million-triangle rocks share one `ClusterLod` DAG;
+a task shader drops rocks off screen, makes the cut per rock and frustum-tests each cluster, and a
+mesh shader draws what is kept, coloured by level. The camera flies low over the field, a box beneath
+prints triangles and clusters drawn and the frame rate in the window, and a checkbox switches to brute
+force. Needs a GPU with mesh shaders. See
+[A billion triangles](afield_four_graphics.md#cluster-lod-billion).
+
+![A field of lumpy rocks to the horizon, red and orange up close, yellow and green farther, cyan and blue far away, with counters in the corner reading a billion source triangles and several hundred frames a second](assets/afield_four_graphics/cluster-lod-field.png)
+
+```diffstatic {data-lang=text}
+macro write nanite_cluster_lod_field --file dev_docs/agents/transcripts/nanite_cluster_lod_field.yaml
+macro run nanite_cluster_lod_field
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/nanite_cluster_lod_field/metadata.edn)
 
 ### atmospheric_sky
 

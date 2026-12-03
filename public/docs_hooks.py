@@ -882,6 +882,9 @@ class RunnerOptions:
     # once shown, and in a small `viewport=` window they stack over the canvas being recorded.
     hide_toasts: bool = False
     clip_at_end: bool = False
+    # `fit-panel=false` opts out of collapsing an empty interior strip (an output panel taller than
+    # what it shows) out of a box/panel capture. See `fit_panel_to_content`.
+    fit_panel: bool = True
     # `line-heat=true` (capture="editor" only): turn on the editor's live line heat once the box's
     # editor is open and before the box runs, so the capture shows which lines ran; the capture
     # fails if no heat was painted. The setting is not left stored in the capture browser.
@@ -892,6 +895,10 @@ class RunnerOptions:
     # as the GPU target). The docs asset size budget (tools/check_doc_assets.py) is why. Not for
     # box stills, whose pixels are `scale=`, nor for `video=`.
     max_width: int | None = None
+    # capture="native-window" video= only: the width the film is scaled to, and x264's constant rate
+    # factor (higher is smaller), for a detailed render that would not otherwise fit the 4 MiB budget.
+    video_width: int | None = None
+    video_crf: int | None = None
 
 
 # A profile names the host a capture needs. On any other host, or unless FIELD_DOCS_CAPTURE_PROFILES
@@ -2620,6 +2627,21 @@ class RunnerState:
             self._ensure_runner_owned_field_server(
                 reason=f"graphics-context video for {page_path.name} -> {video_path}"
             )
+        # source-image= on a video fence: the box renders the film itself (one converged frame per
+        # step, encoded by the box) and the runner waits for that file instead of filming a window
+        # in real time, which cannot keep up with a renderer that converges slowly.
+        source_video_path = (
+            resolve_auxiliary_output_path(page_path, options.source_image) if options.source_image else None
+        )
+        source_video_min_mtime: float | None = None
+        if source_video_path is not None:
+            if path_is_relative_to(source_video_path, self.docs_dir):
+                source_video_min_mtime = time.time()
+            else:
+                try:
+                    source_video_path.unlink()
+                except FileNotFoundError:
+                    pass
         command = build_backdoor_command(
             repo_root=self.repo_root,
             page_path=page_path,
@@ -2627,6 +2649,8 @@ class RunnerState:
             screenshot_path=video_path,
             options=video_options,
             is_video=True,
+            source_image_path=source_video_path,
+            source_image_min_mtime=source_video_min_mtime,
         ).process_command
         LOG.info("Field docs runner recording video %s for %s", page_path.name, video_path)
         try:
@@ -2687,6 +2711,13 @@ class RunnerState:
                 f"Field docs runner output validation failed for {page_path.name} -> {video_path}.\n"
                 f"Command: {shlex.join(command)}\n"
                 f"{output_gap}"
+            )
+        if source_video_path is not None:
+            copy_source_image(
+                source_path=source_video_path,
+                destination_path=video_path,
+                timeout_sec=options.timeout,
+                min_mtime=source_video_min_mtime,
             )
         if options.clip is not None and video_capture == "box":
             clip_box_video(video_path, options.clip, completed.stdout, page_path=page_path)
@@ -3273,6 +3304,7 @@ class RunnerState:
             )
         clip_screenshot(screenshot_path=screenshot_path, options=options, backdoor_stdout=completed.stdout)
         trim_screenshot_border(screenshot_path=screenshot_path, options=options)
+        fit_panel_to_content(screenshot_path=screenshot_path, options=options)
         downscale_screenshot(screenshot_path=screenshot_path, options=options)
         # A child that wrote nothing fails when the capture transaction publishes, as before.
         if wanted_scale is not None and screenshot_path.is_file():
@@ -3734,8 +3766,11 @@ def parse_runner_options(*, runner_name: str, open_line: str, page_path: Path, l
         video_audio_spec=video_audio_spec,
         hide_toasts=parse_bool(first_attr(attrs, "hide-toasts", "hide_toasts"), default=False),
         clip_at_end=parse_bool(first_attr(attrs, "clip-at-end", "clip_at_end"), default=False),
+        fit_panel=parse_bool(first_attr(attrs, "fit-panel", "fit_panel"), default=True),
         line_heat=line_heat,
         max_width=max_width,
+        video_width=int(first_attr(attrs, "video-width")) if first_attr(attrs, "video-width") else None,
+        video_crf=int(first_attr(attrs, "video-crf")) if first_attr(attrs, "video-crf") else None,
         box_name=first_attr(attrs, "name") or f"{page_path.stem}-{block_index}",
         box_x=parse_float(first_attr(attrs, "x"), default=24.0),
         box_y=parse_float(first_attr(attrs, "y"), default=24.0),
@@ -5303,6 +5338,38 @@ def clip_screenshot(*, screenshot_path: Path, options: RunnerOptions, backdoor_s
     LOG.info("Field docs runner clipped screenshot %s to %s css px (scale %.2f)", screenshot_path, options.clip, scale)
 
 
+def fit_panel_to_content(*, screenshot_path: Path, options: RunnerOptions) -> None:
+    """Collapse an empty strip inside an output panel out of a box/panel capture.
+
+    A panel keeps the height it was given (or grew to while a run was in flight), so a capture of
+    it can carry hundreds of rows of flat panel background under the content: `cut_plate.png` on
+    chain_kirigami_solid.md shipped 41% empty on 2026-11-27. Resizing the panel in the DOM before
+    capture would need every output kind to report its true extent (iframes and canvases do not);
+    the pixels already know. `tools/capture_strip.py` finds interior bands where each row repeats
+    the one above and is flat across, and keeps 40 rows of each, so the panel chrome -- "lines"
+    tab, border, resize handle -- survives. Opt out per fence with `fit-panel=false`.
+    """
+    if not options.fit_panel or options.source_image:
+        return
+    if effective_capture_mode(options) not in ("box", "panel", "output"):
+        return
+    try:
+        from PIL import Image
+        from capture_strip import collapse_empty_strips
+    except Exception as exc:
+        LOG.warning("Field docs runner skipped fit-panel: %s", exc)
+        return
+    try:
+        with Image.open(screenshot_path) as source:
+            image = source.copy()
+        fitted, removed = collapse_empty_strips(image)
+        if removed:
+            fitted.save(screenshot_path)
+            LOG.info("Field docs runner fit panel to content: %s (-%d rows)", screenshot_path, removed)
+    except Exception as exc:
+        LOG.warning("Field docs runner fit-panel failed for %s: %s", screenshot_path, exc)
+
+
 def trim_screenshot_border(*, screenshot_path: Path, options: RunnerOptions) -> None:
     """Crop uniform background border off a finished capture.
 
@@ -6180,7 +6247,10 @@ def build_backdoor_command(
         backdoor_commands.append(shlex.join(wait_file_parts))
     backdoor_commands.extend(line_heat_painted_commands(options))
 
-    if is_video:
+    if is_video and source_image_path is not None:
+        # The box writes the film itself; the wait-file above is the whole capture.
+        pass
+    elif is_video:
         # Use record-* commands instead of screenshot-*
         if capture_mode == "native-window":
             backdoor_commands.append(shlex.join([
@@ -6189,7 +6259,8 @@ def build_backdoor_command(
                 "--uid", default_target_uid,
                 "--duration", str(options.duration),
                 "--timeout", str(capture_timeout),
-            ]))
+            ] + (["--width", str(options.video_width)] if options.video_width else [])
+              + (["--crf", str(options.video_crf)] if options.video_crf is not None else [])))
         elif capture_mode == "box":
             target_uid = default_target_uid
             parts = [

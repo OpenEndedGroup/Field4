@@ -89,7 +89,7 @@ a Gaussian process through five readings. The graphs are in the box above; the f
 property includes them.
 
 ```edn [field-box id="noiselang_gpu" role="properties"]
-{"id" "noiselang_gpu" "index" 2 "name" "distributions in a shader" "parents" ["root" "noiselang_gpu_dists"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "noiselang_gpu_dists"} "name" "distributions in a shader" "_tombstone" false "frame" #afield/rect [400.0 180.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noiselang_gpu_code_.kt" "lines" 13 "characters" 406 "sha256" "c94e1715efb0c1b9a1a26776d6b527610b44e6cc843c4ae76b44319d6b2ec9de"} {"name" "vertex" "language" "glsl" "path" "noiselang_gpu_vertex_.glsl" "lines" 8 "characters" 257 "sha256" "5e1454a95ae92889d518e7fe40701f239953bc9cca43d2160eda79632fbae195"} {"name" "fragment" "language" "glsl" "path" "noiselang_gpu_fragment_.glsl" "lines" 64 "characters" 2568 "sha256" "9c2692e4d8720635a1ab909b730c26a3f31823a1a234b3ad650401639e42878b"}]}
+{"id" "noiselang_gpu" "index" 2 "name" "distributions in a shader" "parents" ["root" "noiselang_gpu_dists"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "noiselang_gpu_dists"} "name" "distributions in a shader" "_tombstone" false "frame" #afield/rect [400.0 180.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noiselang_gpu_code_.kt" "lines" 13 "characters" 406 "sha256" "c94e1715efb0c1b9a1a26776d6b527610b44e6cc843c4ae76b44319d6b2ec9de"} {"name" "vertex" "language" "glsl" "path" "noiselang_gpu_vertex_.glsl" "lines" 8 "characters" 257 "sha256" "5e1454a95ae92889d518e7fe40701f239953bc9cca43d2160eda79632fbae195"} {"name" "fragment" "language" "glsl" "path" "noiselang_gpu_fragment_.glsl" "lines" 67 "characters" 2859 "sha256" "718983ca33860884a8fbc47c16dee392f251814966083c3cf8e1975c965e1796"}]}
 ```
 
 ```kotlin [field-property box="noiselang_gpu" name="code" path="noiselang_gpu_code_.kt"]
@@ -162,7 +162,10 @@ void main() {
         p.y = -p.y;
         float px = 3.0 / scale; // one pixel, in data units
         if (panel == 1 && abs(p.x + p.y - 0.5) < 0.7 * px * 1.4142) c = vec3(0.35); // the line x + y = 0.5
-        c = max(c, (panel == 0 ? BLUE : ORANGE) * splats(p, panel == 1, 2.2 * px));
+        // every draw lies near radius 1 (sd 0.08), and every posterior draw has x + y > 0.5, so
+        // pixels far from both get nothing; skipping them keeps the GPU's frame inside its watchdog
+        bool near = abs(length(p) - 1.0) < 0.5 && (panel == 0 || p.x + p.y > 0.4);
+        if (near) c = max(c, (panel == 0 ? BLUE : ORANGE) * splats(p, panel == 1, 2.2 * px));
     }
     else {
         // the Gaussian process on x in [0, 8], y in [-1.5, 2.5]

@@ -1,0 +1,53 @@
+name: springrep_intro
+description: >
+  Two boxes build exact B-rep solids with springrep, the MIT Rust kernel Field runs on GraalWasm
+  with nothing to install. The first builds springrep's own bracket (a plate, a bore cut through
+  it, its top rim filleted), prints the exact volume and area and writes an 8-face STEP file. The
+  second cuts two bores and a slot from a block, fillets their rims, and draws the tessellation.
+docs:
+  - page: springrep.md
+    why: "Explains springrep solids, which this document introduces."
+operations:
+  - create:
+      box: springrep_bracket
+      name: "springrep — the bracket"
+      frame: { x: 80.0, y: 80.0, w: 420.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.brep.Brep
+
+          // A 60 × 40 × 8 mm plate, a 12 mm bore through it, the bore's top rim rounded 1.5 mm.
+          val plate = Brep.extrudeRect(60, 40, 8, feature = "plate")
+          val bore = Brep.extrudeCircle(12, 10, z = -1, feature = "bore")
+          val part = (plate - bore).fillet(1.5, "plate.end" to "bore.side")
+
+          val m = part.measure()
+          println("volume  ${m.volume.f6} mm³")
+          println("area    ${m.area.f6} mm²")
+          val file = part.writeStep("~/Downloads/bracket.step", name = "bracket")
+          println("wrote ${file.path}, ${m.faces} faces")
+  - execute:
+      box: springrep_bracket
+      property: code
+  - create:
+      box: springrep_block
+      name: "springrep — cut, fillet, draw"
+      frame: { x: 80.0, y: 230.0, w: 420.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.brep.Brep
+
+          // A block with two bores and a slot cut from it, every top rim rounded.
+          val block = Brep.extrudeRect(80, 50, 20, feature = "block")
+          val left = Brep.extrudeCircle(16, 30, cx = -22, z = -5, feature = "left")
+          val right = Brep.extrudeCircle(16, 30, cx = 22, z = -5, feature = "right")
+          val slot = Brep.extrudeRect(10, 60, 12, z = 10, feature = "slot")
+          val cut = block - left - right - slot
+          val part = cut.fillet(2, "block.end" to "left.side", "block.end" to "right.side")
+
+          println(part)
+          println("valid: ${part.check().isEmpty()}")
+          showMesh(part.mesh(0.02), view = MeshView(yawDegrees = 35.0, pitchDegrees = 32.0), renderer = MeshRenderer.CPU)
+  - execute:
+      box: springrep_block
+      property: code

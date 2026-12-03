@@ -1,17 +1,27 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T15:06:32.099Z",
+  "capturedAt": "2026-11-29T23:02:00.941Z",
   "documentName": "gesture_paint_replay",
   "outputs": [
     {
       "uid": "gpr_dimensions",
-      "channel": "output",
+      "channel": "main",
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 469,
-      "height": 45,
+      "width": 912,
+      "height": 226,
       "path": "outputs/0.html"
+    },
+    {
+      "uid": "gpr_dimensions",
+      "channel": "ways",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 245,
+      "height": 87,
+      "path": "outputs/1.html"
     },
     {
       "uid": "gpr_pad",
@@ -21,9 +31,9 @@
       "kinds": [
         "svg"
       ],
-      "width": 576,
-      "height": 240,
-      "path": "outputs/1.html"
+      "width": 560,
+      "height": 232,
+      "path": "outputs/2.html"
     },
     {
       "uid": "gpr_pad",
@@ -33,9 +43,9 @@
       "kinds": [
         "svg"
       ],
-      "width": 576,
-      "height": 240,
-      "path": "outputs/2.html"
+      "width": 560,
+      "height": 232,
+      "path": "outputs/3.html"
     },
     {
       "uid": "gpr_pad",
@@ -45,9 +55,9 @@
       "kinds": [
         "svg"
       ],
-      "width": 576,
-      "height": 240,
-      "path": "outputs/3.html"
+      "width": 560,
+      "height": 232,
+      "path": "outputs/4.html"
     },
     {
       "uid": "gpr_pad",
@@ -59,17 +69,17 @@
       ],
       "width": 536,
       "height": 462,
-      "path": "outputs/4.html"
+      "path": "outputs/5.html"
     },
     {
       "uid": "gpr_pad",
-      "channel": "output",
+      "channel": "main",
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 469,
-      "height": 45,
-      "path": "outputs/5.html"
+      "width": 612,
+      "height": 608,
+      "path": "outputs/6.html"
     }
   ]
 }

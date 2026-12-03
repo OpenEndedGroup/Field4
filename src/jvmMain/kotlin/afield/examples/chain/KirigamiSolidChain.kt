@@ -30,7 +30,7 @@ expect:
 /**
  * A rotating-squares kirigami sheet becomes a solid you could cut or print, at any opening angle.
  *
- * The [kirigami page](https://openendedgroup.github.io/Field4/kirigami/) treats a hinge as one shared
+ * The [kirigami page](https://openendedgroup.github.io/Field4/chain_kirigami_solid/) treats a hinge as one shared
  * point, which is exact for the mechanism and impossible to make. This object gives each hinge a
  * width: every square tile is shrunk about its centre so the cuts become slits of width `2 * gap`,
  * and each hinge becomes a short bar of material across the slit, joining only the two tiles the

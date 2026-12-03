@@ -385,6 +385,9 @@ display("plotter sheet", svg)
 println("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length} bytes -> $file")
 ```
 
+[Hölder dither](holder_dither.md#hatching-as-flines-for-a-plotter) makes FLines of the same kind
+from a photograph, hatching strokes and engraved lines, so its output goes through `plotterSvg` too.
+
 ### Checking a path you draw
 
 The uncrossed starting point's last box puts an empty board on the drawing layer next to itself. Press ++alt+d++, draw a knight

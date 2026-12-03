@@ -19,7 +19,12 @@ LAND = Path(__file__).resolve().parent / "land.py"
 
 # Stands in for tools/merge_regen.py: a plain --no-ff merge with the lander's message, or a failure
 # when the merged tree contains a file named BREAKS, the way a red guard would refuse it.
-STUB = '''
+GALLERY_XML = ('<testsuite name="tools.test_gallery" tests="1" failures="1" errors="0" skipped="0">'
+               '<testcase classname="tools.test_gallery.AgainstTheRealTree" name="test_committed_gallery_is_clean">'
+               '<failure message="4 entries without a figure">4 entries without a figure</failure></testcase></testsuite>')
+
+STUB = f'''
+GALLERY_XML = {GALLERY_XML!r}
 import sys, pathlib
 # The lander now merges each branch itself and calls this once per batch, as --regen-since BASE -m MSG.
 # The guard "fails" when the merged tree contains a file named BREAKS, or two files named PAIR_A and
@@ -43,6 +48,14 @@ if pathlib.Path("MACHINE").exists():
     sys.exit(75)
 if pathlib.Path("COUNT").exists() and pathlib.Path("COUNT").read_text().strip() == "wrong":
     print("merge_regen: CountTest > count matches FAILED", file=sys.stderr)
+    sys.exit(1)
+if pathlib.Path("GALLERY_RED").exists():
+    results = pathlib.Path("build/test-results/pythonTools")
+    results.mkdir(parents=True, exist_ok=True)
+    (results / "TEST-tools.test_gallery.xml").write_text(GALLERY_XML)
+    print("> Task :checkPythonTools FAILED")
+    print("Execution failed for task ':checkPythonTools'")
+    print("merge_regen: a guard failed on the batch", file=sys.stderr)
     sys.exit(1)
 if pathlib.Path("BREAKS").exists() or (pathlib.Path("PAIR_A").exists() and pathlib.Path("PAIR_B").exists()):
     print("merge_regen: a guard failed on the batch", file=sys.stderr)
@@ -280,6 +293,65 @@ class LandQueueTest(unittest.TestCase):
         status = self.land(self.primary, "status")
         self.assertIn("bounced", status.stdout)
         self.assertIn("a guard failed", status.stdout)
+
+    # ------------------------------------------------------------------ red on main already
+
+    def main_red_runner(self) -> None:
+        """A tools/run_python_tests.py on main that fails the gallery case iff the tree has GALLERY_RED."""
+        (self.primary / "tools/run_python_tests.py").write_text(
+            "import os, pathlib, sys\n"
+            "assert sys.argv[1:] == ['--module', 'tools.test_gallery'], sys.argv\n"
+            "red = pathlib.Path('GALLERY_RED').exists()\n"
+            f"xml = {GALLERY_XML!r} if red else '<testsuite name=\"tools.test_gallery\" tests=\"1\"/>'\n"
+            "out = pathlib.Path(os.environ['FIELD_PYTHON_TEST_RESULTS_DIR'])\n"
+            "(out / 'TEST-tools.test_gallery.xml').write_text(xml)\n"
+            "sys.exit(1 if red else 0)\n")
+        self.git(self.primary, "add", "-A")
+        self.git(self.primary, "commit", "-qm", "suite runner")
+        self.env["FIELD_LAND_MAIN_RED_PYTHON"] = sys.executable
+
+    def test_a_round_red_only_where_main_already_is_lands_and_says_so(self) -> None:
+        # 2026-11-30: a figureless gallery entry reached main past a scoped guard, and the next
+        # branches to run the whole suite bounced for it, one after another.
+        self.main_red_runner()
+        (self.primary / "GALLERY_RED").write_text("main went red\n")
+        self.git(self.primary, "add", "-A")
+        self.git(self.primary, "commit", "-qm", "red main")
+        self.land(self.branch_with("innocent", "innocent.txt"), "enqueue")
+        result = self.run_lander()
+        self.assertEqual(self.states(), {"innocent": "landed"}, result.stdout + result.stderr)
+        self.assertTrue((self.primary / "innocent.txt").exists())
+        status = self.land(self.primary, "status").stdout
+        self.assertIn("landed over a red main", status)
+        self.assertIn("test_committed_gallery_is_clean", status)
+        events = [json.loads(line) for line in (self.queue() / "events.jsonl").read_text().splitlines()]
+        self.assertIn("main-red", [e["kind"] for e in events])
+
+    def test_a_red_the_branch_brings_still_bounces(self) -> None:
+        self.main_red_runner()
+        before = self.git(self.primary, "rev-parse", "main")
+        self.land(self.branch_with("culprit", "GALLERY_RED"), "enqueue")
+        self.run_lander()
+        self.assertEqual(self.states(), {"culprit": "bounced"})
+        self.assertEqual(self.git(self.primary, "rev-parse", "main"), before)
+        log = next((self.queue() / "logs").glob("*.log")).read_text()
+        self.assertIn("passes on main", log)
+
+    def test_the_plan_refuses_what_it_cannot_reproduce_alone(self) -> None:
+        sys.path.insert(0, str(LAND.parent))
+        import land  # noqa: PLC0415
+        case = ("pythonTools", "tools.test_gallery.AgainstTheRealTree", "test_committed_gallery_is_clean", "m", "")
+        failed = "Execution failed for task ':checkPythonTools'\nExecution failed for task ':checkDocAssetBudget'\n"
+        plan = land.main_red_plan([case], failed)
+        self.assertEqual(plan.cases, {"tools.test_gallery": {case[1:3]}})
+        self.assertEqual(plan.tasks, ["checkDocAssetBudget"])
+        for refused in (("citationGates", "afield.FooTest", "bar", "m", ""),           # a JVM test
+                        ("pythonTools", "tools.test_gallery", "setUpModule", "m", ""),  # an import holder
+                        ("pythonTools", "tools.test_gallery.X", "module timed out", "m", "")):
+            with self.subTest(refused=refused):
+                self.assertIsNone(land.main_red_plan([case, refused], failed))
+        self.assertIsNone(land.main_red_plan([], "Execution failed for task ':checkPythonTools'\n"))
+        self.assertIsNone(land.main_red_plan([], "merge_regen: a guard failed on the batch\n"))
 
     def test_a_branch_touching_a_dirty_primary_file_waits_instead_of_bouncing(self) -> None:
         wt = self.branch_with("mu", "mu.txt")

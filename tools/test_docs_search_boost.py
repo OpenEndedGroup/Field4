@@ -18,6 +18,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from verification_runtime import field_node
+
 from docs_search_boost import (WORKER_DIR, WRITTEN_PAGE_BOOST, WorkerPatchError, apply,
                                boost_search_index, generated_page_locations, page_location,
                                patch_worker_source)
@@ -138,9 +140,9 @@ class ZensicalWorkerTest(unittest.TestCase):
                              WRITTEN_PAGE_BOOST)
 
     def test_written_pages_rank_above_generated_ones(self) -> None:
-        node = shutil.which("node")
+        node, why = field_node(Path(__file__).resolve().parents[1])
         if node is None:
-            self.skipTest("node is not installed")
+            self.skipTest(f"no usable node: {why}")
         items = [
             # Index order puts the generated hits first, so only the boost can lift the others.
             item("reference/#slidertest", "SliderTest", "a test of the slider"),

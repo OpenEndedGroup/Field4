@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-01T06:37:36.087Z",
+  "documentName": "gp_uncertainty",
+  "outputs": [
+    {
+      "uid": "gp_two_uncertainties",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "gp_two_uncertainties",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "gp_conformal",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "gp_conformal",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "gp_conformal",
+      "channel": "coverage",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 214,
+      "height": 40,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "gp_reserve",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "gp_reserve",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "gp_reserve",
+      "channel": "decision",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 205,
+      "height": 40,
+      "path": "outputs/7.html"
+    }
+  ]
+}

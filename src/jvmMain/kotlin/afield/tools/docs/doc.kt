@@ -766,9 +766,11 @@ suspend fun Window.raiseAndScreenshot(
  * [raiseAndScreenshot]: no screen recording, no window raise, so nothing touches AppKit off its thread.
  * At most [inFlight] copies are outstanding at once, since each holds a staging buffer the size of the
  * swapchain and a frame serves every pending request; a copy is requested at most every 1/[fps] s. The
- * frames are encoded at the rate actually reached, so the video plays in real time, scaled to [width].
+ * frames are encoded at the rate actually reached, so the video plays in real time, scaled to [width],
+ * at x264's [crf] when given (higher is smaller; a detailed scene can need 30 or more to fit the docs'
+ * 4 MiB video budget).
  */
-suspend fun Window.recordDirect(durationSec: Double, outPath: String, fps: Int = 20, width: Int = 1280, inFlight: Int = 3) {
+suspend fun Window.recordDirect(durationSec: Double, outPath: String, fps: Int = 20, width: Int = 1280, inFlight: Int = 3, crf: Int? = null) {
     val renderer = rendererForDirectCapture(15_000L)
     val frames = java.nio.file.Files.createTempDirectory("field-record-native-").toFile()
     try {
@@ -791,8 +793,9 @@ suspend fun Window.recordDirect(durationSec: Double, outPath: String, fps: Int =
         val rate = (taken / elapsed).coerceAtLeast(1.0)
         File(outPath).parentFile?.mkdirs()
         val (code, err, _) = runProcessLogged(listOf("ffmpeg", "-loglevel", "error", "-y", "-framerate", "%.3f".format(rate),
-            "-i", File(frames, "%05d.png").absolutePath, "-vf", "scale=$width:-2", "-c:v", "libx264",
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart", outPath))
+            "-i", File(frames, "%05d.png").absolutePath, "-vf", "scale=$width:-2", "-c:v", "libx264") +
+            (crf?.let { listOf("-crf", it.toString()) } ?: emptyList()) +
+            listOf("-pix_fmt", "yuv420p", "-movflags", "+faststart", outPath))
         require(code == 0) { "ffmpeg failed encoding $outPath: $err" }
         lprintln("info,doc", "recorded $taken frames in %.2fs (%.1f fps) to $outPath".format(elapsed, rate))
     } finally {

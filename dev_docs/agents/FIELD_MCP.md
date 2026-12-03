@@ -10,6 +10,9 @@ the operation-transcript op vocabulary, runtime-specific launch behavior, settle
 barrier, and output capture — live in the JVM and are reused verbatim. See
 [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md) and [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md).
 
+The other direction, Field's AI4 as an MCP *client* of other servers (`~/.afield/mcp.json`), is
+`afield.ai.mcp`; see "Tools from an MCP server" in `public/docs/aiFeatures.md`.
+
 The bridge talks to an **already-running** Field; it never launches the JVM. The point
 is to converse about the document you already have open. If Field is not running (or has
 no document open) tools return a friendly error telling you to open it.
@@ -256,6 +259,14 @@ CLI and MCP workflow and its precision contract.
 `region:{cx,cy,width,height,angle}` selects the frontmost visible triangles inside a
 rectangle (normalized canvas centre/size; angle in degrees). The same operation is
 available as `inspect-view --region CX CY WIDTH HEIGHT ANGLE`.
+
+`viewId` is the viewer iframe's uid, `<session>_<boxUid>_<channel>`, or just the box uid (add
+`channel` when the box shows more than one three view); a miss lists the views that are rendered.
+Sections as numbers: `sectionAt:{normal:[1,0,0], offset:10000}` puts the cut on a model-space plane
+(model axes and units), `sectionLoops:true` (or `{up, parts, decimals}`) returns each visible part's
+cut as model-space loops and open chains with `uv` in the plane's reading frame, and
+`frameSection:{window:{u:[lo,hi], v:[lo,hi]}}` points the camera square at the cut. See
+[Read a section as numbers](../agents/GEOMETRY_REVIEW.md#read-a-section-as-numbers).
 
 With `received:true`, supply `evidenceDirectory` to export retained `note.json`, `context.png` and `crop.png` files. Image hashes are checked without opening or moving a viewer.
 

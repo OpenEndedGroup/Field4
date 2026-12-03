@@ -238,6 +238,8 @@ class SolidStudy internal constructor(val box: Box) : LiveStudy {
             is SolidExpr.Rotate -> nodes(x.child)
             is SolidExpr.Scale -> nodes(x.child)
             is SolidExpr.Mirror -> nodes(x.child)
+            is SolidExpr.Fold -> nodes(x.child)
+            is SolidExpr.Repeat -> nodes(x.child)
             is SolidExpr.Round -> nodes(x.child)
             is SolidExpr.Shell -> nodes(x.child)
             else -> 0

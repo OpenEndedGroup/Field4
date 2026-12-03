@@ -9,7 +9,7 @@ import zipfile
 from unittest.mock import patch
 from pathlib import Path
 
-from tools.verification_runtime import MissingJdkError, field_instance_problem, field_java, run_with_watchdog, verification_lock, waive_execution_verdict
+from tools.verification_runtime import NODE_MINIMUM_MAJOR, field_node, MissingJdkError, field_instance_problem, field_java, run_with_watchdog, verification_lock, waive_execution_verdict
 
 
 @unittest.skipIf(os.name == "nt", "POSIX wrapper selection; Windows uses the PowerShell helper")
@@ -344,6 +344,81 @@ class FieldJavaSelectionTests(unittest.TestCase):
         with patch("tools.refactoring.core.REPO_ROOT", self.repo):
             env = engine_environment(executable)
         self.assertEqual(env["JAVA_HOME"], str(graal.parent.parent))
+
+
+@unittest.skipIf(os.name == "nt", "fake nodes are shell scripts")
+class FieldNodeSelectionTests(unittest.TestCase):
+    """`field_node` skips an old or broken Node and names the floor when nothing qualifies."""
+
+    def setUp(self):
+        homebrew = patch("tools.verification_runtime.HOMEBREW_NODES", ())
+        homebrew.start()
+        self.addCleanup(homebrew.stop)
+
+    def fake(self, root: Path, where: str, script: str) -> Path:
+        node = root / where / "node"
+        node.parent.mkdir(parents=True, exist_ok=True)
+        node.write_text(f"#!/bin/sh\n{script}\n")
+        node.chmod(0o755)
+        return node
+
+    def env(self, root: Path, *path: Path) -> dict:
+        return {"PATH": os.pathsep.join(str(p.parent) for p in path), "HOME": str(root),
+                "NVM_DIR": str(root / "nvm"), "GRADLE_USER_HOME": str(root / "gradle")}
+
+    def test_old_node_first_on_path_is_rejected_for_a_newer_nvm_one(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            old = self.fake(root, "old/bin", "echo v10.8.0")
+            new = self.fake(root, "nvm/versions/node/v22.8.0/bin", "echo v22.8.0")
+            self.fake(root, "nvm/versions/node/v9.0.0/bin", "echo v9.0.0")
+            with patch.dict(os.environ, self.env(root, old), clear=True):
+                self.assertEqual(field_node(root / "repo"), (str(new), ""))
+
+    def test_negative_control_only_old_and_broken_nodes_give_none_naming_the_floor(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            old = self.fake(root, "old/bin", "echo v10.8.0")
+            broken = self.fake(root, "broken/bin", "echo dyld: Library not loaded >&2; exit 6")
+            with patch.dict(os.environ, self.env(root, old, broken), clear=True):
+                node, why = field_node(root / "repo")
+            self.assertIsNone(node)
+            self.assertIn(f"needs Node {NODE_MINIMUM_MAJOR}+", why)
+            self.assertIn("v10.8.0", why)
+            self.assertIn("dyld", why)
+
+    def test_gradle_download_is_found_under_a_minimal_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            managed = self.fake(root, "repo/.gradle/nodejs/node-v24.0.0-darwin-arm64/bin", "echo v24.0.0")
+            with patch.dict(os.environ, {"PATH": "", "HOME": str(root), "NVM_DIR": str(root / "nvm"),
+                                         "GRADLE_USER_HOME": str(root / "gradle")}, clear=True):
+                self.assertEqual(field_node(root / "repo")[0], str(managed))
+
+    def test_explicit_override_is_honoured_verbatim(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            old = self.fake(root, "old/bin", "echo v10.8.0")
+            env = {**self.env(root), "AFIELD_NODE": str(old)}
+            with patch.dict(os.environ, env, clear=True):
+                self.assertEqual(field_node(root / "repo")[0], str(old))
+
+
+class NodeFloorAgreementTests(unittest.TestCase):
+    def test_python_and_jvm_node_floors_are_one_number(self) -> None:
+        """`NODE_MINIMUM_MAJOR` and `NodeTool.DEFAULT_MIN_MAJOR` are the same floor, stated twice.
+
+        They disagreed (16 vs 14) until 2026-12-01: a Node 14 passed the JVM's lookup and then
+        failed the tools' harnesses. Parsing the Kotlin constant keeps the two from drifting again.
+        """
+        import re
+        kotlin = Path(__file__).resolve().parents[1] / "src/jvmMain/kotlin/afield/media/image/util/NodeTool.kt"
+        match = re.search(r"const val DEFAULT_MIN_MAJOR: Int = (\d+)", kotlin.read_text())
+        self.assertIsNotNone(match, f"no DEFAULT_MIN_MAJOR constant found in {kotlin}")
+        self.assertEqual(
+            NODE_MINIMUM_MAJOR, int(match.group(1)),
+            "tools/verification_runtime.py NODE_MINIMUM_MAJOR and NodeTool.DEFAULT_MIN_MAJOR disagree; "
+            "change both to the one floor every caller needs")
 
 
 class LoadScaledBudgets(unittest.TestCase):

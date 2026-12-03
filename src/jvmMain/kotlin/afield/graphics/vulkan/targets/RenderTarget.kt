@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.graphics.vulkan.Renderer
@@ -279,6 +280,10 @@ class RenderTarget(
             // Dynamic rendering does not allow image barriers inside the rendering instance.
             modules.forEach { (_, mp) -> mp.prepareSampledImagesFor(command) }
             meshModules.forEach { (_, mp) -> mp.prepareSampledImagesFor(command) }
+
+            // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+
+            BarrierRecorder.work(command.vkCommandBuffer, "RenderTarget.rendering")
 
             command.inRenderPassInstance = true
             KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)

@@ -3,6 +3,7 @@ name: self-improve
 title: Nightly self-improvement
 summary: Reads the day's work, starts three agents on ambitious changes in their own worktrees, judges them, and leaves branches and a report for the morning.
 kind: agent
+runner: claude
 schedule: 45 0 * * *
 runtime-hours: 4
 disk-gib: 11
@@ -15,6 +16,10 @@ verdict: (?m)(\d+ merge / \d+ continue(?: / \d+ delete)?)|^_?(skipped[^\n]*)
 ---
 
 # Nightly self-improvement
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox self-improve`.
+Messages there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 You are running Field·4's nightly self-improvement loop, unattended. Nobody is awake, so never ask
 a question: make the best call, record your reasoning, and carry on.

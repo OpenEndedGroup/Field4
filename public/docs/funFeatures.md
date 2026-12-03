@@ -15,7 +15,7 @@ The first page of Field is the Welcome page: the first tab in our desktop app, a
 
 ![The welcome page in a fresh workspace: a document list with a search box and the Starting points, Templates and Kits disclosures on the left, the Changelog and a stack of collapsible panels on the right](assets/welcome/welcome-page.png)
 
-On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime, Vulkan and Python status, AI settings, preferences, and the OSC editor. The search box does full-text search over the whole workspace:
+On the left you can make new documents or find that document you just _know_ you edited last week; below the list are **Starting points** and **Templates**, curated scenes and scaffolds that open as an editable copy in your workspace. **Kits** adds [reusable packages and their starting points](kits.md#add-a-self-contained-kit-in-welcome) in another disclosure. On the right is a stack of collapsible panels for the rest of Field: the changelog, projects, Maven dependencies, the workspace, the runtime, Vulkan and Python status, AI settings, preferences, and the OSC editor. Open the runtime panel to see recent run-loop intervals and work times in a [sparkline](visualizers.md#sparklines). The search box does full-text search over the whole workspace:
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/welcoming.mp4" type="video/mp4">
@@ -225,6 +225,11 @@ Box code can also extend and decorate the text editor itself. In the video below
 	<source src="assets/pat.mp4" type="video/mp4">
 </video>
 
+Place a [marker](visualizers.md#markers) with `__m("name")` to tell Field where to draw in the
+editor. That's how the [pattern in the video](visualizers.md#patterns-played-out-in-their-own-text)
+highlights notes as they play. You can also put [glyphs above a string](visualizers.md#glyphs-above-a-string-bop)
+or add [sparklines](visualizers.md#sparklines), histograms and piano rolls.
+
 
 ## Other output-area-related things
 
@@ -409,7 +414,7 @@ Supported features include integration with other boxes' variables — changing 
 
 ## Actors / Message-passing
 
-We can think about 'the box' as taking on the role of "an actor". This marries very well with animation in general (the choreography of things over time) and Kotlin's flexible coroutine system. Given two boxes:
+We can think about 'the box' as taking on the role of "an actor". This marries very well with animation in general (the choreography of things over time) and Kotlin's flexible coroutine system. A box says which messages it answers with `onMessage<T>`, and the handler can `reply`:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -418,22 +423,46 @@ onMessage<Vec2> {
 }
 ```
 
+A handler runs on the frame loop, so it can take as many frames as it likes before it answers. This one glides a disc to the point it is sent, then replies with the number of frames that took:
+
 ```diffstatic {data-lang=kotlin}
 :::static
-onMessage<Vec3> {
-    100.alphas {
-        /// animate from payload up to something sle
+onMessage<Vec2> {
+    val start = at
+    val began = AnimationClock.nowSeconds()
+    var frames = 0
+    var t = 0.0
+    while (t < 1.0) {
+        t = ((AnimationClock.nowSeconds() - began) / 0.6).coerceAtMost(1.0)
+        at = vec(start.x + (payload.x - start.x) * t, start.y + (payload.y - start.y) * t)
+        draw()
         frame()
+        frames++
     }
-    reply(payload.lengthSquared() + 10) // reply
+    reply(frames)
 }
 ```
 
-We can start sending messages around. Messages propagate upward until they find a box that has an `onMessage<T>` of the correct type.
+Another box sends to it. `send(payload)` delivers on the next frame and carries on; `sendAndAwait` suspends until the handler has finished, so it belongs in a `go { }` block, which runs on the frame loop and stops when its box does:
+
+```diffstatic {data-lang=kotlin}
+:::static
+val glider = thisBox.named("glider")
+go {
+    val frames = glider.sendAndAwait<Vec2, Int>(vec(540.0, 60.0)).getOrNull()
+    println("that glide took $frames frames")
+}
+```
+
+A box with no handler for a message's type passes it to its parents, and on up the graph, until it reaches a box that has an `onMessage<T>` of the right type. So a message can be sent to the box that is sending it, `thisBox.send(...)`, and be answered by whichever box above it handles that type, the way a value is found in whichever box above publishes it. Nesting connects a box to the box it is nested in, so a message also climbs out through its nests.
+
+Field draws each message on the canvas as it goes: an orange arc from the sender to the box that handled it, a purple branch to the box it was addressed to when an ancestor answered for it, and a green arc back to the sender for each reply.
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/messagePassing.mp4" type="video/mp4">
 </video>
+
+Three starting points to open: [actor_relay](agent_transcripts.md#actor_relay), five relays passing a token round a ring while their parent draws a sequence chart of the hops; [box_graph_demo](agent_transcripts.md#box_graph_demo), where a number and a question climb to two different boxes; and [frames_lifecycle](agent_transcripts.md#frames_lifecycle), whose boxes 5 and 6 are the glide above.
 
 # Where am I? How did I get here?
 
@@ -713,7 +742,8 @@ Edited keyframes are stored inside the box — the `defaults` argument is just t
 
 ## Time sliders & Custom UI
 
-Inserting the `timeSlider` [template](templates.md#templates-that-come-with-field) with ++cmd+t++ gets you a box that a) draws itself as a vertical line and b) launches and stops boxes it passes over:
+Press ++cmd+t++ and insert the `timeSlider` [template](templates.md#templates-that-come-with-field).
+Drag its vertical line across the canvas to launch and stop the boxes it passes over.
 
 <video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
 	<source src="assets/ts.mp4" type="video/mp4">
@@ -941,13 +971,15 @@ ui.pause(750)
 
 This allows you to encapsulate boxes inside other boxes to work together toward a common aim.
 
-Nested parents can be referenced inside nesting children with `nestedIn` (`Box?`) and nesting parents can get a `Set<Box>` of their nest children with `nested`. If there are non-visible nesting children that are acting as children or parents to boxes that _are_ visible, that is indicated in the connections: the connection is drawn to the nesting parent instead, ending in a short bar with a label.
+Nesting a box connects it to the box it is nested in, so a nested box sees what its container publishes, just as a child does, and its messages climb out to the container. Nests can hold nests. Nested parents can be referenced inside nesting children with `nestedIn` (`Box?`) and nesting parents can get a `Set<Box>` of their nest children with `nested`. If there are non-visible nesting children that are acting as children or parents to boxes that _are_ visible, that is indicated in the connections: the connection is drawn to the nesting parent instead, ending in a short bar with a label.
 
 ![](assets/screenshot_45.png)
 
+[nested_workshop](agent_transcripts.md#nested_workshop) is a nest two levels deep: Workshop publishes a size, Bench inside it a number of sides, and the two sketches inside Bench draw from both.
+
 ## Referencing
 
-Finally, `named("foo")` returns a `Box?` called "foo", searching from the current box 'downwards' through the hierarchy if it exists. Similarly `root.named("foo")` searches starting at the root of the document — a virtual parent to all boxes.
+Finally, `thisBox.named("foo")` returns the box called "foo", wherever it is in the document, and throws when there is none. Write the `thisBox.`: a bare `named("foo")` in a box finds an unrelated `named` that labels a value for a graphics module (`module += m named "mesh"`).
 
 ## Collaborating
 

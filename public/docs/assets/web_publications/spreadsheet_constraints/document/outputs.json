@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-18T16:04:55.734Z",
+  "capturedAt": "2026-12-02T23:19:12.505Z",
   "documentName": "spreadsheet_constraints",
   "outputs": [
     {
@@ -9,8 +9,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 330,
-      "height": 208,
+      "width": 322,
+      "height": 200,
       "path": "outputs/0.html"
     },
     {
@@ -19,8 +19,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 330,
-      "height": 268,
+      "width": 322,
+      "height": 260,
       "path": "outputs/1.html"
     }
   ]

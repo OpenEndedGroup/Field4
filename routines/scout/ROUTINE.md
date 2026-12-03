@@ -3,6 +3,7 @@ name: scout
 title: Idea scout
 summary: Collects links from HN, lobste.rs, feeds and topic queries, reads every page that is not plainly off-domain, writes a card for each one worth bringing into Field, and every three days leaves a digest for Marc to answer.
 kind: agent
+runner: claude
 schedule: 15 19 * * *
 runtime-hours: 1.5
 disk-gib: 5
@@ -16,6 +17,10 @@ status-command: uv run python tools/scout.py status
 ---
 
 # Idea scout
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox scout`. Messages
+there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 Find the few links a day that are worth bringing into Field: a long explainer with figures to
 reimplement, or a new language, runtime or tool to bridge, plus news that adds to work Field already

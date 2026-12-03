@@ -891,6 +891,12 @@
             font-weight: 400;
         }
 
+        .runtime-spark {
+            color: var(--field-accent, #0af);
+            white-space: nowrap;
+            margin-left: 0.5ch;
+        }
+
         .runtime-metric-number {
             font-weight: 600;
         }
@@ -2390,8 +2396,8 @@
                         </div>
                         <div class="ai-docs-panel">
                             <div class="ai-docs-header"><span class="ai-docs-label">Scheduled routines</span></div>
-                            <div class="ai-docs-actions"><button id="open-routines" type="button" title="the overnight loops: self-improvement, CI, the feel benchmark, What's New, the worktree reaper">Routines</button></div>
-                            <p class="starting-points-hint">Overnight loops that improve, test and benchmark this checkout, ready to adopt into your own scheduler. <a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></p>
+                            <div class="ai-docs-actions"><button id="open-routines" type="button" title="Field's scheduler: schedules, runners and models, prompts, run histories and mailboxes for the overnight loops">Routines</button></div>
+                            <p class="starting-points-hint">The loops that improve, test and benchmark this checkout, run by Field's own scheduler: when each runs, which agent and model run it, what it reported, and what it left for you to answer. <a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></p>
                         </div>
                         <div class="ai-docs-panel">
                             <div class="ai-docs-header">
@@ -3548,6 +3554,14 @@
         return entries.map(([label, value]) => runtimeMetricHtml(label, value)).join(" · ");
     }
 
+    // A sparkline of `values` (sparkline.js, drawn by the Field Spark glyphs in Iosevka Web), or
+    // nothing until that module has loaded.
+    function runtimeSparkHtml(values, title) {
+        const spark = window.fieldSparkline;
+        if (!spark || !Array.isArray(values) || values.length < 2) return "";
+        return ` <span class="runtime-spark" title="${escapeHtml(title)}">${spark(values, { min: 0 })}</span>`;
+    }
+
     function renderRuntimeInfo() {
         const summary = document.getElementById("runtime-info-summary");
         const grid = document.getElementById("runtime-info-grid");
@@ -3596,7 +3610,7 @@
                 ["p95", formatMs(runloop.intervalP95Ms)],
                 ["p99", formatMs(runloop.intervalP99Ms)],
                 ["max", formatMs(runloop.intervalMaxMs)]
-            ])
+            ]) + runtimeSparkHtml(runloop.intervalRecentMaxMs, `longest interval in each of ${(runloop.intervalRecentMaxMs || []).length} slices of the last ${runloop.sampleCount} ticks, oldest first`)
             : "";
         const runloopWork = runloop.sampleCount > 0
             ? runtimeMetricListHtml([
@@ -3604,7 +3618,7 @@
                 ["p95", formatMs(runloop.workP95Ms)],
                 ["p99", formatMs(runloop.workP99Ms)],
                 ["max", formatMs(runloop.workMaxMs)]
-            ])
+            ]) + runtimeSparkHtml(runloop.workRecentMaxMs, `longest work in each of ${(runloop.workRecentMaxMs || []).length} slices of the last ${runloop.sampleCount} ticks, oldest first`)
             : "";
         const runloopMicropauses = runloop.sampleCount > 0
             ? runtimeMetricListHtml([
@@ -7265,7 +7279,11 @@
 <script src="/kit-library.js"></script>
 <script type="module">
     import { mountLocalAiFeedback } from "/localAiFeedback.js";
+    import { sparkline } from "/sparkline.js";
     mountLocalAiFeedback(document.getElementById("local-ai-controls"));
+    // renderRuntimeInfo is a classic script and runs before this module; it draws its sparks once
+    // this is set, on its next refresh.
+    window.fieldSparkline = sparkline;
 </script>
 </body>
 </html>

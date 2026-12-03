@@ -181,6 +181,7 @@
 
 package afield.audio.synth
 
+import afield.ui.output.describeMarker
 import afield.document.graph.Box
 import afield.runtime.kotlin.KotlinInterface
 import afield.runtime.kotlin.PreparedSnippet
@@ -2044,6 +2045,7 @@ fun <A> Marker.patHighlight(
     color: String = "#0af"
 ): PatScheduledEvent<A> {
     val hintLine = patHighlightHintLine()
+    describeMarker("pat:$key", patNote(event, if (key == "active") "highlight" else "highlight '$key'"))
 
     // Primary span
     val decorationKey = "__pat_highlight__${name}__$key"
@@ -2103,13 +2105,149 @@ fun <A> Marker.patHighlight(
 }
 
 fun Marker.clearPatHighlight(key: String = "active") {
+    describeMarker("pat:$key") { null }
     box.decorationState.remove("__pat_highlight__${name}__$key")
     for (i in 0 until 6) {
         box.decorationState.remove("__pat_highlight__${name}__${key}__x$i")
     }
 }
 
-private data class PatDecorationRange(
+/**
+ * Draw a line above the atom in the pattern text that is sounding, filling from left to right over
+ * the note's length, and leave a fading trail of the last [trail] notes behind it.
+ *
+ * ```kotlin
+ * pat("bd [hh hh] sd <cp [cp cp]>").respond(cps = 0.5) { event ->
+ *     __m("pat").patOverline(event)
+ * }
+ * ```
+ *
+ * The bar is drawn above the characters, so the text keeps its own colours and nothing moves.
+ * It composes with [patHighlight] on the same marker. A different [key] keeps a second line of its
+ * own, for example one per voice.
+ *
+ * Only the note that is sounding is animated; the trail is a set of still bars that dim with age.
+ * The editor redraws a whole line whenever any decoration on it changes, which would restart every
+ * animation on that line, and every note in a pattern sits on the same line.
+ */
+fun <A> Marker.patOverline(
+    event: PatScheduledEvent<A>,
+    key: String = "active",
+    color: String = "#0af",
+    trail: Int = 3
+): PatScheduledEvent<A> {
+    val hintLine = patHighlightHintLine()
+    val state = properties.computeIfAbsent("__pat_overline__$key") { PatOverlineState() } as PatOverlineState
+    describeMarker("pat:$key", patNote(event, if (key == "active") "overline" else "overline '$key'"))
+    val sounding = event.allSpans.mapNotNull { findPatDecorationRange(box, it, hintLine = it.lineHint ?: hintLine) }
+
+    // The callback can run early (respondAhead): hold the fill back until the note starts.
+    val leadSeconds = defaultPatClock()?.now?.let { event.start - it } ?: 0.0
+    val decorations = patOverlineDecorations(
+        name = name,
+        key = key,
+        color = color,
+        tick = state.tick++,
+        sounding = sounding,
+        trail = state.trail.take(trail.coerceAtLeast(0)),
+        durationMs = (event.duration * 1000.0).coerceAtLeast(1.0),
+        delayMs = (leadSeconds * 1000.0).coerceIn(0.0, 1000.0)
+    )
+    if (sounding.isNotEmpty()) {
+        state.trail.removeAll { it in sounding }
+        sounding.asReversed().forEach { state.trail.addFirst(it) }
+        while (state.trail.size > 16) state.trail.removeLast()
+    }
+
+    val decorationState = box.decorationState
+    decorationState.keys.removeAll { it.startsWith(patOverlinePrefix(name, key)) }
+    decorationState.putAll(decorations)
+    return event
+}
+
+/** Remove the line and trail [patOverline] drew for [key]. */
+fun Marker.clearPatOverline(key: String = "active") {
+    describeMarker("pat:$key") { null }
+    (properties["__pat_overline__$key"] as? PatOverlineState)?.trail?.clear()
+    box.decorationState.keys.removeAll { it.startsWith(patOverlinePrefix(name, key)) }
+}
+
+/**
+ * What a [patHighlight] or [patOverline] tells the agent: the atom sounding last, where it sits in
+ * the pattern text, its value and cycle. Built once per event, so the note says the latest one.
+ */
+internal fun <A> patNote(event: PatScheduledEvent<A>, what: String): () -> String? {
+    val span = event.sourceSpan
+    val atom = span?.text?.let { "`${it.take(40)}`" } ?: "(no source span)"
+    val where = span?.let { " at characters ${it.start}..${it.endExclusive} of \"${it.source.take(80)}\"" }.orEmpty()
+    val extra = event.additionalSpans.take(4).joinToString { "`${it.text.take(20)}`" }.let { if (it.isEmpty()) "" else ", with $it" }
+    val text = "pattern $what: sounding $atom$where$extra, value ${synthPrettyValue(event.value).take(60)}, cycle ${event.cycleIndex}"
+    return { text }
+}
+
+private class PatOverlineState {
+    var tick = 0L
+    val trail = ArrayDeque<PatDecorationRange>()
+}
+
+private fun patOverlinePrefix(name: String, key: String) = "__pat_overline__${name}__${key}__"
+
+private fun cssIdent(s: String) = s.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("")
+
+internal const val PAT_OVERLINE_KEYFRAMES = "patOverlineFill"
+
+/**
+ * The decorations [patOverline] puts on a box, keyed for `Box.decorationState`. Pure, so the
+ * CSS and the trail logic are testable without an editor.
+ *
+ * The sounding bar's class alternates with [tick], so the editor redraws the line and restarts
+ * the fill even when the same atom plays twice in a row.
+ */
+internal fun patOverlineDecorations(
+    name: String,
+    key: String,
+    color: String,
+    tick: Long,
+    sounding: List<PatDecorationRange>,
+    trail: List<PatDecorationRange>,
+    durationMs: Double,
+    delayMs: Double
+): Map<String, RawDecoration> {
+    val prefix = patOverlinePrefix(name, key)
+    val base = cssIdent("patOver_${name}_$key")
+    val keyframes = "@keyframes $PAT_OVERLINE_KEYFRAMES { from { transform: scaleX(0); } to { transform: scaleX(1); } }"
+    val out = LinkedHashMap<String, RawDecoration>()
+
+    fun bar(className: String, extra: String) =
+        ".$className { position: relative; } " +
+            ".$className::before { content: ''; position: absolute; left: 0; right: 0; top: -3px; height: 2px; " +
+            "border-radius: 1px; pointer-events: none; background: $color; $extra }"
+
+    sounding.forEachIndexed { i, r ->
+        val className = "${base}_now${tick % 2}_$i"
+        val css = bar(
+            className,
+            "box-shadow: 0 0 4px $color; transform-origin: left center; transform: scaleX(0); " +
+                "animation: $PAT_OVERLINE_KEYFRAMES ${durationMs.toLong()}ms linear ${delayMs.toLong()}ms forwards;"
+        )
+        out["${prefix}now$i"] = RawDecoration(
+            r.lineStart, r.colStart, r.lineEnd, r.colEnd, className,
+            mapOf(className to css, PAT_OVERLINE_KEYFRAMES to keyframes)
+        )
+    }
+
+    trail.filter { it !in sounding }.forEachIndexed { age, r ->
+        val className = "${base}_trail$age"
+        val opacity = 0.6 * (1.0 - age.toDouble() / (trail.size + 1))
+        out["${prefix}trail$age"] = RawDecoration(
+            r.lineStart, r.colStart, r.lineEnd, r.colEnd, className,
+            mapOf(className to bar(className, "opacity: ${"%.2f".format(java.util.Locale.ROOT, opacity)};"))
+        )
+    }
+    return out
+}
+
+internal data class PatDecorationRange(
     val lineStart: Int,
     val colStart: Int,
     val lineEnd: Int,

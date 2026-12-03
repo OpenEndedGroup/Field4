@@ -1,0 +1,58 @@
+name: ai4_datalog_session
+description: >
+  The Datalog session AI4 keeps for a chat, driven from a box so it can be watched turn by turn.
+  Three pipeline boxes form a small graph; the fourth asserts a downstream relation once, asks two
+  questions that reuse it, connects a new box and asks again, then retracts the recursive rule
+  mid-session and shows the derived rows shrink.
+docs:
+  - page: datalog.md#a-session-ai4-keeps
+    why: "The session AI4's DatalogSessionRequest keeps, run here from box code."
+operations:
+  - create:
+      box: dls_loader
+      name: loader
+      frame: { x: 40.0, y: 40.0, w: 160.0, h: 50.0 }
+      properties:
+        code: |
+          println("loads the data")
+  - create:
+      box: dls_mesh
+      name: mesh
+      frame: { x: 40.0, y: 130.0, w: 160.0, h: 50.0 }
+      properties:
+        code: |
+          println("builds a mesh")
+  - create:
+      box: dls_draw
+      name: draw
+      frame: { x: 40.0, y: 220.0, w: 160.0, h: 50.0 }
+      properties:
+        code: |
+          println("draws it")
+  - connect: { parent: dls_loader, child: dls_mesh }
+  - connect: { parent: dls_mesh, child: dls_draw }
+  - create:
+      box: dls_session
+      name: "The session, turn by turn"
+      frame: { x: 260.0, y: 40.0, w: 360.0, h: 160.0 }
+      properties:
+        code: |
+          import afield.ai.tools.DatalogSession
+          import afield.ai.tools.DatalogSessionRequest
+          import afield.ai.tools.addDocumentForAgent
+
+          val session = DatalogSession { d -> d.addDocumentForAgent(thisBox.inside.root) }
+          fun turn(op: String, program: String = "") {
+              val r = session.run(DatalogSessionRequest(op, program))
+              println("$op: ${r.message}")
+              if (r.text.isNotBlank()) println(r.text)
+              r.relations.forEach { println("  $it") }
+          }
+
+          turn("assert", "down(A, B) :- child(A, B). down(A, C) :- down(A, B), child(B, C).")
+          turn("query", "down(L, X), name(L, \"loader\"), name(X, N)")
+          turn("assert", "leafBelow(A, X) :- down(A, X), !child(X, _).")
+          turn("query", "leafBelow(L, X), name(L, \"loader\"), name(X, N)")
+          turn("retract", "down(A, C) :- down(A, B), child(B, C).")
+          turn("query", "down(L, X), name(L, \"loader\"), name(X, N)")
+          println("questions ${session.questions}, reusing a kept relation ${session.keptUses}")

@@ -2024,7 +2024,7 @@ object OperationTranscript {
                 if (frameMap != null) target.frame = rectFromMap(frameMap)
                 (payload["properties"] as? Map<*, *>)?.forEach { (key, value) ->
                     val property = key?.toString()?.takeIf { it.isNotBlank() } ?: return@forEach
-                    if (value != null) target.setPropertyRaw(property, value, doResync = true)
+                    if (value != null) target.setPropertyRaw(property, propertyFromYaml(property, value), doResync = true)
                 }
                 info.root.connect(target)
                 needsResync.add(info.root to "children")
@@ -2710,6 +2710,22 @@ object OperationTranscript {
         null -> default
         else -> toString().toLongOrNull() ?: default
     }
+
+    /**
+     * A property value as YAML gives it, turned into what the box stores. Only `layerFrames` needs
+     * it: the box keeps a `MutableMap<String, Rect>`, one frame per layer (`Box.layerFrames`), and
+     * YAML gives a map of `{ x, y, w, h }` maps, which is also how
+     * [afield.examples.DocumentToTranscript] writes it. Stored as plain maps, making the layer
+     * active would find no frame to move the box to.
+     */
+    private fun propertyFromYaml(property: String, value: Any): Any =
+        if (property == "layerFrames" && value is Map<*, *>) {
+            value.entries
+                .mapNotNull { (layer, frame) -> (frame as? Map<*, *>)?.let { layer.toString() to rectFromMap(it) } }
+                .toMap(linkedMapOf())
+        } else {
+            value
+        }
 
     private fun rectFromMap(frameMap: Map<*, *>): Rect =
         Rect(

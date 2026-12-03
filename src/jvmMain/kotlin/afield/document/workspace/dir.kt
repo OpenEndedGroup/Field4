@@ -148,7 +148,11 @@ data class RunloopTimingStats(
     val intervalsOver1Ms: Int = 0,
     val intervalsOver4Ms: Int = 0,
     val intervalsOver8Ms: Int = 0,
-    val intervalsOver16Ms: Int = 0
+    val intervalsOver16Ms: Int = 0,
+    /** The largest interval in each of 48 slices of the sample ring, oldest first: a sparkline's worth. */
+    val intervalRecentMaxMs: List<Double> = emptyList(),
+    /** The largest work time in each of the same 48 slices, oldest first. */
+    val workRecentMaxMs: List<Double> = emptyList()
 )
 
 @Serializable

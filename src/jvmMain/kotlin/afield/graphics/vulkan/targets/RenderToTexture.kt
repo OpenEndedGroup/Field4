@@ -1,5 +1,10 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.device.BarrierRecorder
+import afield.graphics.vulkan.device.BarrierBatchState
+import afield.graphics.texture.endImageBarrierBatch
+import afield.graphics.texture.beginImageBarrierBatch
+import afield.graphics.texture.abandonImageBarrierBatches
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.runtime.lifecycle.Runloop
@@ -474,6 +479,8 @@ open class RenderToTexture(
     protected fun recordPendingFileSaves(command: CommandBuffer) {
         val requests = dequeueFileSaves()
         if (requests.isEmpty()) return
+        // A save records copies, so held post-render barriers must go out first.
+        BarrierBatchState.flushCarried()
 
         val recorded = mutableListOf<RecordedFileSave>()
         MemoryStack.stackPush().use { stack ->
@@ -1453,7 +1460,15 @@ open class RenderToTexture(
     override fun render(command: CommandBuffer, index: Int) {
         val probe = if (profileGpu) gpuProbe ?: GpuPassProbe(renderer, debugName).also { gpuProbe = it } else null
         val active = probe?.takeIf { it.begin(command, profileGpuStatistics) }
-        CPUSpan.time(cpuTotal) { recordRender(command, index, active) }
+        CPUSpan.time(cpuTotal) {
+            try {
+                recordRender(command, index, active)
+            } catch (t: Throwable) {
+                // A throw between a batch's begin and end must not leave it open on this thread.
+                abandonImageBarrierBatches(command.vkCommandBuffer)
+                throw t
+            }
+        }
         active?.end(command)
     }
 
@@ -1461,7 +1476,9 @@ open class RenderToTexture(
         beforeRender(index)
         MemoryStack.stackPush().use { stack ->
             // COLOR subresource range for mip 0 ONLY (we don't touch other mips during the attachment phase)
-        // Initial COLOR transition for mip 0 based on tracked layout + ops
+        // Initial COLOR transition for mip 0 based on tracked layout + ops.
+        // Every attachment's transition, and depth's, goes out as one barrier call (BarrierRecorder found one per attachment).
+            val preBatch = if (BarrierRecorder.batchImageBarriers) beginImageBarrierBatch(command.vkCommandBuffer, "RenderToTexture.preRender") else null
             colorImageHandles.forEachIndexed { idx, img ->
                 val imgRef = colorImageRefs.getOrNull(idx)
                 val colorBaseRange = VkImageSubresourceRange.calloc(stack)
@@ -1549,6 +1566,7 @@ open class RenderToTexture(
                 )
                 depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
             }
+            preBatch?.let { endImageBarrierBatch(it) }
 
             // COLOR attachment info (KHR)
             val colorAttachmentInfo = VkRenderingAttachmentInfoKHR.calloc(colorImageHandles.size, stack)
@@ -1684,6 +1702,8 @@ open class RenderToTexture(
 
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
+                // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+                BarrierRecorder.work(command.vkCommandBuffer, "RenderToTexture.rendering")
                 command.inRenderPassInstance = true
                 KHRDynamicRendering.vkCmdBeginRenderingKHR(command.vkCommandBuffer, renderInfo)
 
@@ -1717,12 +1737,15 @@ open class RenderToTexture(
 
             CPUSpan.time(cpuFinish) {
                 // --- Automatic color mipmap recompute (if requested & supported) ---
+                val postBatch = if (BarrierRecorder.batchImageBarriers) beginImageBarrierBatch(command.vkCommandBuffer, "RenderToTexture.postRender") else null
                 colorImageHandles.forEachIndexed { idx, img ->
                     val doMips = parameters.generateColorMipmaps &&
                             parameters.mipLevels > 1 &&
                             parameters.colorSampled &&
                             colorFormatCanBlit.getOrElse(idx) { false }
                     if (doMips) {
+                        // The mip chain records blits between its transitions, so it runs unbatched.
+                        postBatch?.let { endImageBarrierBatch(it) }
                         generateColorMipChain(
                             commandBuffer = command.vkCommandBuffer,
                             image = img,
@@ -1781,6 +1804,8 @@ open class RenderToTexture(
                 } else if (parameters.useDepth) {
                     depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 }
+                // Held, when carrying is on, so the next pass's pre-render transitions join this call.
+                postBatch?.let { endImageBarrierBatch(it, carry = true) }
 
                 recordPendingFileSaves(command)
             }

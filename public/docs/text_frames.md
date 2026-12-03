@@ -1,8 +1,8 @@
 # Writing on the canvas
 
-A text frame is a box whose face is a Markdown document. Use frames for notes, outlines, instructions,
-research and connected thoughts, alongside the boxes that do the work. Their text is saved with the
-Field document and available to AI4.
+Write a note right beside the box it describes. A text frame is a box that shows formatted
+Markdown on the canvas. Field saves the text with the document, where you and AI4 can refer to it
+as you work.
 
 Press ++shift+n++ to make one. Double-click a passage to write directly in the formatted text, or
 select a frame and press ++enter++. Click away, press ++escape++, or press ++cmd+enter++ to finish.
@@ -152,9 +152,10 @@ normal styling. Use ordinary selectors for elements such as `h1`, `p`,
 `blockquote`, and `code`, with CSS for type, color, spacing, backgrounds, and borders. Imports,
 external assets, and rules such as `@media` are ignored.
 
-Use `fontWeight: 300` for light text, `sizing: fixed` for clipping, or `reflow: false` to resize without
-moving other frames. `connectionBorderLength` is the trace length on either side of an arrow attachment,
-in screen pixels; the trace follows corners and sits 5px outside the selection border.
+Use `fontWeight: 300` for lighter text, `sizing: fixed` to clip text that runs past the frame, or
+`reflow: false` to resize without moving other frames. Set `connectionBorderLength` to change how
+many screen pixels the connection traces along the frame on either side of the arrow. The trace
+follows the corners, 5 px outside the selection border.
 
 `autocomplete: true` enables prose suggestions through the configured AI4 text model. Accept a
 suggestion with ++tab++ and dismiss it with ++escape++; availability follows your AI4 configuration.
@@ -180,9 +181,8 @@ pastes insert ordinary text.
 
 Copy a selection from a text frame, then press ++cmd+shift+v++ on macOS or ++ctrl+shift+v++
 elsewhere in the canvas visual or inline Markdown editor. The destination must be in the same
-document. Field inserts a live excerpt. Edit the
-source and the excerpt updates; click the excerpt to highlight its source. Ordinary paste
-still inserts a copy.
+document. Field inserts a live excerpt, called a *transclusion*. Edit the source and the excerpt
+updates. Click the excerpt to highlight its source. Ordinary paste still inserts a copy.
 
 The Markdown stores a `field://passage/` link to the passage ID. The excerpt is read-only,
 including in the visual editor, but you can edit the text around it. Cutting and pasting the
@@ -227,7 +227,7 @@ The source lives in `thisBox.contents`; typography lives in `thisBox.textFrame`.
 synchronized box properties. Code in another box can read or set them like any other property. AI4 can read and
 patch `contents`, and related-box content listings include it. Semantic workspace search indexes
 saved text frames as Markdown, with their box names and headings. Literal workspace search sees the
-saved document; for the latest unsaved state AI4 should read the live box property.
+saved document. For your latest unsaved edits, ask AI4 to read the live box property.
 
 Updates from another person or an agent use Field's property synchronization. If an incoming change
 collides with your active draft, Field keeps the draft and offers **Use incoming** or **Keep my version**.

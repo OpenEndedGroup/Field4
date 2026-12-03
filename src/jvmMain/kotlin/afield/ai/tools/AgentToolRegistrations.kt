@@ -26,6 +26,7 @@ internal fun registerBuiltInAgentTools(tools: ToolRegistry) {
         registerTutorialCodeTools(tools)
         registerDocumentSourceTools(tools)
         registerStateTools(tools)
+        registerDatalogSessionTools(tools)
         afield.ai.agent.registerFieldGraphTools(tools)
         // One tool whose argument is a program over all the others; see ToolProgramTools.kt.
         afield.ai.tools.program.registerToolProgramTools(tools)

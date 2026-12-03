@@ -126,7 +126,10 @@ fun Box.web(url: String, channel: String = "web", width: Int = 1000, height: Int
             profile: String? = null): LiveOutputIframe {
     require(width in 200..4000 && height in 100..4000) { "web: width must be 200..4000 and height 100..4000" }
     val directory = profile?.let { webProfileDirectory(it) }
-    display(channel, webPanel(webAddress(url), width, height, directory, boxId = id))
+    val address = webAddress(url)
+    val name = webPageName(id)
+    display(channel, webPanel(address, width, height, directory, boxId = id, name = name))
+    describeOutputArea(channel, name) { webPageNote(inside, this, channel, address, profile) }
     WebDownloads.tellElectron(inside)
     displayOpen(channel)
     return outputIframe(channel)
@@ -169,11 +172,9 @@ internal fun webAddress(text: String): String {
  * directory; Field's Electron window gives it a session stored there. The panel declares its
  * outer size so that either kind of page keeps its viewport through navigation.
  */
-internal fun webPanel(url: String, width: Int, height: Int, profile: File? = null, boxId: String = ""): String {
+internal fun webPanel(url: String, width: Int, height: Int, profile: File? = null, boxId: String = "",
+                      name: String = webPageName(boxId)): String {
     val attribute = escapeAttribute(url)
-    // The box's uid is in the name, so a RemoteJS head in this page can be routed the Javascript
-    // boxes under this box (afield.lang.remotejs.WebPageHeads), even after Field restarts.
-    val name = WEB_PAGE_NAME_PREFIX + (if (boxId.isEmpty()) "" else "$boxId~") + UUID.randomUUID()
     val page = if (profile == null) {
         """<iframe class="field-web-page" name="$name" data-field-live-name="$name" src="$attribute" data-afield-autosize="off" """ +
             """style="width:${width}px;height:${height}px"></iframe>"""
@@ -190,6 +191,13 @@ internal fun webPanel(url: String, width: Int, height: Int, profile: File? = nul
         (if (profile == null) "" else """<span class="field-web-profile" title="${escapeAttribute(profile.path)}">${escapeAttribute(profile.name)}</span>""") +
         """</div>""" + page + """</div>"""
 }
+
+/**
+ * A fresh name for a `web(...)` page. The box's uid is in it, so a RemoteJS head in this page can be
+ * routed the Javascript boxes under this box (afield.lang.remotejs.WebPageHeads), even after Field restarts.
+ */
+internal fun webPageName(boxId: String): String =
+    WEB_PAGE_NAME_PREFIX + (if (boxId.isEmpty()) "" else "$boxId~") + UUID.randomUUID()
 
 /** How the name of every `web(...)` page starts; electron/user-scripts.cjs and page-heads.cjs read it too. */
 const val WEB_PAGE_NAME_PREFIX = "field-live-iframe-web-"

@@ -6,13 +6,12 @@ import afield.document.graph.Box
 import afield.runtime.lifecycle.Runloop
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.databind.JsonNode
-import com.openai.core.JsonValue
-import com.openai.models.responses.FunctionTool
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.delay as coroutineDelay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -63,6 +62,9 @@ fun Box.aiTool(name: String, build: BoxToolBuilder.() -> Unit): BoxTool {
     // the Box receiver shadows it — so throw explicitly to get a Nothing branch + smart-cast.
     val body = builder.body
         ?: throw IllegalStateException("aiTool(\"$name\") requires an action { } block.")
+    require(builder.schema == null || builder.params.isEmpty()) {
+        "aiTool(\"$name\") takes its arguments from schema(...) or from param(...), not both."
+    }
     val tool = BoxTool(
         name = name,
         description = builder.description,
@@ -77,6 +79,7 @@ fun Box.aiTool(name: String, build: BoxToolBuilder.() -> Unit): BoxTool {
             effects = builder.effects ?: setOf(ToolEffect.UNDECLARED),
         ),
         sourceRevision = afield.runtime.execution.sourceRevision((getPropertyRaw("code") as? String).orEmpty()).take(16),
+        rawSchema = builder.schema,
     )
     DocumentToolRegistry.register(documentKeyFor(this), tool)
     LogDispatcher.log("info,ai.tools", "Registered AI tool '$name'")
@@ -122,6 +125,7 @@ class BoxToolBuilder internal constructor(
     internal var namespace: String? = null
     internal var exposure: ToolExposure = ToolExposure.DIRECT
     internal var effects: Set<ToolEffect>? = null
+    internal var schema: JsonObject? = null
 
     /** Human-readable description shown to the agent. */
     fun describe(text: String) {
@@ -157,6 +161,25 @@ class BoxToolBuilder internal constructor(
      */
     inline fun <reified T> param(description: String = "", default: Any? = NoDefault): PendingParam<T> =
         PendingParam(this, typeOf<T>(), description, default)
+
+    /**
+     * Take the arguments' JSON Schema as it is, instead of declaring them with [param]: for a tool whose
+     * arguments another program defines, such as a service that lists its own tools. The action reads the
+     * call's arguments as [BoxToolScope.arguments]; Field passes them on unchecked, so the service validates
+     * them. A tool has a schema or params, not both.
+     *
+     * ```kotlin
+     * aiTool("svc_rank") {
+     *     schema(Json.parseToJsonElement("""{"type":"object","properties":{"n":{"type":"integer"}}}""").jsonObject)
+     *     action { "asked for ${arguments["n"]}" }
+     * }
+     * ```
+     */
+    fun schema(json: JsonObject) {
+        val type = (json["type"] as? JsonPrimitive)?.content
+        require(type == null || type == "object") { "aiTool(\"$name\"): schema must describe a JSON object, not '$type'." }
+        schema = json
+    }
 
     /** The tool body. Runs on the runloop with the box in scope; may call `frame()`/`delay()`. */
     fun action(body: suspend BoxToolScope.() -> Any?) {
@@ -247,6 +270,8 @@ class BoxToolScope internal constructor(
     val box: Box,
     /** The chat/MCP execution context when driven by an agent; null for direct box-code calls. */
     val ctx: ToolExecutionContext?,
+    /** This call's arguments as sent: what a tool declared with [BoxToolBuilder.schema] reads. */
+    val arguments: JsonObject = JsonObject(emptyMap()),
 ) {
     val thisBox: Box get() = box
 
@@ -313,17 +338,19 @@ internal fun boxToolWireName(name: String): String {
 // -- The tool --------------------------------------------------------------------
 
 class BoxTool internal constructor(
-    val name: String,
-    val description: String,
+    override val name: String,
+    override val description: String,
     val boxId: String,
     internal val box: Box,
     internal val params: List<BoxToolArg<*>>,
     internal val tests: List<BoxToolTest> = emptyList(),
     internal val body: suspend BoxToolScope.() -> Any?,
-    val meta: ToolMeta = ToolMeta(namespace = name.substringBefore('.', "doc").ifBlank { "doc" }),
+    override val meta: ToolMeta = ToolMeta(namespace = name.substringBefore('.', "doc").ifBlank { "doc" }),
     /** A hash of the registering box's code when it registered this, for capability checkpoints. */
     val sourceRevision: String = "",
-) {
+    /** The arguments' schema as given by [BoxToolBuilder.schema]; null when [params] declare them. */
+    internal val rawSchema: JsonObject? = null,
+) : DynamicAgentTool {
     /** Exact provider source at registration; a later source edit cannot relabel old evidence. */
     val source: String = box.getPropertyRaw("code") as? String ?: ""
     val sourceHash: String = ToolPool.hash(source)
@@ -331,39 +358,29 @@ class BoxTool internal constructor(
     val diagnostics: ToolDiagnostics = ToolDiagnostics(this)
 
     /** JSON-Schema for the parameters (kotlinx form), reusing the static-tool emitter. */
-    val parametersSchema: JsonObject by lazy { buildParamsSchema(params) }
+    override val parametersSchema: JsonObject by lazy { rawSchema?.let(::objectSchema) ?: buildParamsSchema(params) }
 
-    val wireName: String get() = boxToolWireName(name)
-
-    /** Build the SDK descriptor, using a portable alias when the authored name needs one. */
-    fun toFunctionTool(): FunctionTool {
-        val paramsBuilder = FunctionTool.Parameters.builder()
-        // Iterate the kotlinx schema object directly (it is a Map<String, JsonElement>), converting
-        // each top-level entry (type/properties/required) to a JsonValue via its JSON text.
-        parametersSchema.forEach { (key, element) ->
-            paramsBuilder.putAdditionalProperty(key, JsonValue.fromJsonNode(aiToolMapper.readTree(element.toString())))
-        }
-        val builder = FunctionTool.builder()
-            .name(wireName)
-            .parameters(paramsBuilder.build())
-            // Optional/defaulted parameters mean this is not an all-required strict schema.
-            .strict(false)
-        val transportDescription = if (wireName != name) "Field tool: $name. $description" else description
-        if (transportDescription.isNotBlank()) builder.description(transportDescription)
-        return builder.build()
-    }
+    override val wireName: String get() = boxToolWireName(name)
 
     /** Core execution: bind+coerce [argsJson], then run the body. `suspend`. */
     suspend fun call(argsJson: String, ctx: ToolExecutionContext? = null): Any =
-        diagnostics.record(argsJson, if (ctx == null) "kotlin" else "agent") { runBody(bindFromJson(argsJson), ctx) }
+        diagnostics.record(argsJson, if (ctx == null) "kotlin" else "agent") {
+            if (rawSchema != null) runBody(emptyMap(), ctx, rawArguments(argsJson)) else runBody(bindFromJson(argsJson), ctx)
+        }
 
     /**
      * Terse positional call from box code: `a(src, listOf(0.0))`. Values are coerced by
      * declared parameter order and arity-checked. `suspend` — invoke from a coroutine
      * (e.g. inside `start { }` / `frames { }`).
      */
-    suspend operator fun invoke(vararg positional: Any?): Any =
-        diagnostics.record(aiToolMapper.writeValueAsString(positional.toList()), "kotlin") { runBody(bindFromPositional(positional.toList()), null) }
+    suspend operator fun invoke(vararg positional: Any?): Any {
+        if (rawSchema != null) {
+            val single = positional.singleOrNull() as? Map<*, *>
+                ?: throw IllegalArgumentException("Tool '$name' takes its arguments as one map: a(mapOf(\"n\" to 3)).")
+            return call(aiToolMapper.writeValueAsString(single))
+        }
+        return diagnostics.record(aiToolMapper.writeValueAsString(positional.toList()), "kotlin") { runBody(bindFromPositional(positional.toList()), null) }
+    }
 
     /** Named call from box code: `a.call("source" to src)`. `suspend`. */
     suspend fun call(vararg named: Pair<String, Any?>): Any =
@@ -373,9 +390,11 @@ class BoxTool internal constructor(
     internal fun runBlockingFromToolLoop(ctx: ToolExecutionContext, argsJson: String): Any =
         runBlocking { call(argsJson, ctx) }
 
-    private suspend fun runBody(bound: Map<String, Any?>, ctx: ToolExecutionContext?): Any {
+    override fun callFromToolLoop(ctx: ToolExecutionContext, argsJson: String): Any = runBlockingFromToolLoop(ctx, argsJson)
+
+    private suspend fun runBody(bound: Map<String, Any?>, ctx: ToolExecutionContext?, raw: JsonObject = JsonObject(emptyMap())): Any {
         checkToolRunloopDispatch()
-        val scope = BoxToolScope(box, ctx)
+        val scope = BoxToolScope(box, ctx, raw)
         val result = withContext(
             Runloop.runLoop.main +
                 currentToolArgs.asContextElement(bound) +
@@ -400,6 +419,10 @@ class BoxTool internal constructor(
     }
 
     // --- argument binding & coercion ---
+
+    private fun rawArguments(argsJson: String): JsonObject =
+        runCatching { Json.parseToJsonElement(argsJson.ifBlank { "{}" }) as JsonObject }
+            .getOrElse { throw IllegalArgumentException("Arguments for tool '$name' must be a JSON object.") }
 
     private fun bindFromJson(argsJson: String): Map<String, Any?> {
         val root: JsonNode = aiToolMapper.readTree(argsJson.ifBlank { "{}" })
@@ -447,6 +470,13 @@ class BoxTool internal constructor(
         }
         return out
     }
+}
+
+/** A schema given to [BoxToolBuilder.schema], as an object schema with `type` and `properties` filled in. */
+internal fun objectSchema(given: JsonObject): JsonObject = buildJsonObject {
+    put("type", "object")
+    put("properties", given["properties"] ?: JsonObject(emptyMap()))
+    given.forEach { (key, value) -> if (key != "type" && key != "properties") put(key, value) }
 }
 
 internal fun buildParamsSchema(params: List<BoxToolArg<*>>): JsonObject {

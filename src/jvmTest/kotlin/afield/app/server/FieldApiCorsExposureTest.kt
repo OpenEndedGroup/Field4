@@ -546,6 +546,10 @@ class FieldApiCorsExposureTest {
             // DocsPassRouteTest).
             "POST /api/docs-improvement/pass" to "loopback + same-site",
             "POST /api/refactor-pass" to "loopback + same-site",
+            // /routines.html (routinesPage.kt): Field's scheduler. Changes what runs unattended tonight,
+            // starts and stops agent runs, and commits routine edits for the landing queue. Same boundary
+            // as the revision pass, both annotation hatches forced shut.
+            "POST /api/routines/action" to "loopback + same-site",
             // /terminal.html (terminal.kt): starts an interactive `claude` in the checkout. The
             // client picks a kind, never a command; same boundary as the revision pass.
             "POST /api/terminal" to "loopback + same-site",

@@ -81,7 +81,15 @@ This file is about what goes on a page and how it reads.
 14b. **The capture shows the interesting state.** A simulation figure shows the run once it has
    become itself, not its initial condition (2026-11-15: a Gray–Scott Cerf diagram captured at
    frame 12 was "basically a square"). It is cropped to its content, with no empty panel beside
-   it.
+   it. An output panel taller than its content is handled by the runner: in every
+   `capture="box"` capture, an interior band of empty output-area background (rows that repeat
+   the one above, in the composited output-area colour, with no ink anywhere inside the panel) is
+   collapsed to 40 rows, keeping the tab, border and resize handle (`fit_panel_to_content` in
+   `public/docs_hooks.py`, detector `tools/capture_strip.py`; opt out per fence with
+   `fit-panel=false`). It leaves a render's own empty space alone (a 3D floor, a plot margin, any
+   other background colour) and never touches `native-window`, `ui`, `editor` or
+   `window-editor` captures. `uv run --project . --group docs python tools/capture_strip.py`
+   lists published PNGs that still carry such a strip.
 15. **A page about sound has sound, made from real material.** Use the pinned Dirt-Samples
    (`./gradlew fetchDocsDirtSamples`), not a stand-in synth that sounds like noise. A page whose
    subject is audio and has nothing to listen to should not be a page yet. One exception: a

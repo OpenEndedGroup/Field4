@@ -54,7 +54,7 @@ from check_staged_generated_artifacts import (  # noqa: E402
     _doc_asset_budget_input,
     _publication_input,
     _saved_document_input,
-    _python_tool_input,
+    _python_tool_guard_input,
     _reference_input,
     _transcript_input,
     _transcript_layout_input,
@@ -357,7 +357,7 @@ CHECKS: tuple[Check, ...] = (
         "checkPythonTools (a tools/ change that broke a tools/test_*.py suite; a demo, reference page or "
         "build.gradle.kts change that broke a corpus contract one of them holds)",
         # The lander's own selector, so precheck cannot select less than the landing does.
-        lambda c: [p for p in c.paths if _python_tool_input(p)],
+        lambda c: [p for p in c.paths if _python_tool_guard_input(p)],
         python=("tools/run_python_tests.py",),
         lander_guards=("checkPythonTools",),
     ),

@@ -3,7 +3,7 @@
 #extension GL_EXT_multiview : require
 // VIEWS
 layout(std430,buffer_reference) readonly buffer FrostShape {
-    uvec4 counts; // exposed edges, padded rectlets, reserved
+    uvec4 counts; // exposed edges, padded rectlets, even-odd flag, reserved
     vec4 pieces[]; // edge XYXY records followed by rectlet LBR T records
 };
 layout(push_constant) uniform FrostPush {

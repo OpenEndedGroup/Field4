@@ -39,6 +39,8 @@ internal class OutputAreaReplay(private val maxCharacters: Int = 8_000_000) {
     private data class Panel(val html: String, var open: Boolean? = null)
     private val panels = linkedMapOf<String, Panel>()
     private val visibility = mutableMapOf<String, Boolean>()
+    /** Each channel's [OutputAreaNote] source, and the text its panel must still contain for the note to hold. */
+    private val notes = mutableMapOf<String, Pair<String, () -> OutputAreaNote?>>()
 
     @Synchronized fun put(channel: String, html: String) {
         val open = panels[channel]?.open ?: visibility[channel]
@@ -50,8 +52,8 @@ internal class OutputAreaReplay(private val maxCharacters: Int = 8_000_000) {
 
     @Synchronized fun control(action: String, channel: String?) {
         when (action) {
-            "clear-all" -> { panels.clear(); visibility.clear() }
-            "clear" -> { panels.remove(channel); visibility.remove(channel) }
+            "clear-all" -> { panels.clear(); visibility.clear(); notes.clear() }
+            "clear" -> { panels.remove(channel); visibility.remove(channel); notes.remove(channel) }
             "open", "close" -> if (channel != null) {
                 visibility[channel] = action == "open"
                 panels[channel]?.open = action == "open"
@@ -62,6 +64,21 @@ internal class OutputAreaReplay(private val maxCharacters: Int = 8_000_000) {
     /** Channels whose panel's HTML contains [text], in insertion order. */
     @Synchronized
     fun channelsContaining(text: String): List<String> = panels.filterValues { text in it.html }.keys.toList()
+
+    /**
+     * Let the panel in [channel] describe itself to the agent with [note], for as long as its HTML
+     * contains [signature] (an id written into the panel). Whatever is displayed there next without
+     * that signature retires the note by itself, whichever order the display and this call arrive in.
+     */
+    @Synchronized fun describe(channel: String, signature: String, note: () -> OutputAreaNote?) {
+        require(signature.isNotBlank()) { "An output area note needs a signature from its panel's HTML" }
+        notes[channel] = signature to note
+    }
+
+    /** The note sources of the panels showing now, by channel in panel order; see [describe]. */
+    @Synchronized fun notes(): List<Pair<String, () -> OutputAreaNote?>> = panels.mapNotNull { (channel, panel) ->
+        notes[channel]?.takeIf { (signature, _) -> signature in panel.html }?.let { channel to it.second }
+    }
 
     /** Channels that currently hold a panel, in insertion order. */
     @Synchronized

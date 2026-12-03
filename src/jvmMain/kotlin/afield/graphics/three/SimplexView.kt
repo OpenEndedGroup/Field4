@@ -250,6 +250,7 @@ fun Box.simplexView(
     val sizing = if (width != null && width > 0) "width:${width}px" else "width:100%"
     display(channel, "<iframe src='${threeViewerIframeSource(uid)}' style='border:none;padding:0;margin:0;$sizing;height:${height}px'>")
     threeViewFor(uid).bindSource(this, "${this.id}_$name")
+    describeThreeView(channel, uid)
     return SimplexView(this, uid, width, height).also { it.showPlaceholder(note) }
 }
 

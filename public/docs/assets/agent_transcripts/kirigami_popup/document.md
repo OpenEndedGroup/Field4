@@ -32,7 +32,7 @@ start(renderer::run)
 <!-- field-box id="kirigami_popup_trace" index="1" -->
 
 ```edn [field-box id="kirigami_popup_trace" role="properties"]
-{"id" "kirigami_popup_trace" "index" 1 "name" "the popped sheet, path traced" "parents" ["root" "kirigami_popup_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "kirigami_popup_renderer"} "name" "the popped sheet, path traced" "_tombstone" false "frame" #afield/rect [2400.0 40.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_popup_trace_code_.kt" "lines" 106 "characters" 3788 "sha256" "2dc9b2eba199c1991b0518637372e0b9a1895661e1d9da989c60016a23acbf52"}]}
+{"id" "kirigami_popup_trace" "index" 1 "name" "the popped sheet, path traced" "parents" ["root" "kirigami_popup_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "kirigami_popup_renderer"} "name" "the popped sheet, path traced" "_tombstone" false "frame" #afield/rect [2400.0 40.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_popup_trace_code_.kt" "lines" 107 "characters" 3874 "sha256" "f8c50c8ab883d92508fb0a4003ceb8674a54a3bb5af9762586d8461c13be6640"}]}
 ```
 
 ```kotlin [field-property box="kirigami_popup_trace" name="code" path="kirigami_popup_trace_code_.kt"]
@@ -89,9 +89,10 @@ fun trace(): PathTracingRenderer {
         floor,
     )
     val camera = Camera(renderer).also {
-        it.at.set(8.0f, 8.5f, 11.5f)
-        it.target.set(0f, -0.6f, 0.4f)
-        it.p.fov = 0.62
+        // Low and grazing, so tiles standing out of the plane read against the floor.
+        it.at.set(9.0f, 2.6f, 11.0f)
+        it.target.set(0f, -0.5f, 0f)
+        it.p.fov = 0.6
     }
     return PathTracingRenderer(renderer, scene, environment, 1200, 736, camera, name = "kirigami-popup")
         .install()
@@ -110,10 +111,10 @@ fun report(state: KirigamiPopUp.State) = markdown(
         .format(100 * state.strain, state.meanTilt, state.maxTilt, state.stress),
 )
 
-// Launching stretches the sheet from flat to 6%, tracing each pose; then it holds. The slider moves it anywhere.
-val ramp = (0..24).map { it * 0.0025 }.toMutableList()
+// Launching stretches the sheet from flat to 15%, tracing each pose; then it holds. The slider moves it anywhere.
+val ramp = (0..30).map { it * 0.005 }.toMutableList()
 var wanted = ramp.last()
-slider("stretch (%)", min = 0.0, max = 6.0, step = 0.25, initialValue = 6.0) {
+slider("stretch (%)", min = 0.0, max = 15.0, step = 0.25, initialValue = 15.0) {
     ramp.clear()
     wanted = it / 100
 }
@@ -149,14 +150,15 @@ frames {
 <!-- field-box id="kirigami_popup_sweep" index="2" -->
 
 ```edn [field-box id="kirigami_popup_sweep" role="properties"]
-{"id" "kirigami_popup_sweep" "index" 2 "name" "tilt and stress against stretch" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tilt and stress against stretch" "_tombstone" false "frame" #afield/rect [320.0 40.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_popup_sweep_code_.kt" "lines" 24 "characters" 1168 "sha256" "50cdec6fc1914fb3324f3fc8117327e0ff5160654bc4ea88973bc97b25356bed"}]}
+{"id" "kirigami_popup_sweep" "index" 2 "name" "tilt and stress against stretch" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "tilt and stress against stretch" "_tombstone" false "frame" #afield/rect [320.0 40.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kirigami_popup_sweep_code_.kt" "lines" 41 "characters" 1835 "sha256" "1e1072b92db67d4c16768507f52ab832124e5ebeb78cce08c72e9ef60b0d3b72"}]}
 ```
 
 ```kotlin [field-property box="kirigami_popup_sweep" name="code" path="kirigami_popup_sweep_code_.kt"]
 import afield.examples.chain.KirigamiPopUp
 
 // Three sheets, each stretched through the same strains, every step relaxed from the last.
-val strains = (0..40).map { it * 0.001 }
+// Fine steps through the thresholds, then coarser ones out to 15%, where tiles would start to touch.
+val strains = (0..40).map { it * 0.001 } + (1..22).map { 0.04 + it * 0.005 }
 val thicknesses = [0.06, 0.08, 0.12]
 val runs = thicknesses.map { t -> t to KirigamiPopUp.sheet(thickness = t).sweep(strains) }
 
@@ -164,17 +166,33 @@ val percent = strains.map { it * 100 }
 val tilt =
     Chart(title = "tiles tilt once the sheet buckles", xLabel = "strain (%)", yLabel = "mean tile tilt (degrees)")
 val stress = Chart(title = "and the sheet softens", xLabel = "strain (%)", yLabel = "stress / E (x 1000)")
+val rows = StringBuilder()
 for ((t, states) in runs) {
     val critical = KirigamiPopUp.threshold(states)
-    val at4 = states.last()
-    println(
-        "t = $t: flat until strain %.2f%%, threshold / (t / bridge)^2 = %.4f; at 4%% mean tilt %.1f deg, max %.1f deg"
-            .format(100 * critical, critical / ((t / 0.12) * (t / 0.12)), at4.meanTilt, at4.maxTilt),
+    val at4 = states.first { it.strain >= 0.04 - 1e-9 }
+    val last = states.last()
+    val flatTilt = states.filter { it.strain < critical / 2 }.maxOf { it.maxTilt }
+    rows.append(
+        "| t = $t | %.2f%% | %.4f | %.2f° | %.1f° | %.1f° | %.1f° |\n"
+            .format(
+                100 * critical,
+                critical / ((t / 0.12) * (t / 0.12)),
+                flatTilt,
+                at4.meanTilt,
+                last.meanTilt,
+                last.maxTilt,
+            ),
     )
     tilt.line("t = $t", percent, states.map { it.meanTilt })
     tilt.vrule(100 * critical, "%.2f%%".format(100 * critical))
     stress.line("t = $t", percent, states.map { 1000 * it.stress })
 }
+markdown(
+    "thresholds",
+    "| Sheet | Flat until strain | Threshold / (t / bridge)² | Largest tilt below half the threshold | Mean tilt at 4% | Mean tilt at 15% | Largest tilt at 15% |\n" +
+        "| --- | --- | --- | --- | --- | --- | --- |\n" +
+        rows,
+)
 display("tilt", tilt)
 display("stress", stress)
 ```

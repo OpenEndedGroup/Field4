@@ -105,9 +105,13 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
+        "pinwheel_calculator",
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
         "vector_scenes",
         "adaptive_distribution_feedback",
+        // fline_examples.md, String art: pin-pair Möbius strip and generatrix families; pure CPU.
+        "mobius_string_art",
         "fieldml_reactive_bridge",
         "shader_study_region_checks",
         "polytope_pick_lineage",
@@ -175,6 +179,7 @@ object DemoTranscriptExecSmokeTest {
         // audio device is opened; the audio is an offline buffer displayed as a data: URI.
         "drawn_score",
         "stroke_playheads",
+        "stroke_playheads_live",
         // Two CPU boxes: a recorded mediapipe pose stream into BodyGeometry, drawn with FLine and played
         // through patTimed into an audio player. Offline buffers only; no headset, Window or Renderer.
         "chain_tracked_body",
@@ -279,9 +284,16 @@ object DemoTranscriptExecSmokeTest {
         // FLines, two knight-tour workshop views fed by them, a plotter SVG, and a box that reads the
         // drawing layer through `notation` (it draws its own demonstration stroke). CPU only.
         "uncrossed_leapers",
+        // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
+        // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
+        "engraved_atlas",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
+        // A marker sparkline and bop string, and a box printing the lines AI4 reads about them; CPU only.
+        "ai4_marker_notes",
+        // One CPU box rerun ten times; replay arms recordControl ten times and its count stays at 1.
+        "rerun_registry_flat",
         // Registers two box tools and prints where stalls go; no model and no git call on replay.
         "ai4_cold_reader",
         // Two boxes, no Window: the rates box's variables and the sheet box, whose `sheet { }` seeds
@@ -300,6 +312,7 @@ object DemoTranscriptExecSmokeTest {
         // is why running it here exercises the preamble re-entry path as well as the plugin.
         "dataframe_typed_columns",
         "spectral_examples",
+        "waveform_morph_studies", // Audio is rendered offline in every box at its default settings.
         "imaging_cv_examples",
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
@@ -353,6 +366,9 @@ object DemoTranscriptExecSmokeTest {
         // Two pure-compute Datalog rhythm boxes: grids as text and an offline Pat render to a
         // <audio> data URL (showPatAudio), plus a why() proof. No Window, no audio device.
         "datalog_rhythm_rules",
+        // Four pure-compute boxes: three print a line, the fourth drives a DatalogSession (the
+        // session AI4 keeps) over the document's box graph. No Window, no Renderer, no model.
+        "ai4_datalog_session",
         // Eight pure-compute pattern boxes; showPatRoll is drawToSVG -> display, so no Window, no
         // Renderer, no GPU and no audio device.
         "pattern_language_composition",
@@ -374,10 +390,17 @@ object DemoTranscriptExecSmokeTest {
         // Nine boxes and their connections, created and wired but never executed: the scene is the
         // starting position for the "Lay out selection" commands, which the reader runs.
         "box_layout_demo",
-        // Seven pure-compute boxes: prop inheritance through a diamond (nearer wins, then
+        // Ten pure-compute boxes: prop inheritance through a diamond (nearer wins, then
         // connection order) and fromContext / fromContextWithNameOrNull, each writing one markdown
-        // line. The examples of public/docs/why.md, in one document.
+        // line, and below them messages climbing to the nearest handler of their type (Bee's
+        // `check`s fail the replay if a reply is wrong). The examples of public/docs/why.md.
         "box_graph_demo",
+        // Five relays pass an Int token round a ring by onMessage / send; their hop reports climb to
+        // the parent, Ring, which then takes a sendAndAwait census and `check`s every count.
+        "actor_relay",
+        // Two levels of nesting (connect nested: true): inherited props through both, messages up
+        // to the container, layers with a frame per layer. Plan `check`s nested / nestedIn / layers.
+        "nested_workshop",
         // Deterministic synthesised audio and token fixtures through the real CodecVisualization
         // renderer; it deliberately does not reach for EnCodec's GPU service, so it completes here.
         "audio_ai_codec",
@@ -514,6 +537,9 @@ object DemoTranscriptExecSmokeTest {
         // GP drawing (2026-10-10): a closed periodic loop through six pins, 1-D conditioning and a
         // 2-D field, with controls. Pure CPU, FLines and heatmaps only.
         "gp_drawing",
+        // GP uncertainty (2026-12-01): epistemic vs aleatoric bands, split conformal intervals with
+        // measured coverage, and a reserve decision, each with a slider. Pure CPU, FLines only.
+        "gp_uncertainty",
         // Inspector embeds (2026-10-12): tree(), column(), a live list and logs(). Pure CPU.
         "browse_embeds",
         "pattern_condense",
@@ -653,6 +679,10 @@ object DemoTranscriptExecSmokeTest {
         // The optional Rust bridge opens a bundled design and renders both parameter values through
         // Field's CPU mesh preview. With no native artifact the box explains the build command.
         "solidcraft_intro",
+        // springrep runs as vendored WebAssembly on GraalWasm, so there is nothing optional to be
+        // missing: the bracket writes its STEP file and the cut, filleted block draws through the
+        // CPU mesh preview, no Window and no Renderer.
+        "springrep_intro",
         // The same bridge, chamfering every edge of a drilled plate of bosses and then of eleven parts,
         // through SolidCraft's own evaluator and the CPU mesh preview. Without the native artifact
         // both boxes give the build command.
@@ -736,6 +766,15 @@ object DemoTranscriptExecSmokeTest {
 
     /** Graphics demos: box bodies are compiled (real pipeline, eval skipped) but not launched. */
     internal val COMPILE_ONLY = setOf(
+        // holder_dither.md: Hölder dither in a fragment shader beneath a renderer. Opens a Window, so
+        // compile-only; HolderDitherTest covers the CPU library the page also uses.
+        "holder_dither_gpu",
+        // gpu_tech_demos.md: shell fur, tonal-art-map hatching, layered car paint and six shading steps
+        // beneath a renderer. Each opens a Window, so compile-only.
+        "gpu_demo_fur",
+        "gpu_demo_hatching",
+        "gpu_demo_car_paint",
+        "gpu_demo_shading_steps",
         // rhino_files.md: Rhino3dm.save, ribbons and a read-change-write round trip. Both boxes call
         // the optional openNURBS wrapper (./gradlew buildOpenNurbsNative), which CI and the lander
         // do not build, so the boxes are compiled here and run by Rhino3dmWriterTest where it exists.
@@ -895,6 +934,9 @@ object DemoTranscriptExecSmokeTest {
         "gpu_probe_bench",
         // These open a native Vulkan renderer; real pixels and reloads are checked separately.
         "path_tracing_materials",
+        // Opens a native renderer window and path traces the photo cube on the GPU; the fold model itself is
+        // unit-tested by HingedCellsTest.
+        "hinged_photo_cube",
         "path_tracing_camera",
         "path_tracing_glass",
         "path_tracing_subsurface",
@@ -965,6 +1007,8 @@ object DemoTranscriptExecSmokeTest {
         // arithmetic it prints is covered without a device by FabricatePassChainTest, and the
         // pixels by the four.pass-chain.smoke jvm-main.
         "four_pass_chain",
+        // opens a Vulkan window; the barrier capture needs a live renderer
+        "four_barrier_timeline",
         // Two persistent-state pass chains — a stable fluid and a jump flood — on their own Window
         // and Renderer, plus a mouse handler that paints into the fluid. Same classification and for
         // the same reason as four_pass_chain: the plan arithmetic is covered without a device by
@@ -998,6 +1042,9 @@ object DemoTranscriptExecSmokeTest {
         // fieldcv: the Python cells need JEP plus the optional cv group, and a camera; the Kotlin
         // graphics boxes are compiled.
         "fieldcv_webcam",
+        // fieldcv click-to-track: the Python cells need JEP plus the optional cv and track groups
+        // (torch, transformers) and model weights; the Kotlin graphics boxes are compiled.
+        "fieldcv_segment_tracking",
         // Pure Data: the Kotlin boxes need libpd built to run, which the build does not own, so their
         // Kotlin is compiled; the three Pd boxes are a guest language and skipped, as Python's are.
         "pure_data_demo",
@@ -1038,6 +1085,9 @@ object DemoTranscriptExecSmokeTest {
         // stroke modes and a spatial rules scene. Needs a native Window and a GPU; the
         // fline-layers-* captures in afield_four_graphics.md check the pixels.
         "fline_gpu_layers",
+        // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
+        // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
+        "engraved_terrain_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",
@@ -1141,6 +1191,15 @@ object DemoTranscriptExecSmokeTest {
         // Opens a Vulkan window for the fullscreen coverage pass; the CPU box and the coverage it
         // includes are graded by TriangleCoverageTest against 256 x 256 supersampling.
         "exact_triangle_coverage",
+        // Opens a Vulkan window to draw the cluster cut; ClusterLod itself (build, cut, cutView,
+        // simplify, coloredSoup) is graded headless by ClusterLodTest.
+        "nanite_cluster_lod",
+        // Needs VK_EXT_mesh_shader for its task and mesh shaders; ClusterLod and the packed arrays the
+        // task shader reads are graded headless by ClusterLodTest.
+        "nanite_cluster_lod_mesh",
+        // Needs VK_EXT_mesh_shader for its task and mesh shaders, and a billion source triangles of
+        // GPU time; ClusterLod.rock and the packed DAG are graded headless by ClusterLodTest.
+        "nanite_cluster_lod_field",
         // Opens a Vulkan window and renders the fabricated renderer's fixed and virtual shadow maps;
         // the same harness call is graded on the GPU by the docs smoke docs.fabricate.virtual-shadows.
         "virtual_shadow_maps",

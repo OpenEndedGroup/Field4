@@ -1,0 +1,248 @@
+# Engraved atlas plates from heightmaps; every box draws FLines on the CPU (Corsica needs the network once, then reads ~/.afield/cache/terrarium).
+name: engraved_atlas
+operations:
+- create:
+    box: 01c9440a-9660-50c5-bcbd-85c46ecdefbd
+    name: corsica plate
+    frame:
+      x: 60.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        // Corsica from the public Terrain Tiles: two zoom-8 tiles, the sea made shallow so the land gets the
+        // whole height range, cropped to the island and resampled to 180 samples across
+        val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
+
+        val style = EngravingStyle(crossHatchSlope = 1.2)
+        val plate = engrave(map, style)
+        val title = atlasLabel("Corsica", 4.0, 40.0, size = 14.0)
+
+        showPlaneGrid("${plate.summary()}" to paper(map) + plate.all() + title, columns = 1, cellWidth = 560)
+- create:
+    box: 325263fb-75ce-5909-8c2b-45f5045eddf5
+    name: colour styles
+    frame:
+      x: 340.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(110).smoothed(1)
+        val plate = engrave(map, EngravingStyle(ripples = 5)).all()
+
+        // the same plate over three washes, each with the paper's tooth showing through
+        val styles = [WashStyle.LIMNED, WashStyle.FULL_WASH, WashStyle.HEIGHTENED]
+        showPlaneGrid(
+            *styles.map { s -> s.name.lowercase().replace('_', ' ') to wash(map, s, unevenness = 1.0) + plate }.toTypedArray(),
+            columns = 3,
+            cellWidth = 300,
+        )
+- create:
+    box: 02bd3fa3-2006-59c0-9486-afeeb61b7de9
+    name: hatching close-up
+    frame:
+      x: 620.0
+      y: 60.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(2)
+        val style = EngravingStyle(contourInterval = 0.05, hatchSpacing = 1.2)
+        val interval = style.contourInterval
+
+        val contours = ArrayList<FLine>()
+        val hachures = ArrayList<FLine>()
+        var level = map.seaLevel + interval
+        while (level < 1.0) {
+            for (contour in map.levels(level)) {
+                contours +=
+                    polylineFrom(contour, closed = true).also {
+                        it.color = vec(0.16, 0.12, 0.09, 0.5)
+                        it.thickness = 0.45
+                    }
+                // one row: a stroke every hatchSpacing along the contour
+                for (start in everyAlong(contour, style.hatchSpacing)) {
+                    val dark = map.darkness(start.x.toDouble(), start.y.toDouble(), style)
+                    // ground that faces the light stays white
+                    if (dark < style.minDarkness) continue
+                    // run downhill, stopping a little short of the next contour down
+                    val path = map.downhill(start, level - interval * 0.85, maxLength = 24.0)
+                    hachures +=
+                        polylineFrom(path).also {
+                            it.color = style.ink
+                            it.thickness = 0.3 + 0.9 * dark
+                        }
+                }
+            }
+            level += interval
+        }
+
+        // the high ground in the middle of the island, close up: draw only what starts in the window
+        val window = Rect(105.0, 225.0, 90.0, 90.0)
+        fun inWindow(l: FLine) =
+            l.nodes.first().to.let { it.x in window.x..(window.x + window.w) && it.y in window.y..(window.y + window.h) }
+        val near = hachures.filter { inWindow(it) }
+        showPlaneGrid(
+            "the contours" to
+                paper(map) +
+                    contours.filter { c ->
+                        c.nodes.any {
+                            it.toOrNull?.let { p ->
+                                p.x in window.x..(window.x + window.w) && p.y in window.y..(window.y + window.h)
+                            } == true
+                        }
+                    },
+            "${near.size} hachures in rows between them" to paper(map) + near,
+            columns = 2,
+            cellWidth = 420,
+            window = window,
+        )
+- create:
+    box: 94f6ec32-ee34-528d-8367-176c22cc321c
+    name: noise island
+    frame:
+      x: 60.0
+      y: 200.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        // a made-up island: ridged noise, an edge falloff to drown the border, and a few passes of slope-limited
+        // smoothing; change the seed, the ridging or the sea level and run again
+        val island = Heightmap.procedural(seed = 11, size = 220, ridged = 0.6)
+        val plate = engrave(island, EngravingStyle(hatchSpacing = 2.6, relief = 30.0, ripples = 9, rippleSpacing = 2.0))
+        val name = [atlasLabel("Insula", 4.0, 12.0, size = 9.0), atlasLabel("Incognita", 4.0, 25.0, size = 9.0, seed = 6)]
+
+        showPlaneGrid(
+            "engraved" to paper(island) + plate.all() + name,
+            "heightened" to wash(island, WashStyle.HEIGHTENED) + plate.all() + name,
+            columns = 2,
+            cellWidth = 440,
+        )
+- create:
+    box: b985a364-961c-5de9-b15a-a415739d796b
+    name: engraving sliders
+    frame:
+      x: 340.0
+      y: 200.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        val island = Heightmap.procedural(seed = 11, size = 160, ridged = 0.6)
+        var style = EngravingStyle(ripples = 6, rippleSpacing = 2.0)
+
+        // redraw the plate whenever a slider moves
+        fun draw() {
+            val plate = engrave(island, style)
+            lines(paper(island) + plate.all(), channel = "plate", w = 520.0, h = 520.0, fitToSize = true)
+        }
+
+        controlGroup("Engraving") {
+            slider("hatch spacing", min = 0.8, max = 4.0, initialValue = style.hatchSpacing) {
+                style = style.copy(hatchSpacing = it)
+                draw()
+            }
+            slider("relief", min = 5.0, max = 60.0, initialValue = style.relief) {
+                style = style.copy(relief = it)
+                draw()
+            }
+            slider("light angle (degrees)", min = 0.0, max = 360.0, initialValue = 225.0) {
+                val a = Math.toRadians(it)
+                style = style.copy(light = vec(Math.cos(a), Math.sin(a)))
+                draw()
+            }
+        }
+        draw()
+- create:
+    box: fdd12739-808a-5b26-9e6a-d7e1abdae8b9
+    name: plotter svg
+    frame:
+      x: 620.0
+      y: 200.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.leaper.plotterSvg
+        import afield.geometry.terrain.*
+
+        val island = Heightmap.procedural(seed = 11, size = 220, ridged = 0.6)
+        val plate = engrave(island, EngravingStyle(hatchSpacing = 2.6, relief = 30.0, ripples = 9, rippleSpacing = 2.0))
+
+        // strokes only, fitted to an A4 sheet: one <path> per stroke for a pen plotter
+        val name = [atlasLabel("Insula", 4.0, 12.0, size = 9.0), atlasLabel("Incognita", 4.0, 25.0, size = 9.0, seed = 6)]
+        val svg = plotterSvg(plate.all() + name)
+        val file = java.io.File(System.getProperty("java.io.tmpdir"), "insula_incognita.svg")
+        file.writeText(svg)
+        print("${svg.lines().count { it.startsWith("<path") }} pen paths, ${svg.length / 1024} KiB -> $file")
+- create:
+    box: 549d225a-e7ce-5daa-8e86-771c4a19f1fd
+    name: engraved to coloured
+    frame:
+      x: 620.0
+      y: 340.0
+      w: 240.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.geometry.terrain.*
+
+        val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(200).smoothed(2)
+        val plate = engrave(map, EngravingStyle(ripples = 5)).all()
+        val colours = wash(map, WashStyle.HEIGHTENED)
+
+        // 0 is the bare engraving, 1 the full colour with the engraving printed lighter over it
+        fun draw(colour: Double) {
+            val picture = paper(map) + faded(colours, colour) + faded(plate, 1.0 - 0.45 * colour)
+            lines(picture, channel = "plate", w = 360.0, h = 700.0, fitToSize = true)
+        }
+
+        slider("engraved ↔ coloured", min = 0.0, max = 1.0, initialValue = 0.5) { draw(it) }
+        draw(0.5)
+- execute:
+    box: 01c9440a-9660-50c5-bcbd-85c46ecdefbd
+    property: code
+- execute:
+    box: 325263fb-75ce-5909-8c2b-45f5045eddf5
+    property: code
+- execute:
+    box: 02bd3fa3-2006-59c0-9486-afeeb61b7de9
+    property: code
+- execute:
+    box: 94f6ec32-ee34-528d-8367-176c22cc321c
+    property: code
+- execute:
+    box: b985a364-961c-5de9-b15a-a415739d796b
+    property: code
+- execute:
+    box: fdd12739-808a-5b26-9e6a-d7e1abdae8b9
+    property: code
+- execute:
+    box: 549d225a-e7ce-5daa-8e86-771c4a19f1fd
+    property: code
+- await:
+    wait: pending
+description: 'A heightmap as a sixteenth-century engraved atlas plate: Corsica from Terrain Tiles and a noise island, hachures,
+  sea ripples, three colour washes, sliders and a plotter SVG.'
+docs:
+- page: engraved_atlas.md
+  why: What each kind of stroke is, the colouring styles and the parameters.

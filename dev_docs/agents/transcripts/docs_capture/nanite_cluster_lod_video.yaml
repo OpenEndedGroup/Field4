@@ -1,0 +1,331 @@
+name: nanite_cluster_lod_video
+description: >-
+  The video of afield_four_graphics.md's cluster level-of-detail section: three copies of a
+  million-triangle torus drawn by ClusterLodView's task/mesh-shader path on a 1280 x 720 window, the
+  camera dollying in, around and out over twelve seconds while the tori turn, the cut refining and
+  coarsening live. Needs a GPU with VK_EXT_mesh_shader.
+docs:
+  - page: afield_four_graphics.md
+    why: "Builds the cluster level-of-detail video."
+operations:
+  - create:
+      box: agent_graphics_context
+      name: renderer
+      frame:
+        x: 40.0
+        y: 40.0
+        w: 300.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field", false, Rect(0.0, 0.0, 1280.0, 720.0))
+              Renderer(window)
+          }
+
+          println("agent graphics renderer ready")
+          start(renderer::run)
+  - launch:
+      box: agent_graphics_context
+      property: code
+      type: code
+      strand: renderer
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field", false, Rect(0.0, 0.0, 1280.0, 720.0))
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+  - wait:
+      frames: 3
+  - create:
+      box: lod_video
+      name: cluster LOD video
+      frame:
+        x: 400.0
+        y: 40.0
+        w: 320.0
+        h: 100.0
+      properties:
+        code: |
+          /*
+          The cluster-LOD video: three copies of a million-triangle torus drawn by task and mesh shaders while
+          the camera dollies in, circles and pulls back out over twelve seconds, and the tori turn once. The
+          threshold stays at 4 pixels, so the cut refines as the camera closes in and coarsens as it leaves.
+          The path is a function of time, so the video loops.
+          */
+          val (torusPos, torusIdx) = ClusterLod.torus(1024, 512, bumps = 0.05f)
+          val view = ClusterLodView(ClusterLod.build(torusPos, torusIdx))
+          view.pixels = 4.0
+
+          val module = meshModuleHere()
+          renderer += "cluster-lod-video" to module
+          val places = [vec(-1.45, 0.0, 0.7), vec(1.45, 0.0, 0.7), vec(0.0, 0.0, -1.4)]
+          for ((i, place) in places.withIndex()) {
+              module += "torus$i" to view.attach(MeshMesh(renderer, module), place = place)
+          }
+
+          val period = 12.0
+          val start = System.nanoTime()
+          loop {
+              val u = ((System.nanoTime() - start) / 1e9 / period) % 1.0
+              val closeness = 0.5 - 0.5 * Math.cos(2 * Math.PI * u)
+              val distance = 6.2 - 3.6 * closeness
+              val azimuth = 0.6 + 2 * Math.PI * u
+              view.camera.at = vec(distance * Math.sin(azimuth), 0.7 + 0.35 * distance, distance * Math.cos(azimuth))
+              view.turn = 2 * Math.PI * u
+              true
+          }
+        task: |
+          #version 460
+          #extension GL_EXT_mesh_shader : require
+          #extension GL_EXT_buffer_reference : require
+
+          // The cluster DAG, uploaded once by ClusterLodView.
+          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+
+          layout(push_constant) uniform pcs {
+              mat4 p;
+              mat4 m;
+              vec4 eye;   // camera position; w = pixels per unit at distance 1
+              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
+              lodVerts lodVerts;
+              lodClusters lodClusters;
+              lodTris lodTris;
+          } pc;
+
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
+          // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
+          float projected(float err, vec4 sphere) {
+              if (err >= 1e29) return 1e30;
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
+              return err / d * pc.eye.w;
+          }
+
+          // The cut: drawn when its own error is at most the threshold and its group's is above it.
+          bool inCut(int c) {
+              vec4 self = pc.lodClusters.c[4 * c];
+              vec4 parent = pc.lodClusters.c[4 * c + 1];
+              vec4 errors = pc.lodClusters.c[4 * c + 2];
+              return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+          }
+
+          // One task invocation per cluster: it makes the cut (and a frustum test) and emits two mesh
+          // workgroups, each drawing up to 64 of the cluster's triangles, for every cluster it keeps.
+          layout(local_size_x = 32) in;
+
+          struct Payload { uint entries[64]; };
+          taskPayloadSharedEXT Payload payload;
+          shared uint kept;
+
+          // Is the sphere at least partly inside the four side planes of the view frustum?
+          bool inFrustum(vec4 sphere) {
+              mat4 vp = pc.p * pc.m;
+              vec3 c = toWorld(sphere.xyz);
+              for (int i = 0; i < 4; i++) {
+                  int axis = i / 2;
+                  float sgn = (i % 2 == 0) ? 1.0 : -1.0;
+                  vec4 plane = vec4(vp[0][3], vp[1][3], vp[2][3], vp[3][3]) + sgn * vec4(vp[0][axis], vp[1][axis], vp[2][axis], vp[3][axis]);
+                  plane /= length(plane.xyz);
+                  if (dot(plane.xyz, c) + plane.w < -sphere.w) return false;
+              }
+              return true;
+          }
+
+          void main() {
+              if (gl_LocalInvocationIndex == 0) kept = 0;
+              barrier();
+              int c = int(gl_GlobalInvocationID.x);
+              if (c < int(pc.lod.z) && inCut(c) && inFrustum(pc.lodClusters.c[4 * c])) {
+                  uint slot = atomicAdd(kept, 2);
+                  payload.entries[slot] = uint(c) * 2u;
+                  payload.entries[slot + 1] = uint(c) * 2u + 1u;
+              }
+              barrier();
+              EmitMeshTasksEXT(kept, 1, 1);
+          }
+        mesh: |
+          #version 460
+          #extension GL_EXT_mesh_shader : require
+          #extension GL_EXT_buffer_reference : require
+
+          // The cluster DAG, uploaded once by ClusterLodView.
+          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+
+          layout(push_constant) uniform pcs {
+              mat4 p;
+              mat4 m;
+              vec4 eye;   // camera position; w = pixels per unit at distance 1
+              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
+              lodVerts lodVerts;
+              lodClusters lodClusters;
+              lodTris lodTris;
+          } pc;
+
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
+          // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
+          float projected(float err, vec4 sphere) {
+              if (err >= 1e29) return 1e30;
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
+              return err / d * pc.eye.w;
+          }
+
+          // The cut: drawn when its own error is at most the threshold and its group's is above it.
+          bool inCut(int c) {
+              vec4 self = pc.lodClusters.c[4 * c];
+              vec4 parent = pc.lodClusters.c[4 * c + 1];
+              vec4 errors = pc.lodClusters.c[4 * c + 2];
+              return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+          }
+
+          // Each workgroup draws one half (up to 64 triangles) of one cluster the task shader kept,
+          // three vertices per triangle so every triangle has its own barycentric corners.
+          layout(local_size_x = 64) in;
+          layout(triangles, max_vertices = 192, max_primitives = 64) out;
+
+          struct Payload { uint entries[64]; };
+          taskPayloadSharedEXT Payload payload;
+
+          layout(location = 0) flat out int clusterId[];
+          layout(location = 1) flat out int level[];
+          layout(location = 2) flat out float selfError[];
+          layout(location = 3) flat out float parentError[];
+          layout(location = 4) flat out int triangleId[];
+          layout(location = 5) out vec3 bary[];
+          layout(location = 6) out vec3 wpos[];
+
+          void main() {
+              uint entry = payload.entries[gl_WorkGroupID.x];
+              int c = int(entry >> 1);
+              int start = int(entry & 1u) * 64;
+              vec4 errors = pc.lodClusters.c[4 * c + 2];
+              vec4 info = pc.lodClusters.c[4 * c + 3];
+              int count = clamp(int(errors.w) - start, 0, 64);
+              SetMeshOutputsEXT(uint(count * 3), uint(count));
+              int i = int(gl_LocalInvocationIndex);
+              if (i >= count) return;
+              int tri = int(info.x) + start + i;
+              vec4 t = pc.lodTris.t[tri];
+              for (int k = 0; k < 3; k++) {
+                  int v = 3 * i + k;
+                  vec3 pos = toWorld(pc.lodVerts.v[int(t[k])].xyz);
+                  gl_MeshVerticesEXT[v].gl_Position = pc.p * pc.m * vec4(pos, 1.0);
+                  clusterId[v] = c;
+                  level[v] = int(errors.z);
+                  selfError[v] = errors.x;
+                  parentError[v] = errors.y;
+                  triangleId[v] = start + i;
+                  bary[v] = vec3(k == 0, k == 1, k == 2);
+                  wpos[v] = pos;
+              }
+              gl_PrimitiveTriangleIndicesEXT[i] = uvec3(3 * i, 3 * i + 1, 3 * i + 2);
+          }
+        fragment: |
+          #version 450
+          #extension GL_EXT_buffer_reference : require
+
+          // The cluster DAG, uploaded once by ClusterLodView.
+          layout(std430, buffer_reference) readonly buffer lodVerts { vec4 v[]; };    // x, y, z, 1 per vertex
+          layout(std430, buffer_reference) readonly buffer lodClusters { vec4 c[]; }; // four vec4s per cluster
+          layout(std430, buffer_reference) readonly buffer lodTris { vec4 t[]; };     // i0, i1, i2, cluster
+
+          layout(push_constant) uniform pcs {
+              mat4 p;
+              mat4 m;
+              vec4 eye;   // camera position; w = pixels per unit at distance 1
+              vec4 lod;   // x = error threshold in pixels, y = seconds, z = clusters, w = triangles
+              vec4 place; // where this copy is drawn: xyz = position, w = turn about y in radians
+              lodVerts lodVerts;
+              lodClusters lodClusters;
+              lodTris lodTris;
+          } pc;
+
+          // Where a point of this copy of the mesh lands: turned by place.w about y, then moved to place.xyz.
+          vec3 toWorld(vec3 p) {
+              float c = cos(pc.place.w);
+              float s = sin(pc.place.w);
+              return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pc.place.xyz;
+          }
+
+          // A cluster's error in pixels, seen from the eye: error over the distance to the nearest point of its sphere.
+          float projected(float err, vec4 sphere) {
+              if (err >= 1e29) return 1e30;
+              float d = max(length(toWorld(sphere.xyz) - pc.eye.xyz) - sphere.w, 1e-4);
+              return err / d * pc.eye.w;
+          }
+
+          // The cut: drawn when its own error is at most the threshold and its group's is above it.
+          bool inCut(int c) {
+              vec4 self = pc.lodClusters.c[4 * c];
+              vec4 parent = pc.lodClusters.c[4 * c + 1];
+              vec4 errors = pc.lodClusters.c[4 * c + 2];
+              return projected(errors.x, self) <= pc.lod.x && projected(errors.y, parent) > pc.lod.x;
+          }
+
+          layout(location = 0) flat in int clusterId;
+          layout(location = 1) flat in int level;
+          layout(location = 2) flat in float selfError;
+          layout(location = 3) flat in float parentError;
+          layout(location = 4) flat in int triangleId;
+          layout(location = 5) in vec3 bary;
+          layout(location = 6) in vec3 wpos;
+          layout(location = 0) out vec4 color;
+
+          vec3 hue(float h) { return clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
+
+          void main() {
+              vec3 n = normalize(cross(dFdx(wpos), dFdy(wpos)));
+              float light = 0.35 + 0.65 * abs(dot(n, normalize(vec3(0.4, 0.8, 0.3))));
+              // hue by DAG level, so the cut's level visibly changes with distance; each cluster a little
+          // lighter or darker, and every triangle's edges drawn faintly
+          vec3 base = mix(hue(0.58 + float(level) * 0.15), vec3(1.0), 0.2) * (0.78 + 0.22 * fract(float(clusterId) * 0.61803));
+          vec3 e = smoothstep(vec3(0.0), fwidth(bary) * 1.1, bary);
+          float edge = 1.0 - min(min(e.x, e.y), e.z);
+          color = vec4(mix(base * light, base * 0.25, edge * 0.6), 1.0);
+          }
+  - connect:
+      parent: agent_graphics_context
+      child: lod_video
+  - launch:
+      box: lod_video
+      property: code
+  - await:
+      wait: pending
+  - wait:
+      frames: 30

@@ -88,6 +88,16 @@ class SharedLines:
             self._counts[: len(polylines)] = [len(p) for p in polylines]
         self._k.publish(total, len(polylines))
 
+    def read(self) -> list[np.ndarray]:
+        """The newest published polylines, whoever published them, as normalized ``(n, 2)`` arrays.
+
+        This is how Kotlin talks back: a box that publishes to ``NumpyShared.lines(name)`` (mouse
+        clicks, say) is read here.
+        """
+        # Kotlin properties arrive through JEP as getters: FLine.nodes is getNodes(), Node.to is getTo()
+        return [np.float32([[n.getTo().x, n.getTo().y] for n in f.getNodes()]).reshape(-1, 2)
+                for f in self._k.lines()]
+
     def draw(self, channel: str = "lines", width: float = 480, height: float = 270) -> None:
         """Preview the published lines as SVG in the current box's output."""
         NumpyShared.draw(PythonInterface.thisBox, self._k, channel, float(width), float(height))
@@ -131,3 +141,27 @@ def image(name: str, height: int = 0, width: int = 0) -> SharedImage:
 
 def lines(name: str) -> SharedLines:
     return SharedLines(name)
+
+
+class Clicks:
+    """Points a Kotlin box publishes to ``NumpyShared.lines(name)``, handed out once each.
+
+    The Kotlin side keeps every click so far as one polyline; :meth:`new` returns the ones this
+    reader has not seen yet, as normalized ``(x, y)`` tuples. Safe to call every frame.
+    """
+
+    def __init__(self, name: str = "clicks"):
+        self.lines = lines(name)
+        self._seen = 0
+
+    def new(self) -> list[tuple[float, float]]:
+        found = self.lines.read()
+        points = found[0] if found else np.zeros((0, 2), np.float32)
+        if len(points) < self._seen:  # the Kotlin box was re-run and started again
+            self._seen = 0
+        fresh, self._seen = points[self._seen:], len(points)
+        return [(float(x), float(y)) for x, y in fresh]
+
+
+def clicks(name: str = "clicks") -> Clicks:
+    return Clicks(name)

@@ -3,6 +3,7 @@ name: nightly-ci
 title: Nightly CI
 summary: Builds main from clean, fixes Kotlin warnings that are new since the last run, runs the full docs build and smoke catalog as the test suite, and writes a report.
 kind: agent
+runner: claude
 schedule: 32 0 * * *
 runtime-hours: 4
 disk-gib: 36
@@ -15,6 +16,10 @@ verdict: (?m)^## Verdict\n+([^\n]+)|^(skipped[^\n]*)
 ---
 
 # Nightly CI
+
+Before anything else, read Marc's mail: `python3 $REPO/tools/routines.py mail inbox nightly-ci`.
+Messages there override this routine's defaults; post what only he can decide with `mail post`
+(`$REPO/routines/MAILBOX.md`).
 
 You are running Field·4's nightly AI-CI, unattended. Nobody is awake, so never ask a question: make
 the best call, record your reasoning, and carry on.
