@@ -128,6 +128,9 @@ echo codex > ~/.afield/agent
 The environment variable wins over the file, and with neither set the agent is `claude`. Any other
 name is ignored. The file is read each time an agent starts, so changing it needs no restart.
 
+The [overnight routines](routines.md) that land their work (`weekly-changelog`, `docs-voice`,
+`completion-corpus`) send it through this same queue, so their branches arrive like anyone else's.
+
 To fix a bounce yourself, fix the branch, commit, and enqueue again. To bring `main` into your
 branch while you work, use `tools/merge_regen.py main`, which regenerates generated files
 instead of making you hand-merge them.
