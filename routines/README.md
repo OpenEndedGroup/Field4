@@ -125,7 +125,10 @@ routine starts in a process of its own, so routines whose windows overlap (night
 and self-improvement all run through the small hours) run side by side; a `quiet: yes` routine waits
 until nothing else runs, and nothing starts while it does. Runs record exit codes and deadlines in
 `~/.afield/routines/<name>/`, and are bounded by `runtime-hours`. Claude runs may use the Agent tool,
-which the routines that launch their own agents need. Each wake also writes `scheduler-heartbeat.json`, which
+which the routines that launch their own agents need. On its own, `claude -p` stops a run's
+background agents 10 minutes after its last turn and exits 0; the runner sets
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours` so a run waits for its agents'
+reports, and a run whose agents were stopped anyway reads "could not finish" on the page. Each wake also writes `scheduler-heartbeat.json`, which
 the page reads to say whether anything is listening. On other systems, call
 `tools/routines.py tick` from a system timer once a minute.
 

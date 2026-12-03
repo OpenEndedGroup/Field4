@@ -1134,6 +1134,11 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     entry = entry_for(load_config(repo), routine.name)
     choice = runner_choice(routine, entry, runner, model, effort)
     agent = choice["runner"]
+    if agent == "claude":
+        # `claude -p` waits only 10 minutes after its last turn for the background agents it
+        # started, then stops them and exits 0. A routine that fans out and waits for its agents'
+        # notifications needs it to wait as long as the run may last.
+        env.setdefault("CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", claude_background_wait(routine))
     session_id = None
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
@@ -1269,6 +1274,27 @@ SIGN_IN_FAILURE = re.compile(r"Failed to authenticate|login reached its time lim
                              r"Not logged in|401 Unauthorized", re.IGNORECASE)
 
 
+# What `claude -p` prints when it gives up waiting for the background agents a run started.
+STOPPED_BACKGROUND = re.compile(r"(?m)^Background tasks still running (\S+) after the last turn \((.*?)\); stopping them\.")
+
+
+def claude_background_wait(routine: Routine) -> str:
+    """CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS for a run: its runtime-hours, or 0 (no limit) when it
+    has none. A scheduled run is still ended at its runtime-hours by the runner itself."""
+    hours = routine.runtime_hours
+    return str(int(hours * 3_600_000)) if math.isfinite(hours) and hours > 0 else "0"
+
+
+def stopped_background(text: str) -> str | None:
+    """How a run whose background agents Claude stopped before they finished reads, or None."""
+    match = STOPPED_BACKGROUND.search(text)
+    if not match:
+        return None
+    agents = re.findall(r'subagent "([^"]+)"', match.group(2))
+    what = f"{len(agents)} background agent{'s' if len(agents) != 1 else ''} ({', '.join(agents)})" if agents else "its background work"
+    return f"could not finish: Claude stopped {what} {match.group(1)} after its last turn"
+
+
 def sign_in_failure(text: str) -> str | None:
     """The runner a failed run's log could not sign in to, or None. Only a run that exited non-zero
     counts, and only its last lines, so a routine that merely discusses sign-in is not flagged."""
@@ -1283,6 +1309,9 @@ def _verdict(routine: Routine, text: str) -> str:
     failed = sign_in_failure(text)
     if failed:
         return f"could not sign in to {failed}: nothing ran (see This machine, at the top of the Routines page)"
+    stopped = stopped_background(text)
+    if stopped:
+        return _clip(stopped)
     pattern = routine.get("verdict")
     if pattern:
         try:
@@ -1816,6 +1845,10 @@ def handoff_brief(routine: Routine, source: str, repo: Path) -> Path:
         f"- Its full log is `{path}` ({path.stat().st_size:,} bytes). It is long: read its end first,"
         f" `tail -n 200 {path}`, then search it for what you need.",
     ]
+    stopped = stopped_background(text)
+    if stopped:
+        lines.append(f"- {stopped.removeprefix('could not finish: ')}, so their work is unfinished:"
+                     " look in their worktrees before starting anything again.")
     if session:
         lines.append(f"- Its own {session['agent']} session was `{session['id']}`"
                      + ("" if session["resumable"] else ", which no longer exists") + ".")
