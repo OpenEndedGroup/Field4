@@ -1462,6 +1462,9 @@ internal class BoundsTracker {
  *
  * @param inspector the measure / section / explode block, or `null`. With `null` the payload is byte
  * for byte what it was before any of this existed, and the viewer takes its old path.
+ * @param groupIndices one assembly-group index per source line, `-1` for a line that stays put, when
+ * the caller has already numbered the groups — `three { … }` does, so that its lines and its meshes
+ * share one list. Exclusive with [groupKeys]; the inspector's group names are then left as they are.
  */
 internal fun buildThreeGeometryPayload(
     uid: String,
@@ -1471,14 +1474,18 @@ internal fun buildThreeGeometryPayload(
     editable: Boolean,
     groupKeys: List<String>? = null,
     inspector: ThreeInspector? = null,
-    onEditCommitted: ((List<FLine>) -> Unit)? = null
+    onEditCommitted: ((List<FLine>) -> Unit)? = null,
+    groupIndices: List<Int>? = null,
 ): ThreeGeometryPayload {
     val sourceLines = lines.toList()
     require(groupKeys == null || groupKeys.size == sourceLines.size) {
         "one assembly-group key per line, please: ${groupKeys!!.size} keys for ${sourceLines.size} lines"
     }
+    require(groupIndices == null || (groupKeys == null && groupIndices.size == sourceLines.size)) {
+        "group indices replace group keys, one per line: ${groupIndices!!.size} indices for ${sourceLines.size} lines"
+    }
     val groupNames = groupKeys?.let { distinctGroupNames(it) }
-    val groupOfLine = groupKeys?.map { groupNames!!.indexOf(it) }
+    val groupOfLine = groupIndices ?: groupKeys?.map { groupNames!!.indexOf(it) }
     val lineGroups = if (groupOfLine != null) ArrayList<Float>() else null
     val meshGroups = if (groupOfLine != null) ArrayList<Float>() else null
     val pointGroups = if (groupOfLine != null) ArrayList<Float>() else null

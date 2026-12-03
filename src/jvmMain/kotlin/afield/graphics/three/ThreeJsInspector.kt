@@ -14,6 +14,7 @@ import afield.geometry.path.FLine
 import afield.ui.visualization.lines
 
 import afield.document.graph.Box
+import afield.graphics.render.explodeGroup
 import afield.graphics.render.label
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.EncodeDefault
@@ -406,8 +407,9 @@ class ThreeInspectorView internal constructor(
  * ```
  *
  * @param groupBy what counts as one part of the assembly. The default is the FLine's
- * [afield.graphics.render.label], which is what the `panel-*` documents already set, falling back to one group
- * per line for unlabelled figures — so an existing figure explodes sensibly with no extra work.
+ * [afield.graphics.render.explodeGroup] when it has one, else its [afield.graphics.render.label], which is
+ * what the `panel-*` documents already set, falling back to one group per line for unlabelled figures —
+ * so an existing figure explodes sensibly with no extra work.
  * @param units appended to every dimension: `"mm"`.
  * @param controls further toolbar controls to show; measure, section, explode and Parts come with the
  * inspector. See [ThreeControls].
@@ -419,7 +421,7 @@ fun Box.threeInspect(
     height: Int = 520,
     samplesPerCubic: Int = 48,
     autoFrame: Boolean = true,
-    groupBy: (FLine) -> String = { it.label ?: "" },
+    groupBy: (FLine) -> String = { it.explodeGroup ?: it.label ?: "" },
     explode: ThreeExplode = ThreeExplode(),
     section: ThreeSection = ThreeSection(),
     measurements: List<ThreeMeasurement> = emptyList(),
