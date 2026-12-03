@@ -604,11 +604,17 @@ In the journal worktree (`$JOURNAL`):
   to resume, naming what its last log shows. An expired-token death (HTTP 401) is handled the
   same way as a 429: resume, don't abandon. 2026-11-15 lost six hours on two branches because a
   progress check read commits and missed the timestamps.
-- **Before reporting a branch done, run the lander's cheap guards in its worktree:**
+- **Before reporting a branch done, run the lander's source-scanning guards in its worktree:**
   `generateCodebaseReference` (for any new `.kt`), then `./gradlew --continue checkKDocAttachment
-  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat checkBoxCodeCompiles citationGates`.
-  2026-11-15 branch 1 failed four of those five on first run: raw fences, a `listOf`, an unformatted
-  transcript and an unclassified transcript.
+  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`. 2026-11-15 branch 1 failed
+  four of five such guards on first run: raw fences, a `listOf`, an unformatted transcript and an
+  unclassified transcript. **Not `checkBoxCodeCompiles`, the smoke suite, or a full test run:** those
+  are the lander's, which runs them once per batch. On 2026-12-03 every agent ran
+  `checkBoxCodeCompiles` (an 8 GiB JVM, 15–40 minutes) in its own worktree at once; with the Kotlin
+  daemon that was 25 GiB of swap and load 150, and the lander's own tests timed out. Every
+  check or test build now waits for the machine's load slot (`tools/machine_loads.py`), so a heavy
+  guard you run yourself waits behind the lander's and holds up the other agents' after it; enqueue
+  and let a bounce tell you instead.
 - **A rate-limit death is NOT a failure; it is a pause.** If agents die with `HTTP 429 … session
   limit · resets <time>`, do not end your turn and wait for the human. Arm a wakeup for reset +
   ~2 min (for example a background `sleep` sized to the gap, which re-invokes you when it exits), then
