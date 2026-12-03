@@ -1,0 +1,114 @@
+name: box_of_smoke
+description: >
+  Box of Smoke: smoke rising in a closed box on the GPU, by the stable-fluids method with a real
+  pressure projection. Three boxes: a renderer with a portrait window, a smoke box that builds a
+  ShaderSmokeSystem (advection, buoyancy, vorticity confinement, Jacobi pressure solve, projection)
+  with sliders and publishes it as the prop `smoke`, and a measure box beneath it that reads back
+  one frame's velocity before and after the projection and prints the divergence of each for a
+  sweep of Jacobi iteration counts. Requires a GPU/Vulkan window; capture it with a follow-on
+  `native-screenshot <path> --uid smoke_renderer`.
+docs:
+  - page: afield_four_graphics.md
+    why: "Includes the Box of Smoke walkthrough this document builds."
+operations:
+  - create:
+      box: smoke_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          // once: re-running this box keeps the existing window and renderer
+          once.renderer {
+              window = Window("Box of smoke", initialDimensions = Rect(80.0, 80.0, 512.0, 768.0))
+              Renderer(window)
+          }
+          println("renderer ready")
+          // the frame loop runs as this box's coroutine; stopping the box stops rendering
+          start(renderer::run)
+  - create:
+      box: smoke_box
+      name: box of smoke
+      frame: { x: 340.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          Smoke rising in a closed box. Every frame the velocity is carried along by itself,
+          pushed up by heat and down by the smoke's weight, and then made divergence-free by
+          a pressure solve: the Jacobi sweeps find the pressure whose gradient cancels every
+          cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
+          behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
+          The grid is 256 x 384 cells, half the window's pixels on each side.
+          */
+          prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+              width = 256
+              height = 384
+              pressureIterations = 40
+          }
+
+          // this installs the editable velocity step in this box's fragment tab
+          smoke.installInto()
+
+          slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
+              smoke.settings.pressureIterations = it.toInt()
+          }
+          slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
+              smoke.settings.buoyancy = it.toFloat()
+          }
+          slider("vorticity confinement", min = 0.0, max = 1.0, step = 0.01, initialValue = 0.25) {
+              smoke.settings.vorticity = it.toFloat()
+          }
+          // 0 smoke, 1 density, 2 temperature, 3 velocity, 4 pressure, 5 divergence, 6 curl
+          slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
+              smoke.settings.view = SmokeView.entries[it.toInt()]
+          }
+  - create:
+      box: smoke_measure
+      name: measure divergence
+      frame: { x: 340.0, y: 160.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          Measures the projection. For each sweep count, the solve starts from zero pressure
+          (no warm start), runs a few frames, and then one frame's velocity is read back
+          before and after the projection; the divergence of both is recomputed on the CPU.
+          The last row is the running setting, 40 sweeps starting from the previous frame's
+          pressure, which is what the picture uses.
+          */
+          val sweeps = listOf(0, 1, 4, 16, 40, 160)
+          val running = smoke.settings.pressureIterations
+
+          frames {
+              val rows = mutableListOf<SmokeDivergenceReport>()
+              for (n in sweeps) {
+                  smoke.settings.warmStart = false
+                  smoke.settings.pressureIterations = n
+                  repeat(3) { frame() }
+                  rows += smoke.measureDivergence().await()
+              }
+              smoke.settings.warmStart = true
+              smoke.settings.pressureIterations = running
+              repeat(60) { frame() }
+              rows += smoke.measureDivergence().await()
+
+              rows.forEach { println("$it") }
+              val table = rows.joinToString("\n") { r ->
+                  "| ${r.iterations}${if (r.warmStart) " warm" else ""} | %.2e | %.2e | %.0f× |".format(r.rmsBefore, r.rmsAfter, r.reduction)
+              }
+              markdown(
+                  "divergence",
+                  "| sweeps | rms div before | rms div after | reduction |\n| --- | --- | --- | --- |\n$table"
+              )
+              displayOpen("divergence")
+          }
+  - connect: { parent: smoke_renderer, child: smoke_box }
+  - connect: { parent: smoke_box, child: smoke_measure }
+  - launch: { box: smoke_renderer, property: code, strand: renderer }  # renderer first — it owns the loop
+  - await: {}
+  - launch: { box: smoke_box, property: code }
+  - await: {}

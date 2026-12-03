@@ -4990,6 +4990,26 @@ same two boxes are lessons 10 and 10b of `canonical_graphics`;
 
 [Open →](offline.html?file=assets/agent_transcripts/lattice_boltzmann_cylinder/metadata.edn)
 
+### box_of_smoke
+
+**Smoke in a closed box**, by the stable-fluids method with a real pressure solve. Three boxes: a
+renderer that opens a portrait window, a smoke box that builds a [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) and
+publishes it as `smoke`, with sliders for the pressure sweeps, buoyancy, vorticity confinement and
+the view, and a measure box beneath it (not launched by the transcript) that reads back one frame's
+velocity before and after the projection and tabulates the divergence of both for a sweep of Jacobi
+counts. Launch the measure box to see how far each count gets, cold and warm-started. The smoke
+box's `fragment` tab is the velocity step.
+[Smoke in a box: a pressure solve](afield_four_graphics.md#box-of-smoke) walks through it.
+
+![Grey smoke rolling up into a mushroom cap above a bright jet near the floor of a dark box](assets/afield_four_graphics/box-of-smoke.png)
+
+- Building and measuring the smoke:
+  [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) —
+  [`installInto`](reference/alife.md#alife-smoke-kt--shadersmokesystem--installinto),
+  [`measureDivergence`](reference/alife.md#alife-smoke-kt--shadersmokesystem--measuredivergence).
+
+[Open →](offline.html?file=assets/agent_transcripts/box_of_smoke/metadata.edn)
+
 ### forest_fire
 
 A **forest fire** on the GPU, in a square window. A renderer box, a forest box that builds a
