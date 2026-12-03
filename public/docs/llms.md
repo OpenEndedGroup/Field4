@@ -10,7 +10,7 @@ one above it.
 Open **Welcome → AI → LLMs**, or go to `/llms.html`. The left of the page lists every job and
 the registration it runs on; the right lists the registrations, with a form for adding one.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x2600" clip-selector="#docs-llms-crop" screenshot="assets/llms/page.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-page" alt="The whole LLMs page. On the left, What uses what: the coding agents (Coding agent, the landing queue fixer and questions, the docs revision pass, handoff sessions), the routines each with its registration, AI4's chat, small jobs, fallback and the jobs that inherit them, and the cold reader. On the right, the registrations, CLIs then API endpoints, each with what it runs, the key it found and Check, Edit and Remove; below them the Register an LLM form. Private endpoint addresses and home-folder paths read as redacted."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1100" clip-selector="#docs-llms-crop" screenshot="assets/llms/page.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-page" alt="The LLMs page as it opens. On the left, What uses what: Coding agent on its default, the landing queue fixer and questions, the docs revision pass and handoff sessions inheriting it, then the routines, each with its registration and where that came from. On the right, the registrations: Claude Code, claude-opus-5-5, Codex, Field AI4 and Pi, each with the jobs chosen for it and Check, Check with a prompt, Edit and Remove."}
 ui.eval(
     """
     document.getElementById("docs-llms-frame")?.remove()
@@ -18,7 +18,7 @@ ui.eval(
     const frame = document.createElement("iframe")
     frame.id = "docs-llms-frame"
     frame.src = "/llms.html?redact"
-    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:2600px;border:0;background:#111;z-index:2147483000"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1100px;border:0;background:#111;z-index:2147483000"
     document.body.appendChild(frame)
     return true""".trimIndent(),
 )
@@ -45,7 +45,7 @@ ui.eval(
     const crop = document.createElement("div")
     crop.id = "docs-llms-crop"
     crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
-        (outer.left + box.left) + "px;top:" + (outer.top + box.top) + "px;width:" + box.width + "px;height:" + Math.min(box.height, 2590 - box.top) + "px"
+        (outer.left + box.left) + "px;top:" + (outer.top + box.top) + "px;width:" + box.width + "px;height:" + Math.min(box.height, 1060 - box.top) + "px"
     document.body.appendChild(crop)
     return true""".trimIndent(),
 )
