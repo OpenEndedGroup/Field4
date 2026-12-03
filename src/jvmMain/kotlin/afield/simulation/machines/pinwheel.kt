@@ -186,7 +186,7 @@ class PinwheelCalculator(val inputDigits: Int = 4, val accumulatorDigits: Int = 
     fun crank(turns: Int = 1, forward: Boolean = true) {
         repeat(turns) {
             beginTurn(forward)
-            while (step() != null) Unit
+            while (step() != null) {}
         }
     }
 
