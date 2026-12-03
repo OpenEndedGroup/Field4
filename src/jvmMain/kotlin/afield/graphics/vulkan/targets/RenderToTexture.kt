@@ -153,6 +153,25 @@ data class RTTParameters(
 )
 
 /**
+ * Render [targets] in order into [command], the one loop through which a [RenderToTexture] may carry
+ * its post-render transitions into the next pass (see [BarrierBatchState]). Each RenderToTexture is
+ * granted the carry; before any other kind of target, and when the loop ends, a carried batch is
+ * issued, because those may record raw `vkCmd…` calls the batch cannot see.
+ */
+internal fun renderTargetsCarrying(command: CommandBuffer, targets: Iterable<Target>, index: Int) {
+    val cmd = command.vkCommandBuffer.address()
+    try {
+        for (t in targets) {
+            if (t is RenderToTexture) BarrierBatchState.grantCarry(cmd) else BarrierBatchState.flushCarried(cmd)
+            t.render(command, index)
+        }
+    } finally {
+        BarrierBatchState.revokeCarry()
+    }
+    BarrierBatchState.flushCarried(cmd)
+}
+
+/**
  * An offscreen target holding one set of color attachments, any number of them, which its modules
  * draw into and other modules sample as textures. Optionally a depth+stencil attachment as well, to
  * depth-test against while rendering. The attachments are single-buffered, so reading last frame's
@@ -1458,21 +1477,27 @@ open class RenderToTexture(
     }
 
     override fun render(command: CommandBuffer, index: Int) {
+        // First thing, so that nothing this pass renders inherits the grant.
+        val mayCarry = BarrierBatchState.takeCarryGrant(command.vkCommandBuffer.address())
         val probe = if (profileGpu) gpuProbe ?: GpuPassProbe(renderer, debugName).also { gpuProbe = it } else null
         val active = probe?.takeIf { it.begin(command, profileGpuStatistics) }
         CPUSpan.time(cpuTotal) {
             try {
-                recordRender(command, index, active)
+                recordRender(command, index, active, mayCarry)
             } catch (t: Throwable) {
                 // A throw between a batch's begin and end must not leave it open on this thread.
                 abandonImageBarrierBatches(command.vkCommandBuffer)
                 throw t
             }
         }
-        active?.end(command)
+        if (active != null) {
+            // The closing timestamp is a raw command; it belongs after this pass's transitions.
+            BarrierBatchState.flushCarried(command.vkCommandBuffer.address())
+            active.end(command)
+        }
     }
 
-    private fun recordRender(command: CommandBuffer, index: Int, probe: GpuPassProbe?) {
+    private fun recordRender(command: CommandBuffer, index: Int, probe: GpuPassProbe?, mayCarry: Boolean) {
         beforeRender(index)
         MemoryStack.stackPush().use { stack ->
             // COLOR subresource range for mip 0 ONLY (we don't touch other mips during the attachment phase)
@@ -1647,11 +1672,7 @@ open class RenderToTexture(
             }
 
             CPUSpan.time(cpuDependencies) {
-                modules.values.forEach { mp ->
-                    mp.current.before.values.forEach { target ->
-                        target.render(command, index)
-                    }
-                }
+                modules.values.forEach { mp -> renderTargetsCarrying(command, mp.current.before.values, index) }
             }
 
             CPUSpan.time(cpuMeshPrepare) {
@@ -1667,7 +1688,7 @@ open class RenderToTexture(
                             throw MissingRefException(afield.graphics.vulkan.buffers.unassignedMemberMessage(it))
                         }
                     }
-                    mp.current.before.values.forEach { it.render(command, index) }
+                    renderTargetsCarrying(command, mp.current.before.values, index)
                 }
             }
 
@@ -1805,7 +1826,7 @@ open class RenderToTexture(
                     depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 }
                 // Held, when carrying is on, so the next pass's pre-render transitions join this call.
-                postBatch?.let { endImageBarrierBatch(it, carry = true) }
+                postBatch?.let { endImageBarrierBatch(it, carry = mayCarry) }
 
                 recordPendingFileSaves(command)
             }

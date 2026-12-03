@@ -119,7 +119,7 @@ class RenderTarget(
         MemoryStack.stackPush().use { stack ->
 
             // Run pre-render targets (e.g., streaming uploads) before any render pass work.
-            preTargets.forEach { (_, tgt) -> tgt.render(command, index) }
+            renderTargetsCarrying(command, preTargets.values, index)
 
             // Subresource ranges (stack-allocated, freed at end of scope)
             val colorRange = VkImageSubresourceRange.calloc(stack)
@@ -264,17 +264,8 @@ class RenderTarget(
                 }
             }
 
-            modules.forEach { (_, mp) ->
-                mp.current.before.forEach { (_, target) ->
-                    target.render(command, index)
-                }
-            }
-
-            meshModules.forEach { (_, mp) ->
-                mp.current.before.forEach { (_, target) ->
-                    target.render(command, index)
-                }
-            }
+            modules.forEach { (_, mp) -> renderTargetsCarrying(command, mp.current.before.values, index) }
+            meshModules.forEach { (_, mp) -> renderTargetsCarrying(command, mp.current.before.values, index) }
 
             // Texture providers may need layout transitions before descriptors are pushed.
             // Dynamic rendering does not allow image barriers inside the rendering instance.
@@ -332,7 +323,7 @@ class RenderTarget(
 
         // Render any chained targets after we've finished this one, each RendersAfter pass after its target.
         orderRendersAfter(others)
-        others.forEach { it.value.render(command, index) }
+        renderTargetsCarrying(command, others.values, index)
     }
 
     private fun setViewportAndScissor(cmd: VkCommandBuffer, rect: Rect, stack: MemoryStack) {
