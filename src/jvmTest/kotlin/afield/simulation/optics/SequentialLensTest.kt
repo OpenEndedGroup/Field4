@@ -1,7 +1,9 @@
 package afield.simulation.optics
 
 import afield.math.linalg.Vec4
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -87,5 +89,80 @@ class SequentialLensTest {
         val lines = phone.sideView(listOf(0.0, 20.0), listOf(Vec4(1f, 1f, 1f, 1f)), scale = 75.0, left = 90.0, axis = 180.0, rays = 5)
         // 6 lens elements + the filter, 2 stop marks, the sensor, and 2 fans of 5 rays.
         assertEquals(7 + 2 + 1 + 10, lines.size)
+    }
+
+    /** A thin lens with its stop in contact and no rims: the image falls off as cos⁴ of the field angle. */
+    @Test
+    fun thinLensAtItsStopFallsOffAsCosFourth() {
+        val lens = LensPrescription(
+            "thin",
+            listOf(
+                LensSurface(Double.POSITIVE_INFINITY, 0.0, 1.0, stop = true),
+                LensSurface(100.0, 0.001, 1.5),
+                LensSurface(-100.0, 100.0, 1.0),
+            ),
+            5.0,
+        ).focused()
+        assertEquals(PI * 25, lens.pupilArea(0.0, grid = 128), PI * 25 * 0.01)
+        for (deg in listOf(10.0, 20.0, 30.0)) {
+            val c = cos(deg * PI / 180)
+            val ri = lens.relativeIllumination(deg, grid = 128)
+            assertEquals(c * c * c * c, ri, 0.02, "at $deg°")
+            assertEquals(0.0, lens.vignetting(deg))
+        }
+        assertTrue(lens.relativeIllumination(30.0, grid = 96) < lens.relativeIllumination(15.0, grid = 96))
+    }
+
+    /** Rims on the triplet's outer elements leave the centre alone and cut the beam off axis: vignetting, and darker corners than the bare triplet. */
+    @Test
+    fun rimsVignetteOffAxisOnly() {
+        val bare = LensPrescription.cookeTriplet(50.0)
+        val rimmed = LensPrescription(
+            "rimmed",
+            bare.surfaces.mapIndexed { i, s -> if (i in listOf(0, 1, 5, 6)) s.copy(semiDiameter = 7.0) else s },
+            bare.stopSemiDiameter,
+        )
+        assertEquals(0.0, rimmed.vignetting(0.0))
+        assertEquals(1.0, rimmed.pupilArea(0.0) / bare.pupilArea(0.0), 1e-9)
+        val v = rimmed.vignetting(15.0)
+        assertTrue(v > 0.1, "vignetting at 15°: $v")
+        assertTrue(rimmed.relativeIllumination(15.0) < 0.95 * bare.relativeIllumination(15.0))
+        // A stopped ray says where, and stops there.
+        val r = rimmed.trace(20.0, 0.0, 1.0)
+        assertTrue(r.clipped && !r.ok && r.clippedAt in listOf(0, 1, 5, 6), "clipped at ${r.clippedAt}")
+        assertEquals(r.clippedAt + 2, r.points.size)
+        assertTrue(rimmed.trace(20.0, 0.0, 1.0, clip = false).ok)
+    }
+
+    /** A prism in front of the triplet folds the light by 90° without changing its focal length or its spots; uncoated, a low-index prism leaks. */
+    @Test
+    fun aFoldPreservesTheLens() {
+        val triplet = LensPrescription.cookeTriplet(15.0)
+        val folded = LensPrescription.periscope(triplet, prismSide = 6.0)
+        assertEquals(triplet.paraxialFocalLength(), folded.paraxialFocalLength(), 1e-9)
+        assertEquals(triplet.rmsSpotRadius(5.0), folded.rmsSpotRadius(5.0), 1e-6)
+        // Drawn folded, the light leaves the prism going up (+y) and reaches the sensor square to how it came in.
+        val path = folded.foldedPath(folded.trace(0.0, 0.0, 0.0))
+        val a = path[path.size - 2]
+        val b = path.last()
+        assertEquals(0.0, b[0] - a[0], 1e-9)
+        assertTrue(b[1] - a[1] > 10)
+        // Two opposite folds make a periscope: out parallel to the way in, shifted sideways.
+        val twice = LensPrescription(
+            "two folds",
+            listOf(
+                LensSurface(Double.POSITIVE_INFINITY, 5.0, 1.0, fold = Fold(90.0)),
+                LensSurface(Double.POSITIVE_INFINITY, 5.0, 1.0, fold = Fold(-90.0)),
+            ) + triplet.surfaces,
+            triplet.stopSemiDiameter,
+        )
+        val p2 = twice.foldedPath(twice.trace(0.0, 0.0, 0.0))
+        assertEquals(0.0, p2.last()[1] - p2[p2.size - 2][1], 1e-9)
+        assertEquals(5.0, p2.last()[1], 1e-9)
+        // 45° of incidence inside n = 1.517 is past the critical angle (41°): total reflection. Inside 1.3 it is not.
+        assertTrue(folded.trace(0.0, 0.0, 0.5).ok)
+        val leaky = LensPrescription.periscope(triplet, prismSide = 6.0, prismIndex = 1.3)
+        assertEquals(1, leaky.trace(0.0, 0.0, 0.5).clippedAt)
+        assertTrue(LensPrescription.periscope(triplet, prismSide = 6.0, prismIndex = 1.3, mirrored = true).trace(0.0, 0.0, 0.5).ok)
     }
 }
