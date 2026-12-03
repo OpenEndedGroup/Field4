@@ -1,77 +1,5 @@
 {
   "deferred": {
-    "assets/agent_transcripts/ceres_free_variables/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/confluence_grid/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/debruijn_tilings_3d_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/debruijn_tilings_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/geodesic_carving/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/geometry_from_disk/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/lp_curves/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/lp_curves_3d/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/madp_geometry/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/manifold_solids/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/mesh_geometry_examples/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
-    "assets/agent_transcripts/mesh_repair_demo/metadata.edn": {
-      "attempts": 0,
-      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
-      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
-      "since": "2026-12-03"
-    },
     "assets/agent_transcripts/one_cotangent_laplacian/metadata.edn": {
       "attempts": 0,
       "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
@@ -1117,17 +1045,17 @@
       ]
     },
     "assets/agent_transcripts/ceres_free_variables/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:03:05.166Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:31:50.053Z",
       "channels": 4,
       "file": "assets/web_publications/ceres_free_variables/document/metadata.edn",
       "files": {
         "assets/web_publications/ceres_free_variables/document/metadata.edn": "6081f969a375934682605089f84573327c9bd937cc3c56d3cab8b1bc31974062",
-        "assets/web_publications/ceres_free_variables/document/outputs.json": "d5234ce3d05cf30e12c1abf93556ca573889fb6fc204237d54c8be18e76e279e",
+        "assets/web_publications/ceres_free_variables/document/outputs.json": "3614f6d6a6eaf5db818dd802e95bc40a151f8d22a022535c21f9d3cdffa8ddbd",
         "assets/web_publications/ceres_free_variables/outputs/0.html": "34a00370e63a1b3c205fa9f79da20d48bdb2adce24f675d0b36cb5e3337447be",
-        "assets/web_publications/ceres_free_variables/outputs/1.html": "f3c41f5eb8a966a917ae3e822cd3f3c617e0e693a76a2dce4fcaaa805f467d8a",
+        "assets/web_publications/ceres_free_variables/outputs/1.html": "e092a2f2af661228a1d2b449f81b9b3e101884c3c4e819a6e6aa249697be804b",
         "assets/web_publications/ceres_free_variables/outputs/2.html": "57a0cd284f513f0b8a8c33961c23e97c986494d9120bcb339c21a4c03df80965",
-        "assets/web_publications/ceres_free_variables/outputs/3.html": "3f667ed30c7aee705bc42d3f43ffe6bfb0b2b734ec73ac92b643b51527d9f919"
+        "assets/web_publications/ceres_free_variables/outputs/3.html": "b0a287853a5f71f62a01b15ac63712edd267f34f3d96c83f1f9c1dacd73fe60c"
       },
       "kinds": [
         "three"
@@ -1381,14 +1309,14 @@
       }
     },
     "assets/agent_transcripts/confluence_grid/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:03:24.911Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:32:01.123Z",
       "channels": 1,
       "file": "assets/web_publications/confluence_grid/document/metadata.edn",
       "files": {
         "assets/web_publications/confluence_grid/document/metadata.edn": "839c1b9cc373e6eb68f40fd59908ebf6643d719551a3cff82656b6f8f78794f9",
-        "assets/web_publications/confluence_grid/document/outputs.json": "52b1a6657b04adda0568f924499d4f84ecffdef202a416d82cf27c94ba1d33c3",
-        "assets/web_publications/confluence_grid/outputs/0.html": "0bdc067b953811fd5f4ad91cdbc264b175816d58d082aee2111be6e2c37d743a"
+        "assets/web_publications/confluence_grid/document/outputs.json": "24c7fb7a35a2e1d98006f64d469edfcf983e5172ead6d4684b7a34028a006baa",
+        "assets/web_publications/confluence_grid/outputs/0.html": "850ff793c58765068a41bb42c90f3bc5f6eb6d9c67e9296f42d39d903422cd22"
       },
       "kinds": [
         "three"
@@ -1579,18 +1507,18 @@
       }
     },
     "assets/agent_transcripts/debruijn_tilings_3d_demo/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:03:55.512Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:32:15.526Z",
       "channels": 6,
       "file": "assets/web_publications/debruijn_tilings_3d_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/debruijn_tilings_3d_demo/document/metadata.edn": "982cde6ec1124b3020fa03d68bc878912b7f4c9d19f410f8bc186f5c89dfaa70",
-        "assets/web_publications/debruijn_tilings_3d_demo/document/outputs.json": "b2889ea4831d74848fabc6c57992abf672fd9509e0faf7fafef0b3a4571947f4",
+        "assets/web_publications/debruijn_tilings_3d_demo/document/outputs.json": "f687a863ecef00115b15ed418082e99311e6e737d4a865b6f093f41b3fe5636b",
         "assets/web_publications/debruijn_tilings_3d_demo/outputs/0.html": "0a43aa7ddea0c1d155e0b1251d481b4bf66002e146b3541b9a4414f3554e2d46",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/1.html": "7c6fbbeb85837abf78749337204b35295a03555afcdec0fd3d9019634ac6d801",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/2.html": "bfd031ec03a9d25d384c40d01edfadc312aee8d1e90a9dd569b23240a72df97d",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/1.html": "cc296221a4993dad4556eaa67579bd64bab81a16b1e64a27adb14beb34284bc3",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/2.html": "bb588549aad95a98f8e002ffa29f26739a86d93a2ef229c25254b92fe41ffb27",
         "assets/web_publications/debruijn_tilings_3d_demo/outputs/3.html": "14d4bd7de530c2ca37734261e14d3d7117e632a2c2f21516d45be4778b097798",
-        "assets/web_publications/debruijn_tilings_3d_demo/outputs/4.html": "60a46d44e80b7b67dbcee7dae89be5b36db151065ede40520a17381e6abb9e88",
+        "assets/web_publications/debruijn_tilings_3d_demo/outputs/4.html": "c175fb2ee2e5448e577eaab8e30863ebd8cd7a75fefc395e22ae252a4015416c",
         "assets/web_publications/debruijn_tilings_3d_demo/outputs/5.html": "b0fde8320fed54adbc40d2b3070f7675797f5a78979ab59deba3f7c4adf90fe8"
       },
       "kinds": [
@@ -1611,18 +1539,18 @@
       }
     },
     "assets/agent_transcripts/debruijn_tilings_demo/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:04:17.939Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:32:26.129Z",
       "channels": 8,
       "file": "assets/web_publications/debruijn_tilings_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/debruijn_tilings_demo/document/metadata.edn": "76ee8049bdef43a181cd376d20bea51c9ed2ceec8d61ead7006779db16e4c7b0",
-        "assets/web_publications/debruijn_tilings_demo/document/outputs.json": "48316b18a52c69f907e345b34e8eb9acee7ca704170ed6c55c6e1fb0d4935159",
-        "assets/web_publications/debruijn_tilings_demo/outputs/0.html": "677cc1c13750269d9b6ff554ea71e9d1b435225b3900e03aedc6dce3a937de37",
-        "assets/web_publications/debruijn_tilings_demo/outputs/1.html": "47e83b1373fd6f7b9763af1b87943e5d264301d63ea49b148072363085075dba",
+        "assets/web_publications/debruijn_tilings_demo/document/outputs.json": "96009b61965006fe47fbd01d8c3acd410a0138dba968290bcbfe55562bd94dfd",
+        "assets/web_publications/debruijn_tilings_demo/outputs/0.html": "7dc28a716034e12e79a2a184363f083d178a672a6a0166a42410479691cb746e",
+        "assets/web_publications/debruijn_tilings_demo/outputs/1.html": "da963dc591f22e1e5ef0c12f8df79d19daa51ce321acd9b8506fe9c87cef4e08",
         "assets/web_publications/debruijn_tilings_demo/outputs/2.html": "0dba5dae47e558c3592a2130b60fa11e0fe03d9739d1ba15a3d0d1c88a5781ea",
         "assets/web_publications/debruijn_tilings_demo/outputs/3.html": "6afbf93c96bfda2a0af1df4658a6a11c9d7dc9c517a4fc299fb27e0a7bab7fc3",
-        "assets/web_publications/debruijn_tilings_demo/outputs/4.html": "c4687780927a1c3b9b6741f34f45e3333dc996b6274ecf536ae460dcf35ad413",
+        "assets/web_publications/debruijn_tilings_demo/outputs/4.html": "11ddbacf966d93f3b8d57c0a2f372c5f14cc3eadfb24fc52de48ccd676d5b366",
         "assets/web_publications/debruijn_tilings_demo/outputs/5.html": "63111629c94730d0445191d4ea43a75529e0f043cecf6a14b92be7ffc01254f7",
         "assets/web_publications/debruijn_tilings_demo/outputs/6.html": "d96a184901c014e993eae44c2c00725edecce94b8e4ca82a4f1bfeaab40ea669",
         "assets/web_publications/debruijn_tilings_demo/outputs/7.html": "1c3ed76692ff179b214d3ddbea13c3a265788aea20b2398eb40d0b06abc7f6c7"
@@ -2584,20 +2512,20 @@
       }
     },
     "assets/agent_transcripts/geodesic_carving/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:05:52.413Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:33:15.149Z",
       "channels": 7,
       "file": "assets/web_publications/geodesic_carving/document/metadata.edn",
       "files": {
         "assets/web_publications/geodesic_carving/document/metadata.edn": "fb27c48be8b0ecb66836cc11ac61d04c92bd18a089fa2f184a029e34a8ccb66a",
-        "assets/web_publications/geodesic_carving/document/outputs.json": "ac836e7ca73b389777b9bf31c1c31515167006e7e4a47eb210c460dc2ccd0d2b",
+        "assets/web_publications/geodesic_carving/document/outputs.json": "4f0d8a4c0f1ba5ec6dbdda508d5f8fa81e23751f103b9b51ecea368d2f18ceb2",
         "assets/web_publications/geodesic_carving/outputs/0.html": "75540781190dea5d4d63dda608d91af5690be990606b4e07d522a532633e3170",
-        "assets/web_publications/geodesic_carving/outputs/1.html": "96a5a8f76bf538187c7b55ca1c765a73068005f645510c008d24b14c96705d21",
-        "assets/web_publications/geodesic_carving/outputs/2.html": "70b953ca5e664d641f063d30d8038293481d4ae7b7653f1a9b235d838821e0ac",
+        "assets/web_publications/geodesic_carving/outputs/1.html": "349299e12aee571419244d60e984bdf5eea7e885e2c8125aaca04d796f5f2d8f",
+        "assets/web_publications/geodesic_carving/outputs/2.html": "be6db19e7c205d20e67f300c6f73ce98e2e10bf43a313e495437e8ed3d10bb1d",
         "assets/web_publications/geodesic_carving/outputs/3.html": "51f8ac3b8f77e68497a5861595a58b6366af844f78fed414e27dd52b777079bd",
         "assets/web_publications/geodesic_carving/outputs/4.html": "c87bcf3d01780f9f6df13b7261fb032e41aa003ed7ebb140510d87dfb57b3bd7",
         "assets/web_publications/geodesic_carving/outputs/5.html": "c8c3510c97b074efd7ed3f05f85dcc6d7327065cd7d3856c694c5ba2481269f8",
-        "assets/web_publications/geodesic_carving/outputs/6.html": "3ee94b5ffe91a738d1691713fca319e8ce3444210839b97715ae3e238fc3b39c"
+        "assets/web_publications/geodesic_carving/outputs/6.html": "a3899ebddd90f04d5564336f763c4d9f4f1bcc962814deb7245246adaceb203f"
       },
       "kinds": [
         "svg",
@@ -2618,16 +2546,16 @@
       }
     },
     "assets/agent_transcripts/geometry_from_disk/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:06:05.832Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:33:24.419Z",
       "channels": 3,
       "file": "assets/web_publications/geometry_from_disk/document/metadata.edn",
       "files": {
         "assets/web_publications/geometry_from_disk/document/metadata.edn": "82518bfb0c4c9b59f26e0191c2e44e92ca9ad286cde171e18db372e1f722a0dc",
-        "assets/web_publications/geometry_from_disk/document/outputs.json": "240e3b20ad59e9ba0485a7e780d61fcfcc86b86850ad3939d341763a59a71920",
-        "assets/web_publications/geometry_from_disk/outputs/0.html": "02320ffa05be9683277a45e3b695bd9a78dc42683b1bd8b2143cd9b3ef74bb88",
-        "assets/web_publications/geometry_from_disk/outputs/1.html": "7640b3d4af22db9805d317c11f32c50d085b2d6ae512166661780a5577c76c90",
-        "assets/web_publications/geometry_from_disk/outputs/2.html": "199a6fa6a9092bb7a8e8cda6b8b223da701a89a7612a2b2d5aa75b5e59868f01"
+        "assets/web_publications/geometry_from_disk/document/outputs.json": "0b27bc6e8e822999e624075ee75c92440f9c20cd604067fc4e372a894b3d8224",
+        "assets/web_publications/geometry_from_disk/outputs/0.html": "337c7e998af58c952c7d83f5fd9112b61ae06d47c29f6ede2da05033a5a9854e",
+        "assets/web_publications/geometry_from_disk/outputs/1.html": "b71f1e600694161029ecffde8abe0b5529f137b7d8d791e63174080a03ff72c4",
+        "assets/web_publications/geometry_from_disk/outputs/2.html": "5c4e1bf097e3f688efd9462c66a0bf6f413f74fa021a76f79c2a0ed803a82f3e"
       },
       "kinds": [
         "three"
@@ -3650,16 +3578,16 @@
       }
     },
     "assets/agent_transcripts/lp_curves/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:06:15.344Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:33:32.926Z",
       "channels": 3,
       "file": "assets/web_publications/lp_curves/document/metadata.edn",
       "files": {
         "assets/web_publications/lp_curves/document/metadata.edn": "b538ccac3e52649aad03d7d872575cede2b626ff79f02c948de20afb969b6634",
-        "assets/web_publications/lp_curves/document/outputs.json": "280e9531db62ab12a5c5a6973a4f05f3466d368006fd991dc33c8fd74627100c",
-        "assets/web_publications/lp_curves/outputs/0.html": "890555655392f36d4556a6b47d8e4dc38844213648a0c1f3f15c3202b843a28f",
+        "assets/web_publications/lp_curves/document/outputs.json": "494d11da35d19f40db1718aacf50867d0d18b0cff861b612a85951f8564cc2d0",
+        "assets/web_publications/lp_curves/outputs/0.html": "8e8a4f003ff4d5345224851d0fc0f51442614c7ad4990c9349c4ea031d1083d8",
         "assets/web_publications/lp_curves/outputs/1.html": "614e02ce5ae82070bce50f3384188b89e7c8b4102816081e36d52c77e3d26869",
-        "assets/web_publications/lp_curves/outputs/2.html": "62491edafd5021382422513a49df89667681694c95a7086119bc1362145bf625"
+        "assets/web_publications/lp_curves/outputs/2.html": "45f305a92cd6df8eeed6b358f903f3123f2d9f0609ef7ea34291fcbad66c5218"
       },
       "kinds": [
         "svg",
@@ -3676,15 +3604,15 @@
       }
     },
     "assets/agent_transcripts/lp_curves_3d/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:06:21.845Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:33:38.665Z",
       "channels": 2,
       "file": "assets/web_publications/lp_curves_3d/document/metadata.edn",
       "files": {
         "assets/web_publications/lp_curves_3d/document/metadata.edn": "80d046e01aa5c3630bd1a7b1308d7c97277aeb0a55035577f090e874213deaaa",
-        "assets/web_publications/lp_curves_3d/document/outputs.json": "32b234f6deac4ad8c4dc836c5703f73a283f1ea6ffcd07e8d0f23096e8629cec",
-        "assets/web_publications/lp_curves_3d/outputs/0.html": "cfe312d546b2ea75071e9cbb70a22b25017f378c3343536e18d9594cd105e29b",
-        "assets/web_publications/lp_curves_3d/outputs/1.html": "82f6054a2b1d0cd930a0f34cc1ecc62c98cd71845b9ee47a38d889cfc239accc"
+        "assets/web_publications/lp_curves_3d/document/outputs.json": "358f7643316eb93d5dfe2571920aea2aeaba6a1534b429c66265664b20cbdd79",
+        "assets/web_publications/lp_curves_3d/outputs/0.html": "9f31d96dc06fe38920455fb029b8ac371bfcc12b4106bb0f8f17f0f89f3264df",
+        "assets/web_publications/lp_curves_3d/outputs/1.html": "a75447f7a8a43555e3f276407c23c04a894d9342264fcc57511db2a9d0306e06"
       },
       "kinds": [
         "three"
@@ -3776,24 +3704,24 @@
       }
     },
     "assets/agent_transcripts/madp_geometry/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:06:36.750Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:33:52.884Z",
       "channels": 11,
       "file": "assets/web_publications/madp_geometry/document/metadata.edn",
       "files": {
         "assets/web_publications/madp_geometry/document/metadata.edn": "a10dd66f06774de9b434a7552e84cb2ebdbe15cfd840baa6982ea3b1c6c83bd1",
-        "assets/web_publications/madp_geometry/document/outputs.json": "7ea85722309e485ed3c9132626d69d89652543f22e9c291afa7aa8ee1d192841",
-        "assets/web_publications/madp_geometry/outputs/0.html": "d1a10646fb2875571b1edfee8ea4102efe47ec2a3345a9fbf1a4954e6c4e3335",
-        "assets/web_publications/madp_geometry/outputs/1.html": "f345e68b0806a457747006207a4d7738a873760bdb9da6c04b7953919337b6f7",
-        "assets/web_publications/madp_geometry/outputs/10.html": "bc9f8a4891179b6973c4be9bce0edb62f15b59beefea51ad5f0515e542c6bc55",
-        "assets/web_publications/madp_geometry/outputs/2.html": "66adfb3f87e0902b4dd24813a47b4533fad79e97bdd6d14a0a715da7047027fd",
-        "assets/web_publications/madp_geometry/outputs/3.html": "0201c4245c70ee24dbb281877c3be0a9ee854eed684f5f58691a9126d64b36c0",
-        "assets/web_publications/madp_geometry/outputs/4.html": "c648b925fa5404d9f47b291aaebf0de4f76ccb1b627db6db655ada511605fb6d",
-        "assets/web_publications/madp_geometry/outputs/5.html": "9ca29833a407a4479461f8c554488567f23275df487c2dbb4ab2c7eead8c8dd8",
-        "assets/web_publications/madp_geometry/outputs/6.html": "c04b9d0f05cbdffaf10f6590ec75a2437c39aef5f4774be3c5af8cfb39d1db6e",
-        "assets/web_publications/madp_geometry/outputs/7.html": "b8f1e44a2e4fa6ed27e1fdb3f67f762c0837a5572c6378b6b0ff620097af2a25",
-        "assets/web_publications/madp_geometry/outputs/8.html": "e0077926ac19c1f8af1ded78d77c6dad6acc92ed43689614c45edfd928d0aeee",
-        "assets/web_publications/madp_geometry/outputs/9.html": "473bcbb58bc1c043cd555d1a44f8ba9041a8ed19ae59241e6c96e4251d34aac2"
+        "assets/web_publications/madp_geometry/document/outputs.json": "93f990a5819d4ffd1c56a02308702dfc9eac5782fc7c226a0ee16ec40bf1e7e3",
+        "assets/web_publications/madp_geometry/outputs/0.html": "d5713c60ed411f38698c82bbe7eccb4ae1817fa7a029a98ce4c9a32a7ee634a3",
+        "assets/web_publications/madp_geometry/outputs/1.html": "cbbd707fa393fd06e37ff02d25ba965ac9cb22394d4aff9037d65f9011730af8",
+        "assets/web_publications/madp_geometry/outputs/10.html": "48047a3e1491a885a1e1076b112d4637a65494d4a1df34c5504a85eb204033b6",
+        "assets/web_publications/madp_geometry/outputs/2.html": "f8c4ba655258593b498e421e80740f938428516c50fe2d447013444494b9c00f",
+        "assets/web_publications/madp_geometry/outputs/3.html": "0f6d050b502c144608e9d4a0b9434404715e144e7456a911ffebc05b7147699e",
+        "assets/web_publications/madp_geometry/outputs/4.html": "2f31e8f42266e0b550e99e6ba14b19d0163c4a151f8268b337884337493cef58",
+        "assets/web_publications/madp_geometry/outputs/5.html": "6f586db1806c10fd22e5f3795ad784064e2aa197094eff0dd8b268e54cbf86da",
+        "assets/web_publications/madp_geometry/outputs/6.html": "c53fef05080dc8aab32155ce07ceedacbf6f449e52feb1f800d0a7a3e6a5e5ba",
+        "assets/web_publications/madp_geometry/outputs/7.html": "68755dce440eb7620270dd2063ecb7d70fd0a957552e75b7e14584fe830dd42b",
+        "assets/web_publications/madp_geometry/outputs/8.html": "6bcf36ff8ca0ad88a6bb26e821b1eeb3af31da9040f763fe0417599ce0a78697",
+        "assets/web_publications/madp_geometry/outputs/9.html": "ac77255bc780083c0754331a793944e950b16e0db5d0ff858ded412a499c10f6"
       },
       "kinds": [
         "three"
@@ -3828,15 +3756,15 @@
       }
     },
     "assets/agent_transcripts/manifold_solids/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:07:04.038Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:34:09.129Z",
       "channels": 3,
       "file": "assets/web_publications/manifold_solids/document/metadata.edn",
       "files": {
         "assets/web_publications/manifold_solids/document/metadata.edn": "dd6d8ca60bb5b100d9b2e5178e1c3cf36f02c3acf05519ac9f452088afb6f1c3",
-        "assets/web_publications/manifold_solids/document/outputs.json": "8920e94eeefbdb19f4165be89ef302f552360f2244b159138129511a21b1a8e0",
-        "assets/web_publications/manifold_solids/outputs/0.html": "d54fbc54dcf5508e08d408fcf0b39b27aadbe078a27c267b50f1a6845cff5d4a",
-        "assets/web_publications/manifold_solids/outputs/1.html": "34ff7cc263c47d8991b3058c6cb813e4f0f5104ac096e368e2b6739d906cc4cf",
+        "assets/web_publications/manifold_solids/document/outputs.json": "dc2f76ecdc4579129c5b19552cb11c676f7e3ffe347be89e6ff8eafa009ae667",
+        "assets/web_publications/manifold_solids/outputs/0.html": "b4f030cb7f42f3c66c52f79e868aca92f69a03724a11bff2525d13ee1b35338e",
+        "assets/web_publications/manifold_solids/outputs/1.html": "f34ebb85ed562d3d568fc48508d3c9cba53f57d993a062a61a71f670cb0e69f6",
         "assets/web_publications/manifold_solids/outputs/2.html": "5c60e2716da3906ffdc9d97f95cfb8fd1e02471e63847b92a52cc9e87eb4578f"
       },
       "kinds": [
@@ -3930,20 +3858,20 @@
       }
     },
     "assets/agent_transcripts/mesh_geometry_examples/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:07:22.864Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:34:25.196Z",
       "channels": 7,
       "file": "assets/web_publications/mesh_geometry_examples/document/metadata.edn",
       "files": {
-        "assets/web_publications/mesh_geometry_examples/document/metadata.edn": "8feda45a28cfc8ce4ff7daef579e7851ec5b2e4320d3843b09e38a9010002b95",
-        "assets/web_publications/mesh_geometry_examples/document/outputs.json": "c7dfb654c28263da0c5ff748eb8c19de51fc41e0446c01bcc80b3bd7724821dc",
-        "assets/web_publications/mesh_geometry_examples/outputs/0.html": "118cb62795f4c015ab17f0565b2b78fbac70ff3cf8e2ac08f34f98ec31543d01",
-        "assets/web_publications/mesh_geometry_examples/outputs/1.html": "3a886ad76e4e87fd94cbec649387041650d0b0949761e7992c822d8caef2ca46",
+        "assets/web_publications/mesh_geometry_examples/document/metadata.edn": "a9db3a91153f4053ee4bce467f93aa3f9d698736a189dd3e9d0f1af4a0280dfb",
+        "assets/web_publications/mesh_geometry_examples/document/outputs.json": "56354966dcf00d559a0ef263f18b6550afac1696cd5530a73cdca22c1e4bf34e",
+        "assets/web_publications/mesh_geometry_examples/outputs/0.html": "0a47adbc11d75cb2e3b8492b1b0228c0337a41661639fd03dfb4009f986bee8f",
+        "assets/web_publications/mesh_geometry_examples/outputs/1.html": "da491baeb62a1b0af44e2aad9d799562d099681d3f3bde60d1596d5e596cb547",
         "assets/web_publications/mesh_geometry_examples/outputs/2.html": "5be5130e574cbbe251964d7341d59f9717152d64403c9e19ebabfd523564d888",
-        "assets/web_publications/mesh_geometry_examples/outputs/3.html": "d7ff2564398da8e160c9b189bc8969412d4df8dfc8403830883f4af8b63159f0",
-        "assets/web_publications/mesh_geometry_examples/outputs/4.html": "fcf25d1d7efcd0c95c8aa542f12c24c43f871f374fac31f46a7808992f7bd72d",
-        "assets/web_publications/mesh_geometry_examples/outputs/5.html": "2c7d9812ff5ffb4cdb1847601721f89232d453e936b3d37916d7dae771fa691a",
-        "assets/web_publications/mesh_geometry_examples/outputs/6.html": "a4b124b7e9d0c5c412fe36bad61df9c5a0f57989dbe8e08f07b0ba61db559dff"
+        "assets/web_publications/mesh_geometry_examples/outputs/3.html": "ca3440cf2280bbe6cdfb1629351c3bef190e3c1bc5603eda1eab69eb6b2c892c",
+        "assets/web_publications/mesh_geometry_examples/outputs/4.html": "9f9df350a57d7782e9fbb7ffac38b402a9c67b7e0fe80386f9718e319fe607d1",
+        "assets/web_publications/mesh_geometry_examples/outputs/5.html": "e2dcd2be19bd560965eb9f7d812388bd3cbf364f3429b8caa6640b683bcd7b34",
+        "assets/web_publications/mesh_geometry_examples/outputs/6.html": "2d700785ea147ddd1239fa3be66a15cf4941289cbcf11864a058caf6aaebe47d"
       },
       "kinds": [
         "svg",
@@ -3964,15 +3892,15 @@
       }
     },
     "assets/agent_transcripts/mesh_repair_demo/metadata.edn": {
-      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
-      "capturedAt": "2026-11-30T12:07:31.378Z",
+      "captureDigest": "d6d432ce4e0894f8b8160dd0aea3011977f7f56669e79173dd922c44543c935c",
+      "capturedAt": "2026-12-03T10:34:32.026Z",
       "channels": 3,
       "file": "assets/web_publications/mesh_repair_demo/document/metadata.edn",
       "files": {
         "assets/web_publications/mesh_repair_demo/document/metadata.edn": "a3102ead0aeefb6ca74f1a868f683a714801474f04109eef84acc53b41548c31",
-        "assets/web_publications/mesh_repair_demo/document/outputs.json": "eb77d14b518d5d6193c356d2be60007d109b929135781ab8c85d36b9399640cb",
+        "assets/web_publications/mesh_repair_demo/document/outputs.json": "f4ab800662fd241c9b5e1dea798fa90bc0dd0607f98733bad0e8777505635baf",
         "assets/web_publications/mesh_repair_demo/outputs/0.html": "5337a8093c7f20be07384ad1fcfef2002099199bbea0ec49a69fddda2e6c11dd",
-        "assets/web_publications/mesh_repair_demo/outputs/1.html": "68961532d201b249653f478907f5afa82014f07b42b44f15e8657c0f78cff4d2",
+        "assets/web_publications/mesh_repair_demo/outputs/1.html": "9d2b484f3f65e997f1ea55829569f18769e269ace1fd69f746cad0e66c554920",
         "assets/web_publications/mesh_repair_demo/outputs/2.html": "2b2cd983c0a45edc596aa1ea20ab655b0aa295969ad4efd3e7ab585ec679f3c1"
       },
       "kinds": [
