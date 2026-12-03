@@ -80,7 +80,7 @@ operations:
           The last row is the running setting, 40 sweeps starting from the previous frame's
           pressure, which is what the picture uses.
           */
-          val sweeps = listOf(0, 1, 4, 16, 40, 160)
+          val sweeps = [0, 1, 4, 16, 40, 160]
           val running = smoke.settings.pressureIterations
 
           frames {
@@ -97,12 +97,14 @@ operations:
               rows += smoke.measureDivergence().await()
 
               rows.forEach { println("$it") }
-              val table = rows.joinToString("\n") { r ->
-                  "| ${r.iterations}${if (r.warmStart) " warm" else ""} | %.2e | %.2e | %.0f× |".format(r.rmsBefore, r.rmsAfter, r.reduction)
-              }
+              val table =
+                  rows.joinToString("\n") { r ->
+                      "| ${r.iterations}${if (r.warmStart) " warm" else ""} | %.2e | %.2e | %.0f× |"
+                          .format(r.rmsBefore, r.rmsAfter, r.reduction)
+                  }
               markdown(
                   "divergence",
-                  "| sweeps | rms div before | rms div after | reduction |\n| --- | --- | --- | --- |\n$table"
+                  "| sweeps | rms div before | rms div after | reduction |\n| --- | --- | --- | --- |\n$table",
               )
               displayOpen("divergence")
           }

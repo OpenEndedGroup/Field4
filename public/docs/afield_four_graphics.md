@@ -1987,7 +1987,7 @@ The [`box_of_smoke`](agent_transcripts.md#box_of_smoke) starting point builds it
 How well the projection works can be measured. `measureDivergence()` reads back one frame's velocity before and after its projection, recomputes the divergence of both on the CPU, and checks the GPU's own divergence pass against that. A box beneath the smoke box does it for a sweep of Jacobi counts, each starting from zero pressure, and then for the running setting, which starts each frame from the previous frame's pressure:
 
 ```diffstatic {data-lang=kotlin}
-val sweeps = listOf(0, 1, 4, 16, 40, 160)
+val sweeps = [0, 1, 4, 16, 40, 160]
 val running = smoke.settings.pressureIterations
 
 frames {
