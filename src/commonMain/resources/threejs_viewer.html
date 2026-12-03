@@ -2011,7 +2011,8 @@ function applyLabels(payload) {
         if (spec.border) el.style.borderColor = spec.border;
         if (spec.title) el.title = spec.title;
         labelLayer.appendChild(el);
-        return {el, at: new THREE.Vector3(spec.position[0], spec.position[1], spec.position[2])};
+        return {el, at: new THREE.Vector3(spec.position[0], spec.position[1], spec.position[2]),
+            base: [spec.position[0], spec.position[1], spec.position[2]], group: Number.isFinite(spec.group) ? spec.group : -1};
     });
     sceneOverlayEls.forEach(el => el.remove());
     sceneOverlayEls = (payload.overlays || []).map((spec, index) => {
@@ -2031,12 +2032,17 @@ function applyLabels(payload) {
 }
 
 const labelProjection = new THREE.Vector3();
+const labelPoint = [0, 0, 0];
 function updateLabels(cam) {
     const single = panelState.cameras.length <= 1;
     labelLayer.style.display = single ? '' : 'none';
     if (!single || sceneLabels.length === 0) return;
     const width = container.clientWidth, height = container.clientHeight;
+    // A label with an explode group moves by its group's offset, as the meshes in that group do.
+    const offsets = inspectorState.groupOffsets || [];
     for (const label of sceneLabels) {
+        const p = explodeApply(label.base, [label.group], offsets, labelPoint);
+        label.at.set(p[0], p[1], p[2]);
         labelProjection.copy(label.at).project(cam);
         const visible = labelProjection.z > -1 && labelProjection.z < 1;
         label.el.style.display = visible ? '' : 'none';
