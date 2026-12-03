@@ -11,5 +11,5 @@ dependencies = [
 
 [[package]]
 name = "springrep"
-version = "2.1.1"
-source = "git+https://github.com/springcraft-ai/springrep?rev=a57e92b2c46b70d69eb614436c2f44f52155cb16#a57e92b2c46b70d69eb614436c2f44f52155cb16"
+version = "2.2.0"
+source = "git+https://github.com/springcraft-ai/springrep?rev=0a296750f4d19a88a213c894fc3bbc2990888b6b#0a296750f4d19a88a213c894fc3bbc2990888b6b"
