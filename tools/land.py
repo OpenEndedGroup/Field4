@@ -218,6 +218,25 @@ def _is_doc(item: dict) -> bool:
 # ---------------------------------------------------------------------------- enqueue / status / wait
 
 
+def _routine_refusal(here: Path) -> str | None:
+    """Why a routine's run may not enqueue, or None. A run carries FIELD_ROUTINE_NAME
+    (tools/routines.py), and a routine whose ROUTINE.md on main says `lands: no` leaves its
+    branches for Marc's review: self-improve and consolidate are speculative and usually get
+    another round first. On 2026-12-03 resumed runs told to "land" enqueued five unreviewed
+    branches. Main's copy decides, so a branch cannot lift the gate on itself."""
+    name = os.environ.get("FIELD_ROUTINE_NAME", "").strip()
+    if not name or not re.fullmatch(r"[a-z][a-z0-9-]{1,40}", name):
+        return None
+    text = subprocess.run(["git", "show", f"refs/heads/main:routines/{name}/ROUTINE.md"], cwd=here,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+    head = text.split("\n---\n", 1)[0]
+    if re.search(r"(?m)^lands:\s*no\s*$", head):
+        return (f"land: refusing: this is a run of the routine {name!r}, whose branches wait for Marc's review "
+                f"(lands: no in routines/{name}/ROUTINE.md). Recommend merge / continue / delete in the report; "
+                "Marc lands what he chooses.")
+    return None
+
+
 def cmd_enqueue(args: argparse.Namespace) -> int:
     here = Path.cwd()
     branch = args.branch or _git(here, "branch", "--show-current")
@@ -226,6 +245,9 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
         return 2
     if branch == "main":
         print("land: refusing to enqueue main itself; commit on a topic branch", file=sys.stderr)
+        return 2
+    if refusal := _routine_refusal(here):
+        print(refusal, file=sys.stderr)
         return 2
     if not _ok(here, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
         print(f"land: no local branch {branch}", file=sys.stderr)

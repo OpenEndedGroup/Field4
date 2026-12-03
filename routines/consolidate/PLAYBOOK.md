@@ -23,6 +23,11 @@ in the morning and an honest account of the night.
    `checkout`/commit inside `$REPO` (the primary working tree) or on `main` or
    on any user branch. All code work happens in fresh worktrees.
    All journal work happens in the journal worktree. That is the entire write surface.
+   **Never enqueue a branch** (`tools/land.py enqueue`, and nothing that calls it). Marc looks at
+   each branch's docs and demos in the morning, usually asks for another round, and only then
+   decides what lands; your recommendation and Step 6b's preview are how he does that. `land.py`
+   refuses an enqueue from this routine's run (`lands: no` in ROUTINE.md). On 2026-12-03 a resumed
+   run told to "land" enqueued five branches nobody had reviewed.
    **Worktree isolation is not automatic — it is cwd discipline.** Named worktrees share
    one git object store and one primary working tree; a shell's default cwd is `$REPO`
    (= `main`). A *bare* `git`/`mv`/`rm`/`git checkout -b` therefore silently mutates the
@@ -619,8 +624,8 @@ In the journal worktree (`$JOURNAL`):
   `checkBoxCodeCompiles` (an 8 GiB JVM, 15–40 minutes) in its own worktree at once; with the Kotlin
   daemon that was 25 GiB of swap and load 150, and the lander's own tests timed out. Every
   check or test build now waits for the machine's load slot (`tools/machine_loads.py`), so a heavy
-  guard you run yourself waits behind the lander's and holds up the other agents' after it; enqueue
-  and let a bounce tell you instead.
+  guard you run yourself waits behind the lander's and holds up the other agents' after it. They run
+  when Marc lands the branch.
 - **A rate-limit death is NOT a failure; it is a pause.** If agents die with `HTTP 429 … session
   limit · resets <time>`, do not end your turn and wait for the human. Arm a wakeup for reset +
   ~2 min (for example a background `sleep` sized to the gap, which re-invokes you when it exits), then

@@ -30,7 +30,8 @@ record your reasoning, and move on.
    `checkout`/commit inside `$REPO` (the primary working tree) or on `main` or
    any user branch. All build/fix work happens in a fresh worktree you create this run. All
    journal work (report, baseline, scratchpad) happens in the journal worktree. That is the
-   entire write surface. The morning human review is the merge gate.
+   entire write surface. Your fix branch lands through the queue (`tools/land.py enqueue`, Step 7
+   item 4); the lander's guard is the merge gate, and a bounce comes back to the morning report.
 2. **No destructive git.** No `reset --hard`, `clean -fdx`, or ad-hoc branch/worktree
    deletion. The sole cross-run exception is `$REPO/tools/reap_merged_worktrees.py --apply`:
    it can remove only registered nightly/review worktrees whose HEAD is on `main` and whose
@@ -821,8 +822,12 @@ In the journal worktree (`$JOURNAL`, branch `nightly/ci-journal`):
    from Step 4; add/trim the known-flaky docs-capture list from Step 5; append one Run-log row
    (date, base, #new/#fixed warnings, docs captures pass/total, docs+build wall-clock, verdict).
 4. **Handle the fix worktree/branch:**
-   - If you committed fixes: leave `$FIXBRANCH` and `$FIXTREE` in place for the human to review
-     (`git -C $REPO diff main...$FIXBRANCH`). Name the branch in your final message.
+   - If you committed fixes: enqueue them from the fix worktree,
+     `(cd $FIXTREE && uv run python tools/land.py enqueue)`, and wait for the verdict with the
+     printed `tools/land.py wait <id>` as a background command. Do not re-run heavy guards first:
+     the lander runs its full guard once. On a bounce, fix what it names and enqueue again if the
+     run has time; otherwise leave `$FIXTREE` and name the bounce reason in the report. Name the
+     branch and its landing outcome in your final message.
    - If you committed nothing (no new warnings, or nothing worth fixing): you may remove the
      empty worktree you created this run — `git -C $REPO worktree remove $FIXTREE` and
      `git -C $REPO branch -D $FIXBRANCH` — and say so. Only ever remove the worktree/branch

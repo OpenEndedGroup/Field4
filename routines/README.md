@@ -37,6 +37,7 @@ regex needs no quoting), then the instructions a run follows.
 | `schedule` | The suggested time, as five-field cron in local time. |
 | `runtime-hours` | How long a run takes, used to spot clashes. |
 | `quiet` | `yes` if the routine measures the machine and must not overlap any other routine. |
+| `lands` | `no` if the routine's branches wait for Marc's review (self-improve, consolidate): `land.py enqueue` refuses inside its run. `yes` if it lands its own work through the queue (nightly-ci). |
 | `disk-gib` | Free space a run needs when it starts. |
 | `needs`, `cost` | Plain words for the reader: what must be true, and what a run uses. |
 | `journal` | The orphan branch an agent routine keeps its reports and scratchpad on. |

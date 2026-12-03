@@ -74,7 +74,7 @@ HARNESSES = ("prompt", "launchd", "cron")
 KINDS = ("agent", "command")
 REQUIRED = ("name", "title", "summary", "kind", "schedule", "runtime-hours", "needs", "cost", "reports")
 KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command",
-                         "runner", "claude-model", "codex-model", "effort"}
+                         "runner", "claude-model", "codex-model", "effort", "lands"}
 RUNNERS = ("claude", "codex", "field")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$")
