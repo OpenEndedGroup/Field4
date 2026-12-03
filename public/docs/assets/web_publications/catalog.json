@@ -2666,12 +2666,12 @@
     },
     "assets/agent_transcripts/gpu_demo_fur/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-03T07:51:44.558Z",
+      "capturedAt": "2026-12-03T09:29:10.898Z",
       "channels": 1,
       "file": "assets/web_publications/gpu_demo_fur/document/metadata.edn",
       "files": {
-        "assets/web_publications/gpu_demo_fur/document/metadata.edn": "e7df34b39e1c48544579464f5e3d7770a6bae49b52e1d3dc5809fe0585913357",
-        "assets/web_publications/gpu_demo_fur/document/outputs.json": "73a677b96223382a3b748f5b331e5280ae3f371a86eaea7a21b79186b2a13fe1",
+        "assets/web_publications/gpu_demo_fur/document/metadata.edn": "483b2be1ce7f77f98db4b891092ab86453d494e2cbd9c221350b70b743f6fea8",
+        "assets/web_publications/gpu_demo_fur/document/outputs.json": "6fca98178ab6281bec5aadd0e1551bec85b4ce8c3c3a737e90e6509c758f2290",
         "assets/web_publications/gpu_demo_fur/outputs/0.html": "57f3a9addac8ff6a83a194a4e2915af3aa2b9cdf9fe536222e2f58a3da3250f5"
       },
       "kinds": [
@@ -2680,11 +2680,11 @@
       "outputs": "assets/web_publications/gpu_demo_fur/document/outputs.json",
       "sources": {
         "dev_docs/agents/transcripts/gpu_demo_fur.yaml": "d5c66dd215e5e1be01e167725f1aaa62a56f336c0e69e935e57f216de8ff4523",
-        "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_code_.kt": "88bdd45dc18a41c482fa26e98417f254fa2c357a43e3a89b5003686b05621084",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_code_.kt": "34bcd857a703ebca282ae93c6c0bffd7fec27139e9578b243bc503e526bb2352",
         "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_fragment_.glsl": "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39",
         "public/docs/assets/agent_transcripts/gpu_demo_fur/gpu_demo_fur_vertex_.glsl": "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2",
         "public/docs/assets/agent_transcripts/gpu_demo_fur/guides/gpu_tech_demos-shell-fur.md": "30f21a1a1d2a39d34c0c310e1f4bdb30e64145172df5b06341c8d594580f2174",
-        "public/docs/assets/agent_transcripts/gpu_demo_fur/metadata.edn": "220d80e5eaea60d43e925bcd52f6c804ead05902979c90eae7e3891f304a8d55",
+        "public/docs/assets/agent_transcripts/gpu_demo_fur/metadata.edn": "65a397e60e29386853c49b6fc89af87bd31a17fe8bb1a67943833b3870b71c29",
         "public/docs/assets/gpu_tech_demos/fur.png": "8d2dfc50c46fd74319d924b7691d40fc968a7122350a72ffabbac8f3f0cbc14d",
         "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_fur": "7c4a60df96cf3e224dbfc10dee03b33f48ae64a871baae5825edd01f55234376"
       },
@@ -2695,13 +2695,13 @@
     },
     "assets/agent_transcripts/gpu_demo_hatching/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-03T07:51:47.187Z",
+      "capturedAt": "2026-12-03T09:29:14.455Z",
       "channels": 1,
       "file": "assets/web_publications/gpu_demo_hatching/document/metadata.edn",
       "files": {
-        "assets/web_publications/gpu_demo_hatching/document/metadata.edn": "dc8214bff9ae7d5613a91893f3a903d8ebb03d27b8a1df16a0e7ed4f07810390",
-        "assets/web_publications/gpu_demo_hatching/document/outputs.json": "6ae54183657c81ddd72216b36efe423f3076279cc1a4f76c5139751321ac2d0c",
-        "assets/web_publications/gpu_demo_hatching/outputs/0.html": "3c64632f6fd0169b0334cf826392a4a8b6ddfbc4b42d8ca29764e0d2213ea41d"
+        "assets/web_publications/gpu_demo_hatching/document/metadata.edn": "2ce8eafa3124e96a1dbc69310532992e2b8661cfb81ff609271220bc28bdd495",
+        "assets/web_publications/gpu_demo_hatching/document/outputs.json": "a511d3cb76d9b0e182e3fa2c6a9527f29d6dc7aa5105e77982f44b6a800605c7",
+        "assets/web_publications/gpu_demo_hatching/outputs/0.html": "597ec474cc402b62728efa76e7b9aeb5cae0815515ba1a3b0c19cb0ae71e1790"
       },
       "kinds": [
         "native-image"
@@ -2715,7 +2715,7 @@
         "public/docs/assets/agent_transcripts/gpu_demo_hatching/guides/gpu_tech_demos-hatching-by-tone.md": "a94d2ac4a325ca848d0130f9dee9d121fc6586a65121fa1bc65029f6fc212c5d",
         "public/docs/assets/agent_transcripts/gpu_demo_hatching/metadata.edn": "e977744c1f9352d2382829e09c575c2b86cfb6719ccedd065e535a06a47b37c1",
         "public/docs/assets/gpu_tech_demos/hatching.png": "2e2f72d297e4875e3a80e904e40eceb65981c53ee49051b672a9f20acbfb254a",
-        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_hatching": "f3224aa05e5b2c4f96c6cb425ed5f5b087f8ebafbac0984ddd64444b6f59235b"
+        "public/docs/gpu_tech_demos.md#capture-box=gpu_demo_hatching": "d28375f44b20ef53fc5d717e6b5b720c44afa96f6f840da43d86e5a5060ffab3"
       },
       "supplementalSources": [
         "public/docs/assets/gpu_tech_demos/hatching.png",
