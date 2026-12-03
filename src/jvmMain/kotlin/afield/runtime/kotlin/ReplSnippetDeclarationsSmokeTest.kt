@@ -758,3 +758,41 @@ val bumps = run {
 
 println(listOf("local-fun-statements", out, outer(), nested, count, doubled, placed, bumps).joinToString(" "))
 """.trimIndent()
+
+/*
+FIELD_TEST
+id: kotlin.repl-bare-named-finds-box.box
+runner: backdoor-box
+boxName: bare-named-probe
+tags: [smoke, kotlin, k2, repl, regression, backdoor]
+timeoutSec: 120
+expect:
+  outputContains:
+    - "bare-named true true true outline"
+*/
+/**
+ * A bare `named("foo")` in a box is `Box.named`, and `m named "mesh"` still labels a value for `+=`.
+ *
+ * While `afield.app.diagnostics` had a generic `infix fun <T> T.named`, the bare call bound to it with
+ * the box's script class as receiver, the nearest implicit receiver, and returned a `Named` wrapper:
+ * `named("x").send(...)` then failed with "Cannot infer type for type parameter 'T'". `val b: Box`
+ * is the compile-time half of the check; the identity tests are the runtime half. The class case
+ * covers a call from inside a class declared in the box, whose own `this` is nearer still. The lambda
+ * is never called: it proves `module += m named "mesh"` still resolves without needing a renderer.
+ */
+private val BARE_NAMED_SNIPPET = """
+val b: Box = named("bare-named-probe")
+
+class Finder {
+    fun find(): Box = named("bare-named-probe")
+}
+
+val missing = try { named("no box has this name"); false } catch (e: NoSuchElementException) { true }
+
+val addMesh: (ModulePointer, Mesh) -> Unit = { module, m -> module += m named "mesh" }
+
+val lines = FLineMap()
+lines += FLine() named "outline"
+
+println(listOf("bare-named", b === thisBox, Finder().find() === thisBox, missing, lines.keys.single()).joinToString(" "))
+""".trimIndent()
