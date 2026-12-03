@@ -156,19 +156,29 @@ data class RTTParameters(
  * Render [targets] in order into [command], the one loop through which a [RenderToTexture] may carry
  * its post-render transitions into the next pass (see [BarrierBatchState]). Each RenderToTexture is
  * granted the carry; before any other kind of target, and when the loop ends, a carried batch is
- * issued, because those may record raw `vkCmd…` calls the batch cannot see.
+ * issued, because those may record raw `vkCmd…` calls the batch cannot see. A subclass that
+ * overrides `render` (a DLSS or NR output dispatching its own work, say) counts as another kind.
  */
 internal fun renderTargetsCarrying(command: CommandBuffer, targets: Iterable<Target>, index: Int) {
     val cmd = command.vkCommandBuffer.address()
     try {
         for (t in targets) {
-            if (t is RenderToTexture) BarrierBatchState.grantCarry(cmd) else BarrierBatchState.flushCarried(cmd)
+            if (t is RenderToTexture && rendersAsBasePass.get(t.javaClass)) BarrierBatchState.grantCarry(cmd)
+            else BarrierBatchState.flushCarried(cmd)
             t.render(command, index)
         }
     } finally {
         BarrierBatchState.revokeCarry()
     }
     BarrierBatchState.flushCarried(cmd)
+}
+
+/** Whether a RenderToTexture class renders through [RenderToTexture.render] itself, or a wrapper that only calls it. */
+internal val rendersAsBasePass = object : ClassValue<Boolean>() {
+    override fun computeValue(type: Class<*>): Boolean =
+        type.getMethod("render", CommandBuffer::class.java, Int::class.javaPrimitiveType).declaringClass.let {
+            it == RenderToTexture::class.java || it == FrameCadencedPingPongRenderToTexture::class.java
+        }
 }
 
 /**

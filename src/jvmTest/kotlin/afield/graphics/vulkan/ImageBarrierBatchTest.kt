@@ -2,6 +2,11 @@ package afield.graphics.vulkan
 
 import afield.graphics.texture.ImageBarrierBatch
 import afield.graphics.vulkan.device.BarrierBatchState
+import afield.graphics.vulkan.device.CommandBuffer
+import afield.graphics.vulkan.targets.FrameCadencedPingPongRenderToTexture
+import afield.graphics.vulkan.targets.PingPongRenderToTexture
+import afield.graphics.vulkan.targets.RenderToTexture
+import afield.graphics.vulkan.targets.rendersAsBasePass
 import org.lwjgl.vulkan.VK10.VK_IMAGE_ASPECT_COLOR_BIT
 import org.lwjgl.vulkan.VK10.VK_IMAGE_ASPECT_DEPTH_BIT
 import org.lwjgl.vulkan.VK10.VK_IMAGE_ASPECT_STENCIL_BIT
@@ -71,5 +76,17 @@ class ImageBarrierBatchTest {
         assertEquals(1, flushed)
         BarrierBatchState.flushCarried(5L)
         assertEquals(1, flushed, "flushed at most once")
+    }
+
+    /** Never constructed; only its class is asked about. */
+    private class OwnRender(renderer: Renderer) : RenderToTexture(renderer) {
+        override fun render(command: CommandBuffer, index: Int) {}
+    }
+
+    @Test fun `only a pass that renders through the base render is granted the carry`() {
+        assertTrue(rendersAsBasePass.get(RenderToTexture::class.java))
+        assertTrue(rendersAsBasePass.get(PingPongRenderToTexture::class.java))
+        assertTrue(rendersAsBasePass.get(FrameCadencedPingPongRenderToTexture::class.java))
+        assertFalse(rendersAsBasePass.get(OwnRender::class.java), "an override may record raw commands after its transitions")
     }
 }
