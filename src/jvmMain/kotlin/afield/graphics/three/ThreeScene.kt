@@ -430,13 +430,33 @@ data class ThreeSurfaceMaterial(
     val metalness: Float = 0.04f,
     val emissive: FloatArray = floatArrayOf(0f, 0f, 0f),
     val emissiveIntensity: Float = 0f,
+    /**
+     * Random-walk subsurface scattering under **Path trace**, `0..1`: how much of the light that
+     * enters the surface scatters back out of it. `0` is an opaque surface. The raster view is
+     * unchanged; only the tracer walks light through the interior.
+     */
+    val subsurface: Float = 0f,
+    /** The colour scattered light comes back out with; `null` uses [color]. Linear RGB. */
+    val subsurfaceColor: FloatArray? = null,
+    /** How far light travels under the surface before most of it is gone, in scene units. */
+    val subsurfaceRadius: Float = 0.1f,
 ) {
+    init {
+        require(subsurface.isFinite() && subsurface in 0f..1f) { "subsurface must be in 0..1, got $subsurface" }
+        require(subsurfaceRadius.isFinite() && subsurfaceRadius > 0f) { "subsurfaceRadius must be positive, got $subsurfaceRadius" }
+    }
+
     override fun equals(other: Any?): Boolean = other is ThreeSurfaceMaterial &&
         color.contentEquals(other.color) && roughness == other.roughness && metalness == other.metalness &&
-        emissive.contentEquals(other.emissive) && emissiveIntensity == other.emissiveIntensity
+        emissive.contentEquals(other.emissive) && emissiveIntensity == other.emissiveIntensity &&
+        subsurface == other.subsurface && subsurfaceRadius == other.subsurfaceRadius &&
+        (subsurfaceColor?.contentEquals(other.subsurfaceColor ?: floatArrayOf()) ?: (other.subsurfaceColor == null))
 
     override fun hashCode(): Int =
-        listOf(color.contentHashCode(), roughness, metalness, emissive.contentHashCode(), emissiveIntensity).hashCode()
+        listOf(
+            color.contentHashCode(), roughness, metalness, emissive.contentHashCode(), emissiveIntensity,
+            subsurface, subsurfaceColor?.contentHashCode(), subsurfaceRadius,
+        ).hashCode()
 }
 
 /**

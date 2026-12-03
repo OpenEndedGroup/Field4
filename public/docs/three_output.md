@@ -471,6 +471,37 @@ The traced image sets its own exposure: once it has settled, the viewer measures
 or darkens it until the brightest faces sit just below white, without tracing it again.
 `studio(autoExposure = false)` traces at the `exposure` you give instead.
 
+Give a surface `ThreeSurfaceMaterial(subsurface = ...)` and the tracer lets light into it. Light
+scatters around inside and comes back out tinted `subsurfaceColor`, the way it does in wax, skin or
+marble. `subsurface` runs from `0`, an opaque surface, to `1`, where nearly all of that light comes
+back out. `subsurfaceRadius` is how far light travels under the surface, in the scene's units.
+Parts about as thin as the radius let light through and creases soften, while parts much thicker
+than the radius look solid. Here, one wax with a radius of 0.3 turns the smallest sphere pale and
+milky as light passes through it. The largest keeps its colour, with a soft edge to its shading. The
+raster view draws the surface as usual. Only **Path trace** shows the scattering.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/three_output/path-trace-subsurface.png" alt="three wax spheres, small to large, on a white slab, path traced with subsurface scattering: light passing through the smallest sphere turns it pale and milky, while the largest keeps its warm colour with a soft edge to its shading" wait="2.0" capture="box" open-outputs="true" padding="20" name="three-path-trace-subsurface"}
+// One wax for three spheres. Light travels about 0.3 units under its surface.
+val wax = ThreeSurfaceMaterial(
+    color = floatArrayOf(0.92f, 0.84f, 0.72f),
+    roughness = 0.45f,
+    subsurface = 0.9f,
+    subsurfaceColor = floatArrayOf(0.95f, 0.72f, 0.55f),
+    subsurfaceRadius = 0.3f,
+)
+val slab = boxMesh(5.0, 2.0, 0.1).translated(0.0, 0.0, 0.05)
+val spheres = [0.2, 0.4, 0.7].mapIndexed { i, r -> icosphereMesh(4, r).translated(-1.6 + 1.5 * i, 0.0, 0.1 + r) }
+
+three(name = "wax", width = 760, height = 420) {
+    mesh(slab, wireframe = false)
+    for (sphere in spheres) mesh(sphere, wireframe = false, material = wax)
+    camera(yaw = -20.0, pitch = 18.0, distance = 1.5, upAxis = ThreeUpAxis.Z)
+    studio(pathTrace = true)
+}
+```
+
+![Three path-traced wax spheres: the smallest is pale and milky with light passing through it, and the largest keeps its warm colour.](assets/three_output/path-trace-subsurface.png)
+
 !!! note
     Path tracing traces surfaces with a standard material that are not close to fully transparent;
     other surfaces are drawn over the traced image. It draws in a single view, not in a contact

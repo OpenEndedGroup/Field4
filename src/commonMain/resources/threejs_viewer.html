@@ -1505,7 +1505,7 @@ function pathTraceGeometryOf(o) {
 
 /** The material the tracer bakes for a mesh: a cap's lit stand-in, or the mesh's own. */
 function pathTraceMaterialOf(o) {
-    return o.userData.tracedMaterial || o.material;
+    return o.userData.tracedMaterial || o.material?.userData?.tracedMaterial || o.material;
 }
 
 /** Whether a mesh has anything left to trace once the section has cut it. */
@@ -2790,6 +2790,10 @@ function makeSurfaceMaterial(style, hoverColor) {
         : new THREE.MeshStandardMaterial({...parameters, ...surfaceMaterialParameters(s.material), flatShading: !!s.flatShading});
     material.toneMapped = !s.unlit;
     material.depthWrite = s.depthWrite !== false;
+    if (!s.unlit) {
+        const traced = subsurfaceTracedMaterial({...parameters, flatShading: !!s.flatShading}, s.material);
+        if (traced) material.userData.tracedMaterial = traced;
+    }
     material.onBeforeCompile = (shader) => {
         let fragmentPars = '#include <color_pars_fragment>\nvarying float vAlpha;';
         let diffuse = 'vec4 diffuseColor = vec4( diffuse, opacity * vAlpha );';
@@ -2833,6 +2837,26 @@ function surfaceMaterialParameters(m) {
     const c = m.color || [1, 1, 1], e = m.emissive || [0, 0, 0];
     return {color: new THREE.Color(c[0], c[1], c[2]), roughness: m.roughness ?? 0.68, metalness: m.metalness ?? 0.04,
         emissive: new THREE.Color(e[0], e[1], e[2]), emissiveIntensity: m.emissiveIntensity ?? 0};
+}
+
+/**
+ * The tracer's twin of a ThreeSurfaceMaterial with `subsurface` above zero, or null. The tracer walks
+ * light through a medium the way glTF's KHR_materials_scatter describes: the surface is a rough
+ * dielectric that light refracts into, the walk's extinction comes from the attenuation colour and
+ * distance, and its albedo from `multiscatterColor × scatterStrength`, which the tracer remaps from the
+ * colour you see to the single-scattering albedo the walk needs. The raster keeps the plain material.
+ */
+function subsurfaceTracedMaterial(parameters, m) {
+    if (!m || !(m.subsurface > 0)) return null;
+    const radius = m.subsurfaceRadius ?? 0.1, c = m.subsurfaceColor || m.color || [1, 1, 1];
+    const traced = new THREE.MeshPhysicalMaterial({...parameters, ...surfaceMaterialParameters(m), metalness: 0,
+        transmission: 1, ior: 1.4, thickness: radius,
+        // Light keeps 5% of its strength after one radius, so the medium is optically thick at that scale.
+        attenuationColor: new THREE.Color(0.05, 0.05, 0.05), attenuationDistance: radius});
+    traced.multiscatterColor = new THREE.Color(c[0], c[1], c[2]);
+    traced.scatterStrength = m.subsurface;
+    traced.scatterAnisotropy = 0;
+    return traced;
 }
 
 /** The depth-tested wireframe MeshView.wireframe asks for, as an overlay object. */
