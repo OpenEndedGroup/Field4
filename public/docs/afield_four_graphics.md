@@ -1943,6 +1943,76 @@ What decides it is the Reynolds number, speed times cylinder width over viscosit
 
 The box's `fragment` tab holds one step of the method, all nine populations written to three attachments of one ping-pong target in a single pass, and editing it re-runs the fluid.
 
+## Smoke in a box: a pressure solve { #box-of-smoke }
+
+[`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) is smoke rising in a closed box, by the stable-fluids method. The lattice Boltzmann fluid above is slightly compressible and never solves for pressure; this one is incompressible, and the pressure solve is most of the work. Each frame the velocity is carried along by itself, heat pushes it up and the smoke's weight pulls it down, and vorticity confinement puts back some of the swirl that the grid smooths away. That velocity is not divergence-free: some cells now have more flowing in than out. A divergence pass measures that, a number of Jacobi sweeps solve for the pressure whose gradient cancels it, and a projection pass subtracts the gradient. Last, the smoke's density and temperature are carried along by the corrected velocity, and an emitter at the bottom adds more. This box builds one and puts sliders on it:
+
+```diffstatic {data-lang=kotlin}
+/*
+Smoke rising in a closed box. Every frame the velocity is carried along by itself,
+pushed up by heat and down by the smoke's weight, and then made divergence-free by
+a pressure solve: the Jacobi sweeps find the pressure whose gradient cancels every
+cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
+behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
+The grid is 256 x 384 cells, half the window's pixels on each side.
+*/
+prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+    width = 256
+    height = 384
+    pressureIterations = 40
+}
+
+// this installs the editable velocity step in this box's fragment tab
+smoke.installInto()
+
+slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
+    smoke.settings.pressureIterations = it.toInt()
+}
+slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
+    smoke.settings.buoyancy = it.toFloat()
+}
+slider("vorticity confinement", min = 0.0, max = 1.0, step = 0.01, initialValue = 0.25) {
+    smoke.settings.vorticity = it.toFloat()
+}
+// 0 smoke, 1 density, 2 temperature, 3 velocity, 4 pressure, 5 divergence, 6 curl
+slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.view = SmokeView.entries[it.toInt()]
+}
+```
+
+The [`box_of_smoke`](agent_transcripts.md#box_of_smoke) starting point builds it with its renderer. The emitter is a hot, dense jet near the floor that sways slowly from side to side. The first smoke it releases rolls up into a mushroom cap; within a few hundred frames the box is full of billowing smoke, still fed from below:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="smoke_renderer" transcript="dev_docs/agents/transcripts/box_of_smoke.yaml" screenshot="assets/afield_four_graphics/box-of-smoke.png" wait="20" timeout="240" native-wait-frames="4" embed=true hidden=true name="four-box-of-smoke" alt="billowing grey smoke filling most of a dark box, fed by a bright yellow-orange jet near the floor"}
+// The transcript built the renderer and the smoke and launched them;
+// this waits for the plume to rise and captures the window.
+```
+
+How well the projection works can be measured. `measureDivergence()` reads back one frame's velocity before and after its projection, recomputes the divergence of both on the CPU, and checks the GPU's own divergence pass against that. A box beneath the smoke box does it for a sweep of Jacobi counts, each starting from zero pressure, and then for the running setting, which starts each frame from the previous frame's pressure:
+
+```diffstatic {data-lang=kotlin}
+val sweeps = [0, 1, 4, 16, 40, 160]
+val running = smoke.settings.pressureIterations
+
+frames {
+    val rows = mutableListOf<SmokeDivergenceReport>()
+    for (n in sweeps) {
+        smoke.settings.warmStart = false
+        smoke.settings.pressureIterations = n
+        repeat(3) { frame() }
+        rows += smoke.measureDivergence().await()
+    }
+    smoke.settings.warmStart = true
+    smoke.settings.pressureIterations = running
+    repeat(60) { frame() }
+    rows += smoke.measureDivergence().await()
+    rows.forEach { println("$it") }
+}
+```
+
+In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweeps to 7.3e-3 after 16 cold sweeps, 4.4e-3 after 40 and 1.9e-3 after 160: Jacobi removes the small ripples at once and the large-scale imbalance only slowly, so a cold solve gains about a factor of six even at 160 sweeps. Starting from last frame's pressure changes that. With the same 40 sweeps, warm, the divergence fell from 1.6e-2 to 6.2e-4, a factor of 26, because the slow part of the answer barely changes from one frame to the next. The GPU divergence pass agreed with the CPU's to 1.2e-7. That is why `warmStart` is on by default, and why the `pressure sweeps` slider can go well below 40 before the smoke starts to look compressible.
+
+The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
+
 ## A forest fire { #forest-fire }
 
 [`ShaderForestFireSystem`](reference/alife.md#alife-fire-kt-shaderforestfiresystem) spreads fire through a forest. Each texel is a tree or bare ground, decided once from a hash of its position, and each tree is ready to burn, burning, or recovering. A ready tree catches from a burning neighbour, by chance: each burning neighbour gets one try per frame with probability `spreadProbability`, half by default. A tree burns for a few frames, then cannot burn again until it has recovered. Because trees recover, the fire never runs out of fuel, and a front can be followed by another one through the same trees. There are four kinds of fire, one per colour channel, and they compete: a tree that catches one kind is not available to the others until it has recovered. This box builds a forest the shape of the window:
