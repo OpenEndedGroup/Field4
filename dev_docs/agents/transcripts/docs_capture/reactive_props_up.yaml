@@ -24,7 +24,7 @@ operations:
           propUp<Double>(scale)
           prop<Int>(runs, 0)
           val s = scale
-          val ran = thisBox.named("Scale").runs
+          val ran = named("Scale").runs
           display("main", "<p>scale = $s (Scale has run $ran time)</p>")
   - connect: { parent: rp_scale, child: rp_plot }
   - execute: { box: rp_plot, property: code }
