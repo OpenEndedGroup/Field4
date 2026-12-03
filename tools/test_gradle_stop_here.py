@@ -57,6 +57,8 @@ class GradlewTest(unittest.TestCase):
         fake.chmod(0o755)
         env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
         env.pop("AFIELD_GRADLE_STOP_ALL", None)
+        # The lander runs this with its own GRADLE_USER_HOME, which takes Gradle's own stop instead.
+        env.pop("GRADLE_USER_HOME", None)
         subprocess.run([str(REPO / "gradlew"), "--stop"], env=env, check=True, timeout=60, capture_output=True)
         self.assertEqual(seen.read_text().split(), [str(REPO / "tools" / "gradle_stop_here.py"), "--checkout", str(REPO)])
 
