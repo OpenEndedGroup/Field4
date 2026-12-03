@@ -186,7 +186,7 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 <script src="/fieldWebglBackground.js"></script>
 <script>window.FieldWebGLBackground?.install(document.body, { fixed: true });</script>
 <main>
-<header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
+<header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/llms.html">LLMs</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
 <section id="scheduler"><div class="muted">Reading the scheduler…</div></section>
 <section id="machine"></section>
 <div id="conflicts"></div>
@@ -197,8 +197,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 </div>
 </main>
 <script>
-const RUNNERS = ["claude", "codex", "field"];
-const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const harnessLabels = { prompt: "Agent prompt", launchd: "launchd (macOS)", cron: "cron" };
 const harnessHints = {
   prompt: "Paste this into an agent that can schedule tasks. The prompt only points at the routine's file, so later changes to the routine reach that schedule without re-scheduling.",
@@ -625,13 +623,14 @@ async function markElsewhere(button, status, name, label, paused) {
 
 function runnerText(choice) {
   if (!choice || choice.runner === "command") return "a script, no agent";
-  return [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
+  const named = choice.registration && choice.registration !== choice.runner ? `${choice.registration}: ` : "";
+  return named + [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------------------------------------
 // This machine: what the routines it runs need before they can run with nobody there
 
-const runnerNames = { claude: "Claude Code", codex: "Codex", field: "Field AI4" };
+const runnerNames = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" };
 
 function renderMachine() {
   const box = document.getElementById("machine");
@@ -880,21 +879,18 @@ function scheduleTab(r) {
   const scheduleHint = el("span", { class: "hint" });
   const showHint = () => { scheduleHint.textContent = describeCron(schedule.value.trim() || detail.suggestedSchedule) + (schedule.value.trim() ? "" : " (suggested)"); };
   schedule.addEventListener("input", showHint); showHint();
-  const runner = el("select", {}, el("option", { value: "", text: rec.runner ? `recommended: ${rec.runner}` : "machine default" }), RUNNERS.map(x => el("option", { value: x, text: x, selected: cfg.runner === x })));
-  const models = el("datalist", { id: "model-suggestions" }, Object.values(rec.models || {}).map(m => el("option", { value: m })));
-  const model = el("input", { type: "text", value: cfg.model || "", list: "model-suggestions", spellcheck: "false" });
-  const effort = el("select", {}, el("option", { value: "", text: rec.effort ? `recommended: ${rec.effort}` : "the agent's default" }), EFFORTS.map(x => el("option", { value: x, text: x, selected: cfg.effort === x })));
-  const showModel = () => {
-    const chosen = runner.value || rec.runner || detail.runner.runner;
-    const suggested = (rec.models || {})[chosen];
-    model.placeholder = suggested ? `recommended: ${suggested}` : (chosen === "field" ? "not used by Field AI4" : "the agent's default");
-    model.disabled = chosen === "field";
-  };
-  runner.addEventListener("change", showModel); showModel();
+  // Which registration runs it: one from the LLM registry (llms.json), or none of its own, so it
+  // takes the Routines default (or the runner its definition recommends, then Coding agent).
+  const llm = detail.llm || { chosen: "", inherits: "", registrations: {} };
+  const inheritText = rec.runner ? `not set here: ${rec.runner} (recommended) unless Routines is set` : `not set here: ${llm.inherits} (Routines)`;
+  const runner = el("select", {}, el("option", { value: "", text: inheritText }),
+    Object.entries(llm.registrations).map(([name, what]) => el("option", { value: name, text: what, selected: llm.chosen === name })));
+  const registerHint = el("span", { class: "hint" }, "Another model or effort is a registration: ",
+    el("a", { href: `/llms.html#routine.${detail.name}`, text: "add one on the LLMs page" }), ". Model and effort recommended by the routine apply when the registration names none.");
   const status = el("div", { class: "status-line" });
   const save = el("button", { class: "primary", text: "Save", onclick: async (event) => {
     const body = { action: "configure", name: detail.name, enabled: enabled.checked, schedule: schedule.value.trim() };
-    if (agent) Object.assign(body, { runner: runner.value, model: model.disabled ? "" : model.value.trim(), effort: effort.value });
+    if (agent) Object.assign(body, { runner: runner.value });
     if (enabled.checked && others.length && !cfg.enabled &&
         !confirm(`${detail.title} is also scheduled by ${others.join(", ")}. Both would run it. Turn that one off first, or carry on?`)) return;
     await withStatus(event.target, status, () => act(body), "Saved.");
@@ -902,9 +898,7 @@ function scheduleTab(r) {
   const form = el("div", { class: "form" },
     el("label", { text: "Field runs it" }), el("label", {}, enabled, el("span", { class: "muted", text: report.scheduler.installed ? "dispatched by Field's scheduler at the time below" : "once Field's scheduler is installed" })),
     el("label", { text: "Schedule" }), el("div", {}, schedule, scheduleHint),
-    agent ? el("label", { text: "Runner" }) : null, agent ? el("div", {}, runner) : null,
-    agent ? el("label", { text: "Model" }) : null, agent ? el("div", {}, model, models) : null,
-    agent ? el("label", { text: "Effort" }) : null, agent ? el("div", {}, effort) : null,
+    agent ? el("label", { text: "Runs on" }) : null, agent ? el("div", {}, runner, registerHint) : null,
   );
   const runStatus = el("div", { class: "status-line" });
   const runButton =
@@ -919,7 +913,7 @@ function scheduleTab(r) {
         } });
   const last = detail.lastRun;
   const facts = el("dl", { class: "facts" },
-    el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source === "routine" ? "the routine's recommendation" : detail.runner.source === "this machine" ? "set here" : detail.runner.source})` : ""}` }),
+    el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source.startsWith("suggested by") ? "the routine's recommendation" : detail.runner.source === `llms.json: routine.${detail.name}` ? "set here" : detail.runner.source})` : ""}` }),
     el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
     el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
     detail.runningSince ? el("dt", { text: "Running for" }) : null,

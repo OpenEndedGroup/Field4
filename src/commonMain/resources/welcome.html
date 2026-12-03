@@ -2337,6 +2337,16 @@
                         <span id="ai-settings-summary" class="changelog-count">checking</span>
                     </summary>
                     <div class="ai-settings-body">
+                        <div id="llm-registry-panel" class="ai-docs-panel" hidden>
+                            <div class="ai-docs-header">
+                                <span class="ai-docs-label">LLMs</span>
+                                <span id="llm-registry-state">checking</span>
+                            </div>
+                            <div id="llm-registry-uses" class="ai-settings-models"></div>
+                            <div class="ai-docs-actions"><button id="open-llms" type="button" title="Register models and CLIs, save keys, and choose one for each job: AI4, the landing queue, docs passes, routines">LLMs</button></div>
+                            <p class="starting-points-hint">Every model Field asks is registered once on the LLMs page — Claude Code, Codex, Pi, AI4's endpoints — and each job takes one. These three are the broadest choices; the page has the rest. <a href="/field-docs/llms/" target="_blank" rel="noopener">How this works</a></p>
+                        </div>
+                        <div id="ai-legacy-settings">
                         <div class="ai-settings-header">
                             <span class="ai-settings-label">Provider</span>
                             <span id="ai-settings-state">checking</span>
@@ -2371,6 +2381,7 @@
                         <div class="ai-settings-controls"><button id="save-ai-settings" type="button">Save</button></div>
                         <div id="ai-settings-status" aria-live="polite"></div>
                         <div id="ai-environment-overrides" class="ai-settings-hint" hidden></div>
+                        </div>
                         <div class="ai-docs-panel">
                             <div class="ai-docs-header">
                                 <span class="ai-docs-label">KDoc drafts</span>
@@ -3317,10 +3328,77 @@
             input.disabled = state.savingAiSettings;
         });
         if (button) button.disabled = state.savingAiSettings;
+        renderLlmRegistry();
         renderCompletionDocPolish();
         renderAiToolUseImprovement();
         renderCodeUse();
         renderSemanticSearch();
+    }
+
+    // The LLM registry (llms.json, the LLMs page): with one, this panel shows its three broadest
+    // choices and the old provider form, which wrote the settings the registry replaced, hides.
+    const llmRegistryRows = [["ai4.chat", "AI4 chat"], ["ai4.fast", "AI4 small jobs"], ["agent", "coding agent"]];
+
+    async function loadLlmRegistry() {
+        try {
+            const response = await fetch("/api/llms", { cache: "no-store" });
+            state.llmRegistry = response.ok ? await response.json() : null;
+        } catch (_) {
+            state.llmRegistry = null;
+        }
+        renderLlmRegistry();
+    }
+
+    function renderLlmRegistry() {
+        const registry = state.llmRegistry;
+        const panel = document.getElementById("llm-registry-panel");
+        const legacy = document.getElementById("ai-legacy-settings");
+        if (!panel || !legacy) return;
+        panel.hidden = !registry;
+        legacy.hidden = !!registry;
+        if (!registry) return;
+        const uses = Object.fromEntries(registry.uses.map((u) => [u.use, u]));
+        const box = document.getElementById("llm-registry-uses");
+        box.replaceChildren(...llmRegistryRows.filter(([use]) => uses[use]).map(([use, label]) => {
+            const row = uses[use];
+            const select = document.createElement("select");
+            select.setAttribute("aria-label", label);
+            const inherit = document.createElement("option");
+            inherit.value = "";
+            inherit.textContent = `${row.parent ? "inherit" : "default"}: ${row.registration || "none"}`;
+            select.append(inherit);
+            for (const [name, reg] of Object.entries(registry.registrations)) {
+                if (reg.kind !== row.kind) continue;
+                const option = document.createElement("option");
+                option.value = name;
+                option.textContent = [name, reg.model].filter(Boolean).join(" · ");
+                option.selected = row.chosen === name;
+                select.append(option);
+            }
+            select.addEventListener("change", async () => {
+                try {
+                    const response = await fetch("/api/llms/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "use", use, registration: select.value }) });
+                    if (!response.ok) throw new Error((await response.text()).trim());
+                    state.llmRegistry = await response.json();
+                } catch (error) {
+                    console.error("Could not change", use, error);
+                }
+                renderLlmRegistry();
+            });
+            const field = document.createElement("label");
+            field.className = "ai-settings-field";
+            const name = document.createElement("span");
+            name.textContent = label;
+            field.append(name, select);
+            return field;
+        }));
+        const chat = uses["ai4.chat"];
+        const problems = registry.uses.flatMap((u) => u.problems || []);
+        const stateNode = document.getElementById("llm-registry-state");
+        stateNode.textContent = problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : `${Object.keys(registry.registrations).length} registered`;
+        const summary = document.getElementById("ai-settings-summary");
+        if (summary && chat) summary.textContent = chat.registration || "none";
     }
 
     function formatCount(value, singular, plural = `${singular}s`) {
@@ -6112,6 +6190,8 @@
     document.getElementById("open-refactor-pass")?.addEventListener("click", () => window.open("/refactor-pass.html", "_blank", "noopener"));
     document.getElementById("open-docs-pass")?.addEventListener("click", () => window.open("/docs-pass.html", "_blank", "noopener"));
     document.getElementById("open-routines")?.addEventListener("click", () => window.open("/routines.html", "_blank", "noopener"));
+    document.getElementById("open-llms")?.addEventListener("click", () => window.open("/llms.html", "_blank", "noopener"));
+    loadLlmRegistry();
     refreshDocsPassState();
     setInterval(() => { if (!document.hidden) refreshDocsPassState(); }, 20000);
 

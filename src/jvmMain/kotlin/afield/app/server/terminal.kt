@@ -1,5 +1,6 @@
 package afield.app.server
 
+import afield.ai.models.LlmRegistry
 import afield.app.diagnostics.logging.lprintln
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
@@ -93,7 +94,8 @@ private val terminalJson = Json { encodeDefaults = true; explicitNulls = true; i
  * The argv and directory for [launch], or a readable refusal. Pure, so the tests can pin it:
  * [sessionWorktree] answers "where is this batch's open session", and nothing else is consulted.
  */
-internal fun terminalPlan(launch: TerminalLaunch, checkout: Path, agent: String, uv: String = "uv", sessionWorktree: (String) -> Path?): Result<TerminalPlan> {
+internal fun terminalPlan(launch: TerminalLaunch, checkout: Path, agent: String, uv: String = "uv", agentArgs: List<String> = emptyList(),
+                          sessionWorktree: (String) -> Path?): Result<TerminalPlan> {
     val text = launch.text.trim()
     if (text.length > 4000 || text.any { it.code < 0x20 && it != '\n' && it != '\t' }) {
         return Result.failure(IllegalArgumentException("the text must be at most 4000 characters, without control characters"))
@@ -101,14 +103,14 @@ internal fun terminalPlan(launch: TerminalLaunch, checkout: Path, agent: String,
     return when (launch.kind) {
         // The kind keeps its old name on the wire; it starts whichever agent [fieldAgent] names.
         "claude" -> if (agent == FIELD_AI4_AGENT) fieldAi4Plan(text, checkout, uv, "Field AI4")
-            else Result.success(TerminalPlan(listOf(agent) + if (text.isEmpty()) emptyList() else listOf(text), checkout, Path.of(agent).fileName.toString()))
+            else Result.success(TerminalPlan(listOf(agent) + agentArgs + if (text.isEmpty()) emptyList() else listOf(text), checkout, Path.of(agent).fileName.toString()))
         "handoff-batch" -> {
             if (launch.batch !in docsPassBatches) return Result.failure(IllegalArgumentException("unknown batch '${launch.batch}'"))
             val worktree = sessionWorktree(launch.batch)
                 ?: return Result.failure(IllegalStateException("the ${launch.batch} batch has no open session; start one first"))
             val title = "${launch.batch}" + if (text.isEmpty()) "" else ": ${text.take(60)}"
             if (agent == FIELD_AI4_AGENT) fieldAi4Plan(handoffBatchBrief(text), worktree, uv, title)
-            else Result.success(TerminalPlan(listOf(agent, handoffBatchBrief(text)), worktree, title))
+            else Result.success(TerminalPlan(listOf(agent) + agentArgs + handoffBatchBrief(text), worktree, title))
         }
         "land-watch" -> Result.success(TerminalPlan(listOf("/usr/bin/env", "FIELD_LAND_PLAIN=1", uv, "run", "python", "tools/land.py", "status", "--watch"), checkout, "landing queue"))
         else -> Result.failure(IllegalArgumentException("unknown terminal kind '${launch.kind}'"))
@@ -150,21 +152,34 @@ internal fun handoffSessionWorktree(checkout: Path, batch: String): Path? = runC
 }.getOrNull()?.takeIf { Files.isDirectory(it) }
 
 /**
- * The coding agent Field starts: `claude`, `codex`, or `field` (AI4 itself, [FIELD_AI4_AGENT]). `FIELD_AGENT` in the environment, else the first
- * word of `~/.afield/agent`, else `claude`; `tools/field_agent.py` reads the same two places, so the
- * landing queue and the docs revision pass agree with the terminals here.
+ * The coding agent Field starts for [use] (`handoff`: the docs-pass and Routines terminals; `docs.revise`):
+ * `claude`, `codex`, `pi`, or `field` (AI4 itself, [FIELD_AI4_AGENT]). With an LLM registry
+ * (`~/.afield/llms.json`) that is [use]'s registration, as `tools/llms.py` resolves it, so the landing
+ * queue and the docs revision pass agree with the terminals here. Before the registry: `FIELD_AGENT`,
+ * else the first word of `~/.afield/agent`, else `claude`.
  */
-internal fun fieldAgent(env: Map<String, String> = System.getenv(), file: Path = Paths.get(System.getProperty("user.home"), ".afield", "agent")): String {
-    val agents = setOf("claude", "codex", FIELD_AI4_AGENT)
+internal fun fieldAgent(env: Map<String, String> = System.getenv(), file: Path = Paths.get(System.getProperty("user.home"), ".afield", "agent"),
+                        use: String = "handoff"): String {
+    val agents = setOf("claude", "codex", "pi", FIELD_AI4_AGENT)
+    if (LlmRegistry.exists()) {
+        runCatching { LlmRegistry.resolve(use, env = env).registration.cli }.getOrNull()?.takeIf { it in agents }?.let { return it }
+    }
     val fromFile = runCatching { Files.readString(file).trim().split(Regex("\\s+")).first() }.getOrDefault("")
     return listOf(env["FIELD_AGENT"].orEmpty(), fromFile).map { it.trim().lowercase() }.firstOrNull { it in agents } ?: "claude"
 }
 
+/** The model, effort and extra arguments [use]'s registration adds to its CLI ([LlmRegistry.cliArgs]); none before the registry. */
+internal fun fieldAgentArgs(use: String = "handoff"): List<String> =
+    if (!LlmRegistry.exists()) emptyList() else runCatching { LlmRegistry.cliArgs(LlmRegistry.resolve(use).registration) }.getOrDefault(emptyList())
+
 /** [name] on PATH or in the usual install places: a Field started from the Dock has a thin PATH. */
 internal fun terminalExecutable(name: String): String {
     val home = System.getProperty("user.home")
+    // pi installs with npm, so under nvm it lives in ~/.nvm/versions/node/<version>/bin.
+    val nvm = runCatching { Files.list(Paths.get(home, ".nvm", "versions", "node")).use { s -> s.map { it.resolve("bin").resolve(name) }.toList() } }
+        .getOrDefault(emptyList()).sortedDescending()
     val candidates = System.getenv("PATH").orEmpty().split(java.io.File.pathSeparator).filter { it.isNotBlank() }.map { Paths.get(it, name) } +
-        listOf(Paths.get(home, ".local", "bin", name), Paths.get(home, ".claude", "local", name), Paths.get("/opt/homebrew/bin", name), Paths.get("/usr/local/bin", name))
+        listOf(Paths.get(home, ".local", "bin", name), Paths.get(home, ".claude", "local", name), Paths.get("/opt/homebrew/bin", name), Paths.get("/usr/local/bin", name)) + nvm
     return candidates.firstOrNull { Files.isExecutable(it) }?.toString() ?: name
 }
 
@@ -337,7 +352,8 @@ internal fun Route.installTerminalRoutes(policy: DocsAccessPolicy) {
             ?: return@post call.respond(HttpStatusCode.ServiceUnavailable, "The checkout is not usable; set $DOCS_IMPROVEMENT_DIRECTORY_ENV.")
         val launch = call.receive<TerminalLaunch>()
         val planned = if (launch.kind == "refactor-batch") refactorTerminalPlan(launch, checkout, terminalExecutable("uv"))
-            else terminalPlan(launch, checkout, fieldAgent().let { if (it == FIELD_AI4_AGENT) it else terminalExecutable(it) }, terminalExecutable("uv")) { handoffSessionWorktree(checkout, it) }
+            else terminalPlan(launch, checkout, fieldAgent().let { if (it == FIELD_AI4_AGENT) it else terminalExecutable(it) }, terminalExecutable("uv"),
+                fieldAgentArgs()) { handoffSessionWorktree(checkout, it) }
         val plan = planned
             .getOrElse { return@post call.respond(HttpStatusCode.BadRequest, it.message ?: "bad request") }
         TerminalSessions.start(launch, plan)

@@ -1,0 +1,60 @@
+{
+  "about": "What Field may ask an LLM to do, and the registrations a fresh machine starts with. Read by tools/llms.py and by afield.ai.models.LlmRegistry; a machine's own registrations and choices live in ~/.afield/llms.json. dev_docs/ai/LLM_REGISTRY.md explains the format.",
+  "version": 1,
+  "uses": [
+    {"use": "agent", "kind": "cli", "title": "Coding agent", "summary": "Every coding agent Field starts that has no more specific choice below."},
+    {"use": "lander.fixer", "kind": "cli", "parent": "agent", "title": "Landing queue fixer", "summary": "Repairs a red landing round in the lander's worktree, on the exact tree that failed."},
+    {"use": "lander.ask", "kind": "cli", "parent": "agent", "title": "Landing queue questions", "summary": "Answers huh? and bouncy? about a bounce, read-only."},
+    {"use": "docs.revise", "kind": "cli", "parent": "agent", "title": "Docs revision pass", "summary": "Revises docs pages from their notes: tools/docs_notes.py and the docs-pass page."},
+    {"use": "handoff", "kind": "cli", "parent": "agent", "title": "Handoff sessions", "summary": "The interactive agent a docs-pass handoff or a Routines Continue opens in a terminal page."},
+    {"use": "routines", "kind": "cli", "parent": "agent", "title": "Routines", "summary": "Every agent routine that has no choice of its own. A routine's suggested runner comes before Coding agent, not before this."},
+    {"use": "routine.*", "kind": "cli", "parent": "routines", "title": "One routine", "summary": "routine.<name>, for the routine in routines/<name>/."},
+    {"use": "ai4.chat", "kind": "api", "title": "AI4 chat", "summary": "AI4's flagship: box and document chat, agent tasks, the repo agent."},
+    {"use": "ai4.fast", "kind": "api", "parent": "ai4.chat", "title": "AI4 small jobs", "summary": "Fast, cheap requests that have no more specific choice below."},
+    {"use": "ai4.fallback", "kind": "api", "parent": "ai4.chat", "title": "AI4 fallback", "summary": "What AI4 retries with when the chat model refuses or is unavailable."},
+    {"use": "ai4.docs-search", "kind": "api", "parent": "ai4.chat", "title": "Docs search", "summary": "Answers questions over Field's documentation."},
+    {"use": "ai4.macro", "kind": "api", "parent": "ai4.chat", "title": "AI macros", "summary": "Box code macros that ask a model to write code."},
+    {"use": "ai4.tool-use", "kind": "api", "parent": "ai4.chat", "title": "Tool-use improvement", "summary": "The offline loop that studies AI4's tool calls."},
+    {"use": "ai4.box-names", "kind": "api", "parent": "ai4.fast", "title": "Box naming", "summary": "Names a new box from its code."},
+    {"use": "ai4.autocomplete", "kind": "api", "parent": "ai4.fast", "title": "Autocomplete", "summary": "Kotlin, GLSL and chat completion in the editor."},
+    {"use": "ai4.knob-names", "kind": "api", "parent": "ai4.fast", "title": "Knob names", "summary": "Names a study card's knobs."},
+    {"use": "ai4.watchmaker", "kind": "api", "parent": "ai4.fast", "title": "StackSL watchmaker", "summary": "Proposes StackSL variations."},
+    {"use": "tools.cold-reader", "kind": "api", "parent": "ai4.chat", "title": "Cold reader", "summary": "tools/cold_reader_naked.py: reads a docs page with no Field context."}
+  ],
+  "clis": {
+    "claude": {"title": "Claude Code", "efforts": ["low", "medium", "high", "xhigh", "max"], "signIn": "claude setup-token, or claude in a terminal and /login"},
+    "codex": {"title": "Codex CLI", "efforts": ["low", "medium", "high", "xhigh"], "signIn": "codex login"},
+    "pi": {"title": "Pi", "efforts": ["off", "minimal", "low", "medium", "high", "xhigh", "max"], "signIn": "pi auth login <provider>; the model is pi's provider/id (pi --list-models)"},
+    "field": {"title": "Field AI4", "efforts": [], "signIn": "none: it runs on the registration chosen for AI4 chat"}
+  },
+  "providers": {
+    "openai": {"title": "OpenAI", "baseUrl": "https://api.openai.com/v1", "efforts": ["low", "medium", "high"],
+               "key": [{"env": "OPENAI_PLATFORM_KEY"}, {"env": "OPENAI_API_KEY"}, {"file": "~/.afield/openai-platform-key.txt"}]},
+    "openrouter": {"title": "OpenRouter", "baseUrl": "https://openrouter.ai/api/v1", "efforts": ["low", "medium", "high"],
+                   "key": [{"env": "OPENROUTER_API_KEY"}, {"file": "~/.afield/openrouter-api-key.txt"}]},
+    "anthropic": {"title": "Anthropic", "baseUrl": "https://api.anthropic.com", "efforts": ["low", "medium", "high"],
+                  "key": [{"env": "ANTHROPIC_API_KEY"}, {"env": "ANTHROPIC_AUTH_TOKEN"}, {"ant": ""}]},
+    "local": {"title": "OpenAI-compatible endpoint", "baseUrl": "http://127.0.0.1:8081/v1", "efforts": ["low", "medium", "high"],
+              "key": [{"env": "AFIELD_LOCAL_AI_API_KEY"}, {"file": "~/.afield/local-ai-api-key.txt"}]}
+  },
+  "seeds": {
+    "claude": {"cli": "claude"},
+    "codex": {"cli": "codex"},
+    "pi": {"cli": "pi"},
+    "field": {"cli": "field"},
+    "openai": {"provider": "openai", "model": "gpt-6-astra"},
+    "openai-fast": {"provider": "openai", "model": "gpt-6-luna"},
+    "openai-fallback": {"provider": "openai", "model": "gpt-5.4"}
+  },
+  "defaults": {
+    "agent": "claude",
+    "ai4.chat": "openai",
+    "ai4.fast": "openai-fast",
+    "ai4.fallback": "openai-fallback"
+  },
+  "providerDefaults": {
+    "openai": {"chat": "gpt-6-astra", "fast": "gpt-6-luna", "fallback": "gpt-5.4"},
+    "anthropic": {"chat": "claude-opus-4-8", "fast": "claude-haiku-4-5", "fallback": "claude-sonnet-5"},
+    "openrouter": {"chat": "openai/gpt-5.6-sol", "fast": "openai/gpt-6-luna", "fallback": "openai/gpt-5.4"}
+  }
+}

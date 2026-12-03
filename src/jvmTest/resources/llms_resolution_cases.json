@@ -1,0 +1,29 @@
+{
+  "about": "Which registration a use gets, asked of tools/llms.py (tools/test_llms.py) and of afield.ai.models.LlmRegistry (LlmRegistryTest): both must give these answers.",
+  "registrations": {
+    "claude": {"cli": "claude"},
+    "codex": {"cli": "codex"},
+    "pi": {"cli": "pi"},
+    "pi-sol": {"cli": "pi", "model": "openai/gpt-6.1-sol", "effort": "high"},
+    "field": {"cli": "field"},
+    "openai": {"provider": "openai", "model": "gpt-6.1-sol"},
+    "openai-fast": {"provider": "openai", "model": "gpt-6-luna"},
+    "openai-fallback": {"provider": "openai", "model": "gpt-5.4"},
+    "local": {"provider": "local", "baseUrl": "http://gpu:8081/v1", "model": "qwen"}
+  },
+  "cases": [
+    {"use": "lander.fixer", "uses": {}, "env": {}, "name": "claude", "source": "default (inherited from agent)"},
+    {"use": "ai4.box-names", "uses": {}, "env": {}, "name": "openai-fast", "source": "default (inherited from ai4.fast)"},
+    {"use": "ai4.box-names", "uses": {"ai4.chat": "local"}, "env": {}, "name": "local", "source": "llms.json: ai4.chat (inherited from ai4.chat)"},
+    {"use": "ai4.box-names", "uses": {"ai4.chat": "local", "ai4.fast": "openai-fast"}, "env": {}, "name": "openai-fast", "source": "llms.json: ai4.fast (inherited from ai4.fast)"},
+    {"use": "ai4.docs-search", "uses": {"ai4.docs-search": "local"}, "env": {"FIELD_LLM_AI4_DOCS_SEARCH": "openai"}, "name": "openai", "source": "FIELD_LLM_AI4_DOCS_SEARCH"},
+    {"use": "routine.scout", "uses": {"agent": "codex"}, "env": {}, "name": "codex", "source": "llms.json: agent (inherited from agent)"},
+    {"use": "routine.scout", "uses": {"agent": "codex"}, "env": {}, "suggestion": "pi", "name": "pi", "source": "suggested by routine.scout"},
+    {"use": "routine.scout", "uses": {"agent": "codex", "routines": "pi-sol"}, "env": {}, "suggestion": "claude", "name": "pi-sol", "source": "llms.json: routines (inherited from routines)"},
+    {"use": "routine.scout", "uses": {}, "env": {"FIELD_AGENT": "Field"}, "suggestion": "pi", "name": "field", "source": "FIELD_AGENT (inherited from agent)"},
+    {"use": "handoff", "uses": {"handoff": "openai", "agent": "pi"}, "env": {}, "name": "pi", "source": "llms.json: agent (inherited from agent)",
+     "problems": ["llms.json: handoff names 'openai', an API registration; handoff needs a CLI one"]},
+    {"use": "ai4.chat", "uses": {"ai4.chat": "gone"}, "env": {}, "name": "openai", "source": "default",
+     "problems": ["llms.json: ai4.chat names 'gone', which is not registered"]}
+  ]
+}

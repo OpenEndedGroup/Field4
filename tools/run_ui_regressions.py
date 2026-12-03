@@ -4126,10 +4126,10 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
     timeout_text = str(timeout)
     return [
         UiRegression(
-            id="welcome-local-ai",
-            description="Local AI settings retain drafts through refresh and provider switches, validate the model, and report an unreachable server.",
+            id="llms-page",
+            description="The LLMs page offers each use registrations of its kind, its form shows each kind's fields, and Welcome shows the registry's pickers in place of the old provider form; nothing is saved.",
             commands=[
-                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/welcome-local-ai.js"), "--timeout", pw_timeout]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/llms-page.js"), "--timeout", pw_timeout]),
             ],
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--timeout", pw_timeout]),
         ),

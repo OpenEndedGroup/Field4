@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en" data-field-theme-filter>
+<head>
+    <script src="/theme.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLMs · Field</title>
+<meta name="color-scheme" content="dark">
+<link rel="preload" href="/woff2/iosevka-semicondensedlight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/iosevka.css">
+<link rel="stylesheet" href="/field-tool-pages.css">
+<style>
+main { width: min(1320px, 97vw); }
+header nav { display: flex; gap: 20px; flex-wrap: wrap; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+h2 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 10px; }
+h3.group { font-weight: 400; font-size: 13px; color: var(--cyan); margin: 18px 0 6px; }
+h3.group:first-of-type { margin-top: 0; }
+table.uses { width: 100%; border-collapse: collapse; }
+table.uses td { padding: 6px 8px 6px 0; vertical-align: top; border-top: 1px solid var(--border); }
+table.uses td.what { width: 42%; }
+table.uses .title { color: var(--text); }
+table.uses .summary { color: var(--soft); font-size: 11.5px; }
+table.uses .source { color: var(--soft); font-size: 11.5px; margin-top: 3px; }
+table.uses .source code { font-size: 11px; }
+table.uses tr.child .title::before { content: "↳ "; color: var(--soft); }
+table.uses tr.hot td { background: rgba(72, 201, 255, .08); }
+table.uses select { width: 100%; }
+.problem { color: var(--danger); font-size: 11.5px; }
+.reg { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; display: grid; gap: 6px; }
+.reg .top { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.reg .name { color: var(--cyan); font-size: 14px; }
+.reg .what { color: var(--text); }
+.reg .facts { color: var(--soft); font-size: 11.5px; display: grid; gap: 2px; }
+.reg .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.reg input[type=password] { width: min(300px, 100%); }
+.pill { border-radius: 999px; padding: 1px 8px; font-size: 11px; border: 1px solid var(--border); color: var(--soft); white-space: nowrap; }
+.pill.ok { color: var(--ok); border-color: rgba(174, 240, 198, .35); }
+.pill.bad { color: var(--danger); border-color: rgba(255, 111, 111, .45); }
+.form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; align-items: center; }
+.form > label { color: var(--soft); }
+.form .hint { display: block; color: var(--soft); font-size: 11.5px; margin: 3px 0 0; }
+.form input[type=text] { width: min(340px, 100%); }
+.status-line { font-size: 12px; min-height: 1.4em; }
+.status-line.ok { color: var(--ok); }
+.status-line.bad { color: var(--danger); }
+#flash { position: sticky; top: 0; z-index: 3; padding: 0 6px; }
+#flash:empty { display: none; }
+#flash.ok, #flash.bad { padding: 8px 12px; border-radius: 7px; background: rgba(0, 0, 0, .82); border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<script src="/fieldWebglBackground.js"></script>
+<script>window.FieldWebGLBackground?.install(document.body, { fixed: true });</script>
+<main>
+<header><div><h1>LLMs</h1><p>Every model Field can ask, registered once, and which one each job uses: the coding agents Field shells out to (Claude Code, Codex, Pi, Field's own AI4) and the endpoints AI4 talks to. A job with no choice of its own takes the one above it.</p></div><nav><a href="/welcome">Welcome</a><a href="/routines.html">Routines</a><a href="/field-docs/llms/" target="_blank" rel="noopener">How this works</a></nav></header>
+<div id="flash" class="status-line" role="status" aria-live="polite"></div>
+<div class="layout">
+  <section id="uses"><div class="muted">Reading the registry…</div></section>
+  <div>
+    <section id="registrations"></section>
+    <section id="add"></section>
+  </div>
+</div>
+<p class="muted" id="file"></p>
+</main>
+<script>
+let state = null;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value == null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) if (child != null && child !== false) node.append(child);
+  return node;
+}
+
+async function api(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(text.trim() || `${response.status}`);
+  return text ? JSON.parse(text) : null;
+}
+
+function flash(text, kind = "ok") {
+  const box = document.getElementById("flash");
+  box.className = `status-line ${kind}`;
+  box.textContent = text;
+  if (kind === "ok") setTimeout(() => { if (box.textContent === text) box.textContent = ""; }, 4000);
+}
+
+async function act(body, done) {
+  try {
+    const next = await api("/api/llms/action", body);
+    if (next && next.uses) { state = next; render(); }
+    if (done) flash(done);
+    return next;
+  } catch (error) { flash(error.message, "bad"); return null; }
+}
+
+async function refresh() {
+  try { state = await api("/api/llms"); render(); }
+  catch (error) { document.getElementById("uses").replaceChildren(el("div", { class: "notice bad", text: error.message })); }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Uses: what each job runs on, and why
+
+const groups = [
+  ["Coding agents", u => u.kind === "cli" && !u.use.startsWith("routine")],
+  ["Routines", u => u.use === "routines" || u.use.startsWith("routine.")],
+  ["AI4", u => u.use.startsWith("ai4.")],
+  ["Tools", u => u.kind === "api" && !u.use.startsWith("ai4.")],
+];
+
+function registrationsOf(kind) {
+  return Object.entries(state.registrations).filter(([, r]) => r.kind === kind);
+}
+
+function describe(name, r) {
+  const head = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" }[r.cli] || (state.providers[r.provider] || {}).title || r.provider;
+  return `${name} — ${[head, r.model, r.effort].filter(Boolean).join(" · ")}`;
+}
+
+function useRow(u) {
+  const inherited = !u.chosen;
+  const select = el("select", { "aria-label": `Registration for ${u.title}`, onchange: () =>
+      act({ action: "use", use: u.use, registration: select.value }, select.value ? `${u.title}: ${select.value}.` : `${u.title} inherits again.`) },
+    el("option", { value: "", text: u.parent || u.suggestion ? `inherit — ${u.registration || "none"}` : `default — ${u.registration || "none"}` }),
+    registrationsOf(u.kind).map(([name, r]) => el("option", { value: name, text: describe(name, r), selected: u.chosen === name })));
+  return el("tr", { id: `use-${u.use}`, class: u.parent ? "child" : "" },
+    el("td", { class: "what" }, el("div", { class: "title", text: u.title }), el("div", { class: "summary", text: u.summary }),
+      el("div", { class: "source" }, el("code", { text: u.use }))),
+    el("td", {}, select,
+      el("div", { class: "source" }, inherited ? `${u.describe || ""} · ${u.source}` : u.describe || "",
+        " · for one run: ", el("code", { text: `${u.env}=<name>` })),
+      (u.problems || []).map(p => el("div", { class: "problem", text: p }))));
+}
+
+function renderUses() {
+  const box = document.getElementById("uses");
+  const parts = [el("h2", { text: "What uses what" })];
+  for (const [title, test] of groups) {
+    const rows = state.uses.filter(test);
+    if (!rows.length) continue;
+    parts.push(el("h3", { class: "group", text: title }), el("table", { class: "uses" }, rows.map(useRow)));
+  }
+  box.replaceChildren(...parts);
+  const hot = decodeURIComponent(location.hash.slice(1));
+  const row = hot && document.getElementById(`use-${hot}`);
+  if (row) { row.classList.add("hot"); row.scrollIntoView({ block: "center" }); }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Registrations
+
+function checkButton(name, status, deep = false) {
+  return el("button", { text: deep ? "Check with a prompt" : "Check", onclick: async (event) => {
+    event.target.disabled = true;
+    status.className = "status-line muted";
+    status.textContent = deep ? "Sending it a one-line prompt…" : "Checking…";
+    try {
+      const result = await api("/api/llms/action", { action: "check", registration: name, deep });
+      status.className = `status-line ${result.ok ? "ok" : "bad"}`;
+      status.textContent = `${result.ok ? "Works" : "Not working"}: ${result.detail}`;
+    } catch (error) { status.className = "status-line bad"; status.textContent = error.message; }
+    event.target.disabled = false;
+  } });
+}
+
+function registrationCard(name, r) {
+  const status = el("div", { class: "status-line" });
+  const facts = [];
+  if (r.kind === "api") {
+    facts.push(`${r.baseUrl}`);
+    facts.push(r.keyFound ? `key: ${r.keyFound}` : `no key found in ${r.keySources.join(", ") || "anything"}`);
+    if (r.contextTokens) facts.push(`context ${r.contextTokens} tokens`);
+  } else if (r.args && r.args.length) facts.push(`extra arguments: ${r.args.join(" ")}`);
+  facts.push(r.usedBy.length ? `chosen for ${r.usedBy.join(", ")}` : "not chosen for anything directly");
+  const key = el("input", { type: "password", placeholder: "paste a key to save it", autocomplete: "off" });
+  const keyRow = r.kind === "api" && r.provider !== "anthropic" || r.kind === "api" && !r.keyFound
+    ? el("div", { class: "row" }, key, el("button", { text: "Save key", onclick: async () => {
+        if (!key.value.trim()) return;
+        await act({ action: "set-key", registration: name, key: key.value.trim() }, `Saved a key for ${name} (~/.afield/keys/${name}.txt, readable only by you).`);
+        key.value = "";
+      } })) : null;
+  const pill = r.kind === "api" ? el("span", { class: `pill ${r.keyFound || r.provider === "local" ? "ok" : "bad"}`, text: r.keyFound ? "key found" : r.provider === "local" ? "no key needed" : "no key" })
+    : el("span", { class: "pill", text: "CLI" });
+  return el("div", { class: "reg" },
+    el("div", { class: "top" }, el("span", {}, el("span", { class: "name", text: name }), " ", el("span", { class: "what", text: describe(name, r).split(" — ")[1] })), pill),
+    el("div", { class: "facts" }, facts.map(f => el("div", { text: f }))),
+    keyRow,
+    el("div", { class: "row" }, checkButton(name, status), r.kind === "cli" && r.cli !== "field" ? checkButton(name, status, true) : null,
+      el("button", { text: "Edit", onclick: () => renderAdd(name, r) }),
+      el("button", { class: "danger", text: "Remove", onclick: async () => {
+        if (!confirm(`Remove ${name}?${r.usedBy.length ? ` ${r.usedBy.join(", ")} will inherit again.` : ""}`)) return;
+        await act({ action: "remove", registration: name }, `Removed ${name}.`);
+      } })),
+    status);
+}
+
+function renderRegistrations() {
+  const box = document.getElementById("registrations");
+  const cli = registrationsOf("cli"), apis = registrationsOf("api");
+  box.replaceChildren(el("h2", { text: "Registrations" }),
+    el("h3", { class: "group", text: "Coding-agent CLIs" }), ...cli.map(([n, r]) => registrationCard(n, r)),
+    el("h3", { class: "group", text: "API endpoints" }), ...apis.map(([n, r]) => registrationCard(n, r)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Register (or edit) one
+
+function renderAdd(editing = null, current = {}) {
+  const box = document.getElementById("add");
+  const types = [...Object.keys(state.clis).map(c => [`cli:${c}`, `CLI: ${state.clis[c].title}`]),
+                 ...Object.keys(state.providers).map(p => [`api:${p}`, `API: ${state.providers[p].title}`])];
+  const typeNow = current.cli ? `cli:${current.cli}` : current.provider ? `api:${current.provider}` : "cli:pi";
+  const name = el("input", { id: "llm-add-name", type: "text", value: editing || "", placeholder: "pi-sol", spellcheck: "false", disabled: !!editing });
+  const type = el("select", { id: "llm-add-kind", disabled: !!editing }, types.map(([v, t]) => el("option", { value: v, text: t, selected: v === typeNow })));
+  const model = el("input", { id: "llm-add-model", type: "text", value: current.model || "", spellcheck: "false" });
+  const effort = el("select", { id: "llm-add-effort" });
+  const baseUrl = el("input", { id: "llm-add-base-url", type: "text", value: current.baseUrl || "", spellcheck: "false" });
+  const contextTokens = el("input", { type: "text", value: current.contextTokens || "", placeholder: "learned from the server if blank", spellcheck: "false" });
+  const args = el("input", { type: "text", value: (current.args || []).join(" "), placeholder: "--no-extensions", spellcheck: "false" });
+  const keyEnv = el("input", { type: "text", value: "", spellcheck: "false" });
+  const hint = el("span", { class: "hint" });
+  const rows = {};
+  const row = (label, input, extra) => (rows[label] = [el("label", { text: label }), el("div", {}, input, extra || null)]);
+  const sync = () => {
+    const [kind, what] = type.value.split(":");
+    const efforts = kind === "cli" ? state.clis[what].efforts : state.providers[what].efforts;
+    effort.replaceChildren(el("option", { value: "", text: "its default" }), ...efforts.map(e => el("option", { value: e, text: e, selected: current.effort === e })));
+    for (const label of ["Base URL", "Context tokens", "Key variable"]) rows[label].forEach(n => n.hidden = kind !== "api");
+    rows["Context tokens"].forEach(n => n.hidden = what !== "local");
+    rows["Extra arguments"].forEach(n => n.hidden = kind !== "cli");
+    rows["Effort"].forEach(n => n.hidden = !efforts.length);
+    baseUrl.placeholder = kind === "api" ? state.providers[what].baseUrl : "";
+    keyEnv.placeholder = kind === "api" ? ((state.providers[what].keySources.find(k => k.startsWith("$")) || "").slice(1) || "an environment variable") : "";
+    model.placeholder = { pi: "openai/gpt-6.1-sol (pi --list-models)", claude: "claude-opus-5-5", codex: "gpt-6.1-sol", field: "AI4 chat's model" }[what]
+      || (what === "local" ? "the id the server lists" : "the provider's model id");
+    hint.textContent = kind === "cli" ? `Signs itself in: ${state.clis[what].signIn}.`
+      : `Key, first found: ${state.providers[what].keySources.join(", ")}; or save one after adding.`;
+  };
+  type.addEventListener("change", sync);
+  const status = el("div", { class: "status-line" });
+  const form = el("div", { class: "form" },
+    row("Name", name), row("Kind", type, hint), row("Model", model), row("Effort", effort),
+    row("Base URL", baseUrl), row("Context tokens", contextTokens), row("Key variable", keyEnv), row("Extra arguments", args));
+  sync();
+  const submit = el("button", { class: "primary", text: editing ? "Save" : "Register", onclick: async () => {
+    const [kind, what] = type.value.split(":");
+    const fields = kind === "cli"
+      ? { cli: what, model: model.value.trim(), effort: effort.value, args: args.value.trim() ? args.value.trim().split(/\s+/) : [] }
+      : { provider: what, model: model.value.trim(), effort: effort.value, baseUrl: baseUrl.value.trim(),
+          contextTokens: contextTokens.value.trim() ? Number(contextTokens.value.trim()) : null,
+          ...(keyEnv.value.trim() ? { key: [{ env: keyEnv.value.trim() }, ...(current.key || [])] } : current.key ? { key: current.key } : {}) };
+    const target = editing || name.value.trim();
+    if (!target) { status.className = "status-line bad"; status.textContent = "Give it a name."; return; }
+    const done = await act({ action: editing ? "change" : "add", registration: target, fields: JSON.stringify(fields) }, editing ? `Saved ${target}.` : `Registered ${target}.`);
+    if (done) renderAdd();
+  } });
+  box.replaceChildren(el("h2", { text: editing ? `Edit ${editing}` : "Register an LLM" }), form,
+    el("div", { class: "row", style: "margin-top:10px; display:flex; gap:8px" }, submit, editing ? el("button", { text: "Cancel", onclick: () => renderAdd() }) : null), status);
+}
+
+function render() {
+  window.llmsState = state;  // for the UI regression (tools/ui_regressions/llms-page.js)
+  renderUses();
+  renderRegistrations();
+  if (!document.getElementById("add").childElementCount) renderAdd();
+  document.getElementById("file").textContent = `This machine's registry: ${state.file}. tools/llms.py reads and writes the same file.`;
+}
+
+window.addEventListener("hashchange", () => state && renderUses());
+refresh();
+</script>
+</body>
+</html>

@@ -435,6 +435,12 @@ def main(argv: list[str] | None = None) -> int:
     if not os.environ.get("AFIELD_LOADS_DIR", "").startswith(tempfile.gettempdir()):
         os.environ["AFIELD_LOADS_DIR"] = tempfile.mkdtemp(prefix="field-test-loads-")
     os.environ.pop("AFIELD_MACHINE_SLOT_TOKEN", None)
+    # No suite reads or writes this machine's LLM registry (~/.afield/llms.json), or inherits a
+    # per-run choice of one.
+    if not os.environ.get("AFIELD_CONFIG_DIR", "").startswith(tempfile.gettempdir()):
+        os.environ["AFIELD_CONFIG_DIR"] = tempfile.mkdtemp(prefix="field-test-config-")
+    for name in [n for n in os.environ if n.startswith("FIELD_LLM_") or n in ("FIELD_AGENT", "AFIELD_LLMS_FILE")]:
+        os.environ.pop(name)
     if dropped and not args.module:
         print(f"run_python_tests: cleared {', '.join(dropped)} so no suite's scratch repository resolves "
               "to this one", flush=True)

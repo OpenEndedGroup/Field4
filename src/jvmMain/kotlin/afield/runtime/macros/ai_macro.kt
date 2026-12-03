@@ -172,9 +172,10 @@ object AiMacroBridge {
         activeBridge?.takeIf { bridgeRevision == revision }?.let { return it }
         lprintln("info,ai.macro", "Initializing AI macro bridge")
         return createLlmBridge(
-            model = System.getenv("AFIELD_AI_MACRO_MODEL") ?: Ai4ModelDefaults.flagshipModel(),
+            model = System.getenv("AFIELD_AI_MACRO_MODEL") ?: Ai4ModelDefaults.modelFor("ai4.macro"),
             log = StdoutLog,
-            reasoningEffort = LlmReasoningEffort.MEDIUM
+            reasoningEffort = LlmReasoningEffort.MEDIUM,
+            use = "ai4.macro"
         ).also {
             threadStates.clear()
             activeBridge = it

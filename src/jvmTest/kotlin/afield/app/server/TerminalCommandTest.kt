@@ -48,6 +48,17 @@ class TerminalCommandTest {
     }
 
     @Test
+    fun aRegistrationsModelAndEffortGoBeforeTheFirstMessage() {
+        val args = afield.ai.models.LlmRegistry.cliArgs(afield.ai.models.LlmRegistration("pi-sol", cli = "pi", model = "openai/gpt-6.1-sol", effort = "high"))
+        assertEquals(listOf("--model", "openai/gpt-6.1-sol", "--thinking", "high"), args)
+        val p = terminalPlan(TerminalLaunch("claude", "hello"), checkout, "/bin/pi", agentArgs = args, sessionWorktree = sessions).getOrThrow()
+        assertEquals(TerminalPlan(listOf("/bin/pi", "--model", "openai/gpt-6.1-sol", "--thinking", "high", "hello"), checkout, "pi"), p)
+        assertEquals(listOf("-c", "model_reasoning_effort=xhigh"),
+            afield.ai.models.LlmRegistry.cliArgs(afield.ai.models.LlmRegistration("c", cli = "codex", effort = "max")), "codex has no max")
+        assertEquals("pi", fieldAgent(mapOf("FIELD_AGENT" to "pi"), Path.of("/nonexistent")))
+    }
+
+    @Test
     fun aCodexTerminalIsTitledCodex() {
         val p = terminalPlan(TerminalLaunch("claude"), checkout, "/opt/homebrew/bin/codex", sessionWorktree = sessions).getOrThrow()
         assertEquals(TerminalPlan(listOf("/opt/homebrew/bin/codex"), checkout, "codex"), p)
@@ -74,7 +85,7 @@ class TerminalCommandTest {
 
     @Test
     fun theLandingQueueWatchRunsLandStatusInTheCheckoutAndIgnoresText() {
-        val p = terminalPlan(TerminalLaunch("land-watch", "rm -rf /"), checkout, "/bin/claude", "/bin/uv", sessions).getOrThrow()
+        val p = terminalPlan(TerminalLaunch("land-watch", "rm -rf /"), checkout, "/bin/claude", "/bin/uv", sessionWorktree = sessions).getOrThrow()
         assertEquals(TerminalPlan(listOf("/usr/bin/env", "FIELD_LAND_PLAIN=1", "/bin/uv", "run", "python", "tools/land.py", "status", "--watch"), checkout, "landing queue"), p)
     }
 
