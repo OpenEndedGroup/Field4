@@ -60,6 +60,19 @@ class GradlewTest(unittest.TestCase):
         subprocess.run([str(REPO / "gradlew"), "--stop"], env=env, check=True, timeout=60, capture_output=True)
         self.assertEqual(seen.read_text().split(), [str(REPO / "tools" / "gradle_stop_here.py"), "--checkout", str(REPO)])
 
+    def test_a_private_gradle_home_gets_gradles_own_stop(self):
+        # The lander stops its own daemons with GRADLE_USER_HOME=~/.field4/lander-gradle-home ./gradlew --stop.
+        bin_dir = Path(tempfile.mkdtemp())
+        seen = bin_dir / "seen"
+        fake = bin_dir / "python3"
+        fake.write_text(f"#!/bin/sh\necho called > {seen}\n")
+        fake.chmod(0o755)
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+                   GRADLE_USER_HOME=str(bin_dir / "private-gradle-home"))
+        env.pop("AFIELD_GRADLE_STOP_ALL", None)
+        subprocess.run([str(REPO / "gradlew"), "--stop"], env=env, timeout=600, capture_output=True)
+        self.assertFalse(seen.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
