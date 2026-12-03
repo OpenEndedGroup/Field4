@@ -3134,6 +3134,7 @@ For experimental area lights, Vulkan ray-query shadows and optional RTXDI resamp
 - [Ray Tracing Examples](ray_tracing_examples.md): a ray-traced image built up from a ray-generation shader.
 - [Compute your ray-traced geometry](computed_ray_geometry.md): a compute shader writes the triangles the ray tracer sees.
 - [Ray Reconstruction](ray_reconstruction.md): denoising RTXDI samples into a stable image.
+- [Classic GPU tech demos](gpu_tech_demos.md): shell fur, hatching by tone, layered car paint and shading taken apart into six steps, each one box beneath a renderer.
 - [Field Probes](field_probes.md): instrumenting shaders that have no `println`.
 - [CUDA Beside the Renderer](cuda.md): particles moved by a CUDA kernel in the renderer's own buffer, on Linux with an NVIDIA GPU.
 - [WebRTC Streams](webrtc.md): publishing a render as a live video stream, and sampling other streams as textures.
