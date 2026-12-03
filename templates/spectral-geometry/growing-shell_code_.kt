@@ -40,7 +40,12 @@ fun growthCycle(shell: GrowingShell, settings: GrowthSettings, step: Int, record
     if (step % 2 == 0) shell.measureCurvature(settings.neighborhood) // 2. curvature of the smoothed surface
     shell.grow(settings.growth / steps, settings.bias, settings.creep) // 3. grow the rest metric, faster where it bends
     // 4. relax on the soft core: the skin outgrows it, so the extra area folds
-    shell.buckle(settings.spacing, bending = settings.bending, core = settings.core, coreScale = exp(settings.coreGrowth * step / steps))
+    shell.buckle(
+        settings.spacing,
+        bending = settings.bending,
+        core = settings.core,
+        coreScale = exp(settings.coreGrowth * step / steps),
+    )
     if (step % 3 == 2) shell.remesh() // 5. split stretched edges, flip toward valence six
     if (before == null || smoothed == null) return null
     return GrowthFrame(shell.mesh(), before, smoothed, step + 1)
