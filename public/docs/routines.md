@@ -170,11 +170,10 @@ completion-corpus  every day at 21:00           command  last 2026-12-02: alread
 feel-bench         every day at 23:00           command  last 2026-11-25: skipped: load never held under 4 before 23:51 (load 5.91)
                    unscheduled: No scheduler found on this machine (expected 2026-12-02T23:00:00+01:00; timezone Europe/Paris)
 nightly-ci         every day at 00:32           agent    last 2026-12-03: …
-                   running: A routine runner holds the run lock (expected 2026-12-03T00:32:00+01:00; timezone Europe/Paris)
                    scheduled here by: Field scheduler
 ```
 
-Each routine gets its last run, how that run's slot went (recorded, running, failed or
+Each routine gets its last run, how that run's slot went (for example recorded, failed or
 unscheduled) and which scheduler runs it here. This excerpt is from 3 December. If a routine that needs a quiet machine overlaps another routine at their suggested times,
 `status` says so. A benchmark taken while three agents are compiling measures the agents.
 
@@ -241,7 +240,7 @@ python3 tools/routines.py run nightly-ci --dry-run
 ## What they need
 
 The agent routines use your agent's allowance: `self-improve` runs three or four agents for up to
-four hours, and `nightly-ci` one agent for up to five Each routine's `runtime-hours` (four for both) is also
+four hours, and `nightly-ci` one agent for up to four. Each routine's `runtime-hours` is also
 how late the scheduler will still start a slot it missed, say after the Mac slept. Both need the computer awake and on power.
 `nightly-ci` also needs the display on, because the docs build captures GPU output. Each run
 checks free disk space before it starts and skips the night if there is too little. That is 11 GiB
