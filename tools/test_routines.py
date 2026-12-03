@@ -655,6 +655,29 @@ class Factory(Isolated):
                 self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), "mine")
 
+    def test_claude_runs_wait_for_their_background_agents_and_say_when_they_were_stopped(self):
+        seen = self.tmp / "seen"
+        fake = self.tmp / "claude"
+        fake.write_text(f"#!{sys.executable}\nimport os\nopen({str(seen)!r}, 'w').write(os.environ.get('CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', '-'))\n")
+        fake.chmod(0o755)
+        write_routine(self.tmp, "alpha", runner="claude")
+        routine = routines.find("alpha", self.tmp)
+        with mock.patch("field_agent.find_executable", return_value=str(fake)), \
+                mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            self.assertEqual(routines.run(routine, self.tmp), 0)
+        self.assertEqual(seen.read_text(), routines.claude_background_wait(routine))
+        self.assertNotEqual(seen.read_text(), "-")
+        # The line `claude -p` printed on 3 December, when it gave up on self-improve's agents.
+        log = ("# routine alpha at 2026-12-03T03:45:42+01:00 in /r\n# runner: claude\n"
+               'Background tasks still running 10m after the last turn (subagent "Nightly branch 1 box-of-smoke", '
+               'shell "cd /w/1 &&", subagent "Nightly branch 2 lens apertures"); stopping them. '
+               "Set CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 to wait indefinitely.\n\n"
+               "All three agents are running, and I'll judge their branches once their notifications arrive.\n\n# exit 0\n")
+        verdict = routines._verdict(routine, log)
+        self.assertEqual(verdict, "could not finish: Claude stopped 2 background agents (Nightly branch 1 box-of-smoke, "
+                                  "Nightly branch 2 lens apertures) 10m after its last turn")
+        self.assertIsNone(routines.stopped_background(log.replace("stopping them", "waiting")))
+
     def test_a_run_that_could_not_sign_in_says_so_and_the_machine_section_flags_it(self):
         failed = ("# routine alpha at 2026-12-02T19:15:49+01:00 in /r\n# runner: claude\n"
                   "Failed to authenticate: this login reached its time limit and cannot be renewed.\n\n# exit 1\n")

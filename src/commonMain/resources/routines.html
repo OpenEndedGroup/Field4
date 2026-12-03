@@ -112,6 +112,8 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .logview .tools button { padding: 2px 9px; font-size: 11.5px; }
 .logview .meta { color: var(--soft); white-space: pre-wrap; margin: 4px 0; }
 .logview .msg { white-space: pre-wrap; border-left: 2px solid var(--cyan); padding: 4px 10px; margin: 8px 0; color: var(--text); }
+.logview .stopped { border-left: 2px solid var(--danger); background: rgba(255, 120, 120, .07); padding: 6px 10px; margin: 8px 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+.logview .stopped b { color: var(--danger); font-weight: 400; }
 .logview .outcome { border-left-color: var(--ok); background: rgba(174, 240, 198, .05); }
 .logview .outcome::before { content: "outcome"; display: block; color: var(--ok); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .logview details { margin: 1px 0; }
@@ -342,6 +344,7 @@ function parseLog(text) {
   const noise = { kind: "noise", lines: [] };
   let cur = null;
   const pending = [];
+  const stopped = [];
   const isResult = (l) => l != null && /^ (succeeded|exited -?\d+|failed)\b.* in [\d.]+m?s:?$/.test(l);
   const settle = (item, l) => { item.result = l.trim().replace(/:$/, ""); item.failed = !item.result.startsWith("succeeded"); };
   const open = (kind, extra = {}) => { cur = { kind, lines: [], ...extra }; items.push(cur); return cur; };
@@ -354,6 +357,15 @@ function parseLog(text) {
       cur.lines.push(line);
       continue;
     }
+    // `claude -p` gave up on the background agents the run started (it waits 10 minutes after its
+    // last turn unless told otherwise). It prints this where it lands in the text, not at the end
+    // where it happened, so it is lifted out and shown first.
+    if (/^Background tasks still running \S+ after the last turn \(.*\); stopping them\./.test(line)) {
+      stopped.push(line);
+      continue;
+    }
+    // After the header, a plain log's text is its own block, not more header.
+    if (cur.kind === "meta" && !codex) open("text");
     if (codex) {
       if (/^OpenAI Codex v/.test(line)) { open("banner", { title: line }); continue; }
       if (/^\d{4}-\d\d-\d\dT[\d:.]+Z\s+(ERROR|WARN)\b/.test(line)) { noise.lines.push(line); continue; }
@@ -386,7 +398,7 @@ function parseLog(text) {
   const trim = (it) => { while (it.lines.length && !it.lines.at(-1).trim()) it.lines.pop(); while (it.lines.length && !it.lines[0].trim()) it.lines.shift(); return it; };
   const kept = items.map(trim).filter(it => it.lines.length || it.kind === "exec" || it.kind === "banner");
   if (noise.lines.length) kept.push(noise);
-  return { codex, items: kept };
+  return { codex, items: kept, stopped };
 }
 
 // Markdown, small and safe: the page's own renderer for what agents write (headings, paragraphs,
@@ -549,7 +561,7 @@ function renderLog(container, text, state, readWhole = null, source = "") {
     container.scrollTop = atEnd && container.scrollHeight > container.clientHeight * 2 ? container.scrollHeight : top;
     return;
   }
-  const { codex, items } = parseLog(text || "");
+  const { codex, items, stopped } = parseLog(text || "");
   const claude = /^# runner: claude\b/m.test((text || "").slice(0, 2000));
   const body = [];
   const cut = /^\[… the first ([\d,]+) bytes are not shown\]/.exec(text || "");
@@ -566,6 +578,14 @@ function renderLog(container, text, state, readWhole = null, source = "") {
     if (finished && messages.length) body.push(markdownBlock(messages.at(-1).lines, "msg outcome"));
   } else if (earlier) {
     body.push(el("div", { class: "tools" }, "from part way through", earlier));
+  }
+  for (const line of stopped) {
+    const [, wait, what] = /still running (\S+) after the last turn \((.*)\); stopping/.exec(line) || [];
+    const agents = [...(what || "").matchAll(/subagent "([^"]+)"/g)].map(m => m[1]);
+    body.push(el("div", { class: "stopped" },
+      el("b", { text: "Unfinished. " }),
+      `Claude stopped ${agents.length ? `${agents.length} background agent${agents.length === 1 ? "" : "s"} (${agents.join(", ")})` : "the run's background work"} ${wait} after its last turn, before they reported back. `
+      + "Their worktrees hold whatever they had done. Runs now wait for them, up to the routine's runtime-hours."));
   }
   items.forEach((item, index) => {
     const key = `${index}:${item.kind}`;
