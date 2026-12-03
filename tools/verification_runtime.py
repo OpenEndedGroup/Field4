@@ -805,8 +805,13 @@ def verification_lock(
         )
     previous_marker = os.environ.get(VERIFICATION_LOCK_OWNER_ENV)
     os.environ[VERIFICATION_LOCK_OWNER_ENV] = str(os.getpid())
+    # Then a machine-wide slot (tools/machine_loads.py), taken after this checkout's lock so a run
+    # waiting for its own checkout holds nobody else up. Builds it starts run inside the slot.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import machine_loads  # noqa: PLC0415
     try:
-        yield
+        with machine_loads.slot(label, repo_root, progress=progress):
+            yield
     finally:
         if previous_marker is None:
             os.environ.pop(VERIFICATION_LOCK_OWNER_ENV, None)

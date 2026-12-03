@@ -662,7 +662,11 @@ class Factory(Isolated):
         fake.chmod(0o755)
         write_routine(self.tmp, "alpha", runner="claude")
         routine = routines.find("alpha", self.tmp)
+        # The caller's own value wins (setdefault), so run without one: a session resumed with
+        # CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ran this suite on 2026-12-03 and saw its own 0.
+        without = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"}
         with mock.patch("field_agent.find_executable", return_value=str(fake)), \
+                mock.patch.dict("os.environ", without, clear=True), \
                 mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), routines.claude_background_wait(routine))
