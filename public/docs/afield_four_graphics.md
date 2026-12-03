@@ -1517,22 +1517,25 @@ KosmicKrisp, over three frames:
 
 | Scene | Calls, unbatched | Batched per pass | Carried across passes | Render-graph calls |
 | --- | --- | --- | --- | --- |
-| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 42 |
-| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 155 | 153 |
+| aperture chain (`four_pass_chain`) | 110 | 83 | 50 | 42 |
+| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 161 | 153 |
 | particles (`gpu_state`, a ComputeMesh) | 12 | 14 | 14 | 9 |
 
 "Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
 this section was written. It now gathers one pass's transitions into a single call, which removed a
-quarter of the calls in the aperture chain. The remaining gap is between passes. Setting
-`BarrierRecorder.carryPostRenderBarriers = true` closes it: a pass's closing transitions are held
-until the next pass's opening ones join them, and anything else recorded first sends them out
-early. That reaches the render-graph count on both chains and leaves the picture pixel-identical.
-It is off by default. Code that records a Vulkan command between two passes without reporting it
-would run ahead of the held barriers, and a render graph would know the pass order instead of
-guessing it. That is not hypothetical: the first version of carrying left identical pixels and 50
+quarter of the calls in the aperture chain. The remaining gap is between passes. Carrying closes most of it, and it is on by default
+(`BarrierRecorder.carryPostRenderBarriers`): a pass's closing transitions are held until the next
+pass's opening ones join them, and anything else recorded first sends them out early. A render graph
+would know the pass order; Field does not, and code that records a Vulkan command between two passes
+without reporting it would run ahead of the held barriers. So only a pass rendered from one of the
+loops that walk a list of targets (a renderer's or target's pre-targets, a module's `before` list,
+chained targets) may hold its transitions, and that loop sends them out before any target that is
+not a plain render-to-texture pass: ray tracing, video, ImGui, a simulation's own dispatches. That
+flush is why the carried column sits a little above the render-graph one. The hazard is real: the first version of carrying left identical pixels and 50
 validation errors in three frames, because the held transitions went out inside the next rendering
-instance. With that fixed and the validation layer on, both chains above carry with no errors and
-no pixel difference. The particle scene barely uses render targets, so batching does nothing there: its
+instance. With that fixed and the validation layer on, both chains above, and the canonical
+graphics lessons, carry with no errors and the same picture.
+The particle scene barely uses render targets, so batching does nothing there: its
 call count changes from frame to frame with what the frame happens to record.
 Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
 one is needed; the only waste is in how they are grouped into calls.

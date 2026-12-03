@@ -68,17 +68,63 @@ asked to transition a subresource it already holds now issues the earlier entrie
 (`BarrierRecorder.splitBatches` counts it; 0 in both scenes), and a pass whose recording throws
 abandons its open or carried batch.
 
-Carry stays off by default. Two scenes is not the canonical lesson set, and the bug above is the
+Carry stayed off by default that night (it is on since 2026-12-03, below). Two scenes is not the canonical lesson set, and the bug above is the
 hazard the default guards against: any raw `vkCmd…` without a marker between passes (ray tracing,
 video, ImGui, physarum and the other unrouted paths) would let a carried batch run late, and the
 pixels did not show it. Flip it after a validation-on pass over `canonical_graphics/LESSONS.md`.
+
+## Carry on by default: lesson sweep (2026-12-03, same machine, `AFIELD_VALIDATE=true`)
+
+Carrying is now granted, not global. `renderTargetsCarrying` (RenderToTexture.kt) is the loop for a
+RenderTarget's pre-targets and chained targets, each module's `before` list, and the renderer's
+offscreen pre-targets. It grants the carry to each RenderToTexture whose `render` is the base one
+(or `FrameCadencedPingPongRenderToTexture`, which only calls it), and flushes a held batch before
+any other target and when the loop ends. A pass rendered from anywhere else (inside a composite's own
+code, a subclass such as the NR/DLSS outputs that overrides `render`) is never granted. Ray tracing,
+video, ImGui and the simulations therefore need no work markers of their own: their raw `vkCmd…`
+calls cannot sit between a held batch and the pass that would join it.
+`ImageBarrierBatchTest` covers `Pending.overlaps`, `needsSplit`, the grant and `rendersAsBasePass`.
+
+Method: `.nightly-tmp/sweep.sh` in the worktree (not tracked). One managed Field per scene under
+validation; replay, then carry off and carry on, three recorded frames each, a native screenshot
+after each, `error,vulkan` lines counted per phase in the server log. Lesson chains were generated
+with `tools/gen_lesson_capture_transcript.py`.
+
+| Scene | calls off / on | derived | validation errors (off / on) |
+| --- | --- | --- | --- |
+| 5. RTT (`lesson_rtt`) | 15 / 17 | 9 | 0 / 0 |
+| 5. Bluring chain (`lesson_blur`) | 162 / 161 | 12 | 0 / 0 |
+| 5. PingPongTT (`lesson_pingpong`) | 17 / 17 | 9 | 0 / 0 |
+| 10. lbm + 10b. cylinder | 71 / 71 | 36 | 0 / 0 |
+| 11. forest fire + 11b | 29 / 27 | 15 | 0 / 0 |
+| 9. bml traffic | 17 / 15 | 9 | 0 / 0 |
+| 12. stigmergy + 12b | 17 / 17 | 9 | 0 / 0 |
+| 3b. compute + draw particles | 14 / 14 | 9 | 0 / 0 |
+| 8. dla | 17 / 17 | 9 | 0 / 0 |
+| 1. hello triangle | 9 / 11 | 6 | 0 / 0 |
+| 4. texturing | 11 / 9 | 6 | 0 / 0 |
+| `four_barrier_timeline` | 83 / 50 | 42 | 0 / 0 |
+| `four_simulation_chain` | 303 / 161 | 153 | 0 / 0 |
+| `gpu_physarum` | 17 / 15 | 9 | 0 / 0 |
+| `path_tracing_camera` (ray tracing) | 20 / 20 | 12 | 0 / 0 |
+
+A difference of ±2 on single-pass scenes is the capture window, not carrying (hello triangle has no
+offscreen pass). Static scenes (5. RTT, timeline) are pixel-identical off against on; the
+simulations and the path tracer move between screenshots, and were checked by eye (correct, not
+black). Not covered: `6. RTT - sending` fails in the lesson itself ("List is empty"), `5e. Slug`
+needs the `field-slug` binary, `particle_video` opened no native window, and nothing exercised
+OpenXR or ImGui-in-VR. Neither the validation layer nor the pixels can see a missing dependency
+that happens to be satisfied on this GPU, so the grant rule, not this sweep, is the safety argument.
+
+The lessons gain little: most of them have one offscreen pass, and the blur chain's 162 calls come
+from inside its passes, where carrying is not granted. The pass chains are where it pays.
 
 ## Findings
 
 1. RenderToTexture issued one barrier call per attachment, before and after each pass. It now
    batches each pass's transitions (`imageBarrierBatch` / `BarrierRecorder.batchImageBarriers`).
    Calls went from 110 to 83.
-2. Carrying closes the rest (opt-in, `BarrierBatchState` pins the ordering: a command inside a
+2. Carrying closes most of the rest (on by default since 2026-12-03, granted per pass, `BarrierBatchState` pins the ordering: a command inside a
    scoped batch throws, and a carried batch is flushed by the next routed barrier, work marker, file save
    or `endRecording`; `BarrierBatchStateTest`).
 3. Before carrying, the remaining 2x gap is pass N's post-render transition followed by pass N+1's pre-render
