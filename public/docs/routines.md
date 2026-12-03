@@ -147,6 +147,11 @@ The same two are a command away: `python3 tools/routines.py resume <routine> <lo
 `python3 tools/routines.py handoff <routine> <log>`, where `<log>` is a run's log under
 `~/.afield/routines/<routine>/`.
 
+Picking up a failed or interrupted run also marks it **picked up**, so the health check stops
+raising it and you get no notification for it. That marks the run as taken over, not as finished
+successfully. If you carry on some other way, say with `claude -p --resume` in a terminal, mark it
+yourself with `python3 tools/routines.py picked-up <routine> <log>`.
+
 ### The mailbox
 
 A routine writes to you when a run reaches a decision that is yours: the scout's digest of idea cards
