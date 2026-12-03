@@ -134,6 +134,32 @@ class SequentialLensTest {
         assertTrue(rimmed.trace(20.0, 0.0, 1.0, clip = false).ok)
     }
 
+    /**
+     * The clear semi-apertures are the rims a lens can have without vignetting: they grow with the
+     * field, rims just outside them stop almost nothing at 20°, and the outer elements' rims cut to
+     * 80% of them, as the cameras explainer's "Rims" figure draws, stop part of the 20° beam and none
+     * of the axial one.
+     */
+    @Test
+    fun clearSemiAperturesAreTheRimsThatStopNothing() {
+        val bare = LensPrescription.cookeTriplet(50.0)
+        val axial = bare.clearSemiApertures(0.0)
+        val wide = bare.clearSemiApertures(20.0)
+        assertEquals(bare.surfaces.size, wide.size)
+        wide.indices.forEach { i ->
+            assertTrue(wide[i] > 0.0 && wide[i] >= axial[i] - 1e-9, "surface $i: ${axial[i]} on axis, ${wide[i]} at 20°")
+        }
+        fun rimmed(fraction: Double, which: Collection<Int> = wide.indices.toList()) = LensPrescription(
+            "rimmed",
+            bare.surfaces.mapIndexed { i, s -> if (i in which) s.copy(semiDiameter = wide[i] * fraction) else s },
+            bare.stopSemiDiameter,
+        )
+        assertTrue(rimmed(1.01).vignetting(20.0) < 0.02, "rims just outside the clear apertures: ${rimmed(1.01).vignetting(20.0)}")
+        val outer = listOf(0, 1, 5, 6)
+        assertTrue(rimmed(0.8, outer).vignetting(20.0) > 0.1, "outer rims at 80%: ${rimmed(0.8, outer).vignetting(20.0)}")
+        assertEquals(0.0, rimmed(0.8, outer).vignetting(0.0), 1e-9)
+    }
+
     /** A prism in front of the triplet folds the light by 90° without changing its focal length or its spots; uncoated, a low-index prism leaks. */
     @Test
     fun aFoldPreservesTheLens() {
