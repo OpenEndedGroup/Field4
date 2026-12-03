@@ -13,6 +13,7 @@ cost: one agent for up to five hours; about 13 GiB for the build plus 14 GiB obs
 journal: nightly/ci-journal
 reports: git:nightly/ci-journal:reports
 verdict: (?m)^## Verdict\n+([^\n]+)|^(skipped[^\n]*)
+lands: yes
 ---
 
 # Nightly CI

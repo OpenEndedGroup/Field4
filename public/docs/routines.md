@@ -30,7 +30,7 @@ shows where they fit among the tests, the landing queue and the docs build.
 | --- | --- | --- | --- |
 | `self-improve` | Reads the day's commits and your workspace, gives three agents an ambitious change each in its own worktree, and has a fourth judge them. In the morning there is a report and three branches to merge, continue or delete. | yes | 00:45 |
 | `consolidate` | The inward-facing twin of `self-improve`. Three agents work on what Field already has: a bridge between two systems, one shared form for several parallel ones, a system's missing feature, code quality with a number that moved, and docs that point at each other. It adds no new dependencies and takes no scout cards. | yes | 05:30 |
-| `nightly-ci` | Builds `main` from clean, fixes Kotlin warnings that are new since the last run, then runs the full docs build and the smoke catalog as the test suite. Fixes go on a branch of their own. | yes | 00:32 |
+| `nightly-ci` | Builds `main` from clean, fixes Kotlin warnings that are new since the last run, then runs the full docs build and the smoke catalog as the test suite. Fixes go on a branch of their own, which it lands through the queue. | yes | 00:32 |
 | `feel-bench` | Times first runs, reruns, edits and shader compiles 100 times over and compares them with your computer's baseline. It waits for the machine to go quiet first. | no | 23:00 |
 | `weekly-changelog` | Writes the week's entries for the [What's New](changelog.md) page and sends them to the [landing queue](landing_queue.md). | yes | Sundays 21:30 |
 | `completion-corpus` | Re-harvests the completion-corpus fixtures from `main`'s transcripts and templates and sends any change to the [landing queue](landing_queue.md) ahead of nightly CI. | no | 21:00 |
@@ -39,8 +39,15 @@ shows where they fit among the tests, the landing queue and the docs build.
 | `docs-teaching-code` | Reviews new runnable examples and starting places for clarity, live editing and accurate API links, and lands its revisions through the queue. | yes | Wednesdays 14:00 |
 | `scout` | Collects the day's links from Hacker News, lobste.rs, a list of feeds and searches for topics Field already works on, reads every page that might matter, and writes a card for each one worth bringing into Field: what it is, what Field would add, the figures a version in Field must reproduce, and its license. Every three days the cards become a digest you answer with yes, no or later. | yes | 19:15 |
 
-None of the agent routines pushes, opens a pull request or commits on `main`. Each one leaves its
-work on branches for you to review, and the routines that land (`weekly-changelog`, `completion-corpus`, `docs-voice`, `docs-teaching-code`) land only through the queue. The
+None of the agent routines pushes, opens a pull request or commits on `main`. The routines that
+land (`nightly-ci`, `weekly-changelog`, `completion-corpus`, `docs-voice`, `docs-teaching-code`)
+land only through the queue. `self-improve` and `consolidate` never land anything: their work is
+speculative and usually wants another round, so each leaves branches, a recommendation for each
+(merge, continue or delete) and a preview of its docs or a demo Field for you to look at first.
+Their `ROUTINE.md` says `lands: no`, and `land.py enqueue` refuses inside their runs. Their heavy
+builds and tests, like everyone's, wait for the machine's
+[load slot](landing_queue.md#one-heavy-job-at-a-time), so three agents at once take turns rather
+than filling the machine. The
 details, and the rules each run must follow, are in that routine's `ROUTINE.md` (for example [`routines/nightly-ci/ROUTINE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/nightly-ci/ROUTINE.md)).
 
 ## The Routines page
