@@ -32,13 +32,15 @@ shows where they fit among the tests, the landing queue and the docs build.
 | `consolidate` | The inward-facing twin of `self-improve`. Three agents work on what Field already has: a bridge between two systems, one shared form for several parallel ones, a system's missing feature, code quality with a number that moved, and docs that point at each other. It adds no new dependencies and takes no scout cards. | yes | 05:30 |
 | `nightly-ci` | Builds `main` from clean, fixes Kotlin warnings that are new since the last run, then runs the full docs build and the smoke catalog as the test suite. Fixes go on a branch of their own. | yes | 00:32 |
 | `feel-bench` | Times first runs, reruns, edits and shader compiles 100 times over and compares them with your computer's baseline. It waits for the machine to go quiet first. | no | 23:00 |
-| `weekly-changelog` | Writes the week's entries for the What's New page and sends them to the [landing queue](landing_queue.md). | yes | Sundays 21:30 |
+| `weekly-changelog` | Writes the week's entries for the [What's New](changelog.md) page and sends them to the [landing queue](landing_queue.md). | yes | Sundays 21:30 |
 | `completion-corpus` | Re-harvests the completion-corpus fixtures from `main`'s transcripts and templates and sends any change to the [landing queue](landing_queue.md) ahead of nightly CI. | no | 21:00 |
 | `reap-worktrees` | Removes worktrees that are merged, clean and idle, and deletes rebuildable build output from idle ones. | no | every 4 hours |
+| `docs-voice` | Reads the public docs pages that are new or have grown since its last run, revises their prose for voice and for a clear path through the page, and lands the edits through the [landing queue](landing_queue.md). | yes | Saturdays 14:00 |
+| `docs-teaching-code` | Reviews new runnable examples and starting places for clarity, live editing and accurate API links, and lands its revisions through the queue. | yes | Wednesdays 14:00 |
 | `scout` | Collects the day's links from Hacker News, lobste.rs, a list of feeds and searches for topics Field already works on, reads every page that might matter, and writes a card for each one worth bringing into Field: what it is, what Field would add, the figures a version in Field must reproduce, and its license. Every three days the cards become a digest you answer with yes, no or later. | yes | 19:15 |
 
 None of the agent routines pushes, opens a pull request or commits on `main`. Each one leaves its
-work on branches for you to review, and `weekly-changelog` lands only through the queue. The
+work on branches for you to review, and the routines that land (`weekly-changelog`, `completion-corpus`, `docs-voice`, `docs-teaching-code`) land only through the queue. The
 details, and the rules each run must follow, are in that routine's `ROUTINE.md` (for example [`routines/nightly-ci/ROUTINE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/nightly-ci/ROUTINE.md)).
 
 ## The Routines page
@@ -162,15 +164,17 @@ python3 tools/routines.py status
 
 ```diffstatic {data-lang=text}
 :::static
-feel-bench         every day at 23:00           command  last 2026-11-06: skipped: load never held under 4 before 04:50 (load 9.84)
-nightly-ci         every day at 05:02           agent    last 2026-11-06: main builds clean · 0 new warnings · docsGates green (10m13s) · …
-reap-worktrees     every 4 hours, at :20        command  no runs found
-self-improve       every day at 00:45           agent    last 2026-11-06: 3 merge / 0 continue / 0 delete
-weekly-changelog   Sundays at 21:30             agent    no runs found
-                   now: 18 landings on main not yet in an entry, 2026-11-04 .. 2026-11-06
+completion-corpus  every day at 21:00           command  last 2026-12-02: already current at 8e0ad65978
+                   recorded: Runner exited 0 (expected 2026-12-02T21:00:00+01:00; timezone Europe/Paris)
+                   scheduled here by: launchd
+feel-bench         every day at 23:00           command  last 2026-11-25: skipped: load never held under 4 before 23:51 (load 5.91)
+                   unscheduled: No scheduler found on this machine (expected 2026-12-02T23:00:00+01:00; timezone Europe/Paris)
+nightly-ci         every day at 00:32           agent    last 2026-12-03: …
+                   scheduled here by: Field scheduler
 ```
 
-If a routine that needs a quiet machine overlaps another routine at their suggested times,
+Each routine gets its last run, how that run's slot went (for example recorded, failed or
+unscheduled) and which scheduler runs it here. This excerpt is from 3 December. If a routine that needs a quiet machine overlaps another routine at their suggested times,
 `status` says so. A benchmark taken while three agents are compiling measures the agents.
 
 ## Running one from another scheduler
@@ -215,9 +219,11 @@ python3 tools/routines.py install feel-bench --harness cron
 This prints a line to add with `crontab -e`.
 
 Both `launchd` and `cron` run `tools/routines.py run <name>`. A routine that needs no agent runs
-its script directly. One that does is handed to the agent the landing queue uses, as a single
-session that may edit and run commands in your checkout. That is Claude Code unless you choose Codex
-([Which agent](landing_queue.md#which-agent)). Each run's output is kept in
+its script directly. One that does is handed to an agent as a single session that may edit and
+run commands in your checkout. The runner is the first of: `--runner` on that run, the one you chose
+for this machine on the page, `FIELD_AGENT`, the routine's own recommendation, then the agent the
+landing queue uses ([Which agent](landing_queue.md#which-agent)), which is Claude Code unless you
+choose Codex. Each run's output is kept in
 `~/.afield/routines/<name>/` for 30 days. To see what a run would start without starting it:
 
 ```diffstatic {data-lang=bash}
@@ -234,10 +240,12 @@ python3 tools/routines.py run nightly-ci --dry-run
 ## What they need
 
 The agent routines use your agent's allowance: `self-improve` runs three or four agents for up to
-four hours, and `nightly-ci` one agent for up to five. Both need the computer awake and on power.
+four hours, and `nightly-ci` one agent for up to four. Each routine's `runtime-hours` is also
+how late the scheduler will still start a slot it missed, say after the Mac slept. Both need the computer awake and on power.
 `nightly-ci` also needs the display on, because the docs build captures GPU output. Each run
 checks free disk space before it starts and skips the night if there is too little. That is 11 GiB
-for `self-improve` and 8 GiB for `nightly-ci`. A built worktree takes 2 to 16 GiB, so if you run
+for `self-improve` and `consolidate`, and 36 GiB for `nightly-ci`, whose docs build and captures grow
+a worktree by about 27 GiB. A built worktree takes 2 to 16 GiB, so if you run
 the agent routines, run `reap-worktrees` too.
 
 `feel-bench` compares each run with a baseline recorded on your computer. Until you have made one,
@@ -271,6 +279,9 @@ in its report. The file format, and how to add a routine of your own, are in [`r
 - [How Field Is Built](how_field_is_built.md#while-nobody-is-looking): where the routines sit among
   the tests, the landing queue and the docs build.
 - [The landing queue](landing_queue.md): how a routine's branches reach `main`.
+- [What's New](changelog.md): the entries `weekly-changelog` writes.
+- [Building and Testing](building_and_testing.md): the gates `nightly-ci` runs, and the
+  completion-corpus check that `completion-corpus` keeps current.
 - [`routines/README.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md): the
   routine file format, the scheduler's configuration and how to add a routine of your own.
 - [`routines/MAILBOX.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/MAILBOX.md):
