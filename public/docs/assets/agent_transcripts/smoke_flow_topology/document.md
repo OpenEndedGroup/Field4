@@ -88,7 +88,7 @@ slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
 <!-- field-box id="sft_topology" index="2" -->
 
 ```edn [field-box id="sft_topology" role="properties"]
-{"id" "sft_topology" "index" 2 "name" "topology of the plume" "parents" ["root" "sft_smoke"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sft_smoke"} "name" "topology of the plume" "_tombstone" false "frame" #afield/rect [340.0 160.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_topology_code_.kt" "lines" 47 "characters" 2286 "sha256" "dadc95af066a173654ae47f8443f9f8d8d4a997643d95c96007a5618377f6761"}]}
+{"id" "sft_topology" "index" 2 "name" "topology of the plume" "parents" ["root" "sft_smoke"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sft_smoke"} "name" "topology of the plume" "_tombstone" false "frame" #afield/rect [340.0 160.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_topology_code_.kt" "lines" 48 "characters" 2311 "sha256" "7dcb50d8009cc47c5d710a94027e385b8cf0b0621ecac6cc96071db07b947a09"}]}
 ```
 
 ```kotlin [field-property box="sft_topology" name="code" path="sft_topology_code_.kt"]
@@ -112,13 +112,14 @@ fun panel(s: SmokeFlow): Pair<String, Img> {
     println(
         "frame ${s.frame} ${if (s.projected) "projected" else "before projection"}: " +
             "${topology.criticalPoints.size} points $counts (raw $raw), ${topology.separatrices.size} separatrices, " +
-            "readback %.1f ms + %.1f ms".format(s.gpuMillis, s.convertMillis)
+            "readback %.1f ms + %.1f ms".format(s.gpuMillis, s.convertMillis),
     )
-    val smoke = Img.generateRGB(s.flow.width, s.flow.height) { x, y ->
-        val d = s.density.at(x, y)
-        val g = 0.6f * d / (0.4f + d)
-        Triple(g, g, g)
-    }
+    val smoke =
+        Img.generateRGB(s.flow.width, s.flow.height) { x, y ->
+            val d = s.density.at(x, y)
+            val g = 0.6f * d / (0.4f + d)
+            Triple(g, g, g)
+        }
     val lines =
         topology.streamlines(spacing = 8.0, length = 12.0, minSpeed = 0.05) +
             topology.toFLines() +
