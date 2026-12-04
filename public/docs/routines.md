@@ -14,8 +14,8 @@ python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
-Before the first night, open the page and check **This machine**: a Claude routine needs a sign-in
-that lasts, and [the page sets one up](#this-machine).
+Before the first night, check that the agents can sign in with nobody there: a Claude routine needs
+a sign-in that lasts, and [the LLMs page sets one up](llms.md#sign-in-for-scheduled-runs).
 
 For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
 keeps the run's log, and leaves delivery to the landing queue.
@@ -52,33 +52,22 @@ details, and the rules each run must follow, are in that routine's `ROUTINE.md` 
 
 ## The Routines page
 
-The page opens on the scheduler and on this machine's setup, then lists every routine beside the
-one you have chosen.
+The page opens on the scheduler, then lists every routine beside the one you have chosen.
 
-![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler; then This machine, where Claude Code signs in with a stored token for five routines and Codex with its own login for two, each with Test sign-in](assets/routines/overview.jpg)
+![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler](assets/routines/overview.jpg)
 
 The scheduler's line names the routines it dispatches, when it last woke, and the variables it hands
 each run (by name only). **Reinstall** rewrites its `launchd` job and keeps those variables;
 **Stop the scheduler** retires the job and keeps your choices. A schedule clash, such as a routine
 that needs a quiet machine overlapping another, shows in yellow below.
 
-### This machine
+### Signing in
 
-This section lists each agent that the routines you turned on will use, and whether it can sign in
-with nobody there. Claude Code's everyday sign-in lapses after a few days, and a scheduled run cannot
-renew it, so a Claude routine needs a token that lasts a year:
-
-1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
-2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
-3. Paste it into **This machine** and choose **Save and test**.
-
-Field keeps the token in the scheduler's job file, readable only by you, and hands it to every run,
-including one you start with **Run now**. It then asks Claude Code for one word, the way a scheduled
-run would. If Claude Code refuses the token, the Claude row turns red, says when and why, and opens
-the field for a new one, and it stays that way until a token passes. Codex signs in with what
-`codex login` stored. **Test sign-in** asks either agent again whenever you like; a Codex test is one
-short request, but Codex sends its whole instructions with it, about 20,000 tokens. A run that could
-not sign in reads "could not sign in" in its history, since it did nothing else.
+The agents a scheduled run starts sign in on the [LLMs page](llms.md#sign-in-for-scheduled-runs):
+Claude Code needs a token that lasts a year there, and **Test sign-in** asks either agent the way a
+scheduled run would. When an agent the routines you turned on use cannot sign in, a red line at the
+top of this page says which, for which routines, and links there. A run that could not sign in
+reads "could not sign in" in its history, since it did nothing else.
 
 ### Choosing when, and who runs it
 

@@ -28,7 +28,9 @@ import kotlin.concurrent.thread
  * turns a request into an argv, refusing anything the page would never send, and hands long text
  * (a reply, a note, a new ROUTINE.md) over stdin rather than the command line. All routes are
  * loopback + same-site: the answers carry the checkout's path and the machine's reports, and the
- * actions change what runs tonight.
+ * actions change what runs tonight. The `sign-in-*` actions, and the `machine` part of the status,
+ * belong to the LLMs page's "Sign-in for scheduled runs" panel (`/llms.html`), which calls these
+ * routes; the Routines page only warns when a runner cannot sign in.
  */
 
 /** The routine names `routines.py` accepts; anything else is refused before a process starts. */
