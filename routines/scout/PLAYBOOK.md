@@ -55,7 +55,12 @@ essays about work. **When in doubt, keep it.** A headline tells neither Marc nor
 is a fit. TALA, Easel and MorphoHDL all looked like niche tools and all were real catches. Links
 with topic tags are never dropped on their title (`triage` enforces this), and neither are links
 marked `[saved by Marc <date>]`: he bookmarked that page himself (`$JOURNAL/saves.jsonl`, merged
-from his Raindrop export with `scout.py import-saves <csv>`). A saved link that resurfaces is not a
+from his Raindrop export with `scout.py import-saves <csv>`). The exception is a save marked
+`the site's homepage: judge the title`: a story linking a bare homepage is about whatever the site
+shows that day, and his 2024 bookmark of `apple.com/` says nothing about "Apple honors Warren
+Buffett on their homepage", so judge that link on its title like any other. A topic tag means the
+title or URL names every word of the query whole (`harvest` checks this, so "Forthcoming" and "and
+so forth" no longer tag a link `forth`). A saved link that resurfaces is not a
 find, since he has seen it; card it only when the new sighting brings something the saved page
 lacked (a release, code, a part two), and say so on the card. The digest marks it. Expect to drop about
 two thirds of the HN stories and almost nothing from the feeds.
@@ -87,11 +92,14 @@ files in one run; the rest stay fetched for tomorrow, topic hits and high points
 ### Before writing a card: search Field
 
 Find the nearest existing Field work before you decide what Field would add:
-`git -C $REPO grep -l -i -E '<two or three distinctive terms>' -- src/jvmMain/kotlin src/jsMain/kotlin dev_docs ':(glob)public/docs/**/*.md'`,
-plus `ls $REPO/dev_docs $REPO/public/docs` for page names. Keep to those paths: `public/docs` holds
-2.6 GB of captured assets and `src` holds minified vendor JS, so a search over the whole of either
-takes 30 s to several minutes, and a sub-agent's shell gives up at two, leaving its card's
-`nearest:` unsearched. A `nearest: none` must rest on a search that finished. Slug, Kalman and Forth were all already in
+`uv run --project $REPO python $REPO/tools/scout.py nearest '<term>' '<term>' '<term>'`, with two or
+three distinctive terms, plus `ls $REPO/dev_docs $REPO/public/docs` for page names. It searches the
+Kotlin sources, design notes, docs pages and transcripts (about 60 MB; under a second on an idle
+machine), lists the files that name the most terms first, and stops at 90 seconds. Use it rather
+than your own `git grep`: `src/`, `dev_docs/` and `public/docs/` hold five times that text in
+tarballs, chat logs and generated pages, and on a loaded machine a sub-agent's shell gives up at
+two minutes. A `nearest: none` must rest on a search that finished; a line starting `INCOMPLETE`
+means it did not, so search the terms it names again. Slug, Kalman and Forth were all already in
 Field during the backfill, and a card that proposes something Field has wastes Marc's attention. If
 Field already has it and the page adds nothing, drop it, giving the Field page as the reason. If the
 page adds something to what Field has, write a `touches` card.
