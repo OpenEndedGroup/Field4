@@ -2021,8 +2021,11 @@ The slow part of a Jacobi solve is the large-scale part, because each sweep only
 
 ```diffstatic {data-lang=kotlin}
 val settings = [
-    SmokePressureSolver.JACOBI to 40, SmokePressureSolver.JACOBI to 160,
-    SmokePressureSolver.MULTIGRID to 1, SmokePressureSolver.MULTIGRID to 2, SmokePressureSolver.MULTIGRID to 4,
+    SmokePressureSolver.JACOBI to 40,
+    SmokePressureSolver.JACOBI to 160,
+    SmokePressureSolver.MULTIGRID to 1,
+    SmokePressureSolver.MULTIGRID to 2,
+    SmokePressureSolver.MULTIGRID to 4,
 ]
 val s = smoke.settings
 

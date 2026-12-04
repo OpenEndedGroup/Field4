@@ -127,8 +127,11 @@ operations:
           of that frame's pressure passes, from timestamps around them.
           */
           val settings = [
-              SmokePressureSolver.JACOBI to 40, SmokePressureSolver.JACOBI to 160,
-              SmokePressureSolver.MULTIGRID to 1, SmokePressureSolver.MULTIGRID to 2, SmokePressureSolver.MULTIGRID to 4,
+              SmokePressureSolver.JACOBI to 40,
+              SmokePressureSolver.JACOBI to 160,
+              SmokePressureSolver.MULTIGRID to 1,
+              SmokePressureSolver.MULTIGRID to 2,
+              SmokePressureSolver.MULTIGRID to 4,
           ]
           val s = smoke.settings
           val running = s.pressureSolver to s.pressureIterations
@@ -148,9 +151,11 @@ operations:
               s.pressureIterations = running.second
 
               rows.forEach { (r, ms) -> println("$r; GPU %.3f ms".format(ms ?: Double.NaN)) }
-              val table = rows.joinToString("\n") { (r, ms) ->
-                  "| ${r.solver.name.lowercase()} | ${r.iterations} | %.2e | %.0f× | %.3f |".format(r.rmsAfter, r.reduction, ms ?: Double.NaN)
-              }
+              val table =
+                  rows.joinToString("\n") { (r, ms) ->
+                      "| ${r.solver.name.lowercase()} | ${r.iterations} | %.2e | %.0f× | %.3f |"
+                          .format(r.rmsAfter, r.reduction, ms ?: Double.NaN)
+                  }
               markdown(
                   "solvers",
                   "| solver | sweeps or cycles | rms div after | reduction | pressure GPU ms |\n| --- | --- | --- | --- | --- |\n$table",
