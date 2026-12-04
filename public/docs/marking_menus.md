@@ -3,6 +3,8 @@
 Give a box a radial menu whose items run Kotlin. Run the code below, then
 ++shift+alt++-click the box and move towards a label. Release to choose it. Text frames also open
 this menu with ++alt++-click; regular boxes keep their existing ++alt++-click run menu.
+Inside a [three.js view](three_output.md#show-a-part-or-a-group), ++alt++-press opens that viewer's
+own menu instead, with fixed entries for naming and framing what is under the pointer.
 
 ```diffstatic {data-lang=kotlin}
 markingMenu {

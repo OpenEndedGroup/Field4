@@ -240,7 +240,7 @@ fun Box.threeInspect(
     height: Int = 520,
     samplesPerCubic: Int = 48,
     autoFrame: Boolean = true,
-    groupBy: (FLine) -> String = { it.label ?: "" },
+    groupBy: (FLine) -> String = { it.explodeGroup ?: it.label ?: "" },
     explode: ThreeExplode = ThreeExplode(),
     section: ThreeSection = ThreeSection(),
     measurements: List<ThreeMeasurement> = emptyList(),
@@ -250,7 +250,7 @@ fun Box.threeInspect(
 ): ThreeInspectorView
 ```
 
-`groupBy` decides what counts as one *part* of the assembly, and it defaults to the FLine's `label` — so a figure that already labels its pieces explodes sensibly with no extra work.
+`groupBy` decides what counts as one *part* of the assembly. It defaults to the FLine's `explodeGroup`, then its `label`, so a figure that already labels its pieces explodes sensibly with no extra work.
 
 #### Measuring
 
@@ -367,6 +367,8 @@ view.explodeAlong(0.0, 0.0, 1.0, 600.0)
 ```
 
 ![A wall build-up exploded along its own axis](assets/fline_examples/three_inspect_explode.png)
+
+The same explode runs in a [`three { }` scene](three_output.md#measuring-and-sectioning-a-solid), where meshes carry a `group` index. There, set `line.explodeGroup = "R02-01"` on an FLine to make it travel with the mesh group of that name from `inspect(groups = …)`; a line left unset stays put while the parts move.
 
 #### Sectioning
 
