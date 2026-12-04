@@ -570,8 +570,8 @@ See also: [Sound](explainer_sound.md), [Cameras and Lenses](explainer_cameras.md
 
 - [Explainers](chains.md#explainers): all the talks.
 - [Presenting with Field](presentation_studio.md): give this talk, or build your own.
-- [Kirigami: a Sheet That Opens Into a Shape, Cut and Counted](chain_kirigami_solid.md): Choi's inverse kirigami design, the
-  other half of `afield.geometry.conformal`, and [A Kirigami Sheet, Cut and Counted](chain_kirigami_solid.md),
-  which turns its sheets into solids.
+- [Kirigami: a Sheet That Opens Into a Shape, Cut and Counted](chain_kirigami_solid.md): Choi's
+  inverse kirigami design, the other half of `afield.geometry.conformal`, and its sheets turned into
+  solids.
 - [Spectral geometry](spectral_geometry.md): the cotangent Laplacian, which is the linear Beltrami
   solver's matrix when μ = 0.
