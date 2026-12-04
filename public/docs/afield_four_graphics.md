@@ -1968,6 +1968,10 @@ smoke.installInto()
 slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
     smoke.settings.pressureIterations = it.toInt()
 }
+// 0 Jacobi sweeps, 1 multigrid V-cycles (two per frame by default)
+slider("pressure solver", min = 0.0, max = 1.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.pressureSolver = SmokePressureSolver.entries[it.toInt()]
+}
 slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
     smoke.settings.buoyancy = it.toFloat()
 }
@@ -2010,6 +2014,40 @@ frames {
 ```
 
 In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweeps to 7.3e-3 after 16 cold sweeps, 4.4e-3 after 40 and 1.9e-3 after 160: Jacobi removes the small ripples at once and the large-scale imbalance only slowly, so a cold solve gains about a factor of six even at 160 sweeps. Starting from last frame's pressure changes that. With the same 40 sweeps, warm, the divergence fell from 1.6e-2 to 6.2e-4, a factor of 26, because the slow part of the answer barely changes from one frame to the next. The GPU divergence pass agreed with the CPU's to 1.2e-7. That is why `warmStart` is on by default, and why the `pressure sweeps` slider can go well below 40 before the smoke starts to look compressible.
+
+### Multigrid instead of Jacobi { #box-of-smoke-multigrid }
+
+The slow part of a Jacobi solve is the large-scale part, because each sweep only moves information one cell. Multigrid deals with it on coarser grids. Set `pressureSolver = SmokePressureSolver.MULTIGRID` (the `pressure solver` slider) and each frame runs `multigridCycles` V-cycles instead of `pressureIterations` sweeps. A V-cycle smooths the pressure with a couple of weighted Jacobi sweeps, sums what is left of the error onto a grid half the size, and repeats that down to a grid a few cells across, where plain sweeps finish the job. Then it interpolates each correction back up, adding it to the grid above and smoothing again. Every grid uses the same mirrored walls, and on the full grid the smoothing is the Jacobi pass itself. `pressureMilliseconds` reports how long the pressure passes take on the GPU, measured with timestamps once every 60 frames. A third box beneath the smoke box compares the two solvers from a cold start:
+
+```diffstatic {data-lang=kotlin}
+val settings = [
+    SmokePressureSolver.JACOBI to 40, SmokePressureSolver.JACOBI to 160,
+    SmokePressureSolver.MULTIGRID to 1, SmokePressureSolver.MULTIGRID to 2, SmokePressureSolver.MULTIGRID to 4,
+]
+val s = smoke.settings
+
+frames {
+    for ((solver, n) in settings) {
+        s.warmStart = false
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(65) { frame() }
+        println("${smoke.measureDivergence().await()}; GPU ${smoke.pressureMilliseconds} ms")
+    }
+}
+```
+
+In one run on the 256 × 384 grid (Apple M1 Max, on a busy machine, so each GPU time is a single noisy sample):
+
+| solver | sweeps or V-cycles | RMS divergence after | reduction | pressure GPU ms |
+| --- | --- | --- | --- | --- |
+| Jacobi | 40 | 4.8e-3 | 11× | 5.0 |
+| Jacobi | 160 | 1.8e-3 | 32× | 11.4 |
+| multigrid | 1 | 3.7e-3 | 17× | 3.6 |
+| multigrid | 2 | 4.3e-4 | 139× | 6.0 |
+| multigrid | 4 | 8.2e-6 | 7300× | 10.3 |
+
+For about the same GPU time, two V-cycles leave a tenth of the divergence that 40 Jacobi sweeps leave, and four V-cycles leave about a two-hundredth of what 160 sweeps leave. The picture looks the same either way, because warm-started Jacobi is already good enough for smoke. Multigrid pays off when the flow changes suddenly, for example after `reset()` or a jump in `buoyancy`, because then the previous frame's pressure is no help.
 
 The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
 
