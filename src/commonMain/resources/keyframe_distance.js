@@ -1,3 +1,7 @@
+function keyframeLabel(filename) {
+    return filename.replace(/([^/])\.json$/i, "$1");
+}
+
 /* Look inspector's distance panel. The server supplies one dissimilarity matrix for every view. */
 function createKeyframeDistancePanel({ request, choose, format, escape }) {
     const panel = document.createElement("section");
@@ -135,7 +139,7 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             if (!sorted.some(item => item.id === inspected)) inspected = sorted[0]?.id ?? null;
             ranking.innerHTML = sorted.map(({id}) =>
                 `<button type="button" data-look="${id}" title="${escape(files.get(id).relative)}">
-                    <span>${escape(files.get(id).relative)}</span><span>${escape(format(atCenter(id)))}</span>
+                    <span>${escape(labelFor(id))}</span><span>${escape(format(atCenter(id)))}</span>
                 </button>`).join("");
             comparison.hidden = sorted.length === 0;
             inspect(inspected, true);
@@ -145,6 +149,10 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             result = null;
             message.textContent = error.message || String(error);
         }
+    }
+
+    function labelFor(id) {
+        return keyframeLabel(files.get(id).relative);
     }
 
     function atCenter(id) {
@@ -165,7 +173,8 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
                 if (row.bottom > list.bottom) ranking.scrollTop += row.bottom - list.bottom;
             }
         }
-        name.textContent = files.get(id).relative;
+        name.textContent = labelFor(id);
+        name.title = files.get(id).relative;
         breakdown.innerHTML = neighbour.lanes.length
             ? `<ul>${neighbour.lanes.map(lane =>
                 `<li><span>${escape(lane.name)}</span><span>${escape(lane.kind)}</span><span>${escape(format(lane.distance))}</span></li>`).join("")}</ul>`
@@ -200,10 +209,11 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             message.textContent = "3D t-SNE needs four or more looks and at least one nonzero distance.";
         } else {
             const referenceInfo = referenceId !== null && centerId !== referenceId
-                ? ` · reference ${files.get(referenceId).relative} is outside the filter` : "";
-            const help = view === "tsne" ? " · drag to orbit" :
-                view === "tree" ? " · average linkage" : " · double-click a look to re-center";
-            message.textContent = `${ids.length} looks · center ${files.get(centerId).relative}${referenceInfo}${help}`;
+                ? ` · reference ${labelFor(referenceId)} is outside the filter` : "";
+            if (view === "graph") graph ??= arrangeLookGraph(result.matrix, ids.indexOf(centerId));
+            const help = view === "tsne" ? " · drag to orbit" : view === "tree" ? " · average linkage" :
+                ` · ${graph.edges.length} ${graph.edges.length === 1 ? "link" : "links"} · double-click a look to re-center`;
+            message.textContent = `${ids.length} looks · center ${labelFor(centerId)}${referenceInfo}${help}`;
             draw();
         }
     }
@@ -257,13 +267,13 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             context.fillStyle = focused ? "#ef9f27" : "#dedede";
             context.textAlign = right || x < canvas.clientWidth * 0.63 ? "left" : "right";
             const offset = context.textAlign === "left" ? radius + 5 : -radius - 5;
-            context.fillText(files.get(id).relative, x + offset, y, canvas.clientWidth * 0.45);
+            context.fillText(labelFor(id), x + offset, y, canvas.clientWidth * 0.45);
         }
         hits.push({id, x, y, radius: radius + 7});
     }
 
     function drawGraph(width, height) {
-        graph ??= arrangeLookGraph(result.matrix, result.ids.indexOf(result.centerId));
+        if (!graph) return;
         const extent = Math.max(1, ...graph.positions.map(p => Math.hypot(p.x, p.y)));
         const size = Math.min(width * 0.46, height * 0.42) / extent * zoom;
         const positions = graph.positions.map(p => ({x: width / 2 + panX + p.x * size, y: height / 2 + panY + p.y * size}));
@@ -313,7 +323,7 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             const schema = schemas.size === 1 ? `Schema ${[...schemas][0]} · ` : "";
             const chips = members.map(i => {
                 const id = result.ids[i];
-                return `<button class="kb-btn" type="button" data-look="${id}">${escape(files.get(id).relative)}</button>`;
+                return `<button class="kb-btn" type="button" data-look="${id}" title="${escape(files.get(id).relative)}">${escape(labelFor(id))}</button>`;
             }).join("");
             return `<details class="kb-distance-family"${members.includes(result.ids.indexOf(inspected)) ? " open" : ""}>
                 <summary>${schema}${members.length} ${members.length === 1 ? "look" : "looks"} · joins at ${escape(format(node.height))}</summary>
@@ -442,20 +452,53 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     }};
 }
 
-function arrangeLookGraph(matrix, center) {
+function connectedLookEdges(matrix, center) {
     const n = matrix.length;
+    // Prim's tree gives the minimum distance cutoff at which every look is reachable.
     const edges = [];
-    const seen = new Set();
-    for (let i = 0; i < n; i++) {
-        const neighbours = matrix[i].map((distance, j) => ({distance, j})).filter(p => p.j !== i)
-            .sort((a, b) => a.distance - b.distance).slice(0, 3);
-        for (const {j} of neighbours) {
-            const pair = [Math.min(i, j), Math.max(i, j)];
-            if (seen.has(pair.join(","))) continue;
-            seen.add(pair.join(","));
-            edges.push(pair);
+    const connected = new Set([center]);
+    const treeNeighbours = matrix.map(() => new Set());
+    const distance = [...matrix[center]];
+    const parent = Array(n).fill(center);
+    let cutoff = 0;
+    while (connected.size < n) {
+        let next = -1;
+        for (let i = 0; i < n; i++) {
+            if (!connected.has(i) && (next < 0 || distance[i] < distance[next])) next = i;
+        }
+        const from = parent[next];
+        edges.push([from, next]);
+        treeNeighbours[from].add(next);
+        treeNeighbours[next].add(from);
+        cutoff = Math.max(cutoff, distance[next]);
+        connected.add(next);
+        for (let i = 0; i < n; i++) {
+            if (!connected.has(i) && matrix[next][i] < distance[i]) {
+                distance[i] = matrix[next][i];
+                parent[i] = next;
+            }
         }
     }
+
+    // Add a local shortcut only when both endpoints choose it. An outlying look can raise
+    // the connectivity cutoff, but the extra degree per look remains at most one.
+    const closest = matrix.map((row, i) => {
+        let next = -1;
+        for (let j = 0; j < n; j++) {
+            if (i === j || treeNeighbours[i].has(j) || row[j] > cutoff) continue;
+            if (next < 0 || row[j] < row[next]) next = j;
+        }
+        return next;
+    });
+    closest.forEach((j, i) => {
+        if (j > i && closest[j] === i) edges.push([i, j]);
+    });
+    return edges;
+}
+
+function arrangeLookGraph(matrix, center) {
+    const n = matrix.length;
+    const edges = connectedLookEdges(matrix, center);
     const upper = Math.max(...matrix[center]) || 1;
     const globalUpper = Math.max(...matrix.map(row => Math.max(...row))) || 1;
     const targets = matrix[center].map(distance => 0.12 + 0.88 * Math.sqrt(distance / upper));

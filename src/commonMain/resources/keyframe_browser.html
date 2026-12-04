@@ -183,6 +183,43 @@
             flex-wrap: wrap;
         }
 
+        .kb-picker { display: flex; gap: 7px; align-items: flex-start; flex-wrap: wrap; }
+        .kb-key-search { position: relative; width: min(19em, 100%); }
+        #kb-key-query {
+            width: 100%;
+            min-height: 26px;
+            box-sizing: border-box;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--kb-control-edge);
+            background: var(--kb-sunken);
+            font: inherit;
+            color: var(--kb-text);
+        }
+        #kb-key-menu {
+            position: absolute;
+            z-index: 2;
+            top: 100%;
+            min-width: 100%;
+            max-width: min(36em, 88vw);
+            max-height: 225px;
+            overflow-y: auto;
+            padding: 3px;
+            background: var(--kb-sunken);
+            border: 1px solid var(--kb-control-edge-hover);
+            border-radius: 5px;
+        }
+        #kb-key-empty[hidden] { display: none; }
+        .kb-key-option {
+            cursor: pointer;
+            color: var(--kb-text);
+            padding: 4px 7px;
+            overflow-wrap: anywhere;
+        }
+        .kb-key-option.is-active { background: var(--kb-control-edge-hover); }
+        .kb-key-option[aria-selected="true"] { color: var(--kb-sel); }
+        .kb-recent { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+        .kb-recent-label { color: var(--kb-muted); padding: 5px 0; }
         .kb-chip {
             display: inline-flex;
             align-items: center;
@@ -205,9 +242,6 @@
             border-color: var(--kb-sel);
             color: #f3ce96;
         }
-
-        .kb-chip-n { color: var(--kb-muted); }
-        .kb-chip.kb-on .kb-chip-n { color: var(--kb-sel); }
 
         /* --- controls ------------------------------------------------------------------------ */
         .kb-actions {
@@ -781,6 +815,7 @@
     let openSlot = null;          // slot name whose detail panel is showing
     let outPanel = null;          // { title, html } or { title, text }
     let distancePanel = null;
+    let accesses = new Map();
     let brush = null;             // { slot, band, a, b, label, range, hits, total }
     let suppressRowClick = false; // a drag that ended on a row must not also expand it
 
@@ -844,7 +879,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
 
     function fileName(id) {
         const f = collection && collection.files.find((x) => x.id === id);
-        return f ? f.relative : "";
+        return f ? keyframeLabel(f.relative) : "";
     }
 
     function bandValueAt(band, fraction) {
@@ -980,6 +1015,131 @@ keyframeBrowser("looks", scope = myScope)</pre>
 
     // ---------------------------------------------------------------- selection
 
+    function accessStoreKey(root) {
+        return `field.keyframe-browser.recent.${root}`;
+    }
+
+    function readAccesses(root) {
+        try {
+            return new Map(JSON.parse(localStorage.getItem(accessStoreKey(root)) || "[]"));
+        } catch {
+            return new Map();
+        }
+    }
+
+    function rememberAccess(id) {
+        const file = collection.files.find(f => f.id === id);
+        if (!file) return;
+        accesses.delete(file.relative);
+        accesses.set(file.relative, Date.now());
+        if (accesses.size > 30) accesses.delete(accesses.keys().next().value);
+        try {
+            localStorage.setItem(accessStoreKey(collection.root), JSON.stringify([...accesses]));
+        } catch {
+            // Keep recents in memory if this iframe cannot write local storage.
+        }
+    }
+
+    function recentTime(file) {
+        return Math.max(accesses.get(file.relative) || 0, Date.parse(file.timestamp) || 0);
+    }
+
+    function recentKeys() {
+        return collection.files.filter(file => recentTime(file) > 0)
+            .sort((a, b) => recentTime(b) - recentTime(a)).slice(0, 10);
+    }
+
+    function wireKeyPicker() {
+        const input = document.getElementById("kb-key-query");
+        if (!input) return;
+        const menu = document.getElementById("kb-key-menu");
+        const empty = document.getElementById("kb-key-empty");
+        let options = [];
+        let active = -1;
+
+        function close() {
+            menu.hidden = true;
+            empty.hidden = true;
+            input.setAttribute("aria-expanded", "false");
+            input.removeAttribute("aria-activedescendant");
+        }
+
+        function setActive(index, scroll = false) {
+            const elements = menu.querySelectorAll("[role=option]");
+            elements[active]?.classList.remove("is-active");
+            active = index;
+            const el = elements[active];
+            if (!el) {
+                input.removeAttribute("aria-activedescendant");
+                return;
+            }
+            el.classList.add("is-active");
+            input.setAttribute("aria-activedescendant", el.id);
+            if (scroll) el.scrollIntoView({block: "nearest"});
+        }
+
+        function update() {
+            const query = input.value.trim().toLowerCase();
+            const terms = query.split(/\s+/).filter(Boolean);
+            const rank = file => {
+                const label = keyframeLabel(file.relative).toLowerCase();
+                if (label === query || file.relative.toLowerCase() === query) return 0;
+                return label.startsWith(query) ? 1 : 2;
+            };
+            options = collection.files.filter(file => terms.every(term => file.relative.toLowerCase().includes(term)))
+                .sort((a, b) => rank(a) - rank(b) || recentTime(b) - recentTime(a) || a.relative.localeCompare(b.relative));
+            menu.innerHTML = options.map(f => `<div class="kb-key-option" role="option"
+                id="kb-key-option-${f.id}" data-file="${f.id}" aria-selected="${selected.has(f.id)}"
+                title="${esc(f.relative)}">${esc(keyframeLabel(f.relative))}</div>`).join("");
+            menu.hidden = !options.length;
+            empty.hidden = !!options.length;
+            input.setAttribute("aria-expanded", String(!!options.length));
+            active = -1;
+            setActive(options.length ? 0 : -1);
+            menu.scrollTop = 0;
+        }
+
+        function pick(id, add) {
+            brush = null;
+            if (add) {
+                input.value = "";
+                selectToggle([id]);
+            } else {
+                input.blur();
+                selectOnly([id]);
+            }
+        }
+
+        input.addEventListener("focus", update);
+        input.addEventListener("click", () => { if (menu.hidden) update(); });
+        input.addEventListener("input", update);
+        input.addEventListener("blur", close);
+        input.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                close();
+                event.stopPropagation();
+                return;
+            }
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (menu.hidden) update();
+                else if (options.length) {
+                    const step = event.key === "ArrowDown" ? 1 : -1;
+                    setActive((active + step + options.length) % options.length, true);
+                }
+            }
+            if (event.key === "Enter" && !menu.hidden && options[active]) {
+                event.preventDefault();
+                pick(options[active].id, event.shiftKey);
+            }
+        });
+        menu.addEventListener("mousedown", event => event.preventDefault());
+        menu.addEventListener("click", event => {
+            const option = event.target.closest("[data-file]");
+            if (option) pick(Number(option.dataset.file), event.shiftKey);
+        });
+    }
+
     /**
      * Selection is an arbitrary set, not a max-of-two. A plain click means "just this one", a
      * shift-click adds or removes, and a brush replaces the whole set with whatever fell inside it.
@@ -990,6 +1150,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
      * a wide selection.
      */
     function selectOnly(ids) {
+        if (ids.length === 1) rememberAccess(ids[0]);
         selected.clear();
         ids.forEach((id) => selected.add(id));
         afterSelectionChange();
@@ -997,6 +1158,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
 
     function selectToggle(ids) {
         const allOn = ids.every((id) => selected.has(id));
+        if (ids.length === 1 && !allOn) rememberAccess(ids[0]);
         ids.forEach((id) => { if (allOn) selected.delete(id); else selected.add(id); });
         afterSelectionChange();
     }
@@ -1131,6 +1293,25 @@ keyframeBrowser("looks", scope = myScope)</pre>
         parts.push(metric("selected", selected.size, selected.size > 0));
         parts.push(`</div>`);
 
+        parts.push(`<div class="kb-picker">
+            <div class="kb-key-search">
+                <input id="kb-key-query" type="text" role="combobox" aria-label="Find a keyframe"
+                    aria-autocomplete="list" aria-controls="kb-key-menu" aria-expanded="false"
+                    autocomplete="off" spellcheck="false" placeholder="Find a keyframe…">
+                <div id="kb-key-menu" role="listbox" aria-label="Matching keyframes" aria-multiselectable="true" hidden></div>
+                <div id="kb-key-empty" class="kb-notice" role="status" hidden>No matching keyframes</div>
+            </div>
+            <div class="kb-recent">`);
+        const recents = recentKeys();
+        if (recents.length) parts.push('<span class="kb-recent-label">Recent</span>');
+        for (const f of recents) {
+            const on = selected.has(f.id);
+            const title = [f.relative, `schema ${f.schemaVersion}`, f.ago, f.note].filter(Boolean).join("\n");
+            parts.push(`<button type="button" class="kb-chip${on ? " kb-on" : ""}" data-file="${f.id}"
+                aria-pressed="${on}" title="${esc(title)}"><span class="kb-mono">${esc(keyframeLabel(f.relative))}</span></button>`);
+        }
+        parts.push("</div></div>");
+
         const n = selected.size;
         parts.push(`<div class="kb-actions">`);
         parts.push(`<button class="kb-btn" id="kb-apply" ${n === 1 && c.hasScope ? "" : "disabled"}>Apply</button>`);
@@ -1144,23 +1325,6 @@ keyframeBrowser("looks", scope = myScope)</pre>
         parts.push(`<span class="kb-hint">${esc(selectionHint(n))}</span>`);
         parts.push(`</div>`);
         parts.push('<div id="kb-distance-mount"></div>');
-
-        parts.push(`<div>`);
-        parts.push(`<div class="kb-section-title">keys</div>`);
-        parts.push(`<div class="kb-files">`);
-        c.files.forEach((f) => {
-            const on = selected.has(f.id);
-            const title = [f.relative, `schema ${f.schemaVersion}`, `${f.slotCount} slots`,
-                `${f.versions} saves`, f.ago, f.timestamp, f.note].filter(Boolean).join("\n");
-            parts.push(
-                `<span class="kb-chip${on ? " kb-on" : ""}" data-file="${f.id}" title="${esc(title)}">` +
-                `<span class="kb-chip-n">${f.id + 1}</span>` +
-                `<span class="kb-mono">${esc(f.relative)}</span></span>`
-            );
-        });
-        parts.push(`</div>`);
-        parts.push(`</div>`);
-
 
         if (brush) {
             parts.push(`<div class="kb-brushnote">brushed <span class="kb-mono">${esc(brush.slot)}</span>` +
@@ -1218,9 +1382,16 @@ keyframeBrowser("looks", scope = myScope)</pre>
                 `Narrow to one for its contents, two for a diff.</div></div>`);
         }
 
+        const focus = document.activeElement;
+        const searchDraft = focus?.id === "kb-key-query" ? focus.value : null;
         kbEl.innerHTML = parts.join("");
         mountDistancePanel();
         wire();
+        if (searchDraft !== null) {
+            const search = document.getElementById("kb-key-query");
+            search.value = searchDraft;
+            search.focus({preventScroll: true});
+        }
     }
 
     function mountDistancePanel() {
@@ -1230,7 +1401,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
     }
 
     function selectionHint(n) {
-        if (n === 0) return "click a key for its contents · shift-click a second for a diff · drag across a range to brush";
+        if (n === 0) return "find a key or choose a recent one · shift-click or Shift+Enter to add";
         if (n === 1) return "1 selected — shift-click another for a diff";
         if (n === 2) {
             const [base, target] = [...selected];
@@ -1240,6 +1411,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
     }
 
     function wire() {
+        wireKeyPicker();
         kbEl.querySelectorAll(".kb-chip").forEach((el) => {
             el.addEventListener("click", (ev) => {
                 const id = Number(el.dataset.file);
@@ -1440,10 +1612,13 @@ keyframeBrowser("looks", scope = myScope)</pre>
      */
     async function open(op = "open") {
         const res = await sendReq(op);
+        // File ids can move when the next collection contains a newly saved file.
+        const selectedNames = [...selected].map(id => collection?.files.find(f => f.id === id)?.relative);
+        accesses = readAccesses(res.root);
         collection = res;
-        // Drop selections and open panels that no longer name anything, so a Reload after a save
-        // does not leave the buttons acting on a file that has gone.
-        [...selected].forEach((id) => { if (!collection.files.some((f) => f.id === id)) selected.delete(id); });
+        const byName = new Map(collection.files.map(f => [f.relative, f.id]));
+        selected.clear();
+        for (const name of selectedNames) if (byName.has(name)) selected.add(byName.get(name));
         if (openSlot && !collection.slots.some((s) => s.name === openSlot)) openSlot = null;
         brush = null;
         outPanel = null;
