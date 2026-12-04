@@ -8,6 +8,9 @@ import afield.runtime.lifecycle.installHandlers
 import afield.app.diagnostics.logging.lprintln
 import afield.app.protocol.rawHandlers
 import afield.animation.keyframes.KValue
+import afield.animation.keyframes.LookDistanceOptions
+import afield.animation.keyframes.LookDistanceResult
+import afield.animation.keyframes.measureLookDistance
 import afield.animation.keyframes.KeyframeCollection
 import afield.animation.keyframes.KeyframeScope
 import afield.animation.keyframes.SkippedFile
@@ -22,6 +25,10 @@ import afield.animation.keyframes.friendlyTime
 import afield.math.linalg.DualQuaternionf
 import afield.app.server.thisSession
 import io.ktor.websocket.Frame
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.lang.ref.WeakReference
@@ -134,8 +141,12 @@ private data class KBRequest(
     val root: String? = null,
     val slot: String? = null,
     val fileId: Int? = null,
-    val otherId: Int? = null
+    val otherId: Int? = null,
+    val distance: LookDistanceOptions? = null
 )
+
+@Serializable
+private data class KBDistance(val reqId: String, val result: LookDistanceResult)
 
 @Serializable
 private data class KBFile(
@@ -458,9 +469,13 @@ private fun clipboardKeyFileSpec(file: Path, documentFiles: Path?): String {
 private object KeyframeBrowserProtocol {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    fun handle(text: String): String? {
-        val req = runCatching { json.decodeFromString(KBRequest.serializer(), text) }.getOrNull() ?: return null
-        if (req.channel != KEYFRAME_BROWSER_CHANNEL) return null
+    fun decode(text: String): KBRequest? =
+        runCatching { json.decodeFromString(KBRequest.serializer(), text) }.getOrNull()
+            ?.takeIf { it.channel == KEYFRAME_BROWSER_CHANNEL }
+
+    fun handle(text: String): String? = decode(text)?.let(::handle)
+
+    fun handle(req: KBRequest): String {
 
         fun fail(message: String) = json.encodeToString(KBError.serializer(), KBError(req.reqId, error = message))
 
@@ -593,6 +608,12 @@ private object KeyframeBrowserProtocol {
                     )
                 }
 
+                "distance" -> {
+                    val collection = handle.cached ?: return fail("Open the collection before measuring look distances")
+                    val result = collection.measureLookDistance(req.distance ?: LookDistanceOptions(), req.fileId)
+                    json.encodeToString(KBDistance.serializer(), KBDistance(req.reqId, result))
+                }
+
                 "apply" -> {
                     val scope = handle.scope?.get()
                         ?: return fail("no live scope — open the browser with scope = yourScope to apply")
@@ -666,13 +687,20 @@ internal fun keyframeBrowserRequestForTesting(
  */
 internal fun keyframeBrowserRawForTesting(text: String): String? = KeyframeBrowserProtocol.handle(text)
 
+private val lookDistanceWorker = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
 @RunsAt(installHandlers)
 fun installKeyframeBrowserHandler() {
     rawHandlers.getOrPut(KEYFRAME_BROWSER_CHANNEL) { mutableSetOf() }.add { text ->
         val session = thisSession.get()
-        val out = KeyframeBrowserProtocol.handle(text) ?: return@add Handled.no
-        inMain {
-            session.send(Frame.Text(out))
+        val request = KeyframeBrowserProtocol.decode(text) ?: return@add Handled.no
+        if (request.op == "distance") {
+            lookDistanceWorker.launch {
+                session.send(Frame.Text(KeyframeBrowserProtocol.handle(request)))
+            }
+        } else {
+            val out = KeyframeBrowserProtocol.handle(request)
+            inMain { session.send(Frame.Text(out)) }
         }
         Handled.yes
     }

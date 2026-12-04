@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-488 source file(s), 11795 public symbol(s), 7569 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+489 source file(s), 11795 public symbol(s), 7569 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -145,6 +145,10 @@ One keyframed control declared as a delegated local:
 | <a id="keyframecontrols-kt--keyframecontrol--providedelegate"></a>[<code class="highlight"><span class="k">operator</span> <span class="k">fun</span> <span class="nf">provideDelegate</span><span class="p">(</span><span class="n">thisRef</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">,</span> <span class="n">property</span><span class="p">:</span> <span class="nc">KProperty</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">KeyframeControl</span><span class="p">&lt;</span><span class="nc">T</span><span class="p">&gt;</span></code>](source/jvmMain/afield/animation/keyframes/KeyframeControls/#L64) |  |
 | <a id="keyframecontrols-kt--keyframecontrol--getvalue"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">getValue</span><span class="p">(</span><span class="n">thisRef</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">,</span> <span class="n">property</span><span class="p">:</span> <span class="nc">KProperty</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">T</span></code>](source/jvmMain/afield/animation/keyframes/KeyframeControls/#L76) |  |
 | <a id="keyframecontrols-kt--keyframecontrol--setvalue"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">setValue</span><span class="p">(</span><span class="n">thisRef</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">,</span> <span class="n">property</span><span class="p">:</span> <span class="nc">KProperty</span><span class="p">&lt;</span><span class="o">&#42;</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">value</span><span class="p">:</span> <span class="nc">T</span><span class="p">)</span></code>](source/jvmMain/afield/animation/keyframes/KeyframeControls/#L78) |  |
+
+## LookDistance.kt { #lookdistance-kt }
+
+`src/jvmMain/kotlin/afield/animation/keyframes/LookDistance.kt` — [read the source](source/jvmMain/afield/animation/keyframes/LookDistance/)
 
 ## OrderedKeyframeGroup.kt { #orderedkeyframegroup-kt }
 

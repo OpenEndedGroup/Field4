@@ -700,7 +700,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45657 public symbols across 2025 source files**, 27522 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**45657 public symbols across 2026 source files**, 27522 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -713,7 +713,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 65 | 2758 | 2117 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1378 | 641 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 488 | 11795 | 7569 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 489 | 11795 | 7569 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1681,6 +1681,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>diagnostics/<wbr>logging/<wbr></small> [logger.kt](workspace.md#logger-kt) | Workspace | 9 | 2 | The `lprintln` / `lprint` / `lblock` logging calls, which send a message to the server log on a named channel such as `"info,startup"`. | [Logging: channels, sinks and the console](../logging.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>diagnostics/<wbr></small> [Logging.kt](ai4.md#logging-kt) | AI4 | 39 | 5 | The channel-tagged log events the AI tooling writes, and the sinks that receive them. | [Logging: channels, sinks and the console](../logging.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [Agent transcript gallery](../agent_transcripts.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [logstream.kt](workspace.md#logstream-kt) | Workspace · internal | 14 | 1 | The log archive behind the `/logs` iframe: `LogStream` keeps recent log records (still printing them to stdout) and streams them to the page. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>animation/<wbr>keyframes/<wbr></small> [LookDistance.kt](graphics.md#lookdistance-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>loris/<wbr></small> [Loris.kt](audio.md#loris-kt) | Audio | 52 | 19 | Loris reassigned-bandwidth-enhanced analysis and resynthesis, run as an optional native process. | [Loris: partial tracks and resynthesis](../loris.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>loris/<wbr></small> [LorisDocs.kt](audio.md#lorisdocs-kt) | Audio | 15 | 4 | The fixture that renders the audio and figures on the Loris docs page from a committed film-dialogue recording. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>analysis/<wbr>loris/<wbr></small> [LorisStudy.kt](audio.md#lorisstudy-kt) | Audio | 1 | 1 | One worked Loris gesture, written in the same breakpoint arithmetic that LorisTransforms.kt applies one edit at a time. |  |
