@@ -2013,6 +2013,8 @@ In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweep
 
 The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
 
+`smoke.readFlow()` copies one frame's velocity and density back as images, which is how the plume's critical points and separatrices are found in [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
+
 ## A forest fire { #forest-fire }
 
 [`ShaderForestFireSystem`](reference/alife.md#alife-fire-kt-shaderforestfiresystem) spreads fire through a forest. Each texel is a tree or bare ground, decided once from a hash of its position, and each tree is ready to burn, burning, or recovering. A ready tree catches from a burning neighbour, by chance: each burning neighbour gets one try per frame with probability `spreadProbability`, half by default. A tree burns for a few frames, then cannot burn again until it has recovered. Because trees recover, the fire never runs out of fuel, and a front can be followed by another one through the same trees. There are four kinds of fire, one per colour channel, and they compete: a tree that catches one kind is not available to the others until it has recovered. This box builds a forest the shape of the window:
