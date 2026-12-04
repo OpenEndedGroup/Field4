@@ -804,7 +804,7 @@ private fun updatePersistentLinesOutput(contentRoot: HTMLElement, htmlString: St
  * Shows exactly [nextVisible] and makes [desiredActive] (or, failing that, a visible layer) the
  * active one. Shared by the `showLayers()` palette and the layers panel.
  */
-fun applyLayerSelection(nextVisible: Set<String>, desiredActive: String?, animateDuration: Double = 450.0) {
+fun applyLayerSelection(nextVisible: Set<String>, desiredActive: String?, animateDuration: Double = LAYER_FADE_MS) {
     if (nextVisible.isEmpty()) return
     val normalizedVisible = nextVisible.filter { it.isNotBlank() }.toMutableSet()
     if (normalizedVisible.isEmpty()) normalizedVisible.add("default")
@@ -831,7 +831,7 @@ fun applyLayerSelection(nextVisible: Set<String>, desiredActive: String?, animat
 fun renderLayersPalette(contentRoot: HTMLElement) {
     contentRoot.innerHTML = ""
     contentRoot.classList.add("layers-palette")
-    val animateDuration = 450.0
+    val animateDuration = LAYER_FADE_MS
     contentRoot.style.apply {
         display = "flex"
         flexDirection = "column"

@@ -14,8 +14,8 @@ Let's start with moving around.
   point under it stays put. The zoom runs from 10% to 400%.
 - **Reset Canvas Zoom** in the command palette returns to 100%, keeping the centre of the window
   where it is.
-- ++alt+h++ (**Reset View** in the command palette, and a button at the top of the bookmarks
-  panel) also returns to 100%, and closes every output panel.
+- ++alt+h++ (**Reset View** in the command palette, and a button beside the bookmarks panel's
+  close button) also returns to 100%, and closes every output panel.
 
 Over an output panel, the wheel scrolls the panel while it has room to scroll that way and pans
 the canvas once it does not; a pinch zooms the canvas unless the panel's content uses it.
@@ -441,12 +441,18 @@ A slot stores a view rather than a box reference. Restoring one reapplies, in th
 - the property that was open in the editor
 - the editor cursor line and column
 
+The move takes a second: the camera glides to the saved view, zooming as it goes, while the boxes of
+layers the slot shows or hides fade in or out, and boxes with a layout of their own on the slot's
+active layer slide into it. Any pan or zoom of your own stops the glide where it is. A slot saved
+on a split canvas, or restored on one, jumps instead.
+
 ### The bookmarks panel
 
 ++alt+b++ (**Show Bookmarks** in the command palette, rebindable as `show-bookmarks`) opens a panel
-with a row for each of the nine slots, so you can see what a slot holds before you jump to it:
+with a row for each of the nine slots, so you can see what a slot holds before you jump to it,
+including the layers it shows and which one is active:
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#bookmarks-panel" screenshot="assets/moving_around_the_canvas/bookmarks_panel.png" transcript="../../dev_docs/agents/transcripts/docs_capture/bookmarks_panel.yaml" padding="8" wait="0" timeout="240" embed=true hidden=true name="bookmarks-panel" alt="The bookmarks panel. Nine rows, F1 to F9. F1, named ideas, and F2, named render, are saved: each shows a small map of the document's three boxes with the saved view drawn as a dashed rectangle and the selected box in the accent colour, the view position, the box that was being edited, how many output panels were open and closed with a pill naming each open one and its size, and three options, restore view, restore selection and close unrecorded panels. Each has Restore, Save and delete buttons. The other seven rows read empty, with a Save here button."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#bookmarks-panel" screenshot="assets/moving_around_the_canvas/bookmarks_panel.png" transcript="../../dev_docs/agents/transcripts/docs_capture/bookmarks_panel.yaml" padding="8" wait="0" timeout="240" embed=true hidden=true name="bookmarks-panel" alt="The bookmarks panel. Nine rows, F1 to F9. F1, named ideas, and F2, named render, are saved: each shows a small map of the document's three boxes with the saved view drawn as a dashed rectangle and the selected box in the accent colour, the view position, the box that was being edited, how many output panels were open and closed with a pill naming each open one and its size, the layers it shows, and three options, restore view, restore selection and close unrecorded panels. Each has Restore, Save and delete buttons. The other seven rows read empty, with a Save here button. A Reset view button sits beside the panel's close button."}
 // Slot 1: `sketch` selected with its editor open. Slot 2: the same for `render`.
 ui.openEditor("bm_sketch")
 ui.pause(900)
@@ -524,7 +530,8 @@ count. Click a layer's eye to show or hide it (++shift++-click to show only that
 active layer with its radio button. **Solo** shows only that layer and makes it active, **Show all**
 brings every layer back, and **Move selection to active layer** puts the selected boxes on the
 active layer. The last visible layer cannot be hidden. If the document has a drawing, it has a
-`drawing` row of its own, whose eye shows or hides it. [Layers](layers.md) covers how a box names
+`drawing` row of its own, whose eye shows or hides it. Boxes, and the drawing, fade as their layer
+comes and goes. [Layers](layers.md) covers how a box names
 its layers, and how each layer keeps its own layout.
 
 Here the `notes` layer is hidden, so its two boxes are off the canvas and only the drums and synth

@@ -6,9 +6,9 @@ import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
 
 /**
- * A floating panel over the canvas: a black shell with a title, a status line, a close button and
- * a scrolling body. The look follows the history viewer's cards; the CSS is `.field-panel` in
- * field.css. The bookmarks, layers and macro recorder panels are built on it, and other
+ * A floating panel over the canvas: a black shell with a title, a status line, a close button
+ * (with room for more buttons beside it, [headActions]) and a scrolling body. The look follows
+ * the history viewer's cards; the CSS is `.field-panel` in field.css. The bookmarks, layers and macro recorder panels are built on it, and other
  * canvas-level panels are meant to be too, rather than on a copy.
  *
  * Keys and mouse-downs are kept inside the panel, so typing in one of its fields never reaches a
@@ -20,6 +20,9 @@ class FieldPanel(id: String, title: String, private val onHide: () -> Unit = {})
     val status: HTMLElement
     val body: HTMLElement
 
+    /** Buttons that belong on the title row, just left of the close button (bookmarks' Reset view). */
+    val headActions: HTMLElement
+
     init {
         root.id = id
         root.className = "field-panel"
@@ -29,12 +32,14 @@ class FieldPanel(id: String, title: String, private val onHide: () -> Unit = {})
         status = el("div", "field-panel-status")
         titles.appendChild(status)
         head.appendChild(titles)
+        headActions = el("div", "field-panel-head-actions")
+        head.appendChild(headActions)
         val close = el("button", "field-panel-icon", "×")
         close.setAttribute("type", "button")
         close.title = "Close"
         close.setAttribute("aria-label", "Close")
         close.addEventListener("click", { hide() })
-        head.appendChild(close)
+        headActions.appendChild(close)
         root.appendChild(head)
         body = el("div", "field-panel-body")
         root.appendChild(body)
