@@ -25,6 +25,7 @@ import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.vulkan.targets.RenderTarget
 import afield.math.linalg.vec
+import afield.media.image.Img
 import org.lwjgl.vulkan.VK10.VK_ATTACHMENT_STORE_OP_STORE
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32A32_SFLOAT
 import java.nio.ByteBuffer
@@ -193,6 +194,27 @@ data class SmokeDivergenceReport(
 }
 
 /**
+ * One frame of [ShaderSmokeSystem]'s fluid as CPU images, from [ShaderSmokeSystem.readFlow]: one
+ * pixel per cell, origin top-left. Pass [flow] to
+ * [afield.geometry.topology.vectorfield.VectorFieldTopology.compute] for its critical points and
+ * separatrices, and draw them over [density].
+ */
+data class SmokeFlow(
+    /** Frames the system had run when this one was read. */
+    val frame: Long,
+    /** Whether [flow] is the projected velocity, or the advected one before the pressure solve. */
+    val projected: Boolean,
+    /** The velocity at cell centres, in cells per frame: `u` in red, `v` (positive down) in green, blue zero. */
+    val flow: Img,
+    /** The smoke's density, one channel. */
+    val density: Img,
+    /** Milliseconds from the request to the bytes arriving: the wait for that frame's GPU work and the copy. */
+    val gpuMillis: Double,
+    /** Milliseconds spent turning the bytes into [flow] and [density] on the CPU. */
+    val convertMillis: Double
+)
+
+/**
  * Smoke rising in a closed box: semi-Lagrangian advection, buoyancy, vorticity confinement and a
  * Jacobi pressure projection, as full-screen passes into ping-pong targets. Build one, call
  * [installInto]; change [settings] while it runs. The file overview describes the passes.
@@ -219,7 +241,7 @@ class ShaderSmokeSystem(
     val velocity = pingPong(transferSource = true)
 
     /** Density in red, temperature in green, at cell centres. This is what [imageView] returns. */
-    val scalars = pingPong()
+    val scalars = pingPong(transferSource = true)
 
     /** The velocity step; the box adopts this one. */
     val velocityStepModule: ModulePointer
@@ -248,6 +270,7 @@ class ShaderSmokeSystem(
     private var firstSweep = true
 
     private val pendingReports = java.util.concurrent.ConcurrentLinkedQueue<CompletableFuture<SmokeDivergenceReport>>()
+    private val pendingFlows = java.util.concurrent.ConcurrentLinkedQueue<Pair<Boolean, CompletableFuture<SmokeFlow>>>()
 
     init {
         require(settings.width > 2 && settings.height > 2) { "the grid must be at least 3 x 3" }
@@ -337,6 +360,11 @@ class ShaderSmokeSystem(
         val warm = settings.warmStart && !clearRequested
         // queued before this frame's passes, so all three copies come from this one frame
         val reads = report?.let { listOf(advected.readPixelsAsync(), divergence.readPixelsAsync(), velocity.readPixelsAsync()) }
+        val flowRequest = pendingFlows.poll()
+        val flowRequested = System.nanoTime()
+        val flowReads = flowRequest?.let { (projected, _) ->
+            listOf((if (projected) velocity else advected).readPixelsAsync(), scalars.readPixelsAsync())
+        }
 
         advected.render(command, index)
         divergence.render(command, index)
@@ -349,6 +377,15 @@ class ShaderSmokeSystem(
         scalars.render(command, index)
         clearRequested = false
         frame++
+
+        if (flowRequest != null && flowReads != null) {
+            val (projected, future) = flowRequest
+            val frameNumber = frame
+            CompletableFuture.allOf(*flowReads.toTypedArray()).whenComplete { _, t ->
+                if (t != null) future.completeExceptionally(t)
+                else future.complete(smokeFlow(frameNumber, projected, flowReads[0].join(), flowReads[1].join(), flowRequested))
+            }
+        }
 
         if (report != null && reads != null) {
             CompletableFuture.allOf(*reads.toTypedArray()).whenComplete { _, t ->
@@ -370,6 +407,18 @@ class ShaderSmokeSystem(
      */
     fun measureDivergence(): CompletableFuture<SmokeDivergenceReport> =
         CompletableFuture<SmokeDivergenceReport>().also { pendingReports.add(it) }
+
+    /**
+     * Read back the next frame's velocity and density as CPU images, the form
+     * [afield.geometry.topology.vectorfield.VectorFieldTopology.compute] and the other [Img]
+     * analyses take. The face velocities are averaged to cell centres and the grid is flipped to
+     * an image's top-left origin, so `flow` is one pixel per cell, `u` in red and `v` in green,
+     * with `v` positive *down*, as for optical flow. With `projected = false` it is the velocity
+     * before the pressure projection, which still has sources and sinks. Completes once that
+     * frame's GPU work has finished; in a box, `await()` it inside `frames { }`.
+     */
+    fun readFlow(projected: Boolean = true): CompletableFuture<SmokeFlow> =
+        CompletableFuture<SmokeFlow>().also { pendingFlows.add(projected to it) }
 
     /**
      * Wire the simulation into a render target as a pre-target and, by default, show it with
@@ -444,6 +493,33 @@ class ShaderSmokeSystem(
         }
         val n = w * h
         return SmokeDivergenceReport(iterations, warm, maxB, sqrt(sumB / n).toFloat(), maxA, sqrt(sumA / n).toFloat(), passError, n)
+    }
+
+    private fun smokeFlow(frameNumber: Long, projected: Boolean, velocityBytes: ByteArray, scalarBytes: ByteArray, requested: Long): SmokeFlow {
+        val gpuMillis = (System.nanoTime() - requested) / 1e6
+        val start = System.nanoTime()
+        val w = settings.width
+        val h = settings.height
+        val f = floats(velocityBytes)
+        val s = floats(scalarBytes)
+        val flow = FloatArray(w * h * 3)
+        val density = FloatArray(w * h)
+        for (j in 0 until h) for (i in 0 until w) {
+            val id = j * w + i
+            val uR = if (i + 1 >= w) 0f else f[(id + 1) * 4]
+            val vT = if (j + 1 >= h) 0f else f[(id + w) * 4 + 1]
+            val uL = if (i == 0) 0f else f[id * 4]
+            val vB = if (j == 0) 0f else f[id * 4 + 1]
+            // the grid's row 0 is the floor; an image's row 0 is the top
+            val out = (h - 1 - j) * w + i
+            flow[out * 3] = 0.5f * (uL + uR)
+            flow[out * 3 + 1] = -0.5f * (vB + vT)
+            density[out] = s[id * 4]
+        }
+        return SmokeFlow(
+            frameNumber, projected, Img(w, h, 3, flow), Img(w, h, 1, density),
+            gpuMillis, (System.nanoTime() - start) / 1e6
+        )
     }
 
     private fun floats(bytes: ByteArray): FloatArray {
