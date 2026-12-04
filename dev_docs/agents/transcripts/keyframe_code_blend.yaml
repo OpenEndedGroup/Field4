@@ -11,9 +11,10 @@ description: >
                     and no divergence, so a blend exists. Prints the plan, then the single program a
                     runtime blend runs — each moving literal replaced by `a b ?pc.keyframeBlend .x
                     mix`, which pushes one value exactly as the literal did. Then the same pair with
-                    one word changed (`fbm` for `noise`): one divergence, and the blend drops to
-                    stepping, because a program built from the left structure with the right numbers
-                    would be neither keyframe at either end.
+                    one word changed (`fbm` for `noise`): one divergence, which becomes a fork —
+                    `dup fbm swap noise ... mix` runs both words on the same input and mixes them,
+                    while the numbers around it still blend. Last, the same change inside a
+                    `: definition ;`, where no fork reaches, and the blend drops to stepping.
     2. kfb_runtime  — the same blend, rendered. One program, expanded once, drawn five times with
                     only the push constant changing, as a contact strip from t=0 to t=1. The two
                     endpoint programs are rendered separately and compared pixel for pixel: the
@@ -86,13 +87,27 @@ operations:
           println()
 
           /*
-          And the refusal. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
-          not a moving literal, and a push constant can only mix values, so the blend steps
-          from one program to the other instead of interpolating.
+          A changed word. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
+          not a moving literal. The blend forks it: both words run on the same input (`dup` and
+          `swap` give each a copy) and `mix` blends what they return. The compiler checks the
+          fork reproduces each look exactly before the plan accepts it.
           */
           val elsewhere = "uv 3.0 * noise 0.15 + [1.0,0.55,0.2] *"
-          val stepped = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
-          println(stepped.describe())
+          val forked = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+          println(forked.describe())
+          println(forked.runtimeSource)
+          println()
+
+          /*
+          And the refusal. Inside a `: definition ;` there is no fork, so the same change steps
+          from one program to the other instead of interpolating.
+          */
+          val defined = planStackSLCodeBlend(
+              ": tone uv 3.0 * fbm ; tone",
+              ": tone uv 3.0 * noise ; tone",
+              CodeBlendOptions(mode = CodeBlendMode.RUNTIME),
+          )
+          println(defined.describe())
 
           display(plan)
   - create:

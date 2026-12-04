@@ -68,7 +68,9 @@ import afield.runtime.execution.end
 import afield.runtime.execution.start
 import afield.study.ui.numbers
 import afield.ui.visualization.ToHTML
+import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLNumericFormKind
+import afield.lang.stacksl.compileStackSL
 import afield.lang.stacksl.stackSLNumericForm
 import afield.math.linalg.DualQuaternionf
 import afield.math.linalg.Quaternionf
@@ -125,8 +127,26 @@ import kotlin.math.roundToLong
  * the whole slot used to. A span whose top level is a comparison or a logical operator is not
  * offered as a fork at all, so a changed condition widens to the `if` around it and the two branches
  * cross-fade instead of one replacing the other at `t = 1`. If nothing smaller works, the fork is
- * the whole body. StackSL has no forks yet: a span there would have to be found by stack effect
- * rather than by brackets, and one divergence still steps a StackSL slot.
+ * the whole body.
+ *
+ * ## Forks in StackSL
+ *
+ * A StackSL program has no brackets to say where an expression starts, so a StackSL fork is found
+ * by stack effect instead, and checked by the compiler rather than by a grammar. A span is a
+ * candidate when, on both sides, it takes the same number of values off the stack — none, one or
+ * two — and leaves one. Its fork feeds both sides the same inputs with the stack words and mixes:
+ *
+ * ```
+ * fbm                       ->  dup fbm swap noise ?pc.keyframeBlend .x mix
+ * ```
+ *
+ * with `L R t mix` for a span that takes nothing and `over over L rot rot R t mix` for one that
+ * takes two. Whether a span really behaves like that — whether it reads below what it takes, leaves
+ * a second value, or writes a mark the code after it reads — is not worked out from a table of
+ * arities. Each side is compiled with the other side's value dropped (`L R drop`, `L R swap drop`
+ * and the like), and the span is accepted only if the root function that comes out is the original
+ * program's, value for value. Spans inside a `: definition ;` are not forked; a divergence there
+ * still steps the slot.
  *
  * ## The two ways to spend the blend
  *
@@ -439,13 +459,23 @@ class CodeBlendFork internal constructor(
     val line: Int,
     /** The divergences this fork absorbs. */
     val divergences: List<CodeBlendDivergence>,
+    /** Which language the fork is written in, which decides how [text] spells it. */
+    internal val language: CodeBlendLanguage = CodeBlendLanguage.KOTLIN,
+    /**
+     * For StackSL, how many values the span takes off the stack — 0, 1 or 2 — and so which stack
+     * words feed both sides the same inputs. Always 0 for Kotlin.
+     */
+    val inputs: Int = 0,
 ) {
     /**
      * The fork as it appears in a blended program, with [blend] as the text of its blend argument:
-     * a number for [CodeBlendMode.STATIC], a [keyframeBlendAmount] call for [CodeBlendMode.RUNTIME].
+     * a number for [CodeBlendMode.STATIC]; a [keyframeBlendAmount] call (Kotlin) or the blend push
+     * constant (StackSL) for [CodeBlendMode.RUNTIME].
      */
-    internal fun text(blend: String): String =
-        "afield.animation.keyframes.kfFork($blend, { $leftText }, { $rightText })"
+    internal fun text(blend: String): String = when (language) {
+        CodeBlendLanguage.KOTLIN -> "afield.animation.keyframes.kfFork($blend, { $leftText }, { $rightText })"
+        CodeBlendLanguage.STACKSL -> stackSLForkText(inputs, leftText, rightText, "$blend mix")
+    }
 
     /** The line, then both sides on one line each. */
     override fun toString(): String =
@@ -551,6 +581,7 @@ class CodeBlendPlan internal constructor(
      */
     val runtimeSource: String by lazy {
         val amount = "afield.animation.keyframes.keyframeBlendAmount($runtimeId, ${options.lane.component})"
+        val stackSLAmount = "?${options.stackSLRead} ${options.lane.swizzle}"
         rewrite({ site ->
             when (language) {
                 CodeBlendLanguage.STACKSL ->
@@ -558,7 +589,9 @@ class CodeBlendPlan internal constructor(
                 CodeBlendLanguage.KOTLIN ->
                     "afield.animation.keyframes.kfMix(${site.leftText}, ${site.rightText}, $amount)"
             }
-        }) { fork -> fork.text(amount) }
+        }) { fork ->
+            fork.text(if (language == CodeBlendLanguage.STACKSL) stackSLAmount else amount)
+        }
     }
 
     /**
@@ -1270,10 +1303,13 @@ private fun buildPlan(
     while (j < rightTokens.size) added += rightTokens[j++]
     closeGap(matches.size, leftTokens.size)
 
-    if (language == CodeBlendLanguage.KOTLIN && gaps.isNotEmpty()) {
-        val forks = kotlinForks(
-            ForkSide(left, leftTokens), ForkSide(right, rightTokens), matches, gaps
-        )
+    if (gaps.isNotEmpty()) {
+        val forks = when (language) {
+            CodeBlendLanguage.KOTLIN -> kotlinForks(
+                ForkSide(left, leftTokens), ForkSide(right, rightTokens), matches, gaps
+            )
+            CodeBlendLanguage.STACKSL -> stackSLForks(left, right, leftTokens, rightTokens, matches, gaps)
+        }
         if (forks != null) {
             val outside = sites.filter { site -> forks.none { site.start >= it.start && site.end <= it.end } }
             return CodeBlendPlan(language, options, left, right, outside, divergences, forks)
@@ -1612,33 +1648,57 @@ private fun forkFits(side: ForkSide, p: Int, q: Int): Boolean {
     return leftOk && rightOk
 }
 
+/** The Kotlin forks that cover every gap, or null when some gap has no expression around it that fits. */
+private fun kotlinForks(
+    left: ForkSide,
+    right: ForkSide,
+    matches: List<Pair<Int, Int>>,
+    gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+): List<CodeBlendFork>? =
+    growForks(CodeBlendLanguage.KOTLIN, left.source, right.source, left.tokens, right.tokens, matches, gaps) {
+        lp, lq, rp, rq ->
+        if (forkFits(left, lp, lq) && forkFits(right, rp, rq)) 0 else null
+    }
+
 /**
  * The forks that cover every gap, or null when some gap has no span around it that fits.
  *
  * Anchors are indices into [matches], with -1 for the start of both bodies and `matches.size` for
  * the end: a span runs strictly between two anchors, so its edges are tokens the two sources share.
  * Each gap starts as the span between the matches either side of it and grows outward, nearest
- * first, until it fits in both sources. Spans that end up overlapping are merged and grown again.
+ * first, until [fits] accepts it — [fits] is handed the anchor token indices in the left and right
+ * streams and answers the fork's [CodeBlendFork.inputs], or null. Spans that end up overlapping are
+ * merged and grown again.
  */
-private fun kotlinForks(
-    left: ForkSide,
-    right: ForkSide,
+private fun growForks(
+    language: CodeBlendLanguage,
+    leftSource: String,
+    rightSource: String,
+    leftTokens: List<BlendToken>,
+    rightTokens: List<BlendToken>,
     matches: List<Pair<Int, Int>>,
     gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+    fits: (lp: Int, lq: Int, rp: Int, rq: Int) -> Int?,
 ): List<CodeBlendFork>? {
     val m = matches.size
     fun leftAt(anchor: Int) = when {
         anchor < 0 -> -1
-        anchor >= m -> left.n
+        anchor >= m -> leftTokens.size
         else -> matches[anchor].first
     }
     fun rightAt(anchor: Int) = when {
         anchor < 0 -> -1
-        anchor >= m -> right.n
+        anchor >= m -> rightTokens.size
         else -> matches[anchor].second
     }
-    fun fits(s: Int, e: Int) =
-        forkFits(left, leftAt(s), leftAt(e)) && forkFits(right, rightAt(s), rightAt(e))
+    val inputs = mutableMapOf<Pair<Int, Int>, Int>()
+    fun accepts(s: Int, e: Int): Boolean {
+        // Both sides need something to run; an empty side is never a fork on its own.
+        if (leftAt(e) - leftAt(s) < 2 || rightAt(e) - rightAt(s) < 2) return false
+        val k = fits(leftAt(s), leftAt(e), rightAt(s), rightAt(e)) ?: return false
+        inputs[s to e] = k
+        return true
+    }
 
     fun grow(s0: Int, e0: Int): Pair<Int, Int>? {
         val reach = (s0 + 1) + (m - e0)
@@ -1647,7 +1707,7 @@ private fun kotlinForks(
                 val s = s0 - back
                 val e = e0 + (d - back)
                 if (s < -1 || e > m) continue
-                if (fits(s, e)) return s to e
+                if (accepts(s, e)) return s to e
             }
         }
         return null
@@ -1675,20 +1735,122 @@ private fun kotlinForks(
         val lq = leftAt(e)
         val rp = rightAt(s)
         val rq = rightAt(e)
-        val start = left.tokens[lp + 1].start
-        val end = left.tokens[lq - 1].end
-        val rightStart = right.tokens[rp + 1].start
-        val rightEnd = right.tokens[rq - 1].end
+        val start = leftTokens[lp + 1].start
+        val end = leftTokens[lq - 1].end
+        val rightStart = rightTokens[rp + 1].start
+        val rightEnd = rightTokens[rq - 1].end
         CodeBlendFork(
             start = start,
             end = end,
             rightStart = rightStart,
             rightEnd = rightEnd,
-            leftText = left.source.substring(start, end),
-            rightText = right.source.substring(rightStart, rightEnd),
-            line = left.tokens[lp + 1].line,
+            leftText = leftSource.substring(start, end),
+            rightText = rightSource.substring(rightStart, rightEnd),
+            line = leftTokens[lp + 1].line,
             divergences = gaps.filter { (k, _) -> k - 1 >= s && k <= e }.flatMap { it.second },
+            language = language,
+            inputs = inputs.getValue(s to e),
         )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// StackSL forks: found by stack effect, checked by the compiler
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * A StackSL fork spelled out: stack words that give [right] the same [inputs] [left] takes, both
+ * sides, then [tail] — `t mix` in a blended program, `drop` or `swap drop` in the checks.
+ */
+internal fun stackSLForkText(inputs: Int, left: String, right: String, tail: String): String = when (inputs) {
+    0 -> "$left $right $tail"
+    1 -> "dup $left swap $right $tail"
+    2 -> "over over $left rot rot $right $tail"
+    else -> error("a StackSL fork takes at most two inputs, not $inputs")
+}
+
+/** Compile options for the fork checks: the defaults, without the header comment. */
+private val stackSLCheckOptions = StackSLCompileOptions(includeHeader = false)
+
+/** The compiler's local-value names, which a check renumbers so two programs can be compared. */
+private val stackSLLocalName = Regex("""_stacksl_v\d+""")
+
+/**
+ * The root function [source] compiles to, with its local values renumbered in order of
+ * appearance — or null if it does not compile. Two programs with the same signature compute the
+ * same result from the same input, whatever else they did along the way.
+ *
+ * Only the root function: helpers and definitions are emitted separately, and the other side of a
+ * fork may pull in a helper the original never needed, which is no difference at all.
+ */
+private fun stackSLRootSignature(source: String): String? {
+    val result = runCatching { compileStackSL(source, stackSLCheckOptions) }.getOrNull() ?: return null
+    if (!result.ok) return null
+    val lines = result.glsl.lines()
+    val head = lines.indexOfFirst { it.startsWith("vec4 stacksl(vec4 ") }
+    if (head < 0) return null
+    val tail = (head until lines.size).firstOrNull { lines[it] == "}" } ?: return null
+    val body = lines.subList(head, tail + 1).joinToString("\n")
+    val names = mutableMapOf<String, String>()
+    return stackSLLocalName.replace(body) { names.getOrPut(it.value) { "v${names.size}" } }
+}
+
+/**
+ * The StackSL forks that cover every gap, or null when some gap has no span around it that the
+ * compiler accepts.
+ *
+ * A candidate never crosses a definition: anchors inside one, and spans containing `:` or `;`, are
+ * refused before anything is compiled. The rest is the compiler's call — see the file overview.
+ */
+private fun stackSLForks(
+    left: String,
+    right: String,
+    leftTokens: List<BlendToken>,
+    rightTokens: List<BlendToken>,
+    matches: List<Pair<Int, Int>>,
+    gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+): List<CodeBlendFork>? {
+    val leftSignature = stackSLRootSignature(left) ?: return null
+    val rightSignature = stackSLRootSignature(right) ?: return null
+
+    fun inDefinition(tokens: List<BlendToken>): BooleanArray {
+        val inside = BooleanArray(tokens.size)
+        var open = false
+        tokens.forEachIndexed { k, token ->
+            if (token.text == ":") open = true
+            inside[k] = open
+            if (token.text == ";") open = false
+        }
+        return inside
+    }
+    val leftInside = inDefinition(leftTokens)
+    val rightInside = inDefinition(rightTokens)
+    fun clean(tokens: List<BlendToken>, inside: BooleanArray, p: Int, q: Int): Boolean =
+        (p < 0 || !inside[p]) && (q >= tokens.size || !inside[q]) &&
+            (p + 1 until q).none { tokens[it].text == ":" || tokens[it].text == ";" }
+
+    fun spliced(source: String, tokens: List<BlendToken>, p: Int, q: Int, replacement: String): String {
+        val start = tokens[p + 1].start
+        val end = tokens[q - 1].end
+        return source.substring(0, start) + replacement + source.substring(end)
+    }
+
+    // A long program has many candidate spans and each costs two compiles; past this many, step.
+    var budget = 600
+    return growForks(CodeBlendLanguage.STACKSL, left, right, leftTokens, rightTokens, matches, gaps) {
+        lp, lq, rp, rq ->
+        if (!clean(leftTokens, leftInside, lp, lq) || !clean(rightTokens, rightInside, rp, rq)) {
+            return@growForks null
+        }
+        val leftText = left.substring(leftTokens[lp + 1].start, leftTokens[lq - 1].end)
+        val rightText = right.substring(rightTokens[rp + 1].start, rightTokens[rq - 1].end)
+        (0..2).firstOrNull { k ->
+            if (budget-- <= 0) return@firstOrNull false
+            val keepLeft = spliced(left, leftTokens, lp, lq, stackSLForkText(k, leftText, rightText, "drop"))
+            if (stackSLRootSignature(keepLeft) != leftSignature) return@firstOrNull false
+            val keepRight = spliced(right, rightTokens, rp, rq, stackSLForkText(k, leftText, rightText, "swap drop"))
+            stackSLRootSignature(keepRight) == rightSignature
+        }
     }
 }
 

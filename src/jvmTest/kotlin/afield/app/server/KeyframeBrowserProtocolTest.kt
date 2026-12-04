@@ -288,13 +288,27 @@ class KeyframeBrowserProtocolTest {
     @Test
     fun blendNamesTheDivergenceWhenTwoProgramsCannotBlend() {
         val dir = tempDir()
-        save(dir, "a.json", "look" to stackSLString("uv 4.0 * fbm"))
-        save(dir, "b.json", "look" to stackSLString("uv 4.0 * noise"))
+        // Inside a definition, where a fork cannot reach, a changed word still steps.
+        save(dir, "a.json", "look" to stackSLString(": tone uv fbm ; tone"))
+        save(dir, "b.json", "look" to stackSLString(": tone uv noise ; tone"))
 
         val html = reply(dir, "blend", fileId = 0, otherId = 1)["html"]!!.jsonPrimitive.content
         assertContains(html, "RUNTIME &rarr; STEP")
         assertContains(html, "differ structurally in 1 place(s)")
         assertContains(html, "`fbm` vs `noise`")
+    }
+
+    /** A changed word outside a definition is forked, and the breakdown lists the fork. */
+    @Test
+    fun blendListsTheForkWhenTwoProgramsDifferInAWord() {
+        val dir = tempDir()
+        save(dir, "a.json", "look" to stackSLString("uv 4.0 * fbm"))
+        save(dir, "b.json", "look" to stackSLString("uv 4.0 * noise"))
+
+        val html = reply(dir, "blend", fileId = 0, otherId = 1)["html"]!!.jsonPrimitive.content
+        assertContains(html, "RUNTIME &rarr; RUNTIME")
+        assertContains(html, "1 fork(s)")
+        assertContains(html, "dup fbm swap noise")
     }
 
     /** With a live scope, the breakdown reports that scope's own options rather than a guess. */
