@@ -254,6 +254,31 @@ showImgGrid(
 )
 ```
 
+## Flow from a simulation
+
+A simulated fluid gives a flow too. [Box of Smoke](afield_four_graphics.md#box-of-smoke) runs on the
+GPU, and `smoke.readFlow()` copies one frame of its velocity back as an image, one pixel per cell,
+in the same layout `compute` takes from film. It also copies the smoke's density, to draw over. A box
+beneath the smoke box reads the plume at three moments as it rises:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.topology.vectorfield.*
+
+frames {
+    for (wait in [150, 150, 300]) {
+        repeat(wait) { frame() }
+        val s = smoke.readFlow().await()
+        val topology = VectorFieldTopology.compute(s.flow, minStrength = 0.01, maxLength = 400.0)
+        println("frame ${s.frame}: ${topology.criticalPoints.size} points")
+    }
+}
+```
+
+The velocity the smoke moves by has been through a pressure solve, which takes away its divergence.
+A divergence-free flow has no sources or sinks, so what is left should be saddles and the centres
+of the swirls the plume rolls up into. `readFlow(projected = false)` gives the velocity before the
+solve, which still has them.
+
 ## API reference
 
 - Extracting critical points and streamlines:
