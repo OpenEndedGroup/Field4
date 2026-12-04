@@ -355,8 +355,13 @@ def render_install(routine: Routine, harness: str, repo: Path = HERE) -> dict[st
 
 
 def launchd_plist(routine: Routine, label: str, argv: list[str], checkout: Path, log: Path) -> dict:
+    # An agent routine's builds take the machine slot (tools/machine_loads.py), and at macOS
+    # background priority they crawl while every other heavy job waits on them: on 2026-12-04 a
+    # consolidate compile held the slot for 2.5 hours on 89 s of CPU. Commands such as the reaper
+    # take no slot, so they can stay in the background.
+    process_type = "Background" if routine.kind == "command" else "Standard"
     plist: dict = {"Label": label, "ProgramArguments": argv, "WorkingDirectory": str(checkout),
-                   "StandardOutPath": str(log), "StandardErrorPath": str(log), "ProcessType": "Background"}
+                   "StandardOutPath": str(log), "StandardErrorPath": str(log), "ProcessType": process_type}
     parts = cron_fields(routine.get("schedule")) or []
     minute, hour, _dom, _month, dow = parts if parts else ("0", "0", "*", "*", "*")
     if minute.isdigit() and hour.startswith("*/") and hour[2:].isdigit():
@@ -577,7 +582,8 @@ def scheduler_plist(repo: Path, names: list[str], agent: str | None, env: dict |
         "RunAtLoad": True,
         "StandardOutPath": str(log),
         "StandardErrorPath": str(log),
-        "ProcessType": "Background",
+        # Every run the tick starts inherits this, agents and their builds included; see launchd_plist.
+        "ProcessType": "Standard",
     }
     variables = dict(env or {})
     if agent:
@@ -1115,25 +1121,53 @@ def run_bounded(argv, *, timeout, **kwargs) -> int:
         signal.signal(signal.SIGTERM, previous)
 
 
+def descendants(pid: int) -> list[int]:
+    """Every process below *pid*, by parent, whatever its process group or session: an agent's
+    shell tool runs each command in a group of its own, so killing the run's group misses them."""
+    try:
+        listing = subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    children: dict[int, list[int]] = {}
+    for line in listing.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0].isdigit() and fields[1].isdigit():
+            children.setdefault(int(fields[1]), []).append(int(fields[0]))
+    found, todo = [], list(children.get(pid, []))
+    while todo:
+        child = todo.pop()
+        if child not in found:
+            found.append(child)
+            todo.extend(children.get(child, []))
+    return found
+
+
+def _signal_all(group: int, pids: list[int], sig: int) -> None:
+    for kill, target in [(os.killpg, group)] + [(os.kill, p) for p in pids]:
+        try:
+            kill(target, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
 def _communicate_bounded(argv, stdin, timeout, kwargs):
     with subprocess.Popen(argv, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                           start_new_session=True, **kwargs) as proc:
         try:
             proc.communicate(stdin, timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            # Taken before anything dies: once the agent exits, its commands' shells are
+            # reparented to launchd and nothing leads back to this run. On 2026-12-04 consolidate's
+            # Gradle build outlived its capped run and held the machine slot for hours.
+            tree = descendants(proc.pid)
+            _signal_all(proc.pid, tree, signal.SIGTERM)
             try:
-                os.killpg(proc.pid, signal.SIGTERM)
                 proc.wait(timeout=5)
-            except ProcessLookupError:
-                pass
             except subprocess.TimeoutExpired:
                 pass
             finally:
                 # The leader can leave children behind when it exits on SIGTERM.
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _signal_all(proc.pid, tree, signal.SIGKILL)
                 proc.wait()
             raise
         return proc.returncode

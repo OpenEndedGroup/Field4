@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-253 source file(s), 825 public symbol(s), 372 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+254 source file(s), 827 public symbol(s), 373 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1317) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1320) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2394,6 +2394,20 @@ Real analytic coverage, alpha and immutable atlas replacement on the GPU.
 | Declaration | Summary |
 | --- | --- |
 | <a id="slugrendersmoke-kt--slugrendersmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/SlugRenderSmoke/#L43) |  |
+
+## SmokeMultigridSmoke.kt { #smokemultigridsmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/SmokeMultigridSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/)
+
+### SmokeMultigridSmoke { #smokemultigridsmoke-kt-smokemultigridsmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">SmokeMultigridSmoke</span></code>](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/#L45)
+
+Runs Box of Smoke's two pressure solvers on a real renderer, on the page's 256 x 384 grid, and asserts what `afield_four_graphics.md#box-of-smoke-multigrid` says about them. The divergence is `ShaderSmokeSystem.measureDivergence`'s: the velocity is read back before and after the frame's projection and its divergence recomputed on the CPU, so the GPU does not grade its own solve.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="smokemultigridsmoke-kt--smokemultigridsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/#L49) |  |
 
 ## SpectralBunnyFilm.kt { #spectralbunnyfilm-kt }
 

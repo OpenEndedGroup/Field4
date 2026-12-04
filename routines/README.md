@@ -129,7 +129,12 @@ until nothing else runs, and nothing starts while it does. Runs record exit code
 which the routines that launch their own agents need. On its own, `claude -p` stops a run's
 background agents 10 minutes after its last turn and exits 0; the runner sets
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours` so a run waits for its agents'
-reports, and a run whose agents were stopped anyway reads "could not finish" on the page. Each wake also writes `scheduler-heartbeat.json`, which
+reports, and a run whose agents were stopped anyway reads "could not finish" on the page. A run
+past its `runtime-hours` is stopped with everything it started, found by parent process: an agent's
+shell commands each run in a process group of their own, and a Gradle build left behind would keep
+the machine slot. The LaunchAgent runs at the standard process type, which every run inherits;
+under `Background`, macOS gives a run's builds almost no CPU while they hold the machine slot
+everything else waits on. Each wake also writes `scheduler-heartbeat.json`, which
 the page reads to say whether anything is listening. On other systems, call
 `tools/routines.py tick` from a system timer once a minute.
 

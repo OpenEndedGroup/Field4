@@ -1521,9 +1521,9 @@ KosmicKrisp, over three frames:
 | fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 161 | 153 |
 | particles (`gpu_state`, a ComputeMesh) | 12 | 14 | 14 | 9 |
 
-"Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
-this section was written. It now gathers one pass's transitions into a single call, which removed a
-quarter of the calls in the aperture chain. The remaining gap is between passes. Carrying closes most of it, and it is on by default
+The unbatched column counts one call per attachment. `RenderToTexture` now gathers one pass's
+transitions into a single call, removing a quarter of the calls in the aperture chain. The remaining
+gap is between passes. Carrying closes most of it, and it is on by default
 (`BarrierRecorder.carryPostRenderBarriers`): a pass's closing transitions are held until the next
 pass's opening ones join them, and anything else recorded first sends them out early. A render graph
 would know the pass order; Field does not, and code that records a Vulkan command between two passes
@@ -1531,14 +1531,15 @@ without reporting it would run ahead of the held barriers. So only a pass render
 loops that walk a list of targets (a renderer's or target's pre-targets, a module's `before` list,
 chained targets) may hold its transitions, and that loop sends them out before any target that is
 not a plain render-to-texture pass: ray tracing, video, ImGui, a simulation's own dispatches. That
-flush is why the carried column sits a little above the render-graph one. The hazard is real: the first version of carrying left identical pixels and 50
-validation errors in three frames, because the held transitions went out inside the next rendering
-instance. With that fixed and the validation layer on, both chains above, and the canonical
-graphics lessons, carry with no errors and the same picture.
-The particle scene barely uses render targets, so batching does nothing there: its
-call count changes from frame to frame with what the frame happens to record.
-Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
-one is needed; the only waste is in how they are grouped into calls.
+flush is why the carried column sits a little above the render-graph one. With Vulkan validation
+enabled, both chains above and the canonical graphics lessons carry with no errors and the same
+picture. The particle scene barely uses render targets, so batching does nothing there; its call
+count changes from frame to frame with what the frame happens to record.
+
+Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as
+much spread between repeats as between modes. None of the captured barriers use the catch-all
+`ALL_COMMANDS` or `MEMORY_*` masks. Every one is needed; the only waste is in how they are
+grouped into calls.
 
 The method is Patrick Ahrens' [Practical, efficient render
 graphs](https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/), written for the
@@ -2082,6 +2083,8 @@ In that run on an Apple M1 Max, Jacobi gains slowly: 10 sweeps leave an RMS dive
 Warm-started, the gap is smaller but still there: 40 Jacobi sweeps held the divergence at 1.1e-3, and two V-cycles at 1.1e-4. A sudden change did not widen it. Quadrupling the buoyancy for one frame moved Jacobi's to 1.14e-3 and multigrid's to 1.10e-4, so last frame's pressure stays a good start even then. Jacobi remains the default; switch to multigrid when you want less divergence for the GPU time. The `alife.smoke.multigrid` test runs both solvers on this grid and checks the cold-start ordering: each V-cycle leaves at most a third of what the one before left, two leave under a quarter of what 40 sweeps leave, and four under a twentieth of what 160 leave.
 
 The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
+
+`smoke.readFlow()` copies one frame's velocity and density back as images, which is how the plume's critical points and separatrices are found in [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
 
 ## A forest fire { #forest-fire }
 
@@ -2947,9 +2950,9 @@ Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 202
 coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
 
 Below, 1,024 rocks of a million triangles each, a billion triangles in all, drawn by task and mesh
-shaders while the camera flies low over them. Colour is the level of the DAG each patch is drawn
-from: red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level
-coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
+shaders while the camera flies low over them. The clusters form a directed acyclic graph (DAG),
+with each level a coarser version of the mesh. Colour shows which level each patch is drawn from:
+red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
 the corner are read back from the GPU every frame:
 
 ```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_field_video.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" video-width="960" video-crf="33" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the nearest rocks red and orange with fine surface detail, farther ones yellow and green, the most distant cyan and blue. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
@@ -3212,9 +3215,9 @@ pass:
 A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
 visible rock at full detail; the table at the top of this section compares the two.
 
-At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
-the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
-frame, is the next thing that would pay off here; this box does not do it yet.
+At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks
+overlap many deep. This box draws rocks hidden behind nearer ones too. Nanite culls those using a
+depth pyramid from the previous frame.
 
 The renderer box of this starting point sets `Options.vsync = false`, so the frame rate shows the
 GPU's work rather than the display's presentation.

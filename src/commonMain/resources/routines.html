@@ -94,7 +94,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
 #machine:empty { display: none; }
-#machine .row { margin: 4px 0 0; }
 .bad-text { color: var(--danger); }
 .elapsed { font-variant-numeric: tabular-nums; }
 /* Progress of the run going now against how long its finished runs usually take. */
@@ -148,19 +147,11 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .logview .report { padding: 10px 4px 4px; }
 .run-tools .row { margin: 0 0 8px; }
 .run-tools:empty { display: none; }
-.logview .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
+.logview .rawtoggle, .annotate .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
-#machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
-#machine .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
-#machine .runner.ok { border-left-color: rgba(174, 240, 198, .55); }
-#machine .runner.warn { border-left-color: rgba(255, 241, 118, .6); }
-#machine .runner.bad { border-left-color: rgba(255, 111, 111, .65); }
-#machine .runner p, #machine .runner ol { margin: 0; }
-#machine .runner ol { padding-left: 20px; display: grid; gap: 4px; }
-#machine input[type=password] { width: min(420px, 100%); }
 .annotate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 36%); gap: 18px; align-items: start; }
 .annotate .text { position: relative; }
-.annotate pre.annotated-text { user-select: text; cursor: text; }
+.annotate .annotated-text { user-select: text; cursor: text; }
 .annotate mark { background: rgba(255, 241, 118, .16); color: inherit; border-bottom: 1px solid rgba(255, 241, 118, .6); border-radius: 2px; cursor: pointer; }
 .annotate mark.hot { background: rgba(255, 241, 118, .34); }
 .annotate .margin { position: relative; min-height: 2em; }
@@ -419,35 +410,48 @@ function inlineMarkdown(text) {
   return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
 }
 
+// Each block carries `data-src="start:end"`, the characters of *text* it was drawn from, so a
+// selection in the rendering can be taken back to the text (see `sourceMap`).
 function renderMarkdown(text) {
   const root = el("div", { class: "md" });
   const lines = text.split("\n");
+  const at = [0];
+  for (const line of lines) at.push(at.at(-1) + line.length + 1);
+  const src = (node, from, to) => { node.dataset.src = `${at[from]}:${at[to] + lines[to].length}`; return node; };
   let paragraph = [];
+  let paragraphFrom = 0;
   let list = null;
   const flush = () => {
-    if (paragraph.length) { const p = document.createElement("p"); p.innerHTML = inlineMarkdown(paragraph.join(" ")); root.append(p); }
+    if (paragraph.length) { const p = document.createElement("p"); p.innerHTML = inlineMarkdown(paragraph.join(" ")); root.append(src(p, paragraphFrom, paragraphFrom + paragraph.length - 1)); }
     paragraph = [];
     list = null;
   };
   let start = 0;
   if (lines[0] === "---") {
     const close = lines.indexOf("---", 1);
-    if (close > 0) { root.append(el("pre", { class: "code", "data-lang": "front matter" }, el("code", { text: lines.slice(1, close).join("\n") }))); start = close + 1; }
+    if (close > 0) {
+      const pre = el("pre", { class: "code", "data-lang": "front matter" }, el("code", { text: lines.slice(1, close).join("\n") }));
+      root.append(close > 1 ? src(pre, 1, close - 1) : pre);
+      start = close + 1;
+    }
   }
   for (let i = start; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line) && !paragraph.length) { flush(); root.append(el("hr")); continue; }
+    // A line that is only an HTML comment (a scout card's `<!-- key: ... -->`) is for machines.
+    if (/^\s*<!--.*-->\s*$/.test(line)) { flush(); continue; }
     const fence = /^\s*(```+|~~~+)\s*([^\s{`]*)/.exec(line);
     if (fence) {
       flush();
       const body = [];
+      const from = i + 1;
       for (i++; i < lines.length && !lines[i].trimStart().startsWith(fence[1]); i++) body.push(lines[i]);
       const pre = el("pre", { class: "code", "data-lang": fence[2] || null }, el("code", { text: body.join("\n") }));
-      root.append(pre);
+      root.append(body.length ? src(pre, from, from + body.length - 1) : pre);
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    if (heading) { flush(); const h = document.createElement(`h${heading[1].length}`); h.innerHTML = inlineMarkdown(heading[2]); root.append(h); continue; }
+    if (heading) { flush(); const h = document.createElement(`h${heading[1].length}`); h.innerHTML = inlineMarkdown(heading[2]); root.append(src(h, i, i)); continue; }
     if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] || "")) {
       flush();
       const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
@@ -461,7 +465,8 @@ function renderMarkdown(text) {
         table.append(tr);
       }
       i--;
-      root.append(table);
+      const tableFrom = i - table.children.length;
+      root.append(src(table, tableFrom, i));
       continue;
     }
     const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line);
@@ -471,13 +476,14 @@ function renderMarkdown(text) {
       if (!list || (list.tagName === "OL") !== ordered) { list = document.createElement(ordered ? "ol" : "ul"); root.append(list); }
       const li = document.createElement("li");
       li.innerHTML = inlineMarkdown(item[3]);
-      list.append(li);
+      list.append(src(li, i, i));
       continue;
     }
-    if (/^>\s?/.test(line)) { flush(); const q = document.createElement("blockquote"); q.innerHTML = inlineMarkdown(line.replace(/^>\s?/, "")); root.append(q); continue; }
+    if (/^>\s?/.test(line)) { flush(); const q = document.createElement("blockquote"); q.innerHTML = inlineMarkdown(line.replace(/^>\s?/, "")); root.append(src(q, i, i)); continue; }
     if (!line.trim()) { flush(); continue; }
-    if (list && /^\s{2,}\S/.test(line)) { list.lastChild.innerHTML += " " + inlineMarkdown(line.trim()); continue; }
+    if (list && /^\s{2,}\S/.test(line)) { list.lastChild.innerHTML += " " + inlineMarkdown(line.trim()); list.lastChild.dataset.src = `${list.lastChild.dataset.src.split(":")[0]}:${at[i] + line.length}`; continue; }
     list = null;
+    if (!paragraph.length) paragraphFrom = i;
     paragraph.push(line.trim());
   }
   flush();
@@ -628,100 +634,23 @@ function runnerText(choice) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// This machine: what the routines it runs need before they can run with nobody there
+// Sign-in: set up on the LLMs page (/llms.html#sign-in); here only a warning when a runner the
+// scheduled routines use could not sign in with nobody there.
 
 const runnerNames = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" };
 
+function cannotSignIn(info) {
+  return !info.installed || (info.failedSignIn || []).length > 0 || info.lastCheck?.ok === false
+    || (info.runner === "claude" && !info.tokenStored);
+}
+
 function renderMachine() {
   const box = document.getElementById("machine");
-  const runners = (report.machine?.runners || []).filter(r => r.runner !== "field");
-  if (!runners.length) { box.replaceChildren(); return; }
-  box.replaceChildren(el("h3", { text: "This machine" }), ...runners.map(renderRunner));
-}
-
-function usedBy(info) {
-  return el("span", { class: "muted", text: ` Runs ${info.usedBy.join(", ")}.` });
-}
-
-// The answer is remembered (routines.py check-sign-in), so after a test the row itself says how
-// it went, and still does after a reload.
-async function testSignIn(runner, status) {
-  status.className = "status-line muted";
-  status.textContent = `Asking ${runnerNames[runner]} for one word, the way a scheduled run would…`;
-  const result = await act({ action: "sign-in-check", runner });
-  flash(result.ok ? `${runnerNames[runner]} answered: scheduled runs here can sign in.` : `${runnerNames[runner]} could not sign in: ${result.message}`, result.ok ? "ok" : "bad");
-  await refresh();
-}
-
-function signInTest(info, status) {
-  return el("button", { text: "Test sign-in", onclick: async (event) => {
-    event.target.disabled = true;
-    try { await testSignIn(info.runner, status); } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-}
-
-function lastCheck(info) {
-  const check = info.lastCheck;
-  if (!check) return null;
-  return check.ok
-    ? el("p", { class: "muted", text: `Tested ${ago(check.at)}: it signed in.` })
-    : el("p", { class: "bad-text", text: `Refused when tested ${ago(check.at)}: ${check.message}` });
-}
-
-function renderRunner(info) {
-  const name = runnerNames[info.runner] || info.runner;
-  const status = el("div", { class: "status-line" });
-  const failures = (info.failedSignIn || []).map(f => el("p", { class: "bad-text" },
-    el("b", { text: f.name }), ` could not sign in ${ago(f.at)}, so it did nothing.`));
-  if (!info.installed) {
-    return el("div", { class: "runner bad" },
-      el("p", {}, el("b", { text: name }), " is not installed on this machine.", usedBy(info)),
-      el("p", { class: "muted" }, "Install it, sign in once in a terminal, then reload this page. Or give those routines another runner on their Schedule tab."),
-      status);
-  }
-  if (info.runner === "codex") {
-    const refused = failures.length || info.lastCheck?.ok === false;
-    return el("div", { class: `runner ${refused ? "bad" : "ok"}` },
-      el("p", {}, el("b", { text: name }), " signs in with what ", el("code", { text: "codex login" }), " stored.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "If a run could not sign in, run codex login in a terminal, then test. A test is one short request (Codex sends its whole instructions with it, about 20,000 tokens)." }),
-      el("div", { class: "row" }, signInTest(info, status)), status);
-  }
-  const input = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-oat01-…", "aria-label": "Claude Code token" });
-  const save = el("button", { class: "primary", text: info.tokenStored ? "Replace and test" : "Save and test", onclick: async (event) => {
-    if (!input.value.trim()) { input.focus(); return; }
-    event.target.disabled = true;
-    try {
-      await act({ action: "sign-in-token", text: input.value });
-      input.value = "";
-      await testSignIn("claude", status);
-    } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-  const steps = el("ol", {},
-    el("li", {}, "In a terminal, run ", el("code", { text: "claude setup-token" }), " and sign in in the browser it opens."),
-    el("li", {}, "Copy the token it prints. It may wrap onto a second line: copy both lines."),
-    el("li", {}, "Paste it here. Field keeps it in the scheduler's job file, readable only by you, and hands it to each run."));
-  if (!info.tokenStored) {
-    return el("div", { class: `runner ${failures.length ? "bad" : "warn"}` },
-      el("p", {}, el("b", { text: name }), " has no sign-in that lasts for runs with nobody there.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "Your everyday sign-in lapses after a few days, and a run started by the scheduler cannot renew it, so it fails before doing anything. A token from claude setup-token lasts a year." }),
-      steps, el("div", { class: "row" }, input, save), status);
-  }
-  const forget = el("button", { class: "danger", text: "Forget the token", onclick: async (event) => {
-    if (!confirm("Remove the stored Claude Code token? Scheduled Claude runs fall back to your everyday sign-in, which lapses.")) return;
-    await withStatus(event.target, status, () => act({ action: "sign-in-forget" }), "Removed.");
-  } });
-  const refused = info.lastCheck?.ok === false;
-  const replace = el("details", { open: refused || null }, el("summary", { class: "muted", text: refused ? "Paste a new token" : "Replace the token" }), steps, el("div", { class: "row" }, input, save));
-  return el("div", { class: `runner ${failures.length || refused ? "bad" : "ok"}` },
-    el("p", {}, el("b", { text: name }), refused ? " refuses the stored token (" : " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
-    ...failures, lastCheck(info),
-    el("div", { class: "row" }, signInTest(info, status), forget), replace, status);
+  const stuck = (report.machine?.runners || []).filter(r => r.runner !== "field" && cannotSignIn(r));
+  box.replaceChildren(...stuck.map(info => el("div", { class: "notice bad" },
+    el("b", { text: runnerNames[info.runner] || info.runner }),
+    !info.installed ? " is not installed on this machine" : " cannot sign in for runs with nobody there",
+    ` (${info.usedBy.join(", ")}). `, el("a", { href: "/llms.html#sign-in", text: "Set it up on the LLMs page" }), ".")));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1106,6 +1035,69 @@ function markedText(text, notes, onMark) {
   return pre;
 }
 
+/**
+ * For each character of *root*'s text, the offset in *source* it was drawn from. Within each
+ * `data-src` block (see `renderMarkdown`) the rendered characters are matched in order against
+ * that block's source, skipping the Markdown syntax between them (`**`, list markers, a link's
+ * URL); a run of whitespace matches any whitespace, as a joined line's newline became a space.
+ */
+function sourceMap(root, source) {
+  const map = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let block = null, at = 0, end = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const owner = node.parentElement.closest("[data-src]");
+    if (owner !== block) {
+      block = owner;
+      [at, end] = owner ? owner.dataset.src.split(":").map(Number) : [at, at];
+    }
+    for (const c of node.data) {
+      const space = /\s/.test(c);
+      let j = at;
+      while (j < end && (space ? !/\s/.test(source[j]) : source[j] !== c)) j++;
+      // A character the text does not have (none should) keeps to the one before it.
+      if (j < end) { map.push(j); at = j + 1; } else map.push(Math.max(0, at - 1));
+    }
+  }
+  return map;
+}
+
+/** Wrap rendered characters [from, to) of *root* in `<mark data-note=i>`, one per text node it crosses. */
+function markRendered(root, from, to, i, onMark) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let at = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) { nodes.push([node, at]); at += node.data.length; }
+  for (let [node, start] of nodes) {
+    const stop = start + node.data.length;
+    if (stop <= from || start >= to) continue;
+    if (from > start) { node = node.splitText(from - start); start = from; }
+    if (to < start + node.data.length) node.splitText(to - start);
+    if (!node.data.trim()) continue;
+    const mark = el("mark", { "data-note": i, title: "a note in the margin" });
+    if (onMark) mark.addEventListener("click", () => onMark(i));
+    node.replaceWith(mark);
+    mark.append(node);
+  }
+}
+
+/** The message rendered as Markdown with each note's range marked; `.sourceMap` takes it back to the text. */
+function markedMarkdown(text, notes, onMark) {
+  const root = renderMarkdown(text);
+  root.classList.add("annotated-text");
+  const map = sourceMap(root, text);
+  const firstAt = (offset) => { let i = 0; while (i < map.length && map[i] < offset) i++; return i; };
+  let after = 0;
+  for (const note of notes.map((n, i) => ({ ...n, i })).sort((x, y) => x.start - y.start)) {
+    if (note.start < after) continue;
+    markRendered(root, firstAt(note.start), firstAt(note.end), note.i, onMark);
+    after = note.end;
+  }
+  root.sourceMap = map;
+  root.sourceText = text;
+  return root;
+}
+
 /** Character offsets of the selection within *pre*'s text, or null when it is not inside it. */
 function selectionOffsets(pre) {
   const selection = window.getSelection();
@@ -1122,7 +1114,18 @@ function selectionOffsets(pre) {
   let s0 = start;
   while (s0 < end && /\s/.test(text[s0])) s0++;
   while (end > s0 && /\s/.test(text[end - 1])) end--;
-  return end > s0 ? { start: s0, end } : null;
+  if (end <= s0) return null;
+  if (!pre.sourceMap) return { start: s0, end };
+  // A rendering's offsets are taken back to the message text it was drawn from, taking in a
+  // `**` or backtick the selection left unpaired so that the quoted text reads as written.
+  const source = pre.sourceText;
+  let from = pre.sourceMap[s0], to = pre.sourceMap[end - 1] + 1;
+  for (const marker of ["**", "`"]) {
+    if ((source.slice(from, to).split(marker).length - 1) % 2 === 0) continue;
+    if (source.slice(from - marker.length, from) === marker) from -= marker.length;
+    else if (source.slice(to, to + marker.length) === marker) to += marker.length;
+  }
+  return { start: from, end: to };
 }
 
 /** Stack the margin cards beside their marks, pushing each below the one before when they would overlap. */
@@ -1151,6 +1154,7 @@ function annotator(message, { notes, draft, onDraft }) {
   const wrap = el("div", { class: "annotate" });
   const textColumn = el("div", { class: "text" });
   const margin = el("div", { class: "margin" });
+  let raw = false;
   const focusNote = (i) => {
     const card = margin.querySelector(`.note[data-note="${i}"]`);
     card?.querySelector("textarea")?.focus();
@@ -1158,7 +1162,7 @@ function annotator(message, { notes, draft, onDraft }) {
     setTimeout(() => card?.classList.remove("flash"), 600);
   };
   const render = (focus) => {
-    const pre = markedText(message.body, list, focusNote);
+    const pre = (raw ? markedText : markedMarkdown)(message.body, list, focusNote);
     if (editable) {
       pre.addEventListener("mouseup", () => {
         const range = selectionOffsets(pre);
@@ -1171,12 +1175,14 @@ function annotator(message, { notes, draft, onDraft }) {
         render(list.length - 1);
       });
     }
-    textColumn.replaceChildren(pre);
+    const toggle = el("button", { class: "rawtoggle", text: raw ? "formatted" : "raw", title: "Show the message as it was written, or formatted",
+      onclick: () => { raw = !raw; render(); } });
+    textColumn.replaceChildren(toggle, pre);
     margin.replaceChildren(...list.map((note, i) => {
       const quote = message.body.slice(note.start, note.end).replace(/\s+/g, " ");
       const card = el("div", { class: "note", "data-note": i, "data-start": note.start },
         el("div", { class: "quote", text: quote.length > 90 ? `${quote.slice(0, 89)}…` : quote }));
-      const hover = (on) => pre.querySelector(`mark[data-note="${i}"]`)?.classList.toggle("hot", on);
+      const hover = (on) => pre.querySelectorAll(`mark[data-note="${i}"]`).forEach(mark => mark.classList.toggle("hot", on));
       card.addEventListener("mouseenter", () => hover(true));
       card.addEventListener("mouseleave", () => hover(false));
       if (editable) {
@@ -1243,7 +1249,7 @@ function mailTab() {
         status)));
     } else {
       const answered = repliesTo(m.id).flatMap(x => x.notes || []);
-      parts.push(answered.length ? annotator(m, { notes: answered }) : el("pre", { text: m.body }));
+      parts.push(answered.length ? annotator(m, { notes: answered }) : markdownBlock(m.body.split("\n"), "report"));
       parts.push(el("div", { class: "row" }, m.state === "archived"
         ? el("button", { text: "Reopen", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened.") })
         : el("button", { text: "Answer again", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened for another answer.") }),

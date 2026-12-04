@@ -954,7 +954,10 @@ shade and cast shadows like any other surface. Moving the plane starts a fresh t
 The explode scrubber moves
 meshes and their outlines by inspection group, along with grouped FLine geometry.
 Give related objects the same group to keep them together; `solidParts` sets this up
-for native solids. X-ray can be combined with either control.
+for native solids. A line joins a group by name: `corner.explodeGroup = "R02-01"` moves it with
+the `mesh(…, group = i)` whose entry in `inspect(groups = …)` is `"R02-01"`, and a name not in that
+list becomes a group of its own. A label joins one by index, `label(at, "R02-01", group = i)`. A
+line or label with no group stays where it is while the parts move apart. X-ray can be combined with either control.
 
 ## Show a part or a group
 
@@ -972,10 +975,16 @@ caption above the pointer gives the part's assembly group, the **Parts** folders
 label and the line of the box that drew it. Flick right for **Frame visible** (the visible
 parts, and only the kept side of a section), left for **Frame all** (hidden parts too) or down for
 **Frame this** (the group under the pointer). The camera keeps its direction and moves in or out
-until those parts fill the view. Release without moving to leave the menu open, so you can read it
-or click an entry; ++escape++ closes it. A script can ask the same question with
-`FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, and reframe with
-`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`.
+until those parts fill the view. Flick down and to the left for **Reset camera**, which puts the
+view back where the box's `camera(…)` started it, upright. Release without moving to leave the menu
+open, so you can read it or click an entry; ++escape++ closes it. A script can ask the same question
+with `FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, reframe with
+`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`, and go back to the start with
+`FieldViewer.resetCamera()`.
+
+This menu is built into the viewer, and its entries are fixed. A box's own
+[custom marking menu](marking_menus.md) is opened on the box in the canvas, not inside the
+viewer's frame, so it cannot follow a press in the 3D view.
 
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains

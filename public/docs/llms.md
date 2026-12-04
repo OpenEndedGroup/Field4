@@ -227,12 +227,31 @@ read them.
 A CLI signs itself in, and Field uses whatever it stored:
 
 - **Claude Code**: run `claude` in a terminal and sign in. A routine that runs with nobody there
-  needs a token that lasts a year: `claude setup-token`, then paste it into the Routines page's
-  [This machine](routines.md#this-machine) section.
+  needs a token that lasts a year; see [Sign-in for scheduled runs](#sign-in-for-scheduled-runs).
 - **Codex**: `codex login`.
 - **Pi**: `pi auth login <provider>` for each provider whose models you name. `pi auth check
   --model <provider/id>` says whether it is ready.
 - **Field AI4**: nothing beyond the key of the registration chosen for **AI4 chat**.
+
+### Sign-in for scheduled runs
+
+A [routine](routines.md) runs with nobody there, so its agent cannot stop to ask you to sign in.
+**Sign-in for scheduled runs**, at the top of the right column, lists each CLI that the routines
+you turned on use, and whether it can sign in unattended. Claude Code's everyday sign-in lapses
+after a few days, and a scheduled run cannot renew it, so a Claude routine needs a token that lasts
+a year:
+
+1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
+2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
+3. Paste it into the Claude Code row and choose **Save and test**.
+
+Field keeps the token in the scheduler's job file, readable only by you, and hands it to every
+scheduled run, including one you start with **Run now** on the Routines page. It then asks Claude
+Code for one word, the way a scheduled run would. If Claude Code refuses the token, the row turns
+red, says when and why, and opens the field for a new one, and it stays that way until a token
+passes. Codex signs in with what `codex login` stored. **Test sign-in** asks either agent again
+whenever you like; a Codex test is one short request, but Codex sends its whole instructions with
+it, about 20,000 tokens.
 
 ## What uses what
 

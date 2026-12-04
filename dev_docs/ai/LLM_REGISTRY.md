@@ -18,6 +18,12 @@ user-facing page is `public/docs/llms.md`; this note is for changing it.
 so the two resolvers cannot drift apart unnoticed. `LlmRegistryTest.everyUseAI4AsksForIsInTheCatalog`
 fails when Kotlin names a use the catalog lacks.
 
+The catalog's `providerDefaults` is the only list of built-in model ids. `tools/llms.py` seeds
+imported registrations from it, and `Ai4ModelDefaults` reads it for the legacy path (no
+`llms.json`, or `AFIELD_AI_PROVIDER` set), so a model rename is one edit to the catalog. Outside
+the importers (`llms.py`'s `_migrate*`, `OpenAiCredentials.kt`, `AnthropicCredentials.kt`), tools
+ask a use rather than reading `ai-models.properties` and its siblings themselves.
+
 ## Resolution
 
 `resolve(use, suggestion)`, first match: `FIELD_LLM_<USE>` then the file's choice, for the use and

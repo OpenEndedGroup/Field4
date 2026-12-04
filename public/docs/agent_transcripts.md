@@ -5010,6 +5010,23 @@ box's `fragment` tab is the velocity step.
 
 [Open →](offline.html?file=assets/agent_transcripts/box_of_smoke/metadata.edn)
 
+### smoke_flow_topology
+
+**The skeleton of the smoke's flow.** The renderer and smoke box of `box_of_smoke`, and a topology
+box beneath the smoke that lets the plume rise, reads its velocity back with `smoke.readFlow()` at
+three moments and once before the pressure solve, and draws the critical points and separatrices of
+each, blurred by three cells, over the density. It prints how many points each has with and
+without the blur, and how long the readback took.
+[Flow from a simulation](vector_field_topology.md#flow-from-a-simulation) walks through it.
+
+![Four dark panels of rising smoke with orange and blue separatrices looping around the centres of its rolls](assets/vector_field_topology/smoke.png)
+
+- Reading the flow back:
+  [`readFlow`](reference/alife.md#alife-smoke-kt--shadersmokesystem--readflow),
+  [`SmokeFlow`](reference/alife.md#alife-smoke-kt-smokeflow).
+
+[Open →](offline.html?file=assets/agent_transcripts/smoke_flow_topology/metadata.edn)
+
 ### forest_fire
 
 A **forest fire** on the GPU, in a square window. A renderer box, a forest box that builds a

@@ -18,6 +18,10 @@ smoke.installInto()
 slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
     smoke.settings.pressureIterations = it.toInt()
 }
+// 0 Jacobi sweeps, 1 multigrid V-cycles (two per frame by default)
+slider("pressure solver", min = 0.0, max = 1.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.pressureSolver = SmokePressureSolver.entries[it.toInt()]
+}
 slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
     smoke.settings.buoyancy = it.toFloat()
 }
