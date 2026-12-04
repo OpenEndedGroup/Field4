@@ -68,7 +68,7 @@ class LookDistanceTest {
 
     @Test
     fun precomputedDistancesProduceThreeDimensionalCoordinates() {
-        val keys = Array(7) { i -> look(i, 3, "x" to scalar((i * i).toDouble()), "y" to scalar((i % 3).toDouble())) }
+        val keys = Array(4) { i -> look(i, 3, "x" to scalar((i * i).toDouble()), "y" to scalar((i % 3).toDouble())) }
         val result = measure(*keys, options = LookDistanceOptions(project = true))
         val coordinates = assertNotNull(result.coordinates)
         assertEquals(keys.size, coordinates.size)

@@ -76,7 +76,7 @@ internal fun KeyframeCollection.measureLookDistance(options: LookDistanceOptions
             DoubleArray(files.size) { j -> (matrix[i][j] / maximum).let { it * it } }
         }
         smileTsneDistances(
-            squared, dimensions = 3, label = "look distance", perplexity = ((files.size - 1) / 3.0).coerceIn(1.0, 25.0)
+            squared, dimensions = 3, label = "look distance", perplexity = ((files.size - 1) / 3.0).coerceIn(2.0, 25.0)
         ).coordinates.takeIf { rows -> rows.all { row -> row.all(Double::isFinite) } }
     } else null
     return LookDistanceResult(files.map { it.id }, center?.id, reference?.id, matrix, neighbours, coordinates)
