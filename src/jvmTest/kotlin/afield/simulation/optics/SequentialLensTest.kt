@@ -113,6 +113,26 @@ class SequentialLensTest {
         assertTrue(lens.relativeIllumination(30.0, grid = 96) < lens.relativeIllumination(15.0, grid = 96))
     }
 
+    /**
+     * Past the triplet's 20° design field, rays far up the front element used to reach a surface
+     * *behind* the one before it, through glass that has run out (the element's two faces cross at its
+     * edge), and still pass the stop: the beam doubled and relative illumination climbed to 1.6 at 28°.
+     * A ray must move forward from one surface to the next, so that light is stopped and the
+     * illumination stays below 1 out to 30°. What remains above cos⁴ is the entrance pupil growing off
+     * axis (pupil aberration of the glass in front of the stop), which is real.
+     */
+    @Test
+    fun relativeIlluminationStaysBelowOnePastTheDesignField() {
+        val triplet = LensPrescription.cookeTriplet(focalLength = 4.0)
+        for (deg in listOf(22.0, 24.0, 26.0, 28.0, 30.0)) {
+            val ri = triplet.relativeIllumination(deg, grid = 64)
+            println("triplet RI at $deg°: $ri")
+            assertTrue(ri < 1.0, "triplet RI at $deg°: $ri")
+        }
+        val area28 = triplet.pupilArea(28.0) / triplet.pupilArea(0.0)
+        assertTrue(area28 < 1.4, "pupil area at 28° against the axis: $area28")
+    }
+
     /** Rims on the triplet's outer elements leave the centre alone and cut the beam off axis: vignetting, and darker corners than the bare triplet. */
     @Test
     fun rimsVignetteOffAxisOnly() {
