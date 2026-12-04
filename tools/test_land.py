@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 from tools.git_isolation import scrub_process_env  # noqa: E402
 
@@ -918,3 +919,29 @@ class PublicationCatchUp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoutinesThatWaitForReviewCannotEnqueue(unittest.TestCase):
+    """A run of a routine whose ROUTINE.md on main says `lands: no` is refused; others are not."""
+
+    def test_only_a_gated_routines_run_is_refused(self) -> None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import land as land_module  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                   "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+            run = lambda *a: subprocess.run(["git", *a], cwd=repo, env=env, check=True, capture_output=True)  # noqa: E731
+            run("init", "-q", "-b", "main")
+            for name, lands in (("gated", "no"), ("lander", "yes")):
+                (repo / "routines" / name).mkdir(parents=True)
+                (repo / "routines" / name / "ROUTINE.md").write_text(f"---\nname: {name}\nlands: {lands}\n---\n\n# {name}\n")
+            run("add", "-A")
+            run("commit", "-q", "-m", "routines")
+            cases = {"gated": True, "lander": False, "unknown": False, "": False}
+            for name, refused in cases.items():
+                with mock.patch.dict(os.environ, {"FIELD_ROUTINE_NAME": name}):
+                    reason = land_module._routine_refusal(repo)
+                self.assertEqual(refused, reason is not None, (name, reason))
+            with mock.patch.dict(os.environ, {"FIELD_ROUTINE_NAME": "gated"}):
+                self.assertIn("lands: no", land_module._routine_refusal(repo))

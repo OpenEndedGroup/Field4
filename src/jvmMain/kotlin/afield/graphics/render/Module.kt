@@ -647,12 +647,17 @@ class Module(val parameters: Parameters) : Renderable {
     var vsm: Long = 0L
     var fsm: Long = 0L
 
+    /**
+     * A rebuilt pipeline, not yet installed. [held] registers its handles with the device's
+     * [DeviceLifetime], so a Renderer torn down before anyone installs or discards it destroys them.
+     */
     data class PipelineUpdate(
         val vertexIntrospection: Introspection,
         val fragmentIntrospection: Introspection,
         val vertexShaderModule: Long,
         val fragmentShaderModule: Long,
-        val pipeline: Long
+        val pipeline: Long,
+        val held: DeviceLifetime.Held? = null
     )
 
     init {
@@ -1070,7 +1075,19 @@ class Module(val parameters: Parameters) : Renderable {
         }
     }
 
+    /**
+     * Build a pipeline for new vertex and fragment programs without touching the running one. Safe
+     * off the main runloop: it holds the device open while it builds (see [DeviceLifetime]), and
+     * throws [DeviceClosedException] once the Renderer has begun disposing.
+     */
     fun buildPipelineUpdate(
+        newVertex: Introspection,
+        newFragment: Introspection
+    ): PipelineUpdate = parameters.renderer.device.lifetime.whileOpen("graphics pipeline update for ${parameters.name}") {
+        buildPipelineUpdateWhileOpen(newVertex, newFragment)
+    }
+
+    private fun buildPipelineUpdateWhileOpen(
         newVertex: Introspection,
         newFragment: Introspection
     ): PipelineUpdate {
@@ -1202,14 +1219,23 @@ class Module(val parameters: Parameters) : Renderable {
                 )
             }
 
-            return PipelineUpdate(newVertex, newFragment, newVsm, newFsm, newPipeline)
+            val vsmHandle = newVsm
+            val fsmHandle = newFsm
+            val pipelineHandle = newPipeline
+            val held = parameters.renderer.device.lifetime.hold {
+                destroyPipelineHandles(pipelineHandle, 0L, vsmHandle, fsmHandle)
+            }
+            return PipelineUpdate(newVertex, newFragment, newVsm, newFsm, newPipeline, held)
         } catch (t: Throwable) {
             destroyPipelineHandles(newPipeline, 0L, newVsm, newFsm)
             throw t
         }
     }
 
-    fun installPipelineUpdate(update: PipelineUpdate) {
+    fun installPipelineUpdate(update: PipelineUpdate): Unit = parameters.renderer.device.lifetime.whileOpen(
+        "installing a graphics pipeline update for ${parameters.name}"
+    ) {
+        check(update.held?.claim() != false) { "this pipeline update was already installed or discarded" }
         val oldPipeline = pipeline
         val oldVsm = vsm
         val oldFsm = fsm
@@ -1228,8 +1254,13 @@ class Module(val parameters: Parameters) : Renderable {
         })
     }
 
+    /** Discard an update nobody will install. A no-op once the Renderer is disposing: teardown destroys it. */
     fun destroyUnusedPipelineUpdate(update: PipelineUpdate) {
-        destroyPipelineHandles(update.pipeline, 0L, update.vertexShaderModule, update.fragmentShaderModule)
+        parameters.renderer.device.lifetime.ifOpen {
+            if (update.held?.claim() != false) {
+                destroyPipelineHandles(update.pipeline, 0L, update.vertexShaderModule, update.fragmentShaderModule)
+            }
+        }
     }
 
     override fun render(command: CommandBuffer, bounds: Rectanglef) {

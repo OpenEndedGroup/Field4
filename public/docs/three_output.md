@@ -471,6 +471,37 @@ The traced image sets its own exposure: once it has settled, the viewer measures
 or darkens it until the brightest faces sit just below white, without tracing it again.
 `studio(autoExposure = false)` traces at the `exposure` you give instead.
 
+Give a surface `ThreeSurfaceMaterial(subsurface = ...)` and the tracer lets light into it. Light
+scatters around inside and comes back out tinted `subsurfaceColor`, the way it does in wax, skin or
+marble. `subsurface` runs from `0`, an opaque surface, to `1`, where nearly all of that light comes
+back out. `subsurfaceRadius` is how far light travels under the surface, in the scene's units.
+Parts about as thin as the radius let light through and creases soften, while parts much thicker
+than the radius look solid. Here, one wax with a radius of 0.3 turns the smallest sphere pale and
+milky as light passes through it. The largest keeps its colour, with a soft edge to its shading. The
+raster view draws the surface as usual. Only **Path trace** shows the scattering.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/three_output/path-trace-subsurface.png" alt="three wax spheres, small to large, on a white slab, path traced with subsurface scattering: light passing through the smallest sphere turns it pale and milky, while the largest keeps its warm colour with a soft edge to its shading" wait="2.0" capture="box" open-outputs="true" padding="20" name="three-path-trace-subsurface"}
+// One wax for three spheres. Light travels about 0.3 units under its surface.
+val wax = ThreeSurfaceMaterial(
+    color = floatArrayOf(0.92f, 0.84f, 0.72f),
+    roughness = 0.45f,
+    subsurface = 0.9f,
+    subsurfaceColor = floatArrayOf(0.95f, 0.72f, 0.55f),
+    subsurfaceRadius = 0.3f,
+)
+val slab = boxMesh(5.0, 2.0, 0.1).translated(0.0, 0.0, 0.05)
+val spheres = [0.2, 0.4, 0.7].mapIndexed { i, r -> icosphereMesh(4, r).translated(-1.6 + 1.5 * i, 0.0, 0.1 + r) }
+
+three(name = "wax", width = 760, height = 420) {
+    mesh(slab, wireframe = false)
+    for (sphere in spheres) mesh(sphere, wireframe = false, material = wax)
+    camera(yaw = -20.0, pitch = 18.0, distance = 1.5, upAxis = ThreeUpAxis.Z)
+    studio(pathTrace = true)
+}
+```
+
+![Three path-traced wax spheres: the smallest is pale and milky with light passing through it, and the largest keeps its warm colour.](assets/three_output/path-trace-subsurface.png)
+
 !!! note
     Path tracing traces surfaces with a standard material that are not close to fully transparent;
     other surfaces are drawn over the traced image. It draws in a single view, not in a contact
@@ -923,7 +954,10 @@ shade and cast shadows like any other surface. Moving the plane starts a fresh t
 The explode scrubber moves
 meshes and their outlines by inspection group, along with grouped FLine geometry.
 Give related objects the same group to keep them together; `solidParts` sets this up
-for native solids. X-ray can be combined with either control.
+for native solids. A line joins a group by name: `corner.explodeGroup = "R02-01"` moves it with
+the `mesh(…, group = i)` whose entry in `inspect(groups = …)` is `"R02-01"`, and a name not in that
+list becomes a group of its own. A label joins one by index, `label(at, "R02-01", group = i)`. A
+line or label with no group stays where it is while the parts move apart. X-ray can be combined with either control.
 
 ## Show a part or a group
 
@@ -935,6 +969,22 @@ only some children are visible. **Select all** shows or hides the entire scene.
 ++shift++-click a part or folder checkbox to solo it. ++shift++-click it again to restore the
 previous visibility; ++shift++-click a different part to move the solo without losing that
 previous view. An ordinary click ends solo mode and edits the current visibility.
+
+++alt++-press anywhere in the view to see what is under the pointer and to reframe the view. A
+caption above the pointer gives the part's assembly group, the **Parts** folders it sits in, its own
+label and the line of the box that drew it. Flick right for **Frame visible** (the visible
+parts, and only the kept side of a section), left for **Frame all** (hidden parts too) or down for
+**Frame this** (the group under the pointer). The camera keeps its direction and moves in or out
+until those parts fill the view. Flick down and to the left for **Reset camera**, which puts the
+view back where the box's `camera(…)` started it, upright. Release without moving to leave the menu
+open, so you can read it or click an entry; ++escape++ closes it. A script can ask the same question
+with `FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, reframe with
+`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`, and go back to the start with
+`FieldViewer.resetCamera()`.
+
+This menu is built into the viewer, and its entries are fixed. A box's own
+[custom marking menu](marking_menus.md) is opened on the box in the canvas, not inside the
+viewer's frame, so it cannot follow a press in the 3D view.
 
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains

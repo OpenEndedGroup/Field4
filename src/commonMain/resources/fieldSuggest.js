@@ -1048,7 +1048,7 @@ const renderDocumentation = (item) => {
       `<div class="afield-suggest-runtime-doc">${item.runtimeDocumentationHtml}</div>`,
     );
   }
-  if (hasItemDocumentation && !hasRuntimeDocumentation) {
+  if (hasItemDocumentation && (!hasRuntimeDocumentation || item.category === "choices")) {
     try {
       chunks.push(aiChatMarkdownToHtml(item.documentation));
     } catch (_) {

@@ -97,6 +97,7 @@ import afield.graphics.vulkan.util.CameraPose
 import afield.graphics.vulkan.util.applyPose
 import afield.graphics.vulkan.util.pose
 import afield.ui.visualization.h
+import afield.runtime.completion.CompletesWith
 import afield.app.diagnostics.logging.lprintln
 import afield.app.server.thisSessionInfo
 import afield.graphics.vulkan.buffers.Structure
@@ -489,6 +490,37 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     private val globalMissingKeys = mutableMapOf<String, () -> Any?>()
     private val schemaMissingKeys = mutableMapOf<Int, MutableMap<String, () -> Any?>>()
 
+    private data class LaneDocumentation(val section: String, val note: String)
+    private val laneDocumentation = java.util.concurrent.ConcurrentHashMap<String, LaneDocumentation>()
+
+    /** The name a pasted recall box uses to reach this scope, for example `keyframeScope` or `looks`. */
+    var codeExportScopeName: String = "keyframeScope"
+
+    private fun codeScopeIdentifier(): String {
+        val name = codeExportScopeName
+        require(name.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) {
+            "Choose a Kotlin identifier for the export scope name, got '$name'"
+        }
+        return "`$name`"
+    }
+
+    private fun keyLoadExpression(fileSpec: String): String =
+        "${codeScopeIdentifier()}.loadKey(${kotlinStringLiteral(fileSpec)}.path)"
+
+    /** One line of Field Kotlin that loads and recalls [fileSpec] through this scope. */
+    fun loadKeyCode(fileSpec: String): String = keyLoadExpression(fileSpec) + "()"
+
+
+    /**
+     * Document the lanes shared by all looks in this scope. [notes] supplies optional execution
+     * context or units by lane name. Export keeps the key's application order, using [section]
+     * as a heading where these lanes occur. This metadata does not change the saved value.
+     */
+    fun documentLanes(section: String, names: Iterable<String>, notes: Map<String, String> = emptyMap()) {
+        names.forEach { name -> laneDocumentation[name] = LaneDocumentation(section, notes[name].orEmpty()) }
+    }
+
+
     private data class BatchTarget(val names: Set<String>, val prepare: (Map<String, Any?>) -> (() -> Unit))
     private val batchTargets = linkedMapOf<String, BatchTarget>()
 
@@ -616,7 +648,14 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      * every value back to its target. Nothing is written on any other operation: editing, diffing and
      * saving all leave the running sketch exactly as it was.
      */
-    inner class Key(val values: MutableMap<String, Any?>) : ToHTML {
+    inner class Key(@CompletesWith(KeyframeLaneNames::class) val values: MutableMap<String, Any?>) : ToHTML {
+        internal fun completionNames(): List<String> = (values.keys + targets.keys + dynamicTargets.keys +
+            laneDocumentation.keys).toList()
+
+        internal fun completionNote(name: String): String? = laneDocumentation[name]?.let { lane ->
+            lane.note.ifBlank { lane.section }.ifBlank { null }
+        }
+
         /** Construct a snapshot from named values; repeated names keep their last supplied value. */
         constructor(vararg values: Pair<String, Any?>) : this(linkedMapOf(*values))
 
@@ -640,7 +679,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         }
 
         /** `key["gain"]` — the snapshotted value, or null when this key has no such name. */
-        operator fun get(name: String): Any? = values[name]
+        operator fun get(@CompletesWith(KeyframeLaneNames::class) name: String): Any? = values[name]
 
         /**
          * `key["gain"] = 0.5` — edit the snapshot in memory. Nothing reaches the sketch until the key
@@ -651,7 +690,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
          * which is what lets a code value be edited as a string. No other coercion happens — assigning
          * a `Double` over an `Int` really does change the type, and the target may not like it.
          */
-        operator fun set(name: String, value: Any?) {
+        operator fun set(@CompletesWith(KeyframeLaneNames::class) name: String, value: Any?) {
             values[name] = coerceEditedValue(values[name], value)
         }
 
@@ -672,6 +711,23 @@ class KeyframeScope(val schemaVersion: Int = 0) {
 
         /** Drop a name from the snapshot, returning what was there. A removed name is left alone by [invoke]. */
         fun remove(name: String): Any? = values.remove(name)
+
+        /**
+         * Reposition a lane without changing its value. A null [after] moves it to the front.
+         * A missing lane or anchor leaves the order alone, so an edited base can still be recalled.
+         */
+        fun moveLaneAfter(name: String, after: String?) {
+            if (name == after || name !in values || (after != null && after !in values)) return
+            val value = values.remove(name)
+            val remaining = values.toMap()
+            values.clear()
+            if (after == null) values[name] = value
+            for ((lane, stored) in remaining) {
+                values[lane] = stored
+                if (lane == after) values[name] = value
+            }
+        }
+
 
         /**
          * A separate key with a copy of the *map* — the usual way to keep a "before" snapshot while you
@@ -755,6 +811,93 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             ) { (name, value) ->
                 "    this[${kotlinStringLiteral(name)}] = ${kotlinValueLiteral(value)}"
             }
+        }
+
+        /**
+         * An editable Field box that reconstructs this key and recalls it in [codeExportScopeName].
+         * Kotlin source keeps its original owner box, and lane comments come from [documentLanes].
+         * The emitted assignments preserve recall order so dependent targets receive the same sequence.
+         */
+        fun recallCode(title: String? = null): String =
+            renderRecallCode(title, "${codeScopeIdentifier()}.Key()", values)
+
+        /**
+         * Pasteable Kotlin that reads [baseFileSpec], applies only this key's lane differences
+         * from [base], and recalls the composed look once. Lane presence and application order
+         * match this key at export time. Untouched lanes follow the base file on future runs.
+         */
+        fun recallCodeOver(base: Key, baseFileSpec: String, title: String? = null): String {
+            val changed = values.filter { (name, value) ->
+                name !in base.values || !keyValuesEqual(base.values[name], value)
+            }
+            val removed = base.values.keys - values.keys
+            val order = base.values.keys.filter(values::containsKey).toMutableList()
+            order += changed.keys.filterNot(base.values::containsKey)
+            val moves = buildList<Pair<String, String?>> {
+                var previous: String? = null
+                for ((index, name) in values.keys.withIndex()) {
+                    if (order[index] != name) {
+                        order.remove(name)
+                        order.add(index, name)
+                        add(name to previous)
+                    }
+                    previous = name
+                }
+            }
+            if (changed.isEmpty() && removed.isEmpty() && moves.isEmpty()) return loadKeyCode(baseFileSpec)
+            return renderRecallCode(title, keyLoadExpression(baseFileSpec), changed, removed, moves, derived = true)
+        }
+
+        private fun renderRecallCode(
+            title: String?,
+            keyExpression: String,
+            assignments: Map<String, Any?>,
+            removals: Set<String> = emptySet(),
+            moves: List<Pair<String, String?>> = emptyList(),
+            derived: Boolean = false
+        ): String = buildString {
+            fun comment(indent: String, text: String) {
+                text.lineSequence().forEach { appendLine("$indent// $it") }
+            }
+            title?.let { comment("", it) }
+            if (derived) {
+                comment("", "Load the base, then recall it with these edits. Unedited lanes follow the base file.")
+            } else {
+                comment("", "Run this box to recall the look. Remove any assignment to leave that lane alone.")
+            }
+            appendLine("val look = $keyExpression")
+            appendLine("look.updateAndApply {")
+            if (removals.isNotEmpty()) {
+                comment("    ", "Lanes absent from the target look")
+                removals.forEach { appendLine("    remove(${kotlinStringLiteral(it)})") }
+                if (assignments.isNotEmpty()) appendLine()
+            }
+            val docs = laneDocumentation.toMap()
+            val receiver = if (derived) "values" else "this"
+            var section: String? = null
+            for ((name, value) in assignments) {
+                val lane = docs[name]
+                val heading = lane?.section ?: "Other lanes"
+                if (section != heading) {
+                    if (section != null) appendLine()
+                    comment("    ", heading)
+                    section = heading
+                }
+                lane?.note?.takeIf { it.isNotBlank() }?.let { comment("    ", it) }
+                require(value == null || KValue.fromAny(value) != null) {
+                    "Cannot export keyframe lane '$name' with value type ${value?.javaClass?.name}"
+                }
+                appendLine("    $receiver[${kotlinStringLiteral(name)}] = ${kotlinRecallLiteral(value)}")
+            }
+            if (moves.isNotEmpty()) {
+                if (assignments.isNotEmpty() || removals.isNotEmpty()) appendLine()
+                comment("    ", "Keep the target's application order")
+                for ((name, after) in moves) {
+                    val anchor = after?.let(::kotlinStringLiteral) ?: "null"
+                    appendLine("    moveLaneAfter(${kotlinStringLiteral(name)}, $anchor)")
+                }
+            }
+            append('}')
         }
 
         /**
@@ -1477,6 +1620,12 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         return keyFromDTO(dto)
     }
 
+    /** Inspect saved values for completion without filling defaults or invoking the snapshot. */
+    internal fun readKeyForCompletion(path: Path): Key {
+        val dto = json.decodeFromString<KeyDTO>(Files.readString(path))
+        return Key(dto.values.mapValuesTo(linkedMapOf()) { (_, value) -> value.toAny() })
+    }
+
     /**
      * The highest-numbered entry of [path]'s version history, falling back to [path] itself when there is
      * no history at all.
@@ -2079,9 +2228,20 @@ private fun kotlinNumberLiteral(value: Number): String =
         else -> value.toDouble().toString()
     }
 
+private fun kotlinRecallLiteral(value: Any?): String =
+    when (value) {
+        is StackSLString -> "stackSLString(${kotlinRawStringLiteral(value.value)})"
+        is SourceBackedBlock<*> -> "afield.study.source.SourceBackedBlock<Any?>(" +
+            "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
+        is SourceBackedFunction<*, *> -> "afield.study.source.SourceBackedFunction<Any?, Any?>(" +
+            "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
+        else -> kotlinValueLiteral(value)
+    }
+
 private fun kotlinValueLiteral(value: Any?): String =
     when (value) {
         null -> "null"
+        is Boolean -> value.toString()
         is StackSLString -> "stackSLString(${kotlinStringLiteral(value.value)})"
         is SourceBackedFunction<*, *> -> kotlinRawStringLiteral(value.source)
         is SourceBackedBlock<*> -> kotlinRawStringLiteral(value.source)

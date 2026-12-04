@@ -105,6 +105,23 @@ carry `AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes throug
 `AFIELD_RUN_GRADLE_LOCK_TEST=1 uv run --project . python tools/test_gradle_build_lock.py`
 checks it against the real build.
 
+Both locks are per checkout, so nothing stopped five checkouts from running their heaviest
+guards at once: on 2026-12-03 five `checkBoxCodeCompiles` JVMs (8 GiB heaps), one per agent
+worktree, ran beside an 11 GiB Kotlin daemon, 25 GiB went to swap, load reached 150, and the
+lander's own `test_docs_notes` timed out. Since then heavy jobs also take a **machine-wide load
+slot** (`tools/machine_loads.py`): the smoke, UI and docs wrappers inside `verification_lock`
+(after the checkout lock), and any Gradle build that asks for a `check*`, `*Test(s)`, `*Gates` or
+`build` task (`settings.gradle.kts`, after the build lock, through `machine_loads.py hold`).
+`AFIELD_MACHINE_SLOTS` (default 1) is how many run at once; waiters are served by priority, then
+arrival, and the lander runs with `AFIELD_LOAD_PRIORITY=0`. A slot is a kernel lock on
+`~/.afield/loads/slot-<n>.lock`, so a dead holder frees it; its text names the holder (label,
+checkout, branch, `FIELD_ROUTINE_NAME`, agent). A waiter prints `WAIT machine slot: N min, held by
+<routine> · <label> · <branch> in <checkout>` every minute. Jobs a holder starts carry
+`AFIELD_MACHINE_SLOT_TOKEN` and run inside its slot; `AFIELD_MACHINE_SLOT=off` skips it.
+`machine_loads.py status` lists holders and waiters, and the lander's `status --watch` shows them
+under "loads", with the JVMs over 1 GiB that run outside any slot. `run_python_tests.py` gives the
+suites a private loads directory, so a test never waits on the machine's real slot.
+
 The Runloop watchdog (`BoxInterrupt.Watchdog`) interrupts box code after its
 allowance (30 s by default) only once the Runloop thread has spent half of it on
 CPU, or at four times the allowance regardless, so a host-load starvation stall is

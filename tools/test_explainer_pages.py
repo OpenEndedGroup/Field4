@@ -55,5 +55,18 @@ class ExplainerPagesTest(unittest.TestCase):
         self.assertTrue(any("no fence for figure box(es) snell" in p for p in found), found)
 
 
+class LanderRunsThisCheckTest(unittest.TestCase):
+    """A change to an explainer page or deck selects this suite in the lander's scoped guard."""
+
+    def test_the_pages_and_decks_are_named_and_select_this_suite(self):
+        import check_staged_generated_artifacts as guard  # noqa: PLC0415
+        for deck in ep.DECKS:
+            self.assertEqual(ep.DOCS / f"explainer_{deck}.md", ep.ROOT / ep.PAGES[deck])
+            self.assertEqual(ep.TRANSCRIPTS / f"explainer_{deck}.yaml", ep.ROOT / ep.DECK_FILES[deck])
+            for path in (ep.PAGES[deck], ep.DECK_FILES[deck]):
+                modules = guard.python_tool_modules_for_paths([path]) or []
+                self.assertIn("tools.test_explainer_pages", modules, path)
+
+
 if __name__ == "__main__":
     unittest.main()

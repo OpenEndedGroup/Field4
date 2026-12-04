@@ -6,6 +6,7 @@ import afield.app.client.mainTranslation
 import afield.app.client.mainZoom
 
 import afield.app.client.allActions
+import afield.app.client.LAYER_FADE_MS
 import afield.app.client.clear
 import afield.app.client.main
 import afield.app.client.panViewportForDrawingLayer
@@ -287,10 +288,15 @@ fun setDrawingLayerActive(active: Boolean) {
 var drawingLayerVisible = true
     private set
 
-fun setDrawingLayerVisible(visible: Boolean) {
+/** Shows or hides the drawing, fading over [fadeMs] (the layers panel's pace by default; 0 is at once). */
+fun setDrawingLayerVisible(visible: Boolean, fadeMs: Double = LAYER_FADE_MS) {
+    val changed = visible != drawingLayerVisible
     drawingLayerVisible = visible
     if (!visible && drawingLayerActive) setDrawingLayerActive(false)
-    ensureHost().classList.toggle("field-drawing-hidden", !visible)
+    val el = ensureHost()
+    // Opacity fades; visibility flips at the end of a hide and the start of a show (field.css).
+    if (changed) el.style.transition = if (fadeMs > 0.0) "opacity ${fadeMs}ms ease, visibility ${fadeMs}ms" else "none"
+    el.classList.toggle("field-drawing-hidden", !visible)
 }
 
 /** How many live (not deleted) elements the document's drawing holds, for the layers panel. */

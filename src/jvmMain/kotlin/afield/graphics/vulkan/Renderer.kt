@@ -901,6 +901,11 @@ class Renderer(
         if (cleanedUp) return
         cleanedUp = true
         running = false
+        // First, before modules are released: a shader or pipeline rebuild on another thread
+        // (shader hot reload and stack.auto updates run on Runloop.miscPool) either finishes now,
+        // while its pipeline layout and the device still exist, or is refused. Updates it built
+        // that nobody installed yet come back here, destroyed below once the device is idle.
+        val orphanedUpdates = device.lifetime.close()
         // The modules boxes put on this renderer's targets die with its device; end their ledger
         // ownerships now, rather than when each box retires, so the modules and the snippet
         // classloaders that built them are not kept by the box's run scope.
@@ -916,6 +921,12 @@ class Renderer(
         presentQueue.waitIdle()
         graphQueue.waitIdle()
         device.waitIdle()
+        // Never submitted, so idle is not needed for them; they only need the device.
+        orphanedUpdates.forEach { destroy ->
+            runCatching(destroy).onFailure {
+                lprintln("warning,graphics", "destroying an uninstalled pipeline update at teardown failed: $it")
+            }
+        }
         // A final capture must complete even when no subsequent frame polls its fence.
         // Run before deferred buffer releases and before the device/fences disappear.
         windowContexts.forEachIndexed { contextIndex, ctx ->
@@ -1787,7 +1798,7 @@ class Renderer(
                 }
 
                 if (offscreen) {
-                    ctx.renderTarget.preTargets.values.forEach { it.render(cmd, imageIndex) }
+                    afield.graphics.vulkan.targets.renderTargetsCarrying(cmd, ctx.renderTarget.preTargets.values, imageIndex)
                 } else {
                     ctx.renderTarget.render(cmd, imageIndex)
                     recordedWindowCaptures = recordPendingWindowCaptures(ctx, ctxIndex, imageIndex, cmd)

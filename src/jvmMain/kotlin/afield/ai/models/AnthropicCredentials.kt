@@ -87,8 +87,8 @@ fun configuredAnthropicBaseUrl(): String? {
 
 private data class CachedToken(val token: String, val mintedAtMs: Long)
 
-@Volatile
-private var cachedOAuthToken: CachedToken? = null
+/** Minted tokens by `ant` profile ("" for its active one). */
+private val cachedOAuthTokens = HashMap<String, CachedToken>()
 private val tokenLock = Any()
 
 /** Candidate `ant` binaries; the JVM's PATH often omits ~/go/bin, ~/.local/bin, etc. */
@@ -150,18 +150,48 @@ private fun mintOAuthToken(profile: String?): String {
 
 /** Force a fresh token on the next resolve — call this after a 401 from the API. */
 fun invalidateAnthropicOAuthToken() {
-    synchronized(tokenLock) { cachedOAuthToken = null }
+    synchronized(tokenLock) { cachedOAuthTokens.clear() }
 }
 
-private fun anthropicOAuthToken(forceRefresh: Boolean): String {
+private fun anthropicOAuthToken(forceRefresh: Boolean, profile: String? = configuredAnthropicProfile()): String {
     synchronized(tokenLock) {
         val now = System.currentTimeMillis()
-        val cur = cachedOAuthToken
+        val cur = cachedOAuthTokens[profile.orEmpty()]
         if (!forceRefresh && cur != null && now - cur.mintedAtMs < OAUTH_TOKEN_TTL_MS) return cur.token
-        val fresh = mintOAuthToken(configuredAnthropicProfile())
-        cachedOAuthToken = CachedToken(fresh, now)
+        val fresh = mintOAuthToken(profile)
+        cachedOAuthTokens[profile.orEmpty()] = CachedToken(fresh, now)
         return fresh
     }
+}
+
+/** [use]'s Anthropic registration in `llms.json`, or null before the registry (or for another provider). */
+private fun anthropicRegistration(use: String): LlmRegistration? =
+    if (aiRegistryMode()) LlmRegistry.resolve(use).registration.takeIf { it.provider == "anthropic" } else null
+
+/** Where [use]'s Anthropic requests go. */
+fun anthropicBaseUrlFor(use: String): String =
+    anthropicRegistration(use)?.let { LlmRegistry.baseUrl(it) } ?: (configuredAnthropicBaseUrl() ?: ANTHROPIC_DEFAULT_BASE_URL)
+
+/**
+ * Auth for [use]: its registration's key sources in order — `ANTHROPIC_API_KEY` or any other variable
+ * or file is an API key, `ANTHROPIC_AUTH_TOKEN` a bearer token, `ant` an OAuth profile — or, before the
+ * registry, [resolveAnthropicAuth]'s fixed order.
+ */
+fun resolveAnthropicAuthFor(use: String, forceRefresh: Boolean = false): AnthropicAuth {
+    val reg = anthropicRegistration(use) ?: return resolveAnthropicAuth(forceRefresh)
+    for (source in LlmRegistry.keySources(reg)) {
+        source["env"]?.let { name ->
+            System.getenv(name)?.trim()?.takeIf { it.isNotBlank() }?.let { return AnthropicAuth(it, name, isOAuth = name == ANTHROPIC_AUTH_TOKEN_ENV) }
+        }
+        source["ant"]?.let { profile ->
+            val p = profile.ifBlank { null }
+            return AnthropicAuth(anthropicOAuthToken(forceRefresh, p), if (p == null) "ant auth (active profile)" else "ant auth (profile: $p)", isOAuth = true)
+        }
+        if ("file" in source || "command" in source) {
+            LlmRegistry.readKey(reg.copy(key = listOf(source)))?.let { (key, where) -> return AnthropicAuth(key, where, isOAuth = false) }
+        }
+    }
+    throw MissingAnthropicCredentialException("No Anthropic credential for '${reg.name}' ($use). Save one on Field's LLMs page, or run `ant auth login`.")
 }
 
 /**
@@ -180,9 +210,12 @@ fun resolveAnthropicAuth(forceRefresh: Boolean = false): AnthropicAuth {
     return AnthropicAuth(anthropicOAuthToken(forceRefresh), source, isOAuth = true)
 }
 
-fun anthropicClientFromFieldConfig(forceRefresh: Boolean = false): AnthropicClient {
-    val auth = resolveAnthropicAuth(forceRefresh)
-    val base = configuredAnthropicBaseUrl()
+fun anthropicClientFromFieldConfig(forceRefresh: Boolean = false): AnthropicClient = anthropicClientFor("ai4.chat", forceRefresh)
+
+/** A client for [use]'s Anthropic registration (or, before the registry, the old settings). */
+fun anthropicClientFor(use: String, forceRefresh: Boolean = false): AnthropicClient {
+    val auth = resolveAnthropicAuthFor(use, forceRefresh)
+    val base = if (aiRegistryMode()) anthropicBaseUrlFor(use) else configuredAnthropicBaseUrl()
     return try {
         AnthropicOkHttpClient.builder()
             .apply {

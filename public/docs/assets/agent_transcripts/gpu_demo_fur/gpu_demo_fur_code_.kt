@@ -17,7 +17,7 @@ module += "fur" to m
 renderer += "shell fur" to module
 
 val camera = Camera()
-camera.at = vec(0.0, 1.1, 1.7)
+camera.at = vec(0.0, 1.25, 1.95)
 camera.target = vec(0.0, 0.0, 0.0)
 m.p = camera.p
 m.m = camera.m

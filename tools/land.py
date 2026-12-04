@@ -38,8 +38,8 @@ What the lander does with each round:
    if the fixer declines it bounces the item: the reason and the log path go in `status`, and
    `main` is untouched. Fix the branch, commit, and enqueue again.
 
-The fixer: at a red round, the agent (`claude -p`, or `codex exec` with FIELD_AGENT=codex; see
-tools/field_agent.py) runs in the lander's worktree on the exact tree that failed,
+The fixer: at a red round, the agent chosen for `lander.fixer` (`claude -p`, `codex exec`, `pi` or
+Field AI4; see tools/llms.py) runs in the lander's worktree on the exact tree that failed,
 once per item, for up to FIELD_LAND_FIXER_MIN (15) minutes. It decides whether the failure is a
 small mechanical slip one branch made (a missed count, a citation to something that moved, a
 misplaced KDoc). If so it edits; the lander checks the edit (at most 6 files and 60 lines, no
@@ -83,7 +83,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import field_agent  # noqa: E402  (which agent to ask: claude or codex)
+import field_agent  # noqa: E402  (which agent to ask: tools/llms.py's lander.fixer and lander.ask)
 
 PENDING, LANDED, BOUNCED = "pending", "landed", "bounced"
 DOC = "doc"
@@ -120,9 +120,16 @@ def _common_dir(cwd: Path) -> Path:
     return Path(_git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 
 
+_PRIMARY: dict[str, Path] = {}
+
+
 def _primary(cwd: Path) -> Path:
-    # The first `worktree` line of the porcelain listing is the main working tree.
-    return Path(_git(cwd, "worktree", "list", "--porcelain").splitlines()[0].split(" ", 1)[1])
+    # The first `worktree` line of the porcelain listing is the main working tree. It never moves,
+    # so it is asked once per process (`status --watch` asked three times a frame).
+    key = str(cwd.resolve())
+    if key not in _PRIMARY:
+        _PRIMARY[key] = Path(_git(cwd, "worktree", "list", "--porcelain").splitlines()[0].split(" ", 1)[1])
+    return _PRIMARY[key]
 
 
 def _queue_dir(cwd: Path) -> Path:
@@ -137,11 +144,53 @@ def _now() -> str:
     return dt.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+# `status` reads queue items through a cache. The queue keeps every item it ever landed or bounced
+# (about 1,300 on 2026-12-03) and a frame lists them seven times: re-reading 9,000 files a frame held
+# half a core under `status --watch`. A state's listing is reused while its directory's mtime is
+# unchanged (an item is written by unlinking and creating its file, which changes it), and each file's
+# parse while its (inode, mtime, size) is. Only `status` turns it on, and it hands out copies: the
+# lander edits the items it reads before writing them back, and must always read what is on disk.
+_CACHE_ITEMS = False
+_ITEM_CACHE: dict[str, tuple[tuple[int, int, int], dict]] = {}
+_LISTING_CACHE: dict[str, tuple[tuple[int, int], list[dict]]] = {}
+
+
 def _items(queue: Path, state: str) -> list[dict]:
+    if not _CACHE_ITEMS:
+        return _read_items(queue, state)
+    folder = queue / state
+    try:
+        stat = folder.stat()
+    except OSError:
+        return []
+    stamp = (stat.st_ino, stat.st_mtime_ns)
+    cached = _LISTING_CACHE.get(str(folder))
+    if cached is None or cached[0] != stamp:
+        cached = (stamp, _read_items(queue, state))
+        _LISTING_CACHE[str(folder)] = cached
+    return [dict(item) for item in cached[1]]
+
+
+def _read_items(queue: Path, state: str) -> list[dict]:
     items = []
-    for path in (queue / state).glob("*.json"):
+    try:
+        entries = list(os.scandir(queue / state))
+    except OSError:
+        entries = []
+    for entry in entries:
+        if not entry.name.endswith(".json"):
+            continue
         try:
-            items.append(json.loads(path.read_text()))
+            if not _CACHE_ITEMS:
+                items.append(json.loads(Path(entry.path).read_text()))
+                continue
+            stat = entry.stat()
+            stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+            cached = _ITEM_CACHE.get(entry.path)
+            if cached is None or cached[0] != stamp:
+                cached = (stamp, json.loads(Path(entry.path).read_text()))
+                _ITEM_CACHE[entry.path] = cached
+            items.append(cached[1])
         except (OSError, json.JSONDecodeError):
             continue
     # Arrival order; items queued before `seq` existed fall back to their id, which is a timestamp.
@@ -169,6 +218,25 @@ def _is_doc(item: dict) -> bool:
 # ---------------------------------------------------------------------------- enqueue / status / wait
 
 
+def _routine_refusal(here: Path) -> str | None:
+    """Why a routine's run may not enqueue, or None. A run carries FIELD_ROUTINE_NAME
+    (tools/routines.py), and a routine whose ROUTINE.md on main says `lands: no` leaves its
+    branches for Marc's review: self-improve and consolidate are speculative and usually get
+    another round first. On 2026-12-03 resumed runs told to "land" enqueued five unreviewed
+    branches. Main's copy decides, so a branch cannot lift the gate on itself."""
+    name = os.environ.get("FIELD_ROUTINE_NAME", "").strip()
+    if not name or not re.fullmatch(r"[a-z][a-z0-9-]{1,40}", name):
+        return None
+    text = subprocess.run(["git", "show", f"refs/heads/main:routines/{name}/ROUTINE.md"], cwd=here,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+    head = text.split("\n---\n", 1)[0]
+    if re.search(r"(?m)^lands:\s*no\s*$", head):
+        return (f"land: refusing: this is a run of the routine {name!r}, whose branches wait for Marc's review "
+                f"(lands: no in routines/{name}/ROUTINE.md). Recommend merge / continue / delete in the report; "
+                "Marc lands what he chooses.")
+    return None
+
+
 def cmd_enqueue(args: argparse.Namespace) -> int:
     here = Path.cwd()
     branch = args.branch or _git(here, "branch", "--show-current")
@@ -177,6 +245,9 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
         return 2
     if branch == "main":
         print("land: refusing to enqueue main itself; commit on a topic branch", file=sys.stderr)
+        return 2
+    if refusal := _routine_refusal(here):
+        print(refusal, file=sys.stderr)
         return 2
     if not _ok(here, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
         print(f"land: no local branch {branch}", file=sys.stderr)
@@ -442,8 +513,25 @@ def _branch_gone(item: dict) -> bool:
     return bool(branch) and not _ok(_primary(Path.cwd()), "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")
 
 
+# _settled answers by item id for SETTLED_TTL seconds: each answer costs up to four git commands,
+# and `status --watch` asked again for every old bounce every two seconds.
+SETTLED_TTL = 30.0
+_SETTLED: dict[str, tuple[float, str | None]] = {}
+
+
 def _settled(item: dict) -> str | None:
     """Why a bounce with no later landing of its own branch still needs nobody, or None if it does."""
+    key = str(item.get("id", ""))
+    cached = _SETTLED.get(key)
+    if key and cached and time.monotonic() - cached[0] < SETTLED_TTL and not item.get("retracted"):
+        return cached[1]
+    answer = _settled_now(item)
+    if key:
+        _SETTLED[key] = (time.monotonic(), answer)
+    return answer
+
+
+def _settled_now(item: dict) -> str | None:
     if item.get("retracted"):
         return f"retracted by {item['retracted'].get('by', '?')}"
     if _content_on_main(item):
@@ -640,18 +728,19 @@ def _ask_huh(queue: Path) -> str:
 
 
 def _ask_agent(prompt: str, context: str, timeout: int = 300) -> str:
-    """Ask the configured agent (field_agent: claude -p or codex exec) about [context], read-only."""
-    agent = field_agent.configured_agent()
-    argv = field_agent.headless_argv(agent)
+    """Ask the agent chosen for `lander.ask` (tools/llms.py) about [context], read-only."""
+    who = field_agent.resolved("lander.ask")
+    agent = field_agent.describe(use="lander.ask")
+    argv = field_agent.llms.headless_argv(who)
     if argv is None:
-        return f"`{agent}` is not installed, so there is nothing to ask. The context it would have read:\n\n" + context
+        return f"`{who.cli}` is not installed, so there is nothing to ask. The context it would have read:\n\n" + context
     try:
         # stdout is the answer; codex narrates its progress on stderr, kept only for when there is no answer.
         result = subprocess.run(argv, input=prompt + context, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, timeout=timeout)
         return result.stdout.strip() or result.stderr.strip()[-2000:] or f"({agent} returned nothing)"
     except subprocess.TimeoutExpired:
-        return f"{field_agent.describe(agent)} took more than {timeout // 60} minutes; giving up."
+        return f"{agent} took more than {timeout // 60} minutes; giving up."
 
 
 # ---------------------------------------------------------------------------- bouncy?
@@ -822,6 +911,33 @@ def _bar(fraction: float, width: int = 24) -> str:
     return "\u2588" * full + "\u2591" * (width - full)
 
 
+def _loads_section(rule, st, width: int) -> None:
+    """The machine's heavy jobs, by name: who holds a load slot, who waits for one, and the large
+    JVMs running outside the queue (tools/machine_loads.py)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import machine_loads  # noqa: PLC0415
+    held, waiting = machine_loads.holders(), machine_loads.waiters()
+    stray = machine_loads.outside(_primary(Path.cwd()))
+    home = str(Path.home()) + "/"
+    rule(f"loads \u00b7 {len(held)} of {machine_loads.slot_count()} slot{'s' if machine_loads.slot_count() != 1 else ''}"
+         + (f" \u00b7 {len(waiting)} waiting" if waiting else ""))
+    now = time.time()
+    running, queued_mark = st.yellow("\u25b6"), st.cyan("\u2026")
+    if not held and not waiting:
+        print(st.dim("  no slot held"))
+    for h in held:
+        print(f"  {running} {st.bold(_span(now - h.get('since', now)))}  {machine_loads.name(h)}  {st.dim('pid ' + str(h.get('owner')))}")
+    for n, w in enumerate(waiting, 1):
+        print(f"  {st.dim(str(n) + '.')} {queued_mark} {st.dim('waiting ' + _span(now - w.get('since', now)))}  {machine_loads.name(w)}")
+    if stray:
+        print(f"  {st.dim('outside the queue (JVMs over 1 GiB):')}")
+        for r in stray[:8]:
+            where = r["checkout"].replace(home, "")
+            branch = f"{r['branch']} in " if r.get("branch") else ""
+            print(f"    {r['gib']:4.1f}G  {r['kind']}  {st.dim(branch + where + '  pid ' + str(r['pid']))}")
+    print()
+
+
 def _pretty_status(queue: Path, recent: int) -> None:
     st = _Style()
     g = st.g
@@ -919,6 +1035,8 @@ def _pretty_status(queue: Path, recent: int) -> None:
         ahead += typical
     print()
 
+    _loads_section(rule, st, width)
+
     finished = sorted(
         [(LANDED, i) for i in _items(queue, LANDED)] + [(BOUNCED, i) for i in _items(queue, BOUNCED)]
         + [("push", e) for e in _events(queue, "push")],
@@ -965,6 +1083,8 @@ def _pretty_status(queue: Path, recent: int) -> None:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
+    global _CACHE_ITEMS
+    _CACHE_ITEMS = True
     queue = _queue_dir(Path.cwd())
     if args.id:
         found = _find(queue, args.id)
@@ -1677,7 +1797,7 @@ def _fixer_command() -> list[str] | None:
     if custom:
         import shlex
         return shlex.split(custom)
-    return field_agent.headless_argv(edits=True)
+    return field_agent.headless_argv(edits=True, use="lander.fixer")
 
 
 def _fixer_context(members: list[dict], main_sha: str, wt: Path, log: Path, failures: str | None, queue: Path) -> str:
@@ -1863,7 +1983,7 @@ def _try_fixer(members: list[dict], main_sha: str, wt: Path, queue: Path, log: P
         _record_fixer(queue, out, outcome="rejected", branch=culprit["branch"],
                       reason=f"the fix does not apply to {culprit['branch']} on its own, so it is not that branch's alone ({reason})")
         return None
-    message = (f"Lander fixup: {reason}\n\nMade by the landing queue's fixer ({field_agent.describe()}) when {log.stem} went red;\n"
+    message = (f"Lander fixup: {reason}\n\nMade by the landing queue's fixer ({field_agent.describe(use='lander.fixer')}) when {log.stem} went red;\n"
                f"the full guard ran again on it before landing.\n\n"
                f"Lander-Fixup: {culprit['id']} {culprit['sha'][:12]}\n")
     fixer_env = {**env, "GIT_AUTHOR_NAME": "Field lander fixer", "GIT_AUTHOR_EMAIL": "lander-fixer@field.invalid"}
@@ -1898,6 +2018,8 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
     gradle_home = _lander_gradle_home()
     if gradle_home:
         env["GRADLE_USER_HOME"] = str(gradle_home)
+        # The lander is served first by the machine-wide load slots (tools/machine_loads.py).
+        env["AFIELD_LOAD_PRIORITY"] = "0"
 
     for _attempt in range(MAX_MAIN_RACES):
         main_sha = _git(primary, "rev-parse", "refs/heads/main")
@@ -2123,6 +2245,8 @@ def _catch_up_publications(primary: Path, wt: Path, queue: Path) -> str:
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
     if gradle_home := _lander_gradle_home():
         env["GRADLE_USER_HOME"] = str(gradle_home)
+        # The lander is served first by the machine-wide load slots (tools/machine_loads.py).
+        env["AFIELD_LOAD_PRIORITY"] = "0"
     try:
         _reset(wt, main_sha)
         script = wt / "tools/docs_publications.py"

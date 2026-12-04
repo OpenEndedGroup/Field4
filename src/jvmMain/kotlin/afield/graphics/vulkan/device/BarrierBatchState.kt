@@ -15,11 +15,15 @@ package afield.graphics.vulkan.device
  *
  * Every routed barrier ([BarrierRecorder.pipelineBarrier2]) and work marker
  * ([BarrierRecorder.work]) calls [beforeCommand], as does [CommandBuffer.endRecording]. A raw
- * `vkCmd…` call that reports neither cannot be seen. That is why carrying is off unless
- * [BarrierRecorder.carryPostRenderBarriers] turns it on.
+ * `vkCmd…` call that reports neither cannot be seen, so a pass may carry only when it has been
+ * **granted** the right by the loop that called it ([grantCarry]). A granting loop renders a list
+ * of targets, grants each `RenderToTexture` in it, flushes before any other kind of target (ray
+ * tracing, video, ImGui, a simulation's composite, anything that may record raw commands), and
+ * flushes again when it ends. A pass rendered from anywhere else, such as from inside a composite
+ * target's own code, is never granted and issues its post-render transitions at once.
  */
 object BarrierBatchState {
-    private class State(var scoped: Long = 0L, var carried: Long = 0L, var flushCarried: (() -> Unit)? = null)
+    private class State(var scoped: Long = 0L, var carried: Long = 0L, var flushCarried: (() -> Unit)? = null, var granted: Long = 0L)
 
     private val state = ThreadLocal.withInitial { State() }
 
@@ -72,4 +76,27 @@ object BarrierBatchState {
 
     /** True if a batch is carried on [cmd]. */
     fun isCarried(cmd: Long): Boolean = state.get().carried == cmd && state.get().flushCarried != null
+
+    /** Let the next pass rendered into [cmd] on this thread carry its post-render transitions. */
+    fun grantCarry(cmd: Long) {
+        state.get().granted = cmd
+    }
+
+    /** Withdraw any outstanding grant on this thread. */
+    fun revokeCarry() {
+        state.get().granted = 0L
+    }
+
+    /** Take the grant for [cmd], if there is one. A pass calls this once, first thing, so nothing it renders inherits it. */
+    fun takeCarryGrant(cmd: Long): Boolean {
+        val s = state.get()
+        val granted = s.granted == cmd
+        s.granted = 0L
+        return granted
+    }
+
+    /** Flush a batch carried on [cmd]; nothing else. */
+    fun flushCarried(cmd: Long) {
+        if (state.get().carried == cmd) flushCarried()
+    }
 }

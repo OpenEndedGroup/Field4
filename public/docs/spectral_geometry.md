@@ -1,12 +1,13 @@
 # Spectral Geometry
 
-<!-- capture-sources: src/jvmMain/kotlin/afield/geometry/spectral/ public/docs/assets/spectral_geometry/bun_zipper.ply -->
+<!-- capture-sources: src/jvmMain/kotlin/afield/geometry/spectral/ public/docs/assets/spectral_geometry/bun_zipper.ply src/jvmMain/kotlin/afield/geometry/kinematics/ templates/spectral-geometry/ -->
 
 Build shapes from oscillations, fit surfaces with plane waves, and take a mesh apart into its
-lowest modes. Open **spectral-geometry** from **Templates** on the Field welcome screen, then
-launch **Ellipse chain**, **Plane-wave instrument**, **Discover plane waves**, or
-**Manifold harmonics** with ++alt+arrow-up++ (Option for Alt on macOS). Change a coefficient
-and watch what it does to the geometry.
+lowest modes. Open **spectral-geometry** from [**Templates**](templates.md#insert-a-template) on the Field welcome screen, then
+launch **Ellipse chain**, **Plane-wave instrument**, **Discover plane waves**,
+**Manifold harmonics**, **Growing shell**, **Brain coral**, or **Curvature growth** with
+++alt+arrow-up++ (Option for Alt on macOS).
+Change a coefficient and watch what it does to the geometry.
 
 | Box | What to try |
 | --- | --- |
@@ -14,6 +15,9 @@ and watch what it does to the geometry.
 | Plane-wave instrument | Pick the Schwarz or gyroid field, then rotate one wavevector, change its wavelength, or solo it. **Animate lobes through their saddle** moves the level through a split and a merge while particles follow the surface. |
 | Discover plane waves | Compare Cartesian FFT, fixed shells, and adaptive discovery with the same wave budget and held-out sample set. Edit `shape` to try a sphere or a mesh with concavities. |
 | Manifold harmonics | Bring back position modes one eigenspace at a time. Increase **Heat time** to smooth the embedding. Switch the standing wave to move the zero contour and the particle flow. |
+| [Growing shell](#growing-a-shell-from-its-rest-metric) | Increase **Rest stretch** to buckle a confined surface. Use **Growth stage** to inspect the folds as they form. |
+| [Brain coral](#brain-coral) | Grow deep walls around a maze. Compare zero and positive **Curvature bias**, then adjust **Growth depth**. |
+| [Curvature growth](#curvature-growth) | Grow a coral lip forward with **Tip feeding** and **Curvature response**. Lower **Target edge length** and show the triangulation to see refinement. |
 
 ## Ellipses and clocks
 
@@ -228,6 +232,89 @@ falls inside a repeated eigenvalue, `basis.truncate` keeps the entire cluster. I
 eigenfunctions in such a cluster can vary with the eigensolver or the triangulation. The
 whole eigenspace has a consistent meaning. See [Vallet and Lévy, *Spectral Geometry Processing
 with Manifold Harmonics*](https://onlinelibrary.wiley.com/doi/10.1111/j.1467-8659.2008.01122.x).
+
+### Growing a shell from its rest metric
+
+The [**Growing shell**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/growing-shell_code_.kt)
+box in the spectral-geometry template starts from a slightly lumpy sphere and grows its surface
+area until it folds, without the surface ever passing through itself. Select it and launch it
+with ++alt+arrow-up++. The shell grows in front of you for 240 cycles, and then **Growth stage**
+scrubs back through it. With the box's starting settings it reaches about 2.6 times
+the seed's area:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/growing-shell.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="smoothing" execution="launch" wait="1" timeout="900" padding="10" embed=true hidden=true name="growing-shell" scale="1.5" document="docs-spectral-growing-shell" fresh-document=true source-box="../../templates/spectral-geometry/growing-shell" source-box-properties="code" alt="The Growing shell box after its 240 cycles. Its controls hold sliders for growth stage, rest stretch, curvature bias, Laplacian smoothing, bending and core stiffness, core growth, metric creep, curvature neighborhood, wall spacing and target edge length. Below them, the shell is a pale sphere covered in rounded, crowded folds, captioned with its area against the seed and its triangle count, and under that the smoothing output shows the same shell before and after one smoothing pass."}
+// Runs the Growing shell box from templates/spectral-geometry.
+```
+
+Every cycle runs five passes in order:
+
+1. **Laplacian smoothing** moves each vertex part of the way toward the average of its neighbors.
+2. The box measures cotangent mean curvature on the smoothed surface and averages it over
+   **Curvature neighborhood**.
+3. Every edge's rest length grows by the same factor in each direction around a vertex. With
+   **Curvature bias**, the rest lengths grow faster where the surface bends.
+4. The mesh relaxes toward its new rest lengths under a small **Bending stiffness**, held on a
+   soft core: every vertex is pulled toward its starting distance from the center with
+   **Core stiffness**, and the core swells slowly by **Core growth** over the run. The skin
+   outgrows the core, so the extra area has to fold. Parts of the surface that face each other
+   closer than **Wall spacing** push apart.
+5. Edges that have grown past 1.4 × **Target edge length** split at their midpoints, and edges
+   flip toward six neighbors per vertex. The triangles keep their size while the area grows.
+
+**Metric creep** lets each rest length drift toward the edge's current length. A shell that
+stores its growth as compression buckles all at once, and a compressed spring network buckles
+at the size of one triangle. With a little creep and bending, the folds stay round.
+**Wall spacing** sets how wide the folds are: around 0.2 they crowd into fine wrinkles, and
+raising it toward 0.5 with a stronger **Rest stretch** gives broad, branching ridges.
+
+Every move is limited by the swept clearance between unconnected vertex–face and edge–edge
+features, so the surface never passes through itself. Folds can turn back over their own
+channels. The **smoothing** output shows both sides of the smoothing pass for the cycle on
+display, with a count of edges that bend more than 45°.
+
+### Brain coral
+
+The [**Brain coral**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/brain-coral_code_.kt)
+box grows a maze of walls out of a sphere, like the ridges of a brain coral. Instead of moving
+a mesh, it grows a fold pattern and a layer of material over the sphere for 1,800 steps, then
+builds the walls from them. **Area pressure** amplifies small folds and bending sets their spacing.
+Material accumulates where the folds rise. The box measures cotangent mean curvature on the
+current 3D mesh, and **Curvature bias** feeds faster growth where that surface bends. Increase
+**Growth depth** to let the walls build up around the channels. Scrub **Growth stage** to
+follow the accumulation, and enable **Show triangulation** to see the extra faces along the walls.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/brain-coral.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="main" execution="launch" wait="1" timeout="900" padding="10" embed=true hidden=true name="brain-coral" scale="1.5" document="docs-spectral-brain-coral" fresh-document=true source-box="../../templates/spectral-geometry/brain-coral" source-box-properties="code" alt="The Brain coral box with its controls for growth stage, area pressure, curvature bias, growth depth, crest ribs, refinement tolerance, seed and lip spread, and checkboxes for undercut walls and triangulation. Below, a lumpy sphere carries deep, winding walls separated by narrow channels, with overhanging lips along their crests."}
+// Runs the Brain coral box from templates/spectral-geometry.
+```
+
+The growing material field sets the outline and height of the walls. With **Undercut walls**
+enabled, **Lip spread** lets the upper wall grow sideways into the channel. The wall narrows
+again at the crest, leaving a lip that can hide part of the channel when viewed from outside.
+The simulation samples curvature at the lip and uses it to update the next round of growth.
+
+The box cuts each seed triangle along the wall outline and builds the wall in several depth
+bands. Each band stays inside the cone over that seed triangle, and neighbors share their
+edge cuts. The wall footprint keeps a gap at every depth, so the overhanging lips stay
+embedded and the closed core remains genus zero. Switch off **Undercut walls** to see the
+material field directly, with controls for crest ribs and shared edge refinement.
+
+### Curvature growth
+
+The [**Curvature growth**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/growth_code_.kt)
+box grows a coral head upward one ring at a time, a surface of revolution whose lip flares as it
+rises. Each new ring's radius comes from the rings below it: **Tip feeding** adds material in
+pulses over the growth, and **Curvature response** widens or narrows the ring depending on how
+the profile bends there. Every ring has its own height, so even a lip that curls outward never
+meets the wall beneath it.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spectral_geometry/curvature-growth.png" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="main" execution="launch" wait="1" timeout="300" padding="10" embed=true hidden=true name="curvature-growth" document="docs-spectral-curvature-growth" fresh-document=true source-box="../../templates/spectral-geometry/growth" source-box-properties="code" alt="The Curvature growth box with sliders for growth stage, height, tip feeding, curvature response, fluting, flute drift and target edge length. Below, a coral head 88 percent grown rises from a narrow rounded base and flares into a wide, fluted lip with six lobes."}
+// Runs the Curvature growth box from templates/spectral-geometry.
+```
+
+**Fluting** ripples each ring around its circumference, and **Flute drift** turns the ripples as
+the head rises. When a ring's edges grow longer than **Target edge length**, the next ring
+doubles its number of sides; switch on **Show triangulation** to see where. **Growth stage**
+plays the head from its base to its tip.
 
 ### Stanford Bunny in manifold harmonics
 

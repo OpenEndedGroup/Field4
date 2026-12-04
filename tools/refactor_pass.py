@@ -511,7 +511,7 @@ def agent(repo, batch, direction):
         prepared = session.worktree_brief(repo, direction) if batch == 'session' else brief(repo, batch, direction)
         if not prepared['items']:
             raise RefactorError('This batch has no review items')
-        executable = find_executable(configured_agent())
+        executable = find_executable(configured_agent('handoff'))
         if not executable:
             raise RefactorError('Configured coding agent is not installed')
         prompt = 'Read the refactor batch brief at ' + prepared['path'] + ' and follow it. Stay on the integration branch; do not land partial work.'

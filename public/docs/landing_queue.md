@@ -35,10 +35,35 @@ it are three sections:
 - **recent**: what has landed (✓) or bounced, with the `Land ...` commit on `main`, how long it
   took, and which guard ran: the full Gradle `guard`, or `no gradle` when nothing the guard cares
   about changed.
+- **loads**: the machine's heavy jobs, by name (see [One heavy job at a time](#one-heavy-job-at-a-time)).
+  A line names who holds the load slot and for how long, and who waits for it. Below them come the
+  Java processes over 1 GiB that hold no slot, each with its checkout and branch: a build an agent
+  started outside the queue shows up here.
 
 Press `h` to ask what is going on, which sends the queue's state and logs to [the agent](#which-agent) and
 prints the answer (`land.py huh` does the same from the command line, and `huh --context` shows
 what it would send without asking). Press `q` to quit.
+
+## One heavy job at a time
+
+The lander runs one landing at a time, but agents also build and test in their own worktrees. So
+every heavy job on the machine waits for a **load slot** first: any Gradle build that asks for a
+check, test or guard task, and the smoke, UI-regression and docs runs. There is one slot by
+default, and the lander's own guard is always served first. A job that is waiting prints whose
+slot it is waiting for and how long it has waited, for example
+`WAIT machine slot: 3 min, held by self-improve · gradle checkBoxCodeCompiles · nightly/… in …`.
+Compiles, generators and running Field never take a slot.
+
+```diffstatic {data-lang=bash}
+:::static
+python3 tools/machine_loads.py status
+```
+
+lists who holds the slot and who waits, as the **loads** section of `status --watch` does.
+`AFIELD_MACHINE_SLOTS=2` lets two run at once (set it where every shell and the lander see it);
+`AFIELD_MACHINE_SLOT=off` runs one job without waiting. The heaviest checks, such as
+`checkBoxCodeCompiles` and the smoke suite, are the lander's to run: enqueue and let a bounce tell
+you, rather than running them in your own worktree first.
 
 ## The commands
 
@@ -108,28 +133,25 @@ environment turns the fixer off, and `FIELD_LAND_FIXER_MIN` changes its time lim
 
 ## Which agent
 
-The fixer, `huh` and `bouncy` run Claude Code (`claude -p`) unless you choose Codex CLI
-(`codex exec`). The docs revision pass and its terminals on `/docs-pass.html` use the same
-choice. Set it for one shell with an environment variable:
+The fixer runs on the registration chosen for **Landing queue fixer**, and `huh` and `bouncy` on
+the one for **Landing queue questions**, on the [LLMs page](llms.md). Both inherit **Coding agent**,
+which is Claude Code (`claude -p`) until you choose Codex (`codex exec`), Pi (`pi -p`) or Field's
+own AI4. The registry is one file for the whole machine (`~/.afield/llms.json`), so a lander
+started by `launchd`, which never sees your shell's environment, agrees with it, and it is read
+each time an agent starts, so a change needs no restart. From a terminal:
 
 ```diffstatic {data-lang=bash}
 :::static
-export FIELD_AGENT=codex
+uv run python tools/llms.py use lander.fixer codex
 ```
 
-or for the whole machine, which also reaches a lander started by `launchd` that never sees your
-shell's environment:
+For one run of the lander, `FIELD_LLM_LANDER_FIXER=pi` (or `FIELD_AGENT=codex` for every agent it
+starts) overrides the choice.
 
-```diffstatic {data-lang=bash}
-:::static
-echo codex > ~/.afield/agent
-```
-
-The environment variable wins over the file, and with neither set the agent is `claude`. Any other
-name is ignored. The file is read each time an agent starts, so changing it needs no restart.
-
-The [overnight routines](routines.md) that land their work (`weekly-changelog`, `docs-voice`,
-`completion-corpus`) send it through this same queue, so their branches arrive like anyone else's.
+The [overnight routines](routines.md) that land their work (`nightly-ci`, `weekly-changelog`,
+`docs-voice`, `docs-teaching-code`, `completion-corpus`) send it through this same queue, so their
+branches arrive like anyone else's. `self-improve` and `consolidate` never do: their branches wait
+for you to look at them, and `land.py enqueue` refuses inside their runs.
 
 To fix a bounce yourself, fix the branch, commit, and enqueue again. To bring `main` into your
 branch while you work, use `tools/merge_regen.py main`, which regenerates generated files

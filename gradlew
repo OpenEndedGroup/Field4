@@ -88,6 +88,19 @@ APP_BASE_NAME=${0##*/}
 # Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
 APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
 
+# Field: `--stop` stops only this checkout's JVMs (tools/gradle_stop_here.py). Gradle's own stops
+# every daemon on the Gradle user home, which every worktree of this repo shares, and with them
+# the other worktrees' running builds. AFIELD_GRADLE_STOP_ALL=1 gets Gradle's. A private Gradle user
+# home (the lander's ~/.field4/lander-gradle-home) holds only its caller's daemons, so its --stop is
+# Gradle's own: that is how the lander stops the daemons it started.
+if [ "${AFIELD_GRADLE_STOP_ALL:-}" != 1 ] && { [ -z "${GRADLE_USER_HOME:-}" ] || [ "${GRADLE_USER_HOME%/}" = "$HOME/.gradle" ]; }; then
+    for field_arg in "$@"; do
+        if [ "$field_arg" = "--stop" ]; then
+            exec python3 "$APP_HOME/tools/gradle_stop_here.py" --checkout "$APP_HOME"
+        fi
+    done
+fi
+
 # Use the maximum available, or set MAX_FD != -1 to use that value.
 MAX_FD=maximum
 

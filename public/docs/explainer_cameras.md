@@ -1818,6 +1818,249 @@ This part follows the argument of [The Smartphone Lens](https://www.pencilofrays
 on *Pencil of Rays*, which rebuilds the same patent lens and reads it far more closely; the figures here
 were traced in Field from the patent's own tables.
 
+### Rims
+
+<figure class="field-margin-figure" markdown>
+![The slide “Rims” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/rims.png)
+</figure>
+
+So far every lens was as wide as it needed to be. A real element has an edge, held in a barrel, and a
+ray that meets a face further out than its rim is stopped there. Give a surface a `semiDiameter` and
+`trace` stops such rays; the side view draws each rim as a short white tick and each stopped ray faint,
+up to a red bar where it hit. The stop rarely limits the beam from the corner of the picture on its
+own: the front and back elements cut off a slice of it too. That loss is *vignetting*.
+
+Below, the triplet's two outer elements are cut down to a fraction of the height a ray from 20° would
+need. In the middle of the picture nothing changes; at 20° the bottom of the fan hits the front rim and
+the top of it the back rim.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/lens_rims.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-lens_rims" alt="A side view of the triplet with short rim ticks on its outer elements, the cyan fan from straight ahead passing whole, and the orange fan from 20 degrees with its outer rays drawn faint and ending in red bars at the rims, a readout of how much of the beam is lost and a rim slider"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val bare = LensPrescription.cookeTriplet(focalLength = 4.0)
+// How high a ray from 20° meets each surface when nothing stops it.
+val needed = bare.clearSemiApertures(20.0)
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+val orange = vec(1.0, 0.6, 0.2, 1.0)
+var rim = 0.8
+
+fun draw() {
+    // The front element (surfaces 0, 1) and the back one (5, 6) get rims.
+    val lens = LensPrescription(
+        "rimmed triplet",
+        bare.surfaces.mapIndexed { i, s -> if (i in [0, 1, 5, 6]) s.copy(semiDiameter = rim * needed[i]) else s },
+        bare.stopSemiDiameter,
+    )
+    val parts = lens.sideView(
+        fields = [0.0, 20.0],
+        colors = [cyan, orange],
+        scale = 90.0,
+        left = 90.0,
+        axis = 180.0,
+        maxFieldDeg = 20.0,
+        rays = 13,
+    )
+    showPlane(
+        parts,
+        channel = "side",
+        width = 600,
+        height = 338,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 360.0),
+        interactive = false,
+    )
+    val lost = 100 * lens.vignetting(20.0)
+    markdown(
+        "readout",
+        "rims at ${(100 * rim).f0}% of the clear height: the rims stop ${lost.f0}% of the beam from 20°, none from straight ahead",
+    )
+}
+
+draw()
+controlGroup {
+    slider("rim", 0.5, 1.05, step = 0.01, initialValue = 0.8) {
+        rim = it
+        draw()
+    }
+}
+```
+
+Designers vignette on purpose. Opening the outer elements to pass the whole corner beam makes them
+larger, heavier and harder to correct, for light that only the corners of the picture would get; it
+is usually cheaper to let the corners be a little darker.
+
+### Relative illumination
+
+<figure class="field-margin-figure" markdown>
+![The slide “Relative illumination” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/relative-illumination.png)
+</figure>
+
+How much darker? Two things dim the corner. The rims cut the beam, and the beam that is left comes in
+tilted: the stop looks narrower from the side, and the patch of sky it images lands on a larger patch
+of sensor. For a thin lens at its stop those multiply to cos⁴θ, the falloff of
+[Darker at the edges](#darker-at-the-edges). A real lens departs from cos⁴ both ways: glass in front
+of the stop can make it look larger from the side, and distortion spreads or squeezes the corners.
+[`relativeIllumination`](reference/simulation.md#sequentiallens-kt-lensprescription) counts all of it:
+it traces a lattice of parallel rays over the whole entrance pupil, keeps those that reach the sensor,
+and divides that beam by the sensor area the chief ray's image height says it lands on. A lens with no
+rims is still bounded by its glass: above an element's edge its two faces have crossed, and a ray
+there is stopped.
+
+The plot shows the brightness at each field angle against the centre: the triplet bare (orange), the
+triplet with the rims above at 80% (orange, faint), the phone lens (cyan), and cos⁴θ (grey) for
+comparison, out to 24°, a little past the 20° the triplet was designed for. The bare triplet stays
+above cos⁴ and levels off past 20°: its front element makes the entrance pupil look larger from the
+side, so the beam it passes at 20° is 8% wider than on the axis, and 17% at 24°, where a bare stop's
+would be 6% and 9% narrower.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/relative_illumination.png" execution="launch" wait-output=true wait="2" timeout="300" embed=true name="explainer-cameras-relative_illumination" alt="A plot of image brightness against field angle from 0 to 24 degrees: a grey cos-to-the-fourth curve, the bare triplet in orange close to it, the rimmed triplet in faint orange dropping well below it, and the phone lens in cyan, with a readout of each at 20 degrees"}
+:::fold imports
+import afield.simulation.optics.*
+import kotlin.math.PI
+import kotlin.math.cos
+:::endfold
+
+val bare = LensPrescription.cookeTriplet(focalLength = 4.0)
+val needed = bare.clearSemiApertures(20.0)
+val rimmed = LensPrescription(
+    "rimmed triplet",
+    bare.surfaces.mapIndexed { i, s -> if (i in [0, 1, 5, 6]) s.copy(semiDiameter = 0.8 * needed[i]) else s },
+    bare.stopSemiDiameter,
+)
+val lenses = [bare, rimmed, LensPrescription.smartphone()]
+val colors = [vec(1.0, 0.6, 0.2, 1.0), vec(1.0, 0.6, 0.2, 0.5), vec(0.4, 0.9, 1.0, 1.0)]
+val left = 70.0
+val right = 610.0
+val top = 30.0
+val bottom = 330.0
+val maxField = 24.0
+
+fun x(field: Double) = left + (right - left) * field / maxField
+fun y(brightness: Double) = bottom - (bottom - top) * brightness
+
+val parts = mutableListOf(
+    fline {
+        moveTo(left, top)
+        lineTo(left, bottom)
+        lineTo(right, bottom)
+        color = vec(1.0, 1.0, 1.0, 0.5)
+        thickness = 1.0
+    },
+)
+for (f in [10.0, 20.0]) parts += fline {
+    moveTo(x(f), bottom)
+    lineTo(x(f), bottom + 6)
+    color = vec(1.0, 1.0, 1.0, 0.5)
+}
+parts += fline {
+    for (k in 0..24) {
+        val c = cos(k * PI / 180)
+        if (k == 0) moveTo(x(0.0), y(1.0)) else lineTo(x(k.toDouble()), y(c * c * c * c))
+    }
+    color = vec(0.7, 0.7, 0.7, 0.8)
+    thickness = 1.0
+}
+val at20 = mutableListOf<Double>()
+for ((n, lens) in lenses.withIndex()) {
+    parts += fline {
+        for (k in 0..12) {
+            val field = 2.0 * k
+            val b = lens.relativeIllumination(field, grid = 48)
+            if (k == 0) moveTo(x(field), y(b)) else lineTo(x(field), y(b))
+        }
+        color = colors[n]
+        thickness = 2.0
+    }
+    at20 += lens.relativeIllumination(20.0, grid = 48)
+}
+showPlane(
+    parts,
+    channel = "illumination",
+    width = 600,
+    height = 338,
+    padding = 0.0,
+    window = Rect(0.0, 0.0, 640.0, 360.0),
+    interactive = false,
+)
+val c20 = cos(20 * PI / 180)
+markdown(
+    "readout",
+    "field angle 0–24° across, brightness 0–1 up. At 20°: cos⁴ ${(100 * c20 * c20 * c20 * c20).f0}%, bare triplet ${(100 * at20[0]).f0}%, rimmed ${(100 * at20[1]).f0}%, phone lens ${(100 * at20[2]).f0}%",
+)
+```
+
+### Folded light
+
+<figure class="field-margin-figure" markdown>
+![The slide “Folded light” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/folded-light.png)
+</figure>
+
+A phone is thinner than a telephoto lens is long. The way out is to lay the lens along the phone and
+turn the light into it with a prism: a *periscope* camera. Light comes down through the phone's back,
+enters one short face of a right-angled prism, reflects off the long face and leaves through the other
+short face, turned by 90°. The long face needs no coating if every ray meets it more steeply than the
+glass's critical angle, so that it reflects totally.
+
+A plane mirror changes the direction of the light and nothing else, so a lens behind one has the same
+focal length and the same spots as the lens unfolded. `trace` follows the rays in that unfolded frame,
+where the mirror is just a tilted window, and checks the prism's faces as rims and its long face for
+total internal reflection; the side view folds the drawing back.
+[`LensPrescription.periscope`](reference/simulation.md#sequentiallens-kt-lensprescription) puts a prism
+in front of a lens. Below, it folds the triplet scaled to 15 mm, drawn with the light arriving from the left and the lens lying downward. Lower the prism's index and the
+steepest rays fall short of the critical angle and leak out through the long face, ending in red. The rays from one star are parallel, so they meet the face at one angle and leak together: an uncoated prism caps the field a periscope can take, which is why these lenses see only a few degrees either side.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/periscope.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-periscope" alt="A side view of a periscope camera: cyan and orange rays coming in from the left into a right-angled prism, turning 90 degrees downward off its long face and travelling down the triplet to a sensor, with a readout of the focal length and how many rays leak, and a prism index slider"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val triplet = LensPrescription.cookeTriplet(focalLength = 15.0)
+val cyan = vec(0.4, 0.9, 1.0, 1.0)
+val orange = vec(1.0, 0.6, 0.2, 1.0)
+var index = 1.517
+
+fun draw() {
+    val folded = LensPrescription.periscope(triplet, prismSide = 5.0, prismIndex = index, deviationDeg = -90.0)
+    val parts = folded.sideView(
+        fields = [0.0, 5.0],
+        colors = [cyan, orange],
+        scale = 13.0,
+        left = 60.0,
+        axis = 50.0,
+        maxFieldDeg = 5.0,
+        rays = 11,
+    )
+    showPlane(
+        parts,
+        channel = "side",
+        width = 600,
+        height = 338,
+        padding = 0.0,
+        window = Rect(0.0, 0.0, 640.0, 360.0),
+        interactive = false,
+    )
+    val leak = 100 * folded.vignetting(5.0)
+    markdown(
+        "readout",
+        "prism index ${index.f3}: focal length ${folded.paraxialFocalLength().f2} mm (unfolded ${triplet.paraxialFocalLength().f2} mm); ${leak.f0}% of the beam from 5° is lost",
+    )
+}
+
+draw()
+controlGroup {
+    slider("prism index", 1.3, 1.8, step = 0.005, initialValue = 1.517) {
+        index = it
+        draw()
+    }
+}
+```
+
+Phones that go further fold the light more than once. A *tetraprism* bounces it four times inside one
+block of glass, so the light travels several times the block's length before it reaches the lens; each
+bounce is another `Fold` in the prescription, and the same tracing applies.
+
 ## Further reading
 
 <figure class="field-margin-figure" markdown>

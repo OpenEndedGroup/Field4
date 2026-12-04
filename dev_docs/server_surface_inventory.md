@@ -115,6 +115,7 @@ mutation; it is a different one.
 | `GET /api/kits/guide` | `KitRoutes.kt` | none |
 | `GET /api/kits/instances` | `KitRoutes.kt` | none |
 | `GET /api/kits/restart-status` | `KitRoutes.kt` | none |
+| `GET /api/llms` | `llmsPage.kt` | loopback + same-site |
 | `GET /api/maven-classpath` | `Server.kt` | none |
 | `GET /api/maven-search` | `Server.kt` | none |
 | `GET /api/patchy-document/{binding}` | `PatchyWebStorage.kt` | same-site |

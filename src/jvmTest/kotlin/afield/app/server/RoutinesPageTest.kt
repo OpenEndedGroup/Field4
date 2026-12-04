@@ -58,7 +58,7 @@ class RoutinesPageTest {
         val refused = listOf(
             RoutineAction(action = "configure", name = "../x"),
             RoutineAction(action = "configure", name = "scout", schedule = "0 1 * * *; rm -rf"),
-            RoutineAction(action = "configure", name = "scout", runner = "gpt"),
+            RoutineAction(action = "configure", name = "scout", runner = "Gpt 5"),
             RoutineAction(action = "configure", name = "scout", model = "a b"),
             RoutineAction(action = "configure", name = "scout", effort = "huge"),
             RoutineAction(action = "configure", name = "scout", note = "x".repeat(4001)),

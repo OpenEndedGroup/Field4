@@ -32,35 +32,49 @@ typealias LlmToolTranscriptEntry = OpenAiIdeCodexBridge.ToolTranscriptEntry
 enum class LlmReasoningEffort { LOW, MEDIUM, HIGH }
 
 /** A provider-scoped local preference; explicit per-call choices still take precedence. */
-fun configuredAiReasoningEffort(): LlmReasoningEffort =
-    LlmReasoningEffort.entries.firstOrNull {
-        it.name.equals(configuredAiModelSettings().reasoningEffort, ignoreCase = true)
-    } ?: LlmReasoningEffort.MEDIUM
+fun configuredAiReasoningEffort(use: String = "ai4.chat"): LlmReasoningEffort {
+    val effort = if (aiRegistryMode()) runCatching { LlmRegistry.resolve(use).registration.effort }.getOrDefault("")
+        else configuredAiModelSettings().reasoningEffort
+    return when (effort.lowercase()) {
+        "xhigh", "max" -> LlmReasoningEffort.HIGH
+        "off", "minimal" -> LlmReasoningEffort.LOW
+        else -> LlmReasoningEffort.entries.firstOrNull { it.name.equals(effort, ignoreCase = true) } ?: LlmReasoningEffort.MEDIUM
+    }
+}
 
 /**
- * Provider-aware factory: builds the agent engine matching the /welcome provider
- * setting. Shared by the IDE installer and the docs-search bridge so provider
- * selection lives in exactly one place.
+ * Provider-aware factory: builds the agent engine for [use]'s registration (`llms.json`), or the
+ * /welcome provider setting before there was one. Shared by the IDE installer, the docs-search bridge
+ * and every small AI4 job, so provider selection lives in exactly one place: a use on another
+ * provider than chat (box naming on a local model, say) gets its own client.
  */
 fun createLlmBridge(
-    model: String = Ai4ModelDefaults.flagshipModel(),
+    model: String? = null,
     log: LogSink = StdoutLog,
-    reasoningEffort: LlmReasoningEffort = configuredAiReasoningEffort()
-): LlmBridge =
-    if (configuredAiProvider() == "anthropic")
-        AnthropicBridge(model = model, log = log)
-    else
+    reasoningEffort: LlmReasoningEffort? = null,
+    use: String = "ai4.chat"
+): LlmBridge {
+    val modelName = model ?: Ai4ModelDefaults.modelFor(use)
+    val effort = reasoningEffort ?: configuredAiReasoningEffort(use)
+    return if (configuredAiProvider(use) == "anthropic")
+        AnthropicBridge(client = anthropicClientFor(use), model = modelName, log = log, baseUrl = anthropicBaseUrlFor(use), use = use)
+    else {
+        val config = activeAiProviderRuntimeConfig(use)
         OpenAiLlmBridge(
             OpenAiIdeCodexBridge(
-                model = model,
+                runtimeConfig = config,
+                client = openAiClientFromFieldConfig(config),
+                model = modelName,
                 log = log,
-                reasoningEffort = when (reasoningEffort) {
+                reasoningEffort = when (effort) {
                     LlmReasoningEffort.LOW -> ReasoningEffort.LOW
                     LlmReasoningEffort.MEDIUM -> ReasoningEffort.MEDIUM
                     LlmReasoningEffort.HIGH -> ReasoningEffort.HIGH
                 }
             )
         )
+    }
+}
 
 /**
  * The bridge every AI4 chat uses: the configured provider at the flagship model. The box panel and the

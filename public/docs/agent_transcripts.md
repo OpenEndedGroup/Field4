@@ -534,7 +534,7 @@ See [Reading Saved AI4 Chats](ai4_chat_archive.md).
 
 **The repo tools Field's agent edits a checkout with**, in one box. It makes a three-file toy checkout
 in a temporary directory, then searches it, patches a misspelling, and reads the line back, all through
-the same tools AI4 calls when `FIELD_AGENT=field` hands it a docs revision or a landing question. The
+the same tools AI4 calls when a docs revision or a landing question runs on the `field` registration ([LLMs and Keys](llms.md)). The
 rest of its output is what the job's scope refuses: a path outside the readable list, `..`, a symbolic
 link out of the root, `.git`, a read-only page, and a generated file. No model and no API key.
 
@@ -4981,6 +4981,43 @@ same two boxes are lessons 10 and 10b of `canonical_graphics`;
   [`installInto`](reference/alife.md#alife-lbm-kt--shaderlatticeboltzmannsystem--installinto).
 
 [Open →](offline.html?file=assets/agent_transcripts/lattice_boltzmann_cylinder/metadata.edn)
+
+### box_of_smoke
+
+**Smoke in a closed box**, by the stable-fluids method with a real pressure solve. Three boxes: a
+renderer that opens a portrait window, a smoke box that builds a [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) and
+publishes it as `smoke`, with sliders for the pressure sweeps, buoyancy, vorticity confinement and
+the view, and a measure box beneath it (not launched by the transcript) that reads back one frame's
+velocity before and after the projection and tabulates the divergence of both for a sweep of Jacobi
+counts. Launch the measure box to see how far each count gets, cold and warm-started. The smoke
+box's `fragment` tab is the velocity step.
+[Smoke in a box: a pressure solve](afield_four_graphics.md#box-of-smoke) walks through it.
+
+![Billowing grey smoke filling most of a dark box, fed by a bright jet near the floor](assets/afield_four_graphics/box-of-smoke.png)
+
+- Building and measuring the smoke:
+  [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) —
+  [`installInto`](reference/alife.md#alife-smoke-kt--shadersmokesystem--installinto),
+  [`measureDivergence`](reference/alife.md#alife-smoke-kt--shadersmokesystem--measuredivergence).
+
+[Open →](offline.html?file=assets/agent_transcripts/box_of_smoke/metadata.edn)
+
+### smoke_flow_topology
+
+**The skeleton of the smoke's flow.** The renderer and smoke box of `box_of_smoke`, and a topology
+box beneath the smoke that lets the plume rise, reads its velocity back with `smoke.readFlow()` at
+three moments and once before the pressure solve, and draws the critical points and separatrices of
+each, blurred by three cells, over the density. It prints how many points each has with and
+without the blur, and how long the readback took.
+[Flow from a simulation](vector_field_topology.md#flow-from-a-simulation) walks through it.
+
+![Four dark panels of rising smoke with orange and blue separatrices looping around the centres of its rolls](assets/vector_field_topology/smoke.png)
+
+- Reading the flow back:
+  [`readFlow`](reference/alife.md#alife-smoke-kt--shadersmokesystem--readflow),
+  [`SmokeFlow`](reference/alife.md#alife-smoke-kt-smokeflow).
+
+[Open →](offline.html?file=assets/agent_transcripts/smoke_flow_topology/metadata.edn)
 
 ### forest_fire
 

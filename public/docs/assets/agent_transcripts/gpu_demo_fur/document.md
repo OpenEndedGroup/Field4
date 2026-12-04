@@ -17,7 +17,7 @@ From `code`
 The controls; each push constant reads its variable every frame.
 
 ```edn [field-box id="gpu_demo_fur" role="properties"]
-{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 52 "characters" 2019 "sha256" "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3650 "sha256" "88bdd45dc18a41c482fa26e98417f254fa2c357a43e3a89b5003686b05621084"}]}
+{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 52 "characters" 2019 "sha256" "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3652 "sha256" "34bcd857a703ebca282ae93c6c0bffd7fec27139e9578b243bc503e526bb2352"}]}
 ```
 
 ```glsl [field-property box="gpu_demo_fur" name="vertex" path="gpu_demo_fur_vertex_.glsl"]
@@ -139,7 +139,7 @@ module += "fur" to m
 renderer += "shell fur" to module
 
 val camera = Camera()
-camera.at = vec(0.0, 1.1, 1.7)
+camera.at = vec(0.0, 1.25, 1.95)
 camera.target = vec(0.0, 0.0, 0.0)
 m.p = camera.p
 m.m = camera.m

@@ -79,7 +79,7 @@ import kotlin.math.ceil
 
 class OpenAiIdeCodexBridge(
     private val runtimeConfig: AiProviderRuntimeConfig = activeAiProviderRuntimeConfig(),
-    private val client: OpenAIClient = openAiClientFromFieldConfig(),
+    private val client: OpenAIClient = openAiClientFromFieldConfig(runtimeConfig),
     model: String = Ai4ModelDefaults.flagshipModel(),
     private val log: LogSink = StdoutLog,
     private val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM
@@ -118,7 +118,7 @@ class OpenAiIdeCodexBridge(
      * learned from the server's first refusal ([StatelessHistory.contextOverflow]). Null = not known yet.
      */
     @Volatile
-    private var contextTokens: Int? = if (runtimeConfig.provider == "local") configuredLocalAiContextTokens() else null
+    private var contextTokens: Int? = if (runtimeConfig.provider == "local") configuredLocalAiContextTokens(runtimeConfig.use) else null
     /** Characters per input token, from the last response's reported usage (tool schemas included). */
     @Volatile
     private var charsPerToken: Double = StatelessHistory.DEFAULT_CHARS_PER_TOKEN

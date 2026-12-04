@@ -17,6 +17,16 @@
  *     println(lens.paraxialFocalLength())          // ≈ 4.0 mm, as the patent states
  *     val spot = lens.spot(fieldDeg = 30.0)         // [x, y] pairs on the sensor, mm
  *
+ * #### Apertures, vignetting and folds
+ *
+ * A surface with a finite [LensSurface.semiDiameter] is cut off at that height: a ray that meets it
+ * further out is stopped there, and [TracedRay.clippedAt] says where. The aperture stop clips at
+ * [LensPrescription.stopSemiDiameter]. [LensPrescription.relativeIllumination] is the brightness of the
+ * image at a field angle against the centre, counting both the rays the rims stop (vignetting) and the
+ * cos⁴-like falloff of a tilted beam. A [Fold] surface is a plane mirror (or a prism's reflecting face):
+ * rays are traced in the unfolded frame, which is exact for plane mirrors, and
+ * [LensPrescription.foldedPath] and [LensPrescription.sideView] draw them folded.
+ *
  * #### Units and frames
  *
  * Millimetres. The optical axis is +z, from object to image; the first surface's vertex is at z = 0.
@@ -46,6 +56,10 @@ import kotlin.math.sqrt
  * even-power coefficients A₄, A₆, A₈, … in that order, [thickness] the axial distance to the next
  * surface and [index] the refractive index after this surface. A [stop] surface is the aperture stop:
  * a plane that does not refract.
+ * [semiDiameter] is the clear aperture: a ray meeting the surface further than this from the axis is
+ * stopped (infinite, the default, never stops one). A [fold] makes the surface a plane mirror instead
+ * of a refracting one; its [radius] is ignored and [index] is the medium after it (the same glass, for a
+ * reflecting face inside a prism).
  */
 data class LensSurface(
     val radius: Double,
@@ -54,7 +68,12 @@ data class LensSurface(
     val conic: Double = 0.0,
     val asphere: List<Double> = emptyList(),
     val stop: Boolean = false,
+    val semiDiameter: Double = Double.POSITIVE_INFINITY,
+    val fold: Fold? = null,
 ) {
+    /** True for a surface that bends rays by refraction: neither the stop nor a fold mirror. */
+    val refracts: Boolean get() = !stop && fold == null
+
     /** The vertex curvature, 1/[radius]; zero for a plane. */
     val curvature: Double get() = if (radius.isInfinite()) 0.0 else 1.0 / radius
 
@@ -86,8 +105,28 @@ data class LensSurface(
     }
 }
 
-/** A real ray through a [LensPrescription]: the [points] `[x, y, z]` where it met each surface, then the sensor; [ok] is false when it missed a surface or was totally reflected. */
-class TracedRay(val points: List<DoubleArray>, val ok: Boolean) {
+/**
+ * A plane mirror at a surface of a [LensPrescription], turning the axis by [deviationDeg] degrees in the
+ * y–z plane (positive turns +z towards +y, so a 90° fold sends the light upward in a side view). The mirror
+ * is tilted by half the deviation. When [totalInternal] is true it is an uncoated prism face that
+ * reflects only by total internal reflection: a ray meeting it more steeply than the critical angle of
+ * the glass before it leaks out and is lost.
+ */
+data class Fold(val deviationDeg: Double = 90.0, val totalInternal: Boolean = false) {
+    /** The mirror's tilt from the axis, half the deviation, in radians. */
+    val tilt: Double get() = deviationDeg * PI / 360
+}
+
+/**
+ * A real ray through a [LensPrescription]: the [points] `[x, y, z]` (in the unfolded frame) where it met
+ * each surface, then the sensor; [ok] is false when it missed a surface, was totally reflected, or was
+ * stopped. [clippedAt] is the index of the surface whose rim (or failed total internal reflection, or an
+ * element's edge, where the ray would meet this face behind the last) stopped it, the last of its [points]; −1 when nothing did.
+ */
+class TracedRay(val points: List<DoubleArray>, val ok: Boolean, val clippedAt: Int = -1) {
+    /** True when an aperture rim, the stop, or a leaking prism face stopped this ray. */
+    val clipped: Boolean get() = clippedAt >= 0
+
     /** Where the ray reached the sensor plane, `[x, y]`, or `null` when it did not. */
     val image: DoubleArray? get() = if (ok) points.last().let { doubleArrayOf(it[0], it[1]) } else null
 }
@@ -117,7 +156,7 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
         var y = 1.0
         var nu = 0.0
         for ((i, s) in surfaces.withIndex()) {
-            if (!s.stop) nu -= y * (s.index - indexBefore(i)) * s.curvature
+            if (s.refracts) nu -= y * (s.index - indexBefore(i)) * s.curvature
             if (i < surfaces.size - 1) y += s.thickness * nu / s.index
         }
         return -1.0 / nu
@@ -129,15 +168,16 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
      */
     fun petzvalSum(): Double = surfaces.withIndex().sumOf { (i, s) ->
         val n = indexBefore(i)
-        if (s.stop) 0.0 else (s.index - n) * s.curvature / (n * s.index)
+        if (s.refracts) (s.index - n) * s.curvature / (n * s.index) else 0.0
     }
 
     /**
      * Trace a ray from a distant object at [fieldDeg] degrees through the point ([px], [py]) of the stop,
      * in units of the stop's radius (so the unit disc is the open aperture). The sensor sits [defocus]
-     * further back than [sensorZ].
+     * further back than [sensorZ]. With [clip] the rims and the stop stop rays that meet them outside
+     * their semi-diameters; without it every surface is unbounded.
      */
-    fun trace(fieldDeg: Double, px: Double, py: Double, defocus: Double = 0.0): TracedRay {
+    fun trace(fieldDeg: Double, px: Double, py: Double, defocus: Double = 0.0, clip: Boolean = true): TracedRay {
         val a = fieldDeg * PI / 180
         val dir = doubleArrayOf(0.0, sin(a), cos(a))
         val zStop = vertices[stopIndex]
@@ -166,18 +206,50 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
                 ly -= (-j10 * ex + j00 * ey) / det
             }
         }
-        return launch(z0, lx, ly, dir, defocus)
+        return launch(z0, lx, ly, dir, defocus, clip)
     }
 
-    private fun launch(z0: Double, lx: Double, ly: Double, dir: DoubleArray, defocus: Double): TracedRay {
+    /**
+     * Follow one ray from the launch plane at [z0]. With [edges] a ray that meets a surface behind the one
+     * before it is stopped there: it is above an element's edge, where the element's faces cross.
+     * Only [pupilArea] asks for that so far; [trace] and the spots it feeds still let such rays through.
+     */
+    private fun launch(z0: Double, lx: Double, ly: Double, dir: DoubleArray, defocus: Double, clip: Boolean = false, edges: Boolean = false): TracedRay {
         var p = doubleArrayOf(lx, ly, z0)
         var d = dir
         val points = mutableListOf(p)
+        // Where the ray last met glass or a mirror. The stop is only a plane, which a ray may cross
+        // after a concave face that bulges in front of it, so it does not count.
+        var last = p
         for ((i, s) in surfaces.withIndex()) {
-            val hit = intersect(s, vertices[i], p, d) ?: return TracedRay(points, false)
+            val f = s.fold
+            val hit = (if (f != null) foldHit(f, vertices[i], p, d) else intersect(s, vertices[i], p, d)) ?: return TracedRay(points, false)
             p = hit
             points += p
+            if (edges && !s.stop) {
+                // Each surface lies ahead of the one before. Above an element's edge, where its two
+                // faces cross, the next face's intersection is behind the last: there is no glass there,
+                // so the edge stops the ray as a rim would.
+                val ahead = (p[0] - last[0]) * d[0] + (p[1] - last[1]) * d[1] + (p[2] - last[2]) * d[2]
+                if (ahead <= 0) return TracedRay(points, false, i)
+            }
+            if (!s.stop) last = p
+            if (clip) {
+                val limit = if (i == stopIndex) minOf(stopSemiDiameter, s.semiDiameter) else s.semiDiameter
+                val r = if (f != null) mirrorRadius(f, vertices[i], p) else sqrt(p[0] * p[0] + p[1] * p[1])
+                if (r > limit * (1 + 1e-9)) return TracedRay(points, false, i)
+            }
             if (s.stop) continue
+            if (f != null) {
+                // A plane mirror in the unfolded frame leaves the direction alone; an uncoated face
+                // reflects only beyond the critical angle.
+                if (f.totalInternal) {
+                    val cosI = abs(d[1] * cos(f.tilt) - d[2] * sin(f.tilt))
+                    val n = indexBefore(i)
+                    if (n * n * (1 - cosI * cosI) < 1) return TracedRay(points, false, i)
+                }
+                continue
+            }
             val nrm = normal(s, p)
             d = refract(d, nrm, indexBefore(i), s.index) ?: return TracedRay(points, false)
         }
@@ -236,26 +308,127 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
     }
 
     /**
-     * The largest height at which rays from fields 0 up to [maxFieldDeg] cross each surface: the clear
-     * semi-aperture a drawing of the elements needs.
+     * The largest height at which rays from fields 0 up to [maxFieldDeg] cross each surface, with no rim
+     * stopping them: the clear semi-aperture each surface would need to pass the whole stop. On a fold
+     * mirror it is the distance from the mirror's centre, measured in its tilted plane.
      */
     fun clearSemiApertures(maxFieldDeg: Double): List<Double> {
         val out = DoubleArray(surfaces.size)
         for (f in listOf(0.0, maxFieldDeg * 0.5, maxFieldDeg, -maxFieldDeg)) for (py in listOf(-1.0, 1.0)) {
-            val r = trace(f, 0.0, py)
+            val r = trace(f, 0.0, py, clip = false)
             for (i in surfaces.indices) {
                 val p = r.points.getOrNull(i + 1) ?: break
-                out[i] = max(out[i], sqrt(p[0] * p[0] + p[1] * p[1]))
+                val fold = surfaces[i].fold
+                out[i] = max(out[i], if (fold != null) mirrorRadius(fold, vertices[i], p) else sqrt(p[0] * p[0] + p[1] * p[1]))
             }
         }
         return out.toList()
     }
 
     /**
+     * The fraction of the rays aimed over the stop from [fieldDeg] (a [grid]×[grid] square kept inside the
+     * unit disc, as [spot] uses) that a rim stops before the sensor. Zero when the stop alone limits the
+     * beam; this is the vignetting a lens designer quotes.
+     */
+    fun vignetting(fieldDeg: Double, grid: Int = 31): Double {
+        var all = 0
+        var stopped = 0
+        for (j in 0 until grid) for (i in 0 until grid) {
+            val px = -1 + 2.0 * (i + 0.5) / grid
+            val py = -1 + 2.0 * (j + 0.5) / grid
+            if (px * px + py * py > 1) continue
+            all++
+            if (!trace(fieldDeg, px, py).ok) stopped++
+        }
+        return if (all == 0) 0.0 else stopped.toDouble() / all
+    }
+
+    /**
+     * The cross-section, in mm², of the beam from a distant point at [fieldDeg] that reaches the sensor,
+     * measured square to the beam in front of the lens: a [grid]×[grid] lattice of parallel rays over the
+     * entrance pupil, each one kept only if no rim, the stop, an element's edge (where its faces cross) or a leaking
+     * prism face stopped it. For a bare
+     * stop facing the light it is the stop's area times the cosine of the field angle.
+     */
+    fun pupilArea(fieldDeg: Double, grid: Int = 64): Double {
+        val a = fieldDeg * PI / 180
+        val dir = doubleArrayOf(0.0, sin(a), cos(a))
+        val z0 = vertices.min() - 1.0
+        // The stop's rim, aimed through any glass in front of it, bounds the beam in the launch plane.
+        val centre = trace(fieldDeg, 0.0, 0.0, clip = false).points[0]
+        var hx = 0.0
+        var hy = 0.0
+        for (k in 0 until 16) {
+            val t = 2 * PI * k / 16
+            val p = trace(fieldDeg, cos(t), sin(t), clip = false).points[0]
+            hx = max(hx, abs(p[0] - centre[0]))
+            hy = max(hy, abs(p[1] - centre[1]))
+        }
+        hx *= 1.25
+        hy *= 1.25
+        var passed = 0
+        for (j in 0 until grid) for (i in 0 until grid) {
+            val lx = centre[0] - hx + 2 * hx * (i + 0.5) / grid
+            val ly = centre[1] - hy + 2 * hy * (j + 0.5) / grid
+            if (launch(z0, lx, ly, dir, 0.0, clip = true, edges = true).ok) passed++
+        }
+        // Each lattice cell is (2hx/grid)·(2hy/grid) in the launch plane, cos(a) of that square to the beam.
+        return passed * (2 * hx / grid) * (2 * hy / grid) * cos(a)
+    }
+
+    /**
+     * The image's brightness at [fieldDeg] against its centre, for a uniformly bright distant scene: the
+     * beam that gets through ([pupilArea], so vignetting and the tilted pupil both count) divided by the
+     * sensor area that a small patch of sky at that angle lands on. That area comes from the chief ray's
+     * image height h(θ): a solid angle sin θ dθ dφ lands on h·dh/dθ·dφ / … so the ratio is
+     * `A(θ)/A(0) · f² sin θ / (h · dh/dθ)`, with f = dh/dθ at the centre. An unvignetted thin lens at its
+     * stop gives cos⁴θ.
+     */
+    fun relativeIllumination(fieldDeg: Double, grid: Int = 64): Double {
+        if (abs(fieldDeg) < 1e-9) return 1.0
+        val d = 0.05
+        fun h(f: Double) = trace(f, 0.0, 0.0, clip = false).image?.get(1) ?: Double.NaN
+        val f0 = (h(d) - h(-d)) / (2 * d * PI / 180)
+        val hh = h(fieldDeg)
+        val dh = (h(fieldDeg + d) - h(fieldDeg - d)) / (2 * d * PI / 180)
+        val area = pupilArea(fieldDeg, grid) / pupilArea(0.0, grid)
+        return area * f0 * f0 * sin(abs(fieldDeg) * PI / 180) / abs(hh * dh)
+    }
+
+    /**
+     * Where a ray's points land in the side view once every fold mirror has turned the light: one `[z, y]`
+     * pair per point of [ray], in millimetres of the drawing (the unfolded frame before the first fold).
+     */
+    fun foldedPath(ray: TracedRay): List<DoubleArray> = ray.points.mapIndexed { k, p ->
+        // points[0] is the launch point; points[k] is where the ray met surface k − 1.
+        foldFrame(k - 1).apply(p[2], p[1])
+    }
+
+    /** The drawing transform in force after surface [i]: every fold at or before it applied. */
+    private fun foldFrame(i: Int): Frame2 = frames[foldsUpTo[i.coerceIn(-1, surfaces.size - 1) + 1]]
+
+    /** foldsUpTo[i + 1] counts the folds among surfaces 0..i. */
+    private val foldsUpTo: IntArray = IntArray(surfaces.size + 1).also { c ->
+        for (i in surfaces.indices) c[i + 1] = c[i] + if (surfaces[i].fold != null) 1 else 0
+    }
+
+    private val frames: List<Frame2> = buildList {
+        var t = Frame2.IDENTITY
+        add(t)
+        for ((i, s) in surfaces.withIndex()) {
+            val f = s.fold ?: continue
+            t = t.then(Frame2.reflection(vertices[i], 2 * f.tilt))
+            add(t)
+        }
+    }
+
+    /**
      * A side view for a `showPlane` figure: each glass element as a filled outline (its two surfaces'
-     * profiles from [LensSurface.sag], out to the clear apertures for [maxFieldDeg]), the stop, the
-     * sensor, and a fan of [rays] meridional rays from each angle in [fields], each fan in its colour from
-     * [colors]. A point (z, y) in millimetres is drawn at (`left + z·scale`, `axis − y·scale`).
+     * profiles from [LensSurface.sag], out to each surface's [LensSurface.semiDiameter], or to the clear
+     * apertures for [maxFieldDeg] when it has none), every fold mirror as a line, the stop, the sensor,
+     * and a fan of [rays] meridional rays from each angle in [fields], each fan in its colour from
+     * [colors]. A ray a rim stops is drawn faint up to where it hit, with a short red bar there. A point
+     * (z, y) in millimetres is drawn at (`left + z·scale`, `axis − y·scale`), after the folds.
      */
     fun sideView(
         fields: List<Double>,
@@ -268,46 +441,87 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
     ): List<FLine> {
         fun px(z: Double) = left + z * scale
         fun py(y: Double) = axis - y * scale
-        val clear = clearSemiApertures(maxFieldDeg).map { it * 1.05 }
+        val needed = clearSemiApertures(maxFieldDeg).map { it * 1.05 }
+        val clear = surfaces.mapIndexed { i, s ->
+            when {
+                s.fold != null && s.semiDiameter.isFinite() -> s.semiDiameter * abs(sin(s.fold.tilt))
+                s.fold != null -> needed[i] * abs(sin(s.fold.tilt))
+                s.semiDiameter.isFinite() -> s.semiDiameter
+                else -> needed[i]
+            }
+        }
         val out = mutableListOf<FLine>()
+        fun FLine.to(frame: Frame2, z: Double, y: Double, first: Boolean) {
+            val q = frame.apply(z, y)
+            if (first) moveTo(px(q[0]), py(q[1])) else lineTo(px(q[0]), py(q[1]))
+        }
+        // A surface's profile z at height y: the sag, or a fold mirror's tilted line.
+        fun profile(i: Int, y: Double): Double {
+            val s = surfaces[i]
+            val f = s.fold
+            return if (f != null) vertices[i] + y / kotlin.math.tan(f.tilt) else vertices[i] + s.sag(minOf(abs(y), clear[i]))
+        }
         for (i in surfaces.indices) {
             if (surfaces[i].index == 1.0 || surfaces[i].stop || i + 1 >= surfaces.size) continue
-            val a = surfaces[i]
-            val b = surfaces[i + 1]
-            val h = max(clear[i], clear[i + 1])
+            val h = if (surfaces[i].fold != null || surfaces[i + 1].fold != null) minOf(clear[i], clear[i + 1]) else max(clear[i], clear[i + 1])
+            val frame = foldFrame(i)
             out += FLine().also { f ->
                 for (k in 0..40) {
                     val y = -h + 2 * h * k / 40
-                    val z = vertices[i] + a.sag(minOf(abs(y), clear[i]))
-                    if (k == 0) f.moveTo(px(z), py(y)) else f.lineTo(px(z), py(y))
+                    f.to(frame, profile(i, y), y, k == 0)
                 }
                 for (k in 40 downTo 0) {
                     val y = -h + 2 * h * k / 40
-                    f.lineTo(px(vertices[i + 1] + b.sag(minOf(abs(y), clear[i + 1]))), py(y))
+                    f.to(frame, profile(i + 1, y), y, false)
                 }
                 f.close()
                 f.filled = true
-                f.color = Vec4(0.4f, 0.9f, 1.0f, if (a.index > 1.6) 0.4f else 0.2f)
+                f.color = Vec4(0.4f, 0.9f, 1.0f, if (surfaces[i].index > 1.6) 0.4f else 0.2f)
+            }
+        }
+        for ((i, s) in surfaces.withIndex()) {
+            val fold = s.fold ?: continue
+            // The mirror itself, in the frame before it turns the light (points on it are fixed by the turn).
+            val h = clear[i]
+            out += FLine().also { f ->
+                f.to(foldFrame(i - 1), profile(i, -h), -h, true)
+                f.to(foldFrame(i - 1), profile(i, h), h, false)
+                f.color = if (fold.totalInternal) Vec4(0.7f, 0.95f, 1f, 0.9f) else Vec4(1f, 1f, 1f, 0.9f)
+                f.thickness = 2.0
             }
         }
         val stopZ = vertices[stopIndex]
         for (sgn in listOf(-1.0, 1.0)) out += FLine().also { f ->
-            f.moveTo(px(stopZ), py(sgn * stopSemiDiameter))
-            f.lineTo(px(stopZ), py(sgn * (stopSemiDiameter + 0.4 * clear.max())))
+            val frame = foldFrame(stopIndex)
+            f.to(frame, stopZ, sgn * stopSemiDiameter, true)
+            f.to(frame, stopZ, sgn * (stopSemiDiameter + 0.4 * clear.max()), false)
             f.color = Vec4(1f, 1f, 1f, 0.8f)
             f.thickness = 2.5
         }
-        val images = fields.mapNotNull { trace(it, 0.0, 0.0).image?.let { p -> abs(p[1]) } }
-        val sensorHalf = max(clear.last(), (images.maxOrNull() ?: 0.0) * 1.1)
+        // Rims: a short dark bar at the edge of each surface that has a finite semi-diameter.
+        for ((i, s) in surfaces.withIndex()) {
+            if (s.stop || s.fold != null || !s.semiDiameter.isFinite()) continue
+            for (sgn in listOf(-1.0, 1.0)) out += FLine().also { f ->
+                val y = sgn * s.semiDiameter
+                f.to(foldFrame(i), profile(i, y), y, true)
+                f.to(foldFrame(i), profile(i, y), y + sgn * 0.15 * clear.max(), false)
+                f.color = Vec4(1f, 1f, 1f, 0.5f)
+                f.thickness = 2.0
+            }
+        }
+        val images = fields.mapNotNull { trace(it, 0.0, 0.0, clip = false).image?.let { p -> abs(p[1]) } }
+        val sensorHalf = max(needed.last(), (images.maxOrNull() ?: 0.0) * 1.1)
         out += FLine().also { f ->
-            f.moveTo(px(sensorZ), py(-sensorHalf))
-            f.lineTo(px(sensorZ), py(sensorHalf))
+            val frame = foldFrame(surfaces.size - 1)
+            f.to(frame, sensorZ, -sensorHalf, true)
+            f.to(frame, sensorZ, sensorHalf, false)
             f.color = Vec4(1f, 1f, 1f, 0.6f)
             f.thickness = 2.0
         }
         for ((n, field) in fields.withIndex()) for (k in 0 until rays) {
             val r = trace(field, 0.0, -1 + 2.0 * k / (rays - 1) * 0.98 + 0.01)
-            if (!r.ok) continue
+            if (!r.ok && !r.clipped) continue
+            val path = foldedPath(r)
             out += FLine().also { f ->
                 // From where the ray enters the drawing, a little in front of the first glass.
                 val p0 = r.points[0]
@@ -316,9 +530,17 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
                 val t = (z0 - p0[2]) / (p1[2] - p0[2])
                 f.moveTo(px(z0), py(p0[1] + t * (p1[1] - p0[1])))
                 // The stop is not drawn as a corner: in the patent lens it lies behind the first vertex.
-                for ((i, p) in r.points.drop(1).withIndex()) if (i >= surfaces.size || !surfaces[i].stop) f.lineTo(px(p[2]), py(p[1]))
-                f.color = colors[n % colors.size]
+                for ((i, q) in path.drop(1).withIndex()) if (i >= surfaces.size || !surfaces[i].stop || i == r.clippedAt) f.lineTo(px(q[0]), py(q[1]))
+                val c = colors[n % colors.size]
+                f.color = if (r.clipped) Vec4(c.x, c.y, c.z, c.w * 0.35f) else c
                 f.thickness = 1.0
+            }
+            if (r.clipped) out += FLine().also { f ->
+                val q = path.last()
+                f.moveTo(px(q[0]) - 4, py(q[1]))
+                f.lineTo(px(q[0]) + 4, py(q[1]))
+                f.color = Vec4(1f, 0.3f, 0.3f, 1f)
+                f.thickness = 2.5
             }
         }
         return out
@@ -333,7 +555,7 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
         name,
         surfaces.map { s ->
             var m = 1.0 / (k * k * k)
-            s.copy(radius = s.radius * k, thickness = s.thickness * k, asphere = s.asphere.map { a -> (a * m).also { m /= k * k } })
+            s.copy(radius = s.radius * k, thickness = s.thickness * k, semiDiameter = s.semiDiameter * k, asphere = s.asphere.map { a -> (a * m).also { m /= k * k } })
         },
         stopSemiDiameter * k,
     )
@@ -348,6 +570,50 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
     }
 
     companion object {
+        /** Where a ray from [p] along [d] meets the tilted plane of fold [f], centred on the axis at [zv]. */
+        private fun foldHit(f: Fold, zv: Double, p: DoubleArray, d: DoubleArray): DoubleArray? {
+            // The mirror's normal in the unfolded frame: square to the line z = zv + y·cot(tilt) in y–z.
+            val ny = cos(f.tilt)
+            val nz = -sin(f.tilt)
+            val den = ny * d[1] + nz * d[2]
+            if (abs(den) < 1e-12) return null
+            val t = (ny * (0 - p[1]) + nz * (zv - p[2])) / den
+            return doubleArrayOf(p[0] + t * d[0], p[1] + t * d[1], p[2] + t * d[2])
+        }
+
+        /** How far the point [p] on fold [f]'s mirror is from the mirror's centre, measured in its plane. */
+        private fun mirrorRadius(f: Fold, zv: Double, p: DoubleArray): Double {
+            val s = p[1] * sin(f.tilt) + (p[2] - zv) * cos(f.tilt)
+            return sqrt(p[0] * p[0] + s * s)
+        }
+
+        /**
+         * A periscope: [lens] behind a right-angle prism of side [prismSide] mm and index [prismIndex] that
+         * turns the light by [deviationDeg] (90° turns light coming down through a phone's back into a lens
+         * lying along the phone). The prism's long face reflects by total internal reflection unless
+         * [mirrored]; its two short faces are square apertures modelled as discs of radius side / 2. [gap]
+         * is the air between the prism and the lens. A plane block in the parallel light from a distant
+         * object changes neither the focal length nor the sharpness: only what gets through.
+         */
+        fun periscope(
+            lens: LensPrescription,
+            prismSide: Double,
+            prismIndex: Double = 1.517,
+            gap: Double = 0.5,
+            deviationDeg: Double = 90.0,
+            mirrored: Boolean = false,
+        ): LensPrescription {
+            val half = prismSide / 2
+            val stopped = if (lens.surfaces.any { it.stop }) lens.surfaces else
+                listOf(LensSurface(Double.POSITIVE_INFINITY, 0.0, 1.0, stop = true)) + lens.surfaces
+            val prism = listOf(
+                LensSurface(Double.POSITIVE_INFINITY, half, prismIndex, semiDiameter = half),
+                LensSurface(Double.POSITIVE_INFINITY, half, prismIndex, fold = Fold(deviationDeg, totalInternal = !mirrored)),
+                LensSurface(Double.POSITIVE_INFINITY, gap, 1.0, semiDiameter = half),
+            )
+            return LensPrescription("${lens.name}, folded", prism + stopped, lens.stopSemiDiameter)
+        }
+
         private fun intersect(s: LensSurface, zv: Double, p: DoubleArray, d: DoubleArray): DoubleArray? {
             // Start from the vertex plane, then Newton on f(t) = z(t) − zv − sag(ρ(t)).
             var t = (zv - p[2]) / d[2]
@@ -457,5 +723,29 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
             ),
             stopSemiDiameter = 4.0 / 1.8 / 2,
         )
+    }
+}
+
+/** A rotation-or-reflection plus a shift of the side view's (z, y) plane, for drawing folded light. */
+private class Frame2(val a: Double, val b: Double, val c: Double, val d: Double, val tz: Double, val ty: Double) {
+    fun apply(z: Double, y: Double): DoubleArray = doubleArrayOf(a * z + b * y + tz, c * z + d * y + ty)
+
+    /** This frame applied after [m]: q ↦ this(m(q)). */
+    fun then(m: Frame2): Frame2 = Frame2(
+        a * m.a + b * m.c, a * m.b + b * m.d,
+        c * m.a + d * m.c, c * m.b + d * m.d,
+        a * m.tz + b * m.ty + tz, c * m.tz + d * m.ty + ty,
+    )
+
+    companion object {
+        val IDENTITY = Frame2(1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+
+        /** The mirror image across the line through (z, y) = ([z0], 0) at angle [twice] / 2 from the z axis. */
+        fun reflection(z0: Double, twice: Double): Frame2 {
+            val cs = cos(twice)
+            val sn = sin(twice)
+            // q ↦ P + R(q − P) with P = (z0, 0) and R = [[cs, sn], [sn, −cs]].
+            return Frame2(cs, sn, sn, -cs, z0 - cs * z0, -sn * z0)
+        }
     }
 }

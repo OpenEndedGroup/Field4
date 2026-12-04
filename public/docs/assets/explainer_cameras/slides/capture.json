@@ -211,6 +211,37 @@
    "inFront": false,
    "captureSha256": "5c3e0859d7d17f79dbc078ed90846f158c7fb5d6b41db2f032dc7660871a4d92",
    "sha256": "a2064ea09dbf65d78e01dd93e9a2eaebd5e0330ba7ff1601434d9aa0d6ebd14c"
+  },
+  {
+   "file": "rims.png",
+   "view": "30 / 33 \u00b7 Rims",
+   "figures": 1,
+   "inFront": true,
+   "transcriptSha256": "b9a1d778b1be6e17a7c38cac7f86cf573f56b79c85f02a269fbc7c545e8d2b22",
+   "capturedAt": "2026-12-03",
+   "captureSha256": "12307c3c464066c2988da60754b5f0ba1e772f39de4115b0273815909924066b",
+   "sha256": "c24e3d941747fe77ab41e3ec01949b4d0cf6e03b63e8600a02620deeb53cb1f7"
+  },
+  {
+   "file": "relative-illumination.png",
+   "view": "31 / 33 \u00b7 Relative illumination",
+   "figures": 1,
+   "inFront": true,
+   "transcriptSha256": "b9a1d778b1be6e17a7c38cac7f86cf573f56b79c85f02a269fbc7c545e8d2b22",
+   "capturedAt": "2026-12-03",
+   "captureSha256": "772c8df04c54a7f6c2130c80c53d62c49efd55dc041142fd7c9430ee847c796b",
+   "sha256": "609f3d357f5da6478bd8cedf47565b9bffb3323f9a89a2172327f350ac5d986b"
+  },
+  {
+   "file": "folded-light.png",
+   "view": "32 / 33 \u00b7 Folded light",
+   "figures": 1,
+   "inFront": true,
+   "transcriptSha256": "b9a1d778b1be6e17a7c38cac7f86cf573f56b79c85f02a269fbc7c545e8d2b22",
+   "capturedAt": "2026-12-03",
+   "captureSha256": "9c3eba122816d9c0c7f10c0649d719fc5047ddc3022db0edf911fb45c10f591f",
+   "sha256": "a9718384b5c52ade5078609987d2806abba52137fbfe8fea9fc4d0198bc68139"
   }
- ]
+ ],
+ "note": "Slides added later carry their own transcriptSha256: the deck they were captured from."
 }

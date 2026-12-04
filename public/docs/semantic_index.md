@@ -29,7 +29,17 @@ document, a box, or a property.
 
 The index holds the files as they were at the last rebuild, not every earlier
 version of every box. When the workspace has changed since, Field marks the
-index stale; rebuild it to pick up the changes.
+index stale; rebuild it to pick up the changes. Field also rebuilds a stale index
+by itself once the workspace has been quiet for half an hour
+(`AFIELD_SEMANTIC_IDLE_REBUILD=0` turns that off).
+
+A rebuild embeds only what changed: entries whose text is unchanged keep their
+vectors, and entries that are gone are removed, so a few edited documents take
+seconds rather than re-embedding everything. It embeds on two threads at the
+operating system's background priority, so it gives way to anything else you run.
+`AFIELD_SEMANTIC_EMBED_THREADS` sets the thread count, and
+`AFIELD_SEMANTIC_FULL_REBUILD=1` embeds everything again. Changing the model,
+dimension or token limit always rebuilds from scratch.
 
 ## Ranking and privacy
 

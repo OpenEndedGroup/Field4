@@ -14,10 +14,12 @@ import json
 import os
 import plistlib
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -52,6 +54,10 @@ class Isolated(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FIELD_WORKTREE_BASE": str(self.tmp / "wt"), "FIELD_WORKSPACE": str(self.tmp / "ws")})
         env.start()
         self.addCleanup(env.stop)
+        import llms
+        isolation = llms.isolated(home / ".afield")
+        isolation.__enter__()
+        self.addCleanup(isolation.__exit__, None, None, None)
 
 
 class FieldScheduler(Isolated):
@@ -107,10 +113,17 @@ class FieldScheduler(Isolated):
             state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
             self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
 
-    def test_claude_routine_runs_may_launch_agents(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+    def test_claude_routine_runs_in_auto_mode_with_every_tool(self):
+        # the playbooks wait on builds with Monitor and launch agents with Agent; a fixed tool list
+        # under acceptEdits denied the first (2026-12-04)
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
-        self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "auto")
+        self.assertNotIn("--allowedTools", argv)
+        import llms  # noqa: PLC0415
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            fixer = llms.headless_argv({"cli": "claude"}, edits=True)
+        self.assertEqual(fixer[fixer.index("--permission-mode") + 1], "acceptEdits", "the lander's fixer keeps its narrower contract")
 
     def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
         write_routine(self.tmp, "alpha", kind="command", command="false")
@@ -127,6 +140,8 @@ class FieldScheduler(Isolated):
         job = routines.scheduler_plist(self.tmp, ["alpha"], "codex")
         self.assertEqual(job["StartInterval"], 60)
         self.assertEqual(job["EnvironmentVariables"], {"FIELD_AGENT": "codex"})
+        # Its runs inherit this; at "Background" their builds crawl while holding the machine slot.
+        self.assertEqual(job["ProcessType"], "Standard")
         path = routines.scheduler_path()
         path.parent.mkdir(parents=True)
         path.write_bytes(plistlib.dumps(job))
@@ -137,6 +152,26 @@ class FieldScheduler(Isolated):
         with self.assertRaises(subprocess.TimeoutExpired):
             routines.run_bounded([sys.executable, "-c", "import time; time.sleep(30)"],
                                  timeout=0.05, input=None)
+
+    def test_a_capped_run_takes_down_commands_in_their_own_process_group(self):
+        # An agent's shell tool starts each command in a group of its own, as this child does.
+        pid_file = self.tmp / "child.pid"
+        script = ("import subprocess, sys, time\n"
+                  "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+                  f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+                  "time.sleep(60)\n")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            routines.run_bounded([sys.executable, "-c", script], timeout=2, input=None)
+        child = int(pid_file.read_text())
+        for _ in range(50):
+            try:
+                os.kill(child, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            os.kill(child, signal.SIGKILL)
+            self.fail("the command in its own process group outlived the capped run")
 
 
 class TheCheckoutsRoutines(unittest.TestCase):
@@ -233,12 +268,14 @@ class Install(Isolated):
         self.assertEqual([(e["Hour"], e["Minute"]) for e in plist["StartCalendarInterval"]],
                          [(h, 20) for h in (0, 4, 8, 12, 16, 20)])
         self.assertTrue(plist["LowPriorityIO"])
+        self.assertEqual(plist["ProcessType"], "Background")  # a command takes no machine slot
 
     def test_launchd_weekly(self) -> None:
         write_routine(self.tmp, "weekly", schedule="30 21 * * 0")
         rendered = routines.render_install(routines.find("weekly", self.tmp), "launchd", self.tmp)
         plist = plistlib.loads(rendered["text"].split("-->\n", 1)[1].encode())
         self.assertEqual(plist["StartCalendarInterval"], {"Minute": 30, "Hour": 21, "Weekday": 0})
+        self.assertEqual(plist["ProcessType"], "Standard")  # an agent's builds do
 
     def test_cron_line(self) -> None:
         write_routine(self.tmp, "alpha", schedule="2 5 * * *")
@@ -431,6 +468,35 @@ class ScheduleHealth(Isolated):
         (folder / 'last-run.json').write_text(json.dumps(state))
         self.assertEqual(self.health()['state'], 'failed')
 
+    def test_a_picked_up_failure_stops_raising_the_alarm_but_a_success_needs_no_note(self):
+        # 2026-12-03: nightly-ci hit its 4 h cap at 04:33, was resumed and landed by 09:00, and
+        # the 12:31 audit still sent "nightly-ci: failed", because nothing wrote the pickup down.
+        import json
+        folder = routines.RUN_LOGS / 'alpha'
+        folder.mkdir(parents=True, exist_ok=True)
+        log, older = folder / '20261106-050000-000000.log', folder / '20261105-050000-000000.log'
+        log.write_text('# routine alpha at 2026-11-06T05:00:00+01:00 in /tmp\n# exit 124\n')
+        older.write_text('# routine alpha at 2026-11-05T05:00:00+01:00 in /tmp\n# exit 1\n')
+        state = {'startedAt': '2026-11-06T05:00:00+01:00', 'log': str(log), 'exit': 124}
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(older), 'resume'))
+        with routines.routine_lock('alpha'):
+            self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'failed')
+        with mock.patch.object(routines, 'local_clock', return_value=self.now):
+            note = routines.record_pickup(self.routine, str(log), 'resume in a terminal')
+        self.assertEqual(note, {'by': 'resume in a terminal', 'at': self.now.isoformat()})
+        result = self.health()
+        self.assertEqual(result['state'], 'picked-up')
+        self.assertIn('Runner exited 124; picked up', result['message'])
+        self.assertEqual(json.loads((folder / 'last-run.json').read_text())['exit'], 124)
+        state['exit'] = 0
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'recorded')
+        with self.assertRaises(SystemExit):
+            routines.record_pickup(self.routine, '/etc/passwd', 'resume')
+
     def test_catch_up_executes_once_and_records_completion(self):
         import json
         import shlex
@@ -520,24 +586,27 @@ class Factory(Isolated):
 
     def setUp(self) -> None:
         super().setUp()
-        import field_agent
-        saved = os.environ.pop("FIELD_AGENT", None)
-        self.addCleanup(lambda: saved is not None and os.environ.__setitem__("FIELD_AGENT", saved))
-        patcher = mock.patch.object(field_agent, "AGENT_FILE", self.tmp / "no-agent-file")
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def test_configure_round_trips_and_empty_clears(self):
+        import llms
         write_routine(self.tmp, "alpha")
         result = routines.configure("alpha", self.tmp, enabled=True, schedule="30 2 * * 3", runner="codex",
                                     model="gpt-x", effort="high", note="be brief")
-        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "runner": "codex",
-                                           "model": "gpt-x", "effort": "high", "note": "be brief"})
+        # The runner, model and effort are a registration in llms.json now, not this entry.
+        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "note": "be brief"})
+        data = llms.load()
+        self.assertEqual(data["uses"]["routine.alpha"], "codex-gpt-x-high")
+        self.assertEqual(data["registrations"]["codex-gpt-x-high"], {"cli": "codex", "model": "gpt-x", "effort": "high"})
+        self.assertEqual(routines.runner_choice(routines.find("alpha", self.tmp), {})["registration"], "codex-gpt-x-high")
         self.assertTrue(any("not installed" in w for w in result["warnings"]))
         routines.configure("alpha", self.tmp, schedule="", model="")
         entry = routines.load_config(self.tmp)["routines"]["alpha"]
         self.assertNotIn("schedule", entry)
-        self.assertNotIn("model", entry)
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "codex-high", "the same CLI and effort, no model")
+        routines.configure("alpha", self.tmp, runner="pi")
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "pi", "a bare CLI is its plainest registration")
+        routines.configure("alpha", self.tmp, runner="", model="", effort="")
+        self.assertNotIn("routine.alpha", llms.load()["uses"], "all three empty: inherit `routines` again")
         self.assertEqual(routines.enabled_names(routines.load_config(self.tmp)), {"alpha"})
 
     def test_configure_refuses_what_the_dispatcher_cannot_run(self):
@@ -560,22 +629,34 @@ class Factory(Isolated):
         self.assertEqual((entry["schedule"], entry["suggestedSchedule"]), ("0 3 * * *", "0 1 * * *"))
 
     def test_runner_choice_order_and_recommendation(self):
+        import llms
         write_routine(self.tmp, "alpha", runner="codex", **{"codex-model": "gpt-rec", "claude-model": "opus", "effort": "medium"})
         routine = routines.find("alpha", self.tmp)
-        self.assertEqual(routines.runner_choice(routine, {}),
-                         {"runner": "codex", "model": "gpt-rec", "effort": "medium", "source": "routine"})
+        choice = routines.runner_choice(routine, {})
+        self.assertEqual({k: choice[k] for k in ("runner", "registration", "model", "effort")},
+                         {"runner": "codex", "registration": "codex", "model": "gpt-rec", "effort": "medium"})
+        self.assertEqual(choice["source"], "suggested by routine.alpha")
         with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
-            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus")
-            machine = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"})
-            self.assertEqual((machine["runner"], machine["model"], machine["source"]), ("codex", "gpt-mine", "this machine"))
-        # A machine model chosen for codex is not handed to claude.
-        explicit = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"}, runner="claude")
+            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus", "FIELD_AGENT outranks the suggestion")
+        llms.add("codex-mine", {"cli": "codex", "model": "gpt-mine"})
+        llms.set_use("routine.alpha", "codex-mine")
+        mine = routines.runner_choice(routine, {})
+        self.assertEqual((mine["runner"], mine["model"], mine["source"]), ("codex", "gpt-mine", "llms.json: routine.alpha"))
+        with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
+            self.assertEqual(routines.runner_choice(routine, {})["registration"], "codex-mine",
+                             "the routine's own choice outranks FIELD_AGENT")
+        llms.set_use("routine.alpha", "")
+        llms.set_use("routines", "pi")
+        self.assertEqual(routines.runner_choice(routine, {})["runner"], "pi", "`routines` outranks the suggestion")
+        # A model chosen for codex is not handed to claude.
+        explicit = routines.runner_choice(routine, {}, runner="claude")
         self.assertEqual((explicit["runner"], explicit["model"]), ("claude", "opus"))
+        llms.set_use("routines", "")
         write_routine(self.tmp, "plain")
-        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default")
+        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default (inherited from agent)")
 
     def test_agent_argv_flags(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
             claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
             named = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True, session_id="s-1")
@@ -662,7 +743,11 @@ class Factory(Isolated):
         fake.chmod(0o755)
         write_routine(self.tmp, "alpha", runner="claude")
         routine = routines.find("alpha", self.tmp)
-        with mock.patch("field_agent.find_executable", return_value=str(fake)), \
+        # The caller's own value wins (setdefault), so run without one: a session resumed with
+        # CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ran this suite on 2026-12-03 and saw its own 0.
+        without = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"}
+        with mock.patch("llms.find_executable", return_value=str(fake)), \
+                mock.patch.dict("os.environ", without, clear=True), \
                 mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), routines.claude_background_wait(routine))
@@ -699,7 +784,7 @@ class Factory(Isolated):
         routine = routines.find("alpha", self.tmp)
         self.assertTrue(routines._verdict(routine, failed).startswith("could not sign in to claude"))
         found = {"claude": "/bin/claude", "codex": None}
-        with mock.patch("field_agent.find_executable", side_effect=found.get):
+        with mock.patch("llms.find_executable", side_effect=found.get):
             machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
             by = {r["runner"]: r for r in machine["runners"]}
             self.assertEqual(by["claude"]["usedBy"], ["alpha"])
@@ -820,7 +905,7 @@ class Factory(Isolated):
         log = logs / "20261203-003200-000000.log"
         log.write_text(claude_head + "work\n# exit 0\n")
         routine = routines.find("alpha", self.tmp)
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv, cwd = routines.resume_argv(routine, str(log))
             self.assertEqual(argv, ["/bin/claude", "--resume", sid])
             self.assertEqual(cwd, self.tmp)
@@ -842,7 +927,7 @@ class Factory(Isolated):
                        "Queued docs/teaching-code-x for landing.\n\n# exit 0\n")
         routine = routines.find("alpha", self.tmp)
         asked = routines.post("alpha", "routine", "Land this one?", "docs/teaching-code-x is ready")
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv, cwd = routines.handoff_argv(routine, str(log), self.tmp)
         brief = logs / "handoffs" / "20261202-150553-000000.md"
         text = brief.read_text()

@@ -1102,6 +1102,12 @@ object DemoTranscriptExecSmokeTest {
         // tunnel, a forest fire), so compile-only here; their pixels are the
         // `four-lattice-boltzmann` and `four-forest-fire` docs captures in afield_four_graphics.md.
         "lattice_boltzmann_cylinder",
+        // box_of_smoke: a stable-fluids ShaderSmokeSystem in its own Window + Renderer, so compile-only;
+        // its pixels are the `four-box-of-smoke` docs capture in afield_four_graphics.md.
+        "box_of_smoke",
+        // smoke_flow_topology: the same smoke plus a box that reads its velocity back and runs
+        // VectorFieldTopology on it; its pixels are the `vector-field-smoke` docs capture.
+        "smoke_flow_topology",
         "forest_fire",
         // A million-agent ShaderPhysarumSystem on its own Window + Renderer; its pixels are the
         // `alife-physarum-gpu` docs capture and alife.physarum-gpu.smoke measures it.

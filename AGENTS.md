@@ -109,6 +109,13 @@ timeouts come from each `FIELD_TEST` annotation's `timeoutSec`. Runner details a
 verification lock held by ...`; `AFIELD_VERIFICATION_LOCK=fail` to stop instead, `=off` to opt
 out). Two builds in one checkout corrupt shared Kotlin class output.
 
+**One heavy job at a time per machine.** A check, test or guard build, and the smoke, UI and docs
+wrappers, also wait for a machine-wide load slot (`tools/machine_loads.py`; `AFIELD_MACHINE_SLOTS`,
+default 1; the lander is served first). Each holder is named by routine, branch and checkout:
+`python3 tools/machine_loads.py status`, or "loads" in `land.py status --watch`, which also lists
+large JVMs running outside the queue. Leave the heaviest guards (`checkBoxCodeCompiles`, the smoke
+suite) to the lander: enqueue and let a bounce report.
+
 Accepted reds live only in `dev_docs/testing/expected_test_failures.json` (JVM) and
 `dev_docs/testing/expected_smoke_failures.json` (smoke), enforced in both directions. Never
 describe a red as expected only in prose, and never use wildcards in either register.
@@ -144,11 +151,21 @@ journals stay on the orphan `nightly/journal` and `nightly/ci-journal` branches.
 holds only a stub prompt pointing at `main`'s copy, so change a routine by landing an edit there.
 `tools/routines.py status|install|run|check` (`routines/README.md`); `/routines.html` in Field.
 
+### Which LLM
+
+Every job that asks a model — the lander's fixer, the docs revision pass, each routine, every AI4
+use — resolves a registration in `~/.afield/llms.json` (`tools/llms.py`, `/llms.html`;
+[`dev_docs/ai/LLM_REGISTRY.md`](dev_docs/ai/LLM_REGISTRY.md)). Ask through `field_agent.resolved(use)`
+or `createLlmBridge(use = ...)`, never a hard-coded `claude -p` or key file; `FIELD_LLM_<USE>` overrides
+one for a run.
+
 ### Gradle hygiene
 
 - Use the wrapper: `./gradlew compileKotlinJvm` (Windows: `.\gradlew compileKotlinJvm`).
 - Never use machine-wide `killall` as Gradle cleanup; it destroys unrelated IDE, Field, and
-  sibling-worktree processes. `./gradlew --stop` is the checkout-aware daemon cleanup.
+  sibling-worktree processes. `./gradlew --stop` stops this checkout's JVMs only
+  (`tools/gradle_stop_here.py`); Gradle's own, `AFIELD_GRADLE_STOP_ALL=1 ./gradlew --stop`, stops
+  every worktree's daemons and the builds running on them.
 - A failed or stalled Gradle invocation is a failed verification. Record its first concrete
   error and inspect the owning daemon/lock before changing process state; only re-run after a
   specific repair or environment change.

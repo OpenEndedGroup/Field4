@@ -532,8 +532,10 @@ class PassTest(unittest.TestCase):
         self.repo.write("agent.py", FAKE_AGENT)
         self.repo.write("sleepy.py", SLEEPY_AGENT)
         # The real queue's enqueue, so the pass talks to the same files the lander reads.
-        for tool in ("land.py", "field_agent.py"):  # land.py imports field_agent
+        for tool in ("land.py", "field_agent.py", "llms.py"):  # land.py imports field_agent, which reads llms
             self.repo.write(f"tools/{tool}", (Path(__file__).resolve().parent / tool).read_text())
+        catalog = "src/commonMain/resources/llms_catalog.json"
+        self.repo.write(catalog, (Path(__file__).resolve().parent.parent / catalog).read_text())
         self.repo.commit("docs")
         self.store_path = self.repo.root / "store.json"
         other = "https://openendedgroup.com/field4/other/"
@@ -743,8 +745,10 @@ class GuardLoopTest(unittest.TestCase):
         self.repo.write(".gitignore", ".field-backdoor/\nstore.json*\n__pycache__/\n")
         self.repo.write("agent.py", GUARDED_AGENT)
         self.repo.write("guard.py", FAKE_GUARD)
-        for tool in ("land.py", "field_agent.py"):
+        for tool in ("land.py", "field_agent.py", "llms.py"):
             self.repo.write(f"tools/{tool}", (Path(__file__).resolve().parent / tool).read_text())
+        catalog = "src/commonMain/resources/llms_catalog.json"
+        self.repo.write(catalog, (Path(__file__).resolve().parent.parent / catalog).read_text())
         self.repo.commit("docs")
         self.store_path = self.repo.root / "store.json"
         self.store_path.write_text(json.dumps({"version": 1, "annotations": [

@@ -30,13 +30,14 @@ regex needs no quoting), then the instructions a run follows.
 | `name` | The folder name. |
 | `title`, `summary` | What `/routines.html` and `routines.py list` show. |
 | `kind` | `agent`: a coding agent follows the body. `command`: a scheduler runs `command` directly, no agent. |
-| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex` or `field`. A machine's choice on the Routines page wins over it. |
-| `claude-model`, `codex-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`). |
+| `runner` | Agent routines: the runner this routine recommends, `claude`, `codex`, `pi` or `field`. A choice for the routine, or for Routines, in the LLM registry wins over it. |
+| `claude-model`, `codex-model`, `pi-model` | The model it recommends with that runner (for example `opus`, `gpt-6.2-sol`, `openai/gpt-6.1-sol`). |
 | `effort` | The reasoning effort it recommends: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `command` | For `command` routines: an argv, relative to the checkout. |
 | `schedule` | The suggested time, as five-field cron in local time. |
 | `runtime-hours` | How long a run takes, used to spot clashes. |
 | `quiet` | `yes` if the routine measures the machine and must not overlap any other routine. |
+| `lands` | `no` if the routine's branches wait for Marc's review (self-improve, consolidate): `land.py enqueue` refuses inside its run. `yes` if it lands its own work through the queue (nightly-ci). |
 | `disk-gib` | Free space a run needs when it starts. |
 | `needs`, `cost` | Plain words for the reader: what must be true, and what a run uses. |
 | `journal` | The orphan branch an agent routine keeps its reports and scratchpad on. |
@@ -93,7 +94,7 @@ every minute. With no names, `tick` dispatches whatever this machine's configura
 | --- | --- |
 | `enabled` | Field's scheduler runs it. |
 | `schedule` | Five-field cron that replaces the routine's suggested `schedule` on this machine (daily, weekly or every N hours). |
-| `runner`, `model`, `effort` | Who runs an agent routine. Unset, the order is `FIELD_AGENT`, the routine's own `runner` / `<runner>-model` / `effort`, then `~/.afield/agent`. |
+| (runner) | Who runs an agent routine is `routine.<name>` in the LLM registry (`tools/llms.py`, `/llms.html`): its registration, else `routines`, `FIELD_AGENT`, the routine's own `runner`, then `agent`. The routine's `<runner>-model` and `effort` apply when the registration names none. Entries written before the registry kept `runner`, `model` and `effort` here; the registry imported them. |
 | `note` | A standing note from Marc, appended to every run's prompt. For a one-off, use the mailbox. |
 
 launchd hands a job none of your shell's environment, so a variable every run needs goes into the
@@ -128,7 +129,24 @@ until nothing else runs, and nothing starts while it does. Runs record exit code
 which the routines that launch their own agents need. On its own, `claude -p` stops a run's
 background agents 10 minutes after its last turn and exits 0; the runner sets
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to the routine's `runtime-hours` so a run waits for its agents'
-reports, and a run whose agents were stopped anyway reads "could not finish" on the page. Each wake also writes `scheduler-heartbeat.json`, which
+reports, and a run whose agents were stopped anyway reads "could not finish" on the page. A run
+past its `runtime-hours` is stopped with everything it started, found by parent process: an agent's
+shell commands each run in a process group of their own, and a Gradle build left behind would keep
+the machine slot. The LaunchAgent runs at the standard process type, which every run inherits;
+under `Background`, macOS gives a run's builds almost no CPU while they hold the machine slot
+everything else waits on.
+
+A routine runs under the same contract as an interactive session on this machine, because that
+is where its playbook was written and proven. Claude runs with `--permission-mode auto` and every
+tool, so what it may do without asking is decided by your own auto-mode rules in
+`~/.claude/settings.json`, as in the Code tab or a terminal. Codex runs with
+`--sandbox danger-full-access`. A machine whose Claude has no auto-mode setup refuses whatever
+those rules would have allowed, so set that up before enabling a Claude routine there. Before
+2026-12-04 a Claude routine ran with `acceptEdits` and a fixed list of ten tools. That night,
+`Monitor` was denied and sleep-based waits were blocked, so three long runs lost their way of
+waiting on a build. The lander's fixer keeps that narrower list.
+
+Each wake also writes `scheduler-heartbeat.json`, which
 the page reads to say whether anything is listening. On other systems, call
 `tools/routines.py tick` from a system timer once a minute.
 
@@ -151,6 +169,13 @@ job's environment and becomes `claude --resume <id>` or `codex resume <id>` in t
 fresh interactive session told to read it. The Runs tab runs either in a Field terminal page
 (`continue` and `handoff` on `POST /api/routines/action`); `--print` shows the command instead.
 
+When the log is the routine's latest run and that run failed or was interrupted, `resume` and
+`handoff` first add `pickedUp: {by, at}` to `last-run.json`. Health then reports `picked-up`
+instead of `failed` or `interrupted`, so `audit` exits 0 for it and `--notify` stays quiet. The
+note acknowledges the failure; it does not claim the work then succeeded. `routines.py picked-up
+<name> <log> [--by TEXT]` writes the same note for a run taken over another way, such as a
+headless `claude -p --resume`.
+
 ## Mailboxes
 
 Each routine has a mailbox, `~/.afield/routines/<name>/mailbox/`: what an unattended run leaves for
@@ -169,7 +194,7 @@ python3 tools/routines.py run nightly-ci --dry-run                   # what a sc
 ```
 
 `run` is what launchd and cron call. A command routine runs its command; an agent routine goes to
-the agent `tools/field_agent.py` picks (`FIELD_AGENT` or `~/.afield/agent`) as one unattended
+the agent the LLM registry picks for `routine.<name>` (`tools/llms.py`) as one unattended
 session that may edit and run commands in the checkout. Its output is kept in
 `~/.afield/routines/<name>/` for 30 days.
 

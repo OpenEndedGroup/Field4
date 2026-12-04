@@ -6524,9 +6524,10 @@ body.mode-editor-only .field-toast {
     pointer-events: none;
 }
 
-/* Hidden from the layers panel's "drawing" row. */
+/* Hidden from the layers panel's "drawing" row; setDrawingLayerVisible sets the fade's transition. */
 .field-drawing-layer.field-drawing-hidden {
     visibility: hidden;
+    opacity: 0;
 }
 
 .field-drawing-inactive .layer-ui__wrapper,
@@ -6633,6 +6634,7 @@ body.mode-editor-only .field-toast {
     gap: 10px;
     min-height: var(--fp-head-height);
 }
+.field-panel-head-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .field-panel-title { font-size: var(--fp-title-size); font-weight: var(--fp-title-weight); line-height: 1; }
 .field-panel-status { color: var(--fp-muted); font-size: 10.2px; margin-top: 3px; }
 .field-panel-body {
@@ -6707,7 +6709,6 @@ body.mode-editor-only .field-toast {
     bottom: 10px;
     left: 10px;
 }
-.bookmark-top { justify-content: flex-end; }
 .bookmark-detail { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 8px; }
 .bookmark-map { width: 168px; height: 104px; background: var(--fp-card-quiet); border-radius: 5px; display: block; }
 .bookmark-map .bm-box { fill: var(--fp-map-box); }

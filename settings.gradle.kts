@@ -228,6 +228,80 @@ run {
     }
 }
 
+// --- Take a machine-wide load slot for a check, test or guard build -----------------------------
+// The locks above keep two builds out of one checkout. Nothing kept five checkouts from running
+// their heaviest guards at once: on 2026-12-03 five `checkBoxCodeCompiles` JVMs (8 GiB heaps), one per
+// worktree, ran beside an 11 GiB Kotlin daemon, 25 GiB went to swap and load reached 150. A build that
+// asks for a check, test or guard task now holds one of the machine's load slots for its length
+// (tools/machine_loads.py; AFIELD_MACHINE_SLOTS, default 1), taken after this checkout's build lock.
+//
+// - The helper (`machine_loads.py hold`) waits, printing who holds the slot, then holds it until this
+//   build closes its stdin; it lets go by itself if the daemon dies. The slot is a kernel lock.
+// - Its holder record names the build: tasks, checkout, branch, routine (FIELD_ROUTINE_NAME), agent.
+//   `python3 tools/machine_loads.py status` and the lander's `status --watch` list them.
+// - Processes the build forks carry AFIELD_MACHINE_SLOT_TOKEN, and a build started inside a slot
+//   (by a wrapper, or a nested ./gradlew) goes straight through.
+// - The lander runs with AFIELD_LOAD_PRIORITY=0 and is served first. AFIELD_MACHINE_SLOT=off skips
+//   the slot; compiles, generators and app runs never take one; IDE sync never does.
+abstract class MachineLoadSlot : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>, AutoCloseable {
+    @Volatile var process: Process? = null
+
+    @Synchronized
+    override fun close() {
+        val held = process ?: return
+        process = null
+        runCatching { held.outputStream.close() }
+        runCatching { if (!held.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) held.destroy() }
+    }
+}
+
+run {
+    val mode = providers.environmentVariable("AFIELD_MACHINE_SLOT").orNull?.trim()?.lowercase() ?: "wait"
+    val ideSync = System.getProperty("idea.sync.active") == "true"
+    val heavyTask = Regex("^(check\\w*|build|\\w*[Tt]ests?|\\w*Gates)$")
+    val requested = gradle.startParameter.taskNames.filter { !it.startsWith("-") }
+    val heavy = requested.any { heavyTask.matches(it.substringAfterLast(':')) }
+    val helper = settingsDir.resolve("tools/machine_loads.py")
+    val windows = System.getProperty("os.name").lowercase().contains("windows")
+    if (mode != "off" && !ideSync && heavy && helper.isFile && !windows) {
+        val label = ("gradle " + requested.joinToString(" ")).take(200)
+        val builder = ProcessBuilder("python3", helper.path, "hold", "--label", label, "--checkout", settingsDir.path)
+            .redirectErrorStream(true)
+        // The client's variables, which name the load and its priority, whatever the daemon's own are.
+        for (name in listOf("AFIELD_MACHINE_SLOT_TOKEN", "AFIELD_MACHINE_SLOTS", "AFIELD_LOAD_PRIORITY", "AFIELD_LOADS_DIR",
+                "FIELD_ROUTINE_NAME", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_SANDBOX", "HOME", "PATH")) {
+            providers.environmentVariable(name).orNull?.let { builder.environment()[name] = it }
+        }
+        val process = runCatching { builder.start() }.getOrNull()
+        var token: String? = null
+        if (process != null) {
+            val reader = process.inputStream.bufferedReader()
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.startsWith("ACQUIRED ")) {
+                    token = line.removePrefix("ACQUIRED ").trim()
+                    break
+                }
+                println(line)
+            }
+        }
+        if (token == null) {
+            println("WARN gradle: tools/machine_loads.py could not hold a machine slot; building without one.")
+            runCatching { process?.destroy() }
+        } else {
+            val service = gradle.sharedServices.registerIfAbsent("machineLoadSlot", MachineLoadSlot::class.java) {}.get()
+            service.process = process
+            if (token != "-") {
+                gradle.allprojects(Action<Project> {
+                    tasks.configureEach(Action<Task> {
+                        (this as? org.gradle.process.ProcessForkOptions)?.environment("AFIELD_MACHINE_SLOT_TOKEN", token)
+                    })
+                })
+            }
+        }
+    }
+}
+
 // --- Warn when a live Field runs from this checkout's class output -------------------------------
 // A Field started from this checkout loads its classes from build/classes/kotlin/jvm/main lazily; a
 // build here rewrites them, and every class it had not loaded yet then fails for the rest of its life

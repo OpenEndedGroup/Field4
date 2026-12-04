@@ -254,14 +254,14 @@ data class StackSLModelUsage(
  */
 class StackSLWatchmaker(
     /** Which model to ask; `AFIELD_AI_WATCHMAKER_MODEL` overrides the configured fast model. */
-    val model: String = Ai4ModelDefaults.envOrDefault("AFIELD_AI_WATCHMAKER_MODEL", Ai4ModelDefaults.fastModel()),
+    val model: String = Ai4ModelDefaults.envOrDefault("AFIELD_AI_WATCHMAKER_MODEL", Ai4ModelDefaults.modelFor("ai4.watchmaker")),
     /** How much the model is asked to think per round. Low, because a round is one small picture and a few hundred words. */
     val reasoning: LlmReasoningEffort = LlmReasoningEffort.LOW,
     /** The ceiling on one reply, which is a few dozen one-line programs. */
     val maxOutputTokens: Long = 6000
 ) : StackSLProposer {
 
-    private val bridge: LlmBridge by lazy { createLlmBridge(model, SilentLog, reasoning) }
+    private val bridge: LlmBridge by lazy { createLlmBridge(model, SilentLog, reasoning, use = "ai4.watchmaker") }
 
     /**
      * Ask the model for one round, and the second pass when

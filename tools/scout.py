@@ -32,6 +32,7 @@ Standard library only. The network is reached through `Fetcher`, which the tests
     python3 tools/scout.py digest [--force]         # write the digest, if one is due
     python3 tools/scout.py verdicts                 # read Marc's answers from the digests
     python3 tools/scout.py status                   # one line: how things stand
+    python3 tools/scout.py nearest TERM...          # the Field files nearest a page, for a card's nearest:
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ import subprocess
 import tempfile
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -337,13 +339,30 @@ def hn_front(fetcher: Fetcher, cfg: dict) -> Iterable[tuple[str, str | None, dic
                                              "at": h.get("created_at", "")[:10]}
 
 
+def _words(text: str) -> str:
+    """Lowercase, accents folded (Bézier is bezier), every run of other characters one space."""
+    folded = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return " " + re.sub(r"[^a-z0-9]+", " ", folded.lower()) + " "
+
+
+def topic_matches(query: str, title: str, url: str | None, exclude: str | None = None) -> bool:
+    """Whether a title or URL holds every word of a topic query as a whole word (a plural allowed).
+    Algolia matches the last word as a prefix, so `forth` finds "Forthcoming" and `prolog` finds
+    "Prologis". `exclude` is a regex for phrases that use the word another way ("and so forth"),
+    taken out of the title before the words are looked for."""
+    text = re.sub(exclude, " ", title, flags=re.I) if exclude else title
+    text = _words(f"{text} {url or ''}")
+    return all(re.search(rf" {re.escape(w)}(?:s|es)? ", text) for w in _words(query).split())
+
+
 def hn_topic(fetcher: Fetcher, cfg: dict, query: str) -> Iterable[tuple[str, str | None, dict]]:
     since = int(now() - cfg.get("lookback_days", 2) * 86400)
     params = {"query": query, "tags": "story", "hitsPerPage": 50, "typoTolerance": "false",
               "restrictSearchableAttributes": "title,url",
               "numericFilters": f"points>={cfg.get('min_points', 1)},created_at_i>={since}"}
+    exclude = cfg.get("exclude", {}).get(query)
     for h in hn_hits(fetcher, params):
-        if h.get("title"):
+        if h.get("title") and topic_matches(query, h["title"], h.get("url"), exclude):
             yield h["title"], h.get("url"), {"src": f"hn-topic:{query}", "hn": h["objectID"],
                                              "points": h.get("points"), "at": h.get("created_at", "")[:10]}
 
@@ -515,21 +534,39 @@ def harvest(ledger: Ledger, fetcher: Fetcher, sources: dict, log: Callable[[str]
 # Title pass
 
 
+def is_site_root(url: str) -> bool:
+    """A bare homepage, `https://www.apple.com/`: no path, query or fragment."""
+    parts = urllib.parse.urlsplit(url)
+    return parts.path in ("", "/") and not parts.query and not parts.fragment
+
+
+def keeps_title(ledger: Ledger, item: Item) -> bool:
+    """Whether the title pass must queue this link whatever its title says. A topic hit touches
+    work Field already has. A page Marc saved himself outranks a title that looks off-domain: the
+    title describes the page he chose. A saved homepage does not, since a story linking a homepage
+    is about whatever the site shows that day (his 2024 bookmark of apple.com/ against "Apple honors
+    Warren Buffett on their homepage"), so that link is judged on its title like any other."""
+    save = ledger.saved(item)
+    return bool(item.topics) or bool(save and not is_site_root(save.get("url") or ""))
+
+
 def triage_list(ledger: Ledger) -> list[str]:
     rows = []
     for item in sorted(ledger.with_status("new"), key=lambda i: -i.points):
         topics = f" [topics: {', '.join(item.topics)}]" if item.topics else ""
-        saved = f" [{saved_note(ledger.saved(item))}]" if ledger.saved(item) else ""
+        save = ledger.saved(item)
+        homepage = ", the site's homepage: judge the title" if save and is_site_root(save.get("url") or "") else ""
+        saved = f" [{saved_note(save)}{homepage}]" if save else ""
         rows.append(f"{item.key}\t{item.title}\t{domain_of(item.url)}\t{item.points}{topics}{saved}")
     return rows
 
 
 def triage(ledger: Ledger, drop: set[str], reason: str = "off-domain title") -> tuple[int, int]:
-    """Drop the listed keys and queue every other new link for reading. A link a topic query found
-    is never dropped on its title: it touches work Field already has. Nor is one Marc saved himself."""
+    """Drop the listed keys and queue every other new link for reading, except that a link
+    `keeps_title` protects is queued even when listed."""
     dropped = queued = 0
     for item in ledger.with_status("new"):
-        if item.key in drop and not item.topics and not ledger.saved(item):
+        if item.key in drop and not keeps_title(ledger, item):
             item.move("dropped", reason)
             dropped += 1
         else:
@@ -700,14 +737,40 @@ def fetch_page(fetcher: Fetcher, item: Item) -> tuple[str, dict]:
     if r.status != 200:
         raise OSError(f"HTTP {r.status}")
     ctype = r.content_type.lower()
-    if "pdf" in ctype or item.url.lower().endswith(".pdf"):
-        return f"[PDF, {len(r.body)} bytes, not converted. Judge from the title, the HN discussion and the abstract if one is linked.]", {"kind": "pdf"}
+    if "pdf" in ctype or item.url.lower().endswith(".pdf") or r.body[:5] == b"%PDF-":
+        text = pdf_text(r.body)
+        if text:
+            return text, {"kind": "pdf"}
+        return (f"[PDF UNREAD: {len(r.body)} bytes, no text could be extracted (is `pdftotext` on PATH?). "
+                "The page itself was not read: never drop it on its title; card or watch it from the HN "
+                "discussion and say so on the card.]"), {"kind": "pdf", "unread": True}
     charset = re.search(r"charset=([\w-]+)", ctype)
     body = r.body.decode(charset.group(1) if charset else "utf-8", "replace")
     if "html" in ctype or body.lstrip()[:1] == "<":
         title, text, links = html_to_text(body)
         return text, {"kind": "html", "page_title": title, "links": links}
     return body, {"kind": "text"}
+
+
+PDF_MAX_CHARS = 60_000  # a long paper's first pages carry the abstract, method and figures
+
+
+def pdf_text(body: bytes) -> str:
+    """A PDF's text through poppler's `pdftotext` (Homebrew `poppler`, apt `poppler-utils`), or ""
+    when it is missing, fails, or finds no text layer (a scanned PDF)."""
+    tool = shutil.which("pdftotext")
+    if not tool:
+        return ""
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "page.pdf"
+        src.write_bytes(body)
+        try:
+            done = subprocess.run([tool, "-layout", "-enc", "UTF-8", str(src), "-"],
+                                  capture_output=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+    text = done.stdout.decode("utf-8", "replace").strip() if done.returncode == 0 else ""
+    return text[:PDF_MAX_CHARS] if len(text) > 40 else ""
 
 
 REFUSED = re.compile(r"\bHTTP (401|403|451)\b")
@@ -1275,6 +1338,56 @@ def status_line(journal: Path) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
+# Nearest Field work: the repo search a card's `nearest:` rests on
+
+
+# What the search reads: Kotlin sources, design notes, docs pages and authored transcripts, about
+# 60 MB. Left out are agent work logs (box-code batches, with tarballs of evidence), demo chat
+# histories, the generated reference (it repeats the KDoc in src/) and generated transcript pages.
+# A bare `git grep` over src/, dev_docs/ and public/docs/ reads five times as much, and on a busy
+# machine (load 18 on 2026-12-03) a sub-agent's two-minute shell gave up before it finished.
+NEAREST_PATHS = [
+    ":(glob)src/jvmMain/kotlin/**/*.kt", ":(glob)src/jsMain/kotlin/**/*.kt",
+    ":(glob)dev_docs/**/*.md", ":(glob)dev_docs/agents/transcripts/**/*.yaml", ":(glob)public/docs/**/*.md",
+    ":(exclude,glob)dev_docs/agents/box_code_*/**", ":(exclude)dev_docs/agents/demos",
+    ":(exclude)public/docs/reference", ":(exclude)public/docs/assets/agent_transcripts",
+]
+
+
+def nearest(repo: Path, terms: list[str], timeout: float = 90.0) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    """Files in the checkout that mention any of `terms` (case-insensitive, fixed strings), the
+    ones naming the most terms first. Returns (files with the terms each names, terms left
+    unsearched when `timeout` seconds ran out)."""
+    deadline = time.monotonic() + timeout
+    found: dict[str, list[str]] = {}
+    for i, term in enumerate(terms):
+        left = deadline - time.monotonic()
+        try:
+            if left <= 0:
+                raise subprocess.TimeoutExpired("git grep", timeout)
+            out = subprocess.run(["git", "-C", str(repo), "grep", "-l", "-I", "-i", "-F", "-e", term, "--", *NEAREST_PATHS],
+                                 capture_output=True, text=True, timeout=left)
+        except subprocess.TimeoutExpired:
+            return sorted(found.items(), key=lambda kv: (-len(kv[1]), kv[0])), terms[i:]
+        if out.returncode > 1:
+            raise OSError(f"git grep failed: {out.stderr.strip()}")
+        for path in out.stdout.splitlines():
+            found.setdefault(path, []).append(term)
+    return sorted(found.items(), key=lambda kv: (-len(kv[1]), kv[0])), []
+
+
+def nearest_report(terms: list[str], found: list[tuple[str, list[str]]], unsearched: list[str], limit: int = 40) -> list[str]:
+    lines = [f"nearest: {len(found)} files mention " + ", ".join(f'"{t}"' for t in terms)]
+    lines += [f"{len(hit)}/{len(terms)}\t{path}\t{', '.join(hit)}" for path, hit in found[:limit]]
+    if len(found) > limit:
+        lines.append(f"... {len(found) - limit} more; add a more distinctive term to narrow it")
+    if unsearched:
+        lines.append("INCOMPLETE: the time limit ran out before " + ", ".join(f'"{t}"' for t in unsearched)
+                     + " was searched, so this is no ground for `nearest: none`")
+    return lines
+
+
+# ---------------------------------------------------------------------------------------------
 # Command line
 
 
@@ -1297,6 +1410,10 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--force", action="store_true")
     sub.add_parser("verdicts")
     sub.add_parser("status")
+    n = sub.add_parser("nearest", help="search the checkout for the Field work nearest a page")
+    n.add_argument("terms", nargs="+", help="two or three distinctive terms, each searched as a fixed string")
+    n.add_argument("--repo", type=Path, default=HERE)
+    n.add_argument("--timeout", type=float, default=90.0, help="seconds for the whole search (default 90)")
     i = sub.add_parser("import-saves", help="merge a Raindrop.io CSV export into saves.jsonl")
     i.add_argument("csv", type=Path)
     args = parser.parse_args(argv)
@@ -1308,6 +1425,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "status":
         print(status_line(journal))
         return 0
+    if args.command == "nearest":
+        found, unsearched = nearest(args.repo.expanduser().resolve(), args.terms, args.timeout)
+        print("\n".join(nearest_report(args.terms, found, unsearched)))
+        return 1 if unsearched else 0
     if not journal.exists():
         print(f"no scout journal at {journal}; run `python3 tools/scout.py init` first", file=sys.stderr)
         return 2

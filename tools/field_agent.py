@@ -1,85 +1,64 @@
-"""Which coding agent Field's tools hand work to: `claude` (Claude Code), `codex` (Codex CLI), or `field`
-(Field's own AI4, through `tools/field_repo_agent.py`: repo tools confined to the working directory, no shell;
-with edits, a bounded allow-list of named commands to reproduce and confirm a fix).
+"""Which coding agent a Field tool hands work to, for one *use* (`lander.fixer`, `lander.ask`,
+`docs.revise`, `handoff`, `routine.<name>`, ...; `agent` when nothing more specific applies).
 
-The landing queue's fixer and its `huh?`/`bouncy?`, the docs-notes revision pass, and the
-docs-pass page's terminals all ask here. The choice is, first match:
+The choice lives in the LLM registry (`tools/llms.py`, `~/.afield/llms.json`, Field's LLMs page):
+a use names a CLI registration — `claude` (Claude Code), `codex` (Codex CLI), `pi` (Pi), or `field`
+(Field's own AI4, through `tools/field_repo_agent.py`: repo tools confined to the working directory,
+no shell; with edits, a bounded allow-list of named commands to reproduce and confirm a fix) — with
+its model, effort and extra arguments. `FIELD_LLM_<USE>` overrides one use for a run, and
+`FIELD_AGENT` the root `agent`.
 
-1. `FIELD_AGENT=claude|codex|field` in the environment;
-2. the first word of `~/.afield/agent` (one machine-wide file, so a launchd lander that never sees
-   your shell's environment agrees with it);
-3. `claude`.
-
-The Field server reads the same two places (`fieldAgent()` in `afield/server/terminal.kt`).
-Stdlib only, so any tool can import it.
+This module keeps the small interface the tools grew up with. Stdlib only, so any tool can import it.
 """
 
 from __future__ import annotations
 
-import os
-import shutil
+import sys
 from pathlib import Path
 
-AGENTS = ("claude", "codex", "field")
-REPO_AGENT = Path(__file__).resolve().parent / "field_repo_agent.py"
-DEFAULT = "claude"
-AGENT_FILE = Path.home() / ".afield" / "agent"
-INSTALL_DIRS = (Path.home() / ".local" / "bin", Path.home() / ".claude" / "local", Path("/opt/homebrew/bin"), Path("/usr/local/bin"))
+# Imported both as `field_agent` (beside it on sys.path) and as `tools.field_agent` (refactor_pass).
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import llms  # noqa: E402
 
-
-def configured_agent() -> str:
-    for value in (os.environ.get("FIELD_AGENT", ""), _file_choice()):
-        value = value.strip().lower()
-        if value in AGENTS:
-            return value
-    return DEFAULT
-
-
-def _file_choice() -> str:
-    try:
-        words = AGENT_FILE.read_text().split()
-    except OSError:
-        return ""
-    return words[0] if words else ""
+AGENTS = llms.CLIS
 
 
 def find_executable(name: str) -> str | None:
-    """*name* on PATH, or in the usual install places: a process started by launchd or the Dock has a
-    PATH without ~/.local/bin (claude) or /opt/homebrew/bin (codex)."""
-    for candidate in (shutil.which(name), *(str(d / name) for d in INSTALL_DIRS)):
-        if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
-            return candidate
-    return None
+    """`llms.find_executable`, looked up at call time so a test that patches it there patches this."""
+    return llms.find_executable(name)
 
 
-def headless_argv(agent: str | None = None, *, edits: bool = False) -> list[str] | None:
+def resolved(use: str = "agent", *, suggestion: str = "") -> llms.Resolved:
+    return llms.resolve(use, suggestion=suggestion)
+
+
+def configured_agent(use: str = "agent") -> str:
+    """The CLI (`claude`, `codex`, `pi`, `field`) *use* runs."""
+    return resolved(use).cli
+
+
+def registration(agent: str | None = None, use: str = "agent") -> dict:
+    """*agent* as a registration: a registered name, a bare CLI name (its plainest registration), or,
+    with None, whatever *use* resolves to."""
+    if not agent:
+        return resolved(use).registration
+    regs = llms.load()["registrations"]
+    if agent in regs and llms.kind_of(regs[agent]) == "cli":
+        return regs[agent]
+    if agent in llms.CLIS:
+        return regs.get(llms.cli_name(regs, agent)) or {"cli": agent}
+    raise ValueError(f"{agent!r} is not a CLI registration (tools/llms.py list)")
+
+
+def headless_argv(agent: str | None = None, *, edits: bool = False, use: str = "agent") -> list[str] | None:
     """A one-shot, non-interactive run that reads its prompt on stdin and prints its answer, or None if
-    the agent is not installed. With [edits] it may edit files and run commands in its working
-    directory without asking: there is nobody to ask."""
-    agent = agent or configured_agent()
-    if agent == "field":
-        # AI4 in a running (or backdoor-started) Field; it reads the prompt on stdin like the others.
-        # Confined to the cwd: it reads everything there and, with [edits], writes everything but .git
-        # and may run the fixer's named commands (scoped Gradle tasks, tools/test_*.py, tools/check_*.py,
-        # read-only git; RepoCommandTools.kt). A caller that knows which files a job owns passes
-        # narrower globs to field_repo_agent itself.
-        import sys
-        return [sys.executable, str(REPO_AGENT), "--root", "."] + (["--write", "**", "--run", "fixer"] if edits else [])
-    exe = find_executable(agent)
-    if exe is None:
-        return None
-    if agent == "codex":
-        # `-` reads the prompt from stdin. The fixer runs Gradle, which writes outside the worktree
-        # (its user home, the Kotlin daemon), so it gets what Claude's unrestricted Bash gets.
-        sandbox = "danger-full-access" if edits else "read-only"
-        return [exe, "exec", "--sandbox", sandbox, "--skip-git-repo-check", "-"]
-    argv = [exe, "-p", "--output-format", "text"]
-    if edits:
-        argv += ["--permission-mode", "acceptEdits", "--allowedTools", "Bash Read Edit Write Grep Glob"]
-    return argv
+    the agent is not installed; see `llms.headless_argv`."""
+    return llms.headless_argv(registration(agent, use), edits=edits)
 
 
-def describe(agent: str | None = None) -> str:
-    """`claude -p` or `codex exec`: how the tools say who they asked."""
-    agent = agent or configured_agent()
-    return {"codex": "codex exec", "field": "Field AI4"}.get(agent, "claude -p")
+def describe(agent: str | None = None, use: str = "agent") -> str:
+    """`claude -p`, `codex exec · gpt-6.1-sol`, `pi · openai/gpt-6.1-sol`: how the tools say who they asked."""
+    if agent:
+        return llms.describe(registration(agent, use))
+    return llms.describe(resolved(use))

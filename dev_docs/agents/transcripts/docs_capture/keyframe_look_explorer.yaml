@@ -1,0 +1,55 @@
+name: keyframe_look_explorer
+description: Save eight glow looks and open the keyframe browser for the guide figures.
+operations:
+  - create:
+      box: glow_looks
+      name: Glow looks
+      frame: { x: 60.0, y: 60.0, w: 164.0, h: 58.0 }
+      properties:
+        code: |
+          val dir = "glow-looks".path
+          val glow = Structure()
+          @exported val keyframeScope = KeyframeScope(schemaVersion = 1)
+
+          listOf("radius", "intensity", "falloff", "tint").forEach { name ->
+              keyframeScope.target("glow@$name", glow)
+          }
+          keyframeScope.documentLanes(
+              "Glow",
+              listOf("glow@tint"),
+              mapOf("glow@tint" to "Linear red, green, blue and opacity."),
+          )
+
+          val samples = linkedMapOf(
+              "soft" to listOf(3f, 0.20f, 1.5f),
+              "hot" to listOf(3f, 0.80f, 1.5f),
+              "warm-low" to listOf(5f, 0.35f, 1.2f),
+              "warm-mid" to listOf(6f, 0.52f, 1.1f),
+              "warm-high" to listOf(7f, 0.68f, 0.8f),
+              "wide" to listOf(12f, 0.30f, 2.2f),
+              "pin" to listOf(1f, 0.54f, 0.6f),
+              "halo" to listOf(9f, 0.61f, 1.7f),
+          )
+          samples.forEach { (name, v) ->
+              glow.bind("radius") { v[0] }
+              glow.bind("intensity") { v[1] }
+              glow.bind("falloff") { v[2] }
+              glow.bind("tint") { vec(0.9, 0.5, 0.2, 1.0) }
+              keyframeScope.capture().save(dir.resolve("$name.json"), name)
+          }
+          keyframeBrowser(dir, scope = keyframeScope, width = 820, height = 560)
+  - create:
+      box: glow_edit
+      name: Edit a glow look
+      frame: { x: 990.0, y: 60.0, w: 125.0, h: 58.0 }
+      properties:
+        code: |
+          val look = keyframeScope.loadKey("glow-looks/soft.json".path)
+          look.updateAndApply {
+              this["glow@ti"] = vec(1.0, 0.6, 0.3, 1.0)
+          }
+  - connect: { parent: glow_looks, child: glow_edit }
+  - execute:
+      box: glow_looks
+      property: code
+  - wait: { millis: 700 }

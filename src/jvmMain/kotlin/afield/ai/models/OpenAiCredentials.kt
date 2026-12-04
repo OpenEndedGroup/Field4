@@ -1,8 +1,12 @@
 /**
  * Where Field's AI features find their provider, API key, endpoint and model names.
  *
- * Each setting is read from an environment variable first and then from a file under
- * `~/.afield/`: the provider (`AFIELD_AI_PROVIDER`, else `ai-provider.txt`, defaulting to
+ * On a machine with an LLM registry (`~/.afield/llms.json`, [LlmRegistry]) each AI4 use resolves to
+ * a registration there, and [activeAiProviderRuntimeConfig] builds from that; `AFIELD_AI_PROVIDER`
+ * in the environment still selects the settings below for one run (the harnesses and evals use it).
+ *
+ * Before the registry, and with `AFIELD_AI_PROVIDER`, each setting is read from an environment
+ * variable first and then from a file under `~/.afield/`: the provider (`AFIELD_AI_PROVIDER`, else `ai-provider.txt`, defaulting to
  * `openai`), the OpenAI key (`OPENAI_PLATFORM_KEY` or `OPENAI_API_KEY`, else
  * `openai-platform-key.txt`), the OpenRouter key and the per-provider model settings. The
  * /welcome page writes the files through [saveAiSettings] and [saveOpenAiPlatformKey], and
@@ -35,8 +39,25 @@ const val LOCAL_AI_DEFAULT_BASE_URL = "http://127.0.0.1:8081/v1"
 
 private val aiProviderConfigurationRevision = AtomicLong(0L)
 
-/** Changes whenever /welcome saves provider, credential, endpoint, or model settings. */
-fun aiProviderConfigRevision(): Long = aiProviderConfigurationRevision.get()
+/** Changes whenever /welcome saves provider, credential, endpoint, or model settings, or `llms.json` changes. */
+fun aiProviderConfigRevision(): Long {
+    val stamp = LlmRegistry.revision()
+    if (stamp != seenRegistryStamp) {
+        synchronized(aiProviderConfigurationRevision) {
+            if (stamp != seenRegistryStamp) { seenRegistryStamp = stamp; aiProviderConfigurationRevision.incrementAndGet() }
+        }
+    }
+    return aiProviderConfigurationRevision.get()
+}
+
+/** The registry file's modification time when [aiProviderConfigRevision] last looked: a new one is a new revision. */
+@Volatile private var seenRegistryStamp = Long.MIN_VALUE
+
+/**
+ * Whether AI4 resolves its uses through `llms.json`: there is one, and `AFIELD_AI_PROVIDER` does not
+ * pick the old settings for this run.
+ */
+fun aiRegistryMode(): Boolean = System.getenv(AFIELD_AI_PROVIDER_ENV).isNullOrBlank() && LlmRegistry.exists()
 
 class MissingOpenAiCredentialException(message: String) : IllegalStateException(message)
 
@@ -81,7 +102,13 @@ data class AiProviderRuntimeConfig(
     val apiKey: String,
     val source: String,
     val baseUrl: String,
-    val modelSettings: AiModelSettings
+    val modelSettings: AiModelSettings,
+    /** The `llms.json` registration this came from, or "" for the old settings. */
+    val registration: String = "",
+    /** The use it was resolved for (`ai4.chat`, `ai4.box-names`, ...). */
+    val use: String = "ai4.chat",
+    /** A local endpoint's context window, when the registration says. */
+    val contextTokens: Int? = null
 ) {
     val isOpenRouter: Boolean get() = provider == "openrouter"
     val usesStatelessResponses: Boolean get() = provider == "openrouter" || provider == "local"
@@ -173,7 +200,12 @@ fun readOpenRouterCredential(): Pair<String, String>? {
     }.getOrNull()
 }
 
-fun configuredAiProvider(): String {
+/** The provider [use] talks to: its registration's, or the old setting's. */
+fun configuredAiProvider(use: String = "ai4.chat"): String =
+    if (aiRegistryMode()) runCatching { LlmRegistry.resolve(use).registration.provider.ifBlank { "openai" } }.getOrDefault("openai")
+    else legacyConfiguredAiProvider()
+
+private fun legacyConfiguredAiProvider(): String {
     System.getenv(AFIELD_AI_PROVIDER_ENV)?.trim()?.takeIf { it.isNotBlank() }?.let {
         return normalizeProvider(it)
     }
@@ -188,7 +220,7 @@ fun configuredAiProvider(): String {
 
 private fun modelSettingKey(provider: String, name: String): String = "$provider.$name"
 
-private fun readAiModelSettings(provider: String = configuredAiProvider()): AiModelSettings {
+private fun readAiModelSettings(provider: String = legacyConfiguredAiProvider()): AiModelSettings {
     val props = Properties()
     runCatching {
         aiModelSettingsFile().takeIf { it.exists() }?.inputStream()?.use(props::load)
@@ -204,21 +236,22 @@ private fun readAiModelSettings(provider: String = configuredAiProvider()): AiMo
     return AiModelSettings(value("flagshipModel"), value("fastModel"), value("fallbackModel"), value("reasoningEffort"))
 }
 
-fun configuredAiModelSettings(provider: String = configuredAiProvider()): AiModelSettings = readAiModelSettings(provider)
+fun configuredAiModelSettings(provider: String = legacyConfiguredAiProvider()): AiModelSettings = readAiModelSettings(provider)
 
 /**
  * The local inference server's context window in tokens: `AFIELD_LOCAL_AI_CONTEXT_TOKENS`, else
  * `local.contextTokens` in `ai-models.properties`, else null, in which case the bridge learns it from the
  * server's first refusal of an oversized request.
  */
-fun configuredLocalAiContextTokens(): Int? {
+fun configuredLocalAiContextTokens(use: String = "ai4.chat"): Int? {
     System.getenv("AFIELD_LOCAL_AI_CONTEXT_TOKENS")?.trim()?.toIntOrNull()?.takeIf { it >= 2048 }?.let { return it }
+    if (aiRegistryMode()) return runCatching { LlmRegistry.resolve(use).registration.contextTokens }.getOrNull()?.takeIf { it >= 2048 }
     val props = Properties()
     runCatching { aiModelSettingsFile().takeIf { it.isFile }?.inputStream()?.use(props::load) }
     return props.getProperty("local.contextTokens", "").trim().toIntOrNull()?.takeIf { it >= 2048 }
 }
 
-fun configuredAiBaseUrl(provider: String = configuredAiProvider()): String {
+fun configuredAiBaseUrl(provider: String = legacyConfiguredAiProvider()): String {
     System.getenv(AFIELD_AI_BASE_URL_ENV)?.trim()?.takeIf { it.isNotBlank() }?.let { return it.trimEnd('/') }
     if (provider == "local") {
         System.getenv(LOCAL_AI_BASE_URL_ENV)?.trim()?.takeIf { it.isNotBlank() }?.let { return normalizeLocalAiBaseUrl(it) }
@@ -252,7 +285,7 @@ fun openAiCredentialStatus(): OpenAiCredentialStatus {
 }
 
 fun aiProviderStatus(): AiProviderStatus {
-    val provider = configuredAiProvider()
+    val provider = legacyConfiguredAiProvider()
     val openAi = readOpenAiCredential()
     val openRouter = readOpenRouterCredential()
     val source = when (provider) {
@@ -348,8 +381,12 @@ fun saveAiSettings(request: AiSettingsSaveRequest): AiProviderStatus {
     return aiProviderStatus()
 }
 
-fun activeAiProviderRuntimeConfig(): AiProviderRuntimeConfig {
-    val provider = configuredAiProvider()
+/** What a client for [use] is built from: its `llms.json` registration, or the old settings. */
+fun activeAiProviderRuntimeConfig(use: String = "ai4.chat"): AiProviderRuntimeConfig =
+    if (aiRegistryMode()) LlmRegistry.runtimeConfig(LlmRegistry.resolve(use)) else legacyRuntimeConfig()
+
+private fun legacyRuntimeConfig(): AiProviderRuntimeConfig {
+    val provider = legacyConfiguredAiProvider()
     if (provider == "local") {
         val model = System.getenv("AFIELD_AI_MODEL")?.trim()?.takeIf { it.isNotBlank() }
             ?: configuredAiModelSettings("local").flagshipModel
@@ -385,8 +422,7 @@ internal val localRequestTimeout: com.openai.core.Timeout = com.openai.core.Time
     .read(java.time.Duration.ofMinutes(5))
     .build()
 
-fun openAiClientFromFieldConfig(): OpenAIClient {
-    val config = activeAiProviderRuntimeConfig()
+fun openAiClientFromFieldConfig(config: AiProviderRuntimeConfig = activeAiProviderRuntimeConfig()): OpenAIClient {
     return try {
         OpenAIOkHttpClient.builder()
             .apiKey(config.apiKey)

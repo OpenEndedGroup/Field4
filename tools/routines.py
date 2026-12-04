@@ -74,14 +74,13 @@ HARNESSES = ("prompt", "launchd", "cron")
 KINDS = ("agent", "command")
 REQUIRED = ("name", "title", "summary", "kind", "schedule", "runtime-hours", "needs", "cost", "reports")
 KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command",
-                         "runner", "claude-model", "codex-model", "effort"}
-RUNNERS = ("claude", "codex", "field")
+                         "runner", "claude-model", "codex-model", "pi-model", "effort", "lands"}
+RUNNERS = ("claude", "codex", "pi", "field")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
-MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,63}$")
+MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,127}$")
 MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc)$")
 RECENT = 7
 HISTORY = 30
-ROUTINE_CLAUDE_TOOLS = "Bash Read Edit Write Grep Glob Agent TodoWrite WebFetch WebSearch"
 LOG_DAYS = 30
 
 
@@ -355,8 +354,13 @@ def render_install(routine: Routine, harness: str, repo: Path = HERE) -> dict[st
 
 
 def launchd_plist(routine: Routine, label: str, argv: list[str], checkout: Path, log: Path) -> dict:
+    # An agent routine's builds take the machine slot (tools/machine_loads.py), and at macOS
+    # background priority they crawl while every other heavy job waits on them: on 2026-12-04 a
+    # consolidate compile held the slot for 2.5 hours on 89 s of CPU. Commands such as the reaper
+    # take no slot, so they can stay in the background.
+    process_type = "Background" if routine.kind == "command" else "Standard"
     plist: dict = {"Label": label, "ProgramArguments": argv, "WorkingDirectory": str(checkout),
-                   "StandardOutPath": str(log), "StandardErrorPath": str(log), "ProcessType": "Background"}
+                   "StandardOutPath": str(log), "StandardErrorPath": str(log), "ProcessType": process_type}
     parts = cron_fields(routine.get("schedule")) or []
     minute, hour, _dom, _month, dow = parts if parts else ("0", "0", "*", "*", "*")
     if minute.isdigit() and hour.startswith("*/") and hour[2:].isdigit():
@@ -494,6 +498,10 @@ def schedule_health(routine: Routine, recent: list[dict], scheduled: bool, *, no
             result.update(state=("recorded" if state.get("exit") == 0 else "failed") if "exit" in state else "interrupted",
                           message=(f"Runner exited {state['exit']}" if "exit" in state else
                                    "Runner disappeared without a completion record"))
+            picked = state.get("pickedUp")
+            if result["state"] != "recorded" and isinstance(picked, dict):
+                # Someone has it; the alarm has done its job. Not a claim that the work succeeded.
+                result.update(state="picked-up", message=f"{result['message']}; picked up {picked.get('at', '')} ({picked.get('by', '')})")
             return result
     except (OSError, ValueError, KeyError, TypeError):
         pass
@@ -573,7 +581,8 @@ def scheduler_plist(repo: Path, names: list[str], agent: str | None, env: dict |
         "RunAtLoad": True,
         "StandardOutPath": str(log),
         "StandardErrorPath": str(log),
-        "ProcessType": "Background",
+        # Every run the tick starts inherits this, agents and their builds included; see launchd_plist.
+        "ProcessType": "Standard",
     }
     variables = dict(env or {})
     if agent:
@@ -728,64 +737,51 @@ def recommendation(routine: Routine) -> dict:
         return {"runner": "command", "models": {}, "effort": ""}
     runner = routine.get("runner")
     return {"runner": runner if runner in RUNNERS else "",
-            "models": {r: routine.get(f"{r}-model") for r in ("claude", "codex") if routine.get(f"{r}-model")},
+            "models": {r: routine.get(f"{r}-model") for r in ("claude", "codex", "pi") if routine.get(f"{r}-model")},
             "effort": routine.get("effort") if routine.get("effort") in EFFORTS else ""}
 
 
 def runner_choice(routine: Routine, entry: dict, runner: str | None = None, model: str | None = None,
                   effort: str | None = None) -> dict:
-    """Who runs an agent routine, first match: an explicit argument, this machine's entry,
-    `FIELD_AGENT`, the routine's recommendation, then `~/.afield/agent` (`field_agent.py`). The
-    model and effort follow the same order, with the routine's `<runner>-model` for the runner
-    chosen."""
+    """Who runs an agent routine: *runner* for this run (a registration, or a bare CLI), else the
+    registration `tools/llms.py` resolves for `routine.<name>` — its own choice, `FIELD_LLM_ROUTINE_<NAME>`,
+    then `routines`, `FIELD_AGENT`, the routine's suggested `runner:`, then `agent`. The model and
+    effort are the registration's, else the routine's `<cli>-model` and `effort`. *entry* (this
+    machine's routine settings) no longer chooses the runner: that moved into llms.json."""
     if routine.kind == "command":
-        return {"runner": "command", "model": "", "effort": "", "source": "definition"}
+        return {"runner": "command", "registration": "", "model": "", "effort": "", "args": [], "source": "definition"}
     sys.path.insert(0, str(TOOLS))
     import field_agent  # noqa: PLC0415
     suggested = recommendation(routine)
-    env_agent = os.environ.get("FIELD_AGENT", "").strip().lower()
-    chosen, source = field_agent.configured_agent(), "default"
-    for candidate, where in ((runner, "this run"), (entry.get("runner"), "this machine"),
-                             (env_agent, "FIELD_AGENT"), (suggested["runner"], "routine")):
-        if candidate in RUNNERS:
-            chosen, source = candidate, where
-            break
-    if chosen == "field":
-        return {"runner": chosen, "model": "", "effort": "", "source": source}
-    # A machine's model belongs to the runner it was chosen with: a codex model means nothing to claude.
-    machine_model = entry.get("model") if entry.get("runner", chosen) == chosen else ""
-    return {"runner": chosen, "model": model or machine_model or suggested["models"].get(chosen, ""),
-            "effort": effort or entry.get("effort") or suggested["effort"], "source": source}
+    if runner:
+        name, reg, source = runner, field_agent.registration(runner), "this run"
+    else:
+        resolved = field_agent.resolved(f"routine.{routine.name}", suggestion=suggested["runner"])
+        name, reg, source = resolved.name, resolved.registration, resolved.source
+    cli = reg["cli"]
+    if cli == "field":
+        return {"runner": cli, "registration": name, "model": "", "effort": "", "args": [], "source": source}
+    return {"runner": cli, "registration": name,
+            "model": model or reg.get("model") or suggested["models"].get(cli, ""),
+            "effort": effort or reg.get("effort") or suggested["effort"],
+            "args": list(reg.get("args", [])), "source": source}
 
 
 def agent_argv(choice: dict, *, scheduled: bool, session_id: str | None = None) -> list[str] | None:
     sys.path.insert(0, str(TOOLS))
-    import field_agent  # noqa: PLC0415
-    argv = field_agent.headless_argv(choice["runner"], edits=True)
-    if argv is None:
-        return None
-    if choice["runner"] == "codex":
-        # Not --ephemeral: Codex keeps the session, so "Continue" on the Routines page can open it
-        # again (`codex resume <id>`; the id is in the banner the run's log begins with).
-        extra = []
-        if choice["model"]:
-            extra += ["--model", choice["model"]]
-        if choice["effort"]:
-            extra += ["-c", f"model_reasoning_effort={'xhigh' if choice['effort'] == 'max' else choice['effort']}"]
-        argv[-1:-1] = extra
-    elif choice["runner"] == "claude":
-        if "--allowedTools" in argv:
-            # self-improve and consolidate launch their three agents with the Agent tool; the scout
-            # may read a page directly. The lander's fixer keeps field_agent's narrower list.
-            argv[argv.index("--allowedTools") + 1] = ROUTINE_CLAUDE_TOOLS
-        if choice["model"]:
-            argv += ["--model", choice["model"]]
-        if choice["effort"]:
-            argv += ["--effort", choice["effort"]]
-        if session_id:
-            # Chosen by the runner and written in the log, so `claude --resume <id>` can open it again.
-            argv += ["--session-id", session_id]
-    return argv
+    import llms  # noqa: PLC0415
+    registration = {"cli": choice["runner"], "model": choice["model"], "effort": choice["effort"],
+                    "args": choice.get("args", [])}
+    # A routine's claude runs in auto mode, under the user's own auto-mode rules, with every tool:
+    # the same contract as the interactive sessions its playbook was written and proven in, as codex
+    # runs with the full access it has there. 2026-12-04: under acceptEdits and a fixed tool list,
+    # Monitor was denied and sleep-based waits were blocked, so three long runs lost their way of
+    # waiting on a build on the night everything was slow. The lander's fixer keeps
+    # llms.headless_argv's narrower list. Codex keeps its session without an id (not --ephemeral),
+    # so "Continue" can open it again (`codex resume <id>`; the id is in the banner the run's log
+    # begins with); claude and pi are given the id.
+    return llms.headless_argv(registration, edits=True, session_id=session_id if choice["runner"] in ("claude", "pi") else None,
+                              claude_permission="auto")
 
 
 def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: str | None = None,
@@ -808,19 +804,22 @@ def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: s
         probe = Routine(name, routine.folder, dict(routine.meta, schedule=schedule.strip()), routine.body)
         if not cron_valid(schedule.strip()) or latest_slot(probe, local_clock()) is None:
             raise SystemExit(f"{schedule!r}: Field's scheduler runs daily, weekly and every-N-hours cron schedules")
-    if runner and (runner not in RUNNERS or routine.kind == "command"):
-        raise SystemExit(f"{name}: runner must be one of {', '.join(RUNNERS)}, for an agent routine")
+    if (runner or model or effort) and routine.kind == "command":
+        raise SystemExit(f"{name}: a command routine has no runner")
     if model and not MODEL.match(model):
         raise SystemExit(f"{model!r} is not a model name")
     if effort and effort not in EFFORTS:
         raise SystemExit(f"effort must be one of {', '.join(EFFORTS)}")
     if note is not None and len(note) > 4000:
         raise SystemExit("a standing note is at most 4000 characters")
+    if runner is not None or model is not None or effort is not None:
+        choose_registration(routine, runner, model, effort)
     with config_lock():
         config = load_config(repo)
         entry = entry_for(config, name)
-        for key, value in (("schedule", schedule), ("runner", runner), ("model", model), ("effort", effort),
-                           ("note", note)):
+        for key in ("runner", "model", "effort"):
+            entry.pop(key, None)  # chosen in llms.json now, which imported these on its first read
+        for key, value in (("schedule", schedule), ("note", note)):
             if value is None:
                 continue
             if value.strip():
@@ -853,6 +852,36 @@ def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: s
         elif job["names"] is not None:
             warnings.append("the installed scheduler runs a fixed list; reinstall it so it reads this configuration")
     return {"name": name, "entry": entry, "warnings": warnings}
+
+
+def choose_registration(routine: Routine, runner: str | None, model: str | None, effort: str | None) -> str:
+    """Point `routine.<name>` in llms.json at a registration: *runner* names one (or a bare CLI), and a
+    *model* or *effort* given with it picks, or adds, the registration of that CLI at that model and
+    effort; an empty *model* or *effort* drops that from the choice. An empty *runner* with no model
+    or effort clears the routine's choice, so it inherits `routines` again. Returns the
+    registration's name, or "" when cleared."""
+    sys.path.insert(0, str(TOOLS))
+    import llms  # noqa: PLC0415
+    use = f"routine.{routine.name}"
+    if runner == "" and not model and not effort:
+        llms.set_use(use, "")
+        return ""
+    current = runner_choice(routine, {})
+    with llms.editing() as data:
+        regs = data["registrations"]
+        if runner and runner not in regs and runner not in llms.CLIS:
+            raise SystemExit(f"{runner!r} is neither a registration nor one of {', '.join(llms.CLIS)} (tools/llms.py list)")
+        base = regs.get(runner) if runner in regs else regs.get(current["registration"], {})
+        if base and llms.kind_of(base) != "cli":
+            raise SystemExit(f"{runner} is an API registration; a routine runs a coding-agent CLI")
+        cli = runner if runner in llms.CLIS and runner not in regs else (base or {}).get("cli", current["runner"])
+        if runner in regs and model is None and effort is None:
+            chosen = runner
+        else:
+            chosen = llms.cli_registration(regs, cli, (model if model is not None else base.get("model", "")).strip(),
+                                           (effort if effort is not None else base.get("effort", "")).strip())
+        data["uses"][use] = chosen
+    return chosen
 
 
 def next_slot(routine: Routine, now: dt.datetime) -> dt.datetime | None:
@@ -1095,25 +1124,53 @@ def run_bounded(argv, *, timeout, **kwargs) -> int:
         signal.signal(signal.SIGTERM, previous)
 
 
+def descendants(pid: int) -> list[int]:
+    """Every process below *pid*, by parent, whatever its process group or session: an agent's
+    shell tool runs each command in a group of its own, so killing the run's group misses them."""
+    try:
+        listing = subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    children: dict[int, list[int]] = {}
+    for line in listing.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0].isdigit() and fields[1].isdigit():
+            children.setdefault(int(fields[1]), []).append(int(fields[0]))
+    found, todo = [], list(children.get(pid, []))
+    while todo:
+        child = todo.pop()
+        if child not in found:
+            found.append(child)
+            todo.extend(children.get(child, []))
+    return found
+
+
+def _signal_all(group: int, pids: list[int], sig: int) -> None:
+    for kill, target in [(os.killpg, group)] + [(os.kill, p) for p in pids]:
+        try:
+            kill(target, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
 def _communicate_bounded(argv, stdin, timeout, kwargs):
     with subprocess.Popen(argv, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                           start_new_session=True, **kwargs) as proc:
         try:
             proc.communicate(stdin, timeout=timeout)
         except (subprocess.TimeoutExpired, KeyboardInterrupt):
+            # Taken before anything dies: once the agent exits, its commands' shells are
+            # reparented to launchd and nothing leads back to this run. On 2026-12-04 consolidate's
+            # Gradle build outlived its capped run and held the machine slot for hours.
+            tree = descendants(proc.pid)
+            _signal_all(proc.pid, tree, signal.SIGTERM)
             try:
-                os.killpg(proc.pid, signal.SIGTERM)
                 proc.wait(timeout=5)
-            except ProcessLookupError:
-                pass
             except subprocess.TimeoutExpired:
                 pass
             finally:
                 # The leader can leave children behind when it exits on SIGTERM.
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _signal_all(proc.pid, tree, signal.SIGKILL)
                 proc.wait()
             raise
         return proc.returncode
@@ -1143,15 +1200,15 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
     if routine.kind == "command":
         argv = shlex.split(routine.get("command"))
     else:
-        session_id = str(uuid.uuid4()) if agent == "claude" else None
+        session_id = str(uuid.uuid4()) if agent in ("claude", "pi") else None
         argv = agent_argv(choice, scheduled=scheduled_slot is not None, session_id=session_id)
         if argv is None and scheduled_slot is None:
-            print(f"no agent installed for {agent!r} (the Routines page, FIELD_AGENT or ~/.afield/agent)", file=sys.stderr)
+            print(f"no agent installed for {agent!r} (registration {choice['registration']!r}: tools/llms.py, or Field's LLMs page)", file=sys.stderr)
             return 2
         stdin = stub_prompt(routine, paths, entry.get("note", ""))
     if dry_run:
         print("cwd:  " + str(checkout))
-        print(f"runner: {agent}" + (f" · model {choice['model']}" if choice["model"] else "")
+        print(f"runner: {agent} [{choice['registration']}]" + (f" · model {choice['model']}" if choice["model"] else "")
               + (f" · effort {choice['effort']}" if choice["effort"] else "") + f" (from {choice['source']})")
         print("argv: " + shlex.join(argv or []))
         if stdin:
@@ -1199,7 +1256,8 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 out.write(f"# routine {routine.name} at {started.isoformat()} in {checkout}\n")
                 if scheduled_slot is not None:
                     out.write(f"# scheduled for {scheduled_slot.isoformat()}\n")
-                out.write(f"# runner: {agent}" + (f" · model {choice['model']}" if choice["model"] else "")
+                out.write(f"# runner: {agent}" + (f" [{choice['registration']}]" if choice.get("registration") else "")
+                          + (f" · model {choice['model']}" if choice["model"] else "")
                           + (f" · effort {choice['effort']}" if choice["effort"] else "") + "\n")
                 if routine.kind == "agent" and session_id:
                     out.write(f"# session: {agent} {session_id}\n")
@@ -1638,6 +1696,7 @@ def report_text(routine: Routine, repo: Path, source: str, whole: bool = False) 
 
 CLAUDE_PROJECTS = Path.home() / ".claude" / "projects"
 CODEX_SESSIONS = Path.home() / ".codex" / "sessions"
+PI_SESSIONS = Path.home() / ".pi" / "agent" / "sessions"
 SESSION_ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 
@@ -1659,6 +1718,9 @@ def session_on_disk(agent: str, session: str, started: str | None = None) -> boo
                 pass
         folders = [CODEX_SESSIONS / f"{d:%Y/%m/%d}" for d in days] or [CODEX_SESSIONS]
         return any(any(folder.glob(f"rollout-*{session}.jsonl")) for folder in folders)
+    if agent == "pi":
+        # pi keeps a session per folder too: `~/.pi/agent/sessions/<folder>/<started>_<id>.jsonl`.
+        return any(PI_SESSIONS.glob(f"*/*_{session}.jsonl"))
     return False
 
 
@@ -1666,7 +1728,7 @@ def run_session(head: str) -> dict | None:
     """The agent session a runner log belongs to, from its first lines: the `# session:` header the
     runner writes for Claude, or Codex's own banner (`session id: ...`)."""
     started = re.search(r"(?m)^# routine \S+ at (\S+) in (.+)$", head)
-    found = re.search(r"(?m)^# session: (claude|codex) (\S+)\s*$", head)
+    found = re.search(r"(?m)^# session: (claude|codex|pi) (\S+)\s*$", head)
     agent, session = (found.group(1), found.group(2)) if found else (None, None)
     if not found and re.search(r"(?m)^OpenAI Codex v", head):
         banner = re.search(r"(?m)^session id: (\S+)\s*$", head)
@@ -1793,8 +1855,35 @@ def resume_argv(routine: Routine, source: str) -> tuple[list[str], Path]:
     cwd = Path(session["cwd"] or primary_checkout(HERE))
     if not cwd.is_dir():
         raise SystemExit(f"the run's folder {cwd} is gone, and its session belongs to it; use Hand off")
-    argv = [exe, "--resume", session["id"]] if session["agent"] == "claude" else [exe, "resume", session["id"]]
+    argv = {"claude": [exe, "--resume", session["id"]], "pi": [exe, "--session", session["id"]]}.get(
+        session["agent"], [exe, "resume", session["id"]])
     return argv, cwd
+
+
+def record_pickup(routine: Routine, source: str, how: str) -> dict | None:
+    """Note in last-run.json that someone picked up the routine's latest run, when that run failed
+    or was interrupted, so the health audit stops raising it: `resume`, `handoff` and `picked-up`
+    call this. A pickup acknowledges the failure; it does not claim the work then succeeded.
+    Returns the note, or None when *source* is not the latest run, that run succeeded, or another
+    run holds the lock (its record is a different run's)."""
+    path = own_log(routine, source)
+    try:
+        with routine_lock(routine.name):
+            record = RUN_LOGS / routine.name / "last-run.json"
+            try:
+                state = json.loads(record.read_text())
+            except (OSError, ValueError):
+                return None
+            if not state.get("log") or Path(state["log"]).expanduser().resolve() != path or state.get("exit") == 0:
+                return None
+            note = {"by": how, "at": local_clock().isoformat()}
+            state["pickedUp"] = note
+            temporary = record.with_suffix(".tmp")
+            temporary.write_text(json.dumps(state, indent=2) + "\n")
+            temporary.replace(record)
+            return note
+    except RuntimeError:
+        return None
 
 
 BRANCH_MENTION = re.compile(r"\b(?:docs|nightly|claude|codex|routines|scout)/[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]")
@@ -1875,9 +1964,9 @@ def handoff_argv(routine: Routine, source: str, repo: Path) -> tuple[list[str], 
     import field_agent  # noqa: PLC0415
     brief = handoff_brief(routine, source, repo)
     head = own_log(routine, source).open(encoding="utf-8", errors="replace").read(4000)
-    runner = re.search(r"(?m)^# runner: (claude|codex)\b", head)
+    runner = re.search(r"(?m)^# runner: (claude|codex|pi)\b", head)
     agent = runner.group(1) if runner else ("codex" if re.search(r"(?m)^OpenAI Codex v", head) else runner_choice(routine, {})["runner"])
-    if agent not in ("claude", "codex"):
+    if agent not in ("claude", "codex", "pi"):
         agent = "claude"
     exe = field_agent.find_executable(agent)
     if exe is None:
@@ -1908,8 +1997,16 @@ def detail(name: str, repo: Path) -> dict:
     except (OSError, ValueError):
         last = None
     choice = runner_choice(routine, entry)
+    sys.path.insert(0, str(TOOLS))
+    import llms  # noqa: PLC0415
+    registry = llms.load()
+    inherited = llms.resolve("routines", data=registry)
     return {
         "name": name, "title": routine.get("title"), "kind": routine.kind, "meta": definition.meta,
+        # The CLI registrations the page offers, this routine's own choice, and what it inherits without one.
+        "llm": {"chosen": registry["uses"].get(f"routine.{name}", ""), "inherits": llms.describe(inherited),
+                "registrations": {n: llms.describe(r) for n, r in sorted(registry["registrations"].items())
+                                  if llms.kind_of(r) == "cli"}},
         "definition": (routine.folder / "ROUTINE.md").read_text(encoding="utf-8"),
         "playbook": playbook.read_text(encoding="utf-8") if playbook.is_file() else None,
         "prompt": stub_prompt(routine, paths, entry.get("note", "")) if routine.kind == "agent" else None,
@@ -2210,6 +2307,11 @@ def main(argv: list[str] | None = None) -> int:
     p_handoff.add_argument("name")
     p_handoff.add_argument("source")
     p_handoff.add_argument("--print", action="store_true", help="Write the brief and print the command instead of running it.")
+    p_picked = sub.add_parser("picked-up", help="Note that a failed run was taken over some other way (a headless `claude -p --resume`, say), so the audit stops raising it.")
+    p_picked.add_argument("name")
+    p_picked.add_argument("source", help="The run's log.")
+    p_picked.add_argument("--by", default="by hand", help="Who or how, for the record.")
+    p_picked.add_argument("--json", action="store_true")
     p_start = sub.add_parser("start", help="`run` in the background; returns at once.")
     p_start.add_argument("name")
     p_start.add_argument("--runner", choices=RUNNERS)
@@ -2376,7 +2478,12 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"argv": argv, "cwd": str(cwd)}))
             return 0
         what = "its own session again" if args.mode == "resume" else "a fresh session, briefed on it"
+        record_pickup(routine, args.source, f"{args.mode} in a terminal")
         return exec_in_terminal(argv, cwd, f"{routine.name}: opening {what}, in {cwd}\n")
+    if args.mode == "picked-up":
+        note = record_pickup(find(args.name, repo), args.source, args.by)
+        return emit({"pickedUp": note}, f"{args.name}: picked up; the audit stops raising this run" if note else
+                    f"{args.name}: nothing to note (not the latest run, it succeeded, or a run holds the lock)")
     if args.mode == "start":
         result = start(find(args.name, repo), repo, args.runner, args.model, args.effort)
         return emit(result, f"started {args.name} (pid {result['pid']})")
