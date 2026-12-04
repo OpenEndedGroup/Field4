@@ -66,6 +66,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
      * to enable, so they are only there when profiling was on at startup.
      */
     val pipelineStatisticsQueryEnabled: Boolean
+    /** Secondary fragment outputs can independently drive blend factors. */
+    val dualSourceBlendEnabled: Boolean
     /** Task/mesh invocation statistics, enabled only when the mesh feature probe permits them. */
     val meshShaderQueriesEnabled: Boolean
 
@@ -313,6 +315,7 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
             VK11.vkGetPhysicalDeviceFeatures2(physicalDevice.vkPhysicalDevice, supportedCoreFeatures)
             val enablePipelineStatisticsQuery = supportedCoreFeatures.features().pipelineStatisticsQuery()
             pipelineStatisticsQueryEnabled = enablePipelineStatisticsQuery
+            dualSourceBlendEnabled = supportedCoreFeatures.features().dualSrcBlend()
             performanceQueryEnabled = profilingEnabled && hasPerfQuery
             if (profilingEnabled && !enablePipelineStatisticsQuery) {
                 lprint(
@@ -577,6 +580,7 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 features().geometryShader(physicalDevice.vkPhysicalDeviceFeatures.geometryShader())
                 features().robustBufferAccess(Options.robustness)
                 features().pipelineStatisticsQuery(enablePipelineStatisticsQuery)
+                features().dualSrcBlend(dualSourceBlendEnabled)
             }
 
             val features11 = VkPhysicalDeviceVulkan11Features.calloc(stack).apply {
