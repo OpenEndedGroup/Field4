@@ -874,7 +874,7 @@ val keyframeScope = KeyframeScope(schemaVersion = 1)
 }
 keyframeScope.documentLanes(
     "Glow",
-    listOf("glow@tint"),
+    ["glow@tint"],
     mapOf("glow@tint" to "Linear red, green, blue and opacity."),
 )
 
