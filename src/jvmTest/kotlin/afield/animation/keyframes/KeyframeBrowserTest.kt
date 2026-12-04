@@ -1,5 +1,9 @@
 package afield.animation.keyframes
 
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import afield.app.server.keyframeBrowserRequestForTesting
+import afield.study.source.SourceBackedBlock
 import afield.data.collections.invoke
 import afield.data.collections.r
 import afield.data.collections.times
@@ -659,6 +663,37 @@ class KeyframeBrowserTest {
             0, c.slot("legacy").presentIn,
             "the file does not contain `legacy`, and the browser must say so"
         )
+    }
+
+    @Test
+    fun clipboardCodeIsARunnableRecallWithDocumentedLanesAndMigrationDefaults() {
+        val dir = tempDir()
+        save(
+            dir, "older.json",
+            "trail@amount" to 0.25f,
+            "force" to SourceBackedBlock<Any?>("physics-owner", "vec(1, 2)"),
+            "program" to StackSLString("#stacksl\ninput"),
+            "enabled" to true,
+            schemaVersion = 3
+        )
+        val scope = KeyframeScope(11).apply {
+            codeExportScopeName = "looks"
+            missingKey(3, "oldGain", 1f)
+            documentLanes("History", listOf("trail@amount"), mapOf("trail@amount" to "Amount from 0 to 1."))
+            documentLanes("Motion", listOf("force", "program"))
+        }
+        val reply = keyframeBrowserRequestForTesting(dir, "**/*.json", "code", scope, fileId = 0)
+        val text = kotlinx.serialization.json.Json.parseToJsonElement(reply).jsonObject.getValue("text").jsonPrimitive.content
+        assertContains(text, "// older.json")
+        assertContains(text, "val look = `looks`.Key()")
+        assertContains(text, "look.updateAndApply {")
+        assertContains(text, "// History\n    // Amount from 0 to 1.")
+        assertContains(text, "this[\"trail@amount\"] = 0.25f")
+        assertContains(text, "SourceBackedBlock<Any?>(\"physics-owner\",")
+        assertContains(text, "stackSLString(" + "\"\"\"" + "#stacksl\ninput" + "\"\"\"")
+        assertContains(text, "this[\"enabled\"] = true")
+        assertContains(text, "this[\"oldGain\"] = 1.0f")
+        assertTrue(text.indexOf("trail@amount") < text.indexOf("physics-owner"))
     }
 
     // ---- the panel's own size ---------------------------------------------------------------

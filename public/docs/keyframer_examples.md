@@ -900,15 +900,23 @@ scope.target("glow@falloff", glow)
 keyframeBrowser(dir, scope = scope, height = 330)
 ```
 
-![The keyframe collection browser in a box's keyframes output: a header naming the glow-looks folder and the note of the last save, counters for 4 keys, 4 versions, 3 slots and 0 selected, the four keys hot, mid, soft and wide as buttons, the Apply, Copy updateCode, Code blend, Clear and Reload buttons, and one row per slot, glow@falloff, glow@intensity and glow@radius, each a float held by 4 of 4 keys with a tick for every key's value along its range and the spread at the right](assets/keyframer_examples/browser.png)
+![The keyframe collection browser in a box's keyframes output: a header naming the glow-looks folder and the note of the last save, counters for 4 keys, 4 versions, 3 slots and 0 selected, the four keys hot, mid, soft and wide as buttons, the Apply, code export, Code blend, Clear and Reload buttons, and one row per slot, glow@falloff, glow@intensity and glow@radius, each a float held by 4 of 4 keys with a tick for every key's value along its range and the spread at the right](assets/keyframer_examples/browser.png)
 
 Click a key to read its contents, ++shift++-click a second for a diff of the two, and drag across a
-slot's range to select the keys whose values fall inside it. **Copy updateCode** hands you the
-selected key as source, which is the next section.
+slot's range to select the keys whose values fall inside it. **As code to clipboard** copies the
+selected key as a complete Field box. Paste it into a box that inherits the same scope and run it
+to recall the look. Remove any assignment to leave that lane at its current value.
 
 ## A captured look becomes source
 
-When a look is right, you can turn it into code and paste it into the box. `Key.updateCode()`
+`Key.recallCode()` produces the same self-contained box as the inspector. It uses
+`keyframeScope` by default. If your scope has a different name, set `scope.codeExportScopeName` to
+that identifier. Use `scope.documentLanes("Motion", listOf("glow@radius"), mapOf("glow@radius" to
+"Radius in pixels."))` to add headings and comments shared by every key in the scope. The inspector
+includes the same missing-lane defaults as normal recall. Exported source blocks retain the box
+where they execute.
+
+For a readout to paste into code that already has a key variable, `Key.updateCode()`
 writes the key as Kotlin: an `update { … }` or `updateAndApply { … }` block, one assignment per
 slot, sorted by name. A look you found by moving sliders becomes a change you can commit.
 

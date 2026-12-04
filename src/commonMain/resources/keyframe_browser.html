@@ -1066,7 +1066,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
         const n = selected.size;
         parts.push(`<div class="kb-actions">`);
         parts.push(`<button class="kb-btn" id="kb-apply" ${n === 1 && c.hasScope ? "" : "disabled"}>Apply</button>`);
-        parts.push(`<button class="kb-btn" id="kb-code" ${n === 1 ? "" : "disabled"}>Copy updateCode</button>`);
+        parts.push(`<button class="kb-btn" id="kb-code" ${n === 1 ? "" : "disabled"}>As code to clipboard</button>`);
         parts.push(`<button class="kb-btn" id="kb-blend" ${n === 2 ? "" : "disabled"}>Code blend</button>`);
         parts.push(`<button class="kb-btn" id="kb-clear" ${n ? "" : "disabled"}>Clear</button>`);
         parts.push(`<button class="kb-btn" id="kb-reload">Reload</button>`);
@@ -1239,7 +1239,7 @@ keyframeBrowser("looks", scope = myScope)</pre>
                 }
                 outPanel = { title: res.title, text: res.text, copied };
             } catch (e) {
-                outPanel = { title: "updateCode failed", text: String(e.message || e) };
+                outPanel = { title: "code export failed", text: String(e.message || e) };
             }
             render();
         });

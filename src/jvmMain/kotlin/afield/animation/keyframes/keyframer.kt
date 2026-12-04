@@ -489,6 +489,22 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     private val globalMissingKeys = mutableMapOf<String, () -> Any?>()
     private val schemaMissingKeys = mutableMapOf<Int, MutableMap<String, () -> Any?>>()
 
+    private data class LaneDocumentation(val section: String, val note: String)
+    private val laneDocumentation = java.util.concurrent.ConcurrentHashMap<String, LaneDocumentation>()
+
+    /** The name a pasted recall box uses to reach this scope, for example `keyframeScope` or `looks`. */
+    var codeExportScopeName: String = "keyframeScope"
+
+    /**
+     * Document the lanes shared by all looks in this scope. [notes] supplies optional execution
+     * context or units by lane name. Export keeps the key's application order, using [section]
+     * as a heading where these lanes occur. This metadata does not change the saved value.
+     */
+    fun documentLanes(section: String, names: Iterable<String>, notes: Map<String, String> = emptyMap()) {
+        names.forEach { name -> laneDocumentation[name] = LaneDocumentation(section, notes[name].orEmpty()) }
+    }
+
+
     private data class BatchTarget(val names: Set<String>, val prepare: (Map<String, Any?>) -> (() -> Unit))
     private val batchTargets = linkedMapOf<String, BatchTarget>()
 
@@ -755,6 +771,42 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             ) { (name, value) ->
                 "    this[${kotlinStringLiteral(name)}] = ${kotlinValueLiteral(value)}"
             }
+        }
+
+        /**
+         * An editable Field box that reconstructs this key and recalls it in [codeExportScopeName].
+         * Kotlin source keeps its original owner box, and lane comments come from [documentLanes].
+         * The emitted assignments preserve recall order so dependent targets receive the same sequence.
+         */
+        fun recallCode(title: String? = null): String = buildString {
+            val scopeName = codeExportScopeName
+            require(scopeName.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) {
+                "Choose a Kotlin identifier for the export scope name, got '$scopeName'"
+            }
+            fun comment(indent: String, text: String) {
+                text.lineSequence().forEach { appendLine("$indent// $it") }
+            }
+            title?.let { comment("", it) }
+            comment("", "Run this box to recall the look. Remove any assignment to leave that lane alone.")
+            appendLine("val look = `$scopeName`.Key()")
+            appendLine("look.updateAndApply {")
+            val docs = laneDocumentation.toMap()
+            var section: String? = null
+            for ((name, value) in values) {
+                val lane = docs[name]
+                val heading = lane?.section ?: "Other lanes"
+                if (section != heading) {
+                    if (section != null) appendLine()
+                    comment("    ", heading)
+                    section = heading
+                }
+                lane?.note?.takeIf { it.isNotBlank() }?.let { comment("    ", it) }
+                require(value == null || KValue.fromAny(value) != null) {
+                    "Cannot export keyframe lane '$name' with value type ${value?.javaClass?.name}"
+                }
+                appendLine("    this[${kotlinStringLiteral(name)}] = ${kotlinRecallLiteral(value)}")
+            }
+            append('}')
         }
 
         /**
@@ -2079,9 +2131,20 @@ private fun kotlinNumberLiteral(value: Number): String =
         else -> value.toDouble().toString()
     }
 
+private fun kotlinRecallLiteral(value: Any?): String =
+    when (value) {
+        is StackSLString -> "stackSLString(${kotlinRawStringLiteral(value.value)})"
+        is SourceBackedBlock<*> -> "afield.study.source.SourceBackedBlock<Any?>(" +
+            "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
+        is SourceBackedFunction<*, *> -> "afield.study.source.SourceBackedFunction<Any?, Any?>(" +
+            "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
+        else -> kotlinValueLiteral(value)
+    }
+
 private fun kotlinValueLiteral(value: Any?): String =
     when (value) {
         null -> "null"
+        is Boolean -> value.toString()
         is StackSLString -> "stackSLString(${kotlinStringLiteral(value.value)})"
         is SourceBackedFunction<*, *> -> kotlinRawStringLiteral(value.source)
         is SourceBackedBlock<*> -> kotlinRawStringLiteral(value.source)
