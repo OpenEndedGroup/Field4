@@ -148,6 +148,15 @@ class _Classical:
     def reset(self) -> None:
         self.trackers: dict[int, cv2.Tracker] = {}
 
+    @staticmethod
+    def _grabcut(bgr: np.ndarray, rect: tuple[int, int, int, int]) -> np.ndarray:
+        gc = np.zeros(bgr.shape[:2], np.uint8)
+        try:
+            cv2.grabCut(bgr, gc, rect, np.zeros((1, 65)), np.zeros((1, 65)), 2, cv2.GC_INIT_WITH_RECT)
+        except cv2.error:
+            return np.zeros_like(gc)
+        return ((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)).astype(np.uint8)
+
     def step(self, rgb: np.ndarray, prompts: list) -> dict[int, np.ndarray]:
         h, w = rgb.shape[:2]
         bgr = np.ascontiguousarray(rgb[..., ::-1])
@@ -166,12 +175,15 @@ class _Classical:
             mask = np.zeros((h, w), np.uint8)
             if ok and bw > 4 and bh > 4:
                 rect = (max(0, int(x)), max(0, int(y)), int(bw), int(bh))
-                gc = np.zeros((h, w), np.uint8)
-                try:
-                    cv2.grabCut(bgr, gc, rect, np.zeros((1, 65)), np.zeros((1, 65)), 2, cv2.GC_INIT_WITH_RECT)
-                    mask = ((gc == cv2.GC_FGD) | (gc == cv2.GC_PR_FGD)).astype(np.uint8)
-                except cv2.error:
-                    pass
+                mask = self._grabcut(bgr, rect)
+                if not mask.any():
+                    # A tight CSRT box can put some of the target in GrabCut's definite background.
+                    pad = max(2, max(bw, bh) // 4)
+                    left, top = max(0, x - pad), max(0, y - pad)
+                    right, bottom = min(w, x + bw + pad), min(h, y + bh + pad)
+                    padded = (left, top, right - left, bottom - top)
+                    if padded != rect and padded[2] > 4 and padded[3] > 4 and (padded[2] < w or padded[3] < h):
+                        mask = self._grabcut(bgr, padded)
             out[oid] = mask
         return out
 

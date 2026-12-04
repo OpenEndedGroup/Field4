@@ -8,6 +8,9 @@ import afield.runtime.lifecycle.installHandlers
 import afield.app.diagnostics.logging.lprintln
 import afield.app.protocol.rawHandlers
 import afield.animation.keyframes.KValue
+import afield.animation.keyframes.LookDistanceOptions
+import afield.animation.keyframes.LookDistanceResult
+import afield.animation.keyframes.measureLookDistance
 import afield.animation.keyframes.KeyframeCollection
 import afield.animation.keyframes.KeyframeScope
 import afield.animation.keyframes.SkippedFile
@@ -22,6 +25,10 @@ import afield.animation.keyframes.friendlyTime
 import afield.math.linalg.DualQuaternionf
 import afield.app.server.thisSession
 import io.ktor.websocket.Frame
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.lang.ref.WeakReference
@@ -52,7 +59,7 @@ import kotlin.io.path.name
  * is no edit op. Everything on disk is append-only by construction — `saveKey` never overwrites a
  * numbered version and an unreadable manifest is quarantined rather than replaced — and an
  * in-browser edit button would break that. Getting a modified look back out goes through
- * `updateCode`, which emits pasteable Kotlin.
+ * `recallCode`, which emits a pasteable Kotlin box.
  */
 
 private const val KEYFRAME_BROWSER_CHANNEL = "__keyframe_browser__"
@@ -70,7 +77,8 @@ private const val KEYFRAME_BROWSER_CHANNEL = "__keyframe_browser__"
 private class KeyframeBrowserHandle(
     val root: Path,
     pattern: String,
-    val scope: WeakReference<KeyframeScope>?
+    val scope: WeakReference<KeyframeScope>?,
+    val documentFiles: Path?
 ) {
     /**
      * Mutable, and only ever widened, by the `showAll` op.
@@ -112,9 +120,12 @@ private val keyframeBrowserIds = AtomicLong(1)
  * Tokens are process-local and never expire — they hold a path and a weak scope reference, not a
  * collection, so an abandoned one costs a map entry rather than a retained sketch.
  */
-fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope? = null): String {
+fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope? = null): String =
+    registerKeyframeBrowser(root, pattern, scope, documentFiles = null)
+
+internal fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope?, documentFiles: Path?): String {
     val token = "kb${keyframeBrowserIds.getAndIncrement()}"
-    keyframeBrowserHandles[token] = KeyframeBrowserHandle(root, pattern, scope?.let { WeakReference(it) })
+    keyframeBrowserHandles[token] = KeyframeBrowserHandle(root, pattern, scope?.let { WeakReference(it) }, documentFiles)
     return token
 }
 
@@ -130,8 +141,12 @@ private data class KBRequest(
     val root: String? = null,
     val slot: String? = null,
     val fileId: Int? = null,
-    val otherId: Int? = null
+    val otherId: Int? = null,
+    val distance: LookDistanceOptions? = null
 )
+
+@Serializable
+private data class KBDistance(val reqId: String, val result: LookDistanceResult)
 
 @Serializable
 private data class KBFile(
@@ -442,12 +457,25 @@ private fun blendFragment(
 // Protocol
 // ---------------------------------------------------------------------------------------------
 
+private fun clipboardKeyFileSpec(file: Path, documentFiles: Path?): String {
+    val absolute = file.toAbsolutePath().normalize()
+    if (documentFiles != null && absolute.startsWith(documentFiles)) {
+        val relative = documentFiles.relativize(absolute).joinToString("/")
+        if (relative.all { it.isLetterOrDigit() || it in " ._-/+" }) return relative
+    }
+    return absolute.toString()
+}
+
 private object KeyframeBrowserProtocol {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-    fun handle(text: String): String? {
-        val req = runCatching { json.decodeFromString(KBRequest.serializer(), text) }.getOrNull() ?: return null
-        if (req.channel != KEYFRAME_BROWSER_CHANNEL) return null
+    fun decode(text: String): KBRequest? =
+        runCatching { json.decodeFromString(KBRequest.serializer(), text) }.getOrNull()
+            ?.takeIf { it.channel == KEYFRAME_BROWSER_CHANNEL }
+
+    fun handle(text: String): String? = decode(text)?.let(::handle)
+
+    fun handle(req: KBRequest): String {
 
         fun fail(message: String) = json.encodeToString(KBError.serializer(), KBError(req.reqId, error = message))
 
@@ -556,15 +584,34 @@ private object KeyframeBrowserProtocol {
                     )
                 }
 
-                "code" -> {
+                "code", "recallCode", "derivedCode" -> {
                     val c = handle.collection()
                     val file = req.fileId?.let { c.file(it) } ?: return fail("missing or unknown file")
-                    val scope = KeyframeScope()
-                    val code = scope.Key(liveValues(file.values)).updateCode(apply = true)
+                    val scope = handle.scope?.get() ?: KeyframeScope()
+                    val base = if (req.op == "derivedCode") {
+                        req.otherId?.let { c.file(it) } ?: return fail("missing or unknown base file")
+                    } else null
+                    val title = if (base == null) file.relative else "${file.relative} from ${base.relative}"
+                    val code = when {
+                        base != null -> {
+                            require(base.id != file.id) { "Select two different keys" }
+                            scope.loadKey(file.path).recallCodeOver(
+                                scope.loadKey(base.path), clipboardKeyFileSpec(base.path, handle.documentFiles), title
+                            )
+                        }
+                        req.op == "recallCode" -> scope.loadKeyCode(clipboardKeyFileSpec(file.path, handle.documentFiles))
+                        else -> scope.loadKey(file.path).recallCode(title)
+                    }
                     json.encodeToString(
                         KBText.serializer(),
-                        KBText(req.reqId, title = file.relative, text = code)
+                        KBText(req.reqId, title = title, text = code)
                     )
+                }
+
+                "distance" -> {
+                    val collection = handle.cached ?: return fail("Open the collection before measuring look distances")
+                    val result = collection.measureLookDistance(req.distance ?: LookDistanceOptions(), req.fileId)
+                    json.encodeToString(KBDistance.serializer(), KBDistance(req.reqId, result))
                 }
 
                 "apply" -> {
@@ -572,7 +619,7 @@ private object KeyframeBrowserProtocol {
                         ?: return fail("no live scope — open the browser with scope = yourScope to apply")
                     val c = handle.collection()
                     val file = req.fileId?.let { c.file(it) } ?: return fail("missing or unknown file")
-                    val key = scope.Key(liveValues(file.values))
+                    val key = scope.loadKey(file.path)
                     // Applying writes to uniform structures and rebinds shader sources, so it belongs
                     // on the main thread with every other write to a live sketch.
                     inMain { key() }
@@ -582,7 +629,7 @@ private object KeyframeBrowserProtocol {
                         KBText(
                             req.reqId,
                             title = file.relative,
-                            text = "applied ${file.values.size} values; $landed have a target in this scope"
+                            text = "applied ${key.values.size} values; $landed have a target in this scope"
                         )
                     )
                 }
@@ -612,9 +659,10 @@ internal fun keyframeBrowserRequestForTesting(
     scope: KeyframeScope? = null,
     slot: String? = null,
     fileId: Int? = null,
-    otherId: Int? = null
+    otherId: Int? = null,
+    documentFiles: Path? = null
 ): String {
-    val token = registerKeyframeBrowser(root, pattern, scope)
+    val token = registerKeyframeBrowser(root, pattern, scope, documentFiles)
     val request = Json.encodeToString(
         KBRequest.serializer(),
         KBRequest(
@@ -639,13 +687,20 @@ internal fun keyframeBrowserRequestForTesting(
  */
 internal fun keyframeBrowserRawForTesting(text: String): String? = KeyframeBrowserProtocol.handle(text)
 
+private val lookDistanceWorker = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
 @RunsAt(installHandlers)
 fun installKeyframeBrowserHandler() {
     rawHandlers.getOrPut(KEYFRAME_BROWSER_CHANNEL) { mutableSetOf() }.add { text ->
         val session = thisSession.get()
-        val out = KeyframeBrowserProtocol.handle(text) ?: return@add Handled.no
-        inMain {
-            session.send(Frame.Text(out))
+        val request = KeyframeBrowserProtocol.decode(text) ?: return@add Handled.no
+        if (request.op == "distance") {
+            lookDistanceWorker.launch {
+                session.send(Frame.Text(KeyframeBrowserProtocol.handle(request)))
+            }
+        } else {
+            val out = KeyframeBrowserProtocol.handle(request)
+            inMain { session.send(Frame.Text(out)) }
         }
         Handled.yes
     }

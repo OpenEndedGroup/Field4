@@ -1,6 +1,8 @@
 package afield.runtime.completion
 
 import afield.document.graph.Box
+import afield.animation.keyframes.KeyframeScope
+import afield.app.server.SessionInformation
 import afield.document.workspace.NamedDirectoryNames
 import afield.graphics.paint.PaintToolNames
 import afield.graphics.paint.PaintToolbox
@@ -269,6 +271,67 @@ class StringLiteralCompletionTest {
             assertEquals(emptyList<String>(), box.rows("studio.computed[\"|"))
             assertNull(StringLiteralCompletionFixtures.ToolNames.lastReceiver)
         } finally {
+            needsResync.removeAll { (b, _) -> b === box }
+        }
+    }
+
+    @Test
+    fun `keyframe lanes supply notes and value previews in index assignments`() {
+        val scope = KeyframeScope().apply {
+            documentLanes("Glow", listOf("glow@strength", "glow@other"), mapOf(
+                "glow@strength" to "Light intensity.\nMeasured in scene units."
+            ))
+        }
+        val key = scope.Key("glow@strength" to 0.75f)
+        val box = boxWithVariables("key" to key, "scope" to scope)
+        try {
+            for (source in listOf(
+                "key[\"glow@str|\"] = 1f",
+                "key.values[\"glow@str|\"] = 1f",
+                "val key = scope.Key(\"glow@strength\" to 0.75f)\nkey[\"glow@str|\"] = 1f",
+            )) {
+                val (code, pos) = at(source)
+                val row = StringLiteralCompletion.complete(box, code, pos)!!.metadata.single()
+                assertEquals("glow@strength", row.text)
+                assertEquals("Light intensity.", row.tail)
+                assertTrue(row.documentation.contains("Measured in scene units."))
+                assertTrue(row.runtimeDocumentationHtml.contains("0.75"))
+            }
+            val (fresh, pos) = at("val look = `scope`.Key()\nlook.updateAndApply { this[\"glow@str|\"] = 1f }")
+            val row = StringLiteralCompletion.complete(box, fresh, pos)!!.metadata.single()
+            assertEquals("glow@strength", row.text)
+            assertEquals("", row.runtimeDocumentationHtml)
+        } finally {
+            needsResync.removeAll { (b, _) -> b === box }
+        }
+    }
+
+    @Test
+    fun `derived boxes inspect stored lanes without running defaults or updates`() {
+        val dir = Files.createTempDirectory("keyframe-lane-completion")
+        val scope = KeyframeScope().apply {
+            missingKey("expensiveDefault") { error("Completion must not run missing-lane defaults") }
+        }
+        val box = boxWithVariables("scope" to scope)
+        box.inside = SessionInformation(dir.toString(), root = box, readOnly = true)
+        try {
+            val file = dir.resolve("base.json")
+            Files.writeString(file, scope.encodeKeyJson(scope.Key("base@strength" to 0.125f)))
+            for (receiver in listOf("this", "values", "this.values")) {
+                val (code, pos) = at(
+                    """
+                    val look = `scope`.loadKey("${file.toString().replace('\\', '/')}".path)
+                    look.updateAndApply {
+                        $receiver["base@str|"] = 1.0f
+                    }
+                    """.trimIndent()
+                )
+                val row = StringLiteralCompletion.complete(box, code, pos)!!.metadata.single()
+                assertEquals("base@strength", row.text)
+                assertTrue(row.runtimeDocumentationHtml.contains("0.125"))
+            }
+        } finally {
+            dir.toFile().deleteRecursively()
             needsResync.removeAll { (b, _) -> b === box }
         }
     }
