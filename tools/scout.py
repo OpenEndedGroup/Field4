@@ -737,14 +737,40 @@ def fetch_page(fetcher: Fetcher, item: Item) -> tuple[str, dict]:
     if r.status != 200:
         raise OSError(f"HTTP {r.status}")
     ctype = r.content_type.lower()
-    if "pdf" in ctype or item.url.lower().endswith(".pdf"):
-        return f"[PDF, {len(r.body)} bytes, not converted. Judge from the title, the HN discussion and the abstract if one is linked.]", {"kind": "pdf"}
+    if "pdf" in ctype or item.url.lower().endswith(".pdf") or r.body[:5] == b"%PDF-":
+        text = pdf_text(r.body)
+        if text:
+            return text, {"kind": "pdf"}
+        return (f"[PDF UNREAD: {len(r.body)} bytes, no text could be extracted (is `pdftotext` on PATH?). "
+                "The page itself was not read: never drop it on its title; card or watch it from the HN "
+                "discussion and say so on the card.]"), {"kind": "pdf", "unread": True}
     charset = re.search(r"charset=([\w-]+)", ctype)
     body = r.body.decode(charset.group(1) if charset else "utf-8", "replace")
     if "html" in ctype or body.lstrip()[:1] == "<":
         title, text, links = html_to_text(body)
         return text, {"kind": "html", "page_title": title, "links": links}
     return body, {"kind": "text"}
+
+
+PDF_MAX_CHARS = 60_000  # a long paper's first pages carry the abstract, method and figures
+
+
+def pdf_text(body: bytes) -> str:
+    """A PDF's text through poppler's `pdftotext` (Homebrew `poppler`, apt `poppler-utils`), or ""
+    when it is missing, fails, or finds no text layer (a scanned PDF)."""
+    tool = shutil.which("pdftotext")
+    if not tool:
+        return ""
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "page.pdf"
+        src.write_bytes(body)
+        try:
+            done = subprocess.run([tool, "-layout", "-enc", "UTF-8", str(src), "-"],
+                                  capture_output=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+    text = done.stdout.decode("utf-8", "replace").strip() if done.returncode == 0 else ""
+    return text[:PDF_MAX_CHARS] if len(text) > 40 else ""
 
 
 REFUSED = re.compile(r"\bHTTP (401|403|451)\b")

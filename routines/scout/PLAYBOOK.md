@@ -75,7 +75,10 @@ language and latest release from the API. A page that renders little text has it
 appended. A site that refuses scripted readers (HTTP 401, 403 or 451, as Patreon and some journals
 do) is kept as its HN discussion alone, printed as `fetch refused`, and the page file says so: judge
 from the discussion, say on the card that the page itself was not read, and prefer `watch` to `drop`
-when the discussion suggests a real explainer. Whatever stays queued is fetched tomorrow.
+when the discussion suggests a real explainer. A PDF arrives as its text, through poppler's
+`pdftotext` (on `PATH`). One that yields no text (a scan, or no `pdftotext`) opens with `PDF UNREAD`:
+treat it like a refused page, never drop it on its title or on a guess about what Field has, and
+name it in the report. Whatever stays queued is fetched tomorrow.
 
 ## 5. Read every page and write a card
 
