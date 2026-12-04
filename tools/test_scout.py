@@ -260,6 +260,35 @@ class Pages(Journal):
         done = scout.fetch(self.ledger, FakeFetcher({"https://journal.example/paper": (403, "text/html", "")}), log=lambda _: None)
         self.assertEqual((done["failed"], item.status), (1, "queued"))
 
+    def test_a_pdf_arrives_as_its_text_or_says_it_was_unread(self) -> None:
+        def make_pdf(text: str) -> bytes:
+            stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+            objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+                    b"/Resources << /Font << /F1 5 0 R >> >> >>",
+                    b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+                    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+            out, offsets = b"%PDF-1.4\n", []
+            for n, body in enumerate(objs, 1):
+                offsets.append(len(out))
+                out += b"%d 0 obj\n" % n + body + b"\nendobj\n"
+            xref = len(out)
+            out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+            out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+            return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+        pdf = make_pdf("Shaping text with HarfBuzz " * 12)
+        item = self.add(url="https://paper.example/harfbuzz.pdf")
+        fetcher = FakeFetcher({"https://paper.example/harfbuzz.pdf": (200, "application/pdf", pdf)})
+        if shutil.which("pdftotext"):
+            text, meta = scout.fetch_page(fetcher, item)
+            self.assertIn("HarfBuzz", text)
+            self.assertNotIn("unread", meta)
+        with mock.patch.object(scout.shutil, "which", return_value=None):
+            text, meta = scout.fetch_page(fetcher, item)
+        self.assertTrue(text.startswith("[PDF UNREAD"))
+        self.assertTrue(meta["unread"])
+
     def test_a_saved_link_survives_the_title_pass_and_is_marked_on_page_and_digest(self) -> None:
         export = self.dir / "raindrop.csv"
         export.write_text("id,title,note,excerpt,url,folder,tags,created,cover,highlights,favorite\n"
