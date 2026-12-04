@@ -134,7 +134,19 @@ past its `runtime-hours` is stopped with everything it started, found by parent 
 shell commands each run in a process group of their own, and a Gradle build left behind would keep
 the machine slot. The LaunchAgent runs at the standard process type, which every run inherits;
 under `Background`, macOS gives a run's builds almost no CPU while they hold the machine slot
-everything else waits on. Each wake also writes `scheduler-heartbeat.json`, which
+everything else waits on.
+
+A routine runs under the same contract as an interactive session on this machine, because that
+is where its playbook was written and proven. Claude runs with `--permission-mode auto` and every
+tool, so what it may do without asking is decided by your own auto-mode rules in
+`~/.claude/settings.json`, as in the Code tab or a terminal. Codex runs with
+`--sandbox danger-full-access`. A machine whose Claude has no auto-mode setup refuses whatever
+those rules would have allowed, so set that up before enabling a Claude routine there. Before
+2026-12-04 a Claude routine ran with `acceptEdits` and a fixed list of ten tools. That night,
+`Monitor` was denied and sleep-based waits were blocked, so three long runs lost their way of
+waiting on a build. The lander's fixer keeps that narrower list.
+
+Each wake also writes `scheduler-heartbeat.json`, which
 the page reads to say whether anything is listening. On other systems, call
 `tools/routines.py tick` from a system timer once a minute.
 
