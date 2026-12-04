@@ -997,9 +997,12 @@ Unedited lanes follow the base file on each run. Keep the base file with the wor
 
 ## Explore the distance between looks
 
-Select a look and open **Look distances**. The selected look stays at the center of the
-neighbour graph. Use **Compare with** to see the lanes contributing to a neighbour's score.
-Click a plotted look to select it in the inspector.
+Select a look and open **Look distances**. The selected look stays at the center of
+**Neighbours**. Click a plotted look or a row in the ranked list to see what contributes to
+its distance from the reference. Double-click a point or choose **Use as reference** to re-center.
+Right-drag to pan, scroll to zoom, and use **Frame all** to restore the full view.
+
+Open **Filters and weights** to change how the looks are compared.
 
 - **Raw units** sums absolute differences in numeric lanes, including each component of a vector.
   **Z-score** divides each component's difference by its standard deviation across the filtered
@@ -1016,10 +1019,11 @@ select a reference and enter a pattern such as `^glow@intensity$`, then click **
 reference stays in the plot if it passes the schema and filename filters. Selecting another key
 changes the reference.
 
-The **Cluster tree** merges groups by average pairwise distance. It starts with a separate tree
-for each schema. Turn off **Separate trees by schema** to see cross-schema joins. **3D t-SNE**
-fits local neighbourhoods from the same distances. Drag to orbit. Treat gaps between groups and
-the axes as layout details. Use the neighbour scores to compare absolute distances.
+**Families** merges groups by average pairwise distance. It starts with a separate tree for each
+schema. Turn off **Separate trees by schema** to see cross-schema joins. Use the **Families** slider
+to split the largest remaining joins, then open a family to inspect its members. **3D map** uses
+t-SNE to lay out local neighbourhoods from the same distances. Drag to orbit. Use the neighbour
+scores to compare absolute distances.
 
 ## Blending two programs, not just two numbers
 
