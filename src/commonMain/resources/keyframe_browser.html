@@ -1066,11 +1066,13 @@ keyframeBrowser("looks", scope = myScope)</pre>
         const n = selected.size;
         parts.push(`<div class="kb-actions">`);
         parts.push(`<button class="kb-btn" id="kb-apply" ${n === 1 && c.hasScope ? "" : "disabled"}>Apply</button>`);
+        parts.push(`<button class="kb-btn" id="kb-recall-code" ${n === 1 ? "" : "disabled"}>Copy recall line</button>`);
         parts.push(`<button class="kb-btn" id="kb-code" ${n === 1 ? "" : "disabled"}>As code to clipboard</button>`);
+        parts.push(`<button class="kb-btn" id="kb-derived-code" ${n === 2 ? "" : "disabled"}>Copy code over base</button>`);
         parts.push(`<button class="kb-btn" id="kb-blend" ${n === 2 ? "" : "disabled"}>Code blend</button>`);
         parts.push(`<button class="kb-btn" id="kb-clear" ${n ? "" : "disabled"}>Clear</button>`);
         parts.push(`<button class="kb-btn" id="kb-reload">Reload</button>`);
-        parts.push(`<span class="kb-hint">${selectionHint(n)}</span>`);
+        parts.push(`<span class="kb-hint">${esc(selectionHint(n))}</span>`);
         parts.push(`</div>`);
 
         if (brush) {
@@ -1136,7 +1138,10 @@ keyframeBrowser("looks", scope = myScope)</pre>
     function selectionHint(n) {
         if (n === 0) return "click a key for its contents · shift-click a second for a diff · drag across a range to brush";
         if (n === 1) return "1 selected — shift-click another for a diff";
-        if (n === 2) return "2 selected — diff below · \"Code blend\" for what a code slot would do between them";
+        if (n === 2) {
+            const [base, target] = [...selected];
+            return `Base: ${fileName(base)} · Target: ${fileName(target)}`;
+        }
         return `${n} selected`;
     }
 
@@ -1229,10 +1234,9 @@ keyframeBrowser("looks", scope = myScope)</pre>
             render();
         });
 
-        on("kb-code", async () => {
-            const [a] = [...selected];
+        async function copyCode(op, request) {
             try {
-                const res = await sendReq("code", { fileId: a });
+                const res = await sendReq(op, request);
                 let copied = false;
                 try { await navigator.clipboard.writeText(res.text); copied = true; } catch {
                     // Clipboard access can be refused in an iframe; the code is on screen either way.
@@ -1242,6 +1246,13 @@ keyframeBrowser("looks", scope = myScope)</pre>
                 outPanel = { title: "code export failed", text: String(e.message || e) };
             }
             render();
+        }
+
+        on("kb-code", () => copyCode("code", { fileId: [...selected][0] }));
+        on("kb-recall-code", () => copyCode("recallCode", { fileId: [...selected][0] }));
+        on("kb-derived-code", () => {
+            const [base, target] = [...selected];
+            return copyCode("derivedCode", { fileId: target, otherId: base });
         });
     }
 

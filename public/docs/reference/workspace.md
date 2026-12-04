@@ -2192,7 +2192,7 @@ in-browser edit button would break that. Getting a modified look back out goes t
 | Declaration | Summary |
 | --- | --- |
 | <a id="keyframebrowsing-kt--registerkeyframebrowser"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">registerKeyframeBrowser</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="nc">Path</span><span class="p">,</span> <span class="n">pattern</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="nc">KeyframeScope</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/app/server/keyframeBrowsing/#L115) | Register a directory + glob for browsing and return the token the iframe passes back on every request. |
-| <a id="keyframebrowsing-kt--installkeyframebrowserhandler"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installKeyframeBrowserHandler</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/app/server/keyframeBrowsing/#L643) |  |
+| <a id="keyframebrowsing-kt--installkeyframebrowserhandler"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">installKeyframeBrowserHandler</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/app/server/keyframeBrowsing/#L666) |  |
 
 ## logstream.kt { #logstream-kt }
 

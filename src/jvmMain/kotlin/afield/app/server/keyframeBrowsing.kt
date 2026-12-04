@@ -442,6 +442,16 @@ private fun blendFragment(
 // Protocol
 // ---------------------------------------------------------------------------------------------
 
+private fun clipboardKeyFileSpec(file: Path): String {
+    val absolute = file.toAbsolutePath().normalize()
+    val documentFiles = thisSessionInfo.get()?.filename?.let { Path.of(it).toAbsolutePath().normalize().resolve("files") }
+    if (documentFiles != null && absolute.startsWith(documentFiles)) {
+        val relative = documentFiles.relativize(absolute).joinToString("/")
+        if (relative.all { it.isLetterOrDigit() || it in " ._-/+" }) return relative
+    }
+    return absolute.toString()
+}
+
 private object KeyframeBrowserProtocol {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -556,14 +566,27 @@ private object KeyframeBrowserProtocol {
                     )
                 }
 
-                "code" -> {
+                "code", "recallCode", "derivedCode" -> {
                     val c = handle.collection()
                     val file = req.fileId?.let { c.file(it) } ?: return fail("missing or unknown file")
                     val scope = handle.scope?.get() ?: KeyframeScope()
-                    val code = scope.loadKey(file.path).recallCode(file.relative)
+                    val base = if (req.op == "derivedCode") {
+                        req.otherId?.let { c.file(it) } ?: return fail("missing or unknown base file")
+                    } else null
+                    val title = if (base == null) file.relative else "${file.relative} from ${base.relative}"
+                    val code = when {
+                        base != null -> {
+                            require(base.id != file.id) { "Select two different keys" }
+                            scope.loadKey(file.path).recallCodeOver(
+                                scope.loadKey(base.path), clipboardKeyFileSpec(base.path), title
+                            )
+                        }
+                        req.op == "recallCode" -> scope.loadKeyCode(clipboardKeyFileSpec(file.path))
+                        else -> scope.loadKey(file.path).recallCode(title)
+                    }
                     json.encodeToString(
                         KBText.serializer(),
-                        KBText(req.reqId, title = file.relative, text = code)
+                        KBText(req.reqId, title = title, text = code)
                     )
                 }
 
