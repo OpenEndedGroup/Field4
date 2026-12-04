@@ -47,6 +47,19 @@ table.uses select { width: 100%; }
 .reg .status-line:empty { display: none; }
 .status-line.ok { color: var(--ok); }
 .status-line.bad { color: var(--danger); }
+/* Sign-in for scheduled runs: one row per CLI the scheduled routines use. */
+#sign-in:empty { display: none; }
+#sign-in .lede { color: var(--soft); font-size: 11.5px; margin: 0 0 4px; }
+#sign-in .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
+#sign-in .runner.ok { border-left-color: rgba(174, 240, 198, .55); }
+#sign-in .runner.warn { border-left-color: rgba(255, 241, 118, .6); }
+#sign-in .runner.bad { border-left-color: rgba(255, 111, 111, .65); }
+#sign-in .runner p, #sign-in .runner ol { margin: 0; }
+#sign-in .runner ol { padding-left: 20px; display: grid; gap: 4px; }
+#sign-in .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 4px 0 0; }
+#sign-in input[type=password] { width: min(300px, 100%); }
+#sign-in summary { cursor: pointer; }
+.bad-text { color: var(--danger); }
 #flash { position: sticky; top: 0; z-index: 3; padding: 0 6px; }
 #flash:empty { display: none; }
 #flash.ok, #flash.bad { padding: 8px 12px; border-radius: 7px; background: rgba(0, 0, 0, .82); border: 1px solid var(--border); }
@@ -61,6 +74,7 @@ table.uses select { width: 100%; }
 <div class="layout">
   <section id="uses"><div class="muted">Reading the registry…</div></section>
   <div class="side">
+    <section id="sign-in"></section>
     <section id="registrations"></section>
     <section id="add"></section>
   </div>
@@ -239,6 +253,128 @@ function renderRegistrations() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Sign-in for scheduled runs: what each CLI the scheduled routines use needs before it can run with
+// nobody there. The state and the actions are the Routines tool's (`routines.py`: the token lives
+// in the scheduler's job file, and `check-sign-in` asks the CLI the way a scheduled run would).
+
+const runnerNames = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" };
+let machine = null;
+
+function ago(iso) {
+  if (!iso) return "never";
+  const seconds = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (Math.abs(seconds) < 90) return seconds >= 0 ? "just now" : "in a minute";
+  const span = (s) => s < 3600 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} days`;
+  return seconds >= 0 ? `${span(seconds)} ago` : `in ${span(-seconds)}`;
+}
+
+const routinesAct = (body) => api("/api/routines/action", body);
+
+async function refreshSignIn() {
+  try { machine = (await api("/api/routines")).machine; }
+  catch (_) { machine = null; }  // no routines tool here: nothing scheduled to sign in for
+  renderSignIn();
+}
+
+function renderSignIn() {
+  const box = document.getElementById("sign-in");
+  const runners = (machine?.runners || []).filter(r => r.runner !== "field");
+  if (!runners.length) { box.replaceChildren(); return; }
+  box.replaceChildren(el("h2", { text: "Sign-in for scheduled runs" }),
+    el("p", { class: "lede" }, "The CLIs ", el("a", { href: "/routines.html", text: "Field's scheduler" }),
+      " runs routines with, and whether each can sign in with nobody there."),
+    ...runners.map(renderRunner));
+}
+
+function usedBy(info) {
+  return el("span", { class: "muted", text: ` Runs ${info.usedBy.join(", ")}.` });
+}
+
+// The answer is remembered (routines.py check-sign-in), so after a test the row itself says how
+// it went, and still does after a reload.
+async function testSignIn(runner, status) {
+  status.className = "status-line muted";
+  status.textContent = `Asking ${runnerNames[runner]} for one word, the way a scheduled run would…`;
+  const result = await routinesAct({ action: "sign-in-check", runner });
+  status.textContent = "";
+  flash(result.ok ? `${runnerNames[runner]} answered: scheduled runs here can sign in.` : `${runnerNames[runner]} could not sign in: ${result.message}`, result.ok ? "ok" : "bad");
+  await refreshSignIn();
+}
+
+function signInTest(info, status) {
+  return el("button", { text: "Test sign-in", onclick: async (event) => {
+    event.target.disabled = true;
+    try { await testSignIn(info.runner, status); } catch (error) {
+      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
+    }
+  } });
+}
+
+function lastCheck(info) {
+  const check = info.lastCheck;
+  if (!check) return null;
+  return check.ok
+    ? el("p", { class: "muted", text: `Tested ${ago(check.at)}: it signed in.` })
+    : el("p", { class: "bad-text", text: `Refused when tested ${ago(check.at)}: ${check.message}` });
+}
+
+function renderRunner(info) {
+  const name = runnerNames[info.runner] || info.runner;
+  const status = el("div", { class: "status-line" });
+  const failures = (info.failedSignIn || []).map(f => el("p", { class: "bad-text" },
+    el("b", { text: f.name }), ` could not sign in ${ago(f.at)}, so it did nothing.`));
+  if (!info.installed) {
+    return el("div", { class: "runner bad" },
+      el("p", {}, el("b", { text: name }), " is not installed on this machine.", usedBy(info)),
+      el("p", { class: "muted" }, "Install it, sign in once in a terminal, then reload this page. Or give those routines another runner on their Schedule tab."),
+      status);
+  }
+  if (info.runner === "codex") {
+    const refused = failures.length || info.lastCheck?.ok === false;
+    return el("div", { class: `runner ${refused ? "bad" : "ok"}` },
+      el("p", {}, el("b", { text: name }), " signs in with what ", el("code", { text: "codex login" }), " stored.", usedBy(info)),
+      ...failures, lastCheck(info),
+      el("p", { class: "muted", text: "If a run could not sign in, run codex login in a terminal, then test. A test is one short request (Codex sends its whole instructions with it, about 20,000 tokens)." }),
+      el("div", { class: "row" }, signInTest(info, status)), status);
+  }
+  const input = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-oat01-…", "aria-label": "Claude Code token" });
+  const save = el("button", { class: "primary", text: info.tokenStored ? "Replace and test" : "Save and test", onclick: async (event) => {
+    if (!input.value.trim()) { input.focus(); return; }
+    event.target.disabled = true;
+    try {
+      await routinesAct({ action: "sign-in-token", text: input.value });
+      input.value = "";
+      await testSignIn("claude", status);
+    } catch (error) {
+      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
+    }
+  } });
+  const steps = el("ol", {},
+    el("li", {}, "In a terminal, run ", el("code", { text: "claude setup-token" }), " and sign in in the browser it opens."),
+    el("li", {}, "Copy the token it prints. It may wrap onto a second line: copy both lines."),
+    el("li", {}, "Paste it here. Field keeps it in the scheduler's job file, readable only by you, and hands it to each run."));
+  if (!info.tokenStored) {
+    return el("div", { class: `runner ${failures.length ? "bad" : "warn"}` },
+      el("p", {}, el("b", { text: name }), " has no sign-in that lasts for runs with nobody there.", usedBy(info)),
+      ...failures, lastCheck(info),
+      el("p", { class: "muted", text: "Your everyday sign-in lapses after a few days, and a run started by the scheduler cannot renew it, so it fails before doing anything. A token from claude setup-token lasts a year." }),
+      steps, el("div", { class: "row" }, input, save), status);
+  }
+  const forget = el("button", { class: "danger", text: "Forget the token", onclick: async (event) => {
+    if (!confirm("Remove the stored Claude Code token? Scheduled Claude runs fall back to your everyday sign-in, which lapses.")) return;
+    event.target.disabled = true;
+    try { await routinesAct({ action: "sign-in-forget" }); flash("Removed."); await refreshSignIn(); }
+    catch (error) { status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false; }
+  } });
+  const refused = info.lastCheck?.ok === false;
+  const replace = el("details", { open: refused || null }, el("summary", { class: "muted", text: refused ? "Paste a new token" : "Replace the token" }), steps, el("div", { class: "row" }, input, save));
+  return el("div", { class: `runner ${failures.length || refused ? "bad" : "ok"}` },
+    el("p", {}, el("b", { text: name }), refused ? " refuses the stored token (" : " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
+    ...failures, lastCheck(info),
+    el("div", { class: "row" }, signInTest(info, status), forget), replace, status);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Register (or edit) one
 
 function renderAdd(editing = null, current = {}) {
@@ -305,6 +441,7 @@ function render() {
 
 window.addEventListener("hashchange", () => state && renderUses());
 refresh();
+refreshSignIn();
 </script>
 </body>
 </html>

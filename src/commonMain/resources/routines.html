@@ -94,7 +94,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
 #machine:empty { display: none; }
-#machine .row { margin: 4px 0 0; }
 .bad-text { color: var(--danger); }
 .elapsed { font-variant-numeric: tabular-nums; }
 /* Progress of the run going now against how long its finished runs usually take. */
@@ -150,14 +149,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .run-tools:empty { display: none; }
 .logview .rawtoggle, .annotate .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
-#machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
-#machine .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
-#machine .runner.ok { border-left-color: rgba(174, 240, 198, .55); }
-#machine .runner.warn { border-left-color: rgba(255, 241, 118, .6); }
-#machine .runner.bad { border-left-color: rgba(255, 111, 111, .65); }
-#machine .runner p, #machine .runner ol { margin: 0; }
-#machine .runner ol { padding-left: 20px; display: grid; gap: 4px; }
-#machine input[type=password] { width: min(420px, 100%); }
 .annotate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 36%); gap: 18px; align-items: start; }
 .annotate .text { position: relative; }
 .annotate .annotated-text { user-select: text; cursor: text; }
@@ -643,100 +634,23 @@ function runnerText(choice) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// This machine: what the routines it runs need before they can run with nobody there
+// Sign-in: set up on the LLMs page (/llms.html#sign-in); here only a warning when a runner the
+// scheduled routines use could not sign in with nobody there.
 
 const runnerNames = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" };
 
+function cannotSignIn(info) {
+  return !info.installed || (info.failedSignIn || []).length > 0 || info.lastCheck?.ok === false
+    || (info.runner === "claude" && !info.tokenStored);
+}
+
 function renderMachine() {
   const box = document.getElementById("machine");
-  const runners = (report.machine?.runners || []).filter(r => r.runner !== "field");
-  if (!runners.length) { box.replaceChildren(); return; }
-  box.replaceChildren(el("h3", { text: "This machine" }), ...runners.map(renderRunner));
-}
-
-function usedBy(info) {
-  return el("span", { class: "muted", text: ` Runs ${info.usedBy.join(", ")}.` });
-}
-
-// The answer is remembered (routines.py check-sign-in), so after a test the row itself says how
-// it went, and still does after a reload.
-async function testSignIn(runner, status) {
-  status.className = "status-line muted";
-  status.textContent = `Asking ${runnerNames[runner]} for one word, the way a scheduled run would…`;
-  const result = await act({ action: "sign-in-check", runner });
-  flash(result.ok ? `${runnerNames[runner]} answered: scheduled runs here can sign in.` : `${runnerNames[runner]} could not sign in: ${result.message}`, result.ok ? "ok" : "bad");
-  await refresh();
-}
-
-function signInTest(info, status) {
-  return el("button", { text: "Test sign-in", onclick: async (event) => {
-    event.target.disabled = true;
-    try { await testSignIn(info.runner, status); } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-}
-
-function lastCheck(info) {
-  const check = info.lastCheck;
-  if (!check) return null;
-  return check.ok
-    ? el("p", { class: "muted", text: `Tested ${ago(check.at)}: it signed in.` })
-    : el("p", { class: "bad-text", text: `Refused when tested ${ago(check.at)}: ${check.message}` });
-}
-
-function renderRunner(info) {
-  const name = runnerNames[info.runner] || info.runner;
-  const status = el("div", { class: "status-line" });
-  const failures = (info.failedSignIn || []).map(f => el("p", { class: "bad-text" },
-    el("b", { text: f.name }), ` could not sign in ${ago(f.at)}, so it did nothing.`));
-  if (!info.installed) {
-    return el("div", { class: "runner bad" },
-      el("p", {}, el("b", { text: name }), " is not installed on this machine.", usedBy(info)),
-      el("p", { class: "muted" }, "Install it, sign in once in a terminal, then reload this page. Or give those routines another runner on their Schedule tab."),
-      status);
-  }
-  if (info.runner === "codex") {
-    const refused = failures.length || info.lastCheck?.ok === false;
-    return el("div", { class: `runner ${refused ? "bad" : "ok"}` },
-      el("p", {}, el("b", { text: name }), " signs in with what ", el("code", { text: "codex login" }), " stored.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "If a run could not sign in, run codex login in a terminal, then test. A test is one short request (Codex sends its whole instructions with it, about 20,000 tokens)." }),
-      el("div", { class: "row" }, signInTest(info, status)), status);
-  }
-  const input = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-oat01-…", "aria-label": "Claude Code token" });
-  const save = el("button", { class: "primary", text: info.tokenStored ? "Replace and test" : "Save and test", onclick: async (event) => {
-    if (!input.value.trim()) { input.focus(); return; }
-    event.target.disabled = true;
-    try {
-      await act({ action: "sign-in-token", text: input.value });
-      input.value = "";
-      await testSignIn("claude", status);
-    } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-  const steps = el("ol", {},
-    el("li", {}, "In a terminal, run ", el("code", { text: "claude setup-token" }), " and sign in in the browser it opens."),
-    el("li", {}, "Copy the token it prints. It may wrap onto a second line: copy both lines."),
-    el("li", {}, "Paste it here. Field keeps it in the scheduler's job file, readable only by you, and hands it to each run."));
-  if (!info.tokenStored) {
-    return el("div", { class: `runner ${failures.length ? "bad" : "warn"}` },
-      el("p", {}, el("b", { text: name }), " has no sign-in that lasts for runs with nobody there.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "Your everyday sign-in lapses after a few days, and a run started by the scheduler cannot renew it, so it fails before doing anything. A token from claude setup-token lasts a year." }),
-      steps, el("div", { class: "row" }, input, save), status);
-  }
-  const forget = el("button", { class: "danger", text: "Forget the token", onclick: async (event) => {
-    if (!confirm("Remove the stored Claude Code token? Scheduled Claude runs fall back to your everyday sign-in, which lapses.")) return;
-    await withStatus(event.target, status, () => act({ action: "sign-in-forget" }), "Removed.");
-  } });
-  const refused = info.lastCheck?.ok === false;
-  const replace = el("details", { open: refused || null }, el("summary", { class: "muted", text: refused ? "Paste a new token" : "Replace the token" }), steps, el("div", { class: "row" }, input, save));
-  return el("div", { class: `runner ${failures.length || refused ? "bad" : "ok"}` },
-    el("p", {}, el("b", { text: name }), refused ? " refuses the stored token (" : " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
-    ...failures, lastCheck(info),
-    el("div", { class: "row" }, signInTest(info, status), forget), replace, status);
+  const stuck = (report.machine?.runners || []).filter(r => r.runner !== "field" && cannotSignIn(r));
+  box.replaceChildren(...stuck.map(info => el("div", { class: "notice bad" },
+    el("b", { text: runnerNames[info.runner] || info.runner }),
+    !info.installed ? " is not installed on this machine" : " cannot sign in for runs with nobody there",
+    ` (${info.usedBy.join(", ")}). `, el("a", { href: "/llms.html#sign-in", text: "Set it up on the LLMs page" }), ".")));
 }
 
 // ---------------------------------------------------------------------------------------------
