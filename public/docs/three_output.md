@@ -972,10 +972,12 @@ caption above the pointer gives the part's assembly group, the **Parts** folders
 label and the line of the box that drew it. Flick right for **Frame visible** (the visible
 parts, and only the kept side of a section), left for **Frame all** (hidden parts too) or down for
 **Frame this** (the group under the pointer). The camera keeps its direction and moves in or out
-until those parts fill the view. Release without moving to leave the menu open, so you can read it
-or click an entry; ++escape++ closes it. A script can ask the same question with
-`FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, and reframe with
-`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`.
+until those parts fill the view. Flick down and to the left for **Reset camera**, which puts the
+view back where the box's `camera(…)` started it, upright. Release without moving to leave the menu
+open, so you can read it or click an entry; ++escape++ closes it. A script can ask the same question
+with `FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, reframe with
+`FieldViewer.frame("visible")` or `FieldViewer.frame("all")`, and go back to the start with
+`FieldViewer.resetCamera()`.
 
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains

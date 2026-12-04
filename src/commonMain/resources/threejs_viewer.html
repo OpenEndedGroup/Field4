@@ -723,6 +723,7 @@ window.FieldViewer = Object.freeze({followStatus: () => cameraFollow.status(),
         if (which !== 'visible' && which !== 'all') throw new Error("frame: 'visible' or 'all'");
         return markingFrame(markingBounds(() => true, which === 'visible'), false) ? window.FieldViewer.cameraPose() : null;
     },
+    resetCamera: () => markingReset(false) ? window.FieldViewer.cameraPose() : null,
     renderStats: () => renderScheduler.stats(), exportGLB, tools:viewerTools,
     snapshotImage: () => { render(); return (gpuPathTraceComposite() || renderer.domElement).toDataURL('image/png'); },
     // Resolves once this view holds a WebGL context; a view off screen may have given its context back.
@@ -843,6 +844,23 @@ controls.panSpeed = 0.6;
 controls.addEventListener('change', requestRender);
 let cameraWasMoved = false;
 controls.addEventListener('start', () => { cameraWasMoved = true; });
+// OrbitControls keeps a drag's momentum in `_sphericalDelta` and lets it run down only while update()
+// runs. A view taken straight up or down is clamped at the pole, where a further push moves nothing, so
+// nothing asks for the next frame and the push never runs down: the view stayed pinned there, and a drag
+// back did nothing until it outweighed what was left. Keep only the part of a vertical push that fits.
+{
+    const orbitUpdate = controls.update.bind(controls), offset = new THREE.Vector3(), spherical = new THREE.Spherical();
+    controls.update = deltaTime => {
+        const push = controls._sphericalDelta;
+        if (push.phi) {
+            offset.copy(camera.position).sub(controls.target).applyQuaternion(controls._quat);
+            const phi = spherical.setFromVector3(offset).phi;
+            const low = Math.max(controls.minPolarAngle, 1e-6), high = Math.min(controls.maxPolarAngle, Math.PI - 1e-6);
+            push.phi = Math.max(low - phi, Math.min(high - phi, push.phi));
+        }
+        return orbitUpdate(deltaTime);
+    };
+}
 // OrbitControls (0.184 through 0.187) caches the up-axis basis on construction. Keep that basis in
 // sync when a linked view or saved camera uses a different canonical up direction.
 function cameraUp(up) {
@@ -8652,8 +8670,8 @@ inspectorGroupEl.querySelectorAll('[data-inspector]').forEach((button) => {
     });
 });
 
-function frameBounds(bounds, pad = 1.25) {
-    if (!bounds || !bounds.min || !bounds.max) return;
+/** The first framing of a view with no `camera(…)`: `{eye, target, near, far}` for `bounds`. */
+function frameBoundsPose(bounds, pad = 1.25) {
     const minV = new THREE.Vector3(...bounds.min);
     const maxV = new THREE.Vector3(...bounds.max);
     const size = new THREE.Vector3().subVectors(maxV, minV);
@@ -8662,11 +8680,17 @@ function frameBounds(bounds, pad = 1.25) {
     const fov = THREE.MathUtils.degToRad(camera.fov);
     const distance = (maxDim / (2 * Math.tan(fov / 2))) * pad;
     const direction = new THREE.Vector3(0.8, 0.9, 1.1).normalize();
-    camera.position.copy(center.clone().add(direction.multiplyScalar(distance)));
-    camera.near = Math.max(distance / 100, 0.001);
-    camera.far = Math.max(distance * 100, camera.near + 1);
+    const near = Math.max(distance / 100, 0.001);
+    return {eye: center.clone().add(direction.multiplyScalar(distance)), target: center, near, far: Math.max(distance * 100, near + 1)};
+}
+function frameBounds(bounds, pad = 1.25) {
+    if (!bounds || !bounds.min || !bounds.max) return;
+    const pose = frameBoundsPose(bounds, pad);
+    camera.position.copy(pose.eye);
+    camera.near = pose.near;
+    camera.far = pose.far;
     camera.updateProjectionMatrix();
-    controls.target.copy(center);
+    controls.target.copy(pose.target);
     controls.update();
 }
 
@@ -9915,7 +9939,7 @@ renderer.domElement.addEventListener('click', (event) => {
 // parent page and follows the pointer there, and this frame keeps the pointer while a button is down.
 // It is also the only marking menu a publication or a docs page has.
 let markingMenu = null, markingFlight = null;
-const MARKING_SIDES = {right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1]};
+const MARKING_SIDES = {right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1], 'down-left': [-Math.SQRT1_2, Math.SQRT1_2]};
 
 /** The frontmost visible thing at normalized canvas coordinates: `{source, hit, panel}`, or null. */
 function markingPick(x, y) {
@@ -10003,12 +10027,44 @@ function markingFrame(box, animate = true) {
     markingFly(goal.position.clone(), center, goal.near, goal.far, animate && !document.hidden ? 260 : 0);
     return true;
 }
+/**
+ * Where the viewer put the camera before anyone moved it, worked out again for the frame as it is now:
+ * the box's `camera(…)` fitted to its bounds, else the first framing. Null with nothing to frame.
+ */
+function markingHome() {
+    const bounds = payloadState?.bounds;
+    if (!bounds?.min || !bounds?.max) return null;
+    const goal = camera.clone();
+    goal.aspect = container.clientHeight > 0 ? container.clientWidth / container.clientHeight : 1;
+    const spec = payloadState.camera;
+    if (spec) {
+        const derived = applyCameraSpec(goal, spec, bounds, true,
+            sweptFitPoints(payloadState.fitBounds ? null : fitPointsForPanel(-1), bounds, !!payloadState.turntable));
+        return {eye: goal.position.clone(), target: new THREE.Vector3(...derived.target), up: [0, spec.upAxis === 'Z' ? 0 : 1, spec.upAxis === 'Z' ? 1 : 0],
+            near: goal.near, far: goal.far, fov: goal.fov};
+    }
+    const pose = frameBoundsPose(bounds);
+    return {...pose, up: camera.up.toArray(), fov: camera.fov};
+}
+/** Back to the starting view, upright, and untouched again: a later resize refits it as it did at first. */
+function markingReset(animate = true) {
+    const home = markingHome();
+    if (!home) return false;
+    cameraUp(home.up); camera.zoom = 1; camera.fov = home.fov; camera.updateProjectionMatrix();
+    markingFly(home.eye, home.target, home.near, home.far, animate && !document.hidden ? 260 : 0, () => {
+        cameraWasMoved = false; cameraTurned = false;
+    });
+    return true;
+}
 function markingFlightEnd() {
     if (!markingFlight) return;
     cancelAnimationFrame(markingFlight.raf); controls.enableDamping = markingFlight.damping; markingFlight = null;
 }
-function markingFly(eye, target, near, far, duration) {
+function markingFly(eye, target, near, far, duration, done = null) {
     markingFlightEnd();
+    // Spend what is left of an orbit's glide first, as setCamera does, or the first step adds it to the flight.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false; controls.update(); controls.enableDamping = damping;
     const from = {eye: camera.position.clone(), target: controls.target.clone()}, distance = eye.distanceTo(target);
     controls.minDistance = Math.min(controls.minDistance, distance * .5);
     controls.maxDistance = Math.max(controls.maxDistance, distance * 2);
@@ -10022,7 +10078,7 @@ function markingFly(eye, target, near, far, duration) {
         controls.update(); requestRender();
         if (t < 1) { markingFlight.raf = requestAnimationFrame(step); return; }
         camera.near = near; camera.far = far; camera.updateProjectionMatrix();
-        markingFlightEnd(); requestRender();
+        markingFlightEnd(); done?.(); requestRender();
     };
     step();
 }
@@ -10055,6 +10111,8 @@ function markingOpen(clientX, clientY) {
         {side: 'left', text: 'Frame all', disabled: sheetNote, run: () => markingFrame(markingBounds(() => true, false))},
         {side: 'down', text: 'Frame this', disabled: sheetNote || (pick ? '' : 'nothing under the pointer'),
             run: () => markingFrame(markingBounds(thisPart, true))},
+        {side: 'down-left', text: 'Reset camera', disabled: sheetNote || (markingHome() ? '' : 'this view has no starting camera'),
+            run: () => markingReset()},
     ];
     const layer = document.createElement('div');
     layer.id = 'marking-layer';
@@ -10077,18 +10135,24 @@ function markingOpen(clientX, clientY) {
         return {el, side: item.side};
     }), {el: label, side: 'up'}];
     // Each card's near edge sits GAP from the centre, so a long caption cannot cover the centre.
-    const GAP = 26, extent = {minX: -8, maxX: 8, minY: -8, maxY: 8};
-    for (const {el, side} of entries) {
-        wrap.appendChild(el);
-        const w = el.offsetWidth, h = el.offsetHeight;
-        const x = side === 'right' ? GAP : side === 'left' ? -GAP - w : -w / 2;
-        const y = side === 'down' ? GAP : side === 'up' ? -GAP - h : -h / 2;
+    // A diagonal card's near corner clears the cards beside it: the half-widths of those above and below
+    // the centre, the half-heights of those to either side.
+    const GAP = 26, SPACE = 8, extent = {minX: -8, maxX: 8, minY: -8, maxY: 8};
+    for (const {el} of entries) wrap.appendChild(el);
+    const sized = entries.map(entry => ({...entry, w: entry.el.offsetWidth, h: entry.el.offsetHeight}));
+    const across = (vertical, sy) => Math.max(GAP * Math.SQRT1_2, ...sized.filter(e => !MARKING_SIDES[e.side][vertical ? 0 : 1]
+        && Math.sign(MARKING_SIDES[e.side][vertical ? 1 : 0]) === sy).map(e => (vertical ? e.w : e.h) / 2 + SPACE));
+    for (const {el, side, w, h} of sized) {
+        const [sx, sy] = MARKING_SIDES[side], diagonal = sx && sy;
+        const cornerX = diagonal ? across(true, Math.sign(sy)) : GAP, cornerY = diagonal ? across(false, Math.sign(sx)) : GAP;
+        const x = sx > 0 ? cornerX : sx < 0 ? -cornerX - w : -w / 2;
+        const y = sy > 0 ? cornerY : sy < 0 ? -cornerY - h : -h / 2;
         el.style.left = x + 'px'; el.style.top = y + 'px';
         extent.minX = Math.min(extent.minX, x); extent.maxX = Math.max(extent.maxX, x + w);
         extent.minY = Math.min(extent.minY, y); extent.maxY = Math.max(extent.maxY, y + h);
         const [dx, dy] = MARKING_SIDES[side], spoke = document.createElementNS(svgNs, 'line');
         spoke.setAttribute('x1', String(dx * 6)); spoke.setAttribute('y1', String(dy * 6));
-        spoke.setAttribute('x2', String(dx * GAP)); spoke.setAttribute('y2', String(dy * GAP));
+        spoke.setAttribute('x2', String(diagonal ? sx * cornerX : dx * GAP)); spoke.setAttribute('y2', String(diagonal ? sy * cornerY : dy * GAP));
         spoke.setAttribute('stroke', side === 'up' ? 'rgba(255,211,92,0.55)' : 'rgba(255,255,255,0.45)');
         svg.appendChild(spoke);
     }
