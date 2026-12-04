@@ -1321,10 +1321,8 @@ val calm = scope.Key(
                 val carrier = 0.6 * sin(2.0 * x)
                 val ripple = 0.15 * sin(7.0 * x + 0.3)
                 val envelope = exp(-0.1 * x)
-                if (envelope < 0.5)
-                    (carrier + ripple) * envelope * envelope + 0.1
-                else
-                    (carrier + ripple) * envelope * envelope + 0.1
+                if (envelope < 0.5) (carrier + ripple) * envelope * envelope + 0.1
+                else (carrier + ripple) * envelope * envelope + 0.1
             }
         },
 )
@@ -1336,10 +1334,8 @@ val restless = scope.Key(
                 val carrier = 0.9 * sin(3.0 * x)
                 val ripple = 0.4 * sin(11.0 * x + 1.2)
                 val envelope = exp(-0.35 * x)
-                if (envelope < 0.5)
-                    (carrier + ripple) * envelope + 0.3
-                else
-                    (carrier + ripple) * envelope * envelope + 0.2
+                if (envelope < 0.5) (carrier + ripple) * envelope + 0.3
+                else (carrier + ripple) * envelope * envelope + 0.2
             }
         },
 )
