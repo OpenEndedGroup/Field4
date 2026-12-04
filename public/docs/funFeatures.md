@@ -443,7 +443,9 @@ onMessage<Vec2> {
 }
 ```
 
-Another box sends to it. `send(payload)` delivers on the next frame and carries on; `sendAndAwait` suspends until the handler has finished, so it belongs in a `go { }` block, which runs on the frame loop and stops when its box does:
+Another box can send it a message. `send(payload)` delivers on the next frame and carries on;
+`sendAndAwait` suspends until the handler has finished. Put that call in a `go { }` block, which
+runs on the frame loop and stops when its box does:
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -454,7 +456,11 @@ go {
 }
 ```
 
-A box with no handler for a message's type passes it to its parents, and on up the graph, until it reaches a box that has an `onMessage<T>` of the right type. So a message can be sent to the box that is sending it, `thisBox.send(...)`, and be answered by whichever box above it handles that type, the way a value is found in whichever box above publishes it. Nesting connects a box to the box it is nested in, so a message also climbs out through its nests.
+A box with no handler for a message's type passes it to its parents, and on up the graph, until
+it reaches a box with an `onMessage<T>` of the right type. You can send a message to the current
+box with `thisBox.send(...)` and let an ancestor answer it, much as you can find a value published
+by an ancestor. Nesting connects a box to its container, so a message also climbs out through
+its nests.
 
 Field draws each message on the canvas as it goes: an orange arc from the sender to the box that handled it, a purple branch to the box it was addressed to when an ancestor answered for it, and a green arc back to the sender for each reply.
 
