@@ -954,7 +954,10 @@ shade and cast shadows like any other surface. Moving the plane starts a fresh t
 The explode scrubber moves
 meshes and their outlines by inspection group, along with grouped FLine geometry.
 Give related objects the same group to keep them together; `solidParts` sets this up
-for native solids. X-ray can be combined with either control.
+for native solids. A line joins a group by name: `corner.explodeGroup = "R02-01"` moves it with
+the `mesh(…, group = i)` whose entry in `inspect(groups = …)` is `"R02-01"`, and a name not in that
+list becomes a group of its own. A label joins one by index, `label(at, "R02-01", group = i)`. A
+line or label with no group stays where it is while the parts move apart. X-ray can be combined with either control.
 
 ## Show a part or a group
 
@@ -978,6 +981,10 @@ open, so you can read it or click an entry; ++escape++ closes it. A script can a
 with `FieldViewer.whatIsAt(x, y)` in normalized canvas coordinates, reframe with
 `FieldViewer.frame("visible")` or `FieldViewer.frame("all")`, and go back to the start with
 `FieldViewer.resetCamera()`.
+
+This menu is built into the viewer, and its entries are fixed. A box's own
+[custom marking menu](marking_menus.md) is opened on the box in the canvas, not inside the
+viewer's frame, so it cannot follow a press in the 3D view.
 
 Use `inspect(partPaths = …)` to organise a large scene. Keys are stable mesh IDs, assembly
 group names, or review feature IDs; values are lists of folder names. The final row retains
