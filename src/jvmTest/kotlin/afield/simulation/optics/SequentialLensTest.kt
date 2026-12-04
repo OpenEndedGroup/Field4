@@ -84,22 +84,27 @@ class SequentialLensTest {
     @Test
     fun asphereStrengthAndSideView() {
         val phone = LensPrescription.smartphone()
-        assertTrue(phone.withAsphereStrength(0.0).rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0))
+        val spherical = phone.withAsphereStrength(0.0)
+        assertTrue(spherical.rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0), "spherical ${spherical.rmsSpotRadius(28.0)}, aspheric ${phone.rmsSpotRadius(28.0)}")
         assertEquals(phone.rmsSpotRadius(15.0), phone.withAsphereStrength(1.0).rmsSpotRadius(15.0), 1e-12)
         val lines = phone.sideView(listOf(0.0, 20.0), listOf(Vec4(1f, 1f, 1f, 1f)), scale = 75.0, left = 90.0, axis = 180.0, rays = 5)
         // 6 lens elements + the filter, 2 stop marks, the sensor, and 2 fans of 5 rays.
         assertEquals(7 + 2 + 1 + 10, lines.size)
     }
 
-    /** A thin lens with its stop in contact and no rims: the image falls off as cos⁴ of the field angle. */
+    /**
+     * A thin lens with its stop in contact and no rims: the image falls off as cos⁴ of the field angle.
+     * It is thick enough at the middle (0.2 mm) that its faces cross at a height of 6.3 mm, outside the
+     * 5 mm stop; any thinner and its own edge would cut the beam.
+     */
     @Test
     fun thinLensAtItsStopFallsOffAsCosFourth() {
         val lens = LensPrescription(
             "thin",
             listOf(
                 LensSurface(Double.POSITIVE_INFINITY, 0.0, 1.0, stop = true),
-                LensSurface(100.0, 0.001, 1.5),
-                LensSurface(-100.0, 100.0, 1.0),
+                LensSurface(200.0, 0.2, 1.5),
+                LensSurface(-200.0, 200.0, 1.0),
             ),
             5.0,
         ).focused()
