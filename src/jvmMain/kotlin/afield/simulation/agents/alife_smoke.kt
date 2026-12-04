@@ -22,6 +22,7 @@ import afield.graphics.texture.TextureSampler
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.device.CommandBuffer
+import afield.graphics.vulkan.device.GpuPassProbe
 import afield.graphics.vulkan.targets.PingPongRenderToTexture
 import afield.graphics.vulkan.targets.RenderTarget
 import afield.math.linalg.vec
@@ -56,7 +57,12 @@ import kotlin.math.sqrt
  *    sweeps of `Lap p = div`, pressure mirrored at the walls (the Neumann condition that pairs with
  *    closed walls). Each sweep is its own pass, so the barrier between sweeps is a render-pass
  *    boundary. By default a frame starts from the previous frame's pressure, which converges much
- *    faster than starting from zero because the pressure changes slowly.
+ *    faster than starting from zero because the pressure changes slowly. With
+ *    [ShaderSmokeSettings.pressureSolver] set to [SmokePressureSolver.MULTIGRID] the same equation is
+ *    solved by geometric multigrid V-cycles instead: weighted-Jacobi smoothing, the residual summed
+ *    onto a grid half the size, recursively down to a few cells, then the coarse correction
+ *    interpolated bilinearly back up and smoothed again. Every level uses the same mirrored walls,
+ *    and the finest level's sweeps are the Jacobi pass itself.
  * 4. **Project** ([ShaderSmokeSystem.velocity]): subtract the pressure gradient, by backward
  *    differences. Forward divergence and backward gradient are exact adjoints, so `div(grad p)` is
  *    exactly the five-point Laplacian the Jacobi sweeps invert, and a converged pressure leaves the
@@ -80,6 +86,14 @@ import kotlin.math.sqrt
  * As with [ShaderLatticeBoltzmannSystem], constructing it inside a box seeds that box's `fragment` tab
  * with the velocity step, so buoyancy and confinement arrive as source you can edit.
  */
+
+/** How [ShaderSmokeSystem] solves for the pressure. */
+enum class SmokePressureSolver {
+    /** [ShaderSmokeSettings.pressureIterations] Jacobi sweeps on the full grid. */
+    JACOBI,
+    /** [ShaderSmokeSettings.multigridCycles] multigrid V-cycles over a pyramid of half-size grids. */
+    MULTIGRID
+}
 
 /** What [ShaderSmokeSystem.blitToScreen] draws. */
 enum class SmokeView {
@@ -114,6 +128,16 @@ data class ShaderSmokeSettings(
     var pressureIterations: Int = 40,
     /** Start each frame's pressure solve from the previous frame's pressure, rather than from zero. */
     var warmStart: Boolean = true,
+    /** Jacobi sweeps or multigrid V-cycles; switchable live, since the coarse grids are always built. */
+    var pressureSolver: SmokePressureSolver = SmokePressureSolver.JACOBI,
+    /** V-cycles per frame when [pressureSolver] is [SmokePressureSolver.MULTIGRID]. 0 turns the projection off. */
+    var multigridCycles: Int = 2,
+    /** Weighted-Jacobi sweeps before, and again after, each coarse correction, on every level. */
+    var multigridSmoothing: Int = 2,
+    /** Jacobi sweeps on the coarsest grid, which is a few cells across. */
+    var multigridCoarseSweeps: Int = 24,
+    /** Weight of a smoothing sweep: 1 is plain Jacobi; 0.8 damps the high frequencies best. */
+    var multigridOmega: Float = 0.8f,
     /** Time step, in frames; velocities are in cells per frame, so 1 is one frame of motion. */
     var timeStep: Float = 1f,
     /** Upward acceleration per unit temperature. */
@@ -181,14 +205,16 @@ data class SmokeDivergenceReport(
     /** Largest difference between the GPU's divergence pass and the CPU's, over every cell. */
     val divergencePassError: Float,
     /** Cells measured. */
-    val cells: Int
+    val cells: Int,
+    /** The solver the frame used; [iterations] counts V-cycles when this is [SmokePressureSolver.MULTIGRID]. */
+    val solver: SmokePressureSolver = SmokePressureSolver.JACOBI
 ) {
     /** How many times smaller the RMS divergence is after the projection. */
     val reduction: Float get() = if (rmsAfter > 0f) rmsBefore / rmsAfter else Float.POSITIVE_INFINITY
 
     override fun toString(): String =
-        "%3d sweeps%s: rms |div| %.3e -> %.3e (%.0fx), max %.3e -> %.3e; GPU-vs-CPU divergence pass %.1e over %d cells".format(
-            iterations, if (warmStart) " (warm)" else " (cold)", rmsBefore, rmsAfter, reduction, maxBefore, maxAfter,
+        "%3d %s%s: rms |div| %.3e -> %.3e (%.0fx), max %.3e -> %.3e; GPU-vs-CPU divergence pass %.1e over %d cells".format(
+            iterations, if (solver == SmokePressureSolver.MULTIGRID) "V-cycles" else "sweeps", if (warmStart) " (warm)" else " (cold)", rmsBefore, rmsAfter, reduction, maxBefore, maxAfter,
             divergencePassError, cells
         )
 }
@@ -268,6 +294,51 @@ class ShaderSmokeSystem(
     @Volatile
     private var clearRequested = true
     private var firstSweep = true
+    private var fineOmega = 1f
+    private var fineCorrect = false
+
+    /**
+     * One coarse grid of the multigrid pyramid: its right-hand side (the residual of the grid above,
+     * restricted onto it) and its correction, each with the module that writes it.
+     */
+    inner class MultigridLevel(
+        /** Width of this grid in cells. */
+        val width: Int,
+        /** Height of this grid in cells. */
+        val height: Int
+    ) {
+        /** The restricted residual of the finer grid, in red: this grid's right-hand side. */
+        val rhs = pingPong(width, height)
+
+        /** This grid's correction, in red; one flip per smoothing sweep. */
+        val correction = pingPong(width, height)
+
+        internal var first = true
+        internal var correct = false
+        internal var omega = 1f
+        internal lateinit var restrictModule: ModulePointer
+        internal lateinit var smoothModule: ModulePointer
+    }
+
+    /** The coarse grids, finest first; each is half the size of the one before, down to about four cells across. */
+    val multigridLevels: List<MultigridLevel> = buildList {
+        var w = settings.width
+        var h = settings.height
+        while (minOf(w, h) > 4) {
+            w = (w + 1) / 2
+            h = (h + 1) / 2
+            add(MultigridLevel(w, h))
+        }
+    }
+
+    private val pressureProbe = GpuPassProbe(renderer, "${settings.name}-pressure")
+
+    /**
+     * GPU time of the pressure solve alone, from timestamps around its passes, sampled once every 60
+     * frames; `null` until the first sample is back or on a device without timestamps.
+     */
+    val pressureMilliseconds: Double?
+        get() = pressureProbe.snapshot?.milliseconds
 
     private val pendingReports = java.util.concurrent.ConcurrentLinkedQueue<CompletableFuture<SmokeDivergenceReport>>()
     private val pendingFlows = java.util.concurrent.ConcurrentLinkedQueue<Pair<Boolean, CompletableFuture<SmokeFlow>>>()
@@ -304,13 +375,45 @@ class ShaderSmokeSystem(
             when (tex.name) {
                 "pressureTex" -> fromViews(listOf(pressure.otherImageView), tex.name, nearest)
                 "divergenceTex" -> fromViews(listOf(divergence.latestImageView), tex.name, nearest)
+                "correctionTex" -> fromViews(listOf(multigridLevels.firstOrNull()?.correction?.latestImageView ?: pressure.otherImageView), tex.name, nearest)
                 else -> null
             }
         }
         jacobiModule.quad {
             push.bind("fromZero") { if (firstSweep && (!settings.warmStart || clearRequested)) 1f else 0f }
+            push.bind("omega") { fineOmega }
+            push.bind("correct") { if (fineCorrect) 1f else 0f }
         }
         pressure += "jacobi" to jacobiModule
+
+        multigridLevels.forEachIndexed { l, level ->
+            val finer = multigridLevels.getOrNull(l - 1)
+            val coarser = multigridLevels.getOrNull(l + 1)
+            level.restrictModule = pass(level.rhs, "restrict-$l", RESTRICT_FRAGMENT) { tex ->
+                when (tex.name) {
+                    "pressureTex" -> fromViews(listOf(finer?.correction?.latestImageView ?: pressure.latestImageView), tex.name, nearest)
+                    "divergenceTex" -> fromViews(listOf(finer?.rhs?.latestImageView ?: divergence.latestImageView), tex.name, nearest)
+                    else -> null
+                }
+            }
+            level.restrictModule.quad { push.bind("unused") { 0f } }
+            level.rhs += "restrict" to level.restrictModule
+
+            level.smoothModule = pass(level.correction, "smooth-$l", JACOBI_FRAGMENT) { tex ->
+                when (tex.name) {
+                    "pressureTex" -> fromViews(listOf(level.correction.otherImageView), tex.name, nearest)
+                    "divergenceTex" -> fromViews(listOf(level.rhs.latestImageView), tex.name, nearest)
+                    "correctionTex" -> fromViews(listOf(coarser?.correction?.latestImageView ?: level.correction.otherImageView), tex.name, nearest)
+                    else -> null
+                }
+            }
+            level.smoothModule.quad {
+                push.bind("fromZero") { if (level.first) 1f else 0f }
+                push.bind("omega") { level.omega }
+                push.bind("correct") { if (level.correct) 1f else 0f }
+            }
+            level.correction += "smooth" to level.smoothModule
+        }
 
         projectModule = pass(velocity, "project", PROJECT_FRAGMENT) { tex ->
             when (tex.name) {
@@ -320,7 +423,7 @@ class ShaderSmokeSystem(
             }
         }
         projectModule.quad {
-            push.bind("pressureScale") { if (settings.pressureIterations > 0) 1f else 0f }
+            push.bind("pressureScale") { if (solveSteps() > 0) 1f else 0f }
         }
         velocity += "project" to projectModule
 
@@ -356,7 +459,8 @@ class ShaderSmokeSystem(
     /** Runs one frame: velocity step, divergence, the pressure sweeps, projection, scalars. Called as a pre-target; see [installInto]. */
     override fun render(command: CommandBuffer, index: Int) {
         val report = pendingReports.poll()
-        val iterations = settings.pressureIterations.coerceAtLeast(0)
+        val iterations = solveSteps()
+        val solver = settings.pressureSolver
         val warm = settings.warmStart && !clearRequested
         // queued before this frame's passes, so all three copies come from this one frame
         val reads = report?.let { listOf(advected.readPixelsAsync(), divergence.readPixelsAsync(), velocity.readPixelsAsync()) }
@@ -369,10 +473,10 @@ class ShaderSmokeSystem(
         advected.render(command, index)
         divergence.render(command, index)
         firstSweep = true
-        repeat(iterations) {
-            pressure.render(command, index)
-            firstSweep = false
-        }
+        val timed = pressureProbe.begin(command)
+        if (solver == SmokePressureSolver.MULTIGRID && multigridLevels.isNotEmpty()) repeat(iterations) { vCycle(command, index, 0) }
+        else repeat(iterations) { fineSweep(command, index, 1f, false) }
+        if (timed) pressureProbe.end(command)
         velocity.render(command, index)
         scalars.render(command, index)
         clearRequested = false
@@ -390,9 +494,48 @@ class ShaderSmokeSystem(
         if (report != null && reads != null) {
             CompletableFuture.allOf(*reads.toTypedArray()).whenComplete { _, t ->
                 if (t != null) report.completeExceptionally(t)
-                else report.complete(divergenceReport(iterations, warm, reads[0].join(), reads[1].join(), reads[2].join()))
+                else report.complete(divergenceReport(iterations, warm, reads[0].join(), reads[1].join(), reads[2].join()).copy(solver = solver))
             }
         }
+    }
+
+    private fun solveSteps(): Int =
+        (if (settings.pressureSolver == SmokePressureSolver.MULTIGRID) settings.multigridCycles else settings.pressureIterations).coerceAtLeast(0)
+
+    private fun fineSweep(command: CommandBuffer, index: Int, omega: Float, correct: Boolean) {
+        fineOmega = omega
+        fineCorrect = correct
+        pressure.render(command, index)
+        firstSweep = false
+        fineOmega = 1f
+        fineCorrect = false
+    }
+
+    private fun coarseSweep(command: CommandBuffer, index: Int, level: MultigridLevel, omega: Float, correct: Boolean) {
+        level.omega = omega
+        level.correct = correct
+        level.correction.render(command, index)
+        level.first = false
+        level.correct = false
+    }
+
+    // one V-cycle from grid l: 0 is the full grid, whose unknown is the pressure itself; below it each
+    // grid's unknown is a correction, started from zero every cycle
+    private fun vCycle(command: CommandBuffer, index: Int, l: Int) {
+        val level = multigridLevels.getOrNull(l - 1)
+        val sweep = { omega: Float, correct: Boolean ->
+            if (level == null) fineSweep(command, index, omega, correct) else coarseSweep(command, index, level, omega, correct)
+        }
+        level?.first = true
+        if (l == multigridLevels.size) {
+            repeat(settings.multigridCoarseSweeps.coerceAtLeast(1)) { sweep(1f, false) }
+            return
+        }
+        val smoothing = settings.multigridSmoothing.coerceAtLeast(1)
+        repeat(smoothing) { sweep(settings.multigridOmega, false) }
+        multigridLevels[l].rhs.render(command, index)
+        vCycle(command, index, l + 1)
+        repeat(smoothing) { sweep(settings.multigridOmega, it == 0) }
     }
 
     /** Empty the box: no smoke, no motion, no pressure, on the next frame. */
@@ -537,9 +680,11 @@ class ShaderSmokeSystem(
         return (uR - uL) + (vT - vB)
     }
 
-    private fun pingPong(transferSource: Boolean = false) = PingPongRenderToTexture(renderer) {
-        width = settings.width
-        height = settings.height
+    private fun pingPong(transferSource: Boolean = false) = pingPong(settings.width, settings.height, transferSource)
+
+    private fun pingPong(w: Int, h: Int, transferSource: Boolean = false) = PingPongRenderToTexture(renderer) {
+        width = w
+        height = h
         format = VK_FORMAT_R32G32B32A32_SFLOAT
         colorAttachments = 1
         colorFormats = listOf(VK_FORMAT_R32G32B32A32_SFLOAT)
@@ -730,14 +875,33 @@ class ShaderSmokeSystem(
 
             layout(set = 0, binding = 0) uniform sampler2D pressureTex;
             layout(set = 0, binding = 1) uniform sampler2D divergenceTex;
+            layout(set = 0, binding = 2) uniform sampler2D correctionTex;
 
-            layout(push_constant) uniform Push { float fromZero; } push;
+            layout(push_constant) uniform Push { float fromZero; float omega; float correct; } push;
 
             layout(location = 0) out vec4 outColor;
 
-            float p(ivec2 c) { return push.fromZero > 0.5 ? 0.0 : texelFetch(pressureTex, c, 0).r; }
+            // the coarse grid's correction, half this grid's size, interpolated bilinearly to cell c
+            float coarse(ivec2 c) {
+                ivec2 cd = textureSize(correctionTex, 0);
+                vec2 q = (vec2(c) + 0.5) * 0.5 - 0.5;
+                ivec2 a = ivec2(floor(q));
+                vec2 f = q - vec2(a);
+                ivec2 a0 = clamp(a, ivec2(0), cd - 1);
+                ivec2 a1 = clamp(a + 1, ivec2(0), cd - 1);
+                float b0 = mix(texelFetch(correctionTex, a0, 0).r, texelFetch(correctionTex, ivec2(a1.x, a0.y), 0).r, f.x);
+                float b1 = mix(texelFetch(correctionTex, ivec2(a0.x, a1.y), 0).r, texelFetch(correctionTex, a1, 0).r, f.x);
+                return mix(b0, b1, f.y);
+            }
 
-            // one sweep of Lap p = div; a neighbour outside the box is mirrored onto this cell (dp/dn = 0)
+            float p(ivec2 c) {
+                float v = push.fromZero > 0.5 ? 0.0 : texelFetch(pressureTex, c, 0).r;
+                return push.correct > 0.5 ? v + coarse(c) : v;
+            }
+
+            // one sweep of Lap p = div, weighted by omega (1 is plain Jacobi); a neighbour outside the box
+            // is mirrored onto this cell (dp/dn = 0). With correct set, the multigrid coarse correction is
+            // added to every value the sweep reads.
             void main() {
                 ivec2 dims = textureSize(pressureTex, 0);
                 ivec2 c = clamp(ivec2(gl_FragCoord.xy), ivec2(0), dims - 1);
@@ -746,7 +910,43 @@ class ShaderSmokeSystem(
                 float pB = p(c.y == 0 ? c : c - ivec2(0, 1));
                 float pT = p(c.y + 1 >= dims.y ? c : c + ivec2(0, 1));
                 float div = texelFetch(divergenceTex, c, 0).r;
-                outColor = vec4((pL + pR + pB + pT - div) * 0.25, 0.0, 0.0, 0.0);
+                float jacobi = (pL + pR + pB + pT - div) * 0.25;
+                outColor = vec4(push.omega == 1.0 ? jacobi : mix(p(c), jacobi, push.omega), 0.0, 0.0, 0.0);
+            }
+        """.trimIndent()
+
+        // the residual div - Lap p of the finer grid, summed over the fine cells under each coarse cell:
+        // with that sum as its right-hand side the coarse grid solves the same unscaled five-point stencil
+        private val RESTRICT_FRAGMENT = """
+            #version 450
+
+            layout(set = 0, binding = 0) uniform sampler2D pressureTex;
+            layout(set = 0, binding = 1) uniform sampler2D divergenceTex;
+
+            layout(push_constant) uniform Push { float unused; } push;
+
+            layout(location = 0) out vec4 outColor;
+
+            float p(ivec2 c) { return texelFetch(pressureTex, c, 0).r; }
+
+            float residual(ivec2 c, ivec2 dims) {
+                float pC = p(c);
+                float pL = c.x == 0 ? pC : p(c - ivec2(1, 0));
+                float pR = c.x + 1 >= dims.x ? pC : p(c + ivec2(1, 0));
+                float pB = c.y == 0 ? pC : p(c - ivec2(0, 1));
+                float pT = c.y + 1 >= dims.y ? pC : p(c + ivec2(0, 1));
+                return texelFetch(divergenceTex, c, 0).r - (pL + pR + pB + pT - 4.0 * pC);
+            }
+
+            void main() {
+                ivec2 dims = textureSize(pressureTex, 0);
+                ivec2 base = ivec2(gl_FragCoord.xy) * 2;
+                float sum = 0.0;
+                for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+                    ivec2 f = base + ivec2(dx, dy);
+                    if (f.x < dims.x && f.y < dims.y) sum += residual(f, dims);
+                }
+                outColor = vec4(sum, 0.0, 0.0, 0.0);
             }
         """.trimIndent()
 

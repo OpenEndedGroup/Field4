@@ -5270,7 +5270,7 @@ band, the data outside it recolours, the footnote says how many points broke it,
 
 `src/jvmMain/kotlin/afield/ui/visualization/charts.kt` — [read the source](source/jvmMain/afield/ui/visualization/charts/)
 
-**Used in:** [Charts as FLines](../chart.md), [Filling a solid: tetrahedral meshing with TetGen](../tetgen.md)
+**Used in:** [Charts as FLines](../chart.md), [Field 4 Graphics](../afield_four_graphics.md), [Filling a solid: tetrahedral meshing with TetGen](../tetgen.md)
 
 ### Top-level functions { #charts-kt-functions }
 

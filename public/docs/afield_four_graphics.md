@@ -1969,6 +1969,10 @@ smoke.installInto()
 slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
     smoke.settings.pressureIterations = it.toInt()
 }
+// 0 Jacobi sweeps, 1 multigrid V-cycles (two per frame by default)
+slider("pressure solver", min = 0.0, max = 1.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.pressureSolver = SmokePressureSolver.entries[it.toInt()]
+}
 slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
     smoke.settings.buoyancy = it.toFloat()
 }
@@ -2011,6 +2015,72 @@ frames {
 ```
 
 In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweeps to 7.3e-3 after 16 cold sweeps, 4.4e-3 after 40 and 1.9e-3 after 160: Jacobi removes the small ripples at once and the large-scale imbalance only slowly, so a cold solve gains about a factor of six even at 160 sweeps. Starting from last frame's pressure changes that. With the same 40 sweeps, warm, the divergence fell from 1.6e-2 to 6.2e-4, a factor of 26, because the slow part of the answer barely changes from one frame to the next. The GPU divergence pass agreed with the CPU's to 1.2e-7. That is why `warmStart` is on by default, and why the `pressure sweeps` slider can go well below 40 before the smoke starts to look compressible.
+
+### Multigrid instead of Jacobi { #box-of-smoke-multigrid }
+
+The slow part of a Jacobi solve is the large-scale part, because each sweep only moves information one cell. Multigrid deals with it on coarser grids. Set `pressureSolver = SmokePressureSolver.MULTIGRID` (the `pressure solver` slider) and each frame runs `multigridCycles` V-cycles instead of `pressureIterations` sweeps. A V-cycle smooths the pressure with a couple of weighted Jacobi sweeps, sums what is left of the error onto a grid half the size, and repeats that down to a grid a few cells across, where plain sweeps finish the job. Then it interpolates each correction back up, adding it to the grid above and smoothing again. Every grid uses the same mirrored walls, and on the full grid the smoothing is the Jacobi pass itself. `pressureMilliseconds` reports how long the pressure passes take on the GPU, measured with timestamps once every 60 frames. A third box beneath the smoke box measures both from a cold start, where every frame solves from zero pressure, and plots the divergence each setting leaves against the GPU time its pressure passes take. Then, warm-started again, it quadruples the buoyancy for one frame, the kind of sudden change where last frame's pressure is the least help:
+
+```diffstatic {data-lang=kotlin}
+val jacobi = [10, 20, 40, 80, 160]
+val cycles = [1, 2, 3, 4]
+val s = smoke.settings
+val running = s.pressureSolver to s.pressureIterations
+
+frames {
+    suspend fun measure(solver: SmokePressureSolver, n: Int): Pair<SmokeDivergenceReport, Double> {
+        s.warmStart = false
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(65) { frame() }
+        val ms = (1..3).map {
+            repeat(61) { frame() }
+            smoke.pressureMilliseconds ?: Double.NaN
+        }
+        return smoke.measureDivergence().await() to ms.sorted()[1]
+    }
+    val j = jacobi.map { measure(SmokePressureSolver.JACOBI, it) }
+    val m = cycles.map { measure(SmokePressureSolver.MULTIGRID, it) }
+    (j + m).forEach { (r, ms) -> println("$r; GPU %.2f ms".format(ms)) }
+
+    s.warmStart = true
+    for ((solver, n) in [SmokePressureSolver.JACOBI to 40, SmokePressureSolver.MULTIGRID to 2]) {
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(120) { frame() }
+        val steady = smoke.measureDivergence().await()
+        val buoyancy = s.buoyancy
+        s.buoyancy = buoyancy * 4
+        val jump = smoke.measureDivergence().await()
+        s.buoyancy = buoyancy
+        println(
+            "warm ${solver.name.lowercase()} $n: steady ${"%.2e".format(steady.rmsAfter)}, buoyancy x4 ${"%.2e".format(jump.rmsAfter)}",
+        )
+    }
+    s.pressureSolver = running.first
+    s.pressureIterations = running.second
+
+    val chart = Chart(
+        title = "divergence left for the GPU time spent",
+        xLabel = "pressure passes, GPU ms",
+        yLabel = "rms divergence after",
+        note = "cold start, 256 × 384",
+    ).also { it.yKind = ScaleKind.LOG }
+        .line("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .points("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .line("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+        .points("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+    display("solvers", chart)
+    displayOpen("solvers")
+}
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/box-of-smoke-solvers.png" capture="box" open-outputs="true" padding="12" wait="2" timeout="480" embed=true hidden=true name="four-box-of-smoke-solvers" macro-file="../../dev_docs/agents/transcripts/box_of_smoke.yaml" run-box="smoke_solvers" capture-box="smoke_solvers" execution="launch" wait-output="true" wait-output-kind="display" alt="a log-scale chart titled divergence left for the GPU time spent: the blue Jacobi line, 10 to 160 sweeps, falls slowly from about 1e-2 at half a millisecond to 1.9e-3 at 7.8 ms, while the green multigrid line, 1 to 4 V-cycles, drops about a decade per point, from 3.8e-3 at 2.2 ms to 8.2e-6 at 13 ms"}
+// the transcript builds the smoke boxes; this launches the comparison box and captures its chart.
+```
+
+In that run on an Apple M1 Max, Jacobi gains slowly: 10 sweeps leave an RMS divergence of 9.7e-3, and 160 sweeps leave 1.9e-3 for 7.8 ms of GPU time. Each V-cycle cuts what is left by seven to ten times: one leaves 3.8e-3 in 2.2 ms, two leave 4.4e-4 in 5.9 ms, and four leave 8.2e-6 in 13 ms. So two V-cycles leave a quarter of what 160 sweeps leave, in less time. Each time is the median of three samples, and the same setting still varies by about 2× from one run to the next.
+
+Warm-started, the gap is smaller but still there: 40 Jacobi sweeps held the divergence at 1.1e-3, and two V-cycles at 1.1e-4. A sudden change did not widen it. Quadrupling the buoyancy for one frame moved Jacobi's to 1.14e-3 and multigrid's to 1.10e-4, so last frame's pressure stays a good start even then. Jacobi remains the default; switch to multigrid when you want less divergence for the GPU time. The `alife.smoke.multigrid` test runs both solvers on this grid and checks the cold-start ordering: each V-cycle leaves at most a third of what the one before left, two leave under a quarter of what 40 sweeps leave, and four under a twentieth of what 160 leave.
 
 The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
 
