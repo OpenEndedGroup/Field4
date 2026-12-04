@@ -1148,10 +1148,12 @@ A slot can hold code as well as numbers. Two kinds of code can go in a key:
 By default [`interpolate`](reference/graphics.md#keyframer-kt--keyframescope--interpolate) **steps** code: it keeps the first key's code until `t` reaches 1, then
 switches to the second. There is no halfway point between two unrelated programs.
 
-Often the two programs are two looks for one patch, and they differ only in their numbers. Then the
-keyframer can do better. The rule is strict: if the two programs differ anywhere except in numbers,
-the blend steps. There is no partial blend of the parts that match. Set `scope.codeBlend` to `CodeBlendMode.STATIC` or `CodeBlendMode.RUNTIME`,
-and it blends those numbers and builds the program in between.
+Often the two programs are two looks for one patch, and they differ mostly in their numbers. Then
+the keyframer can do better. Set `scope.codeBlend` to `CodeBlendMode.STATIC` or
+`CodeBlendMode.RUNTIME`, and it blends those numbers and builds the program in between. Where two
+Kotlin blocks differ in more than numbers, it runs both versions of just that piece of code and
+mixes the results; everything around it is still blended number by number. Two StackSL programs
+that differ in anything but numbers still step.
 
 If you only want to animate a StackSL slot's numbers, you do not need code keys at all.
 `stackAutoNumbers(module, name)` adds one slot per number in the program. A key then changes those
@@ -1163,9 +1165,10 @@ shows this.
 Here two keys each hold a `sourceBlock`. The two blocks differ in two numbers. The output shows the
 key halfway between them twice: first with `codeBlend` off, then on. Off, it is still the first
 block. On, it is a new block whose numbers are halfway, and calling it gives the halfway result.
-Below that is the plan, which lists each number that moves. Last is the plan for a third key
-whose block also turns a `+` into a `-`. That operator is a **divergence**: a difference that is not
-a number. The plan reports it, and the whole slot steps.
+Below that is the plan, which lists each number that moves. Last is a third key whose block also
+turns a `+` into a `-`. That operator is a **divergence**: a difference that is not a number. There
+is no smaller expression around it than the whole block, so the blend runs both blocks and mixes
+their values. The output shows that block and the plan, which lists it as a **fork**.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_blend.png" wait="2.0" capture="box" open-outputs="true" w="760" h="420" padding="16"}
 val scope = KeyframeScope()
@@ -1180,9 +1183,11 @@ scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
 val blended = scope.interpolate(quiet, loud, 0.5).values["level"] as SourceBackedBlock<*>
 val plan = scope.codeBlendPlans(quiet, loud).getValue("level")
 
-// A key whose block also changes an operator: `+` becomes `-`. That is not a number, so it steps.
+// A key whose block also changes an operator: `+` becomes `-`. That is not a number, so the
+// blend runs both blocks and mixes what they return.
 val other = scope.Key("level" to sourceBlock { 8.0f * 3.0f - 5.0f })
-val refused = scope.codeBlendPlans(quiet, other).getValue("level")
+val forked = scope.interpolate(quiet, other, 0.5).values["level"] as SourceBackedBlock<*>
+val forkPlan = scope.codeBlendPlans(quiet, other).getValue("level")
 
 markdown(
     "blend",
@@ -1196,24 +1201,27 @@ markdown(
 ${plan.describe()}
     ~~~
 
+    against `8.0f * 3.0f - 5.0f`, at t = 0.5: `${forked.source}` = ${forked()}
+
     ~~~
-${refused.describe()}
+${forkPlan.describe()}
     ~~~
 """,
 )
 ```
 
-![A table with two rows. With codeBlend off, the block at t = 0.5 is 2.0f * 3.0f + 1.0f, value 7.0. With codeBlend on, it is 5.0f * 3.0f + 3.0f, value 18.0. Below, the plan: 2 moving sites of 3, 0 divergences, STATIC, with 2.0f moving to 8.0f and 1.0f to 5.0f. Last, the plan against a block with a minus: 1 divergence, downgraded to STEP, naming the + against the -](assets/keyframer_examples/source_block_blend.png)
+![A table with two rows. With codeBlend off, the block at t = 0.5 is 2.0f * 3.0f + 1.0f, value 7.0. With codeBlend on, it is 5.0f * 3.0f + 3.0f, value 18.0. Below, the plan: 2 moving sites of 3, 0 divergences, STATIC, with 2.0f moving to 8.0f and 1.0f to 5.0f. Last, the block against one with a minus: a kfFork call holding both whole blocks, value 13.0, and its plan with one fork](assets/keyframer_examples/source_block_blend.png)
 
-Two `sourceBlock` keys blend like two StackSL keys only when all three of these hold:
+Two `sourceBlock` keys blend only when both of these hold:
 
 - `scope.codeBlend` is `STATIC` or `RUNTIME`. With the default, `STEP`, code always steps.
 - Both blocks were written in the same box. Blocks from two different boxes always step, because the
   blended block has to be compiled in one box, and neither is the right one.
-- The two sources differ only in number literals. Anything else that differs steps the whole slot,
-  and the plan says `STEP` with the reason.
 
-In every other case you get the first block until `t` reaches 1, then the second.
+Otherwise you get the first block until `t` reaches 1, then the second. The two sources do not have
+to differ only in number literals: where they differ in more, that piece is forked, as the third key
+above shows and [When the two programs differ: forks](#when-the-two-programs-differ-forks)
+explains.
 
 ### A family of curves between two looks
 
@@ -1223,7 +1231,12 @@ both; only the numbers differ. The figure draws the blended wave at five values 
 `calm` (t = 0), orange is `restless` (t = 1), and the three curves between are the blends. Look at how
 each curve sits between its neighbours: the frequencies, the decay and the offset all move together.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_curves.png" wait="3.0" capture="box" open-outputs="true" w="820" h="560" padding="16"}
+Under the plan is the block the blend wrote for t = 0.5. It is `calm`'s code, comments and layout
+included, with every number that moves set half way to `restless`'s. Calling it runs that code once:
+nothing evaluates the two looks and averages their output. A key holds code as a value, and the blend
+is a program that writes a new program from two old ones.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_curves.png" wait="3.0" capture="box" open-outputs="true" w="820" h="900" padding="16"}
 // Two looks for one wave, each sampled across one turn: the same terms, different numbers.
 val scope = KeyframeScope()
 val calm = scope.Key(
@@ -1268,18 +1281,107 @@ val curves = ts.map { t ->
 }
 lines(curves, w = 760.0, h = 300.0, fitToSize = true)
 
+// The block at t = 0.5 is ordinary Kotlin source, written by the blend from the two keys' source.
 val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
-markdown("plan", "blue: calm (t = 0) · orange: restless (t = 1)\n\n~~~\n${plan.describe()}\n~~~")
+val half = scope.interpolate(calm, restless, 0.5).values["wave"] as SourceBackedBlock<*>
+markdown(
+    "plan",
+    "blue: calm (t = 0) · orange: restless (t = 1)\n\n~~~\n${plan.describe()}\n~~~\n\n" +
+        "the block at t = 0.5:\n\n~~~kotlin\n${half.source}\n~~~",
+)
 ```
 
-![Five waves drawn over one turn, from blue through purple to orange. The blue wave, calm, is slow and gentle; the orange one, restless, is faster, rippled and decays quickly; each wave between sits between its neighbours. Below, the plan: 7 moving sites of 11, 0 divergences, STATIC, listing each number that moves](assets/keyframer_examples/source_block_curves.png)
+![Five waves drawn over one turn, from blue through purple to orange. The blue wave, calm, is slow and gentle; the orange one, restless, is faster, rippled and decays quickly; each wave between sits between its neighbours. Below, the plan: 7 moving sites of 11, 0 divergences, STATIC, listing each number that moves. Last, the block at t = 0.5: the calm code with 0.75 * sin(2.5 * x), 0.275 * sin(9.0 * x + 0.75), exp(-0.225 * x) and an offset of 0.2](assets/keyframer_examples/source_block_curves.png)
+
+### When the two programs differ: forks
+
+Two looks are not always the same code with different numbers. Below, `calm` and `restless` differ in
+one leg of an `if`: where the envelope has decayed below 0.5, `calm` multiplies by it twice and
+`restless` once. They also take a different number of samples, which is just another number.
+
+The blend does not give up on the whole block over this. It finds the smallest piece of code around
+the difference that is a complete expression in both blocks, here `(carrier + ripple) * envelope *
+envelope` against `(carrier + ripple) * envelope`, and makes it a **fork**. A fork runs both versions
+and mixes the two results. Everything outside it is blended number by number as before, so the code
+inside the fork reads the blended `carrier`, `ripple` and `envelope`: they are computed once, from the
+numbers half way between the looks.
+
+In the block at t = 0.5 the fork is the call `kfFork(0.5, { … }, { … })`, with each look's version of
+that leg in its own braces. The `else` leg is the same code in both looks, so it is blended like
+everything else.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_fork.png" wait="3.0" capture="box" open-outputs="true" w="820" h="960" padding="16"}
+// Two looks for one wave that differ in one leg of an `if`, and in how many samples they take.
+val scope = KeyframeScope()
+val calm = scope.Key(
+    "wave" to
+        sourceBlock {
+            (0..300).map { i ->
+                val x = i * 2 * PI / 300
+                val carrier = 0.6 * sin(2.0 * x)
+                val ripple = 0.15 * sin(7.0 * x + 0.3)
+                val envelope = exp(-0.1 * x)
+                if (envelope < 0.5) (carrier + ripple) * envelope * envelope + 0.1
+                else (carrier + ripple) * envelope * envelope + 0.1
+            }
+        },
+)
+val restless = scope.Key(
+    "wave" to
+        sourceBlock {
+            (0..200).map { i ->
+                val x = i * 2 * PI / 300
+                val carrier = 0.9 * sin(3.0 * x)
+                val ripple = 0.4 * sin(11.0 * x + 1.2)
+                val envelope = exp(-0.35 * x)
+                if (envelope < 0.5) (carrier + ripple) * envelope + 0.3
+                else (carrier + ripple) * envelope * envelope + 0.2
+            }
+        },
+)
+
+// Blend at five values of t and draw each wave, as above.
+scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
+val ts = [0.0, 0.25, 0.5, 0.75, 1.0]
+val curves = ts.map { t ->
+    val wave = scope.interpolate(calm, restless, t).values["wave"] as SourceBackedBlock<*>
+    val ys = wave() as List<*>
+    FLine().apply {
+        ys.forEachIndexed { i, y ->
+            val p = vec(i * 2.5, -(y as Double) * 120)
+            if (i == 0) moveTo(p) else lineTo(p)
+        }
+        thickness = 2.0
+        color = vec(0.3 + 0.7 * t, 0.6, 1.0 - 0.7 * t, 1.0)
+    }
+}
+lines(curves, w = 760.0, h = 300.0, fitToSize = true)
+
+// The plan names the fork; the block at t = 0.5 shows it as a kfFork call.
+val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
+val half = scope.interpolate(calm, restless, 0.5).values["wave"] as SourceBackedBlock<*>
+markdown(
+    "plan",
+    "~~~\n${plan.describe()}\n~~~\n\nthe block at t = 0.5:\n\n~~~kotlin\n${half.source}\n~~~",
+)
+```
+
+![Five waves from blue to orange. Below, the plan: 9 moving sites, 2 divergences, 1 fork naming (carrier + ripple) * envelope * envelope against (carrier + ripple) * envelope. Last, the block at t = 0.5, with (0..250), the blended carrier, ripple and envelope, and the first leg of the if written as a kfFork call holding both versions](assets/keyframer_examples/source_block_fork.png)
+
+A value that cannot be mixed, such as a `String` or a `Boolean`, holds the left look's value until
+`t` reaches 1, and only at that fork. A changed condition is never forked on its own, because a
+`Boolean` cannot be mixed. The fork grows to the whole `if`, so the two branches cross-fade instead
+of switching at `t = 1`. A fork does not extrapolate: below `t = 0` it is the left code, above `t = 1`
+the right. Under `CodeBlendMode.RUNTIME` a fork reads `t` from outside like every moving number, so
+the block still compiles once.
 
 !!! note "What counts as differing only in numbers"
     The Kotlin blend compares the two sources token by token. Comments and whitespace are ignored.
     A `+` or `-` directly in front of a number belongs to the number, so `-0.1` against `-0.35` is a
     number that moves. A `+` or `-` *between* two terms is an operator: an offset written `+ 0.1` in
-    one look and `- 0.2` in the other is a structural difference, and the whole slot steps. Write
-    both as `+`, with a negative number where needed. A vector, quaternion or dual-quaternion
+    one look and `- 0.2` in the other is a structural difference, and the expression around it is
+    forked. Write both as `+`, with a negative number where needed, and the offset blends as a
+    number instead. A vector, quaternion or dual-quaternion
     constructor whose arguments are all literals blends as one value, so a rotation turns along the
     shorter arc. Hexadecimal, binary and unsigned literals never move.
 
@@ -1307,8 +1409,9 @@ println(
 
 Both sources are lexed with the language's own tokeniser, the two token streams are aligned on a
 longest common subsequence, and a position where the alignment pairs a number with a number becomes
-a **site**. A position it cannot pair is a **divergence**, and one divergence puts the whole slot
-back on the stepping path. `fbm` against `noise` is a divergence; `3.0` against `8.0` is a site.
+a **site**. A position it cannot pair is a **divergence**. `fbm` against `noise` is a divergence;
+`3.0` against `8.0` is a site. In a StackSL program one divergence puts the whole slot back on the
+stepping path. In a Kotlin block it becomes a fork.
 
 Everything outside a site is copied through byte for byte, so a blended program keeps the left one's
 comments and layout.
