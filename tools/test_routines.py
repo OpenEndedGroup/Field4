@@ -14,10 +14,12 @@ import json
 import os
 import plistlib
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -131,6 +133,8 @@ class FieldScheduler(Isolated):
         job = routines.scheduler_plist(self.tmp, ["alpha"], "codex")
         self.assertEqual(job["StartInterval"], 60)
         self.assertEqual(job["EnvironmentVariables"], {"FIELD_AGENT": "codex"})
+        # Its runs inherit this; at "Background" their builds crawl while holding the machine slot.
+        self.assertEqual(job["ProcessType"], "Standard")
         path = routines.scheduler_path()
         path.parent.mkdir(parents=True)
         path.write_bytes(plistlib.dumps(job))
@@ -141,6 +145,26 @@ class FieldScheduler(Isolated):
         with self.assertRaises(subprocess.TimeoutExpired):
             routines.run_bounded([sys.executable, "-c", "import time; time.sleep(30)"],
                                  timeout=0.05, input=None)
+
+    def test_a_capped_run_takes_down_commands_in_their_own_process_group(self):
+        # An agent's shell tool starts each command in a group of its own, as this child does.
+        pid_file = self.tmp / "child.pid"
+        script = ("import subprocess, sys, time\n"
+                  "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+                  f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+                  "time.sleep(60)\n")
+        with self.assertRaises(subprocess.TimeoutExpired):
+            routines.run_bounded([sys.executable, "-c", script], timeout=2, input=None)
+        child = int(pid_file.read_text())
+        for _ in range(50):
+            try:
+                os.kill(child, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            os.kill(child, signal.SIGKILL)
+            self.fail("the command in its own process group outlived the capped run")
 
 
 class TheCheckoutsRoutines(unittest.TestCase):
@@ -237,12 +261,14 @@ class Install(Isolated):
         self.assertEqual([(e["Hour"], e["Minute"]) for e in plist["StartCalendarInterval"]],
                          [(h, 20) for h in (0, 4, 8, 12, 16, 20)])
         self.assertTrue(plist["LowPriorityIO"])
+        self.assertEqual(plist["ProcessType"], "Background")  # a command takes no machine slot
 
     def test_launchd_weekly(self) -> None:
         write_routine(self.tmp, "weekly", schedule="30 21 * * 0")
         rendered = routines.render_install(routines.find("weekly", self.tmp), "launchd", self.tmp)
         plist = plistlib.loads(rendered["text"].split("-->\n", 1)[1].encode())
         self.assertEqual(plist["StartCalendarInterval"], {"Minute": 30, "Hour": 21, "Weekday": 0})
+        self.assertEqual(plist["ProcessType"], "Standard")  # an agent's builds do
 
     def test_cron_line(self) -> None:
         write_routine(self.tmp, "alpha", schedule="2 5 * * *")
