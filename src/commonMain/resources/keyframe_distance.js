@@ -3,43 +3,65 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     const panel = document.createElement("section");
     panel.className = "kb-distance";
     panel.innerHTML = `
-        <form>
-            <label>Schema <select name="schema"></select></label>
-            <label>Name regex <input name="namePattern" type="text" spellcheck="false"></label>
-            <label>Changed lane regex <input name="changedLanePattern" type="text" spellcheck="false"></label>
-            <label>Numeric scale <select name="scale"><option value="standardized">Z-score</option><option value="raw">Raw units</option></select></label>
-            <label>Source scale <select name="sourceScale"><option value="normalized">Fraction of tokens</option><option value="raw">Edit count</option></select></label>
-            <label>Numeric <input name="numericWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
-            <label>Source <input name="sourceWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
-            <label>Other <input name="otherWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
-            <button class="kb-btn" type="submit">Measure</button>
-        </form>
-        <div class="kb-distance-view">
-            <label>View <select aria-label="Distance view">
-                <option value="graph">Neighbour graph</option>
-                <option value="tree">Cluster tree</option>
-                <option value="tsne">3D t-SNE</option>
-            </select></label>
-            <label class="kb-distance-group" hidden><input type="checkbox" checked> Separate trees by schema</label>
+        <div class="kb-distance-view" role="group" aria-label="Distance view">
+            <button class="kb-btn" type="button" data-view="graph" aria-pressed="true">Neighbours</button>
+            <button class="kb-btn" type="button" data-view="tsne" aria-pressed="false">3D map</button>
+            <button class="kb-btn" type="button" data-view="tree" aria-pressed="false">Families</button>
+            <button class="kb-btn kb-distance-frame" type="button">Frame all</button>
         </div>
+        <details class="kb-distance-controls">
+            <summary>Filters and weights</summary>
+            <form>
+                <label>Schema <select name="schema"></select></label>
+                <label>Name regex <input name="namePattern" type="text" spellcheck="false"></label>
+                <label>Changed lane regex <input name="changedLanePattern" type="text" spellcheck="false"></label>
+                <label>Numeric scale <select name="scale"><option value="standardized">Z-score</option><option value="raw">Raw units</option></select></label>
+                <label>Source scale <select name="sourceScale"><option value="normalized">Fraction of tokens</option><option value="raw">Edit count</option></select></label>
+                <label>Numeric <input name="numericWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
+                <label>Source <input name="sourceWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
+                <label>Other <input name="otherWeight" type="number" min="0" max="1000" step="any" value="1" required></label>
+                <button class="kb-btn" type="submit">Measure</button>
+            </form>
+        </details>
         <div class="kb-distance-status" role="status"></div>
         <div class="kb-distance-schemas"></div>
-        <div class="kb-distance-plot">
-            <canvas aria-label="Look distance plot"></canvas>
-        </div>
-        <div class="kb-distance-neighbours">
-            <label>Compare with <select aria-label="Compare with"></select></label>
-            <div class="kb-distance-breakdown"></div>
+        <div class="kb-distance-workspace">
+            <div class="kb-distance-scene">
+                <div class="kb-distance-group" hidden>
+                    <label><input name="schemaGroups" type="checkbox" checked> Separate trees by schema</label>
+                    <label>Families <input name="familyCount" type="range" min="1" max="1" value="8"><output></output></label>
+                </div>
+                <div class="kb-distance-plot">
+                    <canvas aria-label="Look distance plot"></canvas>
+                </div>
+                <div class="kb-distance-families" aria-label="Families" hidden></div>
+            </div>
+            <div class="kb-distance-neighbours">
+                <div class="kb-distance-ranking" aria-label="Nearest looks"></div>
+                <div class="kb-distance-inspect">
+                    <span class="kb-distance-name"></span>
+                    <button class="kb-btn kb-distance-center" type="button">Use as reference</button>
+                </div>
+                <div class="kb-distance-breakdown"></div>
+            </div>
         </div>`;
     const form = panel.querySelector("form");
-    const view = panel.querySelector(".kb-distance-view select");
+    const filtersSummary = panel.querySelector(".kb-distance-controls summary");
+    const views = [...panel.querySelectorAll("[data-view]")];
+    const frame = panel.querySelector(".kb-distance-frame");
     const group = panel.querySelector(".kb-distance-group");
     const message = panel.querySelector(".kb-distance-status");
     const schemaLegend = panel.querySelector(".kb-distance-schemas");
     const plot = panel.querySelector(".kb-distance-plot");
     const canvas = panel.querySelector("canvas");
     const comparison = panel.querySelector(".kb-distance-neighbours");
-    const compare = comparison.querySelector("select");
+    const ranking = comparison.querySelector(".kb-distance-ranking");
+    const name = comparison.querySelector(".kb-distance-name");
+    const center = comparison.querySelector(".kb-distance-center");
+    const familyList = panel.querySelector(".kb-distance-families");
+    const familyCount = group.querySelector("[name=familyCount]");
+    const schemaGroups = group.querySelector("[name=schemaGroups]");
+    const familyCountOutput = group.querySelector("output");
     const breakdown = panel.querySelector(".kb-distance-breakdown");
     const context = canvas.getContext("2d");
     const colors = ["#79c5ee", "#ddad76", "#b7a3e2", "#a0c88e", "#ee93a1", "#86c7c3"];
@@ -56,6 +78,13 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     let pitch = 0.32;
     let yaw = 0.44;
     let projected = false;
+    let view = "graph";
+    let inspected = null;
+    let familyTarget = 8;
+    let frontier = new Set();
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
 
     function sync(nextCollection, nextReference) {
         if (collection !== nextCollection) {
@@ -85,30 +114,31 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             numericWeight: os.numericWeight.valueAsNumber,
             sourceWeight: os.sourceWeight.valueAsNumber,
             otherWeight: os.otherWeight.valueAsNumber,
-            project: view.value === "tsne"
+            project: view === "tsne"
         };
+        const filters = Number(distance.schema !== null) + Number(!!distance.namePattern) + Number(!!distance.changedLanePattern);
+        filtersSummary.textContent = filters ? `Filters and weights · ${filters} active` : "Filters and weights";
         result = null;
         message.textContent = "Measuring looks…";
-        plot.hidden = comparison.hidden = schemaLegend.hidden = true;
+        plot.hidden = comparison.hidden = schemaLegend.hidden = familyList.hidden = true;
         try {
             const reply = await request("distance", {fileId: reference, distance});
             if (number !== requestNumber) return;
-            if (view.value === "tsne" && !distance.project) {
+            if (view === "tsne" && !distance.project) {
                 void measure();
                 return;
             }
             result = reply.result;
             projected = distance.project;
             graph = tree = hover = null;
-            const center = result.ids.indexOf(result.centerId);
             const sorted = [...result.neighbours].sort((a, b) => atCenter(a.id) - atCenter(b.id));
-            let previous = compare.value;
-            if (previous === "") previous = String(sorted[0]?.id ?? "");
-            compare.replaceChildren(...sorted.map(neighbour =>
-                new Option(`${files.get(neighbour.id).relative} · ${format(atCenter(neighbour.id))}`, String(neighbour.id))));
-            if (sorted.some(neighbour => String(neighbour.id) === previous)) compare.value = previous;
-            comparison.hidden = center < 0 || sorted.length === 0;
-            showBreakdown();
+            if (!sorted.some(item => item.id === inspected)) inspected = sorted[0]?.id ?? null;
+            ranking.innerHTML = sorted.map(({id}) =>
+                `<button type="button" data-look="${id}" title="${escape(files.get(id).relative)}">
+                    <span>${escape(files.get(id).relative)}</span><span>${escape(format(atCenter(id)))}</span>
+                </button>`).join("");
+            comparison.hidden = sorted.length === 0;
+            inspect(inspected, true);
             show();
         } catch (error) {
             if (number !== requestNumber) return;
@@ -121,21 +151,41 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         return result.matrix[result.ids.indexOf(result.centerId)][result.ids.indexOf(id)];
     }
 
-    function showBreakdown() {
-        const neighbour = result?.neighbours.find(item => String(item.id) === compare.value);
-        if (!neighbour) {
-            breakdown.replaceChildren();
-            return;
+    function inspect(id, reveal = false) {
+        const neighbour = result?.neighbours.find(item => item.id === id);
+        if (!neighbour) return;
+        inspected = id;
+        for (const button of ranking.querySelectorAll("[data-look]")) {
+            const active = Number(button.dataset.look) === id;
+            button.setAttribute("aria-pressed", String(active));
+            if (active && reveal && button.offsetHeight) {
+                const row = button.getBoundingClientRect();
+                const list = ranking.getBoundingClientRect();
+                if (row.top < list.top) ranking.scrollTop += row.top - list.top;
+                if (row.bottom > list.bottom) ranking.scrollTop += row.bottom - list.bottom;
+            }
         }
+        name.textContent = files.get(id).relative;
         breakdown.innerHTML = neighbour.lanes.length
             ? `<ul>${neighbour.lanes.map(lane =>
                 `<li><span>${escape(lane.name)}</span><span>${escape(lane.kind)}</span><span>${escape(format(lane.distance))}</span></li>`).join("")}</ul>`
             : "No lanes contribute at these weights.";
+        draw();
+    }
+
+    function frameAll() {
+        zoom = 1;
+        panX = panY = 0;
+        draw();
     }
 
     function show() {
-        group.hidden = view.value !== "tree";
+        panel.dataset.view = view;
+        group.hidden = view !== "tree";
+        frame.hidden = view === "tree";
+        familyList.hidden = view !== "tree" || !result?.ids.length;
         if (!result) return;
+        if (view === "tree" && result.ids.length) updateFamilies();
         const {ids, centerId, referenceId, coordinates} = result;
         const schemas = [...new Set(ids.map(id => files.get(id).schemaVersion))];
         schemaLegend.hidden = schemas.length < 2;
@@ -143,15 +193,16 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             const index = collection.schemaVersions.indexOf(schema);
             return `<span style="color:${colors[index % colors.length]}">● Schema ${schema}</span>`;
         }).join(" · ");
-        plot.hidden = ids.length === 0 || (view.value === "tsne" && !coordinates);
+        plot.hidden = ids.length === 0 || (view === "tsne" && !coordinates);
         if (!ids.length) {
             message.textContent = "No looks match the filters.";
-        } else if (view.value === "tsne" && !coordinates) {
+        } else if (view === "tsne" && !coordinates) {
             message.textContent = "3D t-SNE needs four or more looks and at least one nonzero distance.";
         } else {
             const referenceInfo = referenceId !== null && centerId !== referenceId
                 ? ` · reference ${files.get(referenceId).relative} is outside the filter` : "";
-            const help = view.value === "tsne" ? " · drag to orbit" : view.value === "tree" ? " · average linkage" : "";
+            const help = view === "tsne" ? " · drag to orbit" :
+                view === "tree" ? " · average linkage" : " · double-click a look to re-center";
             message.textContent = `${ids.length} looks · center ${files.get(centerId).relative}${referenceInfo}${help}`;
             draw();
         }
@@ -161,7 +212,7 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         if (!result || plot.hidden) return;
         const width = plot.clientWidth;
         if (!width) return;
-        const height = view.value === "tree" ? Math.max(160, 34 + result.ids.length * 18) : 300;
+        const height = view === "tree" ? Math.max(160, 34 + result.ids.length * 18) : 300;
         const ratio = window.devicePixelRatio || 1;
         if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
             canvas.width = Math.round(width * ratio);
@@ -173,8 +224,8 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         context.font = "11px " + getComputedStyle(canvas).fontFamily;
         context.textBaseline = "middle";
         hits = [];
-        if (view.value === "tree") drawTree(width);
-        else if (view.value === "tsne") drawProjection(width, height);
+        if (view === "tree") drawTree(width);
+        else if (view === "tsne") drawProjection(width, height);
         else drawGraph(width, height);
     }
 
@@ -198,7 +249,11 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         context.beginPath();
         context.arc(x, y, radius + (focused ? 2 : 0), 0, Math.PI * 2);
         context.fill();
-        if (label || focused || id === hover) {
+        if (id === inspected && !focused) {
+            context.strokeStyle = "#ef9f27";
+            context.stroke();
+        }
+        if (label || focused || id === hover || id === inspected) {
             context.fillStyle = focused ? "#ef9f27" : "#dedede";
             context.textAlign = right || x < canvas.clientWidth * 0.63 ? "left" : "right";
             const offset = context.textAlign === "left" ? radius + 5 : -radius - 5;
@@ -210,11 +265,13 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     function drawGraph(width, height) {
         graph ??= arrangeLookGraph(result.matrix, result.ids.indexOf(result.centerId));
         const extent = Math.max(1, ...graph.positions.map(p => Math.hypot(p.x, p.y)));
-        const size = Math.min(width * 0.46, height * 0.42) / extent;
-        const positions = graph.positions.map(p => ({x: width / 2 + p.x * size, y: height / 2 + p.y * size}));
+        const size = Math.min(width * 0.46, height * 0.42) / extent * zoom;
+        const positions = graph.positions.map(p => ({x: width / 2 + panX + p.x * size, y: height / 2 + panY + p.y * size}));
+        const active = result.ids.indexOf(hover ?? inspected);
         for (const [i, j] of graph.edges) {
             const a = positions[i], b = positions[j];
-            line(a.x, a.y, b.x, b.y);
+            const emphasized = i === active || j === active;
+            line(a.x, a.y, b.x, b.y, emphasized ? "#8a929c" : "#343b43");
         }
         positions.forEach((p, i) => point(i, p.x, p.y, 4));
     }
@@ -223,27 +280,49 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         const coordinates = result.coordinates;
         if (!coordinates) return;
         const extent = Math.max(1e-6, ...coordinates.map(p => Math.hypot(...p)));
-        const size = Math.min(width, height) * 0.42 / extent;
+        const size = Math.min(width, height) * 0.42 / extent * zoom;
         const sinY = Math.sin(yaw), cosY = Math.cos(yaw), sinP = Math.sin(pitch), cosP = Math.cos(pitch);
         const points = coordinates.map(([x, y, z], i) => {
             const side = x * cosY - z * sinY;
             const depth = x * sinY + z * cosY;
-            return {i, x: width / 2 + side * size, y: height / 2 + (y * cosP - depth * sinP) * size,
+            return {i, x: width / 2 + panX + side * size, y: height / 2 + panY + (y * cosP - depth * sinP) * size,
                 depth: (y * sinP + depth * cosP) / extent};
         }).sort((a, b) => a.depth - b.depth);
         points.forEach(p => point(p.i, p.x, p.y, 4 + 1.5 * p.depth));
     }
 
-    function drawTree(width) {
+    function updateFamilies() {
         if (!tree) {
             const groups = new Map();
             result.ids.forEach((id, index) => {
-                const schema = group.querySelector("input").checked ? files.get(id).schemaVersion : null;
+                const schema = schemaGroups.checked ? files.get(id).schemaVersion : null;
                 if (!groups.has(schema)) groups.set(schema, []);
                 groups.get(schema).push(index);
             });
             tree = [...groups.values()].map(indices => clusterLooks(result.matrix, indices));
         }
+        familyCount.min = String(tree.length);
+        familyCount.max = String(result.ids.length);
+        familyCount.value = String(Math.min(result.ids.length, Math.max(tree.length, familyTarget)));
+        const groups = cutLookFamilies(tree, familyCount.valueAsNumber);
+        frontier = new Set(groups);
+        familyCountOutput.value = String(groups.length);
+        familyList.innerHTML = groups.map(node => {
+            const members = lookFamilyLeaves(node);
+            const schemas = new Set(members.map(i => files.get(result.ids[i]).schemaVersion));
+            const schema = schemas.size === 1 ? `Schema ${[...schemas][0]} · ` : "";
+            const chips = members.map(i => {
+                const id = result.ids[i];
+                return `<button class="kb-btn" type="button" data-look="${id}">${escape(files.get(id).relative)}</button>`;
+            }).join("");
+            return `<details class="kb-distance-family"${members.includes(result.ids.indexOf(inspected)) ? " open" : ""}>
+                <summary>${schema}${members.length} ${members.length === 1 ? "look" : "looks"} · joins at ${escape(format(node.height))}</summary>
+                <div>${chips}</div>
+            </details>`;
+        }).join("");
+    }
+
+    function drawTree(width) {
         const maxHeight = Math.max(...tree.map(root => root.height));
         const leafX = width * 0.54;
         let nextY = 20;
@@ -259,7 +338,12 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
             line(x, a.y, a.x, a.y);
             line(x, b.y, b.x, b.y);
             line(x, a.y, x, b.y);
-            return {x, y: (a.y + b.y) / 2};
+            const y = (a.y + b.y) / 2;
+            if (frontier.has(node)) {
+                context.fillStyle = "#ef9f27";
+                context.fillRect(x - 2, y - 2, 4, 4);
+            }
+            return {x, y};
         }
         tree.forEach(branch);
         context.fillStyle = "#aaa";
@@ -272,12 +356,27 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         event.preventDefault();
         void measure();
     });
-    view.addEventListener("change", () => {
-        if (view.value === "tsne" && !projected) void measure();
+    for (const button of views) button.addEventListener("click", () => {
+        if (view === button.dataset.view) return;
+        view = button.dataset.view;
+        for (const option of views) option.setAttribute("aria-pressed", String(option === button));
+        zoom = 1;
+        panX = panY = 0;
+        if (view === "tsne" && !projected) void measure();
         else show();
     });
-    group.querySelector("input").addEventListener("change", () => { tree = null; draw(); });
-    compare.addEventListener("change", showBreakdown);
+    frame.addEventListener("click", frameAll);
+    schemaGroups.addEventListener("change", () => { tree = null; show(); });
+    familyCount.addEventListener("input", () => { familyTarget = familyCount.valueAsNumber; updateFamilies(); draw(); });
+    for (const list of [ranking, familyList]) list.addEventListener("click", event => {
+        const button = event.target.closest("[data-look]");
+        if (button) inspect(Number(button.dataset.look), list === familyList);
+    });
+    center.addEventListener("click", () => {
+        if (inspected == null) return;
+        frameAll();
+        choose(inspected, false);
+    });
     const observer = new ResizeObserver(draw);
     observer.observe(plot);
 
@@ -288,16 +387,19 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     }
 
     canvas.addEventListener("pointerdown", event => {
-        drag = {x: event.clientX, y: event.clientY, moved: false};
+        if (view === "tree" && event.button !== 0) return;
+        drag = {x: event.clientX, y: event.clientY, moved: false, pan: event.button === 2};
         canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener("pointermove", event => {
-        if (drag && view.value === "tsne") {
+        if (drag && (drag.pan || view === "tsne")) {
             const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
             if (!drag.moved && Math.hypot(dx, dy) < 3) return;
-            drag = {x: event.clientX, y: event.clientY, moved: true};
-            yaw += dx / 120;
-            pitch += dy / 120;
+            if (drag.pan) { panX += dx; panY += dy; }
+            else { yaw += dx / 120; pitch += dy / 120; }
+            drag.x = event.clientX;
+            drag.y = event.clientY;
+            drag.moved = true;
             draw();
         } else {
             const id = hit(event);
@@ -312,9 +414,27 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     canvas.addEventListener("pointercancel", () => { drag = null; });
     canvas.addEventListener("pointerup", event => {
         const id = hit(event);
-        if (!drag?.moved && id != null) choose(id, event.shiftKey);
+        if (!drag?.moved && event.button === 0 && id != null) {
+            if (event.shiftKey) choose(id, true);
+            else inspect(id, true);
+        }
         drag = null;
     });
+    canvas.addEventListener("dblclick", event => {
+        const id = hit(event);
+        if (id == null) return;
+        frameAll();
+        choose(id, false);
+    });
+    canvas.addEventListener("contextmenu", event => {
+        if (view !== "tree") event.preventDefault();
+    });
+    canvas.addEventListener("wheel", event => {
+        if (view === "tree") return;
+        event.preventDefault();
+        zoom = Math.min(6, Math.max(0.5, zoom * Math.exp(-event.deltaY / 500)));
+        draw();
+    }, {passive: false});
     return {panel, sync, dispose() {
         requestNumber++;
         observer.disconnect();
@@ -400,4 +520,22 @@ function clusterLooks(matrix, indices) {
         active[b] = null;
     }
     return active.find(Boolean);
+}
+
+function cutLookFamilies(roots, count) {
+    const families = [...roots];
+    while (families.length < count) {
+        let split = -1;
+        for (let i = 0; i < families.length; i++) {
+            const node = families[i];
+            if (node.children && (split < 0 || node.height > families[split].height)) split = i;
+        }
+        if (split < 0) break;
+        families.splice(split, 1, ...families[split].children);
+    }
+    return families;
+}
+
+function lookFamilyLeaves(node) {
+    return node.children ? node.children.flatMap(lookFamilyLeaves) : [node.index];
 }

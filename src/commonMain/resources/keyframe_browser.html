@@ -677,7 +677,7 @@
             padding: 8px;
             background: var(--kb-card);
         }
-        .kb-distance form, .kb-distance-view, .kb-distance label {
+        .kb-distance form, .kb-distance-view, .kb-distance label, .kb-distance-group {
             display: flex;
             gap: 5px;
             flex-wrap: wrap;
@@ -702,8 +702,46 @@
             overflow: auto;
         }
         .kb-distance canvas { display: block; width: 100%; touch-action: pan-y; }
-        .kb-distance:has(select[aria-label="Distance view"] option[value="tsne"]:checked) canvas { touch-action: none; }
-        .kb-distance-neighbours select { max-width: 78%; }
+        .kb-distance[data-view="tsne"] canvas { touch-action: none; }
+        .kb-distance-view [aria-pressed="true"], .kb-distance-ranking [aria-pressed="true"] {
+            color: var(--kb-sel);
+            border-color: var(--kb-sel);
+        }
+        .kb-distance-frame { margin-left: auto; }
+        .kb-distance-controls form { padding-top: 7px; }
+        .kb-distance-controls summary { cursor: pointer; color: var(--kb-muted); }
+        .kb-distance-workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(12em, 1fr);
+            gap: 8px;
+        }
+        .kb-distance-scene, .kb-distance-neighbours { min-width: 0; }
+        .kb-distance-group { margin-bottom: 6px; }
+        .kb-distance-ranking, .kb-distance-families { max-height: 190px; overflow: auto; }
+        .kb-distance-ranking button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            border: 0;
+            border-left: 2px solid transparent;
+            border-bottom: 1px solid var(--kb-control-edge);
+            background: var(--kb-sunken);
+            padding: 4px 6px;
+            text-align: left;
+        }
+        .kb-distance-ranking button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .kb-distance-ranking button:hover { background: var(--kb-card); }
+        .kb-distance-inspect { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 6px 0; }
+        .kb-distance-name { overflow-wrap: anywhere; }
+        .kb-distance-center { flex-shrink: 0; }
+        .kb-distance-family { padding: 4px; border-bottom: 1px solid var(--kb-control-edge); }
+        .kb-distance-family summary { cursor: pointer; }
+        .kb-distance-family > div { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
+        @media (max-width: 570px) { .kb-distance-workspace { grid-template-columns: minmax(0, 1fr); } }
         .kb-distance-breakdown { max-height: 110px; overflow: auto; }
         .kb-distance-breakdown ul { margin: 3px 0 0; padding: 0; list-style: none; }
         .kb-distance-breakdown li {
@@ -1093,6 +1131,20 @@ keyframeBrowser("looks", scope = myScope)</pre>
         parts.push(metric("selected", selected.size, selected.size > 0));
         parts.push(`</div>`);
 
+        const n = selected.size;
+        parts.push(`<div class="kb-actions">`);
+        parts.push(`<button class="kb-btn" id="kb-apply" ${n === 1 && c.hasScope ? "" : "disabled"}>Apply</button>`);
+        parts.push(`<button class="kb-btn" id="kb-recall-code" ${n === 1 ? "" : "disabled"}>Copy recall line</button>`);
+        parts.push(`<button class="kb-btn" id="kb-code" ${n === 1 ? "" : "disabled"}>As code to clipboard</button>`);
+        parts.push(`<button class="kb-btn" id="kb-derived-code" ${n === 2 ? "" : "disabled"}>Copy code over base</button>`);
+        parts.push(`<button class="kb-btn" id="kb-blend" ${n === 2 ? "" : "disabled"}>Code blend</button>`);
+        parts.push(`<button class="kb-btn" id="kb-clear" ${n ? "" : "disabled"}>Clear</button>`);
+        parts.push(`<button class="kb-btn" id="kb-reload">Reload</button>`);
+        parts.push(`<button class="kb-btn" id="kb-distance" aria-expanded="${distancePanel !== null}">Look distances</button>`);
+        parts.push(`<span class="kb-hint">${esc(selectionHint(n))}</span>`);
+        parts.push(`</div>`);
+        parts.push('<div id="kb-distance-mount"></div>');
+
         parts.push(`<div>`);
         parts.push(`<div class="kb-section-title">keys</div>`);
         parts.push(`<div class="kb-files">`);
@@ -1109,19 +1161,6 @@ keyframeBrowser("looks", scope = myScope)</pre>
         parts.push(`</div>`);
         parts.push(`</div>`);
 
-        const n = selected.size;
-        parts.push(`<div class="kb-actions">`);
-        parts.push(`<button class="kb-btn" id="kb-apply" ${n === 1 && c.hasScope ? "" : "disabled"}>Apply</button>`);
-        parts.push(`<button class="kb-btn" id="kb-recall-code" ${n === 1 ? "" : "disabled"}>Copy recall line</button>`);
-        parts.push(`<button class="kb-btn" id="kb-code" ${n === 1 ? "" : "disabled"}>As code to clipboard</button>`);
-        parts.push(`<button class="kb-btn" id="kb-derived-code" ${n === 2 ? "" : "disabled"}>Copy code over base</button>`);
-        parts.push(`<button class="kb-btn" id="kb-blend" ${n === 2 ? "" : "disabled"}>Code blend</button>`);
-        parts.push(`<button class="kb-btn" id="kb-clear" ${n ? "" : "disabled"}>Clear</button>`);
-        parts.push(`<button class="kb-btn" id="kb-reload">Reload</button>`);
-        parts.push(`<button class="kb-btn" id="kb-distance" aria-expanded="${distancePanel !== null}">Look distances</button>`);
-        parts.push(`<span class="kb-hint">${esc(selectionHint(n))}</span>`);
-        parts.push(`</div>`);
-        parts.push('<div id="kb-distance-mount"></div>');
 
         if (brush) {
             parts.push(`<div class="kb-brushnote">brushed <span class="kb-mono">${esc(brush.slot)}</span>` +
