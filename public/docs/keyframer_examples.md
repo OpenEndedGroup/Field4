@@ -975,7 +975,7 @@ only returns the string.
 Select one key and click **Copy recall line** to copy a call you can paste into a box beneath
 your keyframe scope.
 
-```kotlin
+```diffstatic {data-lang=kotlin}
 keyframeScope.loadKey("soft.json".path)()
 ```
 
@@ -983,7 +983,7 @@ Select the base first, then hold `Shift` and click the target. The inspector nam
 **Target**. Click **Copy code over base** to copy an editable box with one assignment per changed
 or added lane. If a lane occurs only in the base, the box removes it from the pending recall.
 
-```kotlin
+```diffstatic {data-lang=kotlin}
 val look = keyframeScope.loadKey("soft.json".path)
 look.updateAndApply {
     // RGB intensity of the glow.
