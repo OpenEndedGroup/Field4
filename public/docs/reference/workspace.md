@@ -4,7 +4,7 @@
 
 The box's own surroundings: properties, persistence, and the handful of names every box already has in scope.
 
-268 source file(s), 3761 public symbol(s), 1616 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+268 source file(s), 3767 public symbol(s), 1619 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -6681,29 +6681,42 @@ Variables the box being edited can reach with `fromContextWithNameOrNull("…")`
 
 ### CompletesPath { #stringliteralcompletion-kt-completespath }
 
-[<code class="highlight"><span class="k">annotation</span> <span class="k">class</span> <span class="nf">CompletesPath</span><span class="p">(</span><span class="k">val</span> <span class="n">mask</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">root</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">chooseDirectory</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L46)
+[<code class="highlight"><span class="k">annotation</span> <span class="k">class</span> <span class="nf">CompletesPath</span><span class="p">(</span><span class="k">val</span> <span class="n">mask</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">root</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">chooseDirectory</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L47)
 
 A `String` parameter whose argument is a path: inside its string literal, completion lists files the way a [`afield.ui.output.fileChooser`](visualization.md#filechooser-kt--filechooser) does, `%name/` FileManager directories included.
 
 ### CompletesWith { #stringliteralcompletion-kt-completeswith }
 
-[<code class="highlight"><span class="k">annotation</span> <span class="k">class</span> <span class="nf">CompletesWith</span><span class="p">(</span><span class="k">val</span> <span class="n">provider</span><span class="p">:</span> <span class="nc">KClass</span><span class="p">&lt;</span><span class="k">out</span> <span class="nc">StringCompletions</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L78)
+[<code class="highlight"><span class="k">annotation</span> <span class="k">class</span> <span class="nf">CompletesWith</span><span class="p">(</span><span class="k">val</span> <span class="n">provider</span><span class="p">:</span> <span class="nc">KClass</span><span class="p">&lt;</span><span class="k">out</span> <span class="nc">StringCompletions</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L79)
 
 A `String` parameter whose argument is one of a computed set of strings: inside its string literal, completion offers what `provider` returns, asked afresh each time the popup opens.
 
 ### StringCompletions { #stringliteralcompletion-kt-stringcompletions }
 
-[<code class="highlight"><span class="k">fun</span> <span class="k">interface</span> <span class="nc">StringCompletions</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L81)
+[<code class="highlight"><span class="k">fun</span> <span class="k">interface</span> <span class="nc">StringCompletions</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L82)
 
 The strings a [`CompletesWith`](workspace.md#stringliteralcompletion-kt-completeswith) parameter completes to.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="stringliteralcompletion-kt--stringcompletions--candidates"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">candidates</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="nc">StringCompletionContext</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L83) | Every string worth offering; the popup narrows them to what has been typed. |
+| <a id="stringliteralcompletion-kt--stringcompletions--candidates"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">candidates</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="nc">StringCompletionContext</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L84) | Every string worth offering; the popup narrows them to what has been typed. |
+| <a id="stringliteralcompletion-kt--stringcompletions--details"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">details</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="nc">StringCompletionContext</span><span class="p">,</span> <span class="n">candidate</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">StringCompletionDetails</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L87) | Optional text beside the suggestion and documentation for the highlighted suggestion. |
+
+### StringCompletionDetails { #stringliteralcompletion-kt-stringcompletiondetails }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">StringCompletionDetails</span><span class="p">(</span><span class="k">val</span> <span class="n">comment</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">documentation</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="k">val</span> <span class="n">previewHtml</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L91)
+
+Extra information for a custom string suggestion. [`previewHtml`](workspace.md#stringliteralcompletion-kt--stringcompletiondetails--previewhtml) is trusted Field visualizer HTML.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="stringliteralcompletion-kt--stringcompletiondetails--comment"></a><code class="highlight"><span class="k">val</span> <span class="n">comment</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="stringliteralcompletion-kt--stringcompletiondetails--documentation"></a><code class="highlight"><span class="k">val</span> <span class="n">documentation</span><span class="p">:</span> <span class="nc">String</span></code> |  |
+| <a id="stringliteralcompletion-kt--stringcompletiondetails--previewhtml"></a><code class="highlight"><span class="k">val</span> <span class="n">previewHtml</span><span class="p">:</span> <span class="nc">String</span></code> |  |
 
 ### StringCompletionContext { #stringliteralcompletion-kt-stringcompletioncontext }
 
-[<code class="highlight"><span class="k">class</span> <span class="nf">StringCompletionContext</span><span class="p">(</span><span class="k">val</span> <span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="k">val</span> <span class="n">typed</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">callable</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">parameter</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">receiver</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L98)
+[<code class="highlight"><span class="k">class</span> <span class="nf">StringCompletionContext</span><span class="p">(</span><span class="k">val</span> <span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="p">,</span> <span class="k">val</span> <span class="n">typed</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">callable</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">parameter</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="k">val</span> <span class="n">receiver</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">,</span> <span class="k">val</span> <span class="n">receiverOwner</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span> <span class="o">=</span> <span class="kc">null</span><span class="p">)</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L109)
 
 Where a [`StringCompletions`](workspace.md#stringliteralcompletion-kt-stringcompletions) is being asked: [`typed`](workspace.md#stringliteralcompletion-kt--stringcompletioncontext--typed) is the literal's text up to the caret, [`box`](workspace.md#stringliteralcompletion-kt--stringcompletioncontext--box) the box being edited, and [`callable`](workspace.md#stringliteralcompletion-kt--stringcompletioncontext--callable) / [`parameter`](workspace.md#stringliteralcompletion-kt--stringcompletioncontext--parameter) the call and parameter name the literal is an argument for.
 
@@ -6714,19 +6727,20 @@ Where a [`StringCompletions`](workspace.md#stringliteralcompletion-kt-stringcomp
 | <a id="stringliteralcompletion-kt--stringcompletioncontext--callable"></a><code class="highlight"><span class="k">val</span> <span class="n">callable</span><span class="p">:</span> <span class="nc">String</span></code> |  |
 | <a id="stringliteralcompletion-kt--stringcompletioncontext--parameter"></a><code class="highlight"><span class="k">val</span> <span class="n">parameter</span><span class="p">:</span> <span class="nc">String</span></code> |  |
 | <a id="stringliteralcompletion-kt--stringcompletioncontext--receiver"></a><code class="highlight"><span class="k">val</span> <span class="n">receiver</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span></code> |  |
+| <a id="stringliteralcompletion-kt--stringcompletioncontext--receiverowner"></a><code class="highlight"><span class="k">val</span> <span class="n">receiverOwner</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span></code> | The live object that owns an indexed property, when its backing field was resolved. |
 
 ### StringLiteralCompletion { #stringliteralcompletion-kt-stringliteralcompletion }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">StringLiteralCompletion</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L125)
+[<code class="highlight"><span class="k">object</span> <span class="nc">StringLiteralCompletion</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L138)
 
 Completion inside a Kotlin string literal, ahead of Kotlin completion (which has nothing to say there).
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="stringliteralcompletion-kt--stringliteralcompletion--paths"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">PATHS</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L126) |  |
-| <a id="stringliteralcompletion-kt--stringliteralcompletion--choices"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">CHOICES</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L127) |  |
-| <a id="stringliteralcompletion-kt--stringliteralcompletion--index"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">INDEX</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L130) | The `CallSite.callee` of index access, `foo.bar["…"]`. |
-| <a id="stringliteralcompletion-kt--stringliteralcompletion--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="o">?</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Completion</span><span class="o">?</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L139) |  |
+| <a id="stringliteralcompletion-kt--stringliteralcompletion--paths"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">PATHS</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L139) |  |
+| <a id="stringliteralcompletion-kt--stringliteralcompletion--choices"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">CHOICES</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L140) |  |
+| <a id="stringliteralcompletion-kt--stringliteralcompletion--index"></a>[<code class="highlight"><span class="k">const</span> <span class="k">val</span> <span class="nc">INDEX</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L143) | The `CallSite.callee` of index access, `foo.bar["…"]`. |
+| <a id="stringliteralcompletion-kt--stringliteralcompletion--complete"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">complete</span><span class="p">(</span><span class="n">box</span><span class="p">:</span> <span class="nc">Box</span><span class="o">?</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">position</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">Completion</span><span class="o">?</span></code>](source/jvmMain/afield/runtime/completion/StringLiteralCompletion/#L155) |  |
 
 ## descriptions.kt { #descriptions-kt }
 

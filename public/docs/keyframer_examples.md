@@ -902,8 +902,9 @@ keyframeBrowser(dir, scope = scope, height = 330)
 
 ![The keyframe collection browser in a box's keyframes output: a header naming the glow-looks folder and the note of the last save, counters for 4 keys, 4 versions, 3 slots and 0 selected, the four keys hot, mid, soft and wide as buttons, the Apply, code export, Code blend, Clear and Reload buttons, and one row per slot, glow@falloff, glow@intensity and glow@radius, each a float held by 4 of 4 keys with a tick for every key's value along its range and the spread at the right](assets/keyframer_examples/browser.png)
 
-Click a key to read its contents, ++shift++-click a second for a diff of the two, and drag across a
-slot's range to select the keys whose values fall inside it. **As code to clipboard** copies the
+Click a key to read its contents or ++shift++-click a second for a diff. Numeric lanes
+show a histogram of the saved values, with the selected looks in amber on the same count scale.
+Hover a bar for its range and counts, or drag across the lane to select looks in that value range. **As code to clipboard** copies the
 selected key as a complete Field box. Paste it into a box that inherits the same scope and run it
 to recall the look. Remove any assignment to leave that lane at its current value.
 
@@ -999,6 +1000,11 @@ look.updateAndApply {
 Running the box reads the base file, folds in your edits, and recalls the result once.
 Unedited lanes follow the base file on each run. Keep the base file with the work, or use
 **As code to clipboard** for a snapshot that carries every lane in the source.
+
+While editing a look box, bring up completion inside `this["…"]` or `values["…"]`. Suggestions
+include the scope's lanes and their notes. The details pane shows the stored value when the key
+is already in memory or the box loads a saved file by a literal path. Field reads that file for
+the preview without running the update block or evaluating defaults for missing lanes.
 
 ## Explore the distance between looks
 
