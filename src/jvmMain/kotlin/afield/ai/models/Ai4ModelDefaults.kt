@@ -17,16 +17,24 @@
 
 package afield.ai.models
 
-internal object Ai4ModelDefaults {
-    const val FLAGSHIP_MODEL = "gpt-6-astra"
-    const val FRONTIER_FALLBACK_MODEL = "gpt-5.4"
-    const val FAST_MODEL = "gpt-6-luna"
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
-    // Claude defaults, used when the Anthropic provider is selected and no model
-    // has been configured explicitly (env or ai-models.properties).
-    const val ANTHROPIC_FLAGSHIP_MODEL = "claude-opus-4-8"
-    const val ANTHROPIC_FALLBACK_MODEL = "claude-sonnet-5"
-    const val ANTHROPIC_FAST_MODEL = "claude-haiku-4-5"
+internal object Ai4ModelDefaults {
+    // Every built-in default model id comes from the catalog's `providerDefaults`
+    // (`llms_catalog.json`, which `tools/llms.py` reads too), so there is one list to update.
+    // The OpenAI three double as role sentinels for [envOrDefault] and [configuredModelForDefault].
+    val FLAGSHIP_MODEL: String = providerDefault("openai", "chat")
+    val FRONTIER_FALLBACK_MODEL: String = providerDefault("openai", "fallback")
+    val FAST_MODEL: String = providerDefault("openai", "fast")
+
+    /** The catalog's built-in [role] (`chat`, `fast`, `fallback`) model for [provider], or null. */
+    fun providerDefaultOrNull(provider: String, role: String): String? =
+        (LlmRegistry.catalog["providerDefaults"]?.jsonObject?.get(provider)?.jsonObject?.get(role) as? JsonPrimitive)?.contentOrNull
+
+    private fun providerDefault(provider: String, role: String): String =
+        providerDefaultOrNull(provider, role) ?: error("llms_catalog.json has no providerDefaults.$provider.$role")
 
     fun flagshipModel(): String = modelFor("ai4.chat")
 
@@ -80,17 +88,18 @@ internal object Ai4ModelDefaults {
             "local" -> if (default !in setOf(FLAGSHIP_MODEL, FAST_MODEL, FRONTIER_FALLBACK_MODEL)) default else settings.flagshipModel.takeIf { it.isNotBlank() }
                 ?: System.getenv("AFIELD_AI_MODEL")?.takeIf { it.isNotBlank() }
                 ?: throw IllegalStateException("Choose a local model in Welcome → AI → Local.")
-            "anthropic" -> when (default) {
-                FLAGSHIP_MODEL -> ANTHROPIC_FLAGSHIP_MODEL
-                FAST_MODEL -> ANTHROPIC_FAST_MODEL
-                FRONTIER_FALLBACK_MODEL -> ANTHROPIC_FALLBACK_MODEL
-                else -> default
-            }
-            // The Astra migration is for the direct OpenAI path. Router access is
-            // independently configured; retain its established default until evaluated.
-            "openrouter" -> if (default == FLAGSHIP_MODEL) "openai/gpt-5.6-sol"
-                else if ("/" !in default) "openai/$default" else default
+            // Anthropic and OpenRouter take the catalog's defaults for the role; OpenRouter keeps
+            // any other id it is handed, prefixed with `openai/` when it names no vendor.
+            "anthropic", "openrouter" -> roleOf(default)?.let { providerDefaultOrNull(provider, it) }
+                ?: if (provider == "openrouter" && "/" !in default) "openai/$default" else default
             else -> default
         }
+    }
+
+    private fun roleOf(default: String): String? = when (default) {
+        FLAGSHIP_MODEL -> "chat"
+        FAST_MODEL -> "fast"
+        FRONTIER_FALLBACK_MODEL -> "fallback"
+        else -> null
     }
 }
