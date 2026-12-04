@@ -84,22 +84,27 @@ class SequentialLensTest {
     @Test
     fun asphereStrengthAndSideView() {
         val phone = LensPrescription.smartphone()
-        assertTrue(phone.withAsphereStrength(0.0).rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0))
+        val spherical = phone.withAsphereStrength(0.0)
+        assertTrue(spherical.rmsSpotRadius(28.0) > 5 * phone.rmsSpotRadius(28.0), "spherical ${spherical.rmsSpotRadius(28.0)}, aspheric ${phone.rmsSpotRadius(28.0)}")
         assertEquals(phone.rmsSpotRadius(15.0), phone.withAsphereStrength(1.0).rmsSpotRadius(15.0), 1e-12)
         val lines = phone.sideView(listOf(0.0, 20.0), listOf(Vec4(1f, 1f, 1f, 1f)), scale = 75.0, left = 90.0, axis = 180.0, rays = 5)
         // 6 lens elements + the filter, 2 stop marks, the sensor, and 2 fans of 5 rays.
         assertEquals(7 + 2 + 1 + 10, lines.size)
     }
 
-    /** A thin lens with its stop in contact and no rims: the image falls off as cos⁴ of the field angle. */
+    /**
+     * A thin lens with its stop in contact and no rims: the image falls off as cos⁴ of the field angle.
+     * It is thick enough at the middle (0.2 mm) that its faces cross at a height of 6.3 mm, outside the
+     * 5 mm stop; any thinner and its own edge would cut the beam.
+     */
     @Test
     fun thinLensAtItsStopFallsOffAsCosFourth() {
         val lens = LensPrescription(
             "thin",
             listOf(
                 LensSurface(Double.POSITIVE_INFINITY, 0.0, 1.0, stop = true),
-                LensSurface(100.0, 0.001, 1.5),
-                LensSurface(-100.0, 100.0, 1.0),
+                LensSurface(200.0, 0.2, 1.5),
+                LensSurface(-200.0, 200.0, 1.0),
             ),
             5.0,
         ).focused()
@@ -111,6 +116,26 @@ class SequentialLensTest {
             assertEquals(0.0, lens.vignetting(deg))
         }
         assertTrue(lens.relativeIllumination(30.0, grid = 96) < lens.relativeIllumination(15.0, grid = 96))
+    }
+
+    /**
+     * Past the triplet's 20° design field, rays far up the front element used to reach a surface
+     * *behind* the one before it, through glass that has run out (the element's two faces cross at its
+     * edge), and still pass the stop: the beam doubled and relative illumination climbed to 1.6 at 28°.
+     * A ray must move forward from one surface to the next, so that light is stopped and the
+     * illumination stays below 1 out to 30°. What remains above cos⁴ is the entrance pupil growing off
+     * axis (pupil aberration of the glass in front of the stop), which is real.
+     */
+    @Test
+    fun relativeIlluminationStaysBelowOnePastTheDesignField() {
+        val triplet = LensPrescription.cookeTriplet(focalLength = 4.0)
+        for (deg in listOf(22.0, 24.0, 26.0, 28.0, 30.0)) {
+            val ri = triplet.relativeIllumination(deg, grid = 64)
+            println("triplet RI at $deg°: $ri")
+            assertTrue(ri < 1.0, "triplet RI at $deg°: $ri")
+        }
+        val area28 = triplet.pupilArea(28.0) / triplet.pupilArea(0.0)
+        assertTrue(area28 < 1.4, "pupil area at 28° against the axis: $area28")
     }
 
     /** Rims on the triplet's outer elements leave the centre alone and cut the beam off axis: vignetting, and darker corners than the bare triplet. */

@@ -120,8 +120,8 @@ data class Fold(val deviationDeg: Double = 90.0, val totalInternal: Boolean = fa
 /**
  * A real ray through a [LensPrescription]: the [points] `[x, y, z]` (in the unfolded frame) where it met
  * each surface, then the sensor; [ok] is false when it missed a surface, was totally reflected, or was
- * stopped. [clippedAt] is the index of the surface whose rim (or failed total internal reflection)
- * stopped it, the last of its [points]; −1 when nothing did.
+ * stopped. [clippedAt] is the index of the surface whose rim (or failed total internal reflection, or an
+ * element's edge, where the ray would meet this face behind the last) stopped it, the last of its [points]; −1 when nothing did.
  */
 class TracedRay(val points: List<DoubleArray>, val ok: Boolean, val clippedAt: Int = -1) {
     /** True when an aperture rim, the stop, or a leaking prism face stopped this ray. */
@@ -209,15 +209,31 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
         return launch(z0, lx, ly, dir, defocus, clip)
     }
 
-    private fun launch(z0: Double, lx: Double, ly: Double, dir: DoubleArray, defocus: Double, clip: Boolean = false): TracedRay {
+    /**
+     * Follow one ray from the launch plane at [z0]. With [edges] a ray that meets a surface behind the one
+     * before it is stopped there: it is above an element's edge, where the element's faces cross.
+     * Only [pupilArea] asks for that so far; [trace] and the spots it feeds still let such rays through.
+     */
+    private fun launch(z0: Double, lx: Double, ly: Double, dir: DoubleArray, defocus: Double, clip: Boolean = false, edges: Boolean = false): TracedRay {
         var p = doubleArrayOf(lx, ly, z0)
         var d = dir
         val points = mutableListOf(p)
+        // Where the ray last met glass or a mirror. The stop is only a plane, which a ray may cross
+        // after a concave face that bulges in front of it, so it does not count.
+        var last = p
         for ((i, s) in surfaces.withIndex()) {
             val f = s.fold
             val hit = (if (f != null) foldHit(f, vertices[i], p, d) else intersect(s, vertices[i], p, d)) ?: return TracedRay(points, false)
             p = hit
             points += p
+            if (edges && !s.stop) {
+                // Each surface lies ahead of the one before. Above an element's edge, where its two
+                // faces cross, the next face's intersection is behind the last: there is no glass there,
+                // so the edge stops the ray as a rim would.
+                val ahead = (p[0] - last[0]) * d[0] + (p[1] - last[1]) * d[1] + (p[2] - last[2]) * d[2]
+                if (ahead <= 0) return TracedRay(points, false, i)
+            }
+            if (!s.stop) last = p
             if (clip) {
                 val limit = if (i == stopIndex) minOf(stopSemiDiameter, s.semiDiameter) else s.semiDiameter
                 val r = if (f != null) mirrorRadius(f, vertices[i], p) else sqrt(p[0] * p[0] + p[1] * p[1])
@@ -330,7 +346,8 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
     /**
      * The cross-section, in mm², of the beam from a distant point at [fieldDeg] that reaches the sensor,
      * measured square to the beam in front of the lens: a [grid]×[grid] lattice of parallel rays over the
-     * entrance pupil, each one kept only if no rim, the stop or a leaking prism face stopped it. For a bare
+     * entrance pupil, each one kept only if no rim, the stop, an element's edge (where its faces cross) or a leaking
+     * prism face stopped it. For a bare
      * stop facing the light it is the stop's area times the cosine of the field angle.
      */
     fun pupilArea(fieldDeg: Double, grid: Int = 64): Double {
@@ -353,7 +370,7 @@ class LensPrescription(val name: String, val surfaces: List<LensSurface>, val st
         for (j in 0 until grid) for (i in 0 until grid) {
             val lx = centre[0] - hx + 2 * hx * (i + 0.5) / grid
             val ly = centre[1] - hy + 2 * hy * (j + 0.5) / grid
-            if (launch(z0, lx, ly, dir, 0.0, clip = true).ok) passed++
+            if (launch(z0, lx, ly, dir, 0.0, clip = true, edges = true).ok) passed++
         }
         // Each lattice cell is (2hx/grid)·(2hy/grid) in the launch plane, cos(a) of that square to the beam.
         return passed * (2 * hx / grid) * (2 * hy / grid) * cos(a)

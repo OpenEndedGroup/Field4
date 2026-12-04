@@ -1904,11 +1904,16 @@ of sensor. For a thin lens at its stop those multiply to cos⁴θ, the falloff o
 of the stop can make it look larger from the side, and distortion spreads or squeezes the corners.
 [`relativeIllumination`](reference/simulation.md#sequentiallens-kt-lensprescription) counts all of it:
 it traces a lattice of parallel rays over the whole entrance pupil, keeps those that reach the sensor,
-and divides that beam by the sensor area the chief ray's image height says it lands on.
+and divides that beam by the sensor area the chief ray's image height says it lands on. A lens with no
+rims is still bounded by its glass: above an element's edge its two faces have crossed, and a ray
+there is stopped.
 
 The plot shows the brightness at each field angle against the centre: the triplet bare (orange), the
 triplet with the rims above at 80% (orange, faint), the phone lens (cyan), and cos⁴θ (grey) for
-comparison, out to 24°, a little past the 20° the triplet was designed for.
+comparison, out to 24°, a little past the 20° the triplet was designed for. The bare triplet stays
+above cos⁴ and levels off past 20°: its front element makes the entrance pupil look larger from the
+side, so the beam it passes at 20° is 8% wider than on the axis, and 17% at 24°, where a bare stop's
+would be 6% and 9% narrower.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/relative_illumination.png" execution="launch" wait-output=true wait="2" timeout="300" embed=true name="explainer-cameras-relative_illumination" alt="A plot of image brightness against field angle from 0 to 24 degrees: a grey cos-to-the-fourth curve, the bare triplet in orange close to it, the rimmed triplet in faint orange dropping well below it, and the phone lens in cyan, with a readout of each at 20 degrees"}
 :::fold imports
