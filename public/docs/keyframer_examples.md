@@ -866,9 +866,10 @@ to use the exported `keyframeScope` in the [recall example](#recall-a-saved-look
 ```diffstatic {data-lang=kotlin}
 val dir = "glow-looks".path
 val glow = Structure()
-@exported val keyframeScope = KeyframeScope(schemaVersion = 1)
+@exported
+val keyframeScope = KeyframeScope(schemaVersion = 1)
 
-listOf("radius", "intensity", "falloff", "tint").forEach { name ->
+["radius", "intensity", "falloff", "tint"].forEach { name ->
     keyframeScope.target("glow@$name", glow)
 }
 keyframeScope.documentLanes(
@@ -900,7 +901,13 @@ keyframeBrowser(dir, scope = keyframeScope, width = 820, height = 560)
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1120x780" clip-selector="iframe.field-keyframe-browser" screenshot="assets/keyframer_examples/browser.png" transcript="../../dev_docs/agents/transcripts/docs_capture/keyframe_look_explorer.yaml" document="docs-keyframe-look-search" fresh-document=true hide-toasts=true padding="6" wait="0" timeout="150" embed=true hidden=true name="keyframe-look-search" alt="The keyframe browser with Find a keyframe, eight recent looks, and amber bars for the three selected looks in the lane histograms."}
 ui.waitForSelector("iframe.field-keyframe-browser", 15000.0)
 repeat(30) {
-    if (ui.eval("""return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""")?.toString() != "true") ui.pause(150)
+    if (
+        ui.eval(
+                """return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""",
+            )
+            ?.toString() != "true"
+    )
+        ui.pause(150)
 }
 ui.eval(
     """
@@ -910,10 +917,14 @@ ui.eval(
     button("soft").click();
     button("warm-low").dispatchEvent(new frame.contentWindow.MouseEvent("click", {bubbles:true, shiftKey:true}));
     button("warm-high").dispatchEvent(new frame.contentWindow.MouseEvent("click", {bubbles:true, shiftKey:true}));
-    return true;
-    """.trimIndent(),
+    return true;""".trimIndent(),
 )
-check(ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelectorAll(".kb-bin-selected").length > 0""")?.toString() == "true")
+check(
+    ui.eval(
+            """return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelectorAll(".kb-bin-selected").length > 0""",
+        )
+        ?.toString() == "true",
+)
 ```
 
 Click a key to read its contents or hold `Shift` while choosing a second for a diff. **Apply**
@@ -1029,12 +1040,16 @@ ui.eval(
     const offset = text.indexOf('glow@ti') + 'glow@ti'.length;
     editor.setPosition(editor.getModel().getPositionAt(offset));
     editor.focus();
-    return true;
-    """.trimIndent(),
+    return true;""".trimIndent(),
 )
 ui.press("Control+Space")
 ui.waitForSelector(".afield-suggest-runtime-doc", 20000.0)
-check(ui.eval("""return document.querySelector(".afield-suggest-doc").textContent.includes("Linear red, green, blue and opacity.")""")?.toString() == "true")
+check(
+    ui.eval(
+            """return document.querySelector(".afield-suggest-doc").textContent.includes("Linear red, green, blue and opacity.")""",
+        )
+        ?.toString() == "true",
+)
 ```
 
 ## Explore the distance between looks
@@ -1071,7 +1086,13 @@ value differs from the reference. The filters carry across all three views.
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1120x780" clip-selector="iframe.field-keyframe-browser" screenshot="assets/keyframer_examples/look-distances.png" transcript="../../dev_docs/agents/transcripts/docs_capture/keyframe_look_explorer.yaml" document="docs-keyframe-look-filters" fresh-document=true hide-toasts=true padding="6" wait="0" timeout="150" embed=true hidden=true name="keyframe-look-filters" alt="The Neighbours view centered on soft, with schema, filename and changed-lane filters active and the ranked lane comparison open."}
 ui.waitForSelector("iframe.field-keyframe-browser", 15000.0)
 repeat(30) {
-    if (ui.eval("""return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""")?.toString() != "true") ui.pause(150)
+    if (
+        ui.eval(
+                """return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""",
+            )
+            ?.toString() != "true"
+    )
+        ui.pause(150)
 }
 ui.eval(
     """
@@ -1088,13 +1109,23 @@ ui.eval(
     form.elements.namePattern.value = "^(soft|hot|warm)";
     form.elements.changedLanePattern.value = "^glow@intensity$";
     form.requestSubmit();
-    return true;
-    """.trimIndent(),
+    return true;""".trimIndent(),
 )
 repeat(30) {
-    if (ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""")?.toString() != "true") ui.pause(150)
+    if (
+        ui.eval(
+                """return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""",
+            )
+            ?.toString() != "true"
+    )
+        ui.pause(150)
 }
-check(ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""")?.toString() == "true")
+check(
+    ui.eval(
+            """return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""",
+        )
+        ?.toString() == "true",
+)
 ```
 
 **Families** merges groups by average pairwise distance. It starts with a separate tree for each

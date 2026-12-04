@@ -221,8 +221,7 @@ object Fruit : StringCompletions {
         (context.receiver as? Map<*, *>)?.keys?.filterIsInstance<String>().orEmpty()
 
     override fun details(context: StringCompletionContext, candidate: String): StringCompletionDetails {
-        val count = (context.receiver as? Map<*, *>)?.get(candidate) as? Int
-            ?: return StringCompletionDetails()
+        val count = (context.receiver as? Map<*, *>)?.get(candidate) as? Int ?: return StringCompletionDetails()
         return StringCompletionDetails(
             comment = "$count in stock",
             documentation = "Quantity recorded in this shelf's inventory.",
