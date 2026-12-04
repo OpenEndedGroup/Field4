@@ -1009,7 +1009,7 @@ fun Box.keyframeBrowser(
     width: Int = 900,
     height: Int = 460
 ) {
-    val token = registerKeyframeBrowser(root, pattern, scope)
+    val token = registerKeyframeBrowser(root, pattern, scope, java.io.File(inside.filename, "files").toPath().toAbsolutePath().normalize())
     display(channel, keyframeBrowserIframe(token, width, height))
     displayOpen(channel)
 }

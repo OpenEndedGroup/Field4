@@ -970,6 +970,31 @@ instead.
 through AWT and replaces whatever the user had copied; on a headless JVM it logs a warning and
 only returns the string.
 
+## Recall a saved look or edit it over a base
+
+Select one key and click **Copy recall line** to copy a call you can paste into a box beneath
+your keyframe scope.
+
+```diffstatic {data-lang=kotlin}
+keyframeScope.loadKey("soft.json".path)()
+```
+
+Select the base first, then hold `Shift` and click the target. The inspector names the **Base** and
+**Target**. Click **Copy code over base** to copy an editable box with one assignment per changed
+or added lane. If a lane occurs only in the base, the box removes it from the pending recall.
+
+```diffstatic {data-lang=kotlin}
+val look = keyframeScope.loadKey("soft.json".path)
+look.updateAndApply {
+    // RGB intensity of the glow.
+    values["glow@intensity"] = 0.8f
+}
+```
+
+Running the box reads the base file, folds in your edits, and recalls the result once.
+Unedited lanes follow the base file on each run. Keep the base file with the work, or use
+**As code to clipboard** for a snapshot that carries every lane in the source.
+
 ## Blending two programs, not just two numbers
 
 A slot can hold code as well as numbers. Two kinds of code can go in a key:

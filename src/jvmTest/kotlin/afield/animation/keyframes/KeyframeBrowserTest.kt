@@ -66,6 +66,7 @@ import afield.graphics.vulkan.buffers.Structure
 import afield.graphics.vulkan.util.CameraPose
 import afield.ui.output.keyframeBrowserIframe
 import afield.math.linalg.Quaternionf
+import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector3f
 import afield.math.linalg.Vector4f
 import java.nio.file.Files
@@ -694,6 +695,70 @@ class KeyframeBrowserTest {
         assertContains(text, "this[\"enabled\"] = true")
         assertContains(text, "this[\"oldGain\"] = 1.0f")
         assertTrue(text.indexOf("trail@amount") < text.indexOf("physics-owner"))
+    }
+
+    @Test
+    fun recallClipboardContainsOnlyOneLoadCall() {
+        val dir = tempDir()
+        save(dir, "a look.json", "gain" to 0.25f)
+        val scope = KeyframeScope().apply { codeExportScopeName = "looks" }
+        val reply = keyframeBrowserRequestForTesting(
+            dir, "**/*.json", "recallCode", scope, fileId = 0, documentFiles = dir
+        )
+        val text = kotlinx.serialization.json.Json.parseToJsonElement(reply).jsonObject.getValue("text").jsonPrimitive.content
+        assertEquals(1, text.lines().size)
+        assertEquals("`looks`.loadKey", text.substringBefore('('))
+        assertEquals("`looks`.loadKey(\"a look.json\".path)()", text)
+        assertFalse(text.contains("0.25f"))
+    }
+
+    @Test
+    fun derivedClipboardUsesBaseAndOnlyTargetDifferencesInOneRecall() {
+        val dir = tempDir()
+        save(
+            dir, "base.json",
+            "sharedShape" to Vector2f(2f, 3f),
+            "removed" to 2f,
+            "gain" to 1f,
+            "program" to StackSLString("#stacksl\ninput")
+        )
+        save(
+            dir, "target.json",
+            "gain" to 0.25f,
+            "sharedShape" to Vector2f(2f, 3f),
+            "program" to "ordinary text",
+            "added" to true
+        )
+        val scope = KeyframeScope().apply {
+            missingKey("migration", 1f)
+            documentLanes("History", listOf("gain"), mapOf("gain" to "RGB multiplier."))
+        }
+        val reply = keyframeBrowserRequestForTesting(dir, "**/*.json", "derivedCode", scope, fileId = 1, otherId = 0)
+        val payload = kotlinx.serialization.json.Json.parseToJsonElement(reply).jsonObject
+        assertEquals("target.json from base.json", payload.getValue("title").jsonPrimitive.content)
+        val text = payload.getValue("text").jsonPrimitive.content
+        assertContains(text, "base.json\".path)")
+        assertContains(text, "remove(\"removed\")")
+        assertContains(text, "// History\n    // RGB multiplier.")
+        assertContains(text, "values[\"gain\"] = 0.25f")
+        assertContains(text, "values[\"program\"] = \"ordinary text\"")
+        assertContains(text, "values[\"added\"] = true")
+        assertContains(text, "moveLaneAfter(\"gain\", null)")
+        assertFalse(text.contains("values[\"sharedShape\"]"))
+        assertFalse(text.contains("values[\"migration\"]"))
+        assertEquals(1, Regex("updateAndApply").findAll(text).count())
+    }
+
+    @Test
+    fun movingLanesPreservesPresenceAndValuesInRecallOrder() {
+        val key = KeyframeScope().Key("a" to null, "b" to 2f, "c" to true, "d" to "text")
+        key.moveLaneAfter("c", null)
+        key.moveLaneAfter("a", "d")
+        key.moveLaneAfter("b", "missing")
+        assertEquals(listOf("c", "b", "d", "a"), key.values.keys.toList())
+        assertTrue("a" in key)
+        assertEquals(null, key["a"])
+        assertEquals(true, key["c"])
     }
 
     // ---- the panel's own size ---------------------------------------------------------------
