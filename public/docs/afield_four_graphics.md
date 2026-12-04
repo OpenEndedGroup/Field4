@@ -2017,40 +2017,69 @@ In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweep
 
 ### Multigrid instead of Jacobi { #box-of-smoke-multigrid }
 
-The slow part of a Jacobi solve is the large-scale part, because each sweep only moves information one cell. Multigrid deals with it on coarser grids. Set `pressureSolver = SmokePressureSolver.MULTIGRID` (the `pressure solver` slider) and each frame runs `multigridCycles` V-cycles instead of `pressureIterations` sweeps. A V-cycle smooths the pressure with a couple of weighted Jacobi sweeps, sums what is left of the error onto a grid half the size, and repeats that down to a grid a few cells across, where plain sweeps finish the job. Then it interpolates each correction back up, adding it to the grid above and smoothing again. Every grid uses the same mirrored walls, and on the full grid the smoothing is the Jacobi pass itself. `pressureMilliseconds` reports how long the pressure passes take on the GPU, measured with timestamps once every 60 frames. A third box beneath the smoke box compares the two solvers from a cold start:
+The slow part of a Jacobi solve is the large-scale part, because each sweep only moves information one cell. Multigrid deals with it on coarser grids. Set `pressureSolver = SmokePressureSolver.MULTIGRID` (the `pressure solver` slider) and each frame runs `multigridCycles` V-cycles instead of `pressureIterations` sweeps. A V-cycle smooths the pressure with a couple of weighted Jacobi sweeps, sums what is left of the error onto a grid half the size, and repeats that down to a grid a few cells across, where plain sweeps finish the job. Then it interpolates each correction back up, adding it to the grid above and smoothing again. Every grid uses the same mirrored walls, and on the full grid the smoothing is the Jacobi pass itself. `pressureMilliseconds` reports how long the pressure passes take on the GPU, measured with timestamps once every 60 frames. A third box beneath the smoke box measures both from a cold start, where every frame solves from zero pressure, and plots the divergence each setting leaves against the GPU time its pressure passes take. Then, warm-started again, it quadruples the buoyancy for one frame, the kind of sudden change where last frame's pressure is the least help:
 
 ```diffstatic {data-lang=kotlin}
-val settings = [
-    SmokePressureSolver.JACOBI to 40,
-    SmokePressureSolver.JACOBI to 160,
-    SmokePressureSolver.MULTIGRID to 1,
-    SmokePressureSolver.MULTIGRID to 2,
-    SmokePressureSolver.MULTIGRID to 4,
-]
+val jacobi = [10, 20, 40, 80, 160]
+val cycles = [1, 2, 3, 4]
 val s = smoke.settings
+val running = s.pressureSolver to s.pressureIterations
 
 frames {
-    for ((solver, n) in settings) {
+    suspend fun measure(solver: SmokePressureSolver, n: Int): Pair<SmokeDivergenceReport, Double> {
         s.warmStart = false
         s.pressureSolver = solver
         if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
         repeat(65) { frame() }
-        println("${smoke.measureDivergence().await()}; GPU ${smoke.pressureMilliseconds} ms")
+        val ms = (1..3).map {
+            repeat(61) { frame() }
+            smoke.pressureMilliseconds ?: Double.NaN
+        }
+        return smoke.measureDivergence().await() to ms.sorted()[1]
     }
+    val j = jacobi.map { measure(SmokePressureSolver.JACOBI, it) }
+    val m = cycles.map { measure(SmokePressureSolver.MULTIGRID, it) }
+    (j + m).forEach { (r, ms) -> println("$r; GPU %.2f ms".format(ms)) }
+
+    s.warmStart = true
+    for ((solver, n) in [SmokePressureSolver.JACOBI to 40, SmokePressureSolver.MULTIGRID to 2]) {
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(120) { frame() }
+        val steady = smoke.measureDivergence().await()
+        val buoyancy = s.buoyancy
+        s.buoyancy = buoyancy * 4
+        val jump = smoke.measureDivergence().await()
+        s.buoyancy = buoyancy
+        println(
+            "warm ${solver.name.lowercase()} $n: steady ${"%.2e".format(steady.rmsAfter)}, buoyancy x4 ${"%.2e".format(jump.rmsAfter)}",
+        )
+    }
+    s.pressureSolver = running.first
+    s.pressureIterations = running.second
+
+    val chart = Chart(
+        title = "divergence left for the GPU time spent",
+        xLabel = "pressure passes, GPU ms",
+        yLabel = "rms divergence after",
+        note = "cold start, 256 × 384",
+    ).also { it.yKind = ScaleKind.LOG }
+        .line("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .points("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .line("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+        .points("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+    display("solvers", chart)
+    displayOpen("solvers")
 }
 ```
 
-In one run on the 256 × 384 grid (Apple M1 Max, on a busy machine, so each GPU time is a single noisy sample):
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/box-of-smoke-solvers.png" capture="box" open-outputs="true" padding="12" wait="2" timeout="480" embed=true hidden=true name="four-box-of-smoke-solvers" macro-file="../../dev_docs/agents/transcripts/box_of_smoke.yaml" run-box="smoke_solvers" capture-box="smoke_solvers" execution="launch" wait-output="true" wait-output-kind="display" alt="a log-scale chart titled divergence left for the GPU time spent: the blue Jacobi line, 10 to 160 sweeps, falls slowly from about 1e-2 at half a millisecond to 1.9e-3 at 7.8 ms, while the green multigrid line, 1 to 4 V-cycles, drops about a decade per point, from 3.8e-3 at 2.2 ms to 8.2e-6 at 13 ms"}
+// the transcript builds the smoke boxes; this launches the comparison box and captures its chart.
+```
 
-| solver | sweeps or V-cycles | RMS divergence after | reduction | pressure GPU ms |
-| --- | --- | --- | --- | --- |
-| Jacobi | 40 | 4.8e-3 | 11× | 5.0 |
-| Jacobi | 160 | 1.8e-3 | 32× | 11.4 |
-| multigrid | 1 | 3.7e-3 | 17× | 3.6 |
-| multigrid | 2 | 4.3e-4 | 139× | 6.0 |
-| multigrid | 4 | 8.2e-6 | 7300× | 10.3 |
+In that run on an Apple M1 Max, Jacobi gains slowly: 10 sweeps leave an RMS divergence of 9.7e-3, and 160 sweeps leave 1.9e-3 for 7.8 ms of GPU time. Each V-cycle cuts what is left by seven to ten times: one leaves 3.8e-3 in 2.2 ms, two leave 4.4e-4 in 5.9 ms, and four leave 8.2e-6 in 13 ms. So two V-cycles leave a quarter of what 160 sweeps leave, in less time. Each time is the median of three samples, and the same setting still varies by about 2× from one run to the next.
 
-For about the same GPU time, two V-cycles leave a tenth of the divergence that 40 Jacobi sweeps leave, and four V-cycles leave about a two-hundredth of what 160 sweeps leave. The picture looks the same either way, because warm-started Jacobi is already good enough for smoke. Multigrid pays off when the flow changes suddenly, for example after `reset()` or a jump in `buoyancy`, because then the previous frame's pressure is no help.
+Warm-started, the gap is smaller but still there: 40 Jacobi sweeps held the divergence at 1.1e-3, and two V-cycles at 1.1e-4. A sudden change did not widen it. Quadrupling the buoyancy for one frame moved Jacobi's to 1.14e-3 and multigrid's to 1.10e-4, so last frame's pressure stays a good start even then. Jacobi remains the default; switch to multigrid when you want less divergence for the GPU time. The `alife.smoke.multigrid` test runs both solvers on this grid and checks the cold-start ordering: each V-cycle leaves at most a third of what the one before left, two leave under a quarter of what 40 sweeps leave, and four under a twentieth of what 160 leave.
 
 The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
 
