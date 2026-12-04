@@ -2183,7 +2183,7 @@ There is an `apply` op, because putting a saved look back is the reason you were
 is no edit op. Everything on disk is append-only by construction — `saveKey` never overwrites a
 numbered version and an unreadable manifest is quarantined rather than replaced — and an
 in-browser edit button would break that. Getting a modified look back out goes through
-`updateCode`, which emits pasteable Kotlin.
+`recallCode`, which emits a pasteable Kotlin box.
 
 `src/jvmMain/kotlin/afield/app/server/keyframeBrowsing.kt` — [read the source](source/jvmMain/afield/app/server/keyframeBrowsing/)
 

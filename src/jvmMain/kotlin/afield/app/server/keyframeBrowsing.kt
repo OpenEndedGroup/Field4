@@ -52,7 +52,7 @@ import kotlin.io.path.name
  * is no edit op. Everything on disk is append-only by construction — `saveKey` never overwrites a
  * numbered version and an unreadable manifest is quarantined rather than replaced — and an
  * in-browser edit button would break that. Getting a modified look back out goes through
- * `updateCode`, which emits pasteable Kotlin.
+ * `recallCode`, which emits a pasteable Kotlin box.
  */
 
 private const val KEYFRAME_BROWSER_CHANNEL = "__keyframe_browser__"
@@ -559,8 +559,8 @@ private object KeyframeBrowserProtocol {
                 "code" -> {
                     val c = handle.collection()
                     val file = req.fileId?.let { c.file(it) } ?: return fail("missing or unknown file")
-                    val scope = KeyframeScope()
-                    val code = scope.Key(liveValues(file.values)).updateCode(apply = true)
+                    val scope = handle.scope?.get() ?: KeyframeScope()
+                    val code = scope.loadKey(file.path).recallCode(file.relative)
                     json.encodeToString(
                         KBText.serializer(),
                         KBText(req.reqId, title = file.relative, text = code)
@@ -572,7 +572,7 @@ private object KeyframeBrowserProtocol {
                         ?: return fail("no live scope — open the browser with scope = yourScope to apply")
                     val c = handle.collection()
                     val file = req.fileId?.let { c.file(it) } ?: return fail("missing or unknown file")
-                    val key = scope.Key(liveValues(file.values))
+                    val key = scope.loadKey(file.path)
                     // Applying writes to uniform structures and rebinds shader sources, so it belongs
                     // on the main thread with every other write to a live sketch.
                     inMain { key() }
@@ -582,7 +582,7 @@ private object KeyframeBrowserProtocol {
                         KBText(
                             req.reqId,
                             title = file.relative,
-                            text = "applied ${file.values.size} values; $landed have a target in this scope"
+                            text = "applied ${key.values.size} values; $landed have a target in this scope"
                         )
                     )
                 }
