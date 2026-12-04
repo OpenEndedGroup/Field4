@@ -1,4 +1,18 @@
 {
+  "deferred": {
+    "assets/agent_transcripts/confluence_grid/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-04"
+    },
+    "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
+      "attempts": 0,
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "error": "not tried: a landing defers digest-only pages to the publication catch-up",
+      "since": "2026-12-04"
+    }
+  },
   "documents": {
     "assets/agent_transcripts/a_pen_that_sees/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
@@ -1235,21 +1249,21 @@
       }
     },
     "assets/agent_transcripts/confluence_grid/metadata.edn": {
-      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
-      "capturedAt": "2026-12-04T11:15:51.011Z",
+      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
+      "capturedAt": "2026-12-04T20:24:20.415Z",
       "channels": 1,
       "file": "assets/web_publications/confluence_grid/document/metadata.edn",
       "files": {
         "assets/web_publications/confluence_grid/document/metadata.edn": "839c1b9cc373e6eb68f40fd59908ebf6643d719551a3cff82656b6f8f78794f9",
-        "assets/web_publications/confluence_grid/document/outputs.json": "5a21c9f7c64b973d0bde14343e9fbf7b97429b66d949f923c055781a38322b68",
-        "assets/web_publications/confluence_grid/outputs/0.html": "37b89e54a6ea873e6cdaa0061f5dc6f1dc4f1afb8f6e69197720896657d15712"
+        "assets/web_publications/confluence_grid/document/outputs.json": "878b895544de0cb136e84ad0bc12466e83c1e882e679d1feef94735adad25dc4",
+        "assets/web_publications/confluence_grid/outputs/0.html": "a6b008649370f6964688c96727ae47bdcb115981589f4f50077046e11a0326ef"
       },
       "kinds": [
         "three"
       ],
       "outputs": "assets/web_publications/confluence_grid/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/confluence_grid.yaml": "173ba3bf817f16fedeaccf60bcf1e50c3a996316fcef1a297a23f28e7c3e2801",
+        "dev_docs/agents/transcripts/confluence_grid.yaml": "1d73d98bb25d1a5730afe635d436c221fd545d57556f14bc903ed7e03d973ee7",
         "public/docs/assets/agent_transcripts/confluence_grid/confluence_grid_code_.kt": "d945649897b521c8457da9ed1ee63d8e9a0de3f232e9f68f6258f2b50c47edaf",
         "public/docs/assets/agent_transcripts/confluence_grid/guides/chain_lambda_sound-what-the-scheduler-does-change.md": "af42de98a83d5e194fa196a87b42e13bff0dc973112cb30289724790a7328b42",
         "public/docs/assets/agent_transcripts/confluence_grid/metadata.edn": "c0aa480ebaf2ec7ee74ae88f8d171d150ed03acf49fbf3cc728ecf1ec89405ff"
@@ -3055,12 +3069,12 @@
     },
     "assets/agent_transcripts/interaction_nets_lambda/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:05:06.624Z",
+      "capturedAt": "2026-12-04T20:24:17.059Z",
       "channels": 1,
       "file": "assets/web_publications/interaction_nets_lambda/document/metadata.edn",
       "files": {
         "assets/web_publications/interaction_nets_lambda/document/metadata.edn": "db881d56a9983c78e837cacfdb574901942723f4c4a86003511ab69f8a1dfc4f",
-        "assets/web_publications/interaction_nets_lambda/document/outputs.json": "9660e36c956067e1b42a7ebd9752cd36b9d8f643e47ebaa17d54b79abf8de922",
+        "assets/web_publications/interaction_nets_lambda/document/outputs.json": "f99332c1da1ad3019b96354f77830820e6ab85b19cf80b75b1d08158970e38c1",
         "assets/web_publications/interaction_nets_lambda/outputs/0.html": "394a1542b26d68707f1b82f5b3aa64589c77552dc4046ed43cc5eece3d2aec23"
       },
       "kinds": [
@@ -3068,7 +3082,7 @@
       ],
       "outputs": "assets/web_publications/interaction_nets_lambda/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/interaction_nets_lambda.yaml": "5e80526d128c056684c7018438571ec477f714a9483210231dc20fda1d2fd816",
+        "dev_docs/agents/transcripts/interaction_nets_lambda.yaml": "e219ffe37485fd2f76a769f5144fec9ef50dae0c86a0eb47bcc68691e995b499",
         "public/docs/assets/agent_transcripts/interaction_nets_lambda/guides/interaction_nets_examples.md": "b001c245b01ab2014a92f4eb4c79c66aa635cb86fc9084921980af147abd1ee3",
         "public/docs/assets/agent_transcripts/interaction_nets_lambda/lambda_normalise_code_.kt": "cf506fc49400248d343d9d9a3dc3577d073469d5ffb0eef121461e6bb0a59a64",
         "public/docs/assets/agent_transcripts/interaction_nets_lambda/lambda_oracle_code_.kt": "6db0da4ddc6a09d65145902d7af0cd218af7bc09e57997d50cb69e8940f8c0bb",
@@ -3844,12 +3858,12 @@
     },
     "assets/agent_transcripts/midi_clip/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:11:03.699Z",
+      "capturedAt": "2026-12-04T20:24:24.362Z",
       "channels": 7,
       "file": "assets/web_publications/midi_clip/document/metadata.edn",
       "files": {
-        "assets/web_publications/midi_clip/document/metadata.edn": "ac00b2fdae015eb7673b028933ff2379aba0acb89c4b7dff410a55b8b6587581",
-        "assets/web_publications/midi_clip/document/outputs.json": "99c78bac615a7d0182df44646ccbbe6a08e023c6ec647f6b5ce1713d3aae4a4d",
+        "assets/web_publications/midi_clip/document/metadata.edn": "4cf16ab6c5a5e33fc787ec560528e8e28ba1ee743c5291e6da5f94fd927818a9",
+        "assets/web_publications/midi_clip/document/outputs.json": "3f742941ea456d46daa9e10d555bc6b7f5093724f100f8235dafce080a3412fb",
         "assets/web_publications/midi_clip/outputs/0.html": "32e53f76fb9c09c9169307d388459d153cc003ce7515d201291e755f4f3f0a85",
         "assets/web_publications/midi_clip/outputs/1.html": "7966ab721dd8c36749521043a7ba42b6fdc4a27417e316e6e98cc0b915bfc528",
         "assets/web_publications/midi_clip/outputs/2.html": "7e2a60961d8addfcbb47d8368145bfb68e3d2fbb04ff64cf9d93cdec8b071daf",
@@ -3863,12 +3877,12 @@
       ],
       "outputs": "assets/web_publications/midi_clip/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/midi_clip.yaml": "6a6a2f1307245dc2daa934f0b21d7e3074962c9385307b9dd6cd2a80284872cc",
+        "dev_docs/agents/transcripts/midi_clip.yaml": "a232459edc460d5b0b275da9e8d4dee8c23f6ce81f7b7f098e7cc82f0f7533c4",
         "public/docs/assets/agent_transcripts/midi_clip/guides/reference-audio.md": "56761e2429824f5ddcac2a637807fc37e512285a4e746be11d114476c8308ae1",
         "public/docs/assets/agent_transcripts/midi_clip/guides/sound-rendering-a-midi-file.md": "f48016ced6471e5d925e9051f5a54f15f7b1e90b1703abc1c2d8ae7527d78da8",
-        "public/docs/assets/agent_transcripts/midi_clip/metadata.edn": "509217b7309f560bc819fa38573273b355e87e1bc69b706f11223633b8d61f9b",
+        "public/docs/assets/agent_transcripts/midi_clip/metadata.edn": "8b85118033891d8c308d2b83a8b168850f8bcba2a18b60bfe8b136a746d34db6",
         "public/docs/assets/agent_transcripts/midi_clip/midi_audition_code_.kt": "837d23302988e33d534ba9efb49e4add16b19ff86ca15659f201ff250b4fe22a",
-        "public/docs/assets/agent_transcripts/midi_clip/midi_devices_code_.kt": "d61d80f84251aebd45522fa5bde20e2bc135e63d1d29f782aa57c0e58cdede91",
+        "public/docs/assets/agent_transcripts/midi_clip/midi_devices_code_.kt": "2d5b59965d0bd1e84ac676c712068fccfc2716d74760a1e09ce4225ecbf3cff3",
         "public/docs/assets/agent_transcripts/midi_clip/midi_read_code_.kt": "11299532d9350e0732da8a9657929ddd26e960be63cec593504fe806c0ec1851",
         "public/docs/assets/agent_transcripts/midi_clip/midi_write_code_.kt": "2219f29a4f3525853adc79c216dc545ce70b0261106e41738beea9058c2aaf2a"
       }
@@ -4682,14 +4696,14 @@
     },
     "assets/agent_transcripts/pat_fn_graph_fit/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:16:48.256Z",
+      "capturedAt": "2026-12-04T20:24:12.323Z",
       "channels": 4,
       "file": "assets/web_publications/pat_fn_graph_fit/document/metadata.edn",
       "files": {
         "assets/web_publications/pat_fn_graph_fit/document/metadata.edn": "136db766d2a923ce56704ad1202ac8cdac86cf7871137bf502ff8c41946ed2a3",
-        "assets/web_publications/pat_fn_graph_fit/document/outputs.json": "b12cba745fdeb8f969caa54883c2d6486fadedec803bc30130698e5b7e58ae9d",
-        "assets/web_publications/pat_fn_graph_fit/outputs/0.html": "5a3cf37242fe178ecf32a58049eb9889e623b26ce4f5b4fb89e566859702af6d",
-        "assets/web_publications/pat_fn_graph_fit/outputs/1.html": "8894873fbca6016316fbe56a92a87c81a6369df96978b15105495d71a01d738f",
+        "assets/web_publications/pat_fn_graph_fit/document/outputs.json": "57c8e887e245380ec18881404ba3b93076902aefd1c4fc64f6a7036ad386c7a4",
+        "assets/web_publications/pat_fn_graph_fit/outputs/0.html": "d3b5f3543f365454b8404500443eea43613dc7a386839b21b960c4b0047c3668",
+        "assets/web_publications/pat_fn_graph_fit/outputs/1.html": "710c7b6ffec671c89d6df6323d191ad1810f3d45a1954584de2e26916ea30a78",
         "assets/web_publications/pat_fn_graph_fit/outputs/2.html": "1283f8e527baef13aa6578be6ca2a378e9fd9e9774598cdba0c2816788812b9b",
         "assets/web_publications/pat_fn_graph_fit/outputs/3.html": "30975967b19f8c95c930a5f1145f925d7d9906de8a481dc222a97fa87e510653"
       },
@@ -4699,7 +4713,7 @@
       ],
       "outputs": "assets/web_publications/pat_fn_graph_fit/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/pat_fn_graph_fit.yaml": "babc5b878dfe9245cfa02bb11111de6d830a1811fdf40ab8776616b848d9289b",
+        "dev_docs/agents/transcripts/pat_fn_graph_fit.yaml": "f6505ecb8936c90a6d708124a63006fbc2c91ab3e66371f1460e1afd498ab64f",
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/guides/pattern_language-a-rhythm-as-a-curve-and-as-a-graph-you-can-fit.md": "bacf796c255914082ade5c3f727e2ea5a4c2a04cfcf140ff261feeb7396a0206",
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/metadata.edn": "6ed705428a7a3fe6ed4fc5aa6ac96d9596716b10b69351ed2c5ac480eb1a750b",
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/pat_fn_fit_code_.kt": "99ac015055efaea0913a2164b24c8f716e00f6f6d17f4e82daa3afdd2cebf11c",
@@ -6206,17 +6220,17 @@
       }
     },
     "assets/agent_transcripts/solidsl_inverse/metadata.edn": {
-      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
-      "capturedAt": "2026-12-04T11:19:57.275Z",
+      "captureDigest": "346096c1065b3be6d052aec050bf5d1bd767aea8d15964ef60fd58b5bac892af",
+      "capturedAt": "2026-12-04T20:24:28.710Z",
       "channels": 4,
       "file": "assets/web_publications/solidsl_inverse/document/metadata.edn",
       "files": {
-        "assets/web_publications/solidsl_inverse/document/metadata.edn": "2bd7eb8d2cb7da7918c8066187597c3e09928a395f6d94264f2ef9171133526a",
-        "assets/web_publications/solidsl_inverse/document/outputs.json": "5812d1db5674deecf5a1f9462af921fdafa909a1858084a50d97353ca02044ba",
+        "assets/web_publications/solidsl_inverse/document/metadata.edn": "d4edec13453589ee018f1f8b9b6208e147f560c3b59270a95368c370e83355c2",
+        "assets/web_publications/solidsl_inverse/document/outputs.json": "a6bf77edc5c54d2d1aa738dc252cb165bc6b001f864286084b9ed40882163ca0",
         "assets/web_publications/solidsl_inverse/outputs/0.html": "30b9fa13af0940388c3060347d17e961ff955e658e5780bd358f483201ec9381",
-        "assets/web_publications/solidsl_inverse/outputs/1.html": "6ac030669c011318f677908e60591d653fecd197d1fb7d6c0b76372892f49010",
-        "assets/web_publications/solidsl_inverse/outputs/2.html": "cf3b5f6fb92f82fab122d1d3521006f896deb1caab431e831f53777421103a14",
-        "assets/web_publications/solidsl_inverse/outputs/3.html": "7b2a581c1e8de2de7c3d796364413c5ce9110fd86c6abe013155379ae4f312e9"
+        "assets/web_publications/solidsl_inverse/outputs/1.html": "1cc91837fe14686f827f461fc349258e364e04048b4354cca274f388cb3bd156",
+        "assets/web_publications/solidsl_inverse/outputs/2.html": "20948b134c0df70e5cc7cecb779c39af44cf672bd656fb9c4f80f2aeff9f09e9",
+        "assets/web_publications/solidsl_inverse/outputs/3.html": "5e3f9b21ff62875346c96b7f07aac19683dd17837089f464cac64979d8be917b"
       },
       "kinds": [
         "plotly",
@@ -6224,12 +6238,12 @@
       ],
       "outputs": "assets/web_publications/solidsl_inverse/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/solidsl_inverse.yaml": "e5665a3cdf2dde2a5030ba5896ec3e46ad2c8e1f4a9c57d3321739fd59eff18a",
+        "dev_docs/agents/transcripts/solidsl_inverse.yaml": "a3e7aae0d1c2c9dacea093b6ae88e4fc25fdc31f71150febdfadfcd9867b54df",
         "public/docs/assets/agent_transcripts/solidsl_inverse/gradient_code_.kt": "8e49f4e93ea724a3d0e1184f2e25e7a10257d070f31e4ea8e2b4b8083e134c20",
         "public/docs/assets/agent_transcripts/solidsl_inverse/guides/solid_notation-solving-for-the-numbers.md": "0dc4dec158d72c6e2d983e87aee6dd36405e8d14b3c4f86178252c6339a868b0",
         "public/docs/assets/agent_transcripts/solidsl_inverse/inverse_code_.kt": "5805dfe22f850f6d3756d85aad2ce80fb22b34f57e39cc4d413e21fd1991420e",
-        "public/docs/assets/agent_transcripts/solidsl_inverse/metadata.edn": "f5cab474dcef586b5ef75ff2f42a3d247665c29f1b106831ad614314af1bfcbf",
-        "public/docs/assets/agent_transcripts/solidsl_inverse/refusals_code_.kt": "41a2affc80da500b657183467de2a782771fd2d2efa514f1b621ed0329ab7ed3"
+        "public/docs/assets/agent_transcripts/solidsl_inverse/metadata.edn": "3bb90998c5640317129843c8697c9d823bd11c00450241387f9da5796264f885",
+        "public/docs/assets/agent_transcripts/solidsl_inverse/refusals_code_.kt": "428e1412a402c8387e894b8d0876c06eaa83727a3708116c8a036f23cb6ce7cb"
       }
     },
     "assets/agent_transcripts/solidsl_notation/metadata.edn": {

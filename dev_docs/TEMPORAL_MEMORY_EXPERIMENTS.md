@@ -92,7 +92,10 @@ keeping regardless of the generative results.
 per-step marginals, and the page says so plainly, using the same pointwise-versus-sample distinction as
 `gaussian_processes.md`.
 
-## Not done yet
+## Not done at the first experiment
+
+The hybrid was subsequently built and evaluated in the sections below; the rest of this list is
+the 2026-10-19 snapshot, not a current work queue.
 
 - The linear AR baseline, and spectra and lag/phase measures beyond peak frequency.
 - Blind listening/viewing comparisons.

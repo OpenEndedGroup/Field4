@@ -438,6 +438,20 @@ ensure_lfs_content() {
         done
     done
     [ -n "$LFS_STUBS" ] || return 0
+    # `--check-install` is read-only. Normal launches may restore cached objects without a network
+    # request; Git LFS leaves modified files alone and a missing cache object remains a pointer.
+    if [ "$CHECK_INSTALL" != 1 ] && command -v git >/dev/null 2>&1; then
+        git lfs checkout >/dev/null 2>&1 || true
+        remaining=""
+        for candidate in $LFS_STUBS; do
+            if [ -f "$candidate" ] && head -c 40 "$candidate" 2>/dev/null | grep -q "git-lfs.github.com"; then
+                remaining="$remaining  $candidate
+"
+            fi
+        done
+        LFS_STUBS="$remaining"
+        [ -n "$LFS_STUBS" ] || return 0
+    fi
     echo "field: this clone is missing its Git LFS content — the following are pointer files, not real content:" >&2
     printf '%s' "$LFS_STUBS" >&2
     echo "field: install Git LFS, then run 'git lfs install' and 'git lfs pull' (see Requirements in README.md)" >&2

@@ -400,7 +400,7 @@ println("Drag `time` (0 to 2 s) in the controls above, or on /controllers.")
 println("At time 0 and 2 the tube is straight; the extreme is at time 1.")
 ```
 
-## 6. 4 - the same deformation on the GPU, no shader change
+## 6. 4 - CPU-skinned deformation drawn on the GPU
 
 <!-- field-box id="gpu_skin" index="5" -->
 
@@ -419,7 +419,7 @@ x = -1.982. The line it prints is the tip's x and the mesh's top y, so the pose 
 well as a picture.
 
 ```edn [field-box id="gpu_skin" role="properties"]
-{"id" "gpu_skin" "index" 5 "name" "4 - the same deformation on the GPU, no shader change" "parents" ["root" "skin_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "skin_renderer"} "name" "4 - the same deformation on the GPU, no shader change" "_tombstone" false "frame" #afield/rect [40.0 360.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 68 "characters" 2867 "sha256" "f381ffed9c7e67194e49fd897cc764aa12e74a78b45bec5ba9fee65276b237b5"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 1922 "sha256" "9ec6b8384f13067b5354df4bc2c1ade603caa8da41e193672baac442f469e7de"}]}
+{"id" "gpu_skin" "index" 5 "name" "4 - CPU-skinned deformation drawn on the GPU" "parents" ["root" "skin_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "skin_renderer"} "name" "4 - CPU-skinned deformation drawn on the GPU" "_tombstone" false "frame" #afield/rect [40.0 360.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 68 "characters" 2872 "sha256" "c69ecda2eb1e954164aea72dbe7efc77054bd1d89ae0947ea573bc54613a7cf7"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 1922 "sha256" "9ec6b8384f13067b5354df4bc2c1ade603caa8da41e193672baac442f469e7de"}]}
 ```
 
 ```kotlin [field-property box="gpu_skin" name="code" path="gpu_skin_code_.kt"]
@@ -461,7 +461,7 @@ inst.applyToMesh(m, camera, Matrix4f(), reuseBuffers = true)
 
 val minX = (0 until out.vertexCount).minOf { out.position[it * 3] }
 val maxY = (0 until out.vertexCount).maxOf { out.position[it * 3 + 1] }
-println("gpu skinned at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
+println("CPU-skinned pose at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
 
 loop {
     frame()

@@ -206,12 +206,12 @@ python3 tools/fline_hit_proof.py --svg /tmp/panel_wall.svg --out /tmp/fline-proo
 
 ## Left undone
 
-- **The three.js raycast itself is not executed by any test.** Its picking maths is (GraalJS, against
+- **At the time, the three.js raycast had not been observed end to end.** Its picking maths was (GraalJS, against
   the real producer) and its payload is (`ThreeInteractivePayloadTest`), but the step in between — a
   real camera, a real ray, `hit.pointOnLine`, and which of an entry's meshes the ray chose — needs a
   browser with WebGL and the viewer's CDN `THREE`. The 2D path has that cover
-  (`tools/fline_hit_proof.py`); the 3D path does not, and a click in a live three.js viewer has not been
-  observed end to end. That is the next thing to do, and the honest state of it today.
+  (`tools/fline_hit_proof.py`). A later live browser run observed a conduit FLine click end to end;
+  [the mesh-inspector report](mesh_inspector_parity.md) describes that run and its limits.
 - **Hit-testing across overlapping lines** is the browser's, so the topmost `<g>` wins. A click on a
   shared corner of four panels is reported by whichever of them the browser picked; the hit says
   *which* line answered, which is at least honest about it.

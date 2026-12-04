@@ -1,5 +1,9 @@
 # K2 Analysis-API Completion Migration — Continuation Plan
 
+> Historical migration record from 2026-07-19. The AA cutover is implemented; the proposed next
+> steps, corpus counts, paths and worktree state below are a snapshot. For the current routing,
+> start with [Completion Engine](COMPLETION_ENGINE.md) and its source.
+
 **Status (2026-07-19):** Phase 0 done + merged to main; Phase 1 (feasibility spike) done — all three
 completion positions proven on the K2 Analysis API, wart-free. **Stage A done** — spike hardened into a
 reusable `AaCompleter`/`AaSymbolIndex` module (structured `AaCandidate`, disk-cached index, `@Metadata`

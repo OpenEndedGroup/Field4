@@ -306,13 +306,13 @@ first second.
 
 The transcript needs no GPU and no private sources, and is in the executable set
 (`DemoTranscriptExecSmokeTest.kt:98#internal val EXECUTE = setOf(`). With a Field already
-running from your own checkout, and after confirming the listener's working directory
-really is that checkout:
+running from your own checkout, first check its `serverWorkspace` with `status` and use an
+isolated document there. If supplying `--workspace`, it must match that server workspace:
 
 ```bash
 uv run --project . --group backdoor python tools/field_backdoor.py --json \
   --attach-existing --port <yours> \
-  --workspace /a/scratch/workspace --document profiling_scratch \
+  --workspace <server-workspace> --document profiling_scratch \
   --command 'macro write profiling_timeline --file dev_docs/agents/transcripts/profiling_timeline.yaml' \
   --command 'macro run profiling_timeline'
 ```
@@ -320,8 +320,8 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json \
 Then read the latched capture back with a second invocation, `run <box> --file <script.kt>`
 followed by `output <box>`. Two notes from doing this:
 
-- The workspace and document must be **separate** flags. A single `--document dir/name`
-  produces an attached session with no boxes.
+- The workspace and document are **separate** flags; the document must already exist when
+  attaching. Do not point the macro at a document someone is editing.
 - Box output is keyed by source line, so a script that prints from inside a loop over lanes
   loses all but one iteration's lines. Accumulate into one string and print once.
 

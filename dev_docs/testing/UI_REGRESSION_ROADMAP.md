@@ -3,10 +3,9 @@
 Canonical testing map: `dev_docs/testing/TESTING_STRATEGY.md`. This document is
 the long-term checklist and detailed reference for browser-level UI regressions.
 
-This is the long-term checklist for browser-level Field UI regressions run by
-`tools/run_ui_regressions.py`. The goal is to protect workflows that are hard to
-cover with snippet-only smoke tests, and to keep representative screenshots for
-human and agent inspection.
+The cases below are representative, not a complete catalog. The current case IDs and descriptions
+are defined in `tools/run_ui_regressions.py`; search for `id=` there. These tests protect workflows
+that are hard to cover with snippet-only smoke tests and retain screenshots for inspection.
 
 Run the suite from the repository root with the repo uv project:
 
@@ -87,7 +86,7 @@ uv run --project . --group backdoor python tools/run_ui_regressions.py \
 9. [implemented] Focus / Keyboard Contract
    - Assert Escape closes transient panels, Enter accepts palette rows, arrows move the active row, and editor focus returns.
 
-## Current Implemented Coverage
+## Selected Implemented Coverage
 
 - `three-idle-rendering` and `three-idle-animation`
   - Check zero idle draws, coalesced visibility updates, and redraws for light, section,

@@ -235,8 +235,7 @@ identity reprojection and no error anywhere.
 ## Running it
 
 ```bash
-tools/run_field_tests.py --id four.reprojection.smoke        # 23 PNGs in build/reprojection/
-tools/run_field_tests.py --id four.reprojection.smoke --args=--keep
+uv run --project . --group backdoor python tools/run_field_tests.py --id four.reprojection.smoke
 ./gradlew jvmTest --tests 'afield.graphics.vulkan.targets.FrameHistoryTest'
 ./gradlew jvmTest --tests 'afield.graphics.scene.fabricated.FabricatePassChainTest'
 ```

@@ -1,5 +1,8 @@
 # Cold-reader review, 2026-10-30 (phase 1: findings only)
 
+This is the review-time record. Queue status and the phase-2 instructions below describe that
+date; consult the current docs-notes store and later cold-reader reports for subsequent work.
+
 Each page was read once, alone, in rendered order, the way a newcomer reads it: no source and no
 linked pages. Findings use the categories in the brief and are limited to what
 `DOCS_WRITING_RULES.md` supports (rules 1-9). 149 raw findings were cut to 134. The 15 dropped were

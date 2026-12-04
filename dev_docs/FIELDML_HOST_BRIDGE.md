@@ -27,11 +27,11 @@ real Field types are callable now (95.0%), against 166 (45.9%) before.
 
 | File | Responsibility |
 | --- | --- |
-| `afield/ml/core/HostBridge.kt` | Candidates, scored overload resolution, coercion, SAM proxies, member read/write. Everything reflective at *run* time. |
-| `afield/ml/type/HostTypes.kt` | JVM types → FieldML types, member and overload resolution at *type-check* time, the member lists completion uses. |
-| `afield/ml/type/Inferencer.kt` | `refineHostIntrinsic` — the seam. `preInferHostSpine` — expected types into lambda parameters. Also the `Host`-is-dynamic unification rule. |
-| `afield/ml/FieldMLRuntimePrelude.kt` | The `host…` names themselves; thin wrappers over the bridge. |
-| `afield/ml/FieldMLCompletionEngine.kt` | Host member/method/class-name completion contexts, and `enclosingCallbackParameters` — completion inside a lambda the JVM will call. |
+| `afield/lang/fieldml/core/HostBridge.kt` | Candidates, scored overload resolution, coercion, SAM proxies, member read/write. Everything reflective at *run* time. |
+| `afield/lang/fieldml/type/HostTypes.kt` | JVM types → FieldML types, member and overload resolution at *type-check* time, the member lists completion uses. |
+| `afield/lang/fieldml/type/Inferencer.kt` | `refineHostIntrinsic` — the seam. `preInferHostSpine` — expected types into lambda parameters. Also the `Host`-is-dynamic unification rule. |
+| `afield/lang/fieldml/FieldMLRuntimePrelude.kt` | The `host…` names themselves; thin wrappers over the bridge. |
+| `afield/lang/fieldml/FieldMLCompletionEngine.kt` | Host member/method/class-name completion contexts, and `enclosingCallbackParameters` — completion inside a lambda the JVM will call. |
 
 The two scoring functions — `FieldMLHostBridge.scoreArgument` (over values) and
 `FieldMLHostTypes.scoreArgument` (over types) — are deliberately parallel and must stay consistent.
@@ -485,25 +485,27 @@ The movement is the evidence, which is why it was built this way rather than wit
 the triangle is upright and pink. Measured on the captures, consecutive frames differ in up to 28.5%
 of pixels and the fill colour tracks `0.5 + 0.5·cos(spin.x + …)`.
 
-Three things from *that* walk, worth the same treatment as E's three:
+Three things from *that* 2026 walk (the first and third have since changed):
 
-- **`Structure.set` takes `Any`, so the bridge cannot narrow for you.** A FieldML `Float` is a JVM
+- **At the time, `Structure.set` took `Any` without narrowing.** A FieldML `Float` is a JVM
   `Double`, and `Structure.writeToBuffer` has no `Double` case — it prints `Warning: unknown type` and
   the member silently keeps its old bytes (`Structure.kt:418#Warning: unknown type`). The symptom is a
   scene that draws and does not move, with nothing in the log that names your box. Go through a
   *typed* setter instead: `Vector4f.set(float, float, float, float)` really declares floats, so the
   numeric ladder narrows the Double, and the same object stays in the structure and is re-serialised
-  on every draw. The same trap waits for anything else typed `Any` on the far side of the bridge.
+  on every draw. Current reflected `Structure` members coerce compatible `Double` values to
+  `float`; other `Any`-typed host APIs need their own checks.
 - **The push-constant name that matters is the member name.** `Mesh.setMergedPushMembers` flattens
   every stage's `pushConstants` down to `member.name` and keys offsets by that, so the block name and
   the instance name are both decoration. Sanity-check with `module.pushConstantSize`: if it is 0,
   neither stage declared a block and every write is a silent no-op.
-- **`renderer::run` is the part that is still refused, and it is a *different* mechanism.**
+- **`renderer::run` originally needed a different mechanism.**
   `Renderer.run` is a `suspend` **member**: on the JVM `run(Continuation)`, arity one. Satisfying a
   suspend function *type* is sound because a FieldML closure always completes synchronously; calling
   *into* one is not, because `Renderer.run` never completes at all — it would return
   `COROUTINE_SUSPENDED` and leave a coroutine with nobody to resume it. So the demo's window-and-
-  renderer box is Kotlin, and says so in its own first comment.
+  renderer box is Kotlin, and says so in its own first comment. FieldML later gained `hostLaunch`
+  for suspend members and `hostAwait` inside suspendable bodies; see the sections below.
 
 One thing decision 4 changes about *this* table: a Kotlin **receiver** lambda arrives with its
 receiver typed, because `BufferParameters.() -> Unit` compiles to `Function1<BufferParameters, Unit>`
@@ -512,11 +514,10 @@ lambda's `p` is inferred `BufferParameters`, and `p |> hostCall1 "getVec5s" N` i
 error rather than a first-run one. Asserted in
 `FieldMLLambdaExpectedTypeTest.aKotlinReceiverLambdaHasItsReceiverTyped`.
 
-## Known holes, deliberate
+## Known holes and historical limitations
 
-- **Kotlin default arguments are invisible** to a reflective call, so every parameter must be
-  spelled. `hostNull` exists for the nullable ones. `hostTap` remains the tool that *does* read
-  defaults, because it reads Field's **source** index rather than reflection.
+- **Kotlin default arguments:** positional reflective calls still need their arguments, but named
+  record calls can omit optional parameters using `kotlin-reflect`; see decision 6 above.
 - ~~**A lambda's parameters have no inferred type.**~~ **Fixed** — decision 4 above, the restructured
   `ECall` rule. `hostCall1 "transform" (fun p -> vec3 p.x p.y p.z) line` types `p` as `Vec3` and
   needs no `hostAs`. Three narrower holes replace it, and they are the ones to read next:
@@ -572,15 +573,10 @@ error rather than a first-run one. Asserted in
   (`FieldMLSuspendCallbackTest.kt#fun aBodyThatWouldHaveToSuspendIsStillOutOfReach`). The earlier
   conclusion here was that calling one "needs the FieldML evaluator to be suspendable". It does not,
   once the FieldML side writes its continuation out. See "Calling into a suspend member" below.
-- **A parameter typed `Any` gets no narrowing, and the failure is silent at the far end.** A FieldML
-  `Float` is a JVM `Double`; `coerce` sees an `Object` slot, finds the argument already assignable and
-  passes it straight through. That is right, and it is also how `Structure.set("spin", 0.5)` writes
-  nothing at all: `Structure.writeToBuffer` has cases for `Float`, `Int`, `Long`, `UInt` and the
-  vector types and none for `Double`, so it prints `Warning: unknown type` and moves on
-  (`Structure.kt:418#Warning: unknown type`). Nothing in the box's own output says so. Where a
-  *typed* setter exists — `Vector4f.set(float, float, float, float)` — going through it is the fix,
-  because then the numeric ladder has something to narrow towards. This is the first `Any`-typed slot
-  the bridge has met in anger; there will be others.
+- **A parameter typed `Any` gives the bridge no type to narrow to.** A FieldML `Float` is a JVM
+  `Double`, so the host API must decide how to accept it. The original `Structure.set` example
+  silently failed to write it; reflected `Structure` members now coerce compatible values to the
+  declared shader type. Other `Any`-typed host APIs need their own checks.
 - **Overloads that differ only in lambda arity tie.** `start` is declared over
   `suspend Frames.() -> Unit` and over `suspend () -> Unit` (`runtime/execution/stdlib_execution.kt:151#fun start(a: suspend Frames.() -> Unit)`,
   `runtime/execution/stdlib_execution.kt:162#fun start(a: suspend () -> Unit)`), and a FieldML closure scores identically against
@@ -612,7 +608,7 @@ error rather than a first-run one. Asserted in
 
 ## The demo documents
 
-Five. Three need nothing but a Field, and are FieldML roots (`mainLanguage "fieldml"`,
+The examples below include three that need nothing but a Field and are FieldML roots (`mainLanguage "fieldml"`,
 `isFieldMLRoot true`):
 
 - `public/docs/assets/fieldml_host_bridge_demo/metadata.edn` — the bridge itself, five boxes. The
@@ -630,7 +626,7 @@ Five. Three need nothing but a Field, and are FieldML roots (`mainLanguage "fiel
   pixels differ, and `theDemoCapturesShowTheParameterActuallyChangingTheDrawing` floors that at 5.0%
   with an ink guard on each, so a re-capture that pasted the same image twice fails.
 
-Three need a GPU:
+The following four need a GPU:
 
 - `public/docs/assets/fieldml_afield_four_demo/metadata.edn` — mechanism E, the still life. One box,
   which expects an ancestor that already owns a `Renderer`.
@@ -741,7 +737,7 @@ yields with it.
    FieldML values are immutable, and the only mutable state a body touches is the host's, so a
    resumption on a different thread is as safe as the host makes it — the same as a Kotlin body.
 
-**What it costs, measured where cheap.** The suspending walk allocates a continuation per FieldML call
+**What it cost before the 2026-11-03 tail-call fix.** The suspending walk allocated a continuation per FieldML call
 frame that *actually* suspends and a small state object per `suspend fun` call that does not. It is
 used only inside suspend-shaped bodies; the synchronous walk is unchanged, and every `map` callback
 and vertex helper called from a body runs on it. A recursive FieldML loop that waits every

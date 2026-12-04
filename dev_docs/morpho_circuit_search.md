@@ -4,6 +4,9 @@
 the MorphoHDL bridge itself landed (`2a698dfc`). This is what it does, what it found, and — the
 longer half — what it did not find.
 
+The search outcomes and proposed next steps below are the 2026-08-01 experiment, not a current
+claim about all later search runs. Re-run the owning measurements before using them as current results.
+
 Regenerate every number below with:
 
 ```

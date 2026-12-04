@@ -1,7 +1,9 @@
 # Spike: Kotlin source → JavaScript for RemoteJS
 
-**Status:** spike (branch `spike/kotlin-to-js-remotejs`). Proves the seam end-to-end; not yet a
-user-facing language.
+This is the historical compiler-pipeline spike on `spike/kotlin-to-js-remotejs`. Kotlin → head
+has since become a user-facing box language; see [Kotlin in the head](../public/docs/kotlin_in_the_head.md)
+and the [follow-up status](kotlinjs_status_and_roadmap.md). The future tense and limits below
+record the spike, not the current runtime.
 
 ## Why
 

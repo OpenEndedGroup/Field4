@@ -49,8 +49,8 @@ test**, not in the page, so the two can disagree about what is worth citing, and
 `FIELD_CITATIONS_WRITE=1` cannot refresh its numbers. `theDevDocOnlyCitesSitesThisTestChecks` stops the
 page citing a site the table does not know about; its regex is `([A-Za-z_0-9]+\.kt):(\d+)` — **`.kt`
 only**, so the page's one `.js`/`.html` citation is invisible to it, and a cited *range* is matched at
-its first line. Three citations point into `src/personal`, which is gitignored and simply absent; they
-are listed in `outsideThisRepo` as an explicit admission that CI cannot check them.
+its first line. Three private-source citations were removed from the table when the private-boundary guard was
+introduced; CI cannot check private sources and the current table cites public code instead.
 
 Migrating it also produced the sharpest evidence for the limit described under *Headroom* below:
 **32 of its 52 anchors were ambiguous**, and several had headroom 0 or 1 — `}` (684 occurrences in
@@ -76,7 +76,7 @@ it disambiguates an anchor that occurs more than once.
 Prose cites `` `FloatEarcut.kt:705#linkedList` ``, not
 `src/jvmMain/kotlin/afield/geometry/path/FloatEarcut.kt`, and it should keep being able to — a sentence
 carrying a forty-character path is a sentence nobody reads. Measured 2026-08-17: **83 of the corpus's
-222 citations are abbreviated**, so this is the majority case, not a convenience.
+222 citations were abbreviated**, a substantial part of that snapshot.
 
 Two tiers, in order:
 
@@ -117,9 +117,9 @@ you write `singleOrNull` because ambiguity should be refused, do not put a fallb
 
 ### The two tiers, and why the obvious assertion is the wrong one
 
-**Tier 1 — the anchor. Absolute.** It must exist. Insertion-invariant, so no sibling branch can ever
-turn it red; it fires only when something is renamed or deleted, which is an editorial event a person
-should look at.
+**Tier 1 — the anchor.** It must exist. A unique anchor survives insertions elsewhere in the file;
+ambiguous anchors depend on the advisory line and can retarget as the file changes. The guard checks
+headroom as well as existence.
 
 **Tier 2 — the number. Measured, not asserted.** Requiring every advisory number to be exact rebuilds
 the hazard immediately: a sibling inserting lines above a citation turns a docs guard red. The later
@@ -129,7 +129,7 @@ changing no citation identity.
 
 The inventory therefore reports every drift and names the worst one, but source motion is not a hard
 failure. The load-bearing checks are the anchor resolving absolutely, the per-page citation floors,
-and the corpus floor of **184 unique anchors**. A stale number is repaired mechanically; a missing or
+and the corpus floor of **500 unique anchors**. A stale number is repaired mechanically; a missing or
 ambiguous symbol remains red.
 
 So: **the anchor is guaranteed by CI absolutely; the number is reported and refreshed on demand.**
@@ -137,7 +137,7 @@ So: **the anchor is guaranteed by CI absolutely; the number is reported and refr
 Refresh a page's worth of numbers with:
 
 ```
-FIELD_CITATIONS_WRITE=1 ./gradlew --no-daemon jvmTest --tests '*CitationContract*'
+FIELD_CITATIONS_WRITE=1 ./gradlew --no-daemon citationGates --rerun-tasks --tests '*CitationContract*'
 ```
 
 It rewrites only the numbers, leaving anchors and prose untouched, so the diff is reviewable. It is
@@ -184,7 +184,7 @@ docs are in your blast radius.
    match, so prose does not have to carry forty-character paths. An ambiguous abbreviation is a
    failure, not a guess.
 4. **Add the page to `GUARDED_PAGES`** in `CitationContractTest`, with a floor for its citation count.
-5. **Run it**: `./gradlew --no-daemon jvmTest --tests '*CitationContract*'`.
+5. **Run it**: `./gradlew --no-daemon citationGates --tests '*CitationContract*'`.
 
 Anchors may contain spaces, quotes and parentheses. In a *table cell* a `|` must be written `\|`; the
 guard unescapes it, so FieldML's `\|>` can be cited.
@@ -678,7 +678,8 @@ Read the citation task's **XML** — `build/test-results/citationGates/TEST-*.xm
   population derived from the code — see *Pinning a number written in prose* above. Only the numerals
   that carry a marker, and the count of those that do not is printed on every run so that the size of
   the gap is never in doubt.
-- **Anything in `public/docs/`.** Out of scope for all three guards.
+- **Every page in `public/docs/`.** `CitationContractTest` includes selected public pages, not the
+  whole tree; a page must be registered before its citations are covered by that guard.
 - **`kdoc_worklist.md`**, 120 citations, which is *generated* — it belongs to
   `checkCodebaseReference`, not here, and hand-anchoring it would be overwritten on the next
   regeneration. (Listed twice here until 2026-08-23, in two wordings, which is its own small lesson

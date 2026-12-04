@@ -193,6 +193,41 @@ run {
     }
 }
 
+// --- Materialize cached Git LFS build inputs --------------------------------------------------
+// Some worktree creators deliberately skip LFS smudging. A pointer is Git-clean but is not a
+// compiler JAR or a Kotlin/JS library, and otherwise fails later as "zip END header not found".
+// Checkout only pointer files in libs/ and only from the local LFS cache: never download during a
+// build or overwrite a real/edited file. Verify the result because `git lfs checkout` can exit 0
+// even when an object is missing. This also covers raw Gradle and IDE builds that bypass field.sh.
+run {
+    val pointerHeader = "version https://git-lfs.github.com/spec/v1"
+    fun isLfsPointer(file: java.io.File): Boolean = file.isFile && file.length() in 1..1024 &&
+        runCatching { file.bufferedReader().use { it.readLine() == pointerHeader } }.getOrDefault(false)
+    val pointers = settingsDir.resolve("libs").listFiles().orEmpty()
+        .filter { (it.extension == "jar" || it.extension == "klib") && isLfsPointer(it) }
+        .sortedBy { it.name }
+    if (pointers.isNotEmpty()) {
+        val paths = pointers.map { "libs/${it.name}" }
+        val result = runCatching {
+            ProcessBuilder(listOf("git", "lfs", "checkout", "--") + paths)
+                .directory(settingsDir).redirectErrorStream(true).start().let { process ->
+                    val output = process.inputStream.bufferedReader().use { it.readText() }
+                    process.waitFor() to output.trim()
+                }
+        }
+        val missing = pointers.filter(::isLfsPointer).map { "libs/${it.name}" }
+        if (result.getOrNull()?.first != 0 || missing.isNotEmpty()) {
+            val detail = result.exceptionOrNull()?.message ?: result.getOrNull()?.second.orEmpty()
+            throw GradleException(
+                "Git LFS build inputs are still pointer files: ${missing.ifEmpty { paths }.joinToString()}. " +
+                    "The local LFS checkout could not restore them. Install Git LFS and run `git lfs pull` " +
+                    "in this checkout, then retry." + if (detail.isNotEmpty()) "\n$detail" else ""
+            )
+        }
+        println("gradle: restored ${paths.size} Git LFS build input(s) from the local cache.")
+    }
+}
+
 // --- Take a machine-wide load slot for a check, test or guard build -----------------------------
 // The locks above keep two builds out of one checkout. Nothing kept five checkouts from running
 // their heaviest guards at once: on 2026-12-03 five `checkBoxCodeCompiles` JVMs (8 GiB heaps), one per

@@ -9,8 +9,9 @@
    noticed: `loop { x++ }.end { x = 20 }` leaves `x` at `0` after the stop button, which reads as a
    plain bug from the box. See the **Contract A, 2026-08-28** section below.
 
-Both fixes stand. `stopHooks` is not redundant — see the note in that section for the case the end
-phase structurally cannot cover.
+The end-phase fix stands. The original process stop-hook implementation was later replaced by
+run-scoped ownership: `streamProcess` now uses `RunScope` for synchronous child cleanup. The
+historical discussion below explains why relying solely on the end phase was insufficient.
 
 **Found:** 2026-08-19, while writing `public/docs/animation_time_model.md`. The page
 first claimed the opposite; the demo document

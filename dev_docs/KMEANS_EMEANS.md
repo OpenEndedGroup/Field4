@@ -24,9 +24,9 @@ MIT-licensed reference `faiss/contrib/e_means` (`base.py`, `e_means.py` — `Num
 | revival default | off at d ≤ 2 (Faiss measured it costing 7-10% held-out error on 2-D geodata), 0.1 above |
 | close | centroids := exact mean of the samples assigned during the last epoch |
 
-Not ported: the paper's "novel initialisation" (Faiss defaults to a random sample, our
-`KMeansSeeding.RANDOM`); fractional epochs; spherical mode; `max_points_per_centroid`. The default
-seeding here is k-means++ (`PLUS_PLUS`) for both algorithms, via the D² helper shared with k-medians.
+At the first pass, the paper's "novel initialisation", fractional epochs, spherical mode and
+`max_points_per_centroid` had not been ported, and the default seeding was `PLUS_PLUS`. The second
+pass below added spherical mode and changed the default to `GREEDY_PLUS_PLUS`.
 `labels` are the exact assignment to the final centroids (Faiss returns last-pass labels).
 
 ## Measured (KMeansTest, seeded, Apple-silicon laptop)

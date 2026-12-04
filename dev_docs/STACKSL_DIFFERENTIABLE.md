@@ -16,9 +16,9 @@ modelling choice you then have to defend — `RectSLSoftRaster` is that choice.
 
 StackSL is not geometry. It is a **per-pixel field**: `StackSLCpu.renderFragment` runs `main()`
 once per pixel with `fragUV` as its only spatial input, and the output is an ordinary composition
-of arithmetic and GLSL builtins. So `d(pixel)/d(wire)` is the chain rule. There is no rasteriser in
-the pipeline, no coverage term, no approximation and therefore no bias to characterise. The
-sentence that kills the idea for RectSL is what makes it exact for StackSL.
+of arithmetic and GLSL builtins. The derivative follows the chain rule without approximating
+geometric coverage. The AD path rounds primal values to `Float` but uses partials of the unrounded
+operations, and discontinuities still need their own treatment; see the measurements below.
 
 ## The mechanism, and what it cost
 

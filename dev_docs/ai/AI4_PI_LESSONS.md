@@ -10,7 +10,7 @@ here is AI4 extended: the same registry, bridges, panel and eval harness as
 
 | Pi idea | What Field had | What Field has now | Code |
 | --- | --- | --- | --- |
-| Codemode | a JSON-in dispatcher (`ToolRegistry.executeByName`), GraalJS on the classpath, no batch tool | `RunToolProgramRequest`: a JS program over the conversation's other tools, in a locked-down GraalJS context | `ai/core/program/` |
+| Codemode | a JSON-in dispatcher (`ToolRegistry.executeByName`), GraalJS on the classpath, no batch tool | `RunToolProgramRequest`: a JS program over the conversation's other tools, in a locked-down GraalJS context | `ai/tools/program/` |
 | Nested call trace | a flat tool transcript; timing on the OpenAI bridge only | child entries `<callId>/<n>` in every bridge and the tool I/O log; the panel shows a program's calls under its line | `ToolProgramTools.kt` |
 | Context as a runtime object | one 15–20k-character instruction string prepended to every stored user message | `ContextFragment`s (durable/ephemeral, stable/volatile) assembled per turn; `/context` | `ContextPipeline.kt`, `Instructions.kt` |
 | Tool exposure, namespaces | every gated-open schema on every request | `@AgentToolMeta(namespace, exposure, effects)`; DIRECT / PROGRAM / DEFERRED / HIDDEN; `DescribeToolsRequest`; a catalogue line per namespace | `ToolMeta.kt`, `Tools.kt` |
@@ -278,7 +278,7 @@ house evidence records, capability checkpoints that reference study manifests, r
 `DescribeToolsRequest` with server-side deferral, and the bounded acceptance exercise on a copy of a
 house document.
 
-## Not done
+## Limits recorded in the 2026-10-03 pass
 
 - **Anthropic was not measured live.** Its placement (cached system blocks, a volatile prefix stripped
   from history, cache breakpoints) is pinned on the serialised request by `ContextPlacementTest`, not

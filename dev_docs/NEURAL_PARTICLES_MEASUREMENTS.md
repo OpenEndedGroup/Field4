@@ -22,9 +22,9 @@ the end of the public page.
 There are two distinct errors between "the network Smile trained" and "the network the GPU runs",
 they are of wildly different sizes, and combining them makes the honest one look like a bug.
 
-**Precision** is fp64 against fp32 and is bounded by the hardware. **Transcription** — a transposed
-weight matrix, an off-by-one bias offset, a leaky slope of 0.2 instead of 0.01 — is either exactly
-right or grossly wrong, and a grossly wrong one still produces smooth, plausible, entirely fictional
+**Precision** includes the difference between fp64 and fp32 evaluation. **Transcription** — a transposed
+weight matrix, an off-by-one bias offset, a leaky slope of 0.2 instead of 0.01 — can be wrong by
+varying amounts, and even a grossly wrong one can produce smooth, plausible, entirely fictional
 output. There is no picture of a particle system that shows you a transposed layer.
 
 So the two are measured apart. `MlpWeights.evaluate` is an fp32 reference *in Kotlin* that
@@ -66,9 +66,9 @@ GPU vs CPU Euler, per particle: worst 1.73e-06 of the ring radius (particle 1598
 landing radius: mean 139.8 (target 140.0), spread 5.6
 ```
 
-The interesting part is that the error does not compound: 1.73e-06 after a hundred and fifty steps,
-against 5.84e-06 for a single forward pass. A converging flow is contractive, so it pulls its own
-numerical error back in along with everything else.
+In this measurement the final error stayed small: 1.73e-06 after a hundred and fifty steps,
+against 5.84e-06 for a single forward pass. The quantities have different normalizations; the
+comparison does not establish that numerical error cannot compound in other flows.
 
 Reading `start` back rather than regenerating it from the seed is deliberate — it stops the test
 agreeing with itself about a source draw that never reached the GPU. And two supporting checks
@@ -139,9 +139,9 @@ offset and velocity difference *plus* the unit direction scaled by a small radia
 That was found by taking the target apart, not by intuition. Fed raw Cartesian offsets, the model
 reproduces alignment and cohesion to a relative error of 0.036 — both are plain means, linear in the
 inputs — and reproduces separation at 0.78, which is barely better than predicting the average.
-Separation goes as `1/r` over a four-hundred-fold range, and a `tanh` network cannot form the
-*product* of a direction and a steep radial profile out of Cartesian components at any width worth
-paying for. With the radial features, separation drops to about 0.107.
+Separation goes as `1/r` over a four-hundred-fold range; the tested `tanh` model struggled to learn
+the product of direction and a steep radial profile from Cartesian components. With the radial
+features, separation drops to about 0.107.
 
 The claim being made is about radial interactions in general rather than about boids: a radial law
 *is* a direction times a profile, so handing the network `u` already multiplied by a couple of

@@ -42,7 +42,7 @@ Top-level layout:
 
 ## 2. Run it
 
-- `./field.sh` builds JS and runs the JVM server (wraps `./gradlew runJvm`); open
+- `./field.sh` builds the JVM jar and JS, then starts the JVM server using its generated launch spec; open
   `https://localhost:9092/index.html?file=firstDocument`. It stays in the foreground under a tty or
   an agent it senses (`CLAUDECODE`, `CLAUDE_CODE_ENTRYPOINT`, `CODEX_SANDBOX*`); if it misses
   yours, set `AFIELD_FIELD_SH_NO_TERMINAL=1`. `--offline` (or `AFIELD_OFFLINE=1`) builds from the
@@ -268,7 +268,7 @@ Long form: [`AGENTS_DETAIL.md` §4](dev_docs/agents/AGENTS_DETAIL.md#4-backdoor-
   `afield/app/client/Messages_helpers.kt` (`@JsExport` wrappers). Static assets loaded by `src/commonMain/resources/index.html`: Monaco
   under `src/jsMain/resources/monaco/`, fonts and helpers under `src/jsMain/resources/`.
 - There is no separate chat bundle (no `src/jsChatMain`): guide/shared chat is mounted from the main frontend and
-  proxied by `afield/server/chat.kt` when the optional Flask chat server runs.
+  proxied by `afield/app/server/chat.kt` when the optional Flask chat server runs.
 
 ### RPC
 
@@ -277,7 +277,7 @@ Messages are `kotlinx.serialization` JSON in the `afield.app.protocol.Message` e
 `handlers[message.name]`, many of which `afield.app.server.Server.server()` installs. Replies:
 `sendWithReply(message, callbackName, handler)` sets `replyTo`, and the receiver answers with
 `Message(callbackName)` (often via `message.toName(...)`). A new RPC is (1) payload types in
-`rpc.kt`, (2) a server handler in `Server.kt` or `afield/server/*`, (3) a frontend sender or
+`rpc.kt`, (2) a server handler in `Server.kt` or `afield/app/server/*`, (3) a frontend sender or
 receiver in `src/jsMain/kotlin/afield/*` (or JS resources).
 
 ### Kotlin/JS ↔ plain JS
@@ -290,7 +290,7 @@ scripts may still use globals exposed on `window`; new module scripts import.
 
 ### Runloop vs audio loop
 
-- `afield.runtime.lifecycle.Runloop` (`src/jvmMain/kotlin/afield/Runloop.kt`) advances the coarse
+- `afield.runtime.lifecycle.Runloop` (`src/jvmMain/kotlin/afield/runtime/lifecycle/Runloop.kt`) advances the coarse
   frame counter and runs `preRun` / `main.frame()` / `postRun` once per tick: UI, box/runtime
   bookkeeping, graphics setup, low-rate control. It is not sample-accurate and must not advance
   oscillator phase, filter state, delay lines, envelopes or other DSP state.
@@ -326,13 +326,13 @@ scripts may still use globals exposed on `window`; new module scripts import.
 ### Outputs, slideshows, canvas
 
 - Each box has an output area of resizable panels, one per channel. `display("channel", html)`
-  (`afield/outputs.kt`) sets one; `print`/`println` are separate, inline editor output.
+  (`afield/ui/output/outputs.kt`) sets one; `print`/`println` are separate, inline editor output.
   `displayOpen/Close/Clear(...)` send `output-control`; `logs(...)`, `tree(...)`, `column(...)`
   embed iframes; the controls DSL (`slider`, `checkbox`, `colorPicker`, `syncToProperty`, ...)
   round-trips through `sliders.js` and the `*-update` handlers in `Server.kt`.
-- `Box.slideShow { step(...) { ... } }` (`afield/SlideShow.kt`; `dev_docs/SLIDESHOW_FEATURE.md`)
+- `Box.slideShow { step(...) { ... } }` (`afield/ui/slides/SlideShow.kt`; `dev_docs/SLIDESHOW_FEATURE.md`)
   builds guided steps with notes, box selection and annotations; `withChat(...)` mounts the
-  shared chat UI, proxied by `afield/server/chat.kt`.
+  shared chat UI, proxied by `afield/app/server/chat.kt`.
 - The drawing layer (`drawingLayer.kt`, Alt+D) is an Excalidraw scene in Field world coordinates,
   stored in the root box's `drawing` property; box code reads and writes it through `notation`
   (`afield/ui/notation/`, `dev_docs/NOTATION.md`).
@@ -341,29 +341,29 @@ scripts may still use globals exposed on `window`; new module scripts import.
   Turn screen measurements into world ones through a pane (`CanvasCamera.paneAt`/`paneOf`, then
   `worldX`/`worldY`/`worldRect`), and use `pane.rect` for "the visible canvas", never
   `window.innerWidth/innerHeight`. Split panes: `dev_docs/workspace/SPLIT_PANES_PLAN.md`.
-- Build new floating panels on `FieldPanel` (`src/jsMain/kotlin/afield/fieldPanel.kt`).
+- Build new floating panels on `FieldPanel` (`src/jsMain/kotlin/afield/app/client/fieldPanel.kt`).
 
 Long form of all of these:
 [`AGENTS_DETAIL.md` §5](dev_docs/agents/AGENTS_DETAIL.md#5-architecture).
 
 ### FLine
 
-`afield.geometry.path.FLine` (`afield/graphics/FLine.kt`) is the core drawn line/path type, with
+`afield.geometry.path.FLine` (`afield/geometry/path/FLine.kt`) is the core drawn line/path type, with
 geometry in `FLineGeometry.kt` (sampling, offsets, boolean ops, smoothing) and
 `FLinesAndJavaShapes.kt` (round-trips through `java.awt.geom`). It renders to SVG/HTML
-(`afield/graphics/someSkiko.kt`, Skia `SVGCanvas`; `Box.lines(...)` displays it) and to Vulkan
-(`afield/graphics/StandardDrawing.kt` streams into `afield.graphics.vulkan.buffers.DynamicallyWriteable`).
+(`afield/ui/visualization/someSkiko.kt`, Skia `SVGCanvas`; `Box.lines(...)` displays it) and to Vulkan
+(`afield/graphics/render/StandardDrawing.kt` streams into `afield.graphics.vulkan.buffers.DynamicallyWriteable`).
 
 ---
 
 ## 6. Vulkan graphics (Field 4)
 
-The Vulkan stack under `src/jvmMain/kotlin/afield/four/` is built on LWJGL (Vulkan, VMA,
+The Vulkan stack under `src/jvmMain/kotlin/afield/graphics/vulkan/` is built on LWJGL (Vulkan, VMA,
 shaderc, SPIRV-Cross) with optional OpenXR targets for VR. `Renderer.kt` owns
 instance/device/queues/swapchain and the frame loop; `util/Options.kt` holds global toggles. The
 file-by-file map is `src/VULKAN_GRAPHICS_SYSTEM.md`. On macOS `Options.doVulkanSDK()` picks the
 SDK loader and driver: KosmicKrisp by default on Apple silicon with macOS 26+, MoltenVK elsewhere
-or with `AFIELD_VULKAN_DRIVER=moltenvk`, which the IOSurface features need
+or with `AFIELD_VULKAN_DRIVER=moltenvk`, which direct Metal-object image import/export needs
 (`dev_docs/KOSMICKRISP.md`). `/welcome#vulkan` shows what was found.
 
 **Read the worked lessons before writing box-level graphics code, and before the engine
@@ -390,8 +390,8 @@ it first (`val r = renderer`). `./gradlew checkBoxIdioms` flags the redundant lo
 - Documents are folders under the workspace (`--workspace`):
   `<workspace>/<documentName>/metadata.edn` (current state), `backups/metadata_backup_00000.edn`
   ... (previous versions), `versions.edn` (history), and `<uid>_<property>_.<ext>` sidecars.
-- `metadata.edn` v2 — canonical reader/writer `afield/saving.kt` (`SavingContext`) over
-  `afield/edn.kt`: `:version 2`; `:boxes`, a list of `{ :id "...", :properties { ... } }`;
+- `metadata.edn` v2 — canonical reader/writer `afield/document/persistence/saving.kt` (`SavingContext`) over
+  `afield/document/persistence/edn.kt`: `:version 2`; `:boxes`, a list of `{ :id "...", :properties { ... } }`;
   optional `:persistentProperties`, merged into `Box.ioPersistentProperties` on load.
 - Tagged values inside `:properties`: `#afield/rect [x y w h]`, `#afield/box "uid"`,
   `#afield/file-inline {"path" "...", "inline" "..."}`, `#afield/file "relative/path.ext"` (a
@@ -449,5 +449,5 @@ Long form (session runner, aside mechanics, offline viewer, `exportToDocumentati
 - If a commit obliges everyone who pulls it to *do* something — clean the build, re-run a
   generator, install a tool — end its message with a `Field-Notice:` trailer saying so in one
   imperative line. **Check for updates** shows those trailers verbatim to anyone whose update spans
-  the commit (`src/jvmMain/kotlin/afield/internal/upstreamcheck.kt`). Ordinary commits carry none;
+  the commit (`src/jvmMain/kotlin/afield/app/server/upstreamcheck.kt`). Ordinary commits carry none;
   the notice only has weight while it stays rare.

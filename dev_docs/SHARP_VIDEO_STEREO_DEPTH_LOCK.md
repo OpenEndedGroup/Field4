@@ -1,6 +1,6 @@
 # Temporally locked SHARP splats for monocular-to-stereo video
 
-Status: implementation plan, source-inspected on 2026-08-26, not yet executed.
+Status as of 2026-08-26: implementation plan, source-inspected but not yet executed.
 
 ## Goal
 

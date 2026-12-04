@@ -1,5 +1,8 @@
 # `FLine.Close` — the node that stores no point
 
+The caller census and before/after measurements below describe the 2026 investigation, not a
+current inventory of every downstream user.
+
 `FLine.Close` is `Node(0)`. It has an empty `storage`, and `Node.to` is `storage[0]`. So **reading
 `.to` on a `Close` throws `IndexOutOfBoundsException`**, and every function that asks "where does
 this instruction end?" without checking blows up the moment a line is closed.
@@ -220,8 +223,8 @@ single caller anywhere in the repo, the author's private tree included**. The on
 `flineToJavaShape` call in that tree is inside a `@Deprecated` shim whose own public functions have
 no callers, and whose input is AWT-derived and therefore `Close`-free anyway. (The private survey is
 reported rather than cited: it establishes the size of the population, and a path into a gitignored
-tree is evidence no reader of this page could open.) So: a real defect, on real public API, that shipped for nine months and demonstrably bit
-nobody.
+tree is evidence no reader of this page could open.) The audit found no affected internal caller;
+it could not establish whether an external user encountered the defect.
 
 **Not the sentence diagrams.** The private sentence-diagram code builds all its geometry three ways —
 `moveTo`+`cubicTo` per curve, one deliberately open `lineTo` bracket, and glyph outlines from
@@ -269,8 +272,8 @@ boxes, no Window and no Renderer:
 
 ```
 python3 tools/field_backdoor.py --port <free port> --with-playwright \
-  --command "transcript write close_node_demo --file dev_docs/agents/transcripts/close_node_demo.yaml" \
-  --command "transcript run close_node_demo"
+  --command "macro write close_node_demo --file dev_docs/agents/transcripts/close_node_demo.yaml" \
+  --command "macro run close_node_demo"
 ```
 
 (one invocation: the scratch document's lifetime is per-invocation, so a `write` in one call and a

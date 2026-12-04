@@ -187,8 +187,8 @@ the unchanged old path.
 
 ```
 python3 tools/field_backdoor.py --port <free port> --with-playwright \
-  --command "transcript write control_surface_laws --file dev_docs/agents/transcripts/control_surface_laws.yaml" \
-  --command "transcript run control_surface_laws"
+  --command "macro write control_surface_laws --file dev_docs/agents/transcripts/control_surface_laws.yaml" \
+  --command "macro run control_surface_laws"
 ```
 
 (one invocation: a scratch document's lifetime is per-invocation, so a `write` in one call and a `run`
@@ -230,6 +230,9 @@ button in the second box, then drag off it before letting go. Watch the two mete
 ---
 
 # Hand-off: the three Faust call sites
+
+This is the original cross-branch handoff, not a current task list. Check the current Faust
+implementation before applying any of the examples below.
 
 **Nothing under `src/jvmMain/kotlin/afield/four/synth/` was touched by this branch** — a sibling branch
 owns the Faust package tonight. All three of the "known gaps" at the bottom of `public/docs/faust.md`

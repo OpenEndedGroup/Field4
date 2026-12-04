@@ -7,8 +7,8 @@
 
 ```bash
 python3 tools/field_backdoor.py --port 9481 \
-  --command "transcript write splatdemo --file dev_docs/assets/splat_cpu_raster/splat_cpu_raster.yaml" \
-  --command "transcript run splatdemo"
+  --command "macro write splatdemo --file dev_docs/assets/splat_cpu_raster/splat_cpu_raster.yaml" \
+  --command "macro run splatdemo"
 ```
 
 **Move `cropFar`** — marked `>>> MOVE THIS ONE FIRST <<<` in the box. It starts at `1.60f`, which
@@ -23,12 +23,12 @@ the same thing and the demo still runs.
 it to have a hand-written entry in `public/docs/agent_transcripts.md`, to be classified in one of
 `DemoTranscriptExecSmokeTest`'s three sets, and — unless it is in
 `AgentTranscriptMaterializer.EXCLUDE` — to carry an `Open ↗` link to a *committed* materialized bundle.
-That bundle is a generated artefact, and regenerating generated artefacts is a post-merge step rather
-than something a feature branch does.
+That bundle is a generated artefact. The lander regenerates it on the integrated tree; a feature
+branch can also regenerate it locally for review.
 
-Putting it in the corpus would therefore have meant either shipping a dead link, or adding the demo to
+Putting it in the corpus at the time would therefore have meant either shipping a dead link, or adding the demo to
 `EXCLUDE` — which means "not self-contained", the opposite of what this one is, and which would stop
-the welcome screen offering it. So the yaml lives here, where `transcript write --file` reaches it just
+the welcome screen offering it. So the yaml lives here, where `macro write --file` reaches it just
 as well (the path is arbitrary; that is how it was tested). Promoting it into the corpus later is a
 small, deliberate piece of work: an index paragraph, an entry in the exec set, and one bundle
 regeneration.
@@ -68,9 +68,9 @@ policy is not to commit that capture: "one is tens of megabytes and would be som
 than a fixture". Regenerate them with:
 
 ```bash
-run-jvm-main afield.graphics.render.SplatToolsKt sheet ~/Downloads/circle-05-a120p0_00001_ out/
-run-jvm-main afield.graphics.render.SplatToolsKt frame  ~/Downloads/circle-05-a120p0_00001_/frame_000060.compressed.ply out/
-run-jvm-main afield.graphics.render.SplatToolsKt stats  ~/Downloads/circle-05-a120p0_00001_/frame_000060.compressed.ply
+python3 tools/field_backdoor.py --command "run-jvm-main afield.graphics.render.SplatToolsKt --arg sheet --arg '$HOME/Downloads/circle-05-a120p0_00001_' --arg out/"
+python3 tools/field_backdoor.py --command "run-jvm-main afield.graphics.render.SplatToolsKt --arg frame --arg '$HOME/Downloads/circle-05-a120p0_00001_/frame_000060.compressed.ply' --arg out/"
+python3 tools/field_backdoor.py --command "run-jvm-main afield.graphics.render.SplatToolsKt --arg stats --arg '$HOME/Downloads/circle-05-a120p0_00001_/frame_000060.compressed.ply'"
 ```
 
 ## Reading a splat PNG without being fooled

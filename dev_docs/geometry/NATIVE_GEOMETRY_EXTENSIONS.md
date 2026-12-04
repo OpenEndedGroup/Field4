@@ -1,8 +1,12 @@
 # Native geometry extensions: Phase 0 note
 
-Status: reconnaissance done, nothing implemented yet. This covers three optional native modules:
-Morse–Smale complexes, polyvector line vectorization (Bessmeltsev–Solomon), and principal-curve
-forests.
+This is the historical Phase 0 reconnaissance. The three modules were subsequently implemented:
+[Morse–Smale](../../public/docs/morse_smale.md), [polyvector line vectorization](../../public/docs/polyvector.md),
+and [principal curves](../../public/docs/principal_curves.md). Their native sources live under
+`native/field-morse-smale/`, `native/field-polyvector/` and `native/field-principal-curves/`;
+the corresponding Kotlin packages are in `afield.geometry`. The proposed design, licensing notes
+and platform-risk statements below describe the initial plan; verify current behavior and
+licenses in the source and build before relying on them.
 
 ## What we reuse
 

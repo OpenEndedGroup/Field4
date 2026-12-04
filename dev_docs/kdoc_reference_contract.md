@@ -1,18 +1,21 @@
 # The KDoc → reference contract
 
-Everything Field says about its own API in the editor and on the docs site comes from one place: the
-`/** … */` blocks in `src/`. There is no second source, no hand-maintained API page, and no Dokka.
-That makes the pipeline cheap and honest — and it means a KDoc that fails to *attach* to the right
+The generated reference and parts of the editor's API documentation draw on the `/** … */` blocks
+in `src/`; authored guides and other completion sources also exist. A KDoc that fails to *attach* to the right
 declaration is published as another symbol's description, silently.
 
 This note is the contract: what the extractor can and cannot see, what the guard enforces, and how
 to write a block that will actually land where you meant.
 
+The source-root expansion and file-count investigations below are historical. The current generator
+scans all of `src/jvmMain/kotlin`, including implementation and harness files, which it marks rather
+than excludes. Consult `StdlibReferenceGenerator.kt` for the current classification and inputs.
+
 ## The pipeline
 
 ```
 src/**/*.kt
-  └─ KDocExtractor.extractKDocs            (afield/ai/core/completion/KDocExtractor.kt)
+  └─ KDocExtractor.extractKDocs            (afield/tools/docs/index/KDocExtractor.kt)
        └─ KotlinSourceIndex.parseTopLevelDefinitions   — kdoc joined to declaration BY LINE NUMBER
             ├─ the completion documentation panel + semantic index (in-app)
             └─ StdlibReferenceGenerator    → public/docs/reference/*.md   (committed, drift-guarded)
@@ -146,9 +149,8 @@ will not reach the page. The guard treats them as benign, annotated or not.
 3. Never write `/**` or `*/` inside a KDoc. Kotlin block comments **nest**, so an inner `/**` needs a
    matching close, and an inner `*/` ends the block early — a `"**/*.wav"` glob quoted in a comment
    broke a build on 2026-07-27. Say "the opening marker" instead.
-4. If you touch a summary in `afield.stdlib` or `afield.visualization`, run
-   `./gradlew generateCodebaseReference` and commit the regenerated pages. **And note that those two
-   packages are not the only input** — see below.
+4. If you touch KDoc or another reference input, run `./gradlew generateCodebaseReference` and
+   inspect the regenerated pages. Public-page code spans are also inputs, as described below.
 
 ### The reference also depends on every public docs page
 
@@ -175,17 +177,15 @@ Three consequences, in increasing order of nastiness:
 
 Practically: if you are editing a public docs page and want to leave the reference alone, keep the
 edit **prose-only** — correct numbers, alt text and sentences, but do not add or remove backticks or
-fenced blocks. If you do change code spans, run `./gradlew generateCodebaseReference` and commit the
-regenerated pages in the same commit, exactly as for a KDoc change.
+fenced blocks. If you change code spans, `./gradlew generateCodebaseReference` shows the resulting
+reference changes locally. The landing queue regenerates the reference on the integrated tree.
 
-**Adding a whole new page always drifts it**, so there is no prose-only escape there — a page that
-names stdlib symbols in code spans is exactly what `buildEvidenceIndex` is looking for. And the
-"same commit" rule inverts when **several branches are in flight at once**: whichever branch
-regenerates is stale the moment a sibling's page lands, because the ranked `Used in:` links are
-computed over the whole corpus. In that situation the right move is to commit the page *without*
-regenerating, say so in the commit message (`git commit --no-verify`, since the pre-commit hook runs
-`checkCodebaseReference`), and regenerate **once** after the merges. A red
-`checkCodebaseReference` on a docs-only branch is then expected, not a failure to investigate.
+Adding a page that names stdlib symbols in code spans can change the evidence index. Concurrent
+branches can also change the ranked `Used in:` links because they are computed over the whole
+corpus. Follow [the landing procedure](../AGENTS.md#landing-on-main): commit normally, run the
+precheck, and enqueue; the lander regenerates generated artifacts against the integrated tree.
+Investigate a failing reference check rather than bypassing hooks or treating the failure as
+automatically expected.
 5. Check your claims against the implementation. The reference is only as trustworthy as its worst
    row, and `afield.tools.testing.DocumentedBehaviourTest` exists because several of those rows were wrong
    in ways only reading the code could reveal.
@@ -458,7 +458,10 @@ while raising the published total from 307 to 330 — which is as plainly as it 
 "annotated" and "published" are independent, and why a census built on the annotation could never
 have found this gap. The predicate that finds it is `SOURCE_ROOTS` membership.
 
-### Adding a source root to the reference
+### Adding a source root to the reference: historical procedure
+
+The procedure below describes the former selective-root catalog. The current JVM source root is
+already included wholesale; consult the generator before applying these steps to another source set.
 
 Written for the language packages and generalised when `afield.simulation.physics`,
 `afield.simulation.kratos`, `afield.geometry.mesh.tetgen` and `afield.graphics.scene.fabricated` went through the same seven steps.

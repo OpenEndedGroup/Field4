@@ -19,7 +19,8 @@ them with KDoc/AI docs and ships them to the browser, where `fieldSuggest.js` do
 grouping, the category titles and the documentation pane; see
 [`completion_popup_cover.md`](completion_popup_cover.md) for that half and the test that covers it. If the
 sidecar is absent, slow, erroring, or returns nothing, the request transparently falls back to the
-compiler-grade **K1** delegate — so AA is never *worse* than K1 in coverage.
+compiler-grade **K1** delegate. A nonempty but incomplete AA result suppresses that fallback, so
+the fallback alone does not guarantee K1-equivalent coverage.
 
 The popup also records the actual request → presented-order revisions → accepted/dismissed outcome for
 completion self-improvement. See [`completion_interaction_logs.md`](completion_interaction_logs.md) for
@@ -133,7 +134,7 @@ dependencies. `complete()` (`:84`):
   (`classpathRoots`, `:60`) — this includes afield's own compiled output, which the sidecar needs to
   resolve Field's own types.
 - POSTs a `Req { snippet, cursor, preamble, declarations, implicitReceivers, classpathRoots,
-  limit=200 }` JSON
+  limit=1200 }` JSON
   (`:95-108`) with a bounded timeout (default 4 s).
 - maps the response to `CompletionResult.Success` (`:133`), mirroring the K1 delegate's `extraInfo`
   (`receiverType`, `receiverQualifiedName`, `:125-130`) so the server's doc-enrichment pipeline attaches
@@ -579,7 +580,7 @@ prior working perfectly *within* a section — `lineTo`, `cubicTo`, `here` are r
 
 Five of FLine's eight common members are filed under someone else's category, so the popup renders them in a
 different **section**, after all ~70 Graphics rows. `KotlinSourceIndex.getCompletionCategoryForSymbol`
-resolves a contested simple **name** by first match, `afield/stdlib/Functions.kt` is
+resolves a contested simple **name** by first match, `afield/math/functions/Functions.kt` is
 `@file:CompletionCategory("Math")` and declares a `moveTo`, and `FLine.kt` carries no file category at all
 (nor do 33 of the 35 files in `afield/graphics/`). So the name lookup answers "Math" and short-circuits.
 
@@ -682,11 +683,10 @@ Standalone AA **cannot** enumerate a *binary* package's members by prefix
 exact name (`findTopLevelCallables`, `findClassLike`, `findTypeAlias`). So `AaSymbolIndex`
 (`AaCompletion.kt:288#data class AaSymbolIndex`) scans the binary classpath roots once with ASM to learn which callable /
 classifier / type-alias names exist per imported package, then AA resolves them on demand by exact name.
-The index is disk-cached under the sidecar scratch dir, keyed by a stat-only classpath fingerprint
-(`buildOrLoad`, `:112`; fingerprint `:130`), so a recompile transparently rebuilds it and an unchanged
-classpath loads it instantly. Type aliases (which have no `.class`) are read from each file facade's
-`@Metadata` proto (`MetadataVisitor`, `:238`). `FORMAT_VERSION` invalidates every cache when the scan's
-semantics change.
+The index is disk-cached under the sidecar scratch dir, keyed by a classpath fingerprint and the
+scan's own class-byte hash; an unreadable scanner class bypasses the cache. Type aliases (which have
+no `.class`) are read from each file facade's `@Metadata` proto (`MetadataVisitor`). See the cache
+invalidation discussion above for the distinction between classpath file metadata and scanner bytes.
 
 The scan carries three maps beyond the by-package name lists, each answering a question the by-prefix
 lists cannot:
@@ -819,7 +819,8 @@ var activeCompletionBackend = when (System.getProperty(
 | **Empty AA result** (incl. warmup) | `AaCompletionClient.kt:191` | `resp.candidates.isEmpty()` |
 | Timeout / network / any exception | `AaCompletionClient.kt:226` | `error ${it.javaClass.simpleName}` |
 
-So AA is strictly additive: worst case you get exactly the K1 experience. The K1 delegate itself is
+Fallback protects the cases listed above; a nonempty incomplete AA answer can still omit a K1 result.
+The K1 delegate itself is
 warmed ahead of time (`warmCompletion`/`warmCompletionAsync`, `KotlinInterface2.kt:587,603`) so the first
 real request — and every fallback — is fast and doesn't re-enter the compiler mid-analysis.
 

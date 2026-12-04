@@ -61,21 +61,10 @@ The second pair's "before" needs **no reverted file** — `Coplanarity.SINGLE_PL
 one-axis-per-FLine behaviour exactly, every ring in one plane whatever its geometry says, so both
 halves come out of one run and the before cannot rot away from the code.
 
-The first pair's before still needs the old recipe, because the frame it shows is not reachable from
-any current parameter:
-
-```
-git checkout 590e1f781 -- src/jvmMain/kotlin/afield/geometry/path/FLine.kt
-AFIELD_TESSELLATION_RENDER_OUT=dev_docs/agents/artifacts/tessellate_facing \
-  ./gradlew jvmTest --tests 'afield.geometry.path.TessellationFacingRenderTest'   # fails, as it should
-mv dev_docs/agents/artifacts/tessellate_facing/cube_faces.png \
-   dev_docs/agents/artifacts/tessellate_facing/before_590e1f781.png
-git checkout HEAD -- src/jvmMain/kotlin/afield/geometry/path/FLine.kt
-```
-
-Since 2026-08-03 that checkout no longer compiles against the current test file — `tessellate` has
-gained a `coplanarity` parameter and the multi-plane tests use it — so the honest way to get that
-image is the committed PNG, or to revert the test file to `590e1f781` as well.
+The first pair's before image needs historical source and is not reachable through a current
+parameter. Use the committed PNG as evidence. To reproduce the historical run, use a separate
+checkout of `590e1f781`, including its matching test; the old source does not compile against the
+current test's `coplanarity` parameter. Do not replace source files in an active checkout.
 
 Without the environment variable every test renders to a temp directory and asserts there, so an
 ordinary test run never writes into the repository.

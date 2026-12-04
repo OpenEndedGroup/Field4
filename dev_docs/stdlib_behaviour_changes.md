@@ -5,8 +5,8 @@ Some fixes in `afield.stdlib` change what already-written box code *computes*, n
 capture may be sitting on the old numbers. This file is the durable record — the nightly worklog is
 routinely stripped at merge time, so release notes do not belong there.
 
-Entries are oldest first. Each one says what changed, in which direction, and what was swept for
-callers.
+Entries mostly follow the original change date, with later follow-ups beside their topic. Each says
+what changed, in which direction, and what was swept for callers at the time.
 
 ---
 
@@ -209,6 +209,10 @@ fit path.
 
 ## 2026-08-26 — `fromContext` stopped seeing this box's own variables (`nightly/2026-08-26/2-salvage-verification`)
 
+This section records the 2026-08-26 behavior and verification. Its references to then-current
+example counts and accepted failures are historical; current renderer-child box code uses the
+inherited `renderer` directly, as described in [the agent quick reference](agents/AGENT_QUICK_REF.md).
+
 The change landed in bafa9ee5f (`afield.four.modules`, `Mesh.kt`), whose commit message says the
 headline fix "is committed on the strength of its reasoning and the fact that its test compiles, not
 on a green run." This entry is what a green run, and a red one, then said.
@@ -322,7 +326,11 @@ pixels are only checked by the `afield_four_graphics.md` docs capture, which is 
 not a catalog id. That page opens ten of its examples with `val renderer: Renderer = fromContext()`,
 so it is the largest single consumer of this idiom with no smoke behind it. Named, not closed.
 
-### `docs.rectsl.sdf` is a third pre-existing red on `main`, and nothing can record it
+### The historical `docs.rectsl.sdf` failure and the missing smoke-failure register
+
+This is the historical 2026-08-26 observation. The smoke runner now has its own explicit register,
+`dev_docs/testing/expected_smoke_failures.json`; do not infer that this particular failure is
+currently present or registered from the account below. Check the register and a current run.
 
 Not a consequence of this change. Not a consequence of this branch. Measured at `730440b80` itself,
 in this worktree detached to that commit with **none** of this branch's commits present (checked:

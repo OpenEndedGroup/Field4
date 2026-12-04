@@ -173,7 +173,7 @@ are exact in both configurations and would dilute the comparison.
 
 **Equal sample budgets have to be made, not assumed.** `awaitSamples` polls, and the
 render thread can fit one more dispatch in between the poll and `paused = true`. A
-sixteen-sample overshoot at 256 samples is a one-percent difference that looks exactly
+sixteen-sample overshoot at 256 samples is a 6.25% difference that looks exactly
 like a shading change — it is what first broke the bit-for-bit inert check.
 `PathTraceEmitterGpuSmoke.matched` runs the second configuration against whatever
 count the first actually reached and retries until they agree.
@@ -211,8 +211,8 @@ uv run --project . --group backdoor python tools/field_backdoor.py \
   --command 'wait-output pt_emitter_check --contains "EMITTER CHECK DONE" --timeout 2700'
 ```
 
-`println` from a box goes to the box's output, not the server's stdout, so the numbers
-are in `.field-backdoor/logs/*.managed-server.log` rather than on the terminal.
+Library `println` calls go to server stdout; box-code `println` goes to the box's output.
+For this historical smoke, the library's numbers are in the managed-server log.
 The original compute-only run took about four minutes on an M1 Max. The suite now runs
 `COMPUTE_BVH` and, when enabled, `RAY_QUERY`, writing captures in
 `build/emitter-check/<backend>/`. Every statistical assertion runs unchanged on each backend.

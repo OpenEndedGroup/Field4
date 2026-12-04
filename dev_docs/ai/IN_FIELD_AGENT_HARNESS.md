@@ -78,7 +78,7 @@ applied at once. Unlike `EditFile` it is not a provisional proposal.
   "execution" is a table. The tools are gated on `ToolExecutionContext.fieldGraph`, which is wired in
   the backdoor context (`Ai4BackdoorTools.buildContext`), in every `AgentTask`, and (after Marc's
   review) in every chat path through one factory, `FieldGraphTools.forTurn` (table above).
-- **`ScriptedLlmBridge`** (`ai/core/ScriptedLlmBridge.kt`) replays tool calls through the real
+- **`ScriptedLlmBridge`** (`ai/models/ScriptedLlmBridge.kt`) replays tool calls through the real
   registry. `${Tool.field}` placeholders take values from earlier results, and it records what it was
   given. Its provider is `scripted`, so a scripted pass can never be read as a model's.
 - **`AgentTaskRunner`** (`ai/agent/AgentTask.kt`) takes an `AgentTaskRequest` (goal, checks, setup,
@@ -110,8 +110,8 @@ better formatted and lets the person continue the conversation. The custom HTML 
   start gets 10 minutes. The reply is taken only from what the history gained after dispatch,
   following a `<<you>>` block that carries this goal, so another turn's reply is never returned.
 - The panel turn's visible user message is the goal alone. The headless task framing ("nobody can
-  answer questions") is used only by non-panel tasks. The panel's own round limit applies;
-  `maxToolRounds` is not passed through `ai-assist`.
+  answer questions") is used only by non-panel tasks. `maxToolRounds` now reaches the panel turn,
+  clamped to 1–64; see [request recovery](AI4_OPENAI_EFFICIENCY.md#verification-and-remaining-work).
 
 Verified live (openai gpt-6-astra, 3 turns):
 1. Demo live box: the panel showed the model's tool calls, its reply, and the verdict block.
@@ -400,9 +400,10 @@ not a new runner:
   work in one `RepoScope`: a root, readable globs and writable globs. A path that is absolute, has a
   `..`/`.`/empty segment, starts at `.git`, passes through a symbolic link, resolves outside the root, or
   matches no glob is refused with the reason. Patch and overwrite refuse a file whose first five lines
-  say `DO NOT EDIT`. The tools are gated on `ToolExecutionContext.repoFiles`, which only a task with a
-  `repoRoot` wires, so no chat sees them and `ai4_tools.md`'s catalogue (a box chat's) does not list
-  them. `RepoFileToolsTest` pins the confinement.
+  say `DO NOT EDIT`. The tools are gated on `ToolExecutionContext.repoFiles`. Initially only a task
+  with `repoRoot` wired it; current document-chat and backdoor contexts can also use
+  `FieldCheckoutRepo` for the running Field checkout, unless disabled. Task-specific scopes still
+  constrain their roots and globs. `RepoFileToolsTest` pins the confinement.
 - **The job**: `AgentTaskRequest.repoRoot`/`repoRead`/`repoWrite` (result: `repoWritten`); the prompt
   gains one paragraph naming the root, both lists, and that there is no shell. Backdoor:
   `agent-task --goal-file F --repo-root R --repo-read G --repo-write G`.
@@ -519,7 +520,7 @@ the lander's fix. The one measured failure that was AI4's own — widening `Pers
 allowlist instead of fixing the flagged string, 3/3 runs — is gone with a new `FIXER_PROMPT` rule
 (3/3 correct). Results, failure modes and how to replay: [AI4_FIXER_BENCH.md](AI4_FIXER_BENCH.md).
 
-## What is not done
+## Limits recorded in the 2026-10-29 pass
 
 - ~~No native box screenshot tool~~: done 2026-09-30 (`ViewBoxOutputRequest`).
 - ~~`RunBoxRequest` on code that never returns blocks the Runloop~~: fixed 2026-10-26. On timeout

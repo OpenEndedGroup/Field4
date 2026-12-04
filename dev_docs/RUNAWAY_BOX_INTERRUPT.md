@@ -9,15 +9,15 @@ Source: `src/jvmMain/kotlin/afield/runtime/lifecycle/BoxInterrupt.kt`.
 
 ## How it works
 
-- **Instrumentation.** `KotlinInterface2.evaluate*` calls `BoxInterrupt.instrument(snippet, label)`
-  just before `evaluator.eval`. It rewrites the `.class` entries of the snippet's
+- **Instrumentation.** `KotlinInterface2.evaluate*` calls `BoxBytecode.instrument` just before
+  `evaluator.eval`; its interrupt pass rewrites the `.class` entries of the snippet's
   `KJvmCompiledModuleInMemory.compilerOutputFiles` (a mutable sorted map in the current compiler;
   if it ever becomes read-only, a warning is logged once and box code is simply not interruptible)
   with the compiler's shaded ASM: `INVOKESTATIC BoxInterrupt.poll()` at every method entry (not
   `<init>`/`<clinit>`) and before every backward jump or switch. `COMPUTE_MAXS` only: the call
   has no stack effect and is never placed at a label, so stack-map frames stay valid and no class
-  loading happens. Instrumented modules are remembered (weakly), so the rerun compile cache's
-  re-evaluation does not instrument twice.
+  loading happens. The shared bytecode pipeline keeps originals weakly and rewrites only when the
+  requested pass set changes; see [BOX_BYTECODE_PASSES.md](BOX_BYTECODE_PASSES.md).
 - **poll()** is one *opaque* read (`AtomicReference.getOpaque`) and a null check. When a request targets the current thread it
   clears itself and throws `BoxInterruptedError` (an `Error`, so box `catch (e: Exception)` does not
   swallow it). The evaluator reports it as the run's error; Framer and other dispatch already catch
@@ -30,8 +30,9 @@ Source: `src/jvmMain/kotlin/afield/runtime/lifecycle/BoxInterrupt.kt`.
 - **Watchdog** (`afield-runloop-watchdog`, daemon, started by `Runloop.start`): polls
   `Runloop.runLoop.frame` every 100 ms. After `AFIELD_RUNLOOP_WATCHDOG_REPORT_MS` (1500) of no
   frame it logs `warn,runloop,watchdog` with the culprit box and the top of the Runloop stack;
-  after `AFIELD_RUNLOOP_WATCHDOG_INTERRUPT_MS` (30000, `0` = never) it requests an interrupt, but
-  only if a snippet class is on the stack. A request is withdrawn as soon as the frame advances, so
+  after `AFIELD_RUNLOOP_WATCHDOG_INTERRUPT_MS` (30000, `0` = never) it requests an interrupt when
+  a snippet class is on the stack and the Runloop has spent at least half the allowance on CPU;
+  at four times the allowance it interrupts regardless of CPU time. A request is withdrawn as soon as the frame advances, so
   it can never land later in unrelated box code.
 - **Naming the culprit.** `RunScope.current()` and `Box.context` are thread-locals, unreadable from
   the watchdog; instead each instrumented class name is recorded against its box label, and the
@@ -84,7 +85,7 @@ Loops that call functions are dominated by the call.
   woken, see above). Such stalls are still reported.
 - Only Kotlin box code (K2 engine) is instrumented; Python, Clojure, JS boxes are not.
 - `Thread.stop` is unsupported since JDK 20, so there is no non-cooperative escape.
-- A legitimately long synchronous computation (> 30 s on the Runloop) is now interrupted. Move it
+- A legitimately long synchronous computation can be interrupted after its allowance. Move it
   off the Runloop or raise the threshold. The limit was 5 s until 2026-10-27, which interrupted
   docs examples that compute for a few seconds in their body (`a_pen_that_sees` at 5046 ms). The
   docs runner starts Field with 300000 (5 minutes); its own per-capture timeouts govern there.

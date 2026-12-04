@@ -106,7 +106,7 @@ showMesh(
 <!-- field-box id="gradient" index="1" -->
 
 ```edn [field-box id="gradient" role="properties"]
-{"id" "gradient" "index" 1 "name" "1 - A solid, and its exact gradient" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A solid, and its exact gradient" "_tombstone" false "frame" #afield/rect [40.0 40.0 700.0 470.0] "preamble" ""} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gradient_code_.kt" "lines" 86 "characters" 3637 "sha256" "dcb19c9aebb4d123adecca8ea3fef1c33c7ac1907dd4049c0089719bc63dd498"}]}
+{"id" "gradient" "index" 1 "name" "1 - A solid, and its exact gradient" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A solid, and its exact gradient" "_tombstone" false "frame" #afield/rect [40.0 40.0 700.0 470.0] "preamble" ""} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gradient_code_.kt" "lines" 86 "characters" 3637 "sha256" "1f80a76425630b054e6e8051cfd1e3c144e468dd6ac3108e7455fc8f9b321ccb"}]}
 ```
 
 ```kotlin [field-property box="gradient" name="code" path="gradient_code_.kt"]
@@ -181,7 +181,7 @@ println()
 
 /*
 The same four points, for the POSITION gradient — and the last one is the interesting
-one. At the ball's own centre sqrt(x2+y2+z2) has an infinite derivative, so the analytic
+one. At the ball's own centre sqrt(x2+y2+z2) has no position derivative, so the analytic
 answer is not a number and the check reports 0/3 usable rather than pretending. The
 PARAMETER gradient at that same point is exact: d/d(radius) = -1 everywhere, including
 there. That asymmetry is why fitting works at all on shapes full of radial primitives.
@@ -273,7 +273,7 @@ println("A pointwise min gives the WHOLE derivative to whichever child is neares
 println("that is nowhere nearest receives exactly 0.0 from every sample, and a descent on")
 println("it reports convergence immediately, because the gradient really is zero.")
 println()
-println("A smooth blend has no kink at all — it is C1 everywhere — so every child within k")
+println("The smooth blend rounds the union seam, so a child within k")
 println("of the seam contributes. That is the inversion this reading turns on: SmoothUnion")
 println("and SmoothDifference are the two nodes the EXACT lowering refuses outright, and")
 println("they are the two this one is best at. If a shape is going to be fitted, those are")

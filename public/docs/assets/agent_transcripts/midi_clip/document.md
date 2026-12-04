@@ -25,7 +25,7 @@ On macOS the IAC driver appears as two entries with the SAME name, one output an
 input, so a name alone does not identify a device: check the direction.
 
 ```edn [field-box id="midi_devices" role="properties"]
-{"id" "midi_devices" "index" 0 "name" "What can this machine see?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What can this machine see?" "_tombstone" false "frame" #afield/rect [60.0 2040.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "midi_devices_code_.kt" "lines" 44 "characters" 1841 "sha256" "d61d80f84251aebd45522fa5bde20e2bc135e63d1d29f782aa57c0e58cdede91"}]}
+{"id" "midi_devices" "index" 0 "name" "What can this machine see?" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What can this machine see?" "_tombstone" false "frame" #afield/rect [60.0 2040.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "midi_devices_code_.kt" "lines" 44 "characters" 1814 "sha256" "2d5b59965d0bd1e84ac676c712068fccfc2716d74760a1e09ce4225ecbf3cff3"}]}
 ```
 
 ```kotlin [field-property box="midi_devices" name="code" path="midi_devices_code_.kt"]
@@ -61,7 +61,7 @@ markdown(
     |---|---|---|---|
     $rows
 
-    **Hardware ports:** ${if (hardware.isEmpty()) "none - nothing is plugged in, and only the JDK's software synth and sequencer are present." else hardware.joinToString { it.name } + "."}
+    **Hardware ports:** ${if (hardware.isEmpty()) "none reported by the JVM; check device connections and drivers." else hardware.joinToString { it.name } + "."}
 
     To drive a device, `MidiDevices.openOutput(handle)` gives a `MidiOutput` with
     `noteOn`/`noteOff`/`controlChange`/`programChange` and a blocking `play(clip)`.

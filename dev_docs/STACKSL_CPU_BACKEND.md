@@ -34,8 +34,9 @@ every one of those rewrites is a chance for the CPU arm to disagree with the GPU
 Parsing the emitter's output instead buys two things the per-word approach cannot:
 
 - **zero edits to `StackSL.kt`**, so it cannot regress the GPU path;
-- **no possible drift**, because both backends read one string. Change what `fbm` compiles to and
-  this backend changes with it on the next call, with no edit here.
+- **one emitted program**, so changes to what `fbm` compiles to reach both backends. The CPU
+  interpreter's semantics and the GPU's implementation can still differ; the comparisons below
+  measure those differences.
 
 ## The subset, measured rather than guessed
 

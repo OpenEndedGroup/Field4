@@ -14,7 +14,7 @@ is `public/docs/dmx_lighting.md`; the loadable demo is `public/docs/assets/dmx_l
 | `src/jvmMain/kotlin/afield/io/dmx/Patch.kt` | `Slot`, `FixtureProfile`, `Fixture`, `Patch` (allocation, mappers, `animate`) |
 | `src/jvmMain/kotlin/afield/io/dmx/DmxVisual.kt` | `toFLines`, `universeToFLines`, `showPatch`, `showUniverse`, `renderLinesPng` |
 | `src/jvmMain/kotlin/afield/io/dmx/DmxBox.kt` | box ownership (`artnetOut`/`sacnOut`/`artnetIn`/`sacnIn`), `artPoll` |
-| `src/jvmTest/kotlin/afield/dmx/*` | 11 byte-layout tests, 17 service tests, 2 demo-bundle tests |
+| `src/jvmTest/kotlin/afield/io/dmx/*` | 11 byte-layout tests, 17 service tests, 2 demo-bundle tests |
 | `dev_docs/dmx/independent_decode.py` | Python decoders/senders written from the protocol documents |
 
 ## Design decisions
@@ -137,10 +137,8 @@ start codes; no sequence-based reordering for Art-Net (optional in the spec). Ar
 treats any ArtSync as applying to every held source, where the spec narrows it to the controller
 that sent the ArtDmx. No hardware was driven: every test was loopback on one Mac.
 
-`afield.io.dmx` is not in `StdlibReferenceGenerator.SOURCE_ROOTS`, so it has no rows in
-`public/docs/reference/`. Adding a root is treated in that file as its own change (a blurb, a
-category page — this package's category is `Lighting`, which has no page — and corpus-global
-evidence links), so it was left for one.
+At the time of this investigation the package was absent from the generated reference. It is now
+included in [the Lighting reference](../public/docs/reference/lighting.md).
 
 ## Scale (measured 2026-09-27, one box, loopback, an aarch64 Mac that other agents were also building on)
 

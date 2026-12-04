@@ -52,7 +52,8 @@ The one thing it will not do is describe the rules again in Kotlin. This tree al
 "parity" test that compares Kotlin to Kotlin and therefore never runs the JavaScript; a second would
 have been worse than none.
 
-Two tests, for two kinds of failure:
+The original two tests covered two kinds of failure; the suite has since grown to include
+rank, corpus and category-weight coverage:
 
 1. **`the popup ranks, groups and renders the way the editor expects`** — 24 behaviour cases.
 2. **`every completion category has a correct popup title`** — the class-level guard (below).
@@ -83,7 +84,11 @@ no-op. Deliberate aliases live in one readable map (`intentionalAliases`) — to
 **If this test fails on a category you just added:** add the correct spelling to the `known` map in
 `titleForCategory` in `fieldSuggest.js`. That is the whole fix; the failure message says so.
 
-## Two contract facts worth knowing before you edit ranking
+## Ranking observations from the original audit
+
+These observations describe the measured revision. The current suite also checks that every
+server category has a `CATEGORY_WEIGHT` row; inspect the current ranker and tests before using
+the old category-weight findings as a description of today's behavior.
 
 Both were discovered by writing these cases, and both surprise people:
 
@@ -222,7 +227,7 @@ least one, and no mutation survived unnoticed:
 ./gradlew --no-daemon jvmTest --tests 'afield.runtime.completion.FieldSuggestPresentationTest'
 ```
 
-All three tests print every case's PASS/FAIL line, so a failure in CI is readable without re-running
+The probe prints its cases' PASS/FAIL lines, so a failure in CI is readable without re-running
 anything. Needs `node` >= 14 (`afield.media.image.util.NodeTool` finds one that actually *meets* that floor,
 which matters on machines whose `PATH` starts with an ancient nvm entry). `AFIELD_SKIP_JS_TESTS=1`
 opts out — deliberately and visibly, rather than having the gate quietly stop testing anything.

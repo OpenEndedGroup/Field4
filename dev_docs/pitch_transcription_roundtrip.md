@@ -3,7 +3,7 @@
 Field could render notation to sound exactly, and could hear **rhythm** back
 ([`PatOnsetDetection.kt`](../src/jvmMain/kotlin/afield/audio/synth/PatOnsetDetection.kt)). It could not
 hear **pitch**, and it had no way to turn anything it heard back into something it can re-render:
-there is no mini-notation printer anywhere in the repo, in either direction. `public/docs/audio_render_analysis.md`
+at the time there was no mini-notation printer. `public/docs/audio_render_analysis.md`
 draws the loop — notate, render, analyse, revise — and its last arrow, *"→ revise the generating
 code"*, was drawn by hand.
 
@@ -362,13 +362,13 @@ supposed to be about.
 python3 tools/run_field_tests.py --id synth.pat.transcription --port 9631
 
 # regenerate the committed figures under dev_docs/assets/pat_transcription/
-python3 tools/field_backdoor.py --port 9631 run-jvm-main \
-  afield.audio.synth.PatTranscriptionGallery --arg "$PWD/dev_docs/assets/pat_transcription"
+python3 tools/field_backdoor.py --port 9631 --command \
+  "run-jvm-main afield.audio.synth.PatTranscriptionGallery --arg '$PWD/dev_docs/assets/pat_transcription'"
 ```
 
-Note that `field_backdoor.py` refuses to reuse a server whose sources changed after it started, and
-reports that refusal **only** to `.field-backdoor/logs/*.jsonl` — stdout and stderr are empty and the
-exit code is 1. If a backdoor call goes silent, read the newest session log before anything else.
+The backdoor reuses an automatic server only when it can establish that the server belongs to this
+checkout and has no newer sources. If a call fails, check the JSON verdict and its session log under
+`.field-backdoor/logs/`.
 
 ## The loadable version
 

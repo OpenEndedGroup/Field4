@@ -29,5 +29,5 @@ through the same openNURBS wrapper the reader uses. User-facing docs:
 
 `src/jvmTest/kotlin/afield/geometry/rhino/Rhino3dmWriterTest.kt`: layers (tree, colour,
 visibility), every kind's count, by-layer and by-object colours, `FLine` nodes identical to 1e-12,
-empty openNURBS log, and the reader's sample surviving load, save, load. Skips (passing)
-when the wrapper is not built, like the reader's tests.
+empty openNURBS log, and the reader's sample surviving load, save, load. It reports a JUnit skip
+when the wrapper is not built; `./gradlew checkOpenNurbsTests` builds it and fails on skips.

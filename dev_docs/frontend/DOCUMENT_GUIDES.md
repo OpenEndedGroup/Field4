@@ -70,7 +70,7 @@ While the panel is open it checks for changes every 2.5 seconds. Clean files ref
 
 **Place on canvas** creates a document file proxy (or opens the existing proxy). It points at the same file, with a `contents` property and shared Markdown preview. It does not create an independent copy. **Toggle Markdown Preview** switches notes and Markdown file proxies between reading and source. The guide's revision checks also detect edits made through that proxy.
 
-The first pass bounds files to 1 MiB, catalogue results to 128 and local images to 20 MiB. The renderer uses Field's existing Markdown implementation; raw HTML and embedded scripts are not supported. It is a reading/editing surface, not an execution or transcript runner.
+The first pass bounds files to 1 MiB, catalogue results to 128 and local images to 20 MiB. The renderer uses Field's existing Markdown implementation; raw HTML and embedded scripts are not supported. Saved macros run only through an explicitly activated macro link, as described above.
 
 ## Verification
 

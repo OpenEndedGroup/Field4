@@ -393,7 +393,7 @@ fline
 
 `hostTap` is not limited to graphics. FieldML records, lists, strings, numbers, and host values can all cross the boundary. This example sends a structured FieldML record into Field's JVM value visualizer:
 
-```diffstatic_runner {data-lang=fieldml screenshot="assets/fieldml_examples/viz_record_interop.png" wait="1.0" wait-output=true wait-output-kind=display wait-output-channel="model" capture="box" embed=true name="fieldml-viz-record-interop" w="760" h="260" alt="An output channel labelled model showing Field's value visualizer over the FieldML record: label maps to run 17, samples to a list beginning 3, 5, 8, 13, with a small cyan sparkline of those values beneath it, and a state row beginning ok maps to true. The capture is clipped and cuts every line off at the right edge."}
+```diffstatic_runner {data-lang=fieldml screenshot="assets/fieldml_examples/viz_record_interop.png" wait="1.0" wait-output=true wait-output-kind=display wait-output-channel="model" capture="box" embed=true name="fieldml-viz-record-interop" w="760" h="260" alt="An output channel labelled model showing Field's value visualizer over the FieldML record: label maps to run 17, samples to a list beginning 3, 5, 8, 13, with a small cyan sparkline of those values beneath it, and a state row beginning ok maps to true. The sparkline is clipped at the right edge."}
 let viz channel =
   hostTap "afield.ui.visualization.viz" { channel = channel }
 

@@ -44,6 +44,9 @@ justify: it is sized for the scheduler's stalls, not for this code's.
 
 ## Why there is no offline stand-in for the spatialised output
 
+This records the September decision against a separate implementation. A later capture uses the
+shipping threaded path itself; see [the binaural clip](#the-binaural-clip-2026-10-09) below.
+
 The arithmetic of the whole chain **is** faster than realtime — `PatSpatialBudgetProbe` drives dough
 engines and Steam Audio effects in a tight loop, with no thread and no ring — so a docs producer
 could have re-implemented the path end to end and published something that sounded right.

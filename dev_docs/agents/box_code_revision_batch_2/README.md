@@ -76,7 +76,7 @@ writes raw results under `build/box-code-revision/batch-2/`.
 
 ## Helper follow-up
 
-This batch uses the existing `rect` and `breakNext` helpers. The approved `markdownAppend`
-proposal remains an implementation follow-up beside `Box.markdown`; its run lifetime and cleanup
-ordering need verification when replacing this example's per-launch list. The helper list now
-points at the current package paths for drawing and argument labels.
+This batch used the existing `rect` and `breakNext` helpers. `markdownAppend` was implemented
+after this rehearsal; its contract and verification are in
+[the helper evidence](../box_code_helpers/OLDER_APPROVALS.md). The helper list points at current
+package paths for drawing and argument labels.

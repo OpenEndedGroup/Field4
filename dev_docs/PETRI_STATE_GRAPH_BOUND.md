@@ -55,8 +55,8 @@ python3 tools/run_field_tests.py --id petri.gallery --port <your port>
 To get the files, pass an output directory through the backdoor:
 
 ```
-python3 tools/field_backdoor.py --port <your port> \
-    run-jvm-main afield.examples.petri.PetriGallery --arg /tmp/petri-figures
+uv run --project . --group backdoor python tools/field_backdoor.py --port <your port> \
+    --command 'run-jvm-main afield.examples.petri.PetriGallery --arg /tmp/petri-figures'
 ```
 
 **One caveat, and it is worth knowing before you trust the output of that command.** The JVM that

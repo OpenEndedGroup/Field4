@@ -92,13 +92,12 @@ source would be a quiet lie about what was checked.
 `diffstatic` (1064), `diffstatic_runner` (639), `diff_runner` (4), `diff` (3); `data-lang=` carries
 the language.
 
-**A new `public/docs/**.md` selects the codebase-reference check at pre-commit.** Run
-`./gradlew generateCodebaseReference` and commit what it writes. Expect drift even when the symbol
-count does not move, because "Used in" is name-matched: this page's landing added itself as a
+**Generated reference drift.** "Used in" is name-matched: this page's landing added itself as a
 cross-reference on `Core.kt`, `Expr.kt`, `FieldMLCompiler.kt` and `TypedAst.kt` at a total of 14173
 symbols, unchanged. `dev_docs/kdoc_worklist.md` is a *capped* priority list, so the same landing
 pulled `Core.kt`'s undocumented `C*` classes in and displaced an equal number of other entries
-(52 lines each way). Never hand-edit either.
+(52 lines each way). The lander now regenerates affected reference artifacts on the integrated tree;
+see [the current KDoc contract](kdoc_reference_contract.md). Never hand-edit either.
 
 ## What the page found worth saying
 

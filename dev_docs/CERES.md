@@ -10,6 +10,10 @@ open. Two things motivated it: the polyhedron realizer in `afield.geometry.polyt
 second-order solver, and the wrapper looked like it should be general infrastructure rather than a
 one-off for architectural constraint editing.
 
+Later geometric checks found that the measured `kkC` Ceres solution self-intersects despite its
+small tangency residual. Read the numerical comparisons below as solver-objective measurements,
+not proof that the result is a valid canonical body; see [the polytope analysis](POLYTOPE_ALGEBRA.md).
+
 ## The build, before and after
 
 **Before.** `libs/libken_ceres_jvm.dylib` was a committed binary with no in-tree source. It was
@@ -74,14 +78,14 @@ it exists. Ask for a solve without it and the refusal names the command.
 One cost worth stating plainly, because it lands on someone who is not working on the solver: the
 public docs build now has a prerequisite. `public/docs/polytope_examples.md` captures
 `kkc_canonical.png` by calling `relaxWithCeres`, so on a fresh clone that one figure cannot be
-regenerated. The default incremental build already skips it and keeps the committed asset, and
-`dev_docs/DOCS_RUNNER_GPU_CAPTURES.md` records that skipping it is sanctioned rather than a
-workaround — including the flag to pass if you are force-recapturing that page for some other
-reason.
+regenerated without the wrapper. An incremental build can reuse a valid committed capture, but
+warns if the prerequisite is missing because a stale capture may need it. A full recapture
+checks the prerequisite before running; build it with `./gradlew buildCeresRedistributable` or
+build all docs native prerequisites with `./gradlew buildDocsNativePrerequisites`.
 
 ### How the shippable one is built
 
-`buildCeresRedistributable` (or `native/ken-ceres/build_redistributable.sh` directly) produces a v3
+`buildCeresRedistributable` (or `tools/build_ceres_native.py` directly) produces a v3
 wrapper whose `otool -L` shows only `libc++` and `libSystem` — the property the old committed v1
 artifact had and the Homebrew-linked build does not — by statically linking a Ceres built from pinned,
 checksummed source:
@@ -103,8 +107,8 @@ And the script *asserts* the load commands rather than trusting the flags: anyth
 and `/System/Library` fails the build, because "I passed the static flag" and "the artifact is
 self-contained" are different claims.
 
-Verified against that artifact: all 42 checks that `./gradlew smokeCeres` now runs, 29 solves genuinely
-reporting `SPARSE_NORMAL_CHOLESKY` rather than falling back to dense, `kkC` and `kkD` still exact, and
+Verified against that artifact: all 42 checks that `./gradlew smokeCeres` then ran, 29 solves genuinely
+reporting `SPARSE_NORMAL_CHOLESKY` rather than falling back to dense, small `kkC` and `kkD` residuals, and
 zero lines of stderr noise.
 
 It now builds on all three platforms, and the pinned static build — not `find_package` — is the reason.
@@ -262,8 +266,8 @@ costs iterations it costs time, and it is the Ceres column that moved most: `tI`
 8.0 ms. Every timing in this document taken against the canonical plan moved when that landed; the
 ones below have been re-measured with it.
 
-The `kkC` row is not just a speed difference — the Kotlin solver never converges there, so Ceres is
-two orders of magnitude faster *and* four orders of magnitude more accurate.
+In this measurement the Kotlin solver did not converge for `kkC`, while Ceres reached a much smaller
+objective residual. That residual alone does not establish a non-self-intersecting body.
 
 That row is also the one honest caveat in this table. The Ceres side is stable to within about 10%
 across runs (6.0–6.7 ms, always 12 iterations); the Kotlin side varies between 580 ms and 1700 ms for
@@ -342,7 +346,8 @@ explicitly so the program stops depending on the embedding.
 
 ### Does it crack `kkC`?
 
-Yes — but only after finding out why it did not.
+It reaches a small residual after finding out why the earlier solver did not, but the measured
+result self-intersects.
 
 `kkC` is the standing counter-example in `dev_docs/POLYTOPE_ALGEBRA.md`: a 3-connected planar graph
 has a canonical form and neither implemented iteration finds this one. The first Ceres realizer did
@@ -719,7 +724,7 @@ tell you to:
 | | |
 |---|---|
 | `native/ken-ceres/` | wrapper source and CMake build |
-| `native/ken-ceres/build_redistributable.sh` | the shippable build: pinned Ceres/Eigen, static, quiet, self-containment asserted |
+| `tools/build_ceres_native.py` | the shippable build: pinned Ceres/Eigen, static, quiet, self-containment asserted |
 | `afield.math.optimization.ceres.CeresGeometry` | constraint vocabulary, program encoding, options, summary |
 | `afield.math.optimization.ceres.FfmCeresBackend` | the FFM binding, ABI detection, feature gating |
 | `afield.geometry.polytope.CeresRealization` | `RelaxationPlan` → `CeresProgram`, `relaxWithCeres` |

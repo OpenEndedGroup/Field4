@@ -17,7 +17,7 @@ are independent of both.
 | **1 — Write a MIDI file** | Renders two mini-notation patterns into a two-track `MidiClip` and writes a format-1 Standard MIDI File | The roll is FLines, not a picture of one: it goes out through `Box.lines`' own SVG renderer, the same path any drawn figure in Field takes. The file it writes opens in any DAW. |
 | **2 — Read it back** | Reads that file with no knowledge of what wrote it, and turns it back into a `PatPattern` | The PPQ, tempo, time signature, track split and track *names* all come out of the file itself. The roll here is drawn from the file, not from the clip box 1 held in memory. |
 | **3 — What can this machine see?** | Enumerates every MIDI device the JVM reports | The JDK always contributes Gervill and the Real Time Sequencer, so a non-empty list is **not** evidence of hardware. On macOS the IAC bus appears twice under the *same* name, once per direction. |
-| **4 — Hear it** | Auditions a chord, and reports which of two routes it took | It does not claim to have rendered audio when it has not. Field's JVM lacks the `--add-exports` that offline rendering needs, so this box will normally say so and point at `clip.playTo("Gervill")` instead. |
+| **4 — Hear it** | Auditions a chord, and reports which of two routes it took | Field's normal launcher now supplies the export needed for offline rendering. If it is unavailable in a differently launched JVM, the box reports the reason and suggests `clip.playTo("Gervill")`. |
 
 The surface these boxes exercise is documented in [`dev_docs/MIDI.md`](../../../MIDI.md), including
 two things worth knowing before building on it:

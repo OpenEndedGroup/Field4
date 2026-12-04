@@ -1,14 +1,17 @@
 # `chain.photo-to-solid` — the level-set reproducibility run, and how it was populated
 
-Displaced from `public/docs/chain_photo_to_solid.md` by the seventeenth documentation-voice-pass
-firing (2026-09-16). The page keeps what a user acts on — use `parallel = false` if a person is
-going to read the numbers, and the warning that the parallel path can be *confidently* wrong rather
-than visibly noisy. The population and the sameness criterion live here.
+**Historical evidence, superseded:** the current level-set API is sequential and the public page
+now compares grid and marched volumes. The earlier parallel-path discussion below records the
+original experiment; it does not describe the current page or an available `parallel` option.
 
-**Nothing below is asserted as a number.** The figure `chain-photo-levelset` is recaptured on every
-docs build and its `parallel = true` column comes out different each time — that unreproducibility
-is the claim, so there is nothing stable to pin. What the page does assert is the *shape*: the
-`parallel = false` column reads `1/8` on every row.
+Displaced from `public/docs/chain_photo_to_solid.md` by the seventeenth documentation-voice-pass
+firing (2026-09-16). The page then recommended `parallel = false` and warned that the parallel
+path could be *confidently* wrong rather than visibly noisy. The population and sameness criterion
+for that experiment live here.
+
+**Nothing below was asserted as a number.** In the original experiment the `parallel = true`
+column varied between recaptures; the sequential column read `1/8` on every row. The former
+figure and its capture behavior are not the current page's contract.
 
 ## Population
 
@@ -35,7 +38,7 @@ distinguishable from a correct answer by repetition alone.
 
 ## Open
 
-- **Nothing guards any of this.** `PhotoToSolidChain` prints the table into the figure; no test
+- **At the time, nothing guarded this.** `PhotoToSolidChain` printed the table into the figure; no test
   asserts the `1/8` shape of the `parallel = false` column, so a regression that made the
   sequential path non-deterministic would change the figure and fail nothing. The cheap guard is
   the shape, not the values: assert that the sequential column is `1/8` on every row.

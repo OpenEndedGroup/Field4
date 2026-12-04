@@ -203,7 +203,7 @@ part.gradientNotes().forEach { println("  - $it") }
 <!-- field-box id="refusals" index="2" -->
 
 ```edn [field-box id="refusals" role="properties"]
-{"id" "refusals" "index" 2 "name" "3 - What refuses, and the one that does not" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - What refuses, and the one that does not" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "refusals_code_.kt" "lines" 69 "characters" 3531 "sha256" "41a2affc80da500b657183467de2a782771fd2d2efa514f1b621ed0329ab7ed3"}]}
+{"id" "refusals" "index" 2 "name" "3 - What refuses, and the one that does not" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - What refuses, and the one that does not" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "refusals_code_.kt" "lines" 69 "characters" 3509 "sha256" "428e1412a402c8387e894b8d0876c06eaa83727a3708116c8a036f23cb6ce7cb"}]}
 ```
 
 ```kotlin [field-property box="refusals" name="code" path="refusals_code_.kt"]
@@ -271,7 +271,7 @@ println("A pointwise min gives the WHOLE derivative to whichever child is neares
 println("that is nowhere nearest receives exactly 0.0 from every sample, and a descent on")
 println("it reports convergence immediately, because the gradient really is zero.")
 println()
-println("A smooth blend has no kink at all — it is C1 everywhere — so every child within k")
+println("The smooth blend rounds the union seam, so a child within k")
 println("of the seam contributes. That is the inversion this reading turns on: SmoothUnion")
 println("and SmoothDifference are the two nodes the EXACT lowering refuses outright, and")
 println("they are the two this one is best at. If a shape is going to be fitted, those are")

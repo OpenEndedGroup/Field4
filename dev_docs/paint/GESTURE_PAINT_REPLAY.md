@@ -17,7 +17,8 @@ Code:
 - `tools/field_mcp.py` has the `field_paint_gesture` tool.
 
 Test: `src/jvmTest/kotlin/afield/graphics/paint/GesturePaintReplayTest.kt`. It needs the paint library
-(`./gradlew buildPaintNative`) and skips without it. The lander has no dylib, so run it locally.
+(`./gradlew buildPaintNative`) and skips without it. `./gradlew checkPaintTests` builds the native
+dependency and runs the paint tests; the landing precheck selects that guard for relevant changes.
 Demo: `dev_docs/agents/transcripts/gesture_paint_replay.yaml`.
 
 ## The chain
@@ -134,11 +135,10 @@ The run prints a JSON report and writes nothing outside the given paths. The MCP
 `field_paint_gesture` takes the same fields, writes under `.field-backdoor/mcp-paint-gesture/`,
 and returns the report and the PNG. It needs a reachable Field, but no open document.
 
-## Not settled here
+## Dependency lifetime
 
 Replaying a stroke from lanes is a read of another box's keyframes. If a painting box reads a
 pad box's lanes through `prop`/`fromContext`, that read is recorded as a dependency
-(`dev_docs/PROPERTY_DEPENDENCIES.md`). This branch does not decide when such dependencies are
-forgotten, because the rule for stale ones is open. The demo sidesteps the question by keeping
-pad, lanes and painting in one box. A second box that paints another box's lanes is the case that
-rule will have to answer.
+(`dev_docs/PROPERTY_DEPENDENCIES.md`). A later change defined the lifetime: a completed full run
+replaces that reader's old dependencies with the reads it repeated; a failed, stopped or cancelled
+run does not retire them. The demo keeps pad, lanes and painting in one box.

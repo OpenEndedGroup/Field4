@@ -15,5 +15,5 @@ User page: `public/docs/afield_four_graphics.md#atmospheric-sky`. Code: `src/jvm
   macOS swapchain, no extra gamma.
 - Single scattering only: horizon slightly dark and deep twilight too dark. Next steps, in value order:
   Hillaire transmittance LUT (compute, 256x64) to replace the nested light march; multiscattering LUT;
-  sky-view LUT; feed `skyRadiance` into `PathTraceEnvironment` (it currently only takes an image —
-  render a lat-long RTT of the sky and hand it over) for a sun-elevation-driven path-traced scene.
+  sky-view LUT. The later CPU-baked `PathTraceEnvironment.fromAtmosphere` supplies an atmospheric
+  path-tracing environment; see [SKY_ENVIRONMENT.md](SKY_ENVIRONMENT.md).

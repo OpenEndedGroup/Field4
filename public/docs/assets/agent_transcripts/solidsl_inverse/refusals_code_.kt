@@ -62,7 +62,7 @@ println("A pointwise min gives the WHOLE derivative to whichever child is neares
 println("that is nowhere nearest receives exactly 0.0 from every sample, and a descent on")
 println("it reports convergence immediately, because the gradient really is zero.")
 println()
-println("A smooth blend has no kink at all — it is C1 everywhere — so every child within k")
+println("The smooth blend rounds the union seam, so a child within k")
 println("of the seam contributes. That is the inversion this reading turns on: SmoothUnion")
 println("and SmoothDifference are the two nodes the EXACT lowering refuses outright, and")
 println("they are the two this one is best at. If a shape is going to be fitted, those are")

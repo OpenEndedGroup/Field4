@@ -87,9 +87,9 @@ now explain all 19 HTTP operations, 33 schema rows, 16 job states and 16 error c
 The public service reference is synchronized from that generated output. These source
 changes are inside the service submodule and must be retained with its generated contract.
 
-## Remaining source documentation
+## Source documentation census at the time of the sweep
 
-The proposal's count of 1,803 empty generated summaries was incorrect. A fresh census of
+The proposal's count of 1,803 empty generated summaries was incorrect. The sweep's census of
 actual highlighted declaration rows finds **5,486 empty summaries across 233 Kotlin source
 files**. This is a count of empty cells, not unique user-facing entry points; it includes
 constructor properties and overloads. Nonempty but unhelpful prose needs review too.
@@ -99,7 +99,8 @@ to those pages, but adding explanations requires reading the owning declarations
 regenerating with `generateCodebaseReference`. Do not fill cells with descriptions inferred
 only from member names or hand-edit generated reference Markdown. The existing
 [kdoc worklist](kdoc_worklist.md) is a source-oriented starting point; its declaration
-counts differ from the rendered-cell census.
+counts differ from the rendered-cell census. Re-run the census before using these figures as
+current counts.
 
 ## Verification
 

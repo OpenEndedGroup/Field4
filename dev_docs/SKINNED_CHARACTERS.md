@@ -351,7 +351,8 @@ person with a working GPU capture path should re-run them before anyone leans on
 
 ## The loadable demo
 
-`dev_docs/agents/demos/skinned_characters/` — three boxes, all run. Drag **`time`** in box 2.
+`dev_docs/agents/demos/skinned_characters/` contains the CPU and GPU examples described above.
+Drag **`time`** in box 2.
 
 ```bash
 uv run --project . --group backdoor python tools/field_backdoor.py --port 9101 \

@@ -958,8 +958,8 @@ leaves are the numbers written in the pattern text, so `fitGradient` tunes a *rh
 the node: its op, its role-tagged knobs (`atom0.sigma`, `atom1.attack`, `cps`) and their values. Box 2
 fits a two-bump target from a seed with the right structure and the wrong numbers, plots the two on
 top of each other, and prints the fitted gesture back out as pattern text you can paste anywhere. Box
-3 is the real limit: the same fit with the two heights *swapped* stalls, because re-assigning values
-between atoms is a permutation rather than a direction.
+3 shows a difficult starting point: the same fit stalls when the high/low heights are reversed and
+their values also differ from the target.
 
 ![Two plots, target and fitted, lying on top of each other, above the fitted pattern text and the RMSE before and after](assets/pattern_language/fn-fit.png)
 
@@ -2237,22 +2237,14 @@ headlessly.
 
 ### confluence_grid
 
-The companion to the scene above, in 3D and all at once: **twenty λ-term reductions running together —
-five terms across, four schedulers down — and every row lands on the same shape.** One box, pure CPU;
-the 3D is a Three.js viewer in the box's own output panel, so there is no window and no GPU. Interaction
-nets are *strongly* confluent, which is more than Church-Rosser: the four cells of a row do not merely
-agree on the answer, they take the **same number of reactions** and finish on the same beat. What
-differs is *which* reaction fires at each beat, and there is real choice about that, so the four columns
-visit different intermediate graphs and different peak sizes on the way to one answer. The box prints
-its own verdict per row — `one answer: true` when the four de Bruijn keys agree with each other *and*
-with `referenceNormalOrder`, and `identical pose: true` when the four final layouts are point-for-point
-equal. That second claim is the hard one, because `Net.relax` is 2D and path-dependent:
-four isomorphic graphs draw four different ways and the picture then claims the opposite of the theorem.
-The final pose is therefore a three-round Weisfeiler-Leman refinement — a node's label is its type folded
-with its neighbours' labels, in **port order** — so the ordering is a structural invariant and nothing
-reads an id or an insertion order. (A pose by BFS depth alone is not enough: on `3^3`, ten `DUP`s
-leave sibling order ambiguous.) The box does **not** use `frames { }`, because a frames loop in a box with no `Window`/`Renderer` gets
-*zero* ticks, so it drives its own clock with a sleep loop.
+The companion to the scene above shows twenty λ-term reductions at once: five terms in rows and
+four schedulers in columns. A Three.js viewer displays the graphs in the box's output panel.
+The schedules can visit different intermediate graphs and take different numbers of reactions.
+For each row, the box compares its answers with an independent normal-order evaluator, checks
+that every graph has landed, and compares positioned nodes and edges. In the recorded run, all
+answers and landings agree; the positioned graphs match for `succ two` and `3^3` only. The
+Weisfeiler-Leman and breadth-first layout is a heuristic, not a canonical labelling. The transcript
+uses a `frames { }` loop and does not require a native renderer.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/confluence_grid.png" capture="box" open-outputs="true" wait="25" embed=true hidden=true timeout="300" padding="12" name="gallery-confluence-grid" alt="A Three.js view of twenty small interaction-net graphs in four columns of five, each at its final pose after reduction" macro-file="../../dev_docs/agents/transcripts/confluence_grid.yaml" capture-box="confluence_grid"}
 // The transcript launches the grid; this captures it after the reductions finish.
