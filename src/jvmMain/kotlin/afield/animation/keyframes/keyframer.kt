@@ -97,6 +97,7 @@ import afield.graphics.vulkan.util.CameraPose
 import afield.graphics.vulkan.util.applyPose
 import afield.graphics.vulkan.util.pose
 import afield.ui.visualization.h
+import afield.runtime.completion.CompletesWith
 import afield.app.diagnostics.logging.lprintln
 import afield.app.server.thisSessionInfo
 import afield.graphics.vulkan.buffers.Structure
@@ -647,7 +648,14 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      * every value back to its target. Nothing is written on any other operation: editing, diffing and
      * saving all leave the running sketch exactly as it was.
      */
-    inner class Key(val values: MutableMap<String, Any?>) : ToHTML {
+    inner class Key(@CompletesWith(KeyframeLaneNames::class) val values: MutableMap<String, Any?>) : ToHTML {
+        internal fun completionNames(): List<String> = (values.keys + targets.keys + dynamicTargets.keys +
+            laneDocumentation.keys).toList()
+
+        internal fun completionNote(name: String): String? = laneDocumentation[name]?.let { lane ->
+            lane.note.ifBlank { lane.section }.ifBlank { null }
+        }
+
         /** Construct a snapshot from named values; repeated names keep their last supplied value. */
         constructor(vararg values: Pair<String, Any?>) : this(linkedMapOf(*values))
 
@@ -671,7 +679,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         }
 
         /** `key["gain"]` — the snapshotted value, or null when this key has no such name. */
-        operator fun get(name: String): Any? = values[name]
+        operator fun get(@CompletesWith(KeyframeLaneNames::class) name: String): Any? = values[name]
 
         /**
          * `key["gain"] = 0.5` — edit the snapshot in memory. Nothing reaches the sketch until the key
@@ -682,7 +690,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
          * which is what lets a code value be edited as a string. No other coercion happens — assigning
          * a `Double` over an `Int` really does change the type, and the target may not like it.
          */
-        operator fun set(name: String, value: Any?) {
+        operator fun set(@CompletesWith(KeyframeLaneNames::class) name: String, value: Any?) {
             values[name] = coerceEditedValue(values[name], value)
         }
 
@@ -1610,6 +1618,12 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         val text = Files.readString(version?.let { keyVersionFile(path, it) } ?: path)
         val dto = json.decodeFromString<KeyDTO>(text)
         return keyFromDTO(dto)
+    }
+
+    /** Inspect saved values for completion without filling defaults or invoking the snapshot. */
+    internal fun readKeyForCompletion(path: Path): Key {
+        val dto = json.decodeFromString<KeyDTO>(Files.readString(path))
+        return Key(dto.values.mapValuesTo(linkedMapOf()) { (_, value) -> value.toAny() })
     }
 
     /**

@@ -3,6 +3,7 @@ package afield.runtime.completion
 import afield.app.protocol.Completion
 import afield.app.protocol.FileCompletionReply
 import afield.app.protocol.Metadata
+import afield.animation.keyframes.resolveKeyframeIndex
 import afield.document.graph.Box
 import afield.runtime.kotlin.findClassesNamed
 import afield.ui.output.FileChooserSpec
@@ -81,7 +82,17 @@ annotation class CompletesWith(val provider: KClass<out StringCompletions>)
 fun interface StringCompletions {
     /** Every string worth offering; the popup narrows them to what has been typed. */
     fun candidates(context: StringCompletionContext): List<String>
+
+    /** Optional text beside the suggestion and documentation for the highlighted suggestion. */
+    fun details(context: StringCompletionContext, candidate: String): StringCompletionDetails = StringCompletionDetails()
 }
+
+/** Extra information for a custom string suggestion. [previewHtml] is trusted Field visualizer HTML. */
+data class StringCompletionDetails(
+    val comment: String = "",
+    val documentation: String = "",
+    val previewHtml: String = "",
+)
 
 /**
  * Where a [StringCompletions] is being asked: [typed] is the literal's text up to the caret, [box] the box
@@ -101,6 +112,8 @@ class StringCompletionContext(
     val callable: String,
     val parameter: String,
     val receiver: Any? = null,
+    /** The live object that owns an indexed property, when its backing field was resolved. */
+    val receiverOwner: Any? = null,
 )
 
 /**
@@ -134,7 +147,10 @@ object StringLiteralCompletion {
     internal data class Literal(val quote: Int, val open: Int, val typed: String)
 
     /** The call a literal is an argument of. */
-    internal data class CallSite(val receiver: String?, val callee: String, val calleeEnd: Int, val parameterName: String?, val index: Int)
+    internal data class CallSite(
+        val receiver: String?, val callee: String, val calleeEnd: Int, val parameterName: String?, val index: Int,
+        val enclosingBrace: Int? = null,
+    )
 
     fun complete(box: Box?, code: String, position: Int): Completion? {
         val literal = literalAt(code, position) ?: return null
@@ -144,7 +160,7 @@ object StringLiteralCompletion {
         val receiver = call?.let { runCatching { receiverOf(box, code, it) }.getOrNull() }
         val annotation = call?.let { runCatching { parameterAnnotation(box, code, it, receiver) }.getOrNull() }
         return when {
-            annotation is CompletesWith && box != null -> choices(box, annotation, call, receiver?.value, literal, position)
+            annotation is CompletesWith && box != null -> choices(box, annotation, call, receiver, literal, position)
             annotation is CompletesPath -> paths(pathSpec(box, annotation), literal, position, strict = true)
             else -> if (looksLikePath(typed)) paths(pathSpec(box, null), literal, position, strict = false) else null
         }
@@ -186,13 +202,12 @@ object StringLiteralCompletion {
         return Completion(boundsStart = literal.open, boundsEnd = position, metadata = metadata)
     }
 
-    private fun choices(box: Box, annotation: CompletesWith, call: CallSite, receiver: Any?, literal: Literal, position: Int): Completion {
+    private fun choices(box: Box, annotation: CompletesWith, call: CallSite, receiver: Receiver?, literal: Literal, position: Int): Completion {
         val provider = runCatching { annotation.provider.objectInstance ?: annotation.provider.createInstance() }.getOrNull()
-        val candidates = provider?.let {
-            runCatching {
-                it.candidates(StringCompletionContext(box, literal.typed, call.callee, call.parameterName ?: "", receiver))
-            }.getOrNull()
-        }.orEmpty()
+        val context = StringCompletionContext(
+            box, literal.typed, call.callee, call.parameterName ?: "", receiver?.value, receiver?.ownerValue,
+        )
+        val candidates = runCatching { provider?.candidates(context) }.getOrNull().orEmpty()
         val typed = literal.typed
         val lower = typed.lowercase()
         val ranked = candidates.distinct().mapNotNull { c ->
@@ -207,7 +222,13 @@ object StringLiteralCompletion {
         }.sortedBy { it.first }.take(LIMIT).map { it.second }
         val source = annotation.provider.simpleName ?: "choices"
         val metadata = ranked.map { c ->
-            Metadata(icon = "str", tail = source, text = escapeForKotlinString(c), displayText = c, category = CHOICES)
+            val details = runCatching { provider?.details(context, c) }.getOrNull()
+            Metadata(
+                icon = "str", tail = details?.comment?.takeIf { it.isNotBlank() } ?: source,
+                text = escapeForKotlinString(c), displayText = c, category = CHOICES,
+                documentation = details?.documentation.orEmpty(),
+                runtimeDocumentationHtml = details?.previewHtml.orEmpty(),
+            )
         }
         return Completion(boundsStart = literal.open, boundsEnd = position, metadata = metadata)
     }
@@ -292,7 +313,7 @@ object StringLiteralCompletion {
         if (frame.bracket == '[') {
             if (before.isNotBlank()) return null
             val chain = receiverChainBefore(code, frame.at) ?: return null
-            return CallSite(chain, INDEX, frame.at, null, frame.commas)
+            return CallSite(chain, INDEX, frame.at, null, frame.commas, stack.lastOrNull { it.bracket == '{' }?.at)
         }
         val named = Regex("""^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*$""").find(before)?.groupValues?.get(1)
         if (named == null && before.isNotBlank()) return null
@@ -349,7 +370,10 @@ object StringLiteralCompletion {
      * What a receiver resolves to: its class ([type]), its value if that could be had without running
      * code, and, when it was reached through a property, that property and the class that declares it.
      */
-    internal class Receiver(val type: KClass<*>?, val value: Any?, val property: KProperty1<*, *>? = null, val owner: KClass<*>? = null)
+    internal class Receiver(
+        val type: KClass<*>?, val value: Any?, val property: KProperty1<*, *>? = null,
+        val owner: KClass<*>? = null, val ownerValue: Any? = null,
+    )
 
     /**
      * [call]'s receiver: a live variable of [box] followed property by property, else the longest
@@ -360,6 +384,12 @@ object StringLiteralCompletion {
     internal fun receiverOf(box: Box?, code: String, call: CallSite): Receiver? {
         val text = call.receiver ?: return box?.takeIf { call.callee != INDEX }?.let { Receiver(it::class, it) }
         val segments = text.split('.')
+        if (call.callee == INDEX && box != null) {
+            resolveKeyframeIndex(box, code, text, call.calleeEnd, call.enclosingBrace)?.let { (key, map) ->
+                val receiver = Receiver(key::class, key)
+                return if (map) follow(receiver, listOf("values")) else receiver
+            }
+        }
         val live = box?.let { runCatching { it.ki.context.vars[segments[0]] }.getOrNull() }
         if (live != null) {
             val value = live.value
@@ -382,7 +412,7 @@ object StringLiteralCompletion {
             val property = runCatching { owner.memberProperties.firstOrNull { it.name == name } }.getOrNull() ?: return null
             val type = property.returnType.classifier as? KClass<*>
             val value = at.value?.let { backingFieldValue(property, it, type) }
-            at = Receiver(value?.let { it::class } ?: type, value, property, owner)
+            at = Receiver(value?.let { it::class } ?: type, value, property, owner, at.value)
         }
         return at
     }

@@ -1001,6 +1001,11 @@ Running the box reads the base file, folds in your edits, and recalls the result
 Unedited lanes follow the base file on each run. Keep the base file with the work, or use
 **As code to clipboard** for a snapshot that carries every lane in the source.
 
+While editing a look box, bring up completion inside `this["…"]` or `values["…"]`. Suggestions
+include the scope's lanes and their notes. The details pane shows the stored value when the key
+is already in memory or the box loads a saved file by a literal path. Field reads that file for
+the preview without running the update block or evaluating defaults for missing lanes.
+
 ## Explore the distance between looks
 
 Select a look and open **Look distances**. The selected look stays at the center of
