@@ -217,18 +217,34 @@ parameter of `bar`'s `operator fun get` or `set`. A class declared in a box can 
 
 ```diffstatic {data-lang=kotlin}
 object Fruit : StringCompletions {
-    override fun candidates(context: StringCompletionContext): List<String> = ["peach", "pear", "plum"]
+    override fun candidates(context: StringCompletionContext): List<String> =
+        (context.receiver as? Map<*, *>)?.keys?.filterIsInstance<String>().orEmpty()
+
+    override fun details(context: StringCompletionContext, candidate: String): StringCompletionDetails {
+        val count = (context.receiver as? Map<*, *>)?.get(candidate) as? Int ?: return StringCompletionDetails()
+        return StringCompletionDetails(
+            comment = "$count in stock",
+            documentation = "Quantity recorded in this shelf's inventory.",
+            previewHtml = count.h,
+        )
+    }
 }
 
 class Shelf {
     @CompletesWith(Fruit::class)
-    val stock = mutableMapOf<String, Int>()
+    val stock = mutableMapOf("peach" to 6, "pear" to 2, "plum" to 4)
 }
 
 val foo = Shelf()
 ```
 
-Once that box has run, `foo.stock["pe` offers `peach` and `pear`. Field follows `foo.stock` by
+Once that box has run, `foo.stock["pe` offers `peach` and `pear`. The optional `details` method
+adds a short `comment` beside each name, longer `documentation` in the details pane, and a
+`previewHtml` card. Use `.h` to render a value with Field's visualizer. The
+[keyframe lane popup](keyframer_examples.md#recall-a-saved-look-or-edit-it-over-a-base) uses all
+three to show a lane's note and stored value.
+
+Field follows `foo.stock` by
 reading the property's stored value, never by calling a getter, so a property computed by a getter
 still finds its annotation but hands the provider no receiver. Field finds these annotations by
 reflection on compiled code: on functions in Field itself, in your `src/personal` layer, and on the
