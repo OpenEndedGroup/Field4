@@ -972,6 +972,11 @@ only returns the string.
 
 ## Recall a saved look or edit it over a base
 
+Type part of a name in **Find a keyframe**, or choose one of the ten recent looks. The picker
+keeps track of the looks you open in this browser and the save dates recorded by the collection.
+Use the arrow keys to move through matches and press `Enter` to select one. Hold `Shift` while
+clicking a result or pressing `Enter` to add it to the selection.
+
 Select one key and click **Copy recall line** to copy a call you can paste into a box beneath
 your keyframe scope.
 
@@ -1001,6 +1006,8 @@ Select a look and open **Look distances**. The selected look stays at the center
 **Neighbours**. Click a plotted look or a row in the ranked list to see what contributes to
 its distance from the reference. Double-click a point or choose **Use as reference** to re-center.
 Right-drag to pan, scroll to zoom, and use **Frame all** to restore the full view.
+The graph uses the minimum spanning tree that connects every look, plus reciprocal nearest
+shortcuts within the same cutoff. The ranked list still compares the reference with every look.
 
 Open **Filters and weights** to change how the looks are compared.
 
