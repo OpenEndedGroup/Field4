@@ -855,58 +855,71 @@ a half-written file are still there for you to read.
 
 ### Browsing saved keys
 
-To see a folder of saved looks side by side, show it in a keyframe browser.
-`keyframeBrowser(dir, scope = …)` puts the browser in the box's output. It lists every key in the
-folder and every slot they hold. For each slot it marks each key's value along the slot's range, so
-you can see which values the looks disagree about.
+Use `keyframeBrowser(dir, scope = …)` to show a folder of looks in a box's output. **Find a
+keyframe** searches by name, and the recent looks are one click away. Numeric lanes show a
+histogram of the saved values with the selected looks in amber. Hover a bar for its range and
+counts, or drag across a lane to select looks in that range.
 
-Pass the `scope` to make the browser live. **Apply** then writes the selected key back into the
-scope's targets. A slot the scope watches but no key holds is marked as never saved. A slot that a
-key holds but the scope no longer watches is struck through. Without a scope, the browser only
-reads.
+The example saves eight looks for a glow pass. Run it in a box, then connect a new box beneath it
+to use the exported `keyframeScope` in the [recall example](#recall-a-saved-look-or-edit-it-over-a-base).
 
-The example saves four looks for a glow pass, each with a note, and opens the browser on their
-folder.
-
-```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/browser.png" wait="4.0" capture="box" open-outputs="true" w="960" h="560" padding="16"}
-:::static
-import java.nio.file.Files
-
-// A fresh private parent keeps this lesson's four keys separate from other boxes and checkouts.
-// The leaf name stays readable in the browser header.
-val dir = Files.createTempDirectory("keyframer-docs-").resolve("glow-looks")
-Files.createDirectories(dir)
-
-// One pass with three uniforms, and a scope that watches them.
+```diffstatic {data-lang=kotlin}
+val dir = "glow-looks".path
 val glow = Structure()
-val scope = KeyframeScope()
-scope.target("glow@radius", glow)
-scope.target("glow@intensity", glow)
-scope.target("glow@falloff", glow)
+@exported val keyframeScope = KeyframeScope(schemaVersion = 1)
 
-// Four looks, each saved as its own key with a note.
-[
-    Triple("soft", [3f, 0.20f, 1.5f], "first pass"),
-    Triple("hot", [9f, 0.80f, 0.6f], "too much"),
-    Triple("mid", [6f, 0.50f, 1.0f], "between the two"),
-    Triple("wide", [12f, 0.35f, 2.2f], "for the long shot"),
-].forEach { (name, v, note) ->
+listOf("radius", "intensity", "falloff", "tint").forEach { name ->
+    keyframeScope.target("glow@$name", glow)
+}
+keyframeScope.documentLanes(
+    "Glow",
+    listOf("glow@tint"),
+    mapOf("glow@tint" to "Linear red, green, blue and opacity."),
+)
+
+val samples = linkedMapOf(
+    "soft" to listOf(3f, 0.20f, 1.5f),
+    "hot" to listOf(3f, 0.80f, 1.5f),
+    "warm-low" to listOf(5f, 0.35f, 1.2f),
+    "warm-mid" to listOf(6f, 0.52f, 1.1f),
+    "warm-high" to listOf(7f, 0.68f, 0.8f),
+    "wide" to listOf(12f, 0.30f, 2.2f),
+    "pin" to listOf(1f, 0.54f, 0.6f),
+    "halo" to listOf(9f, 0.61f, 1.7f),
+)
+samples.forEach { (name, v) ->
     glow.bind("radius") { v[0] }
     glow.bind("intensity") { v[1] }
     glow.bind("falloff") { v[2] }
-    scope.capture().save(dir.resolve(name), note)
+    glow.bind("tint") { vec(0.9, 0.5, 0.2, 1.0) }
+    keyframeScope.capture().save(dir.resolve("$name.json"), name)
 }
-
-keyframeBrowser(dir, scope = scope, height = 330)
+keyframeBrowser(dir, scope = keyframeScope, width = 820, height = 560)
 ```
 
-![The keyframe collection browser in a box's keyframes output: a header naming the glow-looks folder and the note of the last save, counters for 4 keys, 4 versions, 3 slots and 0 selected, the four keys hot, mid, soft and wide as buttons, the Apply, code export, Code blend, Clear and Reload buttons, and one row per slot, glow@falloff, glow@intensity and glow@radius, each a float held by 4 of 4 keys with a tick for every key's value along its range and the spread at the right](assets/keyframer_examples/browser.png)
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1120x780" clip-selector="iframe.field-keyframe-browser" screenshot="assets/keyframer_examples/browser.png" transcript="../../dev_docs/agents/transcripts/docs_capture/keyframe_look_explorer.yaml" document="docs-keyframe-look-search" fresh-document=true hide-toasts=true padding="6" wait="0" timeout="150" embed=true hidden=true name="keyframe-look-search" alt="The keyframe browser with Find a keyframe, eight recent looks, and amber bars for the three selected looks in the lane histograms."}
+ui.waitForSelector("iframe.field-keyframe-browser", 15000.0)
+repeat(30) {
+    if (ui.eval("""return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""")?.toString() != "true") ui.pause(150)
+}
+ui.eval(
+    """
+    const frame = document.querySelector("iframe.field-keyframe-browser");
+    const d = frame.contentDocument;
+    const button = name => [...d.querySelectorAll(".kb-recent .kb-chip")].find(el => el.textContent.trim() === name);
+    button("soft").click();
+    button("warm-low").dispatchEvent(new frame.contentWindow.MouseEvent("click", {bubbles:true, shiftKey:true}));
+    button("warm-high").dispatchEvent(new frame.contentWindow.MouseEvent("click", {bubbles:true, shiftKey:true}));
+    return true;
+    """.trimIndent(),
+)
+check(ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelectorAll(".kb-bin-selected").length > 0""")?.toString() == "true")
+```
 
-Click a key to read its contents or ++shift++-click a second for a diff. Numeric lanes
-show a histogram of the saved values, with the selected looks in amber on the same count scale.
-Hover a bar for its range and counts, or drag across the lane to select looks in that value range. **As code to clipboard** copies the
-selected key as a complete Field box. Paste it into a box that inherits the same scope and run it
-to recall the look. Remove any assignment to leave that lane at its current value.
+Click a key to read its contents or hold `Shift` while choosing a second for a diff. **Apply**
+writes the selected key back into the live scope. The browser labels lanes without a saved value
+and strikes through saved lanes the scope no longer watches. A browser opened without a scope
+reads the folder in read-only mode.
 
 ## A captured look becomes source
 
@@ -982,7 +995,7 @@ Select one key and click **Copy recall line** to copy a call you can paste into 
 your keyframe scope.
 
 ```diffstatic {data-lang=kotlin}
-keyframeScope.loadKey("soft.json".path)()
+keyframeScope.loadKey("glow-looks/soft.json".path)()
 ```
 
 Select the base first, then hold `Shift` and click the target. The inspector names the **Base** and
@@ -990,7 +1003,7 @@ Select the base first, then hold `Shift` and click the target. The inspector nam
 or added lane. If a lane occurs only in the base, the box removes it from the pending recall.
 
 ```diffstatic {data-lang=kotlin}
-val look = keyframeScope.loadKey("soft.json".path)
+val look = keyframeScope.loadKey("glow-looks/soft.json".path)
 look.updateAndApply {
     // RGB intensity of the glow.
     values["glow@intensity"] = 0.8f
@@ -1005,6 +1018,24 @@ While editing a look box, bring up completion inside `this["…"]` or `values["�
 include the scope's lanes and their notes. The details pane shows the stored value when the key
 is already in memory or the box loads a saved file by a literal path. Field reads that file for
 the preview without running the update block or evaluating defaults for missing lanes.
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1120x780" clip-selector=".afield-suggest" screenshot="assets/keyframer_examples/lane-completion.png" transcript="../../dev_docs/agents/transcripts/docs_capture/keyframe_look_explorer.yaml" document="docs-keyframe-look-completion" fresh-document=true hide-toasts=true padding="6" wait="0" timeout="150" embed=true hidden=true name="keyframe-look-completion" alt="The glow@tint completion with its lane note and a four-component preview read from the saved soft look."}
+ui.openEditor("glow_edit")
+ui.waitForSelector(".monaco-editor", 15000.0)
+ui.eval(
+    """
+    const editor = monaco.editor.getEditors().find(e => e.getModel()?.getValue().includes('this["glow@ti"]'));
+    const text = editor.getModel().getValue();
+    const offset = text.indexOf('glow@ti') + 'glow@ti'.length;
+    editor.setPosition(editor.getModel().getPositionAt(offset));
+    editor.focus();
+    return true;
+    """.trimIndent(),
+)
+ui.press("Control+Space")
+ui.waitForSelector(".afield-suggest-runtime-doc", 20000.0)
+check(ui.eval("""return document.querySelector(".afield-suggest-doc").textContent.includes("Linear red, green, blue and opacity.")""")?.toString() == "true")
+```
 
 ## Explore the distance between looks
 
@@ -1031,6 +1062,40 @@ Filter by saved schema, a filename regex, or a changed-lane regex. To find chang
 select a reference and enter a pattern such as `^glow@intensity$`, then click **Measure**. The
 reference stays in the plot if it passes the schema and filename filters. Selecting another key
 changes the reference.
+
+For the glow collection, select **soft**, set **Schema** to `1`, **Name regex** to
+`^(soft|hot|warm)` and **Changed lane regex** to `^glow@intensity$`. The filename pattern
+sees the saved filename, including its extension. The lane pattern matches a lane whose saved
+value differs from the reference. The filters carry across all three views.
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1120x780" clip-selector="iframe.field-keyframe-browser" screenshot="assets/keyframer_examples/look-distances.png" transcript="../../dev_docs/agents/transcripts/docs_capture/keyframe_look_explorer.yaml" document="docs-keyframe-look-filters" fresh-document=true hide-toasts=true padding="6" wait="0" timeout="150" embed=true hidden=true name="keyframe-look-filters" alt="The Neighbours view centered on soft, with schema, filename and changed-lane filters active and the ranked lane comparison open."}
+ui.waitForSelector("iframe.field-keyframe-browser", 15000.0)
+repeat(30) {
+    if (ui.eval("""return !!document.querySelector('iframe.field-keyframe-browser').contentDocument?.querySelector("#kb-key-query")""")?.toString() != "true") ui.pause(150)
+}
+ui.eval(
+    """
+    const frame = document.querySelector("iframe.field-keyframe-browser");
+    const d = frame.contentDocument;
+    frame.style.height = "640px";
+    const button = name => [...d.querySelectorAll(".kb-recent .kb-chip")].find(el => el.textContent.trim() === name);
+    button("soft").click();
+    d.querySelector("#kb-distance").click();
+    const controls = d.querySelector(".kb-distance-controls");
+    controls.open = true;
+    const form = controls.querySelector("form");
+    form.elements.schema.value = "1";
+    form.elements.namePattern.value = "^(soft|hot|warm)";
+    form.elements.changedLanePattern.value = "^glow@intensity$";
+    form.requestSubmit();
+    return true;
+    """.trimIndent(),
+)
+repeat(30) {
+    if (ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""")?.toString() != "true") ui.pause(150)
+}
+check(ui.eval("""return document.querySelector('iframe.field-keyframe-browser').contentDocument.querySelector(".kb-distance-status").textContent.startsWith("5 looks")""")?.toString() == "true")
+```
 
 **Families** merges groups by average pairwise distance. It starts with a separate tree for each
 schema. Turn off **Separate trees by schema** to see cross-schema joins. Use the **Families** slider
