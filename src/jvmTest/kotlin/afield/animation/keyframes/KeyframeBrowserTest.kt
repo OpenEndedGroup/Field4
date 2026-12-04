@@ -702,11 +702,13 @@ class KeyframeBrowserTest {
         val dir = tempDir()
         save(dir, "a look.json", "gain" to 0.25f)
         val scope = KeyframeScope().apply { codeExportScopeName = "looks" }
-        val reply = keyframeBrowserRequestForTesting(dir, "**/*.json", "recallCode", scope, fileId = 0)
+        val reply = keyframeBrowserRequestForTesting(
+            dir, "**/*.json", "recallCode", scope, fileId = 0, documentFiles = dir
+        )
         val text = kotlinx.serialization.json.Json.parseToJsonElement(reply).jsonObject.getValue("text").jsonPrimitive.content
         assertEquals(1, text.lines().size)
         assertEquals("`looks`.loadKey", text.substringBefore('('))
-        assertContains(text, "a look.json\".path)()")
+        assertEquals("`looks`.loadKey(\"a look.json\".path)()", text)
         assertFalse(text.contains("0.25f"))
     }
 

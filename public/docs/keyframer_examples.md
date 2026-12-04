@@ -979,7 +979,7 @@ your keyframe scope.
 keyframeScope.loadKey("soft.json".path)()
 ```
 
-Select the base first, then Shift-click the target. The inspector names the **Base** and
+Select the base first, then hold `Shift` and click the target. The inspector names the **Base** and
 **Target**. Click **Copy code over base** to copy an editable box with one assignment per changed
 or added lane. If a lane occurs only in the base, the box removes it from the pending recall.
 

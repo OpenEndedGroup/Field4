@@ -70,7 +70,8 @@ private const val KEYFRAME_BROWSER_CHANNEL = "__keyframe_browser__"
 private class KeyframeBrowserHandle(
     val root: Path,
     pattern: String,
-    val scope: WeakReference<KeyframeScope>?
+    val scope: WeakReference<KeyframeScope>?,
+    val documentFiles: Path?
 ) {
     /**
      * Mutable, and only ever widened, by the `showAll` op.
@@ -112,9 +113,12 @@ private val keyframeBrowserIds = AtomicLong(1)
  * Tokens are process-local and never expire — they hold a path and a weak scope reference, not a
  * collection, so an abandoned one costs a map entry rather than a retained sketch.
  */
-fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope? = null): String {
+fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope? = null): String =
+    registerKeyframeBrowser(root, pattern, scope, documentFiles = null)
+
+internal fun registerKeyframeBrowser(root: Path, pattern: String, scope: KeyframeScope?, documentFiles: Path?): String {
     val token = "kb${keyframeBrowserIds.getAndIncrement()}"
-    keyframeBrowserHandles[token] = KeyframeBrowserHandle(root, pattern, scope?.let { WeakReference(it) })
+    keyframeBrowserHandles[token] = KeyframeBrowserHandle(root, pattern, scope?.let { WeakReference(it) }, documentFiles)
     return token
 }
 
@@ -442,9 +446,8 @@ private fun blendFragment(
 // Protocol
 // ---------------------------------------------------------------------------------------------
 
-private fun clipboardKeyFileSpec(file: Path): String {
+private fun clipboardKeyFileSpec(file: Path, documentFiles: Path?): String {
     val absolute = file.toAbsolutePath().normalize()
-    val documentFiles = thisSessionInfo.get()?.filename?.let { Path.of(it).toAbsolutePath().normalize().resolve("files") }
     if (documentFiles != null && absolute.startsWith(documentFiles)) {
         val relative = documentFiles.relativize(absolute).joinToString("/")
         if (relative.all { it.isLetterOrDigit() || it in " ._-/+" }) return relative
@@ -578,10 +581,10 @@ private object KeyframeBrowserProtocol {
                         base != null -> {
                             require(base.id != file.id) { "Select two different keys" }
                             scope.loadKey(file.path).recallCodeOver(
-                                scope.loadKey(base.path), clipboardKeyFileSpec(base.path), title
+                                scope.loadKey(base.path), clipboardKeyFileSpec(base.path, handle.documentFiles), title
                             )
                         }
-                        req.op == "recallCode" -> scope.loadKeyCode(clipboardKeyFileSpec(file.path))
+                        req.op == "recallCode" -> scope.loadKeyCode(clipboardKeyFileSpec(file.path, handle.documentFiles))
                         else -> scope.loadKey(file.path).recallCode(title)
                     }
                     json.encodeToString(
@@ -635,9 +638,10 @@ internal fun keyframeBrowserRequestForTesting(
     scope: KeyframeScope? = null,
     slot: String? = null,
     fileId: Int? = null,
-    otherId: Int? = null
+    otherId: Int? = null,
+    documentFiles: Path? = null
 ): String {
-    val token = registerKeyframeBrowser(root, pattern, scope)
+    val token = registerKeyframeBrowser(root, pattern, scope, documentFiles)
     val request = Json.encodeToString(
         KBRequest.serializer(),
         KBRequest(
