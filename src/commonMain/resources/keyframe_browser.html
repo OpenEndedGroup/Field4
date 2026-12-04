@@ -671,6 +671,50 @@
             color: var(--kb-text);
         }
 
+        .kb-distance {
+            display: grid;
+            gap: 7px;
+            padding: 8px;
+            background: var(--kb-card);
+        }
+        .kb-distance form, .kb-distance-view, .kb-distance label {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .kb-distance [hidden], #kb-distance-mount:empty { display: none; }
+        .kb-distance input, .kb-distance select {
+            color: var(--kb-text);
+            border: 1px solid var(--kb-control-edge);
+            border-radius: 4px;
+            background: var(--kb-sunken);
+            padding: 3px 4px;
+            font: inherit;
+            min-width: 0;
+        }
+        .kb-distance input[type="text"] { width: 9em; }
+        .kb-distance input[type="number"] { width: 5em; }
+        .kb-distance-status { color: var(--kb-muted); }
+        .kb-distance-plot {
+            background: var(--kb-sunken);
+            max-height: 365px;
+            overflow: auto;
+        }
+        .kb-distance canvas { display: block; width: 100%; touch-action: pan-y; }
+        .kb-distance:has(select[aria-label="Distance view"] option[value="tsne"]:checked) canvas { touch-action: none; }
+        .kb-distance-neighbours select { max-width: 78%; }
+        .kb-distance-breakdown { max-height: 110px; overflow: auto; }
+        .kb-distance-breakdown ul { margin: 3px 0 0; padding: 0; list-style: none; }
+        .kb-distance-breakdown li {
+            display: grid;
+            grid-template-columns: minmax(6em, 1fr) 7em 5em;
+            gap: 6px;
+            padding: 1px 6px;
+            border-bottom: 1px solid var(--kb-control-edge);
+            overflow-wrap: anywhere;
+        }
+
         /* Let the value cards from `.h` sit in a table cell without their app-level margins. */
         .kb-values .field-md { margin: 0; }
     </style>
@@ -682,6 +726,7 @@
 
 <script src="/iframe_autosize.js"></script>
 <script src="/fieldPanelHost.js"></script>
+<script src="/keyframe_distance.js"></script>
 <script>
     const ROOT_TOKEN = new URLSearchParams(location.search).get('root');
     const WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
@@ -697,6 +742,7 @@
     const selected = new Set();   // file ids, for diff / apply / code
     let openSlot = null;          // slot name whose detail panel is showing
     let outPanel = null;          // { title, html } or { title, text }
+    let distancePanel = null;
     let brush = null;             // { slot, band, a, b, label, range, hits, total }
     let suppressRowClick = false; // a drag that ended on a row must not also expand it
 
@@ -1072,8 +1118,10 @@ keyframeBrowser("looks", scope = myScope)</pre>
         parts.push(`<button class="kb-btn" id="kb-blend" ${n === 2 ? "" : "disabled"}>Code blend</button>`);
         parts.push(`<button class="kb-btn" id="kb-clear" ${n ? "" : "disabled"}>Clear</button>`);
         parts.push(`<button class="kb-btn" id="kb-reload">Reload</button>`);
+        parts.push(`<button class="kb-btn" id="kb-distance" aria-expanded="${distancePanel !== null}">Look distances</button>`);
         parts.push(`<span class="kb-hint">${esc(selectionHint(n))}</span>`);
         parts.push(`</div>`);
+        parts.push('<div id="kb-distance-mount"></div>');
 
         if (brush) {
             parts.push(`<div class="kb-brushnote">brushed <span class="kb-mono">${esc(brush.slot)}</span>` +
@@ -1132,7 +1180,14 @@ keyframeBrowser("looks", scope = myScope)</pre>
         }
 
         kbEl.innerHTML = parts.join("");
+        mountDistancePanel();
         wire();
+    }
+
+    function mountDistancePanel() {
+        if (!distancePanel) return;
+        document.getElementById("kb-distance-mount").append(distancePanel.panel);
+        distancePanel.sync(collection, [...selected][0] ?? null);
     }
 
     function selectionHint(n) {
@@ -1205,6 +1260,22 @@ keyframeBrowser("looks", scope = myScope)</pre>
         };
 
         on("kb-reload", () => { void open(); });
+        on("kb-distance", event => {
+            if (distancePanel) {
+                distancePanel.dispose();
+                distancePanel = null;
+            } else {
+                distancePanel = createKeyframeDistancePanel({
+                    request: sendReq, format: fmt, escape: esc,
+                    choose: (id, add) => {
+                        brush = null;
+                        if (add) selectToggle([id]); else selectOnly([id]);
+                    }
+                });
+                mountDistancePanel();
+            }
+            event.currentTarget.setAttribute("aria-expanded", String(distancePanel !== null));
+        });
         on("kb-showall", () => { void open("showAll"); });
         on("kb-clear", () => { brush = null; selectOnly([]); });
         on("kb-unbrush", (ev) => { ev.preventDefault(); brush = null; selectOnly([]); });

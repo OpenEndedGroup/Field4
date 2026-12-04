@@ -995,6 +995,32 @@ Running the box reads the base file, folds in your edits, and recalls the result
 Unedited lanes follow the base file on each run. Keep the base file with the work, or use
 **As code to clipboard** for a snapshot that carries every lane in the source.
 
+## Explore the distance between looks
+
+Select a look and open **Look distances**. The selected look stays at the center of the
+neighbour graph. Use **Compare with** to see the lanes contributing to a neighbour's score.
+Click a plotted look to select it in the inspector.
+
+- **Raw units** sums absolute differences in numeric lanes, including each component of a vector.
+  **Z-score** divides each component's difference by its standard deviation across the filtered
+  looks. Choose raw units when the sizes of changes in the original units matter.
+- **Source** measures token edit distance in StackSL and source-backed Kotlin. **Fraction of
+  tokens** divides the edit count by the longer token count, giving a score from zero to one per
+  lane. **Edit count** keeps the full count. Whitespace between tokens costs nothing.
+- **Other** counts missing lanes and differing discrete values or incompatible types. The explorer
+  compares saved values, including the presence of a lane. Recall can fill defaults later. Set any
+  weight to zero to leave those differences out of the score.
+
+Filter by saved schema, a filename regex, or a changed-lane regex. To find changes to one lane,
+select a reference and enter a pattern such as `^glow@intensity$`, then click **Measure**. The
+reference stays in the plot if it passes the schema and filename filters. Selecting another key
+changes the reference.
+
+The **Cluster tree** merges groups by average pairwise distance. It starts with a separate tree
+for each schema. Turn off **Separate trees by schema** to see cross-schema joins. **3D t-SNE**
+fits local neighbourhoods from the same distances. Drag to orbit. Treat gaps between groups and
+the axes as layout details. Use the neighbour scores to compare absolute distances.
+
 ## Blending two programs, not just two numbers
 
 A slot can hold code as well as numbers. Two kinds of code can go in a key:
