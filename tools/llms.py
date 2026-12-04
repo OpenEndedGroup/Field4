@@ -503,11 +503,16 @@ PI_READ_ONLY_TOOLS = "read,grep,find,ls"
 
 
 def headless_argv(registration: dict | Resolved, *, edits: bool = False, session_id: str | None = None,
-                  claude_tools: str = "Bash Read Edit Write Grep Glob") -> list[str] | None:
+                  claude_tools: str = "Bash Read Edit Write Grep Glob",
+                  claude_permission: str = "acceptEdits") -> list[str] | None:
     """A one-shot, non-interactive run that reads its prompt on stdin and prints its answer, or None
     if the CLI is not installed. With [edits] it may edit files and run commands in its working
     directory without asking: there is nobody to ask. With [session_id] the run keeps a session
-    under that id, so it can be resumed (claude, pi); codex keeps its own and prints the id."""
+    under that id, so it can be resumed (claude, pi); codex keeps its own and prints the id.
+
+    For claude with [edits], [claude_permission] `acceptEdits` limits the run to [claude_tools];
+    `auto` gives it every tool under the user's own auto-mode rules (`~/.claude/settings.json`),
+    which is how an interactive session on this machine runs."""
     reg = registration.registration if isinstance(registration, Resolved) else registration
     cli = reg.get("cli", "")
     if cli == "field":
@@ -531,7 +536,8 @@ def headless_argv(registration: dict | Resolved, *, edits: bool = False, session
                 *([] if edits else ["--tools", PI_READ_ONLY_TOOLS]), *model_args(reg)]
     argv = [exe, "-p", "--output-format", "text"]
     if edits:
-        argv += ["--permission-mode", "acceptEdits", "--allowedTools", claude_tools]
+        argv += (["--permission-mode", "auto"] if claude_permission == "auto"
+                 else ["--permission-mode", "acceptEdits", "--allowedTools", claude_tools])
     if session_id:
         argv += ["--session-id", session_id]
     return argv + model_args(reg)

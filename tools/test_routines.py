@@ -113,10 +113,17 @@ class FieldScheduler(Isolated):
             state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
             self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
 
-    def test_claude_routine_runs_may_launch_agents(self):
+    def test_claude_routine_runs_in_auto_mode_with_every_tool(self):
+        # the playbooks wait on builds with Monitor and launch agents with Agent; a fixed tool list
+        # under acceptEdits denied the first (2026-12-04)
         with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
-        self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "auto")
+        self.assertNotIn("--allowedTools", argv)
+        import llms  # noqa: PLC0415
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            fixer = llms.headless_argv({"cli": "claude"}, edits=True)
+        self.assertEqual(fixer[fixer.index("--permission-mode") + 1], "acceptEdits", "the lander's fixer keeps its narrower contract")
 
     def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
         write_routine(self.tmp, "alpha", kind="command", command="false")

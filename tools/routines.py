@@ -81,7 +81,6 @@ MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,127}$")
 MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc)$")
 RECENT = 7
 HISTORY = 30
-ROUTINE_CLAUDE_TOOLS = "Bash Read Edit Write Grep Glob Agent TodoWrite WebFetch WebSearch"
 LOG_DAYS = 30
 
 
@@ -773,12 +772,16 @@ def agent_argv(choice: dict, *, scheduled: bool, session_id: str | None = None) 
     import llms  # noqa: PLC0415
     registration = {"cli": choice["runner"], "model": choice["model"], "effort": choice["effort"],
                     "args": choice.get("args", [])}
-    # self-improve and consolidate launch their three agents with the Agent tool; the scout may read
-    # a page directly. The lander's fixer keeps llms.headless_argv's narrower list. Codex keeps its
-    # session without an id (not --ephemeral), so "Continue" can open it again (`codex resume <id>`;
-    # the id is in the banner the run's log begins with); claude and pi are given the id.
+    # A routine's claude runs in auto mode, under the user's own auto-mode rules, with every tool:
+    # the same contract as the interactive sessions its playbook was written and proven in, as codex
+    # runs with the full access it has there. 2026-12-04: under acceptEdits and a fixed tool list,
+    # Monitor was denied and sleep-based waits were blocked, so three long runs lost their way of
+    # waiting on a build on the night everything was slow. The lander's fixer keeps
+    # llms.headless_argv's narrower list. Codex keeps its session without an id (not --ephemeral),
+    # so "Continue" can open it again (`codex resume <id>`; the id is in the banner the run's log
+    # begins with); claude and pi are given the id.
     return llms.headless_argv(registration, edits=True, session_id=session_id if choice["runner"] in ("claude", "pi") else None,
-                              claude_tools=ROUTINE_CLAUDE_TOOLS)
+                              claude_permission="auto")
 
 
 def configure(name: str, repo: Path, *, enabled: bool | None = None, schedule: str | None = None,
