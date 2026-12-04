@@ -78,8 +78,9 @@ import kotlin.test.assertTrue
  *
  * The feature makes one strong claim and one weak one, and they need different kinds of test. The
  * weak claim is about the alignment: two sources that differ only in numbers produce a site per
- * number and no divergence, and two that differ in anything else produce a divergence and blend by
- * stepping. That is checked directly, by counting.
+ * number and no divergence, and two that differ in anything else produce a divergence — which steps
+ * a StackSL slot, and becomes a fork in a Kotlin one. That is checked directly, by counting, and the
+ * place each fork lands is checked against the text it should cover.
  *
  * The strong claim is about the rewrite: a [CodeBlendMode.RUNTIME] program with the blend parameter
  * at 0 must *be* the left keyframe, and at 1 must *be* the right one. Counting cannot see that, and
@@ -570,7 +571,8 @@ class KeyframeCodeBlendTest {
      *
      * A blend rebuilds from the *left* source, so pairing `1` with `2.0` would write the answer back
      * as `1` — an `Int` literal where a `Double` was written, which can change which overload the
-     * surrounding expression resolves to. Reporting it as a divergence steps the slot instead.
+     * surrounding expression resolves to. It is a divergence instead, and the fork around it keeps
+     * each literal as its own source wrote it.
      */
     @Test
     fun anIntegerLiteralDoesNotPairWithADecimalOne() {
@@ -578,7 +580,7 @@ class KeyframeCodeBlendTest {
 
         assertTrue(plan.sites.isEmpty())
         assertEquals(1, plan.divergences.size)
-        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertEquals("steps = afield.animation.keyframes.kfFork(0.5, { 1 }, { 2.0 })", plan.bake(0.5))
 
         // Two decimals, or two integers, pair as usual.
         assertEquals(1, planKotlinCodeBlend("steps = 1.0", "steps = 2.0", STATIC).sites.size)
@@ -673,7 +675,12 @@ class KeyframeCodeBlendTest {
 
         assertEquals(1, plan.divergences.size)
         assertEquals("\"a\"", plan.divergences[0].left)
-        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        // The string is forked on its own, and the number beside it still blends.
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        assertEquals(
+            """label(afield.animation.keyframes.kfFork(0.5, { "a" }, { "b" }), 1.5f)""",
+            plan.bake(0.5)
+        )
     }
 
     @Test
@@ -823,5 +830,183 @@ class KeyframeCodeBlendTest {
         assertNotNull(plan.leftSource)
         assertEquals("uv 9.0 *", plan.rightSource)
         assertEquals(CodeBlendLanguage.STACKSL, plan.language)
+    }
+
+    // ---- Kotlin: forks around a structural difference --------------------------------------
+
+    /** The two wave looks from the docs, with one `if` leg that differs by a factor of `envelope`. */
+    private val calmWave = """
+        (0..300).map { i ->
+            val x = i * 2 * PI / 300
+            val carrier = 0.6 * sin(2.0 * x)
+            val ripple = 0.15 * sin(7.0 * x + 0.3)
+            val envelope = exp(-0.1 * x)
+            if (envelope<0.5)
+                (carrier + ripple) * envelope * envelope + 0.1
+            else
+                (carrier + ripple) * envelope * envelope + 0.1
+        }
+    """.trimIndent()
+
+    private val restlessWave = """
+        (0..200).map { i ->
+            val x = i * 2 * PI / 300
+            val carrier = 0.9 * sin(3.0 * x)
+            val ripple = 0.4 * sin(11.0 * x + 1.2)
+            val envelope = exp(-0.35 * x)
+            if (envelope<0.5)
+                (carrier + ripple) * envelope + 0.3
+            else
+                (carrier + ripple) * envelope * envelope + 0.2
+        }
+    """.trimIndent()
+
+    /**
+     * The case that motivated forks: one `if` leg loses a factor. Only that leg is run twice; the
+     * carrier, ripple and envelope are computed once from blended numbers, and the offsets after the
+     * leg are ordinary sites.
+     */
+    @Test
+    fun aDivergenceForksOnlyTheSmallestExpressionAroundIt() {
+        val plan = planKotlinCodeBlend(calmWave, restlessWave, STATIC)
+
+        assertTrue(plan.blendable, plan.describe())
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        val fork = plan.forks.single()
+        assertEquals("(carrier + ripple) * envelope * envelope", fork.leftText)
+        assertEquals("(carrier + ripple) * envelope", fork.rightText)
+        assertEquals(7, fork.line)
+        assertEquals(2, fork.divergences.size, "the `*` and the `envelope` it multiplies by")
+
+        val baked = plan.bake(0.5)
+        assertTrue("(0..250)" in baked, baked)
+        assertTrue("val carrier = 0.75 * sin(2.5 * x)" in baked, baked)
+        assertTrue(
+            "afield.animation.keyframes.kfFork(0.5, { (carrier + ripple) * envelope * envelope }, " +
+                "{ (carrier + ripple) * envelope }) + 0.2" in baked,
+            baked
+        )
+        // The else leg agrees in structure, so it is blended number by number.
+        assertTrue("(carrier + ripple) * envelope * envelope + 0.15\n}" in baked, baked)
+    }
+
+    @Test
+    fun aForkIsTheLeftCodeAtZeroAndTheRightCodeAtOne() {
+        val left = "2.0f * 3.0f + 1.0f"
+        val right = "8.0f * 3.0f - 5.0f"
+        val plan = planKotlinCodeBlend(left, right, STATIC)
+
+        // `+` against `-` has no smaller expression around it than the whole body.
+        assertEquals(left, plan.forks.single().leftText)
+        assertTrue(plan.sites.isEmpty(), "numbers inside a fork belong to its two sides")
+        assertEquals(left, plan.bake(0.0))
+        assertEquals(right, plan.bake(1.0))
+        assertEquals("afield.animation.keyframes.kfFork(0.5, { $left }, { $right })", plan.bake(0.5))
+    }
+
+    @Test
+    fun aForkBindsAsTightlyAsTheOperatorsAroundIt() {
+        val plan = planKotlinCodeBlend(
+            "y = 0.6 * sin(2.0 * x) + 1.0",
+            "y = 0.9 * cos(3.0 * x) + 1.0",
+            STATIC
+        )
+        // `sin(...)` is an operand of `*`, so it can be forked alone and `0.6` still blends.
+        assertEquals("sin(2.0 * x)", plan.forks.single().leftText)
+        assertEquals(
+            "y = 0.75 * afield.animation.keyframes.kfFork(0.5, { sin(2.0 * x) }, { cos(3.0 * x) }) + 1.0",
+            plan.bake(0.5)
+        )
+
+        // `b * c` is not a subexpression of `a * b * c`, which parses as `(a * b) * c`.
+        val chained = planKotlinCodeBlend("y = a * b * c", "y = a * b", STATIC)
+        assertEquals("a * b * c", chained.forks.single().leftText)
+    }
+
+    @Test
+    fun aChangedConditionForksTheWholeIfRatherThanTheBoolean() {
+        val plan = planKotlinCodeBlend(
+            "val y = if (x < 0.5) 1.0 else 2.0\ny",
+            "val y = if (x > 0.5) 1.0 else 2.0\ny",
+            STATIC
+        )
+        assertEquals("if (x < 0.5) 1.0 else 2.0", plan.forks.single().leftText)
+    }
+
+    @Test
+    fun aForkAroundStatementsReachesTheEndOfTheirBlock() {
+        // A new `val` cannot be forked on its own: the lines after it read what it declares.
+        val plan = planKotlinCodeBlend(
+            "items.map { v ->\n    val a = v * 2.0\n    a + 1.0\n}",
+            "items.map { v ->\n    val a = v * 2.0\n    val b = a * a\n    b + 1.0\n}",
+            STATIC
+        )
+        val fork = plan.forks.single()
+        assertEquals("a + 1.0", fork.leftText)
+        assertEquals("val b = a * a\n    b + 1.0", fork.rightText)
+    }
+
+    @Test
+    fun aRuntimeForkReadsTheBlendParameter() {
+        val plan = planKotlinCodeBlend("y = 0.6 * sin(x)", "y = 0.9 * cos(x)", RUNTIME)
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode)
+        val amount = "afield.animation.keyframes.keyframeBlendAmount(${plan.runtimeId}, 0)"
+        assertEquals(
+            "y = afield.animation.keyframes.kfMix(0.6, 0.9, $amount) * " +
+                "afield.animation.keyframes.kfFork($amount, { sin(x) }, { cos(x) })",
+            plan.runtimeSource
+        )
+        assertTrue("fork: line 1: `sin(x)` | `cos(x)`" in plan.describe(), plan.describe())
+        assertTrue("forks" in plan.toHTML())
+    }
+
+    @Test
+    fun stackSLStillStepsOnADivergence() {
+        val plan = planStackSLCodeBlend("uv fbm", "uv noise", STATIC)
+        assertTrue(plan.forks.isEmpty())
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+    }
+
+    // ---- Kotlin: what a fork does when it runs ---------------------------------------------
+
+    @Test
+    fun kfForkRunsOnlyTheEndpointItNeedsAtEitherEnd() {
+        var lefts = 0
+        var rights = 0
+        assertEquals(1.0, kfFork(0.0, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(3.0, kfFork(1.0, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(1 to 1, lefts to rights)
+        assertEquals(1.5, kfFork(0.25, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(2 to 2, lefts to rights)
+    }
+
+    @Test
+    fun kfForkHoldsTheLeftValueWhenItCannotBeMixed() {
+        var rights = 0
+        assertEquals("calm", kfFork(0.75, { "calm" }, { rights++; "restless" }))
+        assertEquals(0, rights, "a value that cannot be mixed does not run the right side at all")
+        assertEquals("restless", kfFork(1.0, { "calm" }, { "restless" }))
+    }
+
+    @Test
+    fun kfMixValuesKeepsTheLeftTypeAndRecursesIntoLists() {
+        assertEquals(2, kfMixValues(1, 3, 0.5))
+        assertEquals(2.0f, kfMixValues(1.0f, 3.0f, 0.5))
+        assertEquals(listOf(2.0, 20.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0), 0.5))
+        val v = kfMixValues(afield.math.linalg.Vector3f(0f, 0f, 0f), afield.math.linalg.Vector3f(2f, 4f, 6f), 0.5)
+            as afield.math.linalg.Vector3f
+        assertEquals(listOf(1f, 2f, 3f), listOf(v.x, v.y, v.z))
+        // Different lengths have no midpoint; the left value holds.
+        assertEquals(listOf(1.0), kfMixValues(listOf(1.0), listOf(1.0, 2.0), 0.5))
+    }
+
+    /** The baked text of the wave fork, written out as Kotlin, so the compiler checks its shape. */
+    @Test
+    fun aBakedForkIsKotlinThatCompiles() {
+        val carrier = 0.5
+        val ripple = 0.25
+        val envelope = 0.5
+        val y = kfFork(0.5, { (carrier + ripple) * envelope * envelope }, { (carrier + ripple) * envelope }) + 0.2
+        assertEquals((0.1875 + 0.375) / 2 + 0.2, y, 1e-12)
     }
 }
