@@ -157,7 +157,9 @@ yourself with `python3 tools/routines.py picked-up <routine> <log>`.
 A routine writes to you when a run reaches a decision that is yours: the scout's digest of idea cards
 every three days, or a branch it wants you to look at before it lands. On the **Mailbox** tab you
 can answer a message as a whole, or select a passage and write a note beside it, so each part gets
-its own answer. You can also write a message of your own.
+its own answer. A routine's message is written in Markdown and shown formatted; **raw** beside it
+shows the text as written, with your notes in the same places. You can also write a message of your
+own.
 
 Nothing you write acts at once. Your messages wait until that routine's next run, which reads them
 before it does anything else and marks them delivered: a reply to the scout's digest tonight is read
