@@ -82,5 +82,5 @@ as of 2026-07-29 (`git grep -l` over the whole tree, excluding the generated ref
 | `public/docs/imaging_examples.md` | prose only — mentions `isoContourFLines`, does not execute it |
 | `ImagingFeaturesTest`, `SpatialGeometryTest` | `./gradlew jvmTest` |
 
-`clustering.kt` has **zero callers** anywhere in the repo outside its own tests and this page, so its
-API shape can still be changed cheaply.
+The original 2026-07-29 scan found no external callers of `clustering.kt`. That census predates
+the later k-means additions; check current usages before changing its API.

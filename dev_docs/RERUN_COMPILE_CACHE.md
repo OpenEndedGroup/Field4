@@ -8,7 +8,7 @@ this morning's session log that came to 357 compiles (median 42 ms, 20.0 s in to
 adds a snippet to the engine's compiler REPL history.
 
 `KotlinInterface2.exec` now goes through `RerunCompileCache`
-(`src/jvmMain/kotlin/afield/RerunCompileCache.kt`). An exact rerun evaluates the snippet
+(`src/jvmMain/kotlin/afield/runtime/kotlin/RerunCompileCache.kt`). An exact rerun evaluates the snippet
 the engine already compiled, without compiling it again.
 
 ## What the key covers

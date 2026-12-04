@@ -47,7 +47,7 @@ reflection". The extension point is `ValuePrinterRegistry` / `registerValuePrint
 (`ValueVisualizer.kt:2655`), dispatched at `ValueVisualizer.kt:265` **ahead of** the built-in
 `when`. Population, derived by `ProseNumeralContractTest`'s own `valuePrinterClassKeys` rather than
 grepped: **50 class-keyed registrations before this change, 26 of them in
-`afield/four/FourVisualizers.kt`** — `Renderer`, `Camera`, `Window`, `Device`, `SwapChain`,
+`afield/graphics/render/FourVisualizers.kt`** — `Renderer`, `Camera`, `Window`, `Device`, `SwapChain`,
 `Module`, `ComputeModule`, `ComputeModulePointer`, `Mesh`, `Introspection`, `RenderToTexture`,
 `VulkanBuffer`, `FrameBufferGroup`, `Structure`, `Parameters`, `LoadedTexture`, `StorageImage`, … .
 
@@ -176,11 +176,11 @@ it, because no gate measures a panel against the next box.
 
 ## Rig notes, which cost four failed runs
 
-- `tools/field_backdoor.py --workspace` is **not** forwarded under `--attach-existing`;
-  `--document` is. Splitting the path — `--workspace <dir> --document <name>` — is what makes
-  `boxes` return the document's boxes instead of `[]` or `[root]`.
-- `--graphics-context` puts you in a **scratch** document with an `agent_graphics_context` box, not
-  in the document you asked for. Do not pass it when the document has its own renderer box.
+- With `--attach-existing`, the server owns the workspace. Omit `--workspace` or pass exactly the
+  reported `serverWorkspace`; a mismatch is refused. Use a relative `--document` and inspect
+  status before modifying a document.
+- `--graphics-context` creates an `agent_graphics_context` in the opened document. Do not use it
+  when the document already owns its renderer; it does not itself force a scratch document.
 - A `create: box: <id>` alias is scoped to **one macro run**. A later macro's
   `connect: { parent: <id> }` silently *skips* — `applied=3 skipped=1 errors=0` — and the child then
   cannot see the parent's `prop`. A control (`ctl_parent` → `ctl_child` over a plain `String`)

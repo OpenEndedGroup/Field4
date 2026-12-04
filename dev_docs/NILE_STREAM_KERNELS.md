@@ -43,9 +43,11 @@ in https://whitebeard.blog/posts/pixels-on-a-screen/ (scout card ca17ee14e65c).
 - Skia's `Bitmap.getColor` un-premultiplies; `skiaRaster` premultiplies again before comparing.
 - Do not judge the stroke against Skia: Skia's AA stroke is the less accurate one; use a true-stroke sample.
 
-## Not done
+## Not done at the original checkpoint
 
-Round joins/caps, miter, other blend modes, image textures, a compute-shader backend, the tiger (no tiger SVG in the repo; text is the stand-in large input).
+The original checkpoint lacked round joins/caps, miter, other blend modes, image textures, a
+compute-shader backend and the tiger. Later GPU work is recorded below, and the tiger was measured
+in [GEZIRA_SVG_MEASUREMENTS.md](testing/GEZIRA_SVG_MEASUREMENTS.md); check current code for the other items.
 
 ## WindingSpans on the GPU (GeziraGpu, 2026-11-22)
 

@@ -1067,11 +1067,10 @@ with(Functions) {
 
 ![Two plots, target and fitted, lying on top of each other, above the fitted pattern text and the RMSE before and after](assets/pattern_language/fn-fit.png)
 
-Both heights and both widths come back to three decimal places. What the fit *cannot* do is
-re-assign values between atoms: seed it with the two heights swapped and it stalls at about
-half the initial error, because getting to the answer needs a permutation and there is no
-downhill path through one. Tuning numbers is `fitGradient`'s job; choosing which atom holds
-which number is `evolve`'s.
+Both heights and both widths come back to three decimal places. The fit is sensitive to its
+starting point: in the accompanying starting point, a seed with the high and low heights reversed
+and different amplitudes stalls at about half its initial error. Try other seeds or a structural
+search when a fit stalls; that example alone does not establish that the answer is unreachable.
 
 Two smaller things. A number can be a `%binding` instead of a literal
 (`g:(%loudness,0.2)`), resolved from the box's variables each cycle: live, but for that

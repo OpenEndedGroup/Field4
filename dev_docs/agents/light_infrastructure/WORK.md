@@ -1,5 +1,9 @@
 # Light infrastructure and public promotions
 
+This is the September 2026 work record, not a current task list. For the current
+execution workflow, including later guest-language receipt support, see
+[AGENT_WORKFLOW.md](AGENT_WORKFLOW.md).
+
 Accepted scope, 2026-09-21. Worktree `codex/light-infrastructure-promotions-2026-09-21`,
 starting at `bec29b99d`. Preserve the live `light_four` on main/9745.
 

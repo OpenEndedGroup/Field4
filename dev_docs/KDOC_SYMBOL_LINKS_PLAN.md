@@ -1,6 +1,8 @@
 # Plan: make KDoc `[Symbol]` references link
 
-Status: proposed 2026-10-17, after the KDoc overview blast. Phase 1 done 2026-10-17 (see below).
+Historical plan from 2026-10-17: phase 1 and its measured follow-up are recorded below. The
+phase 2 proposal and counts are a snapshot; check the current generator,
+[KDoc contract](kdoc_reference_contract.md) and sweep before treating them as current work.
 
 ## The problem
 

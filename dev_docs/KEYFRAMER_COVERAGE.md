@@ -10,18 +10,17 @@ classes** (`SURFACE`) and requires every public one to be classified as either e
 `KeyframerTest` or unreachable with a stated reason. Adding a method or a property to one of those
 classes fails the build until it is accounted for.
 
-The three figures are asserted, not printed
-(`KeyframerCoverageTest.kt:359`–`361`, `assertEquals`):
+The three figures are asserted, not printed, by `KeyframerCoverageTest`:
 
 | | |
 | --- | --- |
-| total public behavioural declarations | 124 |
-| covered by `KeyframerTest` | 113 (91.1%) |
+| total public behavioural declarations | 129 |
+| covered by `KeyframerTest` | 118 (91.5%) |
 | unreachable in a headless unit test | 11 |
 
 Data-class members the Kotlin compiler generates are excluded, on the same grounds the codebase
 reference excludes them. A further assertion guards the *category*: "unreachable" must mean a live
-`Renderer` or the AWT clipboard, and nothing else (`KeyframerCoverageTest.kt:375`).
+`Renderer` or the AWT clipboard, and nothing else.
 
 ## The eleven
 
@@ -40,9 +39,9 @@ these from the caller's side.
 
 The class list itself, and the total, are maintained by hand. Only the enumeration *within* the
 listed classes is measured, so a new **top-level** declaration is invisible to it:
-`enum class KeyDiffKind` (`stdlib/keyframer.kt:1473#enum class KeyDiffKind { ADDED, REMOVED, CHANGED }`)
+`enum class KeyDiffKind` (`afield/animation/keyframes/keyframer.kt`)
 is public, absent from `SURFACE`, and the suite is green regardless. `KeyframerTest` exercises it;
-it simply is not counted, which pushes 91.1% down rather than up.
+it simply is not counted, which makes the reported percentage incomplete.
 
 ## Open
 

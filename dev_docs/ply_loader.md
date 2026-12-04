@@ -30,7 +30,7 @@ macros build a module wired to the four bundled shaders (`plyVertexShader`, `ply
 val (module, model) = plyModelHere("model.ply") { /* optional Parameters */ }
 ```
 
-**To the CPU**, added 2026-08-10 in `afield/four/modules/MeshFromDisk.kt`:
+**To the CPU**, added 2026-08-10 in `afield/graphics/scene/MeshFromDisk.kt`:
 `PlyModel.toTriMesh()` unpacks the ten floats into a `TriMesh`, so everything in
 [the mesh family](MESH_GEOMETRY.md) applies — `showMesh`, `renderPng`, topology, welding, decimation,
 OBJ/STL export. `meshFromAnyFile(path)` does the load, the bridge and the `memFree` in one call.

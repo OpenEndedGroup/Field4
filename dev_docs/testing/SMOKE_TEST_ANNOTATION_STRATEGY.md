@@ -39,8 +39,10 @@ expect:
 ```
 
 The annotation parser accepts its small YAML-like mapping/list/scalar subset; it
-is not a general YAML loader. Duplicate ids and malformed blocks are discovery
-errors.
+is not a general YAML loader. Interactive discovery skips malformed blocks and later duplicate
+IDs, warns, and records them in `skipped`; the resulting catalog is usable but incomplete.
+`--strict` makes either a discovery failure. The discovery CLI exits 0 for a complete catalog,
+2 for an incomplete one, and 1 for a fatal error.
 
 ## Binding executable code
 

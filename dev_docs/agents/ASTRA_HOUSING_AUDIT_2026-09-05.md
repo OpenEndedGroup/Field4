@@ -1,6 +1,6 @@
 # Astra and the building conversation — 5 September 2026
 
-The direct OpenAI flagship default is now `gpt-6-astra`. A real four-turn AI4 conversation created, subdivided, raised and thickened a roof to canonical revision 4. The project and its four user messages reopened after a full Field JVM restart. This is a bounded design result, not a completed building or fabrication certification.
+On 5 September 2026 the direct OpenAI flagship default was changed to `gpt-6-astra`; the model routing and checkout state below are that day's audit, not a current configuration reference. A real four-turn AI4 conversation created, subdivided, raised and thickened a roof to canonical revision 4. The project and its four user messages reopened after a full Field JVM restart. This is a bounded design result, not a completed building or fabrication certification.
 
 Implementation is present in both `/Users/marc/field4` and the authoritative housing worktree `/Users/marc/field4/.claude/worktrees/serene-panini-93b3ca`. The housing interaction repair stays in the latter: the saved project does not contain that personal housing layer. No CAM geometry sources were changed by this work. The audit run itself committed and pushed nothing; the four core files were committed to `main` afterwards in a separate triage, and the personal housing layer was not.
 

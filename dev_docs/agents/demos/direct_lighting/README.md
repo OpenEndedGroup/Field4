@@ -16,4 +16,5 @@ See `public/docs/direct_lighting.md` for API contracts, captures, tests and limi
 Run `uv run python tools/lighting/build_rtxdi.py --prepare` once for optional RTXDI. The same box
 then exposes RTXDI/reference, temporal reuse, spatial neighbors, light count and history controls.
 Without that cache or ray-query support, it retains the baseline controls. Source output is always
-available. RTXDI samples stay raw: there is no color-history filter or denoiser.
+available. The reconstruction control enables three current-frame spatial denoising passes; the
+raw output remains available. This is not a temporal color-history filter.

@@ -7,10 +7,9 @@ description: >
   their values, next to the graph text. "fit" takes a two-bump target and a seed with the right
   structure and the wrong numbers, plots target against fitted (they should land on top of each
   other) and prints the fitted gesture back out as pattern text you can paste anywhere. "permute"
-  is the honest limit: the same fit seeded with the two heights *swapped* stalls at about half the
-  initial error, because reaching the answer needs a permutation and there is no downhill path
-  through one — tuning numbers is fitGradient's job, choosing which atom holds which number is
-  evolve's. Open/replay this into a fresh Field4 and run the boxes top to bottom.
+  shows a limit of this fit: a seed with reversed high/low ordering and different heights stalls at
+  about half the initial error. This example does not prove that no downhill path exists.
+  Open/replay this into a fresh Field4 and run the boxes top to bottom.
 docs:
   - page: pattern_language.md#a-rhythm-as-a-curve-and-as-a-graph-you-can-fit
     why: "Shows patFn turning a pattern into a function graph you can fit."

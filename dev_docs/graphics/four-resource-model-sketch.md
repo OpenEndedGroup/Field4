@@ -1,6 +1,7 @@
 # Field graphics resource model — exploratory sketch
 
-Status: design only, 2026-09-07. Nothing in this document is implemented or enabled.
+Status: design only as of 2026-09-07. The sketch did not implement or enable its proposals;
+check current source before treating any proposed capability as absent today.
 Kotlin API names below are proposals unless explicitly identified as existing.
 Shader fragments illustrate the proposed contract; they have not been compiled or rendered.
 

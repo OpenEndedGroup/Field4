@@ -93,13 +93,14 @@ The record lives in memory (`rendererTeardownStopped` in `agent_backdoor.kt`), n
 document, so it does not survive a Field restart. That is the right lifetime: after a restart
 nothing is running and there is nothing to put back.
 
-One wrinkle for automation. When the action launches the renderer box itself, the backdoor
-reports the action `ok: false`, because a second `Renderer` in the same JVM prints the Vulkan
+One wrinkle observed in the 2026-09-26 automation run: when the action launched the renderer box
+itself, the backdoor reported `ok: false`, because a second `Renderer` in the same JVM printed the Vulkan
 loader's layer dump to that box as stderr (`VK | objects: Instance…: Using layer
 configurations …`) and the backdoor counts stderr output as an execution error. The relaunch
 itself succeeded (the log line above, and every box running afterwards). Relaunch the renderer
-box with `launch @rend --no-fail-on-error` first, and the action then launches only children and
-reports `ok: true`.
+box with `launch @rend --no-fail-on-error` first, and the action then launched only children and
+reported `ok: true`. This was a diagnostic workaround for that run; inspect current diagnostics
+and renderer liveness rather than treating a waived verdict as a successful launch.
 
 ## Why: the crash
 

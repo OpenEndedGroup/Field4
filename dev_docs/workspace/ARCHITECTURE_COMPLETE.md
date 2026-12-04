@@ -39,7 +39,7 @@ been created.
 - Save/load behavior: persistence smoke tests under
   `src/jvmMain/kotlin/afield/examples/`.
 - Filesystem event and live-session behavior: the focused manual checks in
-  [FileWatchManager_Testing.md](../FileWatchManager_Testing.md).
+  [FileWatchManager.md](../FileWatchManager.md#manual-end-to-end-checks).
 
 Avoid copying timing, grid, property, or control-flow constants into this document. Those
 details change with the implementation and are documented beside the code that owns them.

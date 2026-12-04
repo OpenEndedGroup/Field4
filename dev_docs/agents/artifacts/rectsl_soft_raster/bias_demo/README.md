@@ -18,7 +18,8 @@ or, with a Field already running,
 open 'http://localhost:<port>/offline.html?file=dev_docs/agents/artifacts/rectsl_soft_raster/bias_demo/metadata.edn'
 ```
 
-Then run the box. It draws three output panels and prints nine numbers.
+In Field, run the box to draw three output panels and print nine numbers. The offline viewer is
+read-only and can show the source and graph, but cannot execute it.
 
 ## What to look at
 

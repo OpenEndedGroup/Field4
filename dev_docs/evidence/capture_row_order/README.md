@@ -1,4 +1,4 @@
-# Branch evidence: the capture Y-flip fix
+# Historical evidence: the capture Y-flip fix
 
 **These are not published docs assets and not regenerated gallery output.** They are a three-file
 record of the observation that justified the `TexturePreviewCache` / `writeJpeg` row-order fix, kept
@@ -44,7 +44,8 @@ are regenerable by the command below.
 
 ## Re-running it
 
-The renders live under `build/` (gitignored) and are reproducible:
+The renders live under `build/` (gitignored). The comparison below needs the historical
+pre-fix gallery from commit `3ee34ea27`; the current public gallery has since been refreshed.
 
 ```bash
 # 1. render the gallery through TexturePreviewCache on a real GPU.
@@ -52,11 +53,15 @@ The renders live under `build/` (gitignored) and are reproducible:
 #    AFIELD_GENERATED_DOC_ASSET_ROOT, so committed assets are NOT touched.
 tools/run_field_tests.py --id docs.stacksl.gallery --port 9482
 
-# 2. the whole claim, in one command: every fresh render, flipped, vs the committed one.
+# 2. Extract the pre-fix gallery for comparison without changing the checkout.
+mkdir -p /tmp/field4-stacksl-before
+git archive 3ee34ea27 public/docs/assets/stacksl | tar -x -C /tmp/field4-stacksl-before
+
+# 3. Compare every fresh render, flipped, with that historical gallery.
 python3 - <<'EOF'
 from PIL import Image, ImageChops
 import os
-old, new = 'public/docs/assets/stacksl', 'build/field-tests/generated-doc-assets/stacksl'
+old, new = '/tmp/field4-stacksl-before/public/docs/assets/stacksl', 'build/field-tests/generated-doc-assets/stacksl'
 exact = other = 0
 for n in sorted(f for f in os.listdir(new) if f.endswith('.png')):
     o = os.path.join(old, n)
@@ -73,6 +78,5 @@ print(f'{exact} byte-exact, {other} other')
 EOF
 ```
 
-Do not commit step 1's output into `public/docs/assets/` from a branch — regenerating the published
-gallery is a post-merge step, and until it happens those committed figures are inverted relative to
-the code.
+The exact 31-image result above records that original run; a later renderer or gallery change can
+make a fresh comparison differ without invalidating the historical observation.

@@ -2,7 +2,8 @@
 
 2026-11-07. This implements Anthropic's account of agent memory,
 <https://www.anthropic.com/research/components-of-agent-memory> (2026-11-06), for AI4. Stages 1
-(notes, history, index) and 2 (dreaming) are built. Stage 3 is planned below.
+(notes, history, index), 2 (dreaming), and the stage 3 evaluation harness are built. The
+measurements below are dated experiments, not current model-performance guarantees.
 
 ## The article's layers, mapped onto Field
 

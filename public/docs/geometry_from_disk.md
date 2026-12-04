@@ -364,10 +364,10 @@ Three details in that output are easy to miss:
 
 ## Missing formats and missing features
 
-**STEP, IGES, BREP and other CAD formats** are not read. A `.step` file is NURBS surfaces trimmed
-against each other rather than a mesh, and Field has no CAD kernel. Export STL from FreeCAD or your
-CAD tool and read that. `meshFromAnyFile` on a `.step` throws rather than returning an empty mesh.
-Rhino's `.3dm` is the exception: Field reads the render mesh Rhino saves with a surface, or
+**CAD formats** do not go through `meshFromAnyFile`: calling it on a `.step` throws rather than
+returning an empty mesh. To read STEP, use [Springrep](springrep.md) and its `Brep.readStep`, then
+tessellate the result if you need a mesh. Alternatively, export STL from your CAD tool.
+Rhino's `.3dm` is supported separately: Field reads the render mesh Rhino saves with a surface, or
 tessellates the surface itself where the file was saved small; see [Rhino files](rhino_files.md).
 
 **Textures and materials** do not come across into a `TriMesh`, which has positions, normals, uvs and

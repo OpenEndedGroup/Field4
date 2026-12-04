@@ -32,8 +32,8 @@ smoke `runtime.thread-ownership-guards.smoke`
 
   Both leave the stack as they found it; no jump, label, local or frame. In the chain the guard runs
   after the interrupt poll and before the call-site anchor, so a call that is both guarded and
-  anchored runs check, then arm, then the call (`theGuardChecksBeforeTheAnchorArmsBeforeTheCallIsEntered`,
-  with a stand-in anchor since the anchor's code is not in this tree).
+  anchored runs check, then arm, then the call (`theGuardChecksBeforeTheAnchorArmsBeforeTheCallIsEntered`
+  tests the order with a stand-in anchor; the actual pass is in `CallSiteAnchors.kt`).
 - `DUP` is the one single-slot instruction the framework allows, so the pass refuses, at rewrite
   time, any last argument it cannot pass: a wide `long`/`double` (`wide`), any other primitive
   (`primitive`, it is not an `Object`), no arguments, and a call through a `$default` stub, whose

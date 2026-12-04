@@ -13,9 +13,10 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --scra
 ```
 
 Drop `--with-playwright` if you only want to read the output events; the boxes run either way.
-For screenshots, attach the browser before execution: without it the output DOM never exists.
-The capture guard now rejects that missing output instead of accepting the historical 48×48
-handle-only placeholder. Or open a real Field and paste the three box bodies in.
+For screenshots, attach the browser before execution and inspect the capture. Retained output panels
+can now replay to a late-attaching page, but transient state may not; see the
+[capture contract](../../FIELD_BACKDOOR.md#browser-and-capture-contract). Or open a real Field and
+paste the three box bodies in.
 
 ## What each box shows
 

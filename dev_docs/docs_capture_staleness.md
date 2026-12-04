@@ -36,12 +36,13 @@ FIELD_DOCS_RUNNER_PORT=9477 \
 | `never` | Build HTML and reuse existing assets. This does not verify captures. |
 | `incremental` | Capture missing assets and assets whose known inputs changed. |
 | `strict` | Invalidate captures when capture-runner code changes. |
-| `always` | Run every declared capture. Use this for complete execution evidence. |
+| `always` | Recapture runnable declared captures. Protected hardware profiles remain retained unless selected and available; component-owned captures have separate commands. |
 
 The docs runner owns its configured port for the complete invocation. It rejects a foreign or
-source-stale Field process before the first capture, starts each required server exactly once, and
-terminates its process group at the end. A capture failure fails the page and the build; there is no
-retry or continue-on-error path.
+source-stale Field process and manages the servers it starts. Incremental mode defaults to
+continuing after an ordinary capture failure; strict and always modes stop by default. A continued
+build is not a successful capture: inspect the failure summary and repair it. Verification
+environment failures are recorded separately and make verification incomplete.
 
 The determinism auditor is the deliberate exception to fail-fast traversal: it enables
 continue-through-failure so one broken capture does not hide findings later in the corpus. Every
@@ -73,7 +74,8 @@ The capture digest currently includes:
 - directly attributable source references found in fence code.
 
 This gives incremental builds useful direct-source coverage, but it is not a complete dependency
-graph. An `always` build bypasses the cache when complete execution evidence is required.
+graph. An `always` build bypasses the cache for captures it can run; protected profiles and
+component-owned captures still require their own supported environments.
 
 ## Two-run determinism audit
 
@@ -152,11 +154,13 @@ re-rendered, not when someone intends to.
 
 | asset | page | what is wrong | since |
 | --- | --- | --- | --- |
-| `forth_examples/variables_and_output_channels.png` | `forth_examples.md` | shows `<b>Forth can emit HTML into Field output areas.</b>` with the tags escaped. The fence beside it has said `s"ForthField writes straight into a Field output area."` since the string was changed to stop asking `display` to emit HTML. Also still the untrimmed 646x458 crop, where `trim=true` asks for 646x268 | `91ecd5b69`, 2026-09-13 |
-| `forth_examples/visualization_helpers.png` | `forth_examples.md` | untrimmed 632x1552 crop; `trim=true` asks for 632x953 | `91ecd5b69`, 2026-09-13 |
-| `datalog/box_why.png` | `datalog.md` | the section promises the box "answers with the derivation rather than the row" and the capture has no output strip at all, with line one clipped to `ell(a1, 3)`. Its fence carries no `embed=true`, so the page has never shown it — which is why nobody saw it | unknown; fence found by `check_doc_assets.py` |
-| `fieldml_examples/viz_record_interop.png` | `fieldml_examples.md` | 354x266 where its three siblings are 1130x622, and every line clips mid-value (`samples → [3, 5, 8, 13, 2`). The fence asks for 760x260. Probably a stale iframe intrinsic size | 2026-09-23 |
-| the twelve `fabricate-*.png` | `fabricate_renderer.md` | all predate `cf4a3b547`; eleven are an X-mirror and the vignette is a 180-degree rotation. Full account in `dev_docs/CAPTURE_ROW_ORDER.md` | `cf4a3b547`, 2026-08-30 |
+| `forth_examples/visualization_helpers.png` | `forth_examples.md` | the 948×2340 image still has large empty panel areas, despite `trim=true` | first reported 2026-09-13; inspected 2026-12-03 |
+| `fieldml_examples/viz_record_interop.png` | `fieldml_examples.md` | the current 825×510 image shows the record values, but clips the sparkline at the right edge | first reported 2026-09-23; inspected 2026-12-03 |
+
+The twelve `fabricate-*.png` figures were re-rendered in `2635daba2` and later inspected; see
+[the row-order evidence](CAPTURE_ROW_ORDER.md). The current Datalog `box_why.png` and Forth
+`variables_and_output_channels.png` were inspected on 2026-12-03: the former shows its first line
+and derivation and is embedded; the latter shows the current output text and both panels.
 
 Sizes above are `PIL.Image.open(...).size` on the committed file, not what a fence requests.
 

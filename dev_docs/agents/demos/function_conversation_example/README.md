@@ -80,7 +80,8 @@ features or stateful code. The source explicitly supplies constant hold segments
 
 ## Tools and implementation
 
-[Working guide](guides/working.md) · [Tool definitions](function_tools_code_.kt) ·
+[Working guide](../../../../src/jvmMain/resources/afield/stdlib/function_study_working.md) ·
+[Tool definitions](../../../../src/jvmMain/kotlin/afield/math/functions/FunctionStudyTools.kt) ·
 [Current function](function_source_code_.kt) ·
 See **Talking a function into existence** in Field’s documentation.
 

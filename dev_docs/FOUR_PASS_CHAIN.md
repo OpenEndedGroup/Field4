@@ -69,7 +69,7 @@ says:
 lifetimes, target sharing — **without touching Vulkan**, and returns a `FabricatePassChainPlan` that
 can print itself. Two reasons it is a pure function and not a side effect of allocating:
 
-1. **Target sharing is only decidable if you can see the whole chain at once.** An
+1. **This planner can pack targets because it sees the whole chain at once.** An
    append-one-at-a-time API cannot know that pass 1's output is dead by pass 4 and its memory is free
    to take, so it allocates N targets for N passes and keeps every one alive forever. The condition a
    slot is offered under — `lastConsumer[occupant] < i` — is simultaneously "the occupant's output is
@@ -289,8 +289,9 @@ Two things it does that nothing else here does:
 
 **Signed, from one flood.** With `signed = true` the seed predicate changes from "every interior
 texel" to "every interior texel with an exterior neighbour" — the boundary. One flood then gives the
-distance to the nearest *edge*, and the sign comes from the mask, which the final pass samples. The
-alternative is two floods and a subtraction, for twice the passes and the same answer.
+distance to the nearest *edge*, and the sign comes from the mask, which the final pass samples. An
+alternative is two floods and a subtraction; its distance convention can differ at the discrete
+boundary, so the two should not be assumed pixel-identical.
 
 `resolution` must be a power of two, and the reason is not tidiness: the stride sequence is exactly
 its halvings, and at a non-power-of-two the largest stride cannot reach the far corner. The default
@@ -525,10 +526,9 @@ pass chain: 5 passes on 4 target(s), input 1024x1024 fmt=97
   saving: 3.64x vs one full-resolution target per pass
 ```
 
-The counterfactual is not a straw man: **one full-resolution target per pass is what
-`addShaderEffect` allocates for this chain today**, because that is the only thing the old API could
-express. `slot 1: reduce-2 then aperture-far` is the sharing — `reduce-2` is dead once
-`aperture-near` has read it, so `aperture-far` takes its target.
+The full-resolution counterfactual describes what the old API could express. `slot 1: reduce-2
+then aperture-far` is the planner's proposed sharing: `reduce-2` is dead once `aperture-near` has
+read it. As noted under risks, the builder still allocates separate physical targets for the passes.
 
 The same chain at an 8-bit input plans to 5.75 MiB unshared and 5.50 MiB with sharing against 20.00
 MiB naive, i.e. 3.48× on the multi-resolution shapes alone and 3.64× with sharing.

@@ -1,9 +1,9 @@
 # Value visualizer: ownership and verification
 
-The current user tour and real captures are in `public/docs/reading_your_values.md`. The rendering
+The current user tour and real captures are in `public/docs/visualizers.md`. The rendering
 contract and limits belong on `ValueVisualizer` in
 `src/jvmMain/kotlin/afield/ui/visualization/ValueVisualizer.kt`; graphics-specific registrations live
-in `afield/four/FourVisualizers.kt` and synth registrations in `afield/four/synth/Visualizers.kt`.
+in `afield/graphics/render/FourVisualizers.kt` and synth registrations in `afield/audio/synth/Visualizers.kt`.
 
 Extension points:
 
@@ -23,7 +23,7 @@ every change here:
 
 | surface | route | code |
 |---|---|---|
-| embedded panel | `/h2-explorer?root=<token>`, fed over the `/ws` `__h2_explorer__` channel | `H2Source` / `makeSource` in `afield/server/h2explorer.kt` |
+| embedded panel | `/h2-explorer?root=<token>`, fed over the `/ws` `__h2_explorer__` channel | `H2Source` / `makeSource` in `afield/app/server/h2explorer.kt` |
 | outliner | `/tree?root=<token>` | `Browsable` from `wrapForInspector` |
 | columns | `/browse?root=<token>` | the same `Browsable` |
 
@@ -44,9 +44,9 @@ Extension points, in the order to try them:
    reflective reading is wrong. Return a shape the existing machinery already draws: a
    `LinkedHashMap` inherits map paging in all three surfaces, and a `List<Map<String, Any?>>` hits
    the panel's RECORD mode and becomes a table with one column per key. Registrations live in
-   `afield/visualization/H2DomainAdapters.kt` (`Box`, `Functions.Fn`, `FLine`, `Throwable`),
-   `afield/four/FourVisualizers.kt` (`FrameBufferGroup`) and
-   `afield/visualization/DataFrameVisualizer.kt` (`DataFrame`).
+   `afield/ui/visualization/H2DomainAdapters.kt` (`Box`, `Functions.Fn`, `FLine`, `Throwable`),
+   `afield/graphics/render/FourVisualizers.kt` (`FrameBufferGroup`) and
+   `afield/ui/visualization/DataFrameVisualizer.kt` (`DataFrame`).
 3. **`H2Source.textColumns`** when a new source's column is heterogeneous. The client aligns
    decimals and z-score-bands per column, which is right for a buffer and wrong for a property
    table.
@@ -91,8 +91,8 @@ Verification sources:
 - `templates/h2-explorer-examples/` — insertable demo, one box per family.
 - `dev_docs/viz_demo.kt`
 - `dev_docs/agents/transcripts/linalg_thumbnails_demo.yaml`
-- the docs-runner fences and captures in `public/docs/reading_your_values.md` and
-  `public/docs/vector_algebra.md`
+- the docs-runner fences and captures in `public/docs/visualizers.md` and
+  `public/docs/linear_algebra.md`
 
 When a type, limit, palette, or thumbnail changes, update the owning KDoc/tests and regenerate the
 real public captures. Do not restate private constants in this page.

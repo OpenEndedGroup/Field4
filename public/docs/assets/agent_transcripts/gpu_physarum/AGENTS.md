@@ -108,9 +108,9 @@ Read a user's saved macro, adapt the YAML for your ends, write it under a new na
 
 ## Things that bite
 
-- **`--document` is relative to the workspace root.** An absolute path loads an *empty*
-  document. To reopen something you saved, save it *into* a workspace dir and open it by
-  its relative name.
+- **`--document` is relative to the workspace root.** The backdoor rejects an absolute
+  document name. To reopen something you saved, save it into a workspace and open it by its
+  relative name.
 - **CLI `run`/`launch <uid>` runs the box's stored code unless you replace it.** Passing
   `--value` or `--file` replaces the stored property first; passing neither runs what the
   box already holds, the same as a transcript `launch`/`execute` op with no inline `code:`.

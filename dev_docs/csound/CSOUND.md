@@ -9,15 +9,15 @@ Demo: `dev_docs/agents/transcripts/csound_demo.yaml`.
 | Piece | File |
 | --- | --- |
 | native build | `tools/build_csound_native.py`, `./gradlew buildCsoundNative` |
-| discovery + FFM (downcalls, plus four upcalls) | `afield/csound/CsoundNative.kt` |
-| engine + data plane + audio node | `afield/csound/CsoundInstance.kt` (`CsoundInstance`, `CsoundNode`) |
-| `.csd` reading | `afield/csound/CsdDocument.kt` |
-| box language, Alt-Enter, completion, line notes | `afield/csound/CsoundLanguage.kt` |
-| generated vocabulary | `afield/csound/CsoundVocabulary.kt`, `src/commonMain/resources/csound-vocabulary.json`, `./gradlew generateCsoundVocabulary` |
+| discovery + FFM (downcalls, plus four upcalls) | `afield/audio/csound/CsoundNative.kt` |
+| engine + data plane + audio node | `afield/audio/csound/CsoundInstance.kt` (`CsoundInstance`, `CsoundNode`) |
+| `.csd` reading | `afield/audio/csound/CsdDocument.kt` |
+| box language, Alt-Enter, completion, line notes | `afield/audio/csound/CsoundLanguage.kt` |
+| generated vocabulary | `afield/audio/csound/CsoundVocabulary.kt`, `src/commonMain/resources/csound-vocabulary.json`, `./gradlew generateCsoundVocabulary` |
 | highlighting | `src/commonMain/resources/csound.js` (`bithero/csound`, in `FIELD_LANGUAGE_MODULES`; `csound` in fieldSuggest's `DEFAULT_LANGUAGES`) |
-| Kotlin-box API | `afield/four/synth/CsoundBox.kt` (`csound`, `csoundOf`, `csoundControls`, `csoundOffline`, `renderSignalsOffline`) |
+| Kotlin-box API | `afield/audio/synth/CsoundBox.kt` (`csound`, `csoundOf`, `csoundControls`, `csoundOffline`, `renderSignalsOffline`) |
 | docs prerequisite | `csound` in `tools/build_zensical_docs.py` `NATIVE_PREREQUISITES`, `tools/field_languages.py` |
-| tests | `src/jvmTest/kotlin/afield/csound/` (`CsoundTest`, `CsoundDataPlaneTest`, `CsoundLanguageTest`, `CsoundBoxApiTest`) |
+| tests | `src/jvmTest/kotlin/afield/audio/csound/` (`CsoundTest`, `CsoundDataPlaneTest`, `CsoundLanguageTest`, `CsoundBoxApiTest`) |
 
 ## Decisions
 
@@ -103,7 +103,7 @@ syntax and manual link (`csound.js`).
 - Docs runner captures `public/docs/assets/csound/{editor,completion,error}.png`, inspected.
 - Live through the backdoor: every demo box run one at a time.
 
-## Not done / limits
+## Limits recorded in the 2026-10-02 pass
 
 - 37 opcodes have no manual entry and show their signature alone.
 - Line-note event counts are static (from the score text).

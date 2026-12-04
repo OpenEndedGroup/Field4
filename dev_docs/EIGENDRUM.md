@@ -39,11 +39,14 @@ Timings: square/disk ≈0.13–0.17 s, Kac pair (two drums) 0.55 s.
   was drawn during verification.
 
 ## Status of the page's captures
+At the 2026-11-07 check:
+
 `public/docs/eigendrum.md` fences have never been captured: the 2026-11-07 run was refused by the
 docs power gate (battery 66% < 80%, no AC). Recapture on AC with
 `FIELD_DOCS_RUNNER_MODE=always uv run --project . --group docs python tools/build_zensical_docs.py --page eigendrum.md`.
 The same box code was run through the backdoor and its screenshots inspected; the five audio
-scenes were rendered offline via `EigendrumDocs.renderWav` (2.0–2.5 s, 44.1 kHz, decaying).
+scenes were rendered offline via `EigendrumDocs.renderWav` (2.0–2.5 s, 44.1 kHz, decaying). Later
+captures are recorded in the 2026-11-08 section below.
 
 ## Live voice (ModalDrum, added later 2026-11-07)
 - `ModalDrum` is a `Signal`: one damped complex phasor per mode. `strike`/`retune` run on the

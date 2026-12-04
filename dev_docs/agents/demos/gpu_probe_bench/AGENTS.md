@@ -22,13 +22,14 @@ format. What comes back is what happened: the box's own output, its compile erro
 exceptions, and the pixels it drew.
 
 The tooling lives in the Field repository (`tools/field_backdoor.py`); run these from the
-repo root. They attach to the running Field and operate on **this document** (its name is
-this folder's name, relative to the workspace root).
+repo root. Use `--attach-existing` to reach the running Field and operate on **this document**
+(its name is relative to that Field's workspace). Without it, the backdoor starts a private Field
+in an automation workspace, which does not contain this document.
 
 **Run a box and read its output:**
 
 ```bash
-uv run --project . --group backdoor python tools/field_backdoor.py --json --document THIS_DOC \
+uv run --project . --group backdoor python tools/field_backdoor.py --json --attach-existing --document THIS_DOC \
   --command 'macro write run_it --content "operations: [ {launch: {box: BOX_ID}} ]"' \
   --command 'macro run run_it'
 ```
@@ -58,7 +59,7 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --scra
 **Capture a picture** (attach the browser first with `--with-playwright`):
 
 ```bash
-uv run --project . --group backdoor python tools/field_backdoor.py --json --with-playwright --document THIS_DOC \
+uv run --project . --group backdoor python tools/field_backdoor.py --json --attach-existing --with-playwright --document THIS_DOC \
   --command 'screenshot-box BOX_ID /tmp/box.png --padding 16'
 ```
 
@@ -89,9 +90,9 @@ Read a user's saved macro, adapt the YAML for your ends, write it under a new na
 
 ## Things that bite
 
-- **`--document` is relative to the workspace root.** An absolute path loads an *empty*
-  document. To reopen something you saved, save it *into* a workspace dir and open it by
-  its relative name.
+- **`--document` is relative to the workspace root.** The backdoor rejects an absolute
+  document name. To reopen something you saved, save it into a workspace and open it by its
+  relative name.
 - **CLI `run`/`launch <uid>` runs the box's stored code unless you replace it.** Passing
   `--value` or `--file` replaces the stored property first; passing neither runs what the
   box already holds, the same as a transcript `launch`/`execute` op with no inline `code:`.

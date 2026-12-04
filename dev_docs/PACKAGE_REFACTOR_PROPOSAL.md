@@ -1,9 +1,11 @@
 # Package hierarchy and repeatable source migration
 
-Proposal, 2026-10-13. Inventory taken from checkout `2bd96d75f`.
-This proposes the hierarchy and tool contract. The initial offline import/source-move framework is
-implemented in `tools/refactor.py`; see [its supported scope and workflow](../tools/refactoring/README.md).
-The package cutover and K2 binding-equivalence layer are not implemented.
+Historical proposal, 2026-10-13, based on checkout `2bd96d75f`. The repository package relocation
+has since been implemented. For the current migration engine and its limits, see
+[Field source migration](../tools/refactoring/README.md); for external workspaces, use the
+[package migration recipe](../refactors/preview-packages-v1/README.md). The engine supplies syntax
+evidence, not K2 binding equivalence. The proposed future tense, paths and counts below describe
+the earlier checkout, not the current package layout.
 
 ## Why this needs a coordinated migration
 

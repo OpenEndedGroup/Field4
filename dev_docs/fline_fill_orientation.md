@@ -109,6 +109,7 @@ the last of them is not what the rest of this section is about:
 | `ThreeJsViewer.kt:1255#f.tessellate(samplesPerCubic)` | **geometry.** Inside `appendFilledMesh` (`ThreeJsViewer.kt:1244#private fun appendFilledMesh`), reached from `Box.threeLines(...)` (`ThreeJsViewer.kt:690#fun Box.threeLines`) and served into `threejs_viewer.html`. Also the wire format the visionOS native viewer reads (`ThreeWire.swift:111#let fills`). |
 | `ThreeJsViewer.kt:1051#line.tessellate(samples)` | **a count, not geometry.** Inside `buildThreeGeometryPayload` (`ThreeJsViewer.kt:844#internal fun buildThreeGeometryPayload`), in the `editable` branch, where the client re-triangulates and this side only wants the number for `meta.triangles`: the callback is `_, indices` and keeps `indices.size / 3`. The vertices are discarded, so no triangle it makes reaches anything that could draw it the wrong way round. |
 | `graphics/render/FLineLayers.kt:463#line.tessellate(samplesPerCubic)` | **geometry.** In `packFill`, after its local `triangle` helper, which packs each triangle into the fill layer that `FLineLayers` vertex-pulls on the GPU. |
+| `FLine.kt` (`resolved.tessellate`) | **delegation.** `FLine.tessellate` calls itself on a resolved line when one is available; this is included in the guarded call-site count. |
 
 The page used to say "exactly two production call sites" over a two-row table while `src/jvmMain`
 held all three; the triangle-count call runs every time a box is drawn with `editable = true`. The
@@ -168,7 +169,7 @@ The invariants are now pinned by `src/jvmTest/kotlin/afield/graphics/`:
   `FLine` level.
 * `PlanarTessellationClusteringTest` — the four clustering decisions, one test each, described below.
 * `TessellationFacingRenderTest` — the rendered assertions, both pairs.
-* `src/jvmTest/kotlin/afield/stdlib/polytope/EarcutFaceTriangulatorHolesTest` — holes through the
+* `src/jvmTest/kotlin/afield/geometry/polytope/EarcutFaceTriangulatorHolesTest` — holes through the
   polytope adapter, in every orientation.
 
 Added 2026-08-04, closing three gaps this list had:
@@ -335,7 +336,7 @@ obviously wrong.
 
 *Was: a naive JS fan. Fixed 2026-08-03, in the same pass.*
 
-`FLine.tessellate` has two production call sites, and the second one —
+The three.js geometry call —
 `ThreeJsViewer.kt:1125#f.tessellate(samplesPerCubic)`, inside
 `appendFilledMesh` — is only half the story for the three.js viewer, because `editable = true`
 **re-triangulates client-side**. It has to: the user drags points, and the fill has to follow between

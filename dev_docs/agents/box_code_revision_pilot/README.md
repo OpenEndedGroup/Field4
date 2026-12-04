@@ -4,6 +4,11 @@ This rehearsal was run on 2026-10-15 in `codex/box-code-revision-pilot`, startin
 `c483d75fd`. It enumerates the teaching corpus and exercises three small review groups.
 The main checkout's concurrent work was preserved. No landing or push was requested.
 
+The declaration-rebinding limitation measured in this rehearsal was later fixed. Plain compatible
+`var` redeclarations now update retained mutable slots; see
+[the rebinding verification](../repl_variable_rebinding/README.md). The Alt-Enter table below is
+the pre-fix observation, not current behavior.
+
 ## Inventory
 
 The [group inventory](inventory.md) lists **3,560 Kotlin/GLSL code occurrences in 577 review

@@ -1,5 +1,9 @@
 # Light infrastructure: review and verification
 
+This is the September 2026 verification record. Its engine limitations describe that
+run; awaited backdoor receipts now cover additional engines, as described in
+[AGENT_WORKFLOW.md](AGENT_WORKFLOW.md).
+
 Worktree: `codex/light-infrastructure-promotions-2026-09-21`, based on `bec29b99d`.
 Implementation and the live checks below used the isolated worktree. This work adds a
 public playground and reusable primitives; it does not silently migrate `light_four`

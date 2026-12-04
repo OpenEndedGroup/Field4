@@ -258,7 +258,7 @@ class RenderedAudioSeamTest {
      * one has failed. With one leg failed and two wedged, the future a box holds therefore never
      * completed at all — neither a result nor an error. This test first ran for 65.5 s, and the only
      * reason it looked like a socket-leak failure is that `assertFails` had happily swallowed the
-     * `TimeoutException` from `get(60, SECONDS)`. Hence the elapsed-time floor and the explicit
+     * `TimeoutException` from `get(60, SECONDS)`. Hence the elapsed-time ceiling and the explicit
      * exception type below: a timeout must never again read as a pass.
      *
      * The leak was real too, underneath. `analyzeRenderedAudio` discarded the

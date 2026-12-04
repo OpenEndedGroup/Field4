@@ -13,8 +13,8 @@ the file it is declared in and the guard that runs on it.
 Every table below is asserted against the source by
 `ServerSurfaceLedgerTest`, **in both directions**: a route or command that exists in the
 code but not in a table fails the build, and a row in a table with no corresponding
-declaration fails the build too. So this page cannot quietly drift out of date. It can only
-be wrong at the moment somebody changes the surface, and then the build says so.
+declaration fails the build too, for the declaration shapes the scanner recognizes. It does not
+prove that every route or prose explanation is covered; see the limits below.
 
 If a table below is out of date, **do not** hand-edit it to make the build green without
 reading what changed. The failure message prints the exact rows to add or remove and names
@@ -64,20 +64,21 @@ registered under that name.
 
 So the reach a reader would most want guarded — the file proxy, the H2 database explorer,
 box execution, the agent backdoor — is not behind an HTTP route at all. It is behind the
-door that got its **first** guard on 2026-08-19, in `3aa64af4d`, and that guard is **off by
-default**. That inversion is the single most useful sentence on either page.
+door that got its **first** guard on 2026-08-19, in `3aa64af4d`. The browser-origin guard is now
+enabled by default; it is not authentication for clients without browser-origin headers.
 
 ## HTTP read routes
 
-58 routes, 42 of them with no route-specific guard. `guard` is computed from the handler
+The table has 72 routes, 50 of them with no route-specific guard. `guard` is computed from the handler
 body by the docs-route vocabulary the mutating census also uses
 (`docsAnnotations.kt:739#fun ApplicationCall.refuseUnlessSameSiteDocsClient`,
 `docsAnnotations.kt:723#fun ApplicationCall.refuseUnlessLocalDocsClient`); there is no `install(Authentication)`
-anywhere in the tree, so `none` means precisely none.
+anywhere in the tree, so `none` means no route-specific guard; the application-wide
+browser-origin policy still applies where configured.
 
 Reads matter on their own terms, and it is worth saying why rather than assuming it. A read
-route does not change your document, so it escapes both the mutating census and the
-`AFIELD_API_REQUIRE_SAME_SITE` interceptor, which only inspects mutating methods. But
+route does not change your document, so it escapes the mutating census. The application-wide
+`AFIELD_API_REQUIRE_SAME_SITE` policy also covers protected browser reads. For example,
 `GET /api/instance-info` returns the absolute path of your checkout *and* the absolute path of
 the workspace your documents live in, `GET /api/welcome-changelog`
 returns your recent commit messages, and `GET /api/source` and `GET /api/workspace-search`
@@ -303,9 +304,9 @@ Ktor's containment check applies to it as it does to the five above.
 
 ## The `/ws` command surface
 
-160 command names, in the `handlers` table. This is the real command API, it is roughly twice
+The command names in the `handlers` table form the real command API, roughly twice
 the size of the HTTP write surface, and until this page nothing enumerated it. It is not the
-only `/ws` dispatch table: ten more channels live in `rawHandlers` and are counted in
+only `/ws` dispatch table: more channels live in `rawHandlers` and are counted in
 [their own section](#the-other-ws-dispatch-table-rawhandlers) below.
 
 The `declared in` column is derived mechanically from where the `handlers[…]` assignment
@@ -571,7 +572,7 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 
 ## The other `/ws` dispatch table: `rawHandlers`
 
-Ten **raw channels**, and until 2026-08-22 the one server surface of the five with no row
+The **raw channels**, until 2026-08-22 the one server surface of the five with no row
 anywhere. `handlers` is keyed by a decoded message `address`; `rawHandlers` is keyed by a
 channel name, and `Server.kt#rawHandlers.values` fans the **whole frame text** out to every
 callback registered under it. So a `rawHandlers` channel is a `/ws` endpoint that parses the
@@ -599,7 +600,7 @@ census from **105 to 105** — the fix that mattered was adding the table below,
 | `rawHandlers["__visionpose__"]` | `VisionPose.kt` |
 | `rawHandlers["remote"]` | `RemoteJS.kt` |
 
-Five of the eleven are keyed by a `const val` rather than a literal — `H2_EXPLORER_CHANNEL`,
+Five are keyed by a `const val` rather than a literal — `H2_EXPLORER_CHANNEL`,
 `KEYFRAME_BROWSER_CHANNEL`, `SPREADSHEET_CHANNEL`, `VISION_METAL_CHANNEL`, `VISION_POSE_CHANNEL` —
 which is why the discovery resolves the key expression the same way it resolves a `route(…)`
 prefix, and fails loudly rather than filing a channel under a made-up name.
@@ -615,8 +616,8 @@ publishes head and per-eye viewing geometry up it, so the Mac can render the fra
 about to display. Everything else on `/ws` is the browser or a native client asking this process for
 something.
 
-These sit behind the same `/ws` upgrade as the 157 commands, so the same sentence applies: the
-guard arrived 2026-08-19 in `3aa64af4d` and is off by default.
+These sit behind the same `/ws` upgrade as the commands, so the same sentence applies: the
+guard arrived 2026-08-19 in `3aa64af4d`; it is enabled by default on fresh installations.
 
 ## What the guard does and does not prove
 
@@ -708,9 +709,9 @@ older checkout-path-only version of the same route.
 **Open: whether `workspace` should be in that response at all.** Reporting it is what makes
 "verify the workspace before you edit" a check that can fail, and taking it away makes that
 check impossible again. Not answering cross-origin reads at all is the other end, and the end
-that costs a behaviour change to a running system. `AFIELD_API_REQUIRE_SAME_SITE=1` does not
-reach it either way, because it inspects mutating methods only. Decide it in `Server.kt`, not
-on the public page.
+that costs a behaviour change to a running system. `AFIELD_API_REQUIRE_SAME_SITE=1` now covers protected cross-site reads as well as writes; the
+historical measurement above used the older behavior. Decide response contents in `Server.kt`,
+not on the public page.
 
 ### Floors, landmarks, and what they cannot do
 

@@ -341,7 +341,7 @@ panel. The three functions that resize the box themselves, `applyOpen`, `primeAu
     window cap, a zoomed canvas and a drag, and checks the width and height after each.
     `tools/run_ui_regressions.py#id="value-viewer-panel-sizing"` opens a value from a `.h` listing
     into the output area and checks the same two things for the value-viewer frame. The full census is in
-    [OUTPUT_PANEL_SIZING_COVERAGE.md](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/OUTPUT_PANEL_SIZING_COVERAGE.md).
+    [OUTPUT_PANEL_SIZING.md](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/OUTPUT_PANEL_SIZING.md).
 
 ## See also
 

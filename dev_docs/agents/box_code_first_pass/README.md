@@ -1,5 +1,9 @@
 # First box-code readability sweep — complete review
 
+This is the first-pass receipt, not the current edit queue. The subsequent
+[second-pass checkpoint](../box_code_second_pass/README.md) records all 405 frozen findings as
+addressed, with landing outcomes and individual verification limits still requiring their own checks.
+
 Reviewed source: `eb6b34e4fbec4cc228bcfab66027a285995c01e3`.
 Completed 2026-10-16 in `codex/box-code-first-pass`.
 
@@ -7,9 +11,9 @@ Completed 2026-10-16 in `codex/box-code-first-pass`.
 There are **405 source-reading findings** and **23 consolidated helper families**:
 12 new decisions, eight previously approved families, three existing operations to reuse.
 
-This completes the first review/proposal sweep. Teaching sources have not been changed by this
-sweep. Helper decisions and the second edit/verification sweep remain. A finding is a proposed
-change or suspected defect, not evidence that the affected program was run.
+That first review/proposal sweep did not itself change teaching sources. The helper decisions and
+second edit/verification sweep followed it. A first-pass finding is a proposed change or suspected
+defect, not evidence that the affected program was run.
 
 ## Deliverables
 
@@ -51,7 +55,7 @@ preservation outcomes, not 401 automatically safe edits. Candidate patches and d
 are persisted here rather than depending on ignored build output. **No candidate was applied.**
 Formatting/preservation checks establish neither compilation nor runtime equivalence.
 
-## Findings to address first
+## Findings originally prioritized
 
 The findings include behavior risks that should be resolved before polishing their examples:
 

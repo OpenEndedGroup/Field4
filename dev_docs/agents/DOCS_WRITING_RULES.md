@@ -171,8 +171,11 @@ This file is about what goes on a page and how it reads.
 
 ## Turning these into checks
 
-`AGENTS.md` asks that every "do not" name the tool change that would retire it. These are the
-cheapest first checks, none of them written yet:
+`AGENTS.md` asks that every "do not" name the tool change that would retire it. These were the
+proposed checks when the rules were written; check their current coverage before implementing one.
+For example, `tools/check_box_idioms.py` now detects redundant renderer lookups, and
+`tools/capture_strip.py` detects empty output-panel bands. Their coverage is not identical to
+every proposal below.
 
 | rule | check |
 | --- | --- |
@@ -187,6 +190,6 @@ cheapest first checks, none of them written yet:
 | 19 | a `**[...](...)**` link; a GitHub link not spelled `OpenEndedGroup/Field4` |
 | 20 | a page stating how many transcripts the welcome screen withholds agrees with `AgentTranscriptMaterializer.EXCLUDE` (stale twice) |
 
-The documentation voice pass (`~/.claude/scheduled-tasks/documentation-voice-pass/`,
-`score_voice.py`) already scores structural faults such as headings, slide labels, plan language
-and methodology defences, and is the natural home for rules 1–5 when it runs again.
+The documentation voice routine is defined in `routines/docs-voice/ROUTINE.md`;
+`tools/docs_voice/score_voice.py` scores structural faults such as headings, slide labels, plan
+language and methodology defences.

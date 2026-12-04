@@ -1,6 +1,9 @@
 # Measuring a scripted-agent behaviour layer
 
-How `afield.stdlib.alife_script` was verified on 2026-09-13, and the traps the harness found in it.
+How `afield.simulation.agents.alife_script` was verified on 2026-09-13, and the traps the harness found in it.
+
+This is the original experiment and its delivery status at that time, not a current inventory.
+An openable starting point is now shipped under `public/docs/assets/agent_transcripts/alife_script/`.
 
 **Provenance.** The measurements below were produced by the branch's own harness,
 `afield.examples.stdlib.AlifeScriptGallery` (`FIELD_TEST stdlib.alife.script.gallery`), and are

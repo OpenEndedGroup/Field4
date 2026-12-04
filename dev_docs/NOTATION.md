@@ -14,7 +14,7 @@ written from three places that run at three different speeds:
 | --- | --- | --- | --- |
 | **Scene API** (`afield.ui.notation.notation`) | JVM, in box code | read + write | querying what was drawn, drawing from code, relating marks to boxes |
 | **Reactions** (`onChange`, `onStroke`) | JVM, when the scene changes | drawing → code | treating a gesture, an arrow, a scribble as input |
-| **Live scripts** (`// {{ notation }}` Kotlin/JS) | in the page, every frame | both, locally | animation, hit-testing, custom tools — anything that must not round-trip |
+| **Live scripts** (`// {{ notation }}` Kotlin/JS), proposed | in the page, every frame | both, locally | planned animation, hit-testing and custom tools |
 
 And one structural service underneath all three:
 
@@ -133,7 +133,11 @@ Handlers are per box and per key: re-running the box replaces them, stopping it 
 run in the box's context, after the client's debounce, on the server — so they see the merged
 scene every client agrees on.
 
-## 3. Live scripts — Kotlin compiled to JavaScript, running beside Excalidraw
+## 3. Proposed live scripts — Kotlin compiled to JavaScript beside Excalidraw
+
+This section describes a proposed notation profile, not an available box API. The 2026-10-19
+parity check below found it unimplemented; check the runtime before treating that historical result
+as current.
 
 A `kotlinjs` box whose first line is `// {{ notation }}` compiles against the notation surface and
 is shipped to every Field page showing the document, where it runs next to Excalidraw's API:
