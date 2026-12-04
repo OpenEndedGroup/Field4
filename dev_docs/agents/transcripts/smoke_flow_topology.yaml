@@ -94,13 +94,14 @@ operations:
               println(
                   "frame ${s.frame} ${if (s.projected) "projected" else "before projection"}: " +
                       "${topology.criticalPoints.size} points $counts (raw $raw), ${topology.separatrices.size} separatrices, " +
-                      "readback %.1f ms + %.1f ms".format(s.gpuMillis, s.convertMillis)
+                      "readback %.1f ms + %.1f ms".format(s.gpuMillis, s.convertMillis),
               )
-              val smoke = Img.generateRGB(s.flow.width, s.flow.height) { x, y ->
-                  val d = s.density.at(x, y)
-                  val g = 0.6f * d / (0.4f + d)
-                  Triple(g, g, g)
-              }
+              val smoke =
+                  Img.generateRGB(s.flow.width, s.flow.height) { x, y ->
+                      val d = s.density.at(x, y)
+                      val g = 0.6f * d / (0.4f + d)
+                      Triple(g, g, g)
+                  }
               val lines =
                   topology.streamlines(spacing = 8.0, length = 12.0, minSpeed = 0.05) +
                       topology.toFLines() +
