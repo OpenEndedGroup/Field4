@@ -258,26 +258,47 @@ showImgGrid(
 
 A simulated fluid gives a flow too. [Box of Smoke](afield_four_graphics.md#box-of-smoke) runs on the
 GPU, and `smoke.readFlow()` copies one frame of its velocity back as an image, one pixel per cell,
-in the same layout `compute` takes from film. It also copies the smoke's density, to draw over. A box
-beneath the smoke box reads the plume at three moments as it rises:
+in the layout `compute` takes from film: `u` in red, `v` in green, positive down. It copies the
+smoke's density with it, to draw over. A box beneath the smoke box lets the plume rise, reads it,
+and analyses it off the frame loop, because a 256 by 384 grid takes a few seconds:
 
 ```diffstatic {data-lang=kotlin}
 import afield.geometry.topology.vectorfield.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 frames {
-    for (wait in [150, 150, 300]) {
-        repeat(wait) { frame() }
-        val s = smoke.readFlow().await()
-        val topology = VectorFieldTopology.compute(s.flow, minStrength = 0.01, maxLength = 400.0)
-        println("frame ${s.frame}: ${topology.criticalPoints.size} points")
+    repeat(200) { frame() }
+    val s = smoke.readFlow().await()
+    val topology = withContext(Dispatchers.Default) {
+        VectorFieldTopology.compute(s.flow.gaussianBlur(3.0), minStrength = 0.01, minSpeed = 0.05)
     }
+    println("frame ${s.frame}: ${topology.criticalPoints.size} points")
 }
 ```
 
-The velocity the smoke moves by has been through a pressure solve, which takes away its divergence.
-A divergence-free flow has no sources or sinks, so what is left should be saddles and the centres
-of the swirls the plume rolls up into. `readFlow(projected = false)` gives the velocity before the
-solve, which still has them.
+The blur matters. The raw grid is full of eddies a cell or two across, put there by vorticity
+confinement and the turbulent edge of the smoke, and each eddy is a real critical point, strong
+enough that `minStrength` does not remove it: about 1,700 of them when the first cap has formed,
+and more than 12,000 once the box is full. Blurred by three cells, the same flow has the skeleton of
+the plume. Here it is at three moments, and then the last one again before its pressure solve,
+over the density:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="sft_topology" transcript="dev_docs/agents/transcripts/smoke_flow_topology.yaml" screenshot="assets/vector_field_topology/smoke.png" padding="8" wait="15" timeout="600" embed=true hidden=true name="vector-field-smoke" alt="four tall dark panels of smoke rising in a box, with grey streamlines over faint grey smoke. In the first, two closed loops of orange and blue separatrices around two centres, a saddle between them: the rolls of the first mushroom cap. Later panels have more loops, nested around the large rolls that fill the lower half, with small tangled separatrices in the thin smoke above. The fourth, before the projection, looks almost the same as the third"}
+// The transcript builds the renderer and the smoke, and launches the topology box beneath them;
+// this captures that box's output.
+```
+
+In one run, the first cap gave 4 points, two centres and a saddle; 100 frames
+later there were 14, and at frame 519, 111: 32 saddles, 25 centres and 54 foci, and not one plain
+source or sink. That is the pressure solve's doing. A divergence-free flow has no sources or sinks,
+only places it turns around, so its swirls should all be centres. The foci are centres with a
+little divergence left over, from the solve's last error and from the blur, enough to tip them
+into a spiral; `centerTolerance` sets where that line is drawn. `readFlow(projected = false)` reads the velocity before the solve,
+which is not divergence-free, yet after the blur its skeleton is nearly the same and also has no
+plain source or sink: what the solve removes is small and fine-grained. Reading back one frame took 10 to
+13 ms, most of it waiting for that frame's GPU work, and turning it into images under 2 ms after the
+first read.
 
 ## API reference
 
