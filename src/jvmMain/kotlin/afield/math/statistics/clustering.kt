@@ -689,6 +689,43 @@ fun floatAgglomerative(
 }
 
 /**
+ * Hierarchical clustering from a precomputed dissimilarity matrix rather than from coordinates:
+ * build the whole merge tree now, choose where to cut later.
+ *
+ * Use this when the samples are not points — saved looks, programs, strings — and all you have is
+ * how far apart each pair is. [distances] must be square, symmetric, finite and non-negative, with
+ * at least two rows; the diagonal is ignored. The default `AVERAGE` (UPGMA) linkage is the one
+ * that reads correctly on an arbitrary metric. `WARD`, `CENTROID` and `MEDIAN` assume the entries
+ * are squared Euclidean distances, so square them first if you choose one of those.
+ */
+fun distanceMatrixAgglomerative(
+    distances: Array<DoubleArray>,
+    linkage: AgglomerativeLinkage = AgglomerativeLinkage.AVERAGE
+): AgglomerativeClustering {
+    val fn = "distanceMatrixAgglomerative"
+    val n = distances.size
+    require(n >= 2) { "$fn: needs at least 2 samples, found $n" }
+    for (i in 0 until n) {
+        require(distances[i].size == n) { "$fn: row $i has ${distances[i].size} entries, expected $n" }
+        for (j in 0 until n) {
+            val d = distances[i][j]
+            require(d.isFinite() && d >= 0.0) { "$fn: distances[$i][$j] must be finite and >= 0, found $d" }
+            require(d == distances[j][i]) { "$fn: matrix is not symmetric at [$i][$j]" }
+        }
+    }
+    val linkageModel = when (linkage) {
+        AgglomerativeLinkage.SINGLE -> SingleLinkage(distances)
+        AgglomerativeLinkage.COMPLETE -> CompleteLinkage(distances)
+        AgglomerativeLinkage.AVERAGE -> UPGMALinkage(distances)
+        AgglomerativeLinkage.WEIGHTED_AVERAGE -> WPGMALinkage(distances)
+        AgglomerativeLinkage.CENTROID -> UPGMCLinkage(distances)
+        AgglomerativeLinkage.MEDIAN -> WPGMCLinkage(distances)
+        AgglomerativeLinkage.WARD -> WardLinkage(distances)
+    }
+    return AgglomerativeClustering(linkage, HierarchicalClustering.fit(linkageModel))
+}
+
+/**
  * Hierarchical clustering of 2-D points: build the whole merge tree now, choose where to cut later.
  *
  * Needs at least two samples, and every coordinate must be finite. Returns an
