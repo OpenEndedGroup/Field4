@@ -24,7 +24,9 @@ the pipeline in place; the state survives the edit, as it does in the demo.
 call.
 
 - A float16 `PingPongRenderToTexture` (no depth, linear + repeat sampler, the window's size unless
-  `width`/`height` say otherwise) cached per renderer and size, because nothing frees an RTT.
+  `width`/`height` say otherwise) cached per renderer and size. The original implementation used
+  this cache to avoid accumulating render targets across reruns; consult current resource ownership
+  before changing it.
 - A built-in fullscreen fragment shader around `{{ stack.auto.program@state }}`: `state` is the
   previous frame, input is `vec4(uv, hash, seconds)` (Field's lanes), the hash is the demo's per-pixel
   per-frame `fract(sin(dot(uv * res + frame, …)))`, and the result is clamped to 0..1 in all four

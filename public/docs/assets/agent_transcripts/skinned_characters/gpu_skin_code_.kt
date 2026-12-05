@@ -36,7 +36,7 @@ inst.applyToMesh(m, camera, Matrix4f(), reuseBuffers = true)
 
 val minX = (0 until out.vertexCount).minOf { out.position[it * 3] }
 val maxY = (0 until out.vertexCount).maxOf { out.position[it * 3 + 1] }
-println("gpu skinned at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
+println("CPU-skinned pose at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
 
 loop {
     frame()

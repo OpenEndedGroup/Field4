@@ -63,7 +63,8 @@ Done, each with tests in `ClothoidSplineTest` and a section on `fline_examples.m
   first point's Z; a flat input gives the same curve as before (to the solve's tolerance). Recorded curvature (for the comb)
   is plan curvature and is only written in the XY frame.
 
-Not done, and why:
+At the end of the first pass, the following remained; the later 2026-11-12 section records the
+per-piece weight rule and Hobby comparison that were subsequently added:
 
 - **The S9 weights** — no formula or licence to work from (above); still a research item.
 - **A Hobby comparison** — a separate spline with its own function and page section; worth doing,
@@ -95,7 +96,10 @@ pieces. A 3D member of the family needs a piece fixed by two points and two 3D e
 the existing two-point stand-in. Start with option 1 and a test that a 3D helix sampled at uneven
 knots is reproduced (constant curvature and torsion is inside the family).
 
-## Where to go next (in order)
+## Proposed next steps after the first pass
+
+Items 5 and 7 were implemented in the second pass below. Treat the rest as proposals from that
+time and check current source before starting work.
 
 1. True 3D pieces, option 1 above, with the block-tridiagonal knot solve.
 2. A continuation start for doubling-back paths, so fewer stretches fall back to cubics.

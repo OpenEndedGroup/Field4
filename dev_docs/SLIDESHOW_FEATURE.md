@@ -17,9 +17,8 @@ The durable file map is:
 - `src/commonMain/kotlin/afield/app/protocol/rpc.kt` — wire types.
 - `src/jvmMain/kotlin/afield/examples/slideshow_example.kt` — compiled examples.
 
-The browser regression catalog currently has no dedicated slideshow case. Changes should add or run
-a focused real-browser workflow covering navigation, selection, callbacks, note cleanup, and at
-least one annotation rather than relying only on compilation.
+The browser regression `slideshow-annotation-zoom` checks annotation geometry after a pan and at
+multiple zooms. For broader changes also exercise navigation, selection, callbacks and note cleanup.
 
 ## Routing and known sharp edges (2026-10-13)
 
@@ -27,9 +26,8 @@ least one annotation rather than relying only on compilation.
   was last shown in that document (set by `goToStep`, released by `stop`); before any step has been
   shown, the first box holding a `slideShow` property. Note, hide and select messages go only to the
   host box's document (`sendToHostDocument`). `SlideShowTest` covers both and `anchorNoteTo`.
-- Open: `annotateToLine` ends about two editor lines above its target line in the docs captures
-  (`public/docs/assets/interactive_guides/annotations.png`: line 17 targeted, the path ends near 15).
-  The y comes from `getTopForLineNumber - getScrollTop` in `slideshowSupport.kt`; not yet diagnosed.
+- The October 13 captures showed `annotateToLine` ending above its target; later batch 79
+  recaptured the corrected line 17 annotation. The zoom regression now checks the geometry.
 - Open: template values are inserted into the note HTML unescaped, so a property holding `<` breaks
   the markup (also lets a value carry HTML on purpose; decide before changing).
 - Open: `withChat` mounts the Discussion collapsed with no way to ask for it open, so no capture can

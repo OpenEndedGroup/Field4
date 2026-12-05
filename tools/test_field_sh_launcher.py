@@ -390,6 +390,23 @@ class FieldShLauncherTests(unittest.TestCase):
             attrs.unlink()
             pointer.unlink()
 
+    def test_normal_launch_restores_cached_lfs_before_starting(self) -> None:
+        attrs = self.sandbox.checkout / ".gitattributes"
+        pointer = self.sandbox.checkout / "missing.jar"
+        git = self.sandbox.command_bin / "git"
+        attrs.write_text("missing.jar filter=lfs diff=lfs merge=lfs -text\n")
+        pointer.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:123\nsize 456\n")
+        git.write_text('#!/bin/sh\n[ "$1 $2" = "lfs checkout" ] || exit 1\nprintf restored > missing.jar\n')
+        git.chmod(0o755)
+        try:
+            result = self.sandbox.run(_resolved_shells()["sh"])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pointer.read_text(), "restored")
+        finally:
+            attrs.unlink()
+            pointer.unlink()
+            git.unlink()
+
     # --- premises -------------------------------------------------------------------------------
     #
     # Each of these asserts something this module would otherwise assume. Without them a rewrite of

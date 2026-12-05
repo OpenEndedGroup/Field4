@@ -54,6 +54,9 @@ catchable by a tolerance:
 
 ## The level-set upcall, parallel against sequential
 
+Historical measurement: the current `Solid.levelSet` API is sequential; `parallel` is no longer
+an option. The following comparison records the earlier implementation and cannot be rerun as written.
+
 A unit sphere at `edgeLength = 0.04`: 465k samples, 40536 triangles out.
 
 | | wall clock | threads that entered the JVM |
@@ -61,5 +64,5 @@ A unit sphere at `edgeLength = 0.04`: 465k samples, 40536 triangles out.
 | `parallel = true` | 82 ms | 10 |
 | `parallel = false` | 151 ms | 1 |
 
-One machine, one run, printed and not asserted. What `ManifoldTest` does assert is that the two
-paths agree bit for bit on triangle count and volume, which is the part a race would break.
+One machine, one run, printed and not asserted. At the time `ManifoldTest` compared the two paths
+bit for bit on triangle count and volume.

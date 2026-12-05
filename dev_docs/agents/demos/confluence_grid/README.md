@@ -11,10 +11,9 @@ One box. Rows are terms, columns are schedulers — `FIRST_FOUND`, `LEFTMOST_BY_
 
 ## What it is showing
 
-Interaction nets are **strongly confluent**, so a row's four cells do not merely agree on the
-answer — they take the *same number of reactions*. In the current run that is 35, 86, 127, 86 and
-123 reactions for `succ two`, `mul 2 3`, `pred 3`, `2^3` and `3^3`; the box prints each row's four
-counts.
+Interaction nets are **strongly confluent**, but this does not establish identical reaction counts
+for these scheduled runs. The box prints the four counts for each row and checks their answers
+against an independent evaluator.
 
 What differs is *which* reaction fires at each beat. There is real choice: on `3^4`, 52 of 53 steps
 have more than one active pair available, mean 8.5, max 13. So the columns visit different
@@ -50,6 +49,5 @@ form it freezes and eases over 40 frames onto its target pose, snapping exactly 
 
 - **It paces itself with a blocking sleep loop.** That keeps it free of any native `Window` or
   `Renderer`; each frame's geometry streams into the Three.js viewer it already opened.
-- **The output panel opens at 480 x 174 and ignores the size the viewer asks for.** That is a real
-  defect, not this demo: drag the panel once and the size sticks. `dev_docs/OUTPUT_PANEL_SIZING.md`
-  has the whole chain, and the seven hypotheses that were wrong about it.
+- **The viewer panel adopts its declared size.** If sizing regresses, see
+  `dev_docs/OUTPUT_PANEL_SIZING.md` and the `viewer-panel-sizing` browser regression.

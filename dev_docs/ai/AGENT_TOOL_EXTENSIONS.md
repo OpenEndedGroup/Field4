@@ -1,4 +1,4 @@
-# Agent tool extensions — how code outside `afield.ai.core` adds tools to AI4
+# Agent tool extensions — how code outside AI4's core adds tools
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ core never learns a name.
 
 What that buys, concretely: a cluster in `src/personal`, a cluster in core like
 `GeometryAgentTools`, and a handful of lines typed into a box in somebody's document all add tools
-through the identical call, and none of the three requires an edit to `afield.ai.core`.
+through the identical call, and none of the three requires an edit to AI4's core registry.
 
 ## The shape of a registration
 
@@ -178,12 +178,10 @@ goes, because a 400 from an oversized attachment would lose the answer in order 
 the drop is reported through the bridge's `warn` rather than being silent. Silence is the bug this
 whole section is about.
 
-**What is still not carried:** image *input* on the Anthropic path, and images over MCP. The second is
-correct behaviour — an MCP tool reply is JSON and `@get:JsonIgnore` is doing its job — but it does
-mean a tool whose answer is only a picture has nothing to say to an agent on the backdoor. Design for
-it: put anything the model must not miss in the result as well as in the picture. `GeometryAgentTools`
-is written that way, which is why every measurement in its image caption is also a field on
-`InspectGeometryFileResult`.
+**Current boundary:** user-supplied image input is still dropped on the Anthropic path. The MCP
+backdoor now carries tool-result images separately from the JSON result, as shown in the table;
+`field_mcp.py` converts up to eight of them into MCP image content. Keep important measurements in
+the structured result too, so callers can use them without interpreting the image.
 
 ## Live coding — what actually happens
 
@@ -255,16 +253,16 @@ The same registration reaches both surfaces, which is the property that keeps th
 
 That second bullet was **false until 2026-08-11**, and it is worth knowing why, because it is the
 same class of failure as the live-coding one. The KDoc has always said there is "nothing extra to
-write for the OpenAI path or the MCP face" — but the MCP registry is not built by
-`registerBuiltInAgentTools`. `Ai4BackdoorTools` assembles its own `ToolRegistry` by hand, tool by
+write for the OpenAI path or the MCP face" — but the MCP registry was not built by
+`registerBuiltInAgentTools`. `Ai4BackdoorTools` assembled its own `ToolRegistry` by hand, tool by
 tool, and so had no route to `AgentToolExtensions` at all. The result was a genuinely confusing
 asymmetry: the house cluster's seventeen tools worked in AI Chat and were simply absent from the
-tool list an agent driving Field over the backdoor saw, with no error and no note anywhere. The fix
-is one line at the top of that builder; the ordering matches `registerBuiltInAgentTools`, so a name
-collision resolves the same way in both registries.
+tool list an agent driving Field over the backdoor saw, with no error and no note anywhere. The
+original fix added the extension hook to that builder. The current backdoor instead calls
+`registerBuiltInAgentTools` itself, so the common builder supplies the registrations and their ordering.
 
 The lesson generalises: "the tools go in one registry" is only true if every registry is built the
-same way, and there are two. If a third appears, it needs the `applyTo` line too, and
+same way, and there are two registry instances. New instances should use the shared builder, and
 `AgentToolExtensionsTest.theMcpBackdoorRegistryCarriesExtensionToolsToo` is the shape of the test
 that would notice.
 
@@ -317,9 +315,8 @@ is shaped the way it is, and because two of its habits are worth stealing:
   `run_field_tests.py` is not part of `./gradlew check`, so those two are CI-executed only where that
   runner is invoked.
 
-  A trap for the next person writing one: the `FIELD_TEST` block is parsed by a mini-YAML in
-  `tools/discover_field_tests.py` that turns any list item containing a colon into a mapping,
-  whatever the quoting (`:167`). Expected substrings have to be colon-free.
+  The `FIELD_TEST` block is parsed by the mini-YAML in `tools/discover_field_tests.py`; quoted list
+  scalars can contain colons, as `tools/test_discover_field_tests.py` checks.
 
 ## Regenerating the evidence
 
@@ -340,7 +337,7 @@ measurements and the reasoning are in [AI4_PI_LESSONS.md](AI4_PI_LESSONS.md).
 
 - **Metadata.** `@AgentToolMeta(namespace, exposure, effects)` on a request class,
   `aiTool { namespace(); exposure(); effects() }` for a box tool, or
-  `AgentToolExtensions.register(meta = ToolMeta(...))` (`ai/core/ToolMeta.kt`). Without any, a tool is
+  `AgentToolExtensions.register(meta = ToolMeta(...))` (`ai/tools/ToolMeta.kt`). Without any, a tool is
   namespace `core`, DIRECT, with effects UNDECLARED, which an `effects-absent` eval check treats as
   "cannot rule it out". Every core tool declares both; `ToolMetaPinTest` pins that and the DEFERRED list.
 - **Exposure.** DIRECT tools send their schema with every request. DEFERRED ones appear by name in the
@@ -357,7 +354,7 @@ measurements and the reasoning are in [AI4_PI_LESSONS.md](AI4_PI_LESSONS.md).
   `agent-tool-extension` ownership of that run, released by identity: re-running replaces it, a run that
   stops registering it drops it, retiring the box removes it. Registrations from compiled code (a
   personal package's init) stay process-global and unregister by hand, as before.
-- **`agentExtension { }`** (`ai/core/AgentExtensions.kt`) is the larger face: `tool` (an `aiTool`),
+- **`agentExtension { }`** (`ai/tools/AgentExtensions.kt`) is the larger face: `tool` (an `aiTool`),
   `context` (text computed at the start of each turn, framed as document data, 4k characters each and
   12k in all), `beforeTool` (proceed or refuse; a refusal is the tool result the model reads),
   `afterTool` (observe only) and `command` (`/name args` in the chat). Every part is an

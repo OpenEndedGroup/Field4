@@ -33,7 +33,7 @@ fails, that is not a valid reason to skip `--with-playwright`,
 | Docs without captures | `FIELD_DOCS_RUNNER_MODE=never uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Zensical content renders without starting Field. |
 | Docs incremental captures | `FIELD_DOCS_RUNNER_MODE=incremental FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py` | Changed/missing examples recapture through Field. |
 | Docs strict recapture | `FIELD_DOCS_RUNNER_MODE=strict FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py` | Runner/API changes invalidate cached captures. |
-| Full docs recapture | `FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Every docs screenshot/video is regenerated. |
+| Full docs recapture | `FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Regenerates eligible screenshots/videos; captures protected by disabled or unavailable profiles are retained. |
 | Capture freshness audit | `uv run --project . --group docs python tools/docs_capture_audit.py --repeat 2` | Separates identical/jitter, reproducible layout reflow, stale renders, and nondeterministic captures; `layout` remains a failing, non-adoptable verdict. |
 | Offline asset check | `uv run python tools/check_offline_assets.py` | Canonical offline viewer assets are present and generated copies are not tracked. |
 | Field Audio core | `./gradlew fieldAudioCoreTest fieldAudioDocsCheck` | Opt-in service tests and contract drift check; no worker environment or model checkpoint. |
@@ -582,7 +582,7 @@ insert stack mark, output areas, `/controllers` editable/static lines and
 control widgets, screenshot selection, history panel, macro/transcript panel,
 inline visualizers, and focus/keyboard contracts.
 
-Roadmap and test IDs: `dev_docs/testing/UI_REGRESSION_ROADMAP.md`.
+Selected coverage and operating notes: `dev_docs/testing/UI_REGRESSION_ROADMAP.md`. The current test IDs are in `tools/run_ui_regressions.py`.
 
 ### 5. Zensical Executable Documentation
 
@@ -616,7 +616,8 @@ Modes:
 - `FIELD_DOCS_RUNNER_MODE=never`: build HTML only; reuse existing assets
 - `FIELD_DOCS_RUNNER_MODE=incremental`: rerun changed or missing captures
 - `FIELD_DOCS_RUNNER_MODE=strict`: invalidate captures when runner logic changes
-- `FIELD_DOCS_RUNNER_MODE=always`: regenerate every capture
+- `FIELD_DOCS_RUNNER_MODE=always`: regenerate every eligible capture; retain captures protected by
+  disabled or unavailable profiles
 
 When `FIELD_DOCS_RUNNER_PORT` is unset, the docs runner chooses and logs the first
 free automation port starting at `9477`, checking both Field's HTTPS port and its
@@ -655,9 +656,8 @@ backdoor's graphics helpers when renderer topology matters:
 - `wait-native-renderer <box> --frames 3` to prove frames are advancing
 - `native-screenshot <path> --wait-frames 4` for native-window evidence
 
-For coroutine-based graphics examples, resolve contextual dependencies before
-leaving the executing context. In practice, capture `val renderer: Renderer =
-fromContext()` before `start(...)` and pass it into async helpers explicitly.
+For coroutine-based graphics examples, capture the inherited renderer before leaving the box
+context: `val r = renderer` before `start(...)`, then pass `r` into async helpers.
 
 ### 7. Transcript and Macro Regression Checks
 
@@ -703,9 +703,10 @@ Build and verify a disposable standalone distribution when changing ownership:
 uv run python tools/check_offline_assets.py --target dist/offline-viewer
 ```
 
-Do not synchronize generated copies into `public/` or `dev_docs/`; the checker
-explicitly rejects those paths if they become tracked. The docs build emits its
-own site-local copy under `public/field4/`.
+Local generated copies under `public/` and `dev_docs/` may be refreshed with
+`uv run python tools/sync_offline_assets.py --target public --target dev_docs --no-docs`;
+the checker rejects those copies if they become tracked. The docs build emits its own site-local
+copy under `public/field4/`.
 
 Committed docs figures and videos also have a size budget (PNG 2 MiB and
 3840x2160, video 4 MiB), with today's offenders in
@@ -739,9 +740,9 @@ executable docs when they start catching real regressions.
 
 Current specialized references:
 - `dev_docs/HISTORY_TESTING_GUIDE.md`: history invariants and the remaining manual restore workflows. The browser UI regression suite has automated `history-panel` coverage for the panel smoke path.
-- `dev_docs/FileWatchManager_Testing.md`: manual external sidecar edit, internal save, rapid edit, and watcher cleanup scenarios.
+- `dev_docs/FileWatchManager.md`: manual external sidecar edit, internal save, rapid edit, and watcher cleanup scenarios.
 - `dev_docs/LAYERS_TESTING.md`: manual layer visibility, active-layer frame persistence, animated transitions, and connection visibility scenarios.
-- `dev_docs/VALUE_VISUALIZER.md`: implementation ownership and current verification gaps; public runner-backed examples live in `reading_your_values.md` and `vector_algebra.md`.
+- `dev_docs/VALUE_VISUALIZER.md`: implementation ownership and current verification gaps; public runner-backed examples live in `visualizers.md` and `linear_algebra.md`.
 - `dev_docs/manual_tests/test-offline-viewer.html`: manual offline viewer fixture.
 
 ## Choosing Where to Add Coverage

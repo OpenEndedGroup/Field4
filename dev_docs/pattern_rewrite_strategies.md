@@ -3,8 +3,9 @@
 The pattern-rewrite layer (`afield.runtime.macros.PatternRewrite`, authored via `afield.runtime.macros.RewriteDsl`)
 lets a live Field box declare source-to-source rewrite rules that run as a PSI preprocessor in front
 of `kotlinc`. By default it is a **global fixpoint**: every rule fires at every match, everywhere,
-re-parsing and repeating until nothing changes. That is confluent and convenient, but gives the
-author no control over *which* rule fires *where* or *how often*.
+re-parsing and repeating until nothing changes. This does not establish confluence: overlapping
+rules can depend on application order. The default gives the author no strategy for choosing
+*which* rule fires *where* or *how often*.
 
 The **strategy sublanguage** adds that control — a small Stratego/ELAN-style term-rewriting language
 layered on the existing collector/matcher. It is fully backward compatible: **with no `strategy {}`

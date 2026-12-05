@@ -18,10 +18,9 @@ description: |
     - **One reduction, one panel per stage.** `(λx. x x) (λy. y)` drawn as one panel per local
       reaction, including delimiter bookkeeping. Watch the agent count grow at `dup-lam`: duplication
       is work that the net does in the open rather than by copying a subtree behind your back.
-    - **The whole corpus against the oracle, and four schedulers.** All 25 named closed terms, with
-      the agreement and confluence counts at the bottom. 25 of 25 agree with the oracle, and 25 of 25
-      give the same de Bruijn key under four different `ActivationOrder`s — the scheduler is a free
-      choice and the answer is not.
+    - **The whole corpus against the oracle, and four schedulers.** The third box prints its own
+      agreement and de Bruijn-key counts. An earlier 25-of-25 result predates the Lambdascope changes;
+      `dev_docs/INTERACTION_NETS_LAMBDA.md` records the current bounded test ledger and disagreements.
 
   **The one surprising thing** is in the first box's table: read the `agents` column against the
   `normal form` column on the exponentiation row. Ten agents left standing for a term that needs

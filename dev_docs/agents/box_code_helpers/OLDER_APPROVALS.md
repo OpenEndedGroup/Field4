@@ -1,7 +1,8 @@
 # Eight earlier helper approvals
 
 Implemented after Marc identified their omission from the newly triaged helper batch.
-Teaching originals stay unchanged until the corpus edit pass.
+Teaching originals were unchanged in this implementation pass; the later
+[adoption receipt](ADOPTION.md) records the corpus edits.
 
 | Family | API and contract |
 | --- | --- |

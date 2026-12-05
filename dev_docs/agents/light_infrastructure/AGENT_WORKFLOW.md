@@ -10,7 +10,7 @@ regenerate or replay an installer over their edits without choosing that explici
 ## First establish the session
 
 Read status and verify `serverWorkspace`, `documentName`, `sessionKey` and `boxCount`.
-Use `open NAME --must-exist` for an existing document. A new scratch verification must
+Use `open NAME` for an existing document; it refuses an unknown name. A new scratch verification must
 use a separate port/workspace; a saved main document must not become your scratchpad.
 Use `help` or `help native-screenshot` in the command language for JSON-friendly help.
 The shell entry point also retains ordinary `--help`.
@@ -52,10 +52,10 @@ For a launch the receipt means *setup* completed — the box evaluated and its v
 taken up by the return-value registry or echoed — not that an animation the registry is
 now driving stays healthy. That is the boundary Kotlin's launch receipt already drew.
 
-Ordinary frontend execution and macros retain other languages' existing dispatch path.
-A macro containing those operations reports `setupVerified: false` and an explicit
-message: its `success` covers dispatch, not completion. Observe subsequent outputs and
-the appropriate runtime before relying on their effects.
+Macros await launch verdicts for guest languages as well as Kotlin. A failed or missing
+verdict makes the macro unsuccessful; inspect `success`, `setupVerified` and the errors.
+As with Kotlin, a successful launch establishes setup, not the continued health of a
+running animation or other later effects.
 
 ## Macro failures preserve evidence
 

@@ -15,6 +15,6 @@ Implementation invariants:
 - changing/stopping a step clears both SVG nodes and stored interpolation paths;
 - animated notes preserve markup and reveal text-node characters, with punctuation pauses.
 
-There is no dedicated annotation UI regression today. Verify against real DOM geometry at more than
-one canvas zoom/translation, with Monaco both visible and hidden, and while the target moves. Styling
-examples and speculative future features do not belong in this developer contract.
+`tools/run_ui_regressions.py --id slideshow-annotation-zoom` checks real DOM geometry after a pan and
+at multiple zooms. Changes should also exercise Monaco visibility and target movement as applicable.
+Styling examples and speculative future features do not belong in this developer contract.

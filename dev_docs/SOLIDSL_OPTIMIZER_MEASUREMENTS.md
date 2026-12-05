@@ -1,7 +1,7 @@
 # SolidSL: Adam vs LBFGS, and what `band` does — measurements (2026-10-11)
 
 Source of every number here: `SolidSLOptimizerComparisonTest` and `SolidSLFitBandTest`
-(`src/jvmTest/kotlin/afield/solidsl/`), run on an Apple-silicon Mac, after `adBox3`'s interior `NaN`
+(`src/jvmTest/kotlin/afield/lang/solidsl/`), run on an Apple-silicon Mac, after `adBox3`'s interior `NaN`
 fix. Wall times are one run each and only meaningful as ratios.
 
 Protocol: each problem from four starts — run 0 is the problem's own seed, runs 1–3 jitter it by up

@@ -28,7 +28,7 @@ the transcript that showed each pattern is in brackets. New proposals go under *
 
 ### Implemented from the 2026-10-16 decisions
 
-These are available in the helper implementation branch, with [verification evidence](box_code_helpers/README.md):
+These are implemented in the current tree, with [verification evidence](box_code_helpers/README.md):
 
 - Callable `Interpolant<T>` from `smoothTo`/`inertialTo`, exposing `startAt`.
 - Public `WallSpec.worldToClip()` and `FaustPatternRender.wav(normalizePeak = ...)`.
@@ -150,7 +150,7 @@ below remain separate work.
 
 ## Found along the way (not helpers)
 
-Each of these is filed as a handoff in `dev_docs/handoffs/` (2026-10-05).
+These are the observations filed as handoffs on 2026-10-05, not a current defect inventory.
 
 - `simdverlet_world`'s `description:` cites `friction = 0.9` for the sphere; the box sets 0.75
   (0.9 is the floor), and its quoted numbers may be from an earlier 10 x 10 sheet.

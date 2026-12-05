@@ -1,10 +1,11 @@
 # Brief — a weighted constraint notation
 
 Field has eight registered main languages and several embedded ones, and before this page not one of
-them could express a *constraint*. Not a computation over geometry — a **relation to be satisfied**,
-with a **weight**, that a solver honours. Meanwhile `src/jvmMain/kotlin/afield/stdlib/ceres/` holds a
+them directly provided a notation for a *constraint*. Not a computation over geometry — a **relation to be satisfied**,
+with a **weight**, that a solver honours. Meanwhile `src/jvmMain/kotlin/afield/math/optimization/ceres/` holds a
 complete weighted constraint vocabulary with a Ceres backend, an interactive drag session and 32
-residual families, reachable from Kotlin and from nothing else.
+residual families. The language comparison below records the original design audit; host bridges
+have since gained capabilities, including FieldML callback support.
 
 Brief is that vocabulary as text.
 
@@ -39,7 +40,7 @@ chosen over promotion for a reason that is not about cost. The case that motivat
 constraining geometry that lives in the surrounding Kotlin — `Vector3f`s a box is already drawing — and
 a box language cannot see those. `BriefProgram.toGeometryModel(bindings)` can.
 
-## Why nothing else could do this
+## The original language audit
 
 The audit, because the design depends on it being true.
 
@@ -63,9 +64,9 @@ not the variable.**
 
 And the escape hatches do not weaken the claim, they sharpen it. FieldML's `hostCall`, Clojure's and
 Python's interop all reach arbitrary JVM code. But `geometryModel` takes a
-`GeometryModelScope.() -> Unit`, and a receiver lambda is not something any of them can construct. Even
-with full JVM reach, none of these languages can state the relation — *because the relation is a Kotlin
-lambda*.
+`GeometryModelScope.() -> Unit`. At the time of this audit the host bridge could not construct that
+receiver lambda. FieldML now supports JVM callback adaptation; see `dev_docs/FIELDML_HOST_BRIDGE.md`
+for its current capabilities.
 
 ## The grammar
 

@@ -6,9 +6,10 @@ is a tool that answers with *nothing at all* where the fact was available and si
 read. This page is the contract for the places in `tools/` where either had happened, the
 predicate for finding more, and the reproduction commands.
 
-Landed 2026-09-12 on `nightly/2026-09-12/2-agent-surface-truthfulness` (workspace, reaping,
-discovery) and 2026-09-14 on `nightly/2026-09-14/2-backdoor-compile-truthfulness` (box
-execution, `open`, and two harness surfaces).
+The current operating reference is [FIELD_BACKDOOR.md](FIELD_BACKDOOR.md). This page also
+retains the history of the corrective paragraphs removed from `AGENTS.md`; dated descriptions
+below describe the tool at that time, not necessarily its current defaults. The initial fixes
+landed on 2026-09-12 and 2026-09-14, with further changes on 2026-09-28.
 
 ## The replacement for the four-field safety check
 
@@ -25,9 +26,8 @@ own argument — and it was the one that looked most like the answer. Check thes
 | `requestedWorkspace` | your `--workspace` argument, echoed | **No. Never verification.** `null` when you passed none |
 | `workspaceAppliedToServer` | whether *this process* launched the server | No — but it tells you whether your `--workspace` could have had any effect |
 
-The relation worth checking in one glance:
-`sessionKey == serverWorkspace + "/" + documentName`. When it does not hold, the document name
-was absolute (see below), and the document you opened is a new empty one.
+Check that `sessionKey` identifies the intended document under `serverWorkspace`. The current
+backdoor rejects an absolute `--document`; pass a workspace and a relative document name.
 
 ## Why `--workspace` cannot be forwarded to an attached server
 
@@ -44,32 +44,28 @@ Attaching, it decides nothing. Moving a live server's workspace restarts it
 - Attaching: pass nothing, or pass exactly `serverWorkspace`. A disagreeing value is a hard
   error naming both paths. Paths are compared with `~` expanded and symlinks resolved, so
   `/tmp/x` and `/private/tmp/x` agree.
-- Attaching to a Field older than 2026-09-12: `serverWorkspace` is `null` and the guard
-  abstains. Fail open, because refusing would make a current client unable to attach to a
-  server that was fine — but treat `null` as "unverified", not as "fine".
+- With `--attach-existing`, a server that does not report its workspace is refused by default.
+  `--allow-unverified-workspace` is the explicit override for a workspace verified by other
+  means. A `null` value itself never verifies a workspace. The earlier guard only compared
+  reported values; the separate attachment check now fails closed.
 
-### The default workspace is a machine-global preference, and it wanders
+### Workspace preferences and automation
 
-Measured while verifying this change: `~/.afield/last-workspace.txt` on this machine read
-`/Users/marc/field4/.claude/worktrees/serene-panini-93b3ca/dev_docs/agents/demos` — a
-*nested foreign checkout's* demos directory. A Field launched by `./field.sh` with no
-`--workspace` inherits that, whichever checkout it is launched from. That is how documents
-land somewhere surprising while every local path looks right. `serverWorkspace` is the one
-field that shows it.
+`field.sh` and `field.ps1` use the checkout-local `.afield-local/last-workspace.txt`, falling back
+to `~/.afield/last-workspace.txt` when the local preference is absent. The older failure described
+in this page occurred when the preference was solely machine-global. Check the actual server's
+`serverWorkspace` regardless of which preference was used.
 
-Automation started through `tools/` avoids the problem by construction:
-`automation_workspace(REPO_ROOT)` is `<checkout>/build/field-automation-workspace`, and
-`AFIELD_SKIP_WORKSPACE_PERSIST=1` keeps a launch from rewriting the global preference. Pass
-that env var whenever you launch `./field.sh` with an explicit `--workspace` you do not want
-to make sticky for the human.
+Automation started through `tools/` uses `<checkout>/build/field-automation-workspace`, and
+`AFIELD_SKIP_WORKSPACE_PERSIST=1` keeps a launch from rewriting the preference. Use that setting
+when launching an explicit workspace that should not become the user's preference.
 
 ### `boxes: []` / `boxCount: 0`, four causes
 
 1. Wrong workspace — now visible as `serverWorkspace`, and a hard error when you claimed one.
 2. A scratch session: `--port` reuse does not reopen an earlier scratch document.
-3. An **absolute** `--document`. The server glues it onto the workspace regardless, so
-   `--document /ws/demo_doc` yields `sessionKey` = `/ws//ws/demo_doc` — an empty new document.
-   Split it: `--workspace /ws --document demo_doc`. The backdoor now says so on stderr.
+3. Historically, an **absolute** `--document` could be joined onto the workspace and open an
+   empty document. The backdoor now rejects it: use `--workspace /ws --document demo_doc`.
 4. **The document was not there and Field created it** — a typo, a renamed demo, a document
    that lives in another workspace. Added to this list 2026-09-14, when it became answerable:
    read `documentExisted`, and see the `open` section below.
@@ -229,8 +225,8 @@ Two traps, both found by measuring rather than by reading:
 
 - **The predicate is metadata presence, not the directory.** `SavingContext.load` calls
   `ensureDirectory`, so after one open the directory exists whether or not the document did.
-  A first `open` of a new name leaves a directory holding only the seeded `AGENTS.md` and
-  `README.md`; `documentExistsOnDisk` correctly still says no.
+  At the time, a first `open` of a new name left a directory with seeded guide files;
+  `documentExistsOnDisk` correctly still said no. Current seeding writes `AGENTS.md` only.
 - **`@EncodeDefault` is required on both.** `Message.payload` serialises with the default
   `Json`, whose `encodeDefaults` is false, so a plain `= false` is *omitted from the wire* —
   making "the document was not there" and "this Field is too old to say" the same bytes,
@@ -238,12 +234,10 @@ Two traps, both found by measuring rather than by reading:
   and a live Field on 8802 reported `documentExistedKnown: false` for a document it had just
   invented.
 
-Client side, `ok` deliberately stays **true**: creating a document is a legitimate,
-load-bearing use of `open` that the docs runner and every scratch capture depend on. What
-changed is that the tool says so — `createdNewDocument: true` plus a stderr line naming the
-remedy — and that an agent can now demand the other behaviour with **`open --must-exist`**,
-which fails *closed* on a server too old to answer, because an unanswerable guarantee is
-worse than no guarantee.
+The first repair reported creation while leaving `ok` true. That behavior was superseded on
+2026-09-28: `open <name>` now requires an existing document, and `open <name> --create` opts in
+to creation. An old server unable to report existence fails the must-exist check closed. The
+top-level `--document` flag has a separate creation behavior; see the current backdoor reference.
 
 Both values are also cached on the client and reported by `status` and by `field_mcp.py`'s
 `field_open_document`. That is where they matter most: `status` is where this page and
@@ -368,6 +362,9 @@ trusted.
 
 ## Reproducing the before/after in one paste
 
+These commands record the 2026-09-14 experiment, not a current runbook; old clients and current
+servers may no longer interoperate. Use [FIELD_BACKDOOR.md](FIELD_BACKDOOR.md) for current commands.
+
 `$WT` is a checkout; the base commit is `8c872430f`. This starts a Field on **19542**, not
 9092, and uses a workspace under `build/`, so it touches nothing of the human's.
 
@@ -412,6 +409,9 @@ uv run --project . --group backdoor --frozen python tools/run_python_tests.py
 ```
 
 ## Reproducing the execution and `open` before/after in one paste
+
+This is the historical experiment: in particular, `open <name>` now refuses an unknown name
+unless `--create` is supplied, so its recorded output below is no longer the current behavior.
 
 `$WT` is a checkout; the base commit for this half is `2fe5b17b6`. Port **8802**, workspace
 under `build/`, so it touches nothing of the human's. Every line below was run.
@@ -539,6 +539,10 @@ attached (or, for editor captures, before `editor-open`) carries `captureWarning
 `screenshot-box` of a box run before `playwright-open` was refused by the server ("output has no
 visible content") and the result now also named the cause; a correctly ordered capture reported
 `clip.w = 292` beside `imagePixelWidth = 584` and `devicePixelRatio = 2.0`.
+
+Later, output-area replay made retained panels available to a page that attaches after a run.
+Transient state and inline visualizers still need the appropriate browser/editor attached during
+execution; see [the current capture contract](FIELD_BACKDOOR.md#browser-and-capture-contract).
 
 **Self-heal.** "As a safety net, the agent-facing entrypoints (`tools/field_backdoor.py`,
 `tools/field_session.py`, `tools/run_field_tests.py`, and `tools/field_mcp.py`) explicitly

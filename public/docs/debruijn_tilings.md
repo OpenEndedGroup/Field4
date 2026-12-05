@@ -71,7 +71,7 @@ The parameters are the ones Pattern Collider exposes:
 
 | Parameter | Meaning |
 | --- | --- |
-| `symmetry` | the number of line families; 5 is Penrose, 8 is Ammann–Beenker |
+| `symmetry` | the number of line families; 5 is Penrose, 4 is Ammann–Beenker |
 | `offsets` | how far each family is shifted (one value per family). `defaultDeBruijnOffsets(n)` gives a set that sums to zero, which is what makes 5-fold a true Penrose tiling |
 | `disorder` | moves every line by a random amount up to `disorder / 2` of the spacing (0 to 0.99), seeded by `seed`. The result still tiles, but loses its long-range order |
 | `radius` | how far from the centre crossings are kept, in line spacings |

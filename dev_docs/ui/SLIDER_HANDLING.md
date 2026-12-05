@@ -12,6 +12,7 @@ share one interaction layer in `src/commonMain/resources/sliders.js`:
 - `syncToProperty` now starts from the stored property and has a `min`/`max` overload; it writes the
   starting value on first run.
 
-Known gaps: vec2/colour controls got none of this; `display` to the same channel replaces earlier
-controls (a standalone `slider` and `syncToProperty` both default to "controls"); output panels
-size well beyond their controls. Verified via backdoor page-eval synthetic events, not real input.
+The 2026-10-11 checks used backdoor page-eval synthetic events, not real input. Since then vec2
+controls have gained fine dragging, keyboard adjustment, reset and typed entry; see `sliders.js`
+for their distinct behavior. `display` to the same channel replaces earlier controls (a standalone
+`slider` and `syncToProperty` both default to "controls").

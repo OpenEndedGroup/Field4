@@ -248,7 +248,8 @@ class KeyframeBrowserProtocolTest {
         save(dir, "a.json", "glow@radius" to 2.5f)
 
         val text = reply(dir, "code", fileId = 0)["text"]!!.jsonPrimitive.content
-        assertContains(text, "key.updateAndApply {")
+        assertContains(text, "val look = ")
+        assertContains(text, "look.updateAndApply {")
         assertContains(text, """this["glow@radius"] = 2.5f""")
     }
 

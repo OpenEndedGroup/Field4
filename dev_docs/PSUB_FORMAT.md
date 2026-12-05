@@ -328,12 +328,15 @@ those four sections and a frame costs about a megabyte.
    | set (default) | ordinary least squares in the value channel | value-channel error | what you see as a height field |
    | clear | total least squares | perpendicular point-plane distance | perpendicular distance |
 
-   The two differ by exactly `1/|plane.nz|`, and that is not a small factor. The relationship
+   In orthographic mode the two differ by `1/|plane.nz|`, which can be large. The relationship
    is worth writing down because it is also how to verify a loader:
 
    ```
    predict(n,u,v) − observed  =  −(n·p + d) / nz
    ```
+
+   For perspective projection use `n·ray` in place of `nz`, because changing depth moves the
+   point along its camera ray rather than vertically.
 
    With `VERTICAL_FIT` **clear**, beware: a plane bridging a depth discontinuity has a tiny
    perpendicular residual and a ruinous height-field error. Measured on one real disparity
@@ -371,7 +374,8 @@ loudly if an offset is wrong rather than quietly returning plausible numbers:
 - `PERM` sorted equals `0 until numPoints`.
 - For every leaf, the rms of the residual over that leaf's pixels equals the stored `rms` —
   where the residual is `nx·X + ny·Y + nz·value + d` for a total-least-squares file, and that
-  divided by `|nz|` for a vertical-fit one. Measured agreement is **1.1e-8** (vertical) and
+  divided by `|nz|` for an orthographic vertical-fit one (or by `|n·ray|` for a perspective
+  value-channel residual). Measured agreement is **1.1e-8** (vertical) and
   **8.4e-9** (orthogonal). This single check exercises the section table, the node stride, the
   plane convention, the camera block, the orthographic/perspective branch and the estimator
   flag all at once — it is the one to port first.
@@ -380,7 +384,7 @@ loudly if an offset is wrong rather than quietly returning plausible numbers:
 
 ## Versioning
 
-`version` is 1. Section ids 12–15 are spare and unused sections carry `count == 0`, so adding
+At the inspected producer revision, `version` is 2. Section ids 12–15 are spare and unused sections carry `count == 0`, so adding
 a section is backward compatible — a loader that checks `count` ignores what it does not know.
 Growing `PsubNode` or `PsubGroup` past 128 bytes, or changing a field's meaning, is not; that
 takes a version bump.

@@ -1,5 +1,9 @@
 # Unaided first-contact trials
 
+> The evidence ledger below is a snapshot from October 2026. Check for later trial results before
+> treating its pending entries as the current status. Historical developer-led and hosted evidence
+> is summarized in [first-run evidence](FIRST_RUN_EVIDENCE_2026_10.md).
+
 Run one human trial each on Ubuntu 24.04 x86-64, Windows x64 and an Apple-silicon Mac.
 These are separate from automated CI and the developer's warm-cache Linux run.
 

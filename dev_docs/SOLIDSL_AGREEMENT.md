@@ -10,7 +10,8 @@ trusting these numbers.
 `crossCheck` builds a shape both ways and compares volume, surface area, genus and a symmetric
 vertex-sampled Hausdorff distance. Side A is Kotlin sampling a distance field and summing signed
 tetrahedra over `Float` triangles. Side B is Manifold's C++ kernel integrating a solid in `double`.
-No bug makes both wrong in the same direction.
+The independent integration paths can catch discrepancies between them; agreement alone cannot
+rule out a shared modelling or input error.
 
 Eleven shapes, at a march cell of `size/90`, measured against Manifold 3.5.2:
 

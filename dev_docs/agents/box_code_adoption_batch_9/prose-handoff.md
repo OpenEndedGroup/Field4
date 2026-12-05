@@ -1,5 +1,7 @@
 # Qualify confluence grid prose against measured displayed graphs
 
+> Historical handoff. The descriptions and tour were aligned with the measured results in December 2026. The transcript now uses `frames { }`; the separately saved demo still uses its blocking driver.
+
 The description in `dev_docs/agents/transcripts/confluence_grid.yaml` and the saved demo tour
 `dev_docs/agents/demos/confluence_grid/README.md` promise identical final shapes. The current
 three-round WL/hash/BFS layout is a heuristic: equal labels can retain order, and structural

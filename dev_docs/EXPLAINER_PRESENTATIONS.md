@@ -295,7 +295,7 @@ a cue moves a control). Nothing here changes the deck format.
 - `public/docs/presentation_studio.md`, section **Live figures beside prose**, and this page.
 - The pilot, `dev_docs/agents/transcripts/explainer_sine_pitch.yaml`: one figure box (`sine`) and
   one deck box (`deck`). Copy its shape.
-- `/Users/marc/.claude/projects/-Users-marc-field4/memory/field-box-idioms-from-marc.md` for how box
+- `dev_docs/agents/BOX_CODE_HOUSE_STYLE.md` for how box
   code reads: the box is the implicit receiver, `thisBox` only when you must hold it, no atomics,
   `showSignals` for anything over time, `16 { i -> }` for lists, and the shortest figure that works first.
 - The essay itself, for structure only.

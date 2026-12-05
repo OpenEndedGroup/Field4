@@ -8,7 +8,7 @@ an XR controller pose or a headset's aim into a line in the scene. `FLineInterse
 hit record — was constructed in exactly **one** place on the JVM, and that place decoded a browser
 payload (`FLineClick.toIntersection()`, `outputs.kt:924`). Every picker Field owned ran in JavaScript.
 
-This is the missing middle, in four files under `src/jvmMain/kotlin/afield/stdlib/`:
+This is the missing middle, in four files under `src/jvmMain/kotlin/afield/graphics/interaction/` (except `pointing_render.kt`, in `afield/ui/visualization/`):
 
 | file | what it adds |
 |---|---|
@@ -271,12 +271,9 @@ roof down to the floor through the open front.
 click prints both pickers' answers and whether they agree, and relights the model from the JVM's
 answer.
 
-Not registered in `dev_docs/agents/transcripts/` on purpose: `AgentTranscriptIndexGuard` requires a
-hand-written entry in `public/docs/agent_transcripts.md` and `checkAgentTranscripts` requires the
-regenerated `public/docs/assets/agent_transcripts/` bundle, and `public/docs/` was owned by another
-agent the night this landed. Registering it is a two-step follow-up: add a `**spatial_pointer** — …`
-paragraph under the *replayed end to end* section, bump the totals paragraph from 73/54 to 74/55, and
-run `./gradlew materializeAgentTranscripts`.
+This standalone demo is outside the registered transcript gallery. If it is promoted, follow the
+current registration and generation instructions in `dev_docs/agents/transcripts/README.md` rather
+than editing historical corpus counts by hand.
 
 ---
 

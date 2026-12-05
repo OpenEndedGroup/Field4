@@ -121,9 +121,10 @@ visual judgment from the native renderer. Never attach this way to an unidentifi
 session.
 
 **Name both halves of a real document, and get the workspace half from the server.** An
-already-running Field resolves a document name against *its own* workspace — by default a
-machine-global preference (`~/.afield/last-workspace.txt`) that has been observed pointing
-into an unrelated checkout. The backdoor's `--workspace` cannot change that: it only ever
+already-running Field resolves a document name against *its own* workspace. Standard launchers
+use a checkout-local preference, falling back to the machine-global
+`~/.afield/last-workspace.txt` when the checkout has none; either can point somewhere unexpected.
+The backdoor's `--workspace` cannot change an already-running server: it only ever
 configures a server this process launches. So on an attach it must either **match** the
 server's workspace or be omitted, and a disagreeing value is now a hard error rather than
 silently ignored.
@@ -294,10 +295,10 @@ for the format and the independent browser verification.
   Put dependent commands in the same invocation: reusing `--port` in a later
   process starts a different scratch document, even when it reconnects to the
   same Field server. For automation state that must span invocations, use
-  `--document <name>` relative to the default automation workspace. For a real saved
-  document, always pair `--workspace <parent-directory>` with the relative
-  `--document <name>`; neither an absolute document path nor the existing server's
-  launcher state supplies that pairing.
+  `--document <name>` relative to the default automation workspace. When starting a
+  server for a real document, supply `--workspace <parent-directory>` and a relative
+  `--document <name>`. When attaching, omit `--workspace` or match the server's reported
+  `serverWorkspace`; an absolute document path is not a substitute.
 - A box reference not present in the attached document is an error. In
   particular, never reuse a uid printed by an earlier scratch invocation.
 - `@last` means the most recently created box in this backdoor session.
@@ -367,9 +368,10 @@ uv run --project . --group backdoor python tools/field_backdoor.py \
   --command 'screenshot-box @last /tmp/field-smoke.png'
 ```
 
-Attaching later cannot reconstruct DOM that was never rendered in that page.
-The capture commands wait for normal page/element races, but not for missing
-application state.
+Attaching later replays retained output panels. It cannot reconstruct transient notifications or
+state a panel script built from earlier messages, and an inline editor visualizer needs its editor
+open during the run. Capture commands wait for normal page/element races, not missing application
+state; inspect `captureWarnings`.
 
 ### You cannot ask a subcommand for its own usage
 
@@ -511,12 +513,12 @@ For transcript-driven graphics, run
 `wait-native-renderer agent_graphics_context --frames 3`, create the example
 box, connect `agent_graphics_context -> example`, and run the example.
 
-Coroutine work must resolve renderer context before crossing the async boundary
-and pass the renderer explicitly:
+Coroutine work must capture the inherited renderer before crossing the async boundary
+and pass it explicitly:
 
 ```kotlin
-val renderer: Renderer = fromContext()
-start { renderScene(renderer) }
+val r = renderer
+start { renderScene(r) }
 ```
 
 Do not add `--graphics-context` to a saved document that already creates its own
@@ -639,21 +641,6 @@ If a timed-out snippet leaves later liveness checks wedged, restart the
 backdoor-owned Field on a fresh port before treating subsequent failures as
 independent defects.
 
-# Shared Field live-coding from an external Codex task
-
-When the user is actively watching and editing a Field document, an external Codex task can productively live-code alongside them through `tools/field_backdoor.py`. This is a viable collaboration mode, not merely a test technique.
-
-- Coordinate explicitly around the user's visible Field instance and real document. In this mode, attaching to the developer session on port 9092 can be intentional; the normal advice to choose an isolated high port still applies to unattended verification or whenever ownership is uncertain.
-- Use the backdoor for semantic operations (`set`, `launch`, `stop`, output waits) while the user supplies immediate visual judgment from the native renderer. Source edits, focused compilation, document edits, and runtime feedback can form one tight loop.
-- Preserve live-coding semantics: `run` is one-shot, while `launch` establishes the animated execution and running stripe. If rendering depends on a window or renderer animation loop, make sure that owning box is actually launched. Re-launching boxes should be treated as safe and idempotent unless the box documents otherwise.
-- Distinguish persistent animation boxes from setup boxes. A setup box may finish and lose its stripe after installing render modules, callbacks, stereo bindings, or RTT hooks; that is healthy if a launched renderer loop continues servicing them. Verify this with observable telemetry or rendered output rather than stripe presence alone.
-- Re-launch after source or document changes instead of assuming old runtime objects picked them up. Wait for concrete output from the live box (for example frame/decode telemetry), and let the user confirm the actual image.
-- Do not mistake Field's error-clear wire packet for a new failure: an empty `output`/`peer-output` with `kind = error` and `line = -1` means "clear the error for this property." Automation should remove that active per-property error and keep waiting; a non-empty error at line -1 is still a real failure.
-- Live shader work fits this workflow especially well: seed built-in GLSL into editable box properties using the established `moduleHere`/`simplePLYSupport` macro pattern, then rely on Field's ordinary shader reload action. This lets the built-in implementation become a starting point while retaining reflected uniforms, caller-supplied parameters, RTT routing, and hot reload.
-- Treat the collaboration as a shared performance state: do not stop the visible server/window at handoff unless asked, do not take over an unidentified session, and report which boxes are genuinely launched versus merely configured.
-
-Validated on the `dust_two` document: the renderer/window box was launched, the Gaussian-splat module rendered into the selected RTT, stereo camera matrices were bound, playback telemetry advanced, and editing/reloading the generated splat shader worked while the user watched the result.
-
 ## Source and execution provenance
 
 `help` and `help <command>` return command-language help without exiting the session.
@@ -701,8 +688,8 @@ desktop focus. Set `AFIELD_PLAYWRIGHT_VISIBLE=true` or the JVM property
 machine can take longer because Playwright may download browser binaries.
 
 Screenshot commands wait for the Playwright page to be connected and for the target box/output
-DOM to appear, but that only helps with ordinary render races: output areas that never existed
-in the attached page cannot be captured retroactively.
+DOM to appear. Retained panels are replayed on attachment; transient state and earlier messages
+are not reconstructed.
 
 ```bash
 cat <<'EOF' | uv run --project . --group backdoor python tools/field_backdoor.py --json \
@@ -887,7 +874,7 @@ heartbeat, `PASS`, and `FAIL` lines; `--heartbeat-interval <seconds>` tunes the 
 five most recent passes in `passes/`. A passing screenshot must show evidence of the tested
 state; transient palettes, menus, toasts, and panels must be visible in the final or a
 supplemental capture. `--id <regression-id>` targets one (e.g. `macro-transcript-panel`).
-Coverage is tracked in `dev_docs/testing/UI_REGRESSION_ROADMAP.md`.
+Selected coverage is described in `dev_docs/testing/UI_REGRESSION_ROADMAP.md`; the current case list is in `tools/run_ui_regressions.py`.
 
 **Accepted reds** live only in `dev_docs/testing/expected_test_failures.json` (JVM) and
 `dev_docs/testing/expected_smoke_failures.json` (smoke). Both are enforced in both directions:

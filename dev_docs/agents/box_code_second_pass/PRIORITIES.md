@@ -1,6 +1,12 @@
-# Remaining sweep priorities
+# Frozen sweep priorities and closure
 
 Checkpoint: **405/405 addressed; 0 open**. All five groups are addressed with recorded evidence. Collection-literal coverage and guide screenshot reconciliation are complete. Final landing outcomes remain. Execution order approved by Marc: **1 → 4 → 5 → 2 → 3**. Group numbers below stay stable. Addressed means reviewed/fixed with recorded evidence; queued means awaiting landing, not landed.
+
+The lists and batch notes below record the priorities as they were during the sweep; they are not
+an active list of open findings. For each finding's recorded disposition and evidence, use
+[`checkpoint.json`](checkpoint.json). In particular, its entry for `691b5d822671-01` is now
+addressed; the earlier batch 64 note below describes an intermediate state. Check landing outcomes
+separately before assuming that every queued change reached `main`.
 
 ## Execution budget
 

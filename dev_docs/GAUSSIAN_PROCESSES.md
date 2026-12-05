@@ -32,7 +32,7 @@ every box by `intro` in `Boxes.kt`. The FLine adapters stay in `afield.geometry.
 - `GpSmile.kt`: existing Smile kernels and bounded L-BFGS-B, evaluating Field's likelihood with
   bounded finite differences. Smile 5.0.1 is already a dependency; none was added.
 - `GpFields.kt`: Vec2/Vec3 observation and prediction conveniences.
-- `afield/graphics/FLineGaussianProcess.kt`: Vec3 curve observations (optionally with
+- `afield/geometry/path/FLineGaussianProcess.kt`: Vec3 curve observations (optionally with
   velocities), normalized arc-length FLine fitting, coherent sampled FLines, coordinate
   variances, covariance blocks, planar normal bands, and the curve geometry: `velocity`,
   `velocities`, `frames` (tangent, normal, binormal, speed and delta-method tangent-angle
@@ -98,8 +98,9 @@ depends on prepended) with no compile or runtime errors, without any `import`.
 The page's figures were originally matplotlib plots (tools/gp/render_figures.py over CSV written by
 GaussianProcessFiguresTest), not Field captures, and every fence was `diffstatic` (never run by the
 docs runner). Since 2026-10-10 every figure on `public/docs/gaussian_processes.md` is a docs-runner
-capture of a `diffstatic_runner` fence written as box code (`lines(...)`, `showHeatmap(...)`), so
-the build both regenerates the figure and proves the snippet compiles and runs:
+capture of a `diffstatic_runner` fence written as box code (`lines(...)`, `showHeatmap(...)`). A
+recapture runs the snippet and regenerates the figure; ordinary incremental builds may reuse a
+valid capture, and `never` mode skips execution:
 
 ```bash
 FIELD_DOCS_RUNNER_MODE=always uv run --project . --group docs python tools/build_zensical_docs.py --page gaussian_processes.md

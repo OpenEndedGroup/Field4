@@ -63,14 +63,15 @@ From one clean worktree at `90230b1f4`, same command both times:
 | no `src/personal` | **FAILED** — 19 drifts, each `+ import afield.graphics.vulkan.util.Window` |
 | one `class Window` in `src/personal`, `./gradlew personalJar` | **SUCCESSFUL** — "fixtures match the corpus" |
 
-Reproduce it in five lines:
+The original reproduction used a disposable checkout with no personal layer. Use a disposable
+checkout for this experiment: `src/personal` can contain valuable, untracked work. The old
+`rm -rf src/personal build/personal` cleanup must not be run in an existing checkout.
 
 ```bash
 mkdir -p src/personal/kotlin/probe
 printf 'package probe\nclass Window\n' > src/personal/kotlin/probe/probe.kt
 ./gradlew --no-daemon personalJar
 ./gradlew --no-daemon checkCompletionCorpusFixtures     # answer flips
-rm -rf src/personal build/personal
 ```
 
 ### How big is this, really
@@ -360,5 +361,5 @@ The repair has three parts, and all three are needed:
 3. **the program says what it resolved**, so the next disagreement is one line of output rather than
    three commits.
 
-A census of the remaining machine-global reads on the completion path is at the end of
-`NIGHTLY_WORKLOG.md` for 2026-08-16.
+The original August 2026 worklog also recorded a census of machine-global completion inputs;
+that worklog is not present in this checkout, so its census should not be treated as current.

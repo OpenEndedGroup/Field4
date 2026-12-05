@@ -13,9 +13,10 @@ barrier, and output capture — live in the JVM and are reused verbatim. See
 The other direction, Field's AI4 as an MCP *client* of other servers (`~/.afield/mcp.json`), is
 `afield.ai.mcp`; see "Tools from an MCP server" in `public/docs/aiFeatures.md`.
 
-The bridge talks to an **already-running** Field; it never launches the JVM. The point
-is to converse about the document you already have open. If Field is not running (or has
-no document open) tools return a friendly error telling you to open it.
+The bridge talks to an **already-running** Field; it does not launch the Field server. The point
+is to converse about the document you already have open. Document tools need an open document;
+other tools, such as `field_paint_gesture`, can work without one. A tool that needs an unavailable
+server or document reports that condition.
 
 ## Live source and graphics
 
@@ -43,7 +44,7 @@ If the `uv` command is missing, install it first (see <https://docs.astral.sh/uv
 e.g. `curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`, then rerun
 `uv sync --group backdoor`. Do not install the dependencies into an ad-hoc virtualenv;
 `.venv` at the repo root is the interpreter every Field Python tool expects (see
-[`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md#uv-dependency-recipes)).
+[`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md)).
 
 `tools/field_mcp.py` explicitly self-heals before importing the backdoor library: if it is started under an interpreter without
 `websockets`, it re-execs into `.venv` (or `uv run`). Pointing `.mcp.json` directly at
@@ -135,10 +136,10 @@ Native bridge tools (always present):
   document targeting (auto-attaches to the single open document if unspecified).
   `field_status` also reports `serverWorkspace`: the directory the running Field resolves
   document names against, read back from `GET /api/instance-info` rather than assumed. It
-  comes from a machine-global preference by default and has been observed pointing into an
-  unrelated checkout, so check it before `field_open_document` on anything you care about
-  ([`AGENT_SURFACE_TRUTHFULNESS.md`](./AGENT_SURFACE_TRUTHFULNESS.md)). `null` means the
-  server predates that field.
+  is selected when the server starts (a checkout-local preference with a machine-global fallback
+  for the standard launchers), so check it before `field_open_document` on anything you care
+  about ([`AGENT_SURFACE_TRUTHFULNESS.md`](./AGENT_SURFACE_TRUTHFULNESS.md)). `null` means
+  the server does not report it, so the workspace has not been verified.
 - `field_snapshot` (full document; `include_code=false` for a graph overview),
   `field_read_box` — read the attached document.
 - `field_create_box`, `field_run_transcript` (inline operation-transcript YAML),
@@ -160,19 +161,14 @@ Native bridge tools (always present):
   property or variable, shadowed and equidistant candidates, and the preamble line that declared
   the name; the MCP face of the backdoor's `why` ([`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md#why-does-this-value-resolve-here)).
 
-ai4 registry tools (discovered dynamically once attached; the same registry the in-app
-OpenAI harness uses — see [`SEMANTIC_RETRIEVAL.md`](./SEMANTIC_RETRIEVAL.md)). Flattened
-into the `field_*` namespace, currently **Tier-1** only:
-
-- `field_semantic_retrieval_search` / `_status` / `_rebuild`
-- `field_scratchpad_read` / `_update`, `field_checklist_read` / `_update`
-
-`CompileKotlin` and `EvaluateKotlin` are already wired into the backdoor tool context
-(`Ai4BackdoorTools.buildContext` sets `compileKotlin`/`evaluateKotlinExpression`), so
-they appear as `field_compile_kotlin` / `field_evaluate_kotlin_expression` once attached.
-The remaining Tier-2 tools (`ReloadShaders`, `ListDefinitions`, `EditFile`, `CodeUse*`,
-and `workspaceSymbolSearch`) stay `null` in that same `buildContext` call and are hidden
-by the registry gate until `installAi4()` is refactored to expose a shared context factory.
+AI4 registry tools are discovered dynamically after attachment and flattened into the `field_*`
+namespace, with native bridge duplicates omitted. The exposed set depends on the running Field,
+its providers, document-authored tools and the available tool context: inspect the MCP tool list
+instead of assuming a fixed tier or a complete list here. `Ai4BackdoorTools.buildContext` supplies
+providers including semantic retrieval, source and shader tools, compilation, workspace search,
+repository tools and document tools. A provider being wired does not by itself prove a particular
+running server exposes or can successfully execute it. See [semantic retrieval](SEMANTIC_RETRIEVAL.md)
+and the [MCP implementation](../../tools/field_mcp.py).
 
 ## Runtime debug probe
 
@@ -260,8 +256,10 @@ CLI and MCP workflow and its precision contract.
 rectangle (normalized canvas centre/size; angle in degrees). The same operation is
 available as `inspect-view --region CX CY WIDTH HEIGHT ANGLE`.
 
-`viewId` is the viewer iframe's uid, `<session>_<boxUid>_<channel>`, or just the box uid (add
-`channel` when the box shows more than one three view); a miss lists the views that are rendered.
+`viewId` is the viewer iframe's uid, `<session>_<boxUid>_<channel>`. For capture-browser
+inspection it can instead be the box uid (add `channel` when the box shows more than one three
+view); a miss lists the views that are rendered. With `received:true`, use the actual view id:
+that path reads the inbox directly and does not resolve a box name or uid.
 Sections as numbers: `sectionAt:{normal:[1,0,0], offset:10000}` puts the cut on a model-space plane
 (model axes and units), `sectionLoops:true` (or `{up, parts, decimals}`) returns each visible part's
 cut as model-space loops and open chains with `uv` in the plane's reading frame, and

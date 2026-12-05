@@ -145,7 +145,8 @@ There is no second list of publication names to maintain.
    produce the real image before publication can reuse it. Preserve the appropriate hardware
    capture profile; an absent or unsupported capture is not a rendered example.
 5. Commit the authored changes and generated starting points/publications. Run
-   `uv run python tools/land.py precheck`, then `uv run python tools/land.py enqueue --push`.
+   `uv run python tools/land.py precheck`, then `uv run python tools/land.py enqueue` (add
+   `--push` only when a push is intended).
    The lander regenerates affected starting points **before** publication sync on the merged
    tree, so transcripts arriving from other branches join the same discovered population.
    After landing, `uv run python tools/land.py doc` queues the main-site build; wait for its

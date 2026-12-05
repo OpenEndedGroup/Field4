@@ -6,8 +6,8 @@ panel as PNGs. Replay it into a fresh document with
 
 ```bash
 python3 tools/field_backdoor.py --port 9481 --scratch \
-  --command "transcript write volnoise --file dev_docs/assets/stacksl_volumetric_noise/stacksl_volumetric_noise.yaml" \
-  --command "transcript run volnoise"
+  --command "macro write volnoise --file dev_docs/assets/stacksl_volumetric_noise/stacksl_volumetric_noise.yaml" \
+  --command "macro run volnoise"
 ```
 
 **Move `zStep`** — marked `>>> MOVE THIS ONE FIRST <<<` in the box. It is the distance between the
@@ -20,14 +20,14 @@ slid sideways. That gap is the bug this branch is about.
 `dev_docs/agents/transcripts/` is policed by `AgentTranscriptIndexGuard`, which requires a
 hand-written index entry, a classification in `DemoTranscriptExecSmokeTest`, and — unless excluded —
 an `Open ↗` link to a *committed* materialized bundle. That bundle is a generated artefact, and
-regenerating generated artefacts is a post-merge step rather than something a feature branch does.
-`transcript write --file` reaches this path just as well. `dev_docs/assets/splat_cpu_raster/` sets
+the lander regenerates that bundle on the integrated tree, and a feature branch can generate it for
+review. `macro write --file` reaches this path too. `dev_docs/assets/splat_cpu_raster/` sets
 the precedent and its README explains the trade-off at greater length.
 
 ## What keeps it honest
 
-Nothing compiles a transcript at build time, so a demo can rot silently against the package it
-demonstrates. `VolumetricNoiseDemoTest` (in `src/jvmTest/kotlin/afield/stacksl/`) is the guard:
+This standalone transcript is outside the catalog's execution classification, so its body can rot
+against the package it demonstrates. `VolumetricNoiseDemoTest` (in `src/jvmTest/kotlin/afield/lang/stacksl/`) is the guard:
 
 - it compiles all five StackSL programs the yaml quotes, including the three `stack.auto` snippets
   in the prose that a reader is invited to paste;

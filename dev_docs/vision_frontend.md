@@ -110,7 +110,7 @@ The wire is JSON on the existing `/ws` bus: `visionpose/hello`,
 `visionpose/frame` per compositor frame, `visionpose/bye`. A frame carries the
 head transform, per-eye transform and per-eye projection as 16-float
 column-major arrays, plus the head's predicted display time and send time in its
-own clock. `afield/graphics/VisionPose.kt` is authoritative;
+own clock. `afield/graphics/visionos/VisionPose.kt` is authoritative;
 `Field4Vision/Pose/PoseWire.swift` is its hand-written mirror.
 
 The sender is `PoseUplink`, fed from the Compositor Services renderer at the one

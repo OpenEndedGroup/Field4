@@ -3,6 +3,9 @@
 Written 2026-08-08, prompted by a question worth asking of any new subsystem: is `afield.rect` a one-off, or
 a specific version of something Field already does repeatedly?
 
+This is a historical survey and design argument, not a current inventory of domains or AI tools.
+See [the tool extension guide](ai/AGENT_TOOL_EXTENSIONS.md) and current source for today's capabilities.
+
 It is the latter. Field has built the same shape at least five times, nobody has named it, and the slots
 are consistent enough that the next one should be able to work from a checklist. This note names the slots,
 fills in the table, and says what is worth factoring and what is not.
@@ -51,8 +54,7 @@ public tree. `AgentToolExtensions` is the seam — core no longer names any clus
 `afield.graphics.render.GeometryAgentTools` is a second, public tool surface built on it, over the
 geometry-from-disk loaders. Two tools, no change to `afield.ai.core`. Filling this slot for a cluster
 that already has a model and figures is now a small job, and `dev_docs/ai/AGENT_TOOL_EXTENSIONS.md` is
-the checklist for it — including the two things the seam does *not* do (nested request objects,
-suspending handlers) and the one thing an example is most likely to leave out, which is that a tool
+the checklist for it, including the point an example is most likely to leave out: a tool
 argument is a value a language model chose.
 
 **The gap this survey turned up has since been filled.** `afield.rect` had no editor extension when the table
@@ -103,4 +105,4 @@ returns its findings in its own shapes; the polytope realizer reports convergenc
 A `afield.Issue` with that four-field shape, plus `errors()` / `warnings()` / `report()`, would be perhaps
 sixty lines and would let one UI, one tool-result field and one prompt convention serve every cluster. That
 is a real candidate, and it should be extracted the *second* time a cluster wants it rather than in advance —
-`afield.rect` is currently the only caller, and one caller is not a pattern.
+at the time `afield.rect` was the only caller, and one caller was not a pattern.

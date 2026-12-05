@@ -5,10 +5,9 @@ description: |
   Three.js viewer in the box's own output panel.
 
   Interaction nets are *strongly* confluent, which is a stronger claim than Church-Rosser. It is not
-  only that the four cells of a row agree on the answer; they take the **same number of reactions**
-  and finish on the same beat. What differs is *which* reaction fires at each beat, and there is real
-  choice about that — most steps have several active pairs available, so the four columns visit
-  genuinely different intermediate graphs and different peak sizes on the way to one answer.
+  that reductions can reach a common result. The four schedules choose different active pairs and
+  can take different numbers of reactions; they visit different intermediate graphs and peak sizes
+  on the way to an answer. The box measures these outcomes rather than assuming them from the theorem.
 
   Rows are terms (`succ two`, `mul 2 3`, `pred 3`, `2^3`, `3^3`), columns are `ActivationOrder`s
   (`FIRST_FOUND`, `LEFTMOST_BY_ID`, `RIGHTMOST_BY_ID`, `HIGHEST_PAIR_ENERGY`). The box prints its own

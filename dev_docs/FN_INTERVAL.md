@@ -257,7 +257,7 @@ step; shrinking the step converged to the exact value (3e-9 at h = 1e-7), so the
 ## The proof picture
 
 `certifiedRange(…, onEnclosure = { piece -> })` reports every `FnSearchPiece(lo, hi, range, side, kept)`
-either search computes. `Fn.intervalPicture(a, b)` (`afield/visualization/intervalPicture.kt`, `ToHTML`)
+either search computes. `Fn.intervalPicture(a, b)` (`afield/ui/visualization/intervalPicture.kt`, `ToHTML`)
 draws them as boxes (orange = max search, green = min; kept stronger than pruned; coarse pieces
 outlined only, or the first whole-interval enclosure washes out the plot), then the certified
 envelope, then the samples, then witness dots and dashed proven bounds, with an enclosures-per-x strip
@@ -309,7 +309,7 @@ constant, i.e. a rule above the GLSL, at the StackSL level.
 
 Public page: `public/docs/stacksl_intervals.md`. Fn page: `public/docs/fn_intervals.md`.
 
-## Next
+## Follow-up ideas recorded in 2026
 
 - Give formulas to `pulseBurst` and `pulsePattern`; the oscillators, `pulseTrain` and the easings are done.
 - StackSL: word-level range declarations for the noise words, so a region over noise is bounded by

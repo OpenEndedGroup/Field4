@@ -69,7 +69,7 @@ sanitiser to trip over.
 `extrudeMesh` (`mesh_generate.kt:619`) and `triangulatePolygon` (`:547`) both state that holes are not
 supported. A letter is a ring system, so `toMesh` does its own thing:
 
-- caps through `FloatEarcut.earcut(data, holeIndices, 2)` (`afield/graphics/FloatEarcut.kt:17`), the
+- caps through `FloatEarcut.earcut(data, holeIndices, 2)` (`afield/geometry/path/FloatEarcut.kt:17`), the
   same triangulator `FLine.tessellate` uses;
 - walls built from the **identical flattened vertices the caps indexed**, which is the whole trick:
   cap and wall share vertices, every edge gets exactly two faces, and the result is watertight;

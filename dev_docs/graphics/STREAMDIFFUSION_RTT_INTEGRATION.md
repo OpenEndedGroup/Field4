@@ -22,7 +22,11 @@ this design does not promise to eliminate every device-to-device copy. Direct
 optimal-image import as a CUDA array is another option, but introduces image
 format/layout constraints without removing the conversion to a model tensor.
 
-## Existing seams inspected
+## Seams inspected in the initial design
+
+This inventory describes the October 2026 starting point, not the current Vulkan API. In
+particular, exportable buffers and timeline semaphores have since been implemented; see
+[`CUDA_DRIVER_FFM.md`](CUDA_DRIVER_FFM.md) and the implementation for current details.
 
 | Component | What exists | How it informs this integration |
 | --- | --- | --- |
@@ -38,8 +42,8 @@ format/layout constraints without removing the conversion to a model tensor.
 | `afield/kratos/` | Optional owned Python worker, capability probe, close and revisions | Reuse lifecycle patterns with a separate diffusion protocol |
 
 Paths beginning `four/` are relative to `src/jvmMain/kotlin/afield/`.
-`VulkanBuffer` currently allocates through its normal VMA path, and does not expose
-external allocation/export. Introduce a small dedicated external buffer owner;
+At that starting point `VulkanBuffer` did not expose external allocation/export. The design called
+for a small dedicated external buffer owner;
 avoid exporting an arbitrary pooled allocation containing unrelated resources.
 Linux device creation already enables external memory FD extensions when
 supported. External semaphore FD support also needs capability negotiation and
@@ -164,7 +168,7 @@ Suggested locations:
 
 - `optional/streamdiffusion/`: Python worker, CUDA driver bindings and Torch CUDA packing operations,
   installation instructions, pinned setup and editable example.
-- `src/jvmMain/kotlin/afield/four/diffusion/`: session, config, protocol and RTT view.
+- `src/jvmMain/kotlin/afield/media/video/diffusion/`: session, config, protocol and RTT view.
 - Shared external allocation/semaphore support under `four/buffers/` and
   `four/device/`, with renderer submission hooks owned by the graphics layer.
 
