@@ -76,7 +76,7 @@ private fun listHost(nestedRoot: HTMLElement): HTMLElement =
     nestedRoot.querySelector(":scope > .$LIST_CLASS") as? HTMLElement ?: run {
         val host = document.createElement("div") as HTMLElement
         host.classList.add(LIST_CLASS)
-        host.style.cssText = "position:absolute;inset:0;overflow:auto;padding:28px 6px 6px 6px;" +
+        host.style.cssText = "position:absolute;inset:0;overflow:auto;padding:4px 6px 6px 6px;" +
             "box-sizing:border-box;font-size:12px"
         // The nest canvas pans on wheel and the main canvas drags on mousedown; a list scrolls and clicks.
         host.addEventListener("wheel", { it.stopPropagation() })
@@ -132,6 +132,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
             nest.asDynamic().nestListSort = key.name
             renderNestList(nest, nestedRoot)
         })
+        if (key == NestSort.PROPERTIES) th.style.paddingRight = "84px"
         head.appendChild(th)
     }
     table.appendChild(head)
@@ -150,7 +151,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
         cell((if (row.nestedCount > 0) "▸ " else "") + row.name, "white-space:nowrap")
         cell(row.modified?.let(::formatModified) ?: "—", "white-space:nowrap;opacity:0.8")
         cell(formatSize(row.size), "text-align:right;white-space:nowrap;opacity:0.8")
-        cell(shortProperties(row.properties), "opacity:0.7")
+        tr.appendChild(propertyLinks(row))
         tr.title = row.properties.joinToString(", ")
         tr.addEventListener("click", { event ->
             event.stopPropagation()
@@ -172,9 +173,41 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
 
 private val editableFirst = listOf("code", "contents", "fragment", "vertex", "compute", "rectSL", "stackSL")
 
-private fun shortProperties(properties: List<String>): String =
-    if (properties.size <= 4) properties.joinToString(", ")
-    else properties.take(4).joinToString(", ") + " +${properties.size - 4}"
+/** The properties as links: each opens that property of the box in the editor, staying in the list. */
+private fun propertyLinks(row: NestListRow): HTMLElement {
+    val td = document.createElement("td") as HTMLElement
+    td.style.cssText = "padding:3px 8px;border-bottom:1px solid rgba(128,128,128,0.15)"
+    val shown = row.properties.take(4)
+    shown.forEachIndexed { i, property ->
+        if (i > 0) td.appendChild(document.createTextNode(", "))
+        val link = document.createElement("a") as HTMLElement
+        link.textContent = property
+        link.title = "Edit ${row.name}'s $property"
+        link.style.cssText = "color:inherit;opacity:0.8;text-decoration:underline;" +
+            "text-decoration-color:rgba(128,128,128,0.6);text-underline-offset:2px;cursor:pointer"
+        link.addEventListener("click", { event ->
+            event.stopPropagation()
+            navigateToBoxProperty(row.uid, property)
+            refreshNestListSelection(td)
+        })
+        link.addEventListener("dblclick", { it.stopPropagation() })
+        td.appendChild(link)
+    }
+    if (row.properties.size > shown.size) {
+        val more = document.createElement("span") as HTMLElement
+        more.textContent = " +${row.properties.size - shown.size}"
+        more.style.opacity = "0.6"
+        td.appendChild(more)
+    }
+    return td
+}
+
+/** Re-highlight the selected row after a link changed the selection. */
+private fun refreshNestListSelection(from: HTMLElement) {
+    val nestedRoot = from.closest(".nested-root") as? HTMLElement ?: return
+    val nest = nestedRoot.closest(".box") as? HTMLElement ?: return
+    renderNestList(nest, nestedRoot)
+}
 
 private fun formatSize(bytes: Long): String = when {
     bytes == 0L -> "—"
