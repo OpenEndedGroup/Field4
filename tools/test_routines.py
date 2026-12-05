@@ -558,6 +558,70 @@ class ScheduleHealth(Isolated):
             self.assertEqual(routines.run(self.routine, self.tmp, catch_up=True), 2)
         self.assertFalse((routines.RUN_LOGS / 'alpha' / 'last-run.json').exists())
 
+    def journal_lock(self, hours_old: float) -> Path:
+        self.routine.meta['journal'] = 'nightly/ci-journal'
+        journal = self.tmp / 'wt' / 'ci-journal'
+        journal.mkdir(parents=True, exist_ok=True)
+        lock = journal / '.ci-lock'
+        lock.write_text('2026-11-06T05:00:00')
+        then = time.time() - hours_old * 3600
+        os.utime(lock, (then, then))
+        return lock
+
+    def scheduled_run(self, spawn_effect=None):
+        slot = self.now.replace(hour=5, minute=0)
+        with mock.patch.object(routines, 'local_clock', return_value=self.now), \
+                mock.patch.object(routines, 'run_bounded', side_effect=spawn_effect, return_value=0) as spawn, \
+                redirect_stdout(io.StringIO()):
+            code = routines.run(self.routine, self.tmp, scheduled_slot=slot)
+        logs = sorted((routines.RUN_LOGS / 'alpha').glob('2*.log'))
+        return code, spawn, logs[-1].read_text() if logs else ''
+
+    def test_live_journal_lock_skips_the_slot_once_and_says_so(self):
+        # 2026-12-05: a silent skip left the slot unclaimed, so the scheduler dispatched it again on
+        # every wake (about 200 times) and nothing said why the night never ran.
+        lock = self.journal_lock(hours_old=1)
+        code, spawn, log = self.scheduled_run()
+        self.assertEqual(code, 0)
+        spawn.assert_not_called()
+        self.assertIn('# not run: journal lock', log)
+        self.assertTrue(lock.exists())
+        self.assertTrue(routines._claimed('alpha', self.now.replace(hour=5, minute=0)))
+        self.assertEqual(self.health(journal_locks=[lock])['state'], 'unknown')
+
+    def test_stale_journal_lock_is_cleared_and_the_night_runs(self):
+        # A run the runner ended at its runtime-hours never deleted its `.ci-lock`; the next night
+        # must not inherit it.
+        lock = self.journal_lock(hours_old=24)
+        self.assertNotEqual(self.health(journal_locks=[lock])['state'], 'unknown')
+        code, spawn, log = self.scheduled_run()
+        self.assertEqual(code, 0)
+        spawn.assert_called_once()
+        self.assertFalse(lock.exists())
+        self.assertIn('# cleared stale journal lock', log)
+
+    def test_lock_younger_than_the_playbook_takeover_age_is_kept(self):
+        self.routine.meta['runtime-hours'] = '1'
+        lock = self.journal_lock(hours_old=3)
+        _, spawn, _ = self.scheduled_run()
+        spawn.assert_not_called()
+        self.assertTrue(lock.exists())
+
+    def test_run_ended_at_its_runtime_hours_deletes_the_lock_it_wrote(self):
+        self.routine.meta['journal'] = 'nightly/ci-journal'
+        journal = self.tmp / 'wt' / 'ci-journal'
+        journal.mkdir(parents=True)
+        lock = journal / '.ci-lock'
+
+        def write_lock_then_time_out(argv, **kwargs):
+            lock.write_text('started')
+            raise subprocess.TimeoutExpired(argv, 1)
+
+        code, _, log = self.scheduled_run(write_lock_then_time_out)
+        self.assertEqual(code, 124)
+        self.assertFalse(lock.exists())
+        self.assertIn('left by this run', log)
+
     def test_audit_returns_nonzero_for_missing_adopted_routine(self):
         with mock.patch.object(routines, 'adopted', return_value=['test scheduler']), mock.patch.object(routines, 'local_clock', return_value=self.now), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.main(['--repo', str(self.tmp), 'audit', '--json']), 1)

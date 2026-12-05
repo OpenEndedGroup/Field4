@@ -483,11 +483,11 @@ def schedule_health(routine: Routine, recent: list[dict], scheduled: bool, *, no
     if check_running and _running(routine.name):
         result.update(state="running", message="A routine runner holds the run lock")
         return result
-    for lock in journal_locks:
-        if lock.exists():
-            result.update(state="unknown", message=f"Journal lock exists; an external run may be active: {lock}",
-                          evidence=str(lock))
-            return result
+    # A stale lock blocks nothing: the next run deletes it.
+    for lock in live_journal_locks(routine, journal_locks):
+        result.update(state="unknown", message=f"Journal lock exists; an external run may be active: {lock}",
+                      evidence=str(lock))
+        return result
     try:
         state = json.loads((RUN_LOGS / routine.name / "last-run.json").read_text())
         started = dt.datetime.fromisoformat(state["startedAt"])
@@ -552,6 +552,65 @@ def journal_lock_paths(routine: Routine, repo: Path) -> list[Path]:
         return []
     journal = worktree_base(primary_checkout(repo)) / branch.rsplit("/", 1)[-1]
     return [journal / ".lock", journal / ".ci-lock"]
+
+
+# The nightly-ci playbook takes over a `.ci-lock` older than this; the runner never gives up on a
+# lock the playbook itself would take over.
+JOURNAL_LOCK_FLOOR_HOURS = 6.0
+
+
+def journal_lock_stale_hours(routine: Routine) -> float:
+    """How old a journal lock must be before no run can still hold it: the longest a scheduled run
+    lives (its runtime-hours, after which the runner ends it), and never less than the playbook's
+    own takeover age."""
+    hours = routine.runtime_hours
+    return max(hours if math.isfinite(hours) and hours > 0 else 0.0, JOURNAL_LOCK_FLOOR_HOURS)
+
+
+def lock_age_hours(lock: Path) -> float | None:
+    try:
+        return (dt.datetime.now().timestamp() - lock.stat().st_mtime) / 3600
+    except OSError:
+        return None
+
+
+def live_journal_locks(routine: Routine, locks) -> list[Path]:
+    """The journal locks young enough that a run may still hold them."""
+    limit = journal_lock_stale_hours(routine)
+    return [lock for lock in locks if (age := lock_age_hours(lock)) is not None and age < limit]
+
+
+def clear_stale_journal_locks(routine: Routine, locks) -> list[str]:
+    """Delete the journal locks too old for any run to hold, and say what went. A run the runner
+    ended at its runtime-hours never reaches the playbook step that deletes its lock; left there,
+    that lock stopped every later night (2026-12-05: about 200 silent dispatches)."""
+    limit = journal_lock_stale_hours(routine)
+    cleared = []
+    for lock in locks:
+        age = lock_age_hours(lock)
+        if age is None or age < limit:
+            continue
+        try:
+            lock.unlink()
+        except OSError:
+            continue
+        cleared.append(f"cleared stale journal lock {lock} ({age:.1f} h old; no run outlives {limit:g} h)")
+    return cleared
+
+
+def clear_own_journal_locks(locks, since: float) -> list[str]:
+    """Delete the journal locks written since *since*: the run that just ended without finishing
+    wrote them, and nothing else will delete them."""
+    cleared = []
+    for lock in locks:
+        try:
+            if lock.stat().st_mtime < since:
+                continue
+            lock.unlink()
+        except OSError:
+            continue
+        cleared.append(f"cleared journal lock {lock}, left by this run")
+    return cleared
 
 
 @contextmanager
@@ -1216,9 +1275,13 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
         return 0
     try:
         with routine_lock(routine.name):
+            # Under the routine's own lock no other run of it is alive, so a journal lock older
+            # than any run can live is an orphan: delete it rather than let it stop this night.
+            journal_locks = journal_lock_paths(routine, checkout)
+            cleared = clear_stale_journal_locks(routine, journal_locks)
             if catch_up:
                 health = schedule_health(routine, recent_runs(routine, checkout), True, check_running=False,
-                                         journal_locks=journal_lock_paths(routine, checkout))
+                                         journal_locks=journal_locks)
                 if health["state"] == "unknown":
                     print(health["message"], file=sys.stderr)
                     return 2
@@ -1228,15 +1291,20 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 env["FIELD_ROUTINE_CATCH_UP"] = "1"
             logs = RUN_LOGS / routine.name
             started = local_clock()
+            blocked = None
             if scheduled_slot is not None:
-                if any(lock.exists() for lock in journal_lock_paths(routine, checkout)):
-                    return 0
                 claim = logs / "last-scheduled-slot"
                 if claim.exists() and float(claim.read_text()) >= scheduled_slot.timestamp():
                     return 0
+                # Claimed even when a journal lock stops the run: an unclaimed slot is dispatched
+                # again on every scheduler wake until its window closes.
                 temporary = claim.with_suffix(".tmp")
                 temporary.write_text(str(scheduled_slot.timestamp()) + "\n")
                 temporary.replace(claim)
+                live = live_journal_locks(routine, journal_locks)
+                if live:
+                    blocked = (f"# not run: journal lock {live[0]} is {lock_age_hours(live[0]) or 0:.1f} h old, under "
+                               f"{journal_lock_stale_hours(routine):g} h; another run may hold it\n")
             log = logs / f"{started.strftime('%Y%m%d-%H%M%S-%f')}.log"
             # So `mail post` and `mail inbox` inside the run can say which run they belong to.
             env.update(FIELD_ROUTINE_NAME=routine.name, FIELD_ROUTINE_RUN_LOG=str(log))
@@ -1262,7 +1330,10 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 if routine.kind == "agent" and session_id:
                     out.write(f"# session: {agent} {session_id}\n")
                 out.write(f"# argv: {shlex.join(argv or [])}\n")
+                for line in cleared:
+                    out.write(f"# {line}\n")
                 out.flush()
+                launched_at = None
                 try:
                     required = float(routine.get("disk-gib", "0"))
                     if not math.isfinite(required) or required < 0:
@@ -1270,7 +1341,10 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                     free = shutil.disk_usage(checkout).free / 1024**3
                     out.write(f"# disk preflight: {free:.2f} GiB free; {required:g} GiB required\n")
                     out.flush()
-                    if free < required:
+                    if blocked:
+                        out.write(blocked)
+                        code = 0
+                    elif free < required:
                         out.write("# not run: insufficient whole-run disk budget; no cleanup attempted\n")
                         code = 2
                     elif argv is None:
@@ -1282,6 +1356,7 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                         # Bounded or not, through run_bounded: its SIGTERM handler is how `stop`
                         # ends the agent's whole process group, not just this runner.
                         timeout = routine.runtime_hours * 3600 if scheduled_slot is not None else None
+                        launched_at = dt.datetime.now().timestamp()
                         code = run_bounded(argv, timeout=timeout, **command)
                 except KeyboardInterrupt:
                     out.write("\n# routine interrupted\n")
@@ -1292,6 +1367,11 @@ def run(routine: Routine, repo: Path = HERE, dry_run: bool = False, catch_up: bo
                 except (OSError, ValueError) as exc:
                     out.write(f"\n# launch failed: {exc}\n")
                     code = 2
+                if launched_at is not None and code != 0:
+                    # A run ended at its runtime-hours, interrupted or crashed never reaches the
+                    # playbook step that deletes the journal lock it wrote.
+                    for line in clear_own_journal_locks(journal_locks, launched_at):
+                        out.write(f"# {line}\n")
                 out.write(f"\n# exit {code}\n")
                 state.update(exit=code, finishedAt=local_clock().isoformat())
                 record()

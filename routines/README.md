@@ -221,8 +221,13 @@ separates a live runner from an interrupted attempt. Unfinished logs alone never
 `python3 tools/routines.py run nightly-ci --catch-up` explicitly runs only the latest missing
 slot, once. It does nothing during the normal runtime window, after a report or failed attempt,
 or while another runner holds the lock. It never replays every missed night. Existing external
-agent schedulers retain their journal locks and their own catch-up policy; a present journal lock
-leaves health unknown and blocks catch-up, even if the lock might be stale. These independent locks
+agent schedulers retain their journal locks and their own catch-up policy. A journal lock younger
+than the routine's `runtime-hours` (and never less than the 6 h after which the nightly-ci playbook
+takes one over) leaves health unknown, blocks catch-up, and stops a scheduled run: that run claims
+its slot and logs `# not run: journal lock ...`, so the scheduler does not dispatch it again. An
+older lock cannot belong to a live run, so the next run deletes it and says so in its log, and a
+run that ends without finishing (timed out, interrupted or failed) deletes the lock it wrote; on
+2026-12-05 one timed-out night's leftover lock silently stopped the next. These independent locks
 cannot eliminate races with an external scheduler. This command does not
 install or alter a scheduler. The existing worktree-reaper schedule runs `audit --notify` after its
 cleanup and sends a local macOS notification when an overdue, interrupted or failed state first
