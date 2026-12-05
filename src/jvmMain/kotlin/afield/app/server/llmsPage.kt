@@ -46,6 +46,12 @@ data class LlmAction(
     val deep: Boolean = false,
 )
 
+/** Why [llmActionCommand] refused [request], in words the page can show as they are. */
+internal fun llmActionRefusal(request: LlmAction): String =
+    if (request.action != "use" && !llmName.matches(request.registration))
+        "'${request.registration}': a registration name is lower-case letters, digits, '.', '_' and '-'"
+    else "not a valid ${request.action} request"
+
 internal data class LlmCommand(val arguments: List<String>, val stdin: String? = null)
 
 /** The `tools/llms.py` command for one action from the page, or null for anything it would never send. */
@@ -108,7 +114,7 @@ internal fun Route.installLlmsRoutes(policy: DocsAccessPolicy) {
         val checkout = llmsCheckout() ?: return@post call.respond(HttpStatusCode.ServiceUnavailable, NO_LLMS_CHECKOUT)
         val request = call.receive<LlmAction>()
         val command = llmActionCommand(request)
-            ?: return@post call.respond(HttpStatusCode.BadRequest, "not a valid ${request.action} request")
+            ?: return@post call.respond(HttpStatusCode.BadRequest, llmActionRefusal(request))
         // A check may wait on an endpoint, or (deep) on a CLI answering a prompt.
         val timeout = if (request.action == "check") 330L else 60L
         val (code, output) = withContext(Dispatchers.IO) { runLlmsTool(checkout, command.arguments, command.stdin, timeout) }
