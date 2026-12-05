@@ -16,6 +16,7 @@ import afield.runtime.languages.KOTLIN_SCRIPT
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.openai.client.okhttp.OpenAIOkHttpClient
+import com.openai.models.ReasoningEffort
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
@@ -182,6 +183,39 @@ class AstraBridgeContractTest {
                     assertFalse(request["input"][1].toString().contains("prompt_cache_breakpoint"))
                 }
             } finally { client.close() }
+        }
+    }
+
+    /** OpenRouter gets the registration's own effort, `off` as `none`; a local endpoint never gets one. */
+    @Test
+    fun openRouterSendsTheRegistrationEffortAndLocalSendsNone() {
+        for ((provider, effort, sent) in listOf(Triple("openrouter", "off", "none"), Triple("openrouter", "max", "xhigh"),
+                Triple("openrouter", "high", "high"), Triple("openrouter", "", null), Triple("local", "off", null))) {
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            val requests = CopyOnWriteArrayList<JsonNode>()
+            server.createContext("/v1/responses") { exchange ->
+                requests.add(mapper.readTree(exchange.requestBody))
+                val body = finalResponse("resp_effort_${requests.size}").toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            server.start()
+            val baseUrl = "http://127.0.0.1:${server.address.port}/v1"
+            val client = OpenAIOkHttpClient.builder().apiKey("protocol-test").baseUrl(baseUrl).maxRetries(0).build()
+            try {
+                val bridge = OpenAiIdeCodexBridge(
+                    runtimeConfig = AiProviderRuntimeConfig(provider, "protocol-test", "test", baseUrl, AiModelSettings(reasoningEffort = effort)),
+                    client = client, model = Ai4ModelDefaults.FAST_MODEL, reasoningEffort = ReasoningEffort.LOW)
+                bridge.completeText("Complete this draft", "inspect the", 320)
+                bridge.send(bridge.startThread("effort.kt", "val marker = 1"), "Inspect")
+                assertEquals(2, requests.size)
+                for (request in requests) {
+                    val label = "$provider effort '$effort'"
+                    if (sent == null) assertFalse(request.has("reasoning"), label)
+                    else assertEquals(sent, request["reasoning"]["effort"].asText(), label)
+                }
+            } finally { server.stop(0); client.close() }
         }
     }
 
