@@ -1680,10 +1680,12 @@ try {
   document.body.appendChild(launcher);
   for (let i = 0; i < 5; i++) window.notify(`toast ${i}`, `toast-${i}`);
   await delay(350);
-  const live = toasts();
+  // Newest first: toast 4 is leftmost, toast 1 rightmost (toast 0 overflowed).
+  const live = toasts().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
   const rects = live.map(node => node.getBoundingClientRect());
   const guide = launcher.getBoundingClientRect();
-  const horizontal = rects.length === 4 && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 2) &&
+  const newestLeft = live.map(node => node.textContent).join() === "toast 4,toast 3,toast 2,toast 1";
+  const horizontal = rects.length === 4 && newestLeft && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 2) &&
     rects.every((rect, i) => i === 0 || rect.left >= rects[i - 1].right + 3);
   const clearsGuide = rects.every(rect => !overlaps(rect, guide));
   const editor = document.createElement("div");
@@ -1704,7 +1706,7 @@ try {
   if (originalLauncher) originalLauncher.id = oldId;
   window.restackNotifyBubbles();
   await delay(100);
-  const result = { count: live.length, horizontal, clearsGuide, aboveToast, wrapOk, errors };
+  const result = { count: live.length, newestLeft, horizontal, clearsGuide, aboveToast, wrapOk, errors };
   result.ok = horizontal && clearsGuide && aboveToast && wrapOk && errors.length === 0;
   return result;
 } finally {

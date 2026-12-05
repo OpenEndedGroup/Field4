@@ -1,5 +1,11 @@
 
 var lastDiv = null;
+// Stamped on each bubble when it is posted or updated: the strip reads newest first, from the left.
+var notifySequence = 0;
+
+function notifyBubblesNewestFirst(nodes) {
+        return nodes.slice().sort((a, b) => (b.notifySequence || 0) - (a.notifySequence || 0));
+}
 
 function notifyCategoryKey(cat) {
         if (!cat) return "";
@@ -69,8 +75,8 @@ function stopNotifySpinnersForCategory(cat, exceptNode) {
 }
 
 function restackNotifyBubbles() {
-        const live = Array.from(document.getElementsByClassName("bubble"))
-                .filter((node) => document.body.contains(node));
+        const live = notifyBubblesNewestFirst(Array.from(document.getElementsByClassName("bubble"))
+                .filter((node) => document.body.contains(node)));
         if (live.length === 0) return;
         const gap = 4;
         let bottom = 10;
@@ -165,9 +171,11 @@ var notify = (text, cat = "") => {
         }
         stopNotifySpinnersForCategory(cat, newDiv);
 
+        newDiv.notifySequence = ++notifySequence;
         newDiv.classList.remove("field-toast-stale", "field-toast-exit");
-        const liveBubbles = Array.from(document.getElementsByClassName("bubble"))
-                .filter((node) => !node.classList.contains("field-toast-exit"));
+        // Oldest first, so the least recently posted bubbles are the ones that leave.
+        const liveBubbles = notifyBubblesNewestFirst(Array.from(document.getElementsByClassName("bubble"))
+                .filter((node) => !node.classList.contains("field-toast-exit"))).reverse();
         let excess = liveBubbles.length - 4;
         for (const a of liveBubbles) {
                 if (a !== newDiv) {
