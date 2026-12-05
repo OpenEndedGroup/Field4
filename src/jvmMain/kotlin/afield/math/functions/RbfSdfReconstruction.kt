@@ -31,7 +31,11 @@ import kotlin.math.sqrt
  * when `|g|` strays from 1 by more than [eikonalTolerance]: a true distance field has unit gradient,
  * so a stencil that disagrees with that is mixing two nearest features. Implied points closer than
  * [mergeFraction] of a cell to an already accepted one are merged, which keeps the RBF system well
- * conditioned at a corner where dozens land on the same spot.
+ * conditioned at a corner where dozens land on the same spot. An implied point with no change of sign
+ * among the samples around it, or whose interpolated grid value is more than [surfaceTolerance] cells
+ * inside, is dropped too: the parts of a `min` union imply their buried edges inside the solid. Only
+ * the inside is checked, because interpolation overestimates the distance at a convex corner, which
+ * is exactly where implied points matter most.
  *
  * To scale past a few thousand samples the domain is split into square blocks of [blockCells] cells.
  * Each block fits its own [RbfField] to the data within an [overlapCells] margin, and evaluation
@@ -55,6 +59,8 @@ class RbfSdfReconstruction2D(
     val eikonalTolerance: Double = 0.05,
     /** Implied points nearer than this fraction of a cell to an accepted one are merged into it. */
     val mergeFraction: Double = 0.1,
+    /** An implied point whose interpolated grid value is more than this many cells inside (negative) is dropped. */
+    val surfaceTolerance: Double = 0.25,
     /** Block size of the partition of unity, in cells. */
     val blockCells: Int = 12,
     /** Margin each block fits beyond its own extent, in cells. */
@@ -107,6 +113,11 @@ class RbfSdfReconstruction2D(
             if (abs(gl - 1.0) > eikonalTolerance) continue
             val px = x - d * gx / gl
             val py = y - d * gy / gl
+            // an implied point on top of a grid node would be a second RBF centre there: (nearly) singular
+            val nodeX = xMin + Math.round((px - xMin) / hx) * hx
+            val nodeY = yMin + Math.round((py - yMin) / hy) * hy
+            if ((px - nodeX) * (px - nodeX) + (py - nodeY) * (py - nodeY) < merge * merge) continue
+            if (!signChangesNear(px, py) || bilinear(px, py) < -surfaceTolerance * min(hx, hy)) continue
             val hxk = Math.floorDiv((px / merge).toLong(), 1L).toInt()
             val hyk = Math.floorDiv((py / merge).toLong(), 1L).toInt()
             var found = -1
@@ -147,14 +158,35 @@ class RbfSdfReconstruction2D(
         blocks = list
     }
 
+    /**
+     * Whether the samples in the 4×4 nodes around `(x, y)` include both signs. A true surface point
+     * lies where the samples change sign; a union built with `min` is not a distance field inside the
+     * solid, and its interior samples imply points on the buried edges of the parts, all inside.
+     */
+    private fun signChangesNear(x: Double, y: Double): Boolean {
+        val i0 = Math.floor((x - xMin) / hx).toInt() - 1
+        val j0 = Math.floor((y - yMin) / hy).toInt() - 1
+        var negative = false
+        var positive = false
+        for (j in max(0, j0)..min(ny, j0 + 3)) for (i in max(0, i0)..min(nx, i0 + 3)) {
+            if (values[j][i] <= 0.0) negative = true else positive = true
+        }
+        return negative && positive
+    }
+
     /** The value of the original grid sample at node `(i, j)`. */
     fun sample(i: Int, j: Int): Double = values[j][i]
 
     /**
      * The reconstructed distance at `(x, y)`. Far from every block that had data this falls back to
-     * bilinear interpolation of the grid, which is all a band-limited fit can say there.
+     * bilinear interpolation of the grid, which is all a band-limited fit can say there, and so does any
+ * point whose interpolated grid value is farther than the band from the surface.
      */
     operator fun invoke(x: Double, y: Double): Double {
+        // the fit only has data within the band; beyond it a block extrapolates freely and can invent a
+        // stray zero crossing, so far from the surface the grid's own interpolation is the answer
+        val grid = bilinear(x, y)
+        if (abs(grid) > bandCells * max(hx, hy)) return grid
         var sum = 0.0
         var weight = 0.0
         for (b in blocks) {
@@ -167,7 +199,7 @@ class RbfSdfReconstruction2D(
             sum += w * f(x, y)
             weight += w
         }
-        return if (weight > 1e-12) sum / weight else bilinear(x, y)
+        return if (weight > 1e-12) sum / weight else grid
     }
 
     /** Bilinear interpolation of the grid samples, the field marching squares sees. */
@@ -222,6 +254,8 @@ class RbfSdfReconstruction3D(
     val eikonalTolerance: Double = 0.05,
     /** Implied points nearer than this fraction of a cell to an accepted one are merged into it. */
     val mergeFraction: Double = 0.15,
+    /** An implied point whose interpolated grid value is more than this many cells inside (negative) is dropped. */
+    val surfaceTolerance: Double = 0.25,
     /** Block size of the partition of unity, in cells. */
     val blockCells: Int = 6,
     /** Margin each block fits beyond its own extent, in cells. */
@@ -243,6 +277,17 @@ class RbfSdfReconstruction3D(
     }
 
     private fun at(i: Int, j: Int, k: Int) = values[(k * m + j) * m + i]
+
+    /** As in 2D: whether the 4×4×4 nodes around [p] include both signs, so [p] can be on the surface. */
+    private fun signChangesNear(p: DoubleArray): Boolean {
+        val lo = IntArray(3) { Math.floor((p[it] - min) / h).toInt() - 1 }
+        var negative = false
+        var positive = false
+        for (k in max(0, lo[2])..min(n, lo[2] + 3)) for (j in max(0, lo[1])..min(n, lo[1] + 3)) for (i in max(0, lo[0])..min(n, lo[0] + 3)) {
+            if (at(i, j, k) <= 0.0) negative = true else positive = true
+        }
+        return negative && positive
+    }
 
     private fun derivative(c: Int, lo: Double, mid: Double, hi: Double): Double =
         if (c == 0) (hi - mid) / h else if (c == n) (mid - lo) / h else (hi - lo) / (2 * h)
@@ -277,6 +322,7 @@ class RbfSdfReconstruction3D(
             // an implied point on top of a grid node would be a second RBF centre there: singular
             val nearestNode = DoubleArray(3) { min + Math.round((p[it] - min) / h) * h }
             if (sqrt((0..2).sumOf { (p[it] - nearestNode[it]).let { e -> e * e } }) < merge) continue
+            if (!signChangesNear(p) || trilinear(p[0], p[1], p[2]) < -surfaceTolerance * h) continue
             val cell = Triple(Math.floor(p[0] / merge).toInt(), Math.floor(p[1] / merge).toInt(), Math.floor(p[2] / merge).toInt())
             var duplicate = false
             search@ for (a in -1..1) for (b in -1..1) for (c in -1..1) {
@@ -313,8 +359,11 @@ class RbfSdfReconstruction3D(
         blocks = list
     }
 
-    /** The reconstructed distance; trilinear interpolation of the samples where no block reaches. */
+    /** The reconstructed distance; trilinear interpolation of the samples beyond the band or where no block reaches. */
     operator fun invoke(x: Double, y: Double, z: Double): Double {
+        // as in 2D: beyond the band the blocks have no data, so use the grid's interpolation there
+        val grid = trilinear(x, y, z)
+        if (abs(grid) > bandCells * h) return grid
         var sum = 0.0
         var weight = 0.0
         val p = doubleArrayOf(x, y, z)
@@ -330,7 +379,7 @@ class RbfSdfReconstruction3D(
             sum += w * b.field(p)
             weight += w
         }
-        return if (weight > 1e-12) sum / weight else trilinear(x, y, z)
+        return if (weight > 1e-12) sum / weight else grid
     }
 
     /** Trilinear interpolation of the grid samples, the field marching cubes sees. */
@@ -401,7 +450,21 @@ object SdfReconstructionError {
             val d = abs(sdf(a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v))
             forwardMax = max(forwardMax, d); forwardSum += d; forwardCount++
         }
-        // bucket triangles by the cells their bounding boxes touch, so the backward pass stays local
+        val (backwardMax, backwardMean) = backward(tris, surface)
+        return max(forwardMax, backwardMax) to 0.5 * (forwardSum / forwardCount + backwardMean)
+    }
+
+    /**
+     * The largest and the mean distance from the [surface] points to [mesh]: the one-sided half of
+     * [mesh], for asking how well one region of the true surface (a concave edge, say) is reached.
+     */
+    fun meshBackward(mesh: afield.geometry.mesh.TriMesh, surface: List<DoubleArray>): Pair<Double, Double> {
+        val pos = mesh.positions
+        fun vertex(i: Int) = doubleArrayOf(pos[3 * i].toDouble(), pos[3 * i + 1].toDouble(), pos[3 * i + 2].toDouble())
+        return backward((0 until mesh.indices.size / 3).map { t -> arrayOf(vertex(mesh.indices[3 * t]), vertex(mesh.indices[3 * t + 1]), vertex(mesh.indices[3 * t + 2])) }, surface)
+    }
+
+    private fun backward(tris: List<Array<DoubleArray>>, surface: List<DoubleArray>): Pair<Double, Double> {
         val cell = 0.1
         fun key(x: Double, y: Double, z: Double) = Triple(Math.floor(x / cell).toInt(), Math.floor(y / cell).toInt(), Math.floor(z / cell).toInt())
         val buckets = HashMap<Triple<Int, Int, Int>, MutableList<Int>>()
@@ -426,7 +489,7 @@ object SdfReconstructionError {
             }
             backwardMax = max(backwardMax, best); backwardSum += best
         }
-        return max(forwardMax, backwardMax) to 0.5 * (forwardSum / forwardCount + backwardSum / surface.size)
+        return backwardMax to backwardSum / surface.size
     }
 
     /** The distance from [p] to triangle `abc` (Ericson's closest-point regions). */
