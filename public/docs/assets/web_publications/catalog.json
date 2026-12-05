@@ -3503,6 +3503,26 @@
         "public/docs/assets/agent_transcripts/logging_layer/metadata.edn": "3c764671e7cd6dbf009dfa9e0084ab757f27055d7fadc8f6af422e56a5274325"
       }
     },
+    "assets/agent_transcripts/look_families/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-05T08:25:47.767Z",
+      "channels": 1,
+      "file": "assets/web_publications/look_families/document/metadata.edn",
+      "files": {
+        "assets/web_publications/look_families/document/metadata.edn": "cfa0551df7b2fdf6f1dc40297853cd9cf8e8386adb09ac5222d656c183983d9d",
+        "assets/web_publications/look_families/document/outputs.json": "2297a85ac352e5241591b1746a62d6032a3dc1df83238ed3c973f6eefa8b4add",
+        "assets/web_publications/look_families/outputs/0.html": "56faf1a73539dfed037732cff316ac15a493437664dfe20fdafd38d63421c4d4"
+      },
+      "kinds": [],
+      "outputs": "assets/web_publications/look_families/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/look_families.yaml": "8de15fdb94735c89450ca3d1938f2430567db7315cbfd9a7313fe6a1d67f38e3",
+        "public/docs/assets/agent_transcripts/look_families/glow_look_families_code_.kt": "a73833b2f0311f8208dcb50c31126549e4946e62938115a3f49cc06e1a39db65",
+        "public/docs/assets/agent_transcripts/look_families/guides/keyframer_examples-look-families-from-a-box.md": "b6f11ed6cf284059b6fe51a690ff92be5d8774ca44a6931b5d6d2d429c05d4d8",
+        "public/docs/assets/agent_transcripts/look_families/metadata.edn": "0f153f2c58c1401549605d1b279dce232bbd55fd4966ab95e930beb7922578e4",
+        "public/docs/assets/agent_transcripts/look_families/saved_glow_looks_code_.kt": "9cdfcdc8ab85b76160663e9e8321679d48b9bb95b06e7da18c83693b0ec76505"
+      }
+    },
     "assets/agent_transcripts/lp_curves/metadata.edn": {
       "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
       "capturedAt": "2026-12-04T11:17:08.949Z",

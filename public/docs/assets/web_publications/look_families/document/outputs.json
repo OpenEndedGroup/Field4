@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-05T08:25:47.767Z",
+  "documentName": "look_families",
+  "outputs": [
+    {
+      "uid": "glow_look_families",
+      "channel": "families",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 342,
+      "height": 101,
+      "path": "outputs/0.html"
+    }
+  ]
+}

@@ -88,7 +88,7 @@ slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
 <!-- field-box id="sft_topology" index="2" -->
 
 ```edn [field-box id="sft_topology" role="properties"]
-{"id" "sft_topology" "index" 2 "name" "topology of the plume" "parents" ["root" "sft_smoke"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sft_smoke"} "name" "topology of the plume" "_tombstone" false "frame" #afield/rect [340.0 160.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_topology_code_.kt" "lines" 48 "characters" 2311 "sha256" "7dcb50d8009cc47c5d710a94027e385b8cf0b0621ecac6cc96071db07b947a09"}]}
+{"id" "sft_topology" "index" 2 "name" "topology of the plume" "parents" ["root" "sft_smoke"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sft_smoke"} "name" "topology of the plume" "_tombstone" false "frame" #afield/rect [340.0 160.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sft_topology_code_.kt" "lines" 50 "characters" 2401 "sha256" "4f2efffba436e77f77e16c75fa03e6ed78c7e264401a1a0426f8f5e59bcc89a0"}]}
 ```
 
 ```kotlin [field-property box="sft_topology" name="code" path="sft_topology_code_.kt"]
@@ -124,8 +124,10 @@ fun panel(s: SmokeFlow): Pair<String, Img> {
         topology.streamlines(spacing = 8.0, length = 12.0, minSpeed = 0.05) +
             topology.toFLines() +
             topology.criticalPointsFLine(4.0)
-    val label = if (s.projected) "frame ${s.frame}" else "frame ${s.frame}, before projection"
-    return "$label: ${topology.criticalPoints.size} points, $raw unblurred" to smoke.drawFLines(lines, scale = 2.0)
+    // a caption longer than about 32 characters is cut off under a 512-pixel panel
+    val n = topology.criticalPoints.size
+    val label = if (s.projected) "frame ${s.frame}: $n points / $raw raw" else "frame ${s.frame} pre-solve: $n points"
+    return label to smoke.drawFLines(lines, scale = 2.0)
 }
 
 frames {
