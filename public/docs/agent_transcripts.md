@@ -2304,6 +2304,17 @@ other three, advances 90 frames, and stops.
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframe_editor/metadata.edn)
 
+### look_families
+
+Saved looks measured from box code, from
+[Look families from a box](keyframer_examples.md#look-families-from-a-box). `Saved glow looks` saves
+eight glow looks that vary in radius, intensity and falloff and exports its keyframe scope.
+`Look families`, beneath it, calls
+[`savedLooks`](keyframer_examples.md#look-families-from-a-box), prints the two looks nearest to `soft`
+and shows a table of three families with the distance at which each joins. CI executes both boxes.
+
+[Open →](offline.html?file=assets/agent_transcripts/look_families/metadata.edn)
+
 ### gesture_to_keyframes
 
 A performed gesture turned into keys you can edit, and back, from

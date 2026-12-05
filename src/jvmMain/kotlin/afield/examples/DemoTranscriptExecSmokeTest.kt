@@ -243,6 +243,9 @@ object DemoTranscriptExecSmokeTest {
         // running it buys is keyframes(...), KeyframeEvaluator and the Keyframe-seeded overload
         // through the real box path.
         "keyframe_editor",
+        // Saved looks measured from a box: two executed CPU boxes (save eight looks; savedLooks ->
+        // nearest and families). What running it buys is KeyframeScope.savedLooks through the real box path.
+        "look_families",
         // A gesture take baked into two keyframe lanes: one launched loop that bakes on first run and
         // plays the pad, its playhead and both lanes, stopped after 90 frames. Pure CPU; what running it
         // buys is bakeGesture, toKeyframes and setTake through the real box path.
