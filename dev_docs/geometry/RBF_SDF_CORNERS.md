@@ -1,4 +1,4 @@
-# RBF Your SDF — sharp corners from sampled distance fields (2D)
+# RBF Your SDF — sharp corners from sampled distance fields (2D and 3D)
 
 Implementation: `afield/math/functions/RbfSdfReconstruction.kt` (after Cheng & Gingold, arXiv:2609.06209).
 Test: `RbfSdfReconstructionTest`. Docs: functions_examples.md "rbfSdfReconstruction2D".
@@ -21,5 +21,32 @@ Symmetric Hausdorff distance to the true polygon, domain [-1,1]², RBF contoured
 
 Notes: implied-point *counts* were not a reliable corner detector at coarse resolution (central
 differences fail the eikonal filter near the corner's medial axis), but implied points do land within
-~0.005 of every rectangle corner at n=16. Open: 3D (marching cubes baseline), error-vs-resolution
-figure.
+~0.005 of every rectangle corner at n=16. 
+## 3D (RbfSdfReconstruction3D, polygonized by marchingCubes at 4x the sample grid)
+
+| shape | n | MC Hausdorff | RBF Hausdorff | MC Chamfer | RBF Chamfer | RBF time |
+| --- | --- | --- | --- | --- | --- | --- |
+| cube | 8 | 0.0975 | 0.0893 | 0.0108 | 0.0086 | 0.4 s |
+| cube | 12 | 0.0947 | 0.0399 | 0.0082 | 0.0036 | 0.5 s |
+| cube | 16 | 0.0934 | 0.0272 | 0.0065 | 0.0022 | 3.7 s |
+| CSG (2 boxes) | 8 | 0.2079 | 0.0786 | 0.0286 | 0.0106 | 0.2 s |
+| CSG | 12 | 0.1511 | 0.0699 | 0.0154 | 0.0051 | 0.6 s |
+| CSG | 16 | 0.0982 | 0.0380 | 0.0070 | 0.0033 | 3.0 s |
+
+Implied points within a merge radius of a grid node are dropped (a duplicate centre made the CSG
+system singular).
+
+## Edge wobble: kernel and band (2D, n=16, Hausdorff)
+
+| kernel | band 1.5 | band 2.5 | band 4.0 |
+| --- | --- | --- | --- |
+| cubic, square | 0.0281 | 0.0176 | 0.0076 |
+| thinPlate, square | 0.0295 | 0.0132 | 0.0069 |
+| linear, square | 0.0353 | 0.0069 | 0.0112 |
+| cubic, star | 0.0387 | 0.0222 | 0.0228 |
+| thinPlate, star | 0.0401 | 0.0211 | 0.0227 |
+| linear, star | 0.0491 | 0.0231 | 0.0231 |
+
+A 4-cell band as the default helped the square at every n but cost the star 3x at n=12
+(0.025 -> 0.075) and 2x at n=24, so the default stays cubic with a 2.5-cell band. No setting removes
+the wobble everywhere; it comes from the RBF overshooting between implied points along a flat edge.

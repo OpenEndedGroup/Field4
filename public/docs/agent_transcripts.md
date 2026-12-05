@@ -6457,6 +6457,8 @@ including the turn that traced the mound and the measured half-speed slowdown.
 
 A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marching squares, which
 bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
-points their tangent circles imply and keeps the corners square. Run the one box.
+points their tangent circles imply and keeps the corners square. The second box plots the error of
+both methods against grid size for the rectangle and for a cube rebuilt with `rbfSdfReconstruction3D`.
+Run the boxes in order.
 
 [Open →](offline.html?file=assets/agent_transcripts/rbf_sdf_corners/metadata.edn)

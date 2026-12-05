@@ -92,4 +92,15 @@ class RbfSdfReconstructionTest {
             assertTrue(nearest < 0.1 * rec.hx, "corner ($cx, $cy) has no implied point within a tenth of a cell: $nearest")
         }
     }
+
+    /** Kernel and band choices against the edge wobble, square and star at n=16; prints the numbers for the worklog. */
+    @Test
+    fun kernelAndBandComparison() {
+        val kernels = listOf("cubic" to RbfKernels.cubic, "thinPlate" to RbfKernels.thinPlate, "linear" to RbfKernels.linear)
+        for ((shapeName, poly) in listOf("square" to square(), "star" to star())) for ((name, k) in kernels) for (band in listOf(1.5, 2.5, 4.0)) {
+            val rec = RbfSdfReconstruction2D(poly::sdf, -1.0, 1.0, -1.0, 1.0, 16, 16, bandCells = band, kernel = k)
+            val rc = generateIsoContours({ x, y -> rec(x, y) }, -1.0, 1.0, -1.0, 1.0, 128, 128, 0.0)
+            println("RBF-SDF-KERNEL $shapeName $name band=$band hausdorff=${"%.5f".format(hausdorff(rc, poly))}")
+        }
+    }
 }

@@ -2645,21 +2645,96 @@ showPlaneGrid(
 )
 ```
 
-Measured against the true outline (symmetric Hausdorff distance, `RbfSdfReconstructionTest`), with the
-reconstruction contoured at eight times the grid resolution:
+`rbfSdfReconstruction3D` does the same over a cube of samples; polygonize it with `marchingCubes` on a
+finer grid. `SdfReconstructionError` measures either result against the true shape. Here is the
+Hausdorff distance (the worst gap, in either direction) for a rectangle and a cube, at several grid
+sizes, with the reconstruction contoured at eight times (2D) or four times (3D) the sample grid:
 
-| shape | grid | marching squares | RBF + implied points |
-| --- | --- | --- | --- |
-| rectangle | 8 × 8 | 0.107 | 0.052 |
-| rectangle | 16 × 16 | 0.073 | 0.018 |
-| rectangle | 32 × 32 | 0.029 | 0.010 |
-| ten-point star | 12 × 12 | 0.126 | 0.025 |
-| ten-point star | 24 × 24 | 0.081 | 0.008 |
-| ten-point star | 48 × 48 | 0.032 | 0.005 |
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_error.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1240" h="700" name="functions-ref-rbfsdfreconstruction-error" alt="a log-scale line chart of error against grid cells per side: marching squares and marching cubes stay near 0.1 down to 0.03, while the two RBF lines sit three to ten times lower"}
+// error against grid resolution: marching squares / cubes on the samples, and the RBF
+// reconstruction from the same samples, for a rectangle and a cube
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val outline =
+    (0 until 800).map { k ->
+        val t = (k % 200) / 200.0
+        when (k / 200) {
+            0 -> vec(-0.53 + 1.14 * t, -0.47)
+            1 -> vec(0.61, -0.47 + 1.04 * t)
+            2 -> vec(0.61 - 1.14 * t, 0.57)
+            else -> vec(-0.53, 0.57 - 1.04 * t)
+        }
+    }
+val sizes2 = [8, 12, 16, 24, 32]
+val squares = sizes2.map { n ->
+    SdfReconstructionError.hausdorff2D(
+        generateIsoContours(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, 0.0),
+        ::rectangle,
+        outline,
+    )
+}
+val rebuilt2 = sizes2.map { n ->
+    val field = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+    val contours = generateIsoContours({ x, y -> field(x, y) }, -1.0, 1.0, -1.0, 1.0, 8 * n, 8 * n, 0.0)
+    SdfReconstructionError.hausdorff2D(contours, ::rectangle, outline)
+}
 
-The gradient comes from central differences of the samples, so a sample whose stencil straddles a
-crease of the distance field has a gradient shorter than 1. Those are left out as sources of implied
-points (`eikonalTolerance`). Only the 2D version exists so far.
+fun cube(x: Double, y: Double, z: Double): Double {
+    val qx = abs(x - 0.03) - 0.55
+    val qy = abs(y - 0.04) - 0.55
+    val qz = abs(z + 0.02) - 0.55
+    return sqrt(max(qx, 0.0).pow(2) + max(qy, 0.0).pow(2) + max(qz, 0.0).pow(2)) + min(max(qx, max(qy, qz)), 0.0)
+}
+// points on the cube's six faces, for the distance from the true surface back to each mesh
+val surface =
+    (0..2).flatMap { axis ->
+        listOf(-1.0, 1.0).flatMap { side ->
+            (0..30).flatMap { a ->
+                (0..30).map { b ->
+                    val p = DoubleArray(3)
+                    p[axis] = [0.03, 0.04, -0.02][axis] + side * 0.55
+                    p[(axis + 1) % 3] = [0.03, 0.04, -0.02][(axis + 1) % 3] - 0.55 + 1.1 * a / 30
+                    p[(axis + 2) % 3] = [0.03, 0.04, -0.02][(axis + 2) % 3] - 0.55 + 1.1 * b / 30
+                    p
+                }
+            }
+        }
+    }
+val bounds = boundsAround(vec(0, 0, 0), 1.0)
+val sizes3 = [6, 8, 12, 16]
+val cubes = sizes3.map { n ->
+    val mesh = marchingCubes({ p -> cube(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() }, bounds, n, n, n)
+    SdfReconstructionError.mesh(mesh, ::cube, surface).first
+}
+val rebuilt3 = sizes3.map { n ->
+    val field = rbfSdfReconstruction3D(::cube, extent = 1.0, n = n)
+    val mesh = marchingCubes(
+        { p -> field(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() },
+        bounds,
+        4 * n,
+        4 * n,
+        4 * n,
+    )
+    SdfReconstructionError.mesh(mesh, ::cube, surface).first
+}
+
+val plot = Chart("Hausdorff distance to the true shape", "grid cells per side", "error (log)", null)
+plot.yKind = ScaleKind.LOG
+plot.line("marching squares, rectangle", sizes2, squares)
+plot.line("RBF, rectangle", sizes2, rebuilt2)
+plot.line("marching cubes, cube", sizes3, cubes)
+plot.line("RBF, cube", sizes3, rebuilt3)
+showChart(plot, "main")
+```
+
+Marching cubes barely improves on the cube as the grid gets finer, because each corner is still cut by
+a fraction of a cell; the reconstruction gets closer at every step there. On the rectangle it is not
+monotonic (16 cells is worse than 12), because the edges wobble a little between implied points. The gradient comes from central
+differences of the samples, so a sample whose stencil straddles a crease of the distance field has a
+gradient shorter than 1. Those are left out as sources of implied points (`eikonalTolerance`).
 
 
 ### Timeline, granular, and stream filters
