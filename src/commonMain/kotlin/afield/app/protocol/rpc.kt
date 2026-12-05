@@ -1145,7 +1145,19 @@ data class TextRunClipboardEdit(
 data class Set_output(val uid: String, val property: String, val channel: String, val value: String)
 
 @Serializable
-data class OutputControl(val uid: String, val action: String, val channel: String? = null)
+data class OutputControl(
+    val uid: String,
+    val action: String,
+    val channel: String? = null,
+    /** Channels a `clear-all` leaves in place, on top of [CLEAR_ALL_KEEPS]. */
+    val except: List<String> = emptyList(),
+)
+
+/**
+ * Channels a `clear-all` never removes: `nested` holds a box's nested boxes, and `ai-chat` is the
+ * conversation with the AI that may be running this very code. `clear` by name still removes `ai-chat`.
+ */
+val CLEAR_ALL_KEEPS: Set<String> = setOf("nested", "ai-chat")
 
 @Serializable
 data class ClearEditorOutputs(val uid: String)
