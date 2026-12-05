@@ -209,6 +209,12 @@ where its key comes from.
 | Anthropic | `https://api.anthropic.com` | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or your `ant auth login` profile |
 | OpenAI-compatible endpoint | yours, ending `/v1` | optional: `AFIELD_LOCAL_AI_API_KEY`, or a saved key |
 
+An OpenRouter registration's effort is sent with every request it makes, and one with no
+effort leaves the model at its own default. Many of OpenRouter's fast models think before
+answering by default, and can spend a small job's whole answer thinking: autocomplete then
+comes back empty. Give a registration for **AI4 small jobs** the effort `off` unless its model
+answers well without it.
+
 [Local AI](local_ai.md) covers running a model server of your own and registering it.
 
 ### Keys

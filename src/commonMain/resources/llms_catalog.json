@@ -30,7 +30,7 @@
   "providers": {
     "openai": {"title": "OpenAI", "baseUrl": "https://api.openai.com/v1", "efforts": ["low", "medium", "high"],
                "key": [{"env": "OPENAI_PLATFORM_KEY"}, {"env": "OPENAI_API_KEY"}, {"file": "~/.afield/openai-platform-key.txt"}]},
-    "openrouter": {"title": "OpenRouter", "baseUrl": "https://openrouter.ai/api/v1", "efforts": ["low", "medium", "high"],
+    "openrouter": {"title": "OpenRouter", "baseUrl": "https://openrouter.ai/api/v1", "efforts": ["off", "minimal", "low", "medium", "high", "xhigh"],
                    "key": [{"env": "OPENROUTER_API_KEY"}, {"file": "~/.afield/openrouter-api-key.txt"}]},
     "anthropic": {"title": "Anthropic", "baseUrl": "https://api.anthropic.com", "efforts": ["low", "medium", "high"],
                   "key": [{"env": "ANTHROPIC_API_KEY"}, {"env": "ANTHROPIC_AUTH_TOKEN"}, {"ant": ""}]},

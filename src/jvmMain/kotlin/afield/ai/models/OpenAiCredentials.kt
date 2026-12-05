@@ -112,6 +112,21 @@ data class AiProviderRuntimeConfig(
 ) {
     val isOpenRouter: Boolean get() = provider == "openrouter"
     val usesStatelessResponses: Boolean get() = provider == "openrouter" || provider == "local"
+
+    /**
+     * The `reasoning.effort` an OpenRouter request carries: the registration's own effort, with `off` sent
+     * as `none` and `max` as `xhigh`, or null to leave each model at its default. A caller's per-request
+     * effort is not used here: OpenRouter's models differ in what they accept, and a reasoning model at its
+     * default can spend a small job's whole output budget thinking and answer nothing. A local endpoint
+     * never gets one, since many servers reject the field.
+     */
+    val openRouterReasoningEffort: String? get() =
+        if (!isOpenRouter) null else when (val effort = modelSettings.reasoningEffort.trim().lowercase()) {
+            "" -> null
+            "off" -> "none"
+            "max" -> "xhigh"
+            else -> effort
+        }
 }
 
 private fun aiConfigDir(): File =
