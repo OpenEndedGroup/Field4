@@ -55,7 +55,58 @@ const term = new Terminal({
 const fit = new FitAddon();
 term.loadAddon(fit);
 term.loadAddon(new WebLinksAddon(openExternal));
+
+// File paths in the output are links too, opened with the file's default application: absolute
+// ones (also ~/… and file:///…), and relative ones with a folder and an extension (`src/a/B.kt`), resolved
+// against the directory the terminal started in. A trailing :line or :line:column is kept in the
+// text and dropped by the server. A path the line wrapped is found whole.
+const ABSOLUTE_PATH = String.raw`(?:~|/(?:Users|home|tmp|private|var|opt|Volumes|Applications|Library|usr|etc|mnt|srv|root|nix))(?:/[\w.@%+=#~-]+)+/?`;
+const RELATIVE_PATH = String.raw`(?:\.{1,2}/)?[\w.@+-]+(?:/[\w.@+-]+)*/[\w@+-][\w.@+-]*\.[A-Za-z]\w*`;
+const FILE_PATH = new RegExp(String.raw`(?<![\w/.~:-])(?:file://)?(${ABSOLUTE_PATH}|${RELATIVE_PATH})((?::\d+){0,2})`, "g");
+let terminalDirectory = "";
+const pathTarget = (path) => path.startsWith("/") || path.startsWith("~") ? path
+    : terminalDirectory ? `${terminalDirectory.replace(/\/$/, "")}/${path.replace(/^\.\//, "")}` : null;
+
+term.registerLinkProvider({
+    provideLinks(y, callback) {
+        const buffer = term.buffer.active;
+        // The logical line row y belongs to: back to its first row, on through the rows it wrapped into.
+        let first = y - 1;
+        while (first > 0 && buffer.getLine(first)?.isWrapped) first--;
+        let text = "";
+        const cells = []; // for each character of `text`, the 1-based cell it starts in
+        for (let row = first; row < buffer.length; row++) {
+            const line = buffer.getLine(row);
+            if (!line || (row > first && !line.isWrapped)) break;
+            for (let x = 0; x < line.length; x++) {
+                const cell = line.getCell(x);
+                if (!cell || cell.getWidth() === 0) continue;
+                const chars = cell.getChars() || " ";
+                for (let i = 0; i < chars.length; i++) cells.push({ x: x + 1, y: row + 1 });
+                text += chars;
+            }
+        }
+        const links = [];
+        for (const match of text.matchAll(FILE_PATH)) {
+            // A sentence's full stop is not part of the path; a :line after it would have been.
+            const path = match[1].replace(/\.+$/, ""), suffix = path === match[1] ? match[2] : "";
+            const target = pathTarget(path);
+            if (!target || path === "~") continue;
+            const whole = match[0].slice(0, match[0].length - match[1].length - match[2].length) + path + suffix;
+            const start = cells[match.index], end = cells[match.index + whole.length - 1];
+            if (!start || !end || end.y < y || start.y > y) continue;
+            links.push({
+                range: { start, end }, text: whole,
+                decorations: { underline: true, pointerCursor: true },
+                activate: (event) => openExternal(event, target + suffix),
+            });
+        }
+        callback(links.length ? links : undefined);
+    },
+});
 term.open($("terminal"));
+// For automation: a probe writes text into the terminal and reads its buffer through this.
+window.fieldTerminal = term;
 fit.fit();
 term.focus();
 
@@ -64,6 +115,7 @@ const setState = (text, cls = "") => { $("state").textContent = text; $("state")
 fetch("/api/terminal").then(r => r.json()).then(list => {
     const info = list.find(t => t.id === id);
     if (!info) return;
+    terminalDirectory = info.directory || "";
     const full = `${info.title} — ${info.directory}`;
     // Keep the last two path segments whole; everything before them may be elided.
     const cut = info.directory.split("/").slice(0, -2).join("/").length;
