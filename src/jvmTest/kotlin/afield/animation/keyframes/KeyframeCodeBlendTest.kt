@@ -64,6 +64,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
+import afield.lang.stacksl.compileStackSL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -226,17 +227,61 @@ class KeyframeCodeBlendTest {
     }
 
     @Test
-    fun aStructuralDifferenceIsADivergenceAndStepsInstead() {
+    fun aStructuralDifferenceIsADivergenceAndIsForked() {
         val plan = planStackSLCodeBlend("uv 4.0 * fbm", "uv 4.0 * noise", RUNTIME)
 
         assertTrue(plan.divergences.isNotEmpty(), "fbm and noise do not align")
         assertEquals(1, plan.divergences.size, "one substitution, reported once")
         assertEquals("fbm", plan.divergences[0].left)
         assertEquals("noise", plan.divergences[0].right)
+        assertTrue(plan.blendable)
+        val fork = plan.forks.single()
+        assertEquals("fbm" to "noise", fork.leftText to fork.rightText)
+        assertEquals(1, fork.inputs, "each side takes the scaled uv")
+        assertEquals("uv 4.0 * dup fbm swap noise ?pc.keyframeBlend .x mix", plan.runtimeSource)
+        assertEquals("uv 4.0 * dup fbm swap noise 0.25 mix", plan.bake(0.25))
+        assertEquals("uv 4.0 * fbm", plan.bake(0.0))
+        assertEquals("uv 4.0 * noise", plan.bake(1.0))
+    }
+
+    @Test
+    fun aDivergenceInsideADefinitionStillSteps() {
+        val plan = planStackSLCodeBlend(": look uv fbm ; look", ": look uv noise ; look", RUNTIME)
+
+        assertTrue(plan.forks.isEmpty(), "a fork never reaches inside a definition")
         assertTrue(!plan.blendable)
         assertEquals(CodeBlendMode.STEP, plan.effectiveMode, "a divergent pair steps whatever was asked")
         assertTrue(plan.downgraded)
         assertTrue("structurally" in plan.downgradeReason, plan.downgradeReason)
+    }
+
+    /**
+     * The claim a StackSL fork makes, checked the same way as a site's: the one runtime program, at
+     * blend 0 and 1, renders exactly as the two keyframes do. The pairs cover a fork that takes no
+     * input, one and two; one with numbers moving around it; an inserted word; and a word, `over`,
+     * that reads below the value it takes, which the compiler check has to see through.
+     */
+    @Test
+    fun aStackSLForkIsEachKeyframeAtTheEnds() {
+        val pairs = listOf(
+            "uv 4.0 * fbm" to "uv 4.0 * noise",
+            "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *" to "uv 8.0 * noise 0.45 + [0.2,0.5,1.0] *",
+            "uv fbm" to "uv fbm saturate",
+            "uv 2.0 * uv +" to "uv 2.0 * uv *",
+            "uv fbm 0.5 *" to "[0.3,0.6] noise 0.5 *",
+            "uv 2.0 over *" to "uv 2.0 dup *",
+        )
+        for ((left, right) in pairs) {
+            val plan = planStackSLCodeBlend(left, right, RUNTIME)
+            assertTrue(plan.forks.isNotEmpty(), "$left | $right\n${plan.describe()}")
+            assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode, plan.describe())
+            val program = plan.runtimeSource
+            assertEquals(0f, maxDifference(render(program, 0.0), render(left, 0.0)), "$program at 0 is $left")
+            assertEquals(0f, maxDifference(render(program, 1.0), render(right, 1.0)), "$program at 1 is $right")
+            assertTrue(compileStackSL(plan.bake(0.5)).ok, plan.bake(0.5))
+        }
+        assertEquals(2, planStackSLCodeBlend("uv 2.0 * uv +", "uv 2.0 * uv *", RUNTIME).forks.single().inputs)
+        assertEquals(0, planStackSLCodeBlend("uv fbm 0.5 *", "[0.3,0.6] noise 0.5 *", RUNTIME).forks.single().inputs)
     }
 
     @Test
@@ -793,7 +838,7 @@ class KeyframeCodeBlendTest {
         assertTrue("RUNTIME -> RUNTIME" in text, text)
         assertTrue("number: 4.0 -> 9.0" in text, text)
 
-        val divergent = planStackSLCodeBlend("uv fbm", "uv noise", RUNTIME)
+        val divergent = planStackSLCodeBlend(": look uv fbm ; look", ": look uv noise ; look", RUNTIME)
         assertTrue("divergence:" in divergent.describe(), divergent.describe())
         assertTrue("downgraded:" in divergent.describe(), divergent.describe())
     }
@@ -958,13 +1003,6 @@ class KeyframeCodeBlendTest {
         )
         assertTrue("fork: line 1: `sin(x)` | `cos(x)`" in plan.describe(), plan.describe())
         assertTrue("forks" in plan.toHTML())
-    }
-
-    @Test
-    fun stackSLStillStepsOnADivergence() {
-        val plan = planStackSLCodeBlend("uv fbm", "uv noise", STATIC)
-        assertTrue(plan.forks.isEmpty())
-        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
     }
 
     // ---- Kotlin: what a fork does when it runs ---------------------------------------------

@@ -1153,7 +1153,7 @@ the keyframer can do better. Set `scope.codeBlend` to `CodeBlendMode.STATIC` or
 `CodeBlendMode.RUNTIME`, and it blends those numbers and builds the program in between. Where two
 Kotlin blocks differ in more than numbers, it runs both versions of just that piece of code and
 mixes the results; everything around it is still blended number by number. Two StackSL programs
-that differ in anything but numbers still step.
+fork the same way, unless the difference is inside a `: definition ;`.
 
 If you only want to animate a StackSL slot's numbers, you do not need code keys at all.
 `stackAutoNumbers(module, name)` adds one slot per number in the program. A key then changes those
@@ -1410,8 +1410,8 @@ println(
 Both sources are lexed with the language's own tokeniser, the two token streams are aligned on a
 longest common subsequence, and a position where the alignment pairs a number with a number becomes
 a **site**. A position it cannot pair is a **divergence**. `fbm` against `noise` is a divergence;
-`3.0` against `8.0` is a site. In a StackSL program one divergence puts the whole slot back on the
-stepping path. In a Kotlin block it becomes a fork.
+`3.0` against `8.0` is a site. A divergence becomes a fork, in either language; only a StackSL
+divergence inside a `: definition ;` still puts the whole slot back on the stepping path.
 
 Everything outside a site is copied through byte for byte, so a blended program keeps the left one's
 comments and layout.
@@ -1434,6 +1434,71 @@ arithmetic is untouched. Two StackSL forms cannot be rewritten this way, because
 a literal in that position: a modifier chain (`0.35s3`) and a random range (`0.2_0.5`). A plan
 containing one reports `runtimeCapable = false`, and a RUNTIME request comes back as
 `effectiveMode == STATIC` with `downgradeReason` saying why.
+
+### A StackSL fork
+
+Two StackSL looks that differ in a word are forked too. StackSL has no brackets to say where an
+expression ends, so the blend looks for the smallest piece of program around the difference that, in
+both looks, takes the same number of values off the stack (none, one or two) and leaves one. Below,
+`warm` uses `fbm` and `cool` uses `noise`, and the piece is just that word: each takes the scaled
+`uv`. The fork copies that input with `dup`, runs `fbm`, brings the copy back with `swap`, runs
+`noise`, and mixes the two. The numbers around the fork are blended as before.
+
+The compiler checks every candidate. A piece is accepted only if each look, compiled with the other
+look's value dropped again, produces exactly the code it produced before. A word that reads below the
+values it takes, or a piece that leaves a second value behind, makes the fork grow instead of giving
+a wrong program. Code inside a `: definition ;` is never forked.
+
+The output shows the plan, the one program a RUNTIME blend runs, and that program drawn at five
+values of `t` by Field's CPU StackSL interpreter, with only the push constant changing.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/stacksl_fork.png" wait="3.0" capture="box" open-outputs="true" w="820" h="560" padding="16"}
+import afield.lang.stacksl.cpu.GlslValue
+import afield.lang.stacksl.cpu.StackSLCpu
+
+// Two looks that differ in one word, with different numbers around it.
+val warm = "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *"
+val cool = "uv 8.0 * noise 0.45 + [0.2,0.5,1.0] *"
+val plan = planStackSLCodeBlend(warm, cool, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+
+// A fragment shader with the blend push constant, and a stack.auto slot for the program.
+val template =
+    """
+    #version 450
+    layout(location = 0) in vec2 fragUV;
+    layout(location = 0) out vec4 outColor;
+
+    layout(push_constant) uniform Controls {
+        vec4 keyframeBlend;
+    } pc;
+
+    {{ stack.auto.program }}
+
+    void main() {
+        vec4 stackInput = vec4(fragUV, 0.0, 0.0);
+        outColor = vec4(clamp(program(stackInput).rgb, 0.0, 1.0), 1.0);
+    }""".trimIndent()
+
+// One program, drawn at five values of t.
+val shader = StackSLCpu.expandStackAuto(template, plan.runtimeSource)
+val tiles =
+    [0.0, 0.25, 0.5, 0.75, 1.0].map { t ->
+        val v = keyframeBlendVector(t)
+        val raster = StackSLCpu.renderFragment(
+            shader,
+            96,
+            96,
+            uniforms = mapOf("pc.keyframeBlend" to GlslValue.vec4(v.x, v.y, v.z, v.w)),
+        )
+        val png = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
+        "<div style='text-align:center;font:11px monospace;color:#999'>" +
+            "<img src='data:image/png;base64,$png' width='128' height='128' style='display:block'/>t = $t</div>"
+    }
+display("blend", "<div style='display:flex;gap:10px'>${tiles.joinToString("")}</div>")
+markdown("plan", "~~~\n${plan.describe()}\n~~~\n\nthe one program:\n\n~~~\n${plan.runtimeSource}\n~~~")
+```
+
+![Five square tiles from t = 0 to t = 1: a warm orange fbm pattern at a coarse scale turning into a blockier blue noise pattern. Below, the plan: 3 moving sites, 1 divergence, 1 fork, fbm against noise. Last, the one program: uv 3.0 8.0 ?pc.keyframeBlend .x mix * dup fbm swap noise ?pc.keyframeBlend .x mix, then the offset and the tint as mixes](assets/keyframer_examples/stacksl_fork.png)
 
 ### The push-constant convention
 

@@ -3078,29 +3078,29 @@
     },
     "assets/agent_transcripts/keyframe_code_blend/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:05:09.989Z",
+      "capturedAt": "2026-12-04T23:56:10.382Z",
       "channels": 5,
       "file": "assets/web_publications/keyframe_code_blend/document/metadata.edn",
       "files": {
-        "assets/web_publications/keyframe_code_blend/document/metadata.edn": "d57d8556c5c0fd5c1f805940508bfa21206ba887c43606d3ff9c6e731ed41f39",
-        "assets/web_publications/keyframe_code_blend/document/outputs.json": "e586465ced9f5f768f963e1995bfd924d9258dd4caf047a638c968ef0d513ba3",
+        "assets/web_publications/keyframe_code_blend/document/metadata.edn": "d7265ff1ef7ccfd50b02ee279b4f1eef497cfd229adc4e5a4271c71cff522cd7",
+        "assets/web_publications/keyframe_code_blend/document/outputs.json": "f3c198934a2397b4d553403babe44d92cd78dc75ffcd016c198f989de5a17cf1",
         "assets/web_publications/keyframe_code_blend/outputs/0.html": "2e9818f850696385a98ff8fbdb8f32bc7f36d145449f83c2571bdd967654914c",
-        "assets/web_publications/keyframe_code_blend/outputs/1.html": "292a497cf3e14763ca58f90e786ba089130e7e869c1e8fcbe7160a8123498fa0",
+        "assets/web_publications/keyframe_code_blend/outputs/1.html": "10d48d0ccf0dc7c9e608d7905da71397105e528046a8865afa15d3485c50c5f2",
         "assets/web_publications/keyframe_code_blend/outputs/2.html": "29e200e5e9423ded763852b90473d86971ff5812c6565e93d7e7973c179a573b",
-        "assets/web_publications/keyframe_code_blend/outputs/3.html": "3c76ba49f70ce520cffb1426b0e9a651e2017abd4d2d19fc7e2fa5bbbbdb226f",
+        "assets/web_publications/keyframe_code_blend/outputs/3.html": "8c4d3770ace8e1ed1b066c438ef3f63d846135f06a572d4cb2059fd6ed20f16c",
         "assets/web_publications/keyframe_code_blend/outputs/4.html": "cb1cbb3e5c4f3af73d0ffac8108f15f247154ef1d03436eeaf821679193aa0ea"
       },
       "kinds": [],
       "outputs": "assets/web_publications/keyframe_code_blend/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/keyframe_code_blend.yaml": "e30500800b14869d45c9d36d8d3918d899c7c5830327bd623ac786250e2812b5",
+        "dev_docs/agents/transcripts/keyframe_code_blend.yaml": "db340381b9c9cf6589a1ea3e3f71f11da09e09aa783e2ca34bd19f6ee3f29767",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/guides/keyframer_examples-blending-two-programs-not-just-two-numbers.md": "b1581d6012efb5191cdf4d94429231a2112e480a0ba67ee5a5806f204a55427e",
-        "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_breakdown_code_.kt": "c052a08b57783c87dd8d2839c1604776944a38a9f8776ca9d0470ac4ef0aa767",
+        "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_breakdown_code_.kt": "586b5e48139f108b35f465711c0714ef80708011a9183d66f81f8993719824de",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_kotlin_code_.kt": "db738d9e27c4faf4f03802e28dc1072145eb380088ebc2678021d9a5f46f53dd",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_kotlin_run_code_.kt": "87789dc4fdf68d30f3e2f6fbf7e1adcee909f44523b6376f89f80b81d8eaec80",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_runtime_code_.kt": "d0c2e7b64a4714a1cd18a025c82f8aecc8efb4b08f02da37ba520a329383348f",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_static_code_.kt": "9cbdf2c69aab6c9aaec87624a7e1e9b568f1b61bfc68b846f32b26bd4beeec8a",
-        "public/docs/assets/agent_transcripts/keyframe_code_blend/metadata.edn": "6835e68bda1c3c03992f3e8858c271ed636e96c7a114990223a0ae0f301746e8"
+        "public/docs/assets/agent_transcripts/keyframe_code_blend/metadata.edn": "1c54de6fb320ec0e1b9f43c217f825f67a22abaf7b875383b6c5c67a60dd929c"
       }
     },
     "assets/agent_transcripts/keyframe_editor/metadata.edn": {

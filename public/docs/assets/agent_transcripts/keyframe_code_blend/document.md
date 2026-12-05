@@ -109,7 +109,7 @@ which is the case worth finding, because that is the case a person authoring two
 for one patch keeps producing.
 
 ```edn [field-box id="kfb_breakdown" role="properties"]
-{"id" "kfb_breakdown" "index" 2 "name" "What the alignment finds, and what it refuses" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What the alignment finds, and what it refuses" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_breakdown_code_.kt" "lines" 33 "characters" 1389 "sha256" "c052a08b57783c87dd8d2839c1604776944a38a9f8776ca9d0470ac4ef0aa767"}]}
+{"id" "kfb_breakdown" "index" 2 "name" "What the alignment finds, and what it refuses" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What the alignment finds, and what it refuses" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_breakdown_code_.kt" "lines" 47 "characters" 1857 "sha256" "586b5e48139f108b35f465711c0714ef80708011a9183d66f81f8993719824de"}]}
 ```
 
 ```kotlin [field-property box="kfb_breakdown" name="code" path="kfb_breakdown_code_.kt"]
@@ -137,13 +137,27 @@ println(plan.runtimeSource)
 println()
 
 /*
-And the refusal. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
-not a moving literal, and a push constant can only mix values, so the blend steps
-from one program to the other instead of interpolating.
+A changed word. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
+not a moving literal. The blend forks it: both words run on the same input (`dup` and
+`swap` give each a copy) and `mix` blends what they return. The compiler checks the
+fork reproduces each look exactly before the plan accepts it.
 */
 val elsewhere = "uv 3.0 * noise 0.15 + [1.0,0.55,0.2] *"
-val stepped = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
-println(stepped.describe())
+val forked = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+println(forked.describe())
+println(forked.runtimeSource)
+println()
+
+/*
+And the refusal. Inside a `: definition ;` there is no fork, so the same change steps
+from one program to the other instead of interpolating.
+*/
+val defined = planStackSLCodeBlend(
+    ": tone uv 3.0 * fbm ; tone",
+    ": tone uv 3.0 * noise ; tone",
+    CodeBlendOptions(mode = CodeBlendMode.RUNTIME),
+)
+println(defined.describe())
 
 display(plan)
 ```
