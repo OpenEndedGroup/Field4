@@ -6,6 +6,80 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: 306291cbd1..5a3dde9ee9 -->
+### Rail Cube layouts, flag complexes and a list view for nests
+
+*5 December 2026*
+
+- **Rail Cube layouts**: the puzzle's pieces, a score, a pruned search for layouts and a knot
+  test, drawn in 3D. [Rail Cube Layouts](rail_cube.md).
+- **Flag complexes and graph reductions**: clique homology and the deletions that shrink a
+  graph, with the cases where none can. [Flag complexes and graph reductions](flag_complexes.md).
+- **Sharp corners from a sampled distance field**, in 2D and 3D, measured against marching
+  cubes. [rbfSdfReconstruction2D](functions_examples.md#rbfsdfreconstruction2d-sharp-corners-from-a-sampled-distance-field).
+- **A list view for nested boxes**, as Finder-style rows. [The list view](funFeatures.md#the-list-view).
+- `displayClearAll(except = ...)` keeps the panels you name, and `println` output stays under its
+  line after a box is rewritten.
+
+<!-- changelog: 2ffcf6ad25..ec9d76a5a0 -->
+### Distances between saved looks, and code blends that fork
+
+*4–5 December 2026*
+
+- **Explore the distance between looks**: the keyframe browser maps saved looks, searches them
+  and groups them into families. [Explore the distance between looks](keyframer_examples.md#explore-the-distance-between-looks).
+- **Recall a look as code**: export a keyframe as a line that recalls it, or as edits over a
+  base. [Recall a saved look](keyframer_examples.md#recall-a-saved-look-or-edit-it-over-a-base).
+- **Code blends fork** around a structural difference instead of stepping, in Kotlin and in
+  StackSL, with a MIX mode to compare. [Forks](keyframer_examples.md#when-the-two-programs-differ-forks).
+
+<!-- changelog: 03c0ebeeb2..dd1885e60e -->
+### Multigrid smoke and the topology of its flow
+
+*4 December 2026*
+
+- **Multigrid for the smoke's pressure solve**, an opt-in V-cycle measured against Jacobi.
+  [Multigrid instead of Jacobi](afield_four_graphics.md#box-of-smoke-multigrid).
+- **The smoke's flow, read back** as images and analysed for its topology.
+  [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
+- **A growing shell** that folds without passing through itself, now with figures.
+  [Growing a shell](spectral_geometry.md#growing-a-shell-from-its-rest-metric).
+- Bookmarks glide to their view and fade layers in and out.
+
+<!-- changelog: 4c9c7bbc88..e7df802349 -->
+### One place to register LLMs
+
+*3–4 December 2026*
+
+- **LLMs and Keys**: register each model once and choose one per job, from AI4's chat to
+  scheduled runs; Pi joins the command-line agents. [LLMs and Keys](llms.md).
+- **The 3D viewer's Option menu** names what is under the pointer and resets the camera, and
+  labels travel with their explode group. [threeLines](fline_examples.md#3d-output-threelines).
+- Relative illumination in the lens tracer stays below 1 past a lens's design field.
+
+<!-- changelog: e09e2b23e3..c6691e37da -->
+### Smoke in a box, and rims and folded light in lenses
+
+*3 December 2026*
+
+- **Smoke in a box**: stable fluids on the GPU with a pressure projection.
+  [Smoke in a box](afield_four_graphics.md#box-of-smoke).
+- **Lens rims, relative illumination and fold mirrors** in the cameras deck.
+  [Rims](explainer_cameras.md#rims), [Relative illumination](explainer_cameras.md#relative-illumination),
+  [Folded light](explainer_cameras.md#folded-light).
+- A bare `named("x")` in a box finds the box again, and semantic search rebuilds in the background.
+
+<!-- changelog: 0512761b86..369df6e11b -->
+### The Routines page, and extended waveform morph scores
+
+*2–3 December 2026*
+
+- **Overnight routines** get a page in Field: schedules, runners, run logs and progress, a
+  mailbox you answer in the margin, and runs you can pick up again. [Overnight Routines](routines.md).
+- **Extended waveform morph scores** with morph and extrapolation sections, performed phrases
+  and shared centres. [Play the blends](waveform_morph.md#play-the-blends),
+  [Compose a phase map](waveform_morph.md#compose-a-phase-map).
+
 <!-- changelog: 938c9839e5..4f54357b37 -->
 ### Cluster level of detail and elastic waveform morphing
 
