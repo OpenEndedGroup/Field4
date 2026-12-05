@@ -6452,3 +6452,11 @@ including the turn that traced the mound and the measured half-speed slowdown.
 
 ![The first edit at 0, 6 and 12 seconds above the flat grey it replaced: green-to-violet rays over a blue band and a black hill](assets/stacksl_conversation/aurora/images/9dc529444cb531f565d6.png)
 
+
+### rbf_sdf_corners
+
+A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marching squares, which
+bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
+points their tangent circles imply and keeps the corners square. Run the one box.
+
+[Open →](offline.html?file=assets/agent_transcripts/rbf_sdf_corners/metadata.edn)
