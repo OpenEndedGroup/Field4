@@ -11,9 +11,14 @@
   ],
   "code": false,
   "files": {
+    "public/docs/a_pen_that_sees.md": {
+      "blob": "db01cdb0734c2c697e1f719170af118ce270dbfd",
+      "reviewed": "2026-12-05",
+      "edited": false
+    },
     "public/docs/afield_four_graphics.md": {
-      "blob": "605b9e757d59ecb26065adaa06236d946ae7d783",
-      "reviewed": "2026-12-04",
+      "blob": "ed3d62ce211eb3acce65bd412864075df2aae132",
+      "reviewed": "2026-12-05",
       "edited": true
     },
     "public/docs/ai4_live_iframe.md": {
@@ -21,6 +26,11 @@
       "reviewed": "2026-12-02",
       "edited": false,
       "note": "read in the 2026-12-02 partial pass; wording kept"
+    },
+    "public/docs/ai4_long_builds.md": {
+      "blob": "b98f1298913666527cacac275912ea16630e5b98",
+      "reviewed": "2026-12-05",
+      "edited": false
     },
     "public/docs/box_output.md": {
       "blob": "ff34f1f61e42bdb77c4bf07374a02d173d21d7af",
@@ -56,10 +66,9 @@
       "edited": true
     },
     "public/docs/files_and_paths.md": {
-      "blob": "26b51fb5011053cbf93fb3b3752cd58ffed8ef1c",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "dc166f75319cfbd65049f862f655160d557928e1",
+      "reviewed": "2026-12-05",
+      "edited": false
     },
     "public/docs/first_steps.md": {
       "blob": "88653d416de94a33bc79a26a6e0fc3655de2c04f",
@@ -68,8 +77,8 @@
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
     "public/docs/funFeatures.md": {
-      "blob": "3e230ef4c7c6a4ce84a8816da403f2d00865a54e",
-      "reviewed": "2026-12-04",
+      "blob": "1776c17d995e04ec6bc683663ee49ad86551c976",
+      "reviewed": "2026-12-05",
       "edited": true
     },
     "public/docs/kirigami.md": {
@@ -95,21 +104,19 @@
       "edited": false
     },
     "public/docs/moving_around_the_canvas.md": {
-      "blob": "8617b99b2af26528cebf7dcf5d117bc9e5bfc8b4",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "9429c1f543805fc8fb802cc3cd34ed4dc7f047e7",
+      "reviewed": "2026-12-05",
+      "edited": true
     },
     "public/docs/output_panel_sizing.md": {
-      "blob": "b7570240174924d0b4d2533e80fe6a958a40ea9e",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "28a3db67d9d1cad2726373cfcc0b9d5573dac63c",
+      "reviewed": "2026-12-05",
+      "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "04a43fa8a1353f10d913c9d6e7798932d378a27e",
-      "reviewed": "2026-12-04",
-      "edited": false
+      "blob": "a92d8dfbe38b99701278cea8c9f7bd9244179148",
+      "reviewed": "2026-12-05",
+      "edited": true
     },
     "public/docs/staging.md": {
       "blob": "31a5a0ef75daa5136dd75b62797734bc4b02151a",
