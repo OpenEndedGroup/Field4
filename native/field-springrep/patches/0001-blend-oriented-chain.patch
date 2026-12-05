@@ -1,0 +1,101 @@
+From f66732048f3e2d9d2c258c6edb6297321102176f Mon Sep 17 00:00:00 2001
+From: Marc <marc@openendedgroup.com>
+Date: Fri, 4 Dec 2026 22:51:04 +0100
+Subject: [PATCH] [blend] Run each edge of a rolled chain on the side that
+ carries it on, however its faces are named
+
+oriented(): swap an edge's two sides where that makes the picked edges one chain run the way side 0's
+faces use them. Without it, a fillet whose face pairs name a tangent chain's shared face first on some
+edges and second on others is refused with "a rolling-ball fillet on edges that do not run on from one
+to the next". Written for Field; to be proposed upstream. Drop this patch once springrep has the fix.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/blend/rolling.rs | 64 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 64 insertions(+)
+
+diff --git a/src/blend/rolling.rs b/src/blend/rolling.rs
+index 818110a..76dbeeb 100644
+--- a/src/blend/rolling.rs
++++ b/src/blend/rolling.rs
+@@ -3526,6 +3526,66 @@ fn run_to(roll: &Roll, i: usize, v: f64, from: &Section, to: Point3) -> Result<f
+     Ok(v + d)
+ }
+ 
++/// `picked`, each edge's two sides swapped where that makes the edges one chain run the way side
++/// 0's faces use them: the names a fillet is asked for may give an edge's faces either way round,
++/// and side 0 then hops between the faces either side of the chain. Where no choice of sides makes
++/// one chain, `picked` as it is.
++fn oriented(body: &Brep, picked: &[Picked]) -> Vec<Picked> {
++    if chain(body, picked).is_some() || picked.len() < 2 {
++        return picked.to_vec();
++    }
++    let flip = |pk: &Picked| {
++        let mut q = pk.clone();
++        q.faces.swap(0, 1);
++        q.coedges.swap(0, 1);
++        q
++    };
++    // Grow a chain from the first edge both ways round, taking each next edge on the side that
++    // starts where the last ends.
++    for start in [picked[0].clone(), flip(&picked[0])] {
++        let mut out = vec![start];
++        let mut left: Vec<usize> = (1..picked.len()).collect();
++        let mut grew = true;
++        while grew && !left.is_empty() {
++            grew = false;
++            let tail = body.coedge_end(out.last().expect("one edge").coedges[0]);
++            let head = body.coedge_start(out[0].coedges[0]);
++            for k in 0..left.len() {
++                let pk = &picked[left[k]];
++                for cand in [pk.clone(), flip(pk)] {
++                    if body.coedge_start(cand.coedges[0]) == tail {
++                        out.push(cand);
++                        left.remove(k);
++                        grew = true;
++                        break;
++                    }
++                    if body.coedge_end(cand.coedges[0]) == head {
++                        out.insert(0, cand);
++                        left.remove(k);
++                        grew = true;
++                        break;
++                    }
++                }
++                if grew {
++                    break;
++                }
++            }
++        }
++        if left.is_empty() {
++            // the same order as `picked`, each on its side: callers index names by position
++            let mut by_edge = std::collections::HashMap::new();
++            for q in out {
++                by_edge.insert(q.edge, q);
++            }
++            let same: Vec<Picked> = picked.iter().map(|pk| by_edge.remove(&pk.edge).unwrap_or_else(|| pk.clone())).collect();
++            if chain(body, &same).is_some() {
++                return same;
++            }
++        }
++    }
++    picked.to_vec()
++}
++
+ /// The picked edges as one chain run the way side 0's faces use them, closed or open, or `None`.
+ fn chain(body: &Brep, picked: &[Picked]) -> Option<(Vec<Link>, bool)> {
+     let end_of = |i: usize| body.coedge_end(picked[i].coedges[0]);
+@@ -3876,6 +3936,10 @@ fn rolled(
+     if picked.iter().any(|pk| body.edge(pk.edge).curve.is_none()) {
+         return unsupported("on a degenerate edge");
+     }
++    // The pairs may name an edge's faces either way round; run each edge on whichever side
++    // carries the chain on head to tail, as the faces of one tangent chain all lie.
++    let oriented_picked = oriented(body, picked);
++    let picked: &[Picked] = &oriented_picked;
+     let Some((links, closed)) = chain(body, picked) else {
+         return unsupported("on edges that do not run on from one to the next");
+     };
+-- 
+2.54.0 (Apple Git-157)
+
