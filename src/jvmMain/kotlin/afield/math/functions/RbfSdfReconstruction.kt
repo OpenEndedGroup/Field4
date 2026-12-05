@@ -195,3 +195,161 @@ class RbfSdfReconstruction2D(
  */
 fun rbfSdfReconstruction2D(sdf: (Double, Double) -> Double, extent: Double = 1.0, n: Int = 16): RbfSdfReconstruction2D =
     RbfSdfReconstruction2D(sdf, -extent, extent, -extent, extent, n, n)
+
+/**
+ * The 3D counterpart of [RbfSdfReconstruction2D]: a signed distance field sampled on an
+ * `n`×`n`×`n` grid over a cube, rebuilt as a blend of per-block [RbfField]s through the samples near
+ * the surface and the surface points their tangent spheres imply. Polygonize it with
+ * `marchingCubes` on a finer grid than the samples to see the sharp edges and corners that
+ * marching cubes on the samples themselves bevels.
+ *
+ * The parameters mean what they mean in 2D. The defaults use smaller blocks, because a block's
+ * dense solve grows as the cube of the samples in it and a 3D block holds many more.
+ *
+ * @param sdf the sampled field; only read on the grid, once per node.
+ */
+class RbfSdfReconstruction3D(
+    sdf: (Double, Double, Double) -> Double,
+    /** The lower corner of the sampled cube along each axis. */
+    val min: Double,
+    /** The upper corner of the sampled cube along each axis. */
+    val max: Double,
+    /** Grid cells along each axis. */
+    val n: Int,
+    /** Samples with `|d|` above this many cells are left out. */
+    val bandCells: Double = 2.0,
+    /** How far `|∇d|` may stray from 1 before a sample's implied point is distrusted. */
+    val eikonalTolerance: Double = 0.05,
+    /** Implied points nearer than this fraction of a cell to an accepted one are merged into it. */
+    val mergeFraction: Double = 0.15,
+    /** Block size of the partition of unity, in cells. */
+    val blockCells: Int = 6,
+    /** Margin each block fits beyond its own extent, in cells. */
+    val overlapCells: Int = 2,
+    /** The kernel of each block's [RbfField]. */
+    val kernel: RbfKernel = RbfKernels.cubic,
+) {
+    init {
+        require(n >= 2) { "need at least 2 cells per axis, got $n" }
+        require(max > min) { "bounds must have positive extent" }
+    }
+
+    /** The cell size. */
+    val h = (max - min) / n
+
+    private val m = n + 1
+    private val values = DoubleArray(m * m * m).also { v ->
+        for (k in 0..n) for (j in 0..n) for (i in 0..n) v[(k * m + j) * m + i] = sdf(min + i * h, min + j * h, min + k * h)
+    }
+
+    private fun at(i: Int, j: Int, k: Int) = values[(k * m + j) * m + i]
+
+    private fun derivative(c: Int, lo: Double, mid: Double, hi: Double): Double =
+        if (c == 0) (hi - mid) / h else if (c == n) (mid - lo) / h else (hi - lo) / (2 * h)
+
+    /** Implied surface points as `x, y, z` triples, after the eikonal filter and merging. */
+    val impliedPoints: List<DoubleArray>
+
+    /** The grid samples used as data, each `(x, y, z, d)`. */
+    val bandSamples: List<DoubleArray>
+
+    private class Block(val c: DoubleArray, val r: DoubleArray, val field: RbfField)
+
+    private val blocks: List<Block>
+
+    init {
+        val band = bandCells * h
+        val merge = mergeFraction * h
+        val samples = ArrayList<DoubleArray>()
+        val implied = ArrayList<DoubleArray>()
+        val hash = HashMap<Triple<Int, Int, Int>, MutableList<Int>>()
+        for (k in 0..n) for (j in 0..n) for (i in 0..n) {
+            val d = at(i, j, k)
+            if (abs(d) > band) continue
+            val x = min + i * h; val y = min + j * h; val z = min + k * h
+            samples += doubleArrayOf(x, y, z, d)
+            val gx = derivative(i, if (i > 0) at(i - 1, j, k) else d, d, if (i < n) at(i + 1, j, k) else d)
+            val gy = derivative(j, if (j > 0) at(i, j - 1, k) else d, d, if (j < n) at(i, j + 1, k) else d)
+            val gz = derivative(k, if (k > 0) at(i, j, k - 1) else d, d, if (k < n) at(i, j, k + 1) else d)
+            val gl = sqrt(gx * gx + gy * gy + gz * gz)
+            if (abs(gl - 1.0) > eikonalTolerance || abs(d) < merge) continue
+            val p = doubleArrayOf(x - d * gx / gl, y - d * gy / gl, z - d * gz / gl)
+            // an implied point on top of a grid node would be a second RBF centre there: singular
+            val nearestNode = DoubleArray(3) { min + Math.round((p[it] - min) / h) * h }
+            if (sqrt((0..2).sumOf { (p[it] - nearestNode[it]).let { e -> e * e } }) < merge) continue
+            val cell = Triple(Math.floor(p[0] / merge).toInt(), Math.floor(p[1] / merge).toInt(), Math.floor(p[2] / merge).toInt())
+            var duplicate = false
+            search@ for (a in -1..1) for (b in -1..1) for (c in -1..1) {
+                for (q in hash[Triple(cell.first + a, cell.second + b, cell.third + c)] ?: continue) {
+                    val o = implied[q]
+                    val dx = o[0] - p[0]; val dy = o[1] - p[1]; val dz = o[2] - p[2]
+                    if (dx * dx + dy * dy + dz * dz < merge * merge) { duplicate = true; break@search }
+                }
+            }
+            if (duplicate) continue
+            hash.getOrPut(cell) { mutableListOf() } += implied.size
+            implied += p
+        }
+        impliedPoints = implied
+        bandSamples = samples
+
+        val bs = blockCells * h
+        val margin = overlapCells * h
+        val count = ceil(n.toDouble() / blockCells).toInt()
+        val list = ArrayList<Block>()
+        for (bk in 0 until count) for (bj in 0 until count) for (bi in 0 until count) {
+            val lo = DoubleArray(3); val hi = DoubleArray(3)
+            for ((axis, b) in intArrayOf(bi, bj, bk).withIndex()) {
+                lo[axis] = min + b * bs - margin
+                hi[axis] = min(max, min + (b + 1) * bs) + margin
+            }
+            fun inside(p: DoubleArray) = p[0] in lo[0]..hi[0] && p[1] in lo[1]..hi[1] && p[2] in lo[2]..hi[2]
+            val field = RbfField(3, kernel)
+            for (s in samples) if (inside(s)) field.add(doubleArrayOf(s[0], s[1], s[2]), s[3])
+            for (p in implied) if (inside(p)) field.add(p, 0.0)
+            if (field.size < 8) continue
+            list += Block(DoubleArray(3) { (lo[it] + hi[it]) / 2 }, DoubleArray(3) { (hi[it] - lo[it]) / 2 }, field)
+        }
+        blocks = list
+    }
+
+    /** The reconstructed distance; trilinear interpolation of the samples where no block reaches. */
+    operator fun invoke(x: Double, y: Double, z: Double): Double {
+        var sum = 0.0
+        var weight = 0.0
+        val p = doubleArrayOf(x, y, z)
+        for (b in blocks) {
+            var w = 1.0
+            for (axis in 0..2) {
+                val t = (p[axis] - b.c[axis]) / b.r[axis]
+                val s = 1.0 - t * t
+                if (s <= 0.0) { w = 0.0; break }
+                w *= s * s
+            }
+            if (w <= 0.0) continue
+            sum += w * b.field(p)
+            weight += w
+        }
+        return if (weight > 1e-12) sum / weight else trilinear(x, y, z)
+    }
+
+    /** Trilinear interpolation of the grid samples, the field marching cubes sees. */
+    fun trilinear(x: Double, y: Double, z: Double): Double {
+        fun split(v: Double): Pair<Int, Double> {
+            val f = ((v - min) / h).coerceIn(0.0, n.toDouble())
+            val i = min(n - 1, f.toInt())
+            return i to f - i
+        }
+        val (i, tx) = split(x); val (j, ty) = split(y); val (k, tz) = split(z)
+        fun lerp(a: Double, b: Double, t: Double) = a + (b - a) * t
+        val c00 = lerp(at(i, j, k), at(i + 1, j, k), tx)
+        val c10 = lerp(at(i, j + 1, k), at(i + 1, j + 1, k), tx)
+        val c01 = lerp(at(i, j, k + 1), at(i + 1, j, k + 1), tx)
+        val c11 = lerp(at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1), tx)
+        return lerp(lerp(c00, c10, ty), lerp(c01, c11, ty), tz)
+    }
+}
+
+/** Rebuild [sdf] sampled on an `n`³ grid over `[-extent, extent]³`; see [RbfSdfReconstruction3D]. */
+fun rbfSdfReconstruction3D(sdf: (Double, Double, Double) -> Double, extent: Double = 1.0, n: Int = 12): RbfSdfReconstruction3D =
+    RbfSdfReconstruction3D(sdf, -extent, extent, n)
