@@ -3336,6 +3336,19 @@ draw the grid, exp(tε) as a 30-term series, and exp in the quaternions against 
 
 [Open ↗](offline.html?file=assets/agent_transcripts/spinny_algebras/metadata.edn)
 
+### rbf_sdf_corners
+
+A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marching squares, which
+bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
+points their tangent circles imply and keeps the corners square. The next boxes do the same in 3D for
+a cube, two boxes and two turned cubes, shown as solids; then for two turned squares, whose concave
+corners stay soft; and the last plots the error of both methods against grid size. Run the boxes in
+order.
+[Functions examples](functions_examples.md#rbfsdfreconstruction2d-sharp-corners-from-a-sampled-distance-field)
+explains the implied tangent points and the measured errors.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rbf_sdf_corners/metadata.edn)
+
 ## Service-backed composition scenes
 
 <!-- transcript-index: verified-by = execute -->
@@ -6451,15 +6464,3 @@ The aurora-over-hills session from [Talking a shader into existence](stacksl_con
 including the turn that traced the mound and the measured half-speed slowdown.
 
 ![The first edit at 0, 6 and 12 seconds above the flat grey it replaced: green-to-violet rays over a blue band and a black hill](assets/stacksl_conversation/aurora/images/9dc529444cb531f565d6.png)
-
-
-### rbf_sdf_corners
-
-A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marching squares, which
-bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
-points their tangent circles imply and keeps the corners square. The next boxes do the same in 3D for
-a cube, two boxes and two turned cubes, shown as solids; then for two turned squares, whose concave
-corners stay soft; and the last plots the error of both methods against grid size. Run the boxes in
-order.
-
-[Open →](offline.html?file=assets/agent_transcripts/rbf_sdf_corners/metadata.edn)
