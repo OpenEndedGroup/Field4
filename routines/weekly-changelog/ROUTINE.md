@@ -56,8 +56,9 @@ format, the rules `check` enforces, what goes in and what is left out; follow it
    message `docs(changelog): What's New through <date of newest landing>`. Never use `--no-verify`; the
    hooks only report.
 8. Enqueue it: `uv run python tools/land.py enqueue` (from the worktree, on the new branch). Do not
-   push, merge or pass `--push`. Run the `uv run python tools/land.py wait <id>` it prints as a
-   background command and wait for its exit (0 landed, 1 bounced). On a bounce, read the reason from
+   push, merge or pass `--push`. Run the `uv run python tools/land.py wait <id> --timeout 540` it
+   prints and read its exit (0 landed, 1 bounced, 3 still pending: run it again). Its lines are the
+   progress; do not poll `status` beside it. On a bounce, read the reason from
    `tools/land.py mine`. If the fix is in the changelog page, fix it, commit and enqueue once more.
    Otherwise report the reason and stop.
 9. Report how many landings and entries you covered, the date range, the headlines of the new

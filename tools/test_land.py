@@ -465,6 +465,31 @@ class LandQueueTest(unittest.TestCase):
         self.assertNotIn("replacing", self.land(wt, "enqueue").stdout)
         self.assertEqual(len(list(queue.glob("*.json"))), 2)
 
+    def test_wait_says_where_the_item_stands_once_and_times_out_with_exit_3(self) -> None:
+        # An agent that could not see progress polled `status` and tailed the wait's log thirteen
+        # times in one routine run (2026-12-05); the wait's own lines are now that progress.
+        self.land(self.branch_with("alpha", "alpha.txt"), "enqueue")
+        beta = self.land(self.branch_with("beta", "beta.txt"), "enqueue")
+        beta_id = beta.stdout.split("queued ", 1)[1].split(" ", 1)[0]
+        self.assertIn("--timeout", beta.stdout, "enqueue's hint names the bounded wait")
+        down = self.land(self.primary, "wait", beta_id, "--timeout", "0.5")
+        self.assertEqual(down.returncode, 3, down.stdout + down.stderr)
+        self.assertIn("lander NOT RUNNING", down.stdout)
+        queue = Path(self.git(self.primary, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "field-land-queue"
+        import fcntl  # noqa: PLC0415
+        with (queue / "lander.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # a lander, as far as `wait` can tell
+            queued = self.land(self.primary, "wait", beta_id, "--timeout", "1.5")
+        self.assertEqual(queued.returncode, 3, queued.stdout + queued.stderr)
+        progress = [line for line in queued.stdout.splitlines() if line.startswith("land wait ")]
+        self.assertEqual(len(progress), 1, "an unchanged state is said once, not once per poll")
+        self.assertIn("queued, 1 ahead of it", progress[0])
+        self.assertIn("still queued", queued.stdout)
+        self.assertEqual(self.run_lander().returncode, 0)
+        landed = self.land(self.primary, "wait", beta_id, "--timeout", "5")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        self.assertIn("-> main", landed.stdout)
+
     def test_retract_takes_a_waiting_branch_out_and_it_does_not_land(self) -> None:
         alpha = self.branch_with("alpha", "alpha.txt")
         enqueued = self.land(alpha, "enqueue")

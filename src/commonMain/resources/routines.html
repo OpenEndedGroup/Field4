@@ -614,6 +614,31 @@ function execSummary(item) {
   ];
 }
 
+// An agent waiting on something it cannot watch (a landing, a build) runs the same look again and
+// again: `tail -7 wait.log` thirteen times is one row, "polled 13×", with the last answer in view.
+// Commands count as the same when their first lines differ only in numbers (tail -7, tail -12).
+const pollKey = (item) => execCommand(item).split("\n")[0].trim().replace(/\d+/g, "#");
+function foldPolls(items, least = 3) {
+  const out = [];
+  for (let i = 0; i < items.length;) {
+    let j = i;
+    if (items[i].kind === "exec") while (j + 1 < items.length && items[j + 1].kind === "exec" && pollKey(items[j + 1]) === pollKey(items[i])) j++;
+    if (j - i + 1 >= least) { out.push({ kind: "polls", runs: items.slice(i, j + 1), lines: [] }); i = j + 1; }
+    else out.push(items[i++]);
+  }
+  return out;
+}
+
+function pollsSummary(group) {
+  const last = group.runs.at(-1);
+  const failed = group.runs.filter(r => r.failed).length;
+  return [
+    el("span", { text: "↻ " }),
+    el("span", { class: "cmd", text: execCommand(last).split("\n")[0].slice(0, 200) }),
+    ` · polled ${group.runs.length}×${failed ? `, ${failed} failed` : ""} · the last answer shown`,
+  ];
+}
+
 function renderLog(container, text, state, readWhole = null, source = "") {
   // Keep the reader's place when the log is read again (a live one, every 3 s); the first time,
   // a log opens at its top, where the outcome is. (Runs tab: a live log is then sent to its end.)
@@ -657,13 +682,17 @@ function renderLog(container, text, state, readWhole = null, source = "") {
       `Claude stopped ${agents.length ? `${agents.length} background agent${agents.length === 1 ? "" : "s"} (${agents.join(", ")})` : "the run's background work"} ${wait} after its last turn, before they reported back. `
       + "Their worktrees hold whatever they had done. Runs now wait for them, up to the routine's runtime-hours."));
   }
-  items.forEach((item, index) => {
+  const execBody = (item) => readsMarkdown(execCommand(item)) && !item.failed ? markdownBlock(item.lines, "rendered") : linesBlock(item.lines);
+  (codex ? foldPolls(items) : items).forEach((item, index) => {
     const key = `${index}:${item.kind}`;
-    if (item.kind === "meta") body.push(el("div", { class: "meta", text: item.lines.join("\n") }));
+    if (item.kind === "polls") body.push(lazyDetails(key, state, pollsSummary(item), () => el("div", {},
+      execBody(item.runs.at(-1)),
+      lazyDetails(`${key}:each`, state, [`each of the ${item.runs.length}`], () => el("div", {},
+        ...item.runs.map((run, n) => lazyDetails(`${key}:${n}`, state, execSummary(run), () => execBody(run), { cls: run.failed ? "fail" : "" })))))));
+    else if (item.kind === "meta") body.push(el("div", { class: "meta", text: item.lines.join("\n") }));
     else if (item.kind === "message") body.push(markdownBlock(item.lines, "msg"));
     else if (item.kind === "tokens") body.push(el("div", { class: "meta", text: `tokens used: ${item.lines[0] || "?"}` }));
-    else if (item.kind === "exec") body.push(lazyDetails(key, state, execSummary(item),
-      () => readsMarkdown(execCommand(item)) && !item.failed ? markdownBlock(item.lines, "rendered") : linesBlock(item.lines), { cls: item.failed ? "fail" : "" }));
+    else if (item.kind === "exec") body.push(lazyDetails(key, state, execSummary(item), () => execBody(item), { cls: item.failed ? "fail" : "" }));
     else if (item.kind === "banner") {
       const field = (name) => (item.lines.find(l => l.startsWith(name + ":")) || "").split(":").slice(1).join(":").trim();
       body.push(lazyDetails(key, state, [item.title, field("model") ? ` · ${field("model")}` : "", field("reasoning effort") ? ` · ${field("reasoning effort")} effort` : ""], () => linesBlock(item.lines)));

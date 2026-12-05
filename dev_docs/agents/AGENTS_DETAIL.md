@@ -77,8 +77,10 @@ Never merge into `main` yourself. Commit on your topic branch, then
 `uv run python tools/land.py enqueue` and stop: the lander merges it, regenerates the generated
 artifacts, runs the full guard once and fast-forwards `main`, one branch at a time. A failure comes
 back as a bounce with its reason; fix the branch and enqueue again. When you need the outcome, run
-the `tools/land.py wait <id>` that `enqueue` prints as a background command (exit 0 landed, 1
-bounced) instead of polling; when you come back to a branch, `tools/land.py mine` lists what
+the `tools/land.py wait <id> --timeout 540` that `enqueue` prints, in the foreground or as a
+background command (exit 0 landed, 1 bounced, 3 still pending at the timeout: run it again). It
+prints a line whenever the item moves up the queue or its landing changes step, so its output is
+the progress: polling `status` or tailing a copy of its output beside it only repeats it; when you come back to a branch, `tools/land.py mine` lists what
 happened to every attempt to land it. `tools/land.py retract [branch|id]` takes a queued item back out
 before the lander starts it. To push, `enqueue --push` (pushes `main` once that item lands);
 to bring in work from `origin`, `tools/land.py sync [--push]` lands `origin/main` through the queue.
