@@ -155,6 +155,8 @@ object DemoTranscriptExecSmokeTest {
         "vector_field_explorer",
         // mapper.md's starting point: Mapper graphs of generated point clouds.
         "mapper_explorer",
+        // flag_complexes.md's starting point: Ivashchenko reductions of graphs, step by step.
+        "flag_complex_explorer",
         // The staged-project starting place: a level edited through guarded tools, three study-build
         // stages behind a gate, a qualified loot rule and a corpus of variants. CPU only; Manifold is used
         // when installed and the blockout says so when it is not.
