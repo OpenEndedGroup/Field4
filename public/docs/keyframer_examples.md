@@ -1134,6 +1134,61 @@ to split the largest remaining joins, then open a family to inspect its members.
 t-SNE to lay out local neighbourhoods from the same distances. Drag to orbit. Use the neighbour
 scores to compare absolute distances.
 
+### Look families from a box
+
+Box code can ask the same questions. `keyframeScope.savedLooks(dir)` reads every saved look in a
+folder and measures them against each other with the panel's default settings. On the result,
+`distance(a, b)` compares two looks by name, `nearest(name, count)` ranks the others,
+`families(count)` cuts the average-linkage tree into that many families, the cut the **Families**
+slider shows with **Separate trees by schema** off, and `familyHeights(count)` gives the distance
+at which each family's looks join. `neighbourLinks()` returns the pairs the **Neighbours** graph
+connects.
+
+The box below saves eight glow looks that vary in radius, intensity and falloff, then prints the
+two looks nearest to `soft` and shows the looks split into three families.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/look_families_box.png" wait="2.0" capture="box" open-outputs="true" w="640" h="300" padding="16"}
+val glow = Structure()
+val keyframeScope = KeyframeScope(schemaVersion = 1)
+listOf("radius", "intensity", "falloff").forEach { keyframeScope.target("glow@$it", glow) }
+
+val dir = "glow-family-looks".path
+val samples = linkedMapOf(
+    "soft" to listOf(3f, 0.20f, 1.5f),
+    "hot" to listOf(3f, 0.80f, 1.5f),
+    "warm-low" to listOf(5f, 0.35f, 1.2f),
+    "warm-mid" to listOf(6f, 0.52f, 1.1f),
+    "warm-high" to listOf(7f, 0.68f, 0.8f),
+    "wide" to listOf(12f, 0.30f, 2.2f),
+    "pin" to listOf(1f, 0.54f, 0.6f),
+    "halo" to listOf(9f, 0.61f, 1.7f),
+)
+samples.forEach { (name, v) ->
+    glow.bind("radius") { v[0] }
+    glow.bind("intensity") { v[1] }
+    glow.bind("falloff") { v[2] }
+    keyframeScope.capture().save(dir.resolve("$name.json"), name)
+}
+
+val looks = keyframeScope.savedLooks(dir)
+val families = looks.families(3)
+val heights = looks.familyHeights(3)
+println("nearest to soft: " + looks.nearest("soft", 2).joinToString { (name, d) -> "$name %.2f".format(d) })
+markdown(
+    "families",
+    "| family | looks | joins at |\n|---|---|---|\n" +
+        families.indices.joinToString("\n") { i ->
+            "| ${i + 1} | ${families[i].joinToString()} | ${"%.2f".format(heights[i])} |"
+        },
+)
+```
+
+The distances are z-scored by default, so a change of one standard deviation in radius counts as
+much as one in intensity. Pass `standardize = false` to compare raw units, or set
+`numericWeight`, `sourceWeight` and `otherWeight` as in **Filters and weights**. The
+[`look_families`](agent_transcripts.md#look_families) demo splits this into a box that saves the
+looks and a box beneath it that reads them.
+
 ## Blending two programs, not just two numbers
 
 A slot can hold code as well as numbers. Two kinds of code can go in a key:

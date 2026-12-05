@@ -1,0 +1,56 @@
+name: look_families
+description: Save eight glow looks, then ask from a box which looks are near each other and which families they form.
+docs:
+  - page: keyframer_examples.md#look-families-from-a-box
+    why: KeyframeScope.savedLooks gives box code the distances, neighbours and families the keyframe browser draws.
+operations:
+  - create:
+      box: saved_glow_looks
+      name: Saved glow looks
+      frame: { x: 60.0, y: 60.0, w: 180.0, h: 58.0 }
+      properties:
+        code: |
+          val glow = Structure()
+          val glowLooks = "glow-family-looks".path
+          @exported val keyframeScope = KeyframeScope(schemaVersion = 1)
+          listOf("radius", "intensity", "falloff").forEach { keyframeScope.target("glow@$it", glow) }
+
+          val samples = linkedMapOf(
+              "soft" to listOf(3f, 0.20f, 1.5f),
+              "hot" to listOf(3f, 0.80f, 1.5f),
+              "warm-low" to listOf(5f, 0.35f, 1.2f),
+              "warm-mid" to listOf(6f, 0.52f, 1.1f),
+              "warm-high" to listOf(7f, 0.68f, 0.8f),
+              "wide" to listOf(12f, 0.30f, 2.2f),
+              "pin" to listOf(1f, 0.54f, 0.6f),
+              "halo" to listOf(9f, 0.61f, 1.7f),
+          )
+          samples.forEach { (name, v) ->
+              glow.bind("radius") { v[0] }
+              glow.bind("intensity") { v[1] }
+              glow.bind("falloff") { v[2] }
+              keyframeScope.capture().save(glowLooks.resolve("$name.json"), name)
+          }
+          println("saved ${samples.size} looks in $glowLooks")
+  - create:
+      box: glow_look_families
+      name: Look families
+      frame: { x: 60.0, y: 180.0, w: 180.0, h: 58.0 }
+      properties:
+        code: |
+          val looks = _keyframeScope.savedLooks("glow-family-looks".path)
+          val families = looks.families(3)
+          val heights = looks.familyHeights(3)
+
+          println("nearest to soft: " + looks.nearest("soft", 2).joinToString { (name, d) -> "$name %.2f".format(d) })
+          markdown(
+              "families",
+              "| family | looks | joins at |\n|---|---|---|\n" +
+                  families.indices.joinToString("\n") { i ->
+                      "| ${i + 1} | ${families[i].joinToString()} | ${"%.2f".format(heights[i])} |"
+                  },
+          )
+  - connect: { parent: saved_glow_looks, child: glow_look_families }
+  - execute: { box: saved_glow_looks, property: code }
+  - wait: { millis: 500 }
+  - execute: { box: glow_look_families, property: code }
