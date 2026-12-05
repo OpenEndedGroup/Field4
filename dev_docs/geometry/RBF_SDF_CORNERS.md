@@ -50,3 +50,28 @@ system singular).
 A 4-cell band as the default helped the square at every n but cost the star 3x at n=12
 (0.025 -> 0.075) and 2x at n=24, so the default stays cubic with a 2.5-cell band. No setting removes
 the wobble everywhere; it comes from the RBF overshooting between implied points along a flat edge.
+
+## Unions with concave corners (RbfSdfUnionTest, 2026-12-05)
+
+Two squares (half 0.42 at (-0.22,-0.17); half 0.38 at (0.27,0.21) turned pi/7) and two cubes (half
+0.4 at (-0.2,-0.16,-0.08); half 0.36 at (0.24,0.2,0.12) turned pi/7 about z), unioned with `min`.
+"Concave zone" = true boundary within 0.05 of both parts; its error is the one-sided distance from
+those points to the reconstruction.
+
+| shape | n | MS/MC overall | RBF overall | MS/MC concave | RBF concave |
+| --- | --- | --- | --- | --- | --- |
+| two squares | 10 | 0.1396 | 0.0983 | 0.1396 | 0.0983 |
+| two squares | 16 | 0.0767 | 0.0611 | 0.0767 | 0.0611 |
+| two squares | 24 | 0.0711 | 0.0240 | 0.0711 | 0.0058 |
+| two squares | 32 | 0.0266 | 0.0125 | 0.0162 | 0.0125 |
+| two cubes | 10 | 0.1755 | 0.1300 | 0.1236 | 0.1300 |
+| two cubes | 16 | 0.1230 | 0.0564 | 0.0509 | 0.0543 |
+
+In 2D the concave corners carry the worst error for both methods at coarse grids. In 3D the concave
+edges are no better than marching cubes. Before the filters below, the two-squares union at n=24 grew
+stray contours (Hausdorff 0.82): a `min` union is not a distance field inside the solid, so interior
+samples implied points on the parts' buried edges. Implied points are now dropped when they sit on a
+grid node, when the 4^d nodes around them do not change sign, or when the grid interpolates them more
+than 0.25 cells inside; and beyond the band the field falls back to grid interpolation. A symmetric
+version of the 0.25-cell test also discarded convex-corner points (square 0.018 -> 0.028, star n=12
+0.025 -> 0.078), hence inside-only.
