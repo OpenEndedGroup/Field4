@@ -1360,7 +1360,7 @@ markdown(
 ### When the two programs differ: forks
 
 Two looks are not always the same code with different numbers. Below, `calm` and `restless` differ in
-one leg of an `if`: where the envelope has decayed below 0.5, `calm` multiplies by it twice and
+one leg of an `if`: where the envelope has decayed below 0.7, `calm` multiplies by it twice and
 `restless` once. They also take a different number of samples, 301 against 201, which is just another
 number.
 
@@ -1380,12 +1380,14 @@ scale, so a wave's length shows how many samples it took:
 - **`MIX`** runs both whole programs and mixes what they return, the cross-fade of two curves. The
   two lists are mixed element by element, and their length is mixed too: half way, the 301 and 201
   samples become 251, the first 201 of them both curves mixed and the last 50 `calm`'s own. The
-  peaks stay where each look puts them while `restless`'s ripple fades in over `calm`'s, and there
-  is a small step at sample 201, where the mixed samples end and `calm`'s tail begins.
+  peaks stay where each look puts them while `restless`'s ripple fades in over `calm`'s. The jump
+  where `restless`'s `if` switches legs stays at one place and grows row by row, and there is a
+  smaller step at sample 201, where the mixed samples end and `calm`'s tail begins.
 - **`STATIC`** blends the program instead. The wave shortens row by row as the sample count moves
   from 301 to 201, and its frequencies, ripple and decay move from `calm`'s towards `restless`'s.
   Each row is one run of a program the blend wrote, so instead of one wave fading into another, the
-  peaks slide as the frequencies change.
+  peaks slide as the frequencies change. The jump slides too: each row's envelope decays at its own
+  rate and crosses 0.7 at its own sample, and inside the fork the two legs are mixed by `t`.
 
 The checks above the plots confirm that all three agree at both ends, and that `MIX` and `STATIC`
 both move in between.
@@ -1401,7 +1403,7 @@ val calm = scope.Key(
                 val carrier = 0.6 * sin(2.0 * x)
                 val ripple = 0.15 * sin(7.0 * x + 0.3)
                 val envelope = exp(-0.1 * x)
-                if (envelope < 0.5) (carrier + ripple) * envelope * envelope + 0.1
+                if (envelope < 0.7) (carrier + ripple) * envelope * envelope + 0.1
                 else (carrier + ripple) * envelope * envelope + 0.1
             }
         },
@@ -1414,7 +1416,7 @@ val restless = scope.Key(
                 val carrier = 0.9 * sin(3.0 * x)
                 val ripple = 0.4 * sin(11.0 * x + 1.2)
                 val envelope = exp(-0.135 * x)
-                if (envelope < 0.5) (carrier + ripple) * envelope + 0.3
+                if (envelope < 0.7) (carrier + ripple) * envelope + 0.6
                 else (carrier + ripple) * envelope * envelope + 0.2
             }
         },
