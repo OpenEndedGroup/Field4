@@ -89,7 +89,7 @@ From code, four functions act on a box's panels by channel name:
 | `displayOpen("name")` | opens the panel. If the channel has no panel yet, it makes an empty one and opens it. |
 | `displayClose("name")` | closes the panel to its title bar. Its content and size are kept. |
 | `displayClear("name")` | removes the panel and its content. The next `display` into that channel makes a new, closed panel at the end of the list. |
-| `displayClearAll()` | removes every panel the box has. `displayClearAll(except = ["controls", "notes"])` keeps the panels it names, with their content and open state. |
+| `displayClearAll()` | removes every panel the box has except the AI Chat panel. `displayClearAll(except = ["controls", "notes"])` also keeps the panels it names, with their content and open state. |
 
 The box below makes three panels, opens two of them, and then removes the third. Only `notes`
 and `chart` are left:

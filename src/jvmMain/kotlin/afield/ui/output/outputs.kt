@@ -204,9 +204,10 @@ fun Box.displayClear(@CompletesWith(OutputChannels::class) channel: String) {
 }
 
 /**
- * Removes every output panel this box has, except `nested`, which holds its nested boxes, and the
- * channels named in [except], which keep their content, size and open state:
- * `displayClearAll(except = ["controls", "notes"])`.
+ * Removes every output panel this box has except the channels named in [except], which keep their
+ * content, size and open state: `displayClearAll(except = ["controls", "notes"])`. Two panels are
+ * always kept: `nested`, which holds the box's nested boxes, and `ai-chat`, so code an AI runs does
+ * not wipe the conversation that ran it (`displayClear("ai-chat")` removes that one by name).
  */
 @JvmOverloads
 fun Box.displayClearAll(except: List<String> = emptyList()) {

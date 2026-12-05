@@ -83,7 +83,12 @@ class OutputAreaReplayTest {
         assertEquals(listOf("open" to "controls", "close" to "notes"), messages.filter { it.name == "output-control" }
             .map { Json.decodeFromJsonElement(OutputControl.serializer(), it.payload!!).let { c -> c.action to c.channel } })
 
+        box.output.retainedAreas.put("ai-chat", "the conversation that ran this code")
         box.displayClearAll()
+        assertEquals(listOf("ai-chat"), box.output.retainedAreas.channels())
+        box.displayClearAll(except = listOf("controls"))
+        assertEquals(listOf("ai-chat"), box.output.retainedAreas.channels())
+        box.displayClear("ai-chat")
         assertTrue(box.output.retainedAreas.channels().isEmpty())
     }
     @Test

@@ -13,6 +13,7 @@ import afield.runtime.lifecycle.plus
 import afield.runtime.lifecycle.rem
 
 import afield.app.protocol.Message
+import afield.app.protocol.CLEAR_ALL_KEEPS
 import afield.app.protocol.OutputControl
 import afield.app.protocol.Set_output
 import afield.app.protocol.payload
@@ -53,7 +54,8 @@ internal class OutputAreaReplay(private val maxCharacters: Int = 8_000_000) {
     @Synchronized fun control(action: String, channel: String?, except: Collection<String> = emptyList()) {
         when (action) {
             "clear-all" -> {
-                panels.keys.retainAll(except.toSet()); visibility.keys.retainAll(except.toSet()); notes.keys.retainAll(except.toSet())
+                val kept = except.toSet() + CLEAR_ALL_KEEPS
+                panels.keys.retainAll(kept); visibility.keys.retainAll(kept); notes.keys.retainAll(kept)
             }
             "clear" -> { panels.remove(channel); visibility.remove(channel); notes.remove(channel) }
             "open", "close" -> if (channel != null) {
