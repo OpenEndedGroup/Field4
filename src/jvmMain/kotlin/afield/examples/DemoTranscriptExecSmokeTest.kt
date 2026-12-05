@@ -149,6 +149,8 @@ object DemoTranscriptExecSmokeTest {
         // IN_FIELD_AGENT_HARNESS.md's repo-tools demo: a toy checkout in a temporary directory, removed after.
         "ai4_repo_tools",
         "particle_video_reader",
+        // functions_examples.md's rbfSdfReconstruction2D demo: a sampled rectangle SDF rebuilt beside marching squares, plain Kotlin.
+        "rbf_sdf_corners",
         // contour_trees.md's starting point: contour trees of a computed field and the leaf print, plain Kotlin.
         "contour_trees_explorer",
         // vector_field_topology.md's starting point: the topology of a computed flow and of a photograph's gradient.

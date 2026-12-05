@@ -37,9 +37,10 @@ import kotlin.math.sqrt
  * Each block fits its own [RbfField] to the data within an [overlapCells] margin, and evaluation
  * blends the blocks with a partition of unity (normalised compactly supported weights), so the cost
  * grows with the number of blocks rather than as the cube of the sample count.
+ *
+ * @param sdf the sampled field; only read on the grid, once per node.
  */
 class RbfSdfReconstruction2D(
-    /** The sampled field; only read on the grid, once per node. */
     sdf: (Double, Double) -> Double,
     val xMin: Double,
     val xMax: Double,
