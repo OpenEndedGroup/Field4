@@ -178,7 +178,8 @@ data class ReductionTrace(val start: FlagGraph, val steps: List<ReductionStep>, 
  * [reduceGreedy] deletes the first deletable vertex (lowest label), else the first deletable
  * edge, and repeats until one vertex is left or nothing can go. Greedy can walk into a dead end:
  * deleting an edge can undo the very edge that made the graph reducible. [reduce] searches instead,
- * backing out of dead ends (remembered by graph), and returns a sequence to a point when one exists.
+ * backing out of dead ends (remembered by graph), and returns a sequence to a point when one exists;
+ * it does not search a graph with homology over F2, since no deletion can remove a hole.
  * Each deletion keeps the clique complex's homotopy type, so where the search gets stuck is a graph
  * with the same topology but no way down.
  */
@@ -203,7 +204,9 @@ object FlagReducer {
             deadEnds.add(g)
             return false
         }
-        return if (search(graph)) ReductionTrace(graph, path.toList(), path.lastOrNull()?.after ?: graph) else reduceGreedy(graph)
+        // Deletions keep the homotopy type, so a graph with homology cannot reach a point: skip the search.
+        val found = graph.vertices.size == 1 || (graph.isAcyclic(2) && search(graph))
+        return if (found) ReductionTrace(graph, path.toList(), path.lastOrNull()?.after ?: graph) else reduceGreedy(graph)
     }
 
     /** Reduce [graph] greedily, always taking [nextStep], recording each deletion. */

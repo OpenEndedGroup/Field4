@@ -73,3 +73,14 @@ class FlagReducerTraceTest {
         println("g14a+01: ${trace.steps.size} steps, first ${trace.steps.first()}; greedy ends with ${FlagReducer.reduceGreedy(FlagExamples.g14aPlus).end}")
     }
 }
+
+class FlagRandomSweepTest {
+    /** Below thirteen vertices an F2-acyclic clique complex is contractible and (below fourteen) reduces, per arXiv:2611.37649. */
+    @Test fun smallRandomGraphsReduceExactlyWhenAcyclic() {
+        val random = java.util.Random(7)
+        for (n in 5..9) repeat(300) {
+            val g = FlagGraph.random(n, 0.5, random)
+            assertEquals(g.isAcyclic(2), g.reducesToPoint(), "n=$n ${g.edges}")
+        }
+    }
+}
