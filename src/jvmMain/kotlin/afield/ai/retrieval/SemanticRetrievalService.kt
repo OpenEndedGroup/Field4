@@ -105,15 +105,17 @@ private fun semanticSearchProviderSetting(): String =
         ?.takeIf { it in semanticSearchProviders }
         ?: defaultSemanticSearchProvider()
 
-private fun defaultSemanticSearchProvider(): String {
+private fun isAppleSilicon(): Boolean {
     val osName = System.getProperty("os.name").orEmpty().lowercase(Locale.ROOT)
     val osArch = System.getProperty("os.arch").orEmpty().lowercase(Locale.ROOT)
-    return if (osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64")) {
-        "xnnpack"
-    } else {
-        "cpu"
-    }
+    return osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64")
 }
+
+/**
+ * Plain CPU everywhere. The Maven ONNX Runtime build has no XNNPACK, so `xnnpack` stays an opt-in
+ * for a build that does; on Apple silicon the CPU provider already runs Arm's KleidiAI kernels.
+ */
+private fun defaultSemanticSearchProvider(): String = "cpu"
 
 private fun semanticSearchFixedShapesSetting(provider: String): Boolean =
     listOf(
@@ -133,7 +135,7 @@ private fun semanticSearchBatchSizeSetting(provider: String = semanticSearchProv
         ?.trim()
         ?.toIntOrNull()
         ?.coerceIn(1, 64)
-        ?: if (provider == "xnnpack") 64 else 8
+        ?: if (provider == "xnnpack" || (provider == "cpu" && isAppleSilicon())) 64 else 8
 
 /**
  * How many threads a rebuild embeds on: `afield.semanticSearch.embedThreads` /
