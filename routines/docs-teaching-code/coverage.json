@@ -25,11 +25,35 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/transcripts/actor_relay.yaml": {
+      "blob": "4f7259754e73ebe3a313b3d0d747cf38433ee02e",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed both Kotlin bodies; live default and edited lap count, with full chart and census"
+    },
+    "dev_docs/agents/transcripts/box_graph_demo.yaml": {
+      "blob": "fea6af41ebed28fc6fec0e41fa7106608904e1d4",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
+    },
+    "dev_docs/agents/transcripts/frames_lifecycle.yaml": {
+      "blob": "801e02d6fd0c141a65801867ae659cf242292964",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed both added actor bodies; live defaults, edited time and destination"
+    },
     "dev_docs/agents/transcripts/pinwheel_calculator.yaml": {
       "blob": "168bc8e9ee89a76a379dda11b2c1c7c81e319f9c",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    },
+    "public/docs/funFeatures.md": {
+      "blob": "8c9c04a5d2b23131e139aeec09fa1cd65433fe6b",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed both changed actor fences and added capture fence; tested docs glide and resolved seven API anchors"
     },
     "public/docs/pinwheel_calculator.md": {
       "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",

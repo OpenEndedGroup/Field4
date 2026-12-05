@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-02T22:27:50.984Z",
+  "capturedAt": "2026-12-05T09:03:23.954Z",
   "documentName": "frames_lifecycle",
   "outputs": [
     {
@@ -9,7 +9,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 471,
+      "width": 466,
       "height": 75,
       "path": "outputs/0.html"
     },
@@ -43,7 +43,7 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 419,
+      "width": 216,
       "height": 40,
       "path": "outputs/3.html"
     },

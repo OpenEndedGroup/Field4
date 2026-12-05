@@ -117,18 +117,21 @@ Bee handles nothing, so a message sent to Bee goes to the nearest box above it t
 handles that type: the Int to Comb, the String to Hive.
 
 ```edn [field-box id="bgdemo_bee" role="properties"]
-{"id" "bgdemo_bee" "index" 7 "name" "Bee" "parents" ["root" "bgdemo_comb"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bgdemo_comb"} "name" "Bee" "_tombstone" false "frame" #afield/rect [200.0 840.0 200.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bgdemo_bee_code_.kt" "lines" 9 "characters" 546 "sha256" "6a8f4d97163b72ab12588a2ec45e065f96f858a4c201e5283c270eda0ecb7501"}]}
+{"id" "bgdemo_bee" "index" 7 "name" "Bee" "parents" ["root" "bgdemo_comb"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "bgdemo_comb"} "name" "Bee" "_tombstone" false "frame" #afield/rect [200.0 840.0 200.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bgdemo_bee_code_.kt" "lines" 12 "characters" 578 "sha256" "2af8c4d719e96c7653a9adcb61691b8d9b29c921198fed6c10f5bc6e600c7809"}]}
 ```
 
 ```kotlin [field-property box="bgdemo_bee" name="code" path="bgdemo_bee_code_.kt"]
 // Bee handles nothing, so a message sent to Bee goes to the nearest box above it that
 // handles that type: the Int to Comb, the String to Hive.
+val number = 21
+val question = "where is the honey?"
+
 go {
-    val doubled = thisBox.sendAndAwait<Int, Int>(21).getOrNull()
-    val answer = thisBox.sendAndAwait<String, String>("where is the honey?").getOrNull()
+    val doubled = sendAndAwait<Int, Int>(number).getOrNull()
+    val answer = sendAndAwait<String, String>(question).getOrNull()
     markdown("Comb answered **$doubled**; ${answer ?: "nobody answered"}")
-    check(doubled == 42) { "Comb should double 21, got $doubled" }
-    check(answer == "Hive heard 'where is the honey?' from Bee") { "Hive's answer was $answer" }
+    check(doubled == number * 2) { "Comb should double $number, got $doubled" }
+    check(answer == "Hive heard '$question' from Bee") { "Hive's answer was $answer" }
 }
 ```
 

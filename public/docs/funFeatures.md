@@ -414,7 +414,8 @@ Supported features include integration with other boxes' variables — changing 
 
 ## Actors / Message-passing
 
-We can think about 'the box' as taking on the role of "an actor". This marries very well with animation in general (the choreography of things over time) and Kotlin's flexible coroutine system. A box says which messages it answers with `onMessage<T>`, and the handler can `reply`:
+A box registers the messages it can handle with [`onMessage<T>`](reference/internal.md#actors-kt--onmessage).
+The handler runs with a [`MessageScope`](reference/internal.md#actors-kt-messagescope), which exposes the message as `payload` and lets it [`reply`](reference/internal.md#actors-kt--messagescope--reply).
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -423,19 +424,28 @@ onMessage<Vec2> {
 }
 ```
 
-A handler runs on the frame loop, so it can take as many frames as it likes before it answers. This one glides a disc to the point it is sent, then replies with the number of frames that took:
+This handler glides a disc to the point it receives, then replies with the number of frames it took.
+Each call to [`frame()`](reference/internal.md#actors-kt--messagescope--frame) lets the frame loop run before the handler continues. Box 5 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sets up `at` and draws the disc with `draw()`.
 
 ```diffstatic {data-lang=kotlin}
 :::static
+val glideSeconds = 0.6
+
 onMessage<Vec2> {
     val start = at
-    val began = AnimationClock.nowSeconds()
+    val started = AnimationClock.nowSeconds()
+    var nextDraw = 0.0
     var frames = 0
     var t = 0.0
     while (t < 1.0) {
-        t = ((AnimationClock.nowSeconds() - began) / 0.6).coerceAtMost(1.0)
-        at = vec(start.x + (payload.x - start.x) * t, start.y + (payload.y - start.y) * t)
-        draw()
+        val elapsed = AnimationClock.nowSeconds() - started
+        t = (elapsed / glideSeconds).coerceAtMost(1.0)
+        val ease = t * t * (3 - 2 * t)
+        at = start + (payload - start) * ease
+        if (elapsed >= nextDraw || t >= 1.0) {
+            draw()
+            nextDraw = elapsed + 1.0 / 30.0
+        }
         frame()
         frames++
     }
@@ -443,15 +453,16 @@ onMessage<Vec2> {
 }
 ```
 
-Another box can send it a message. `send(payload)` delivers on the next frame and carries on;
-`sendAndAwait` suspends until the handler has finished. Put that call in a `go { }` block, which
-runs on the frame loop and stops when its box does:
+Another box can queue a message with [`send(payload)`](reference/internal.md#actors-kt--send) and carry on.
+[`sendAndAwait`](reference/internal.md#actors-kt--sendandawait) waits for a reply or returns a result with no reply. Put it in a [`go { }`](reference/internal.md#actors-kt--go) block, which runs on the frame loop and stops when its box does. Run this from a second box after running the glider. Change `destination` and run the sender again to try another point.
 
 ```diffstatic {data-lang=kotlin}
 :::static
-val glider = thisBox.named("glider")
+val glider = named("5 · glides when asked")
+val destination = vec(540.0, 60.0)
+
 go {
-    val frames = glider.sendAndAwait<Vec2, Int>(vec(540.0, 60.0)).getOrNull()
+    val frames = glider.sendAndAwait<Vec2, Int>(destination).getOrNull()
     println("that glide took $frames frames")
 }
 ```
@@ -464,11 +475,11 @@ its nests.
 
 Field draws each message on the canvas as it goes: an orange arc from the sender to the box that handled it, a purple branch to the box it was addressed to when an ancestor answered for it, and a green arc back to the sender for each reply.
 
-<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
-	<source src="assets/messagePassing.mp4" type="video/mp4">
-</video>
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" video="assets/messagePassing.mp4" transcript="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring" restart-target="true" duration="4" fps="20" padding="8" wait="0" timeout="180" embed=true hidden=true name="actor-relay-message-passing" alt="Ring draws an orange dot for each hop across five lanes. The chart fills from top to bottom. In the census below, each of the five relays held the token twice."}
+// Restart Ring after the transcript has registered the five relay handlers.
+```
 
-Three starting points to open: [actor_relay](agent_transcripts.md#actor_relay), five relays passing a token round a ring while their parent draws a sequence chart of the hops; [box_graph_demo](agent_transcripts.md#box_graph_demo), where a number and a question climb to two different boxes; and [frames_lifecycle](agent_transcripts.md#frames_lifecycle), whose boxes 5 and 6 are the glide above.
+Open [actor_relay](agent_transcripts.md#actor_relay) to see five relays pass a token round a ring while their parent charts the hops. Change `laps` in Ring and run it after the census appears. In [box_graph_demo](agent_transcripts.md#box_graph_demo), change `number` and `question` in Bee to send different messages up the graph. Box 6 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sends four destinations to the glider and waits for each reply before sending the next.
 
 # Where am I? How did I get here?
 
