@@ -1145,7 +1145,13 @@ data class TextRunClipboardEdit(
 data class Set_output(val uid: String, val property: String, val channel: String, val value: String)
 
 @Serializable
-data class OutputControl(val uid: String, val action: String, val channel: String? = null)
+data class OutputControl(
+    val uid: String,
+    val action: String,
+    val channel: String? = null,
+    /** Channels a `clear-all` leaves in place (`nested` is always kept). */
+    val except: List<String> = emptyList(),
+)
 
 @Serializable
 data class ClearEditorOutputs(val uid: String)

@@ -50,9 +50,11 @@ internal class OutputAreaReplay(private val maxCharacters: Int = 8_000_000) {
         }
     }
 
-    @Synchronized fun control(action: String, channel: String?) {
+    @Synchronized fun control(action: String, channel: String?, except: Collection<String> = emptyList()) {
         when (action) {
-            "clear-all" -> { panels.clear(); visibility.clear(); notes.clear() }
+            "clear-all" -> {
+                panels.keys.retainAll(except.toSet()); visibility.keys.retainAll(except.toSet()); notes.keys.retainAll(except.toSet())
+            }
             "clear" -> { panels.remove(channel); visibility.remove(channel); notes.remove(channel) }
             "open", "close" -> if (channel != null) {
                 visibility[channel] = action == "open"

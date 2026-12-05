@@ -1095,11 +1095,12 @@ fun handleOutputAreaControl(box: HTMLElement, control: OutputControl) {
             (inter.remove as (String) -> Unit).invoke(channelId)
         }
         "clear-all" -> {
+            val kept = control.except.toSet() + "nested"
             val ids = contain.querySelectorAll(".disclosure").asList().mapNotNull {
                 it.asDynamic().__disclosureId as? String
             }
             ids.forEach { id ->
-                if (id != "nested") {
+                if (id !in kept) {
                     (inter.remove as (String) -> Unit).invoke(id)
                 }
             }

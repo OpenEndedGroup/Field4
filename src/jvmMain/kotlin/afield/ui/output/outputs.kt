@@ -175,10 +175,11 @@ internal fun sendBoxOutput(box: Box, message: Message) {
     if(document.isNotBlank()) _send(message, document=Regex.escape(document))
 }
 
-private fun Box.sendOutputControl(action: String, channel: String? = null) {
+private fun Box.sendOutputControl(action: String, channel: String? = null, except: List<String> = emptyList()) {
     val channelValue = channel?.trim()?.takeIf { it.isNotEmpty() }
-    output.retainedAreas.control(action, channelValue)
-    sendBoxOutput(this, Message("output-control").payload(OutputControl(uid = id, action = action, channel = channelValue)))
+    val kept = except.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    output.retainedAreas.control(action, channelValue, kept)
+    sendBoxOutput(this, Message("output-control").payload(OutputControl(uid = id, action = action, channel = channelValue, except = kept)))
 }
 
 /**
@@ -202,9 +203,14 @@ fun Box.displayClear(@CompletesWith(OutputChannels::class) channel: String) {
     sendOutputControl("clear", channel)
 }
 
-/** Removes every output panel this box has, except `nested`, which holds its nested boxes. */
-fun Box.displayClearAll() {
-    sendOutputControl("clear-all")
+/**
+ * Removes every output panel this box has, except `nested`, which holds its nested boxes, and the
+ * channels named in [except], which keep their content, size and open state:
+ * `displayClearAll(except = ["controls", "notes"])`.
+ */
+@JvmOverloads
+fun Box.displayClearAll(except: List<String> = emptyList()) {
+    sendOutputControl("clear-all", except = except)
 }
 
 private fun escapeHtml(text: String): String {
