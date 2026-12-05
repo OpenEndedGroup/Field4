@@ -1215,6 +1215,10 @@ Kotlin blocks differ in more than numbers, it runs both versions of just that pi
 mixes the results; everything around it is still blended number by number. Two StackSL programs
 fork the same way, unless the difference is inside a `: definition ;`.
 
+`CodeBlendMode.MIX` does not look at the code at all: it runs both programs and mixes what they
+return. [When the two programs differ: forks](#when-the-two-programs-differ-forks) draws it beside
+the other two modes.
+
 If you only want to animate a StackSL slot's numbers, you do not need code keys at all.
 `stackAutoNumbers(module, name)` adds one slot per number in the program. A key then changes those
 numbers on the GPU without recompiling the shader. [Its numbers, live](stacksl_examples.md#its-numbers-live)
@@ -1357,21 +1361,37 @@ markdown(
 
 Two looks are not always the same code with different numbers. Below, `calm` and `restless` differ in
 one leg of an `if`: where the envelope has decayed below 0.5, `calm` multiplies by it twice and
-`restless` once. They also take a different number of samples, which is just another number.
+`restless` once. They also take a different number of samples, 301 against 201, which is just another
+number.
 
 The blend does not give up on the whole block over this. It finds the smallest piece of code around
 the difference that is a complete expression in both blocks, here `(carrier + ripple) * envelope *
 envelope` against `(carrier + ripple) * envelope`, and makes it a **fork**. A fork runs both versions
 and mixes the two results. Everything outside it is blended number by number as before, so the code
 inside the fork reads the blended `carrier`, `ripple` and `envelope`: they are computed once, from the
-numbers half way between the looks.
+numbers part way between the looks. In the blended block the fork is a call `kfFork(t, { … }, { … })`,
+with each look's version of that leg in its own braces, and the plan lists it under `forks`.
 
-In the block at t = 0.5 the fork is the call `kfFork(0.5, { … }, { … })`, with each look's version of
-that leg in its own braces. The `else` leg is the same code in both looks, so it is blended like
-everything else.
+The example draws the key at t = 0, 0.25, 0.5, 0.75 and 1 in three modes, on the same x and y
+scale, so a wave's length shows how many samples it took:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_fork.png" wait="3.0" capture="box" open-outputs="true" w="820" h="960" padding="16"}
-// Two looks for one wave that differ in one leg of an `if`, and in how many samples they take.
+- **`STEP`**, the default. The top four rows are all `calm` and the last jumps to `restless`: the slot
+  holds the first program until `t` reaches 1.
+- **`MIX`** runs both whole programs and mixes what they return, the cross-fade of two curves. The
+  two lists are mixed element by element, and their length is mixed too: half way, the 301 and 201
+  samples become 251, the first 201 of them both curves mixed and the last 50 `calm`'s own. The
+  peaks stay where each look puts them while `restless`'s ripple fades in over `calm`'s, and there
+  is a small step at sample 201, where the mixed samples end and `calm`'s tail begins.
+- **`STATIC`** blends the program instead. The wave shortens row by row as the sample count moves
+  from 301 to 201, and its frequencies, ripple and decay move from `calm`'s towards `restless`'s.
+  Each row is one run of a program the blend wrote, so instead of one wave fading into another, the
+  peaks slide as the frequencies change.
+
+The checks above the plots confirm that all three agree at both ends, and that `MIX` and `STATIC`
+both move in between.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_fork.png" wait="3.0" capture="box" open-outputs="true" w="760" h="1060" padding="16"}
+// Two wave recipes, preserving their different extents on a shared x scale.
 val scope = KeyframeScope()
 val calm = scope.Key(
     "wave" to
@@ -1393,40 +1413,70 @@ val restless = scope.Key(
                 val x = i * 2 * PI / 300
                 val carrier = 0.9 * sin(3.0 * x)
                 val ripple = 0.4 * sin(11.0 * x + 1.2)
-                val envelope = exp(-0.35 * x)
+                val envelope = exp(-0.135 * x)
                 if (envelope < 0.5) (carrier + ripple) * envelope + 0.3
                 else (carrier + ripple) * envelope * envelope + 0.2
             }
         },
 )
 
-// Blend at five values of t and draw each wave, as above.
-scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
-val ts = [0.0, 0.25, 0.5, 0.75, 1.0]
-val curves = ts.map { t ->
-    val wave = scope.interpolate(calm, restless, t).values["wave"] as SourceBackedBlock<*>
-    val ys = wave() as List<*>
-    FLine().apply {
-        ys.forEachIndexed { i, y ->
-            val p = vec(i * 2.5, -(y as Double) * 120)
-            if (i == 0) moveTo(p) else lineTo(p)
-        }
-        thickness = 2.0
-        color = vec(0.3 + 0.7 * t, 0.6, 1.0 - 0.7 * t, 1.0)
+// Compare whole-slot STEP with numeric blending plus a local structural fork.
+val blendTimes = [0.0, 0.25, 0.5, 0.75, 1.0]
+fun sampleWaves(mode: CodeBlendMode): List<List<Double>> {
+    scope.codeBlend = CodeBlendOptions(mode = mode)
+    val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
+    if (mode == CodeBlendMode.STATIC) {
+        check(plan.effectiveMode == CodeBlendMode.STATIC) { plan.downgradeReason }
+        check(plan.forks.isNotEmpty()) { "Expected a local fork" }
+    }
+    return blendTimes.map { t ->
+        val block = scope.interpolate(calm, restless, t).values.getValue("wave") as SourceBackedBlock<*>
+        val samples = (block() as List<*>).map { (it as Number).toDouble() }
+        samples
     }
 }
-lines(curves, w = 760.0, h = 300.0, fitToSize = true)
+val steppedWaves = sampleWaves(CodeBlendMode.STEP)
+val mixedWaves = sampleWaves(CodeBlendMode.MIX)
+val forkedWaves = sampleWaves(CodeBlendMode.STATIC)
+check(steppedWaves.take(4).all { it == steppedWaves.first() })
+check(forkedWaves.first() == steppedWaves.first())
+check(forkedWaves.last() == steppedWaves.last())
+check(forkedWaves[2] != steppedWaves[2])
+check(mixedWaves.first() == steppedWaves.first() && mixedWaves.last() == steppedWaves.last())
+check(mixedWaves[2].size == 251 && mixedWaves[2] != forkedWaves[2])
+println("Verified: STEP holds until t=1; local blend changes midpoints; endpoints match.")
 
-// The plan names the fork; the block at t = 0.5 shows it as a kfFork call.
-val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
-val half = scope.interpolate(calm, restless, 0.5).values["wave"] as SourceBackedBlock<*>
-markdown(
-    "plan",
-    "~~~\n${plan.describe()}\n~~~\n\nthe block at t = 0.5:\n\n~~~kotlin\n${half.source}\n~~~",
-)
+displayClearAll()
+fun drawComparison(title: String, waves: List<List<Double>>) {
+    val marks = waves.flatMapIndexed { row, samples ->
+        val t = blendTimes[row]
+        val y0 = 40.0 + row * 54.0
+        val baseline = fline {
+            moveTo(20.0, y0)
+            lineTo(660.0, y0)
+            color = vec(0.4, 0.45, 0.5, 0.35)
+            thickness = 1.0
+        }
+        val wave = fline {
+            samples.forEachIndexed { i, y ->
+                val px = 20.0 + 640.0 * i / 300.0
+                val py = y0 - 30.0 * y
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            color = vec(0.25 + 0.65 * t, 0.8 - 0.35 * t, 0.95 - 0.35 * t, 1.0)
+            thickness = 2.0
+        }
+        listOf(baseline, wave)
+    }
+    lines(marks, channel = title, w = 680.0, h = 290.0, fitToSize = false)
+}
+// All plots: rows top to bottom t = 0, 0.25, 0.5, 0.75, 1; identical x/y scales.
+drawComparison("STEP whole block | rows t=0, .25, .5, .75, 1", steppedWaves)
+drawComparison("MIX whole outputs | rows t=0, .25, .5, .75, 1", mixedWaves)
+drawComparison("STATIC + local fork | rows t=0, .25, .5, .75, 1", forkedWaves)
 ```
 
-![Five waves from blue to orange. Below, the plan: 9 moving sites, 2 divergences, 1 fork naming (carrier + ripple) * envelope * envelope against (carrier + ripple) * envelope. Last, the block at t = 0.5, with (0..250), the blended carrier, ripple and envelope, and the first leg of the if written as a kfFork call holding both versions](assets/keyframer_examples/source_block_fork.png)
+![Three panels of five waves each, rows from t = 0 at the top to t = 1 at the bottom, on the same scale. In the STEP panel the top four rows are the same long, gentle calm wave and the bottom row is the shorter, faster restless wave. In the MIX panel each row shortens and carries more of the restless ripple laid over the calm wave. In the STATIC panel the waves shorten row by row and grow more rippled, moving steadily from calm to restless; its top and bottom rows match the other panels'](assets/keyframer_examples/source_block_fork.png)
 
 A value that cannot be mixed, such as a `String` or a `Boolean`, holds the left look's value until
 `t` reaches 1, and only at that fork. A changed condition is never forked on its own, because a

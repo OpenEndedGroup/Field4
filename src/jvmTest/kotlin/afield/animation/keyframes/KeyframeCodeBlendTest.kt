@@ -1034,8 +1034,67 @@ class KeyframeCodeBlendTest {
         val v = kfMixValues(afield.math.linalg.Vector3f(0f, 0f, 0f), afield.math.linalg.Vector3f(2f, 4f, 6f), 0.5)
             as afield.math.linalg.Vector3f
         assertEquals(listOf(1f, 2f, 3f), listOf(v.x, v.y, v.z))
-        // Different lengths have no midpoint; the left value holds.
-        assertEquals(listOf(1.0), kfMixValues(listOf(1.0), listOf(1.0, 2.0), 0.5))
+        // Different lengths blend their length: shared elements mix, the rest come from the longer side.
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), 0.5))
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(3.0, 30.0, 5.0, 7.0), listOf(1.0, 10.0), 0.5))
+        assertEquals(listOf(-1.0, -10.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), -1.0), "the length never leaves the two")
+        val d = kfMixValues(doubleArrayOf(0.0), doubleArrayOf(2.0, 4.0, 6.0), 0.5) as DoubleArray
+        assertEquals(listOf(1.0, 4.0), d.toList())
+    }
+
+    // ---- MIX: both whole programs, outputs mixed --------------------------------------------
+
+    @Test
+    fun aKotlinMixIsOneForkOverBothWholeSources() {
+        val left = "(0..2).map { it * 1.0 }"
+        val right = "(0..2).map { it * 3.0 + 1.0 }"
+        val plan = planKotlinCodeBlend(left, right, CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        assertTrue(plan.sites.isEmpty(), "a mix aligns nothing")
+        val fork = plan.forks.single()
+        assertEquals(left to right, fork.leftText to fork.rightText)
+        assertEquals(left, plan.bake(0.0))
+        assertEquals(right, plan.bake(1.0))
+        assertEquals(
+            "afield.animation.keyframes.kfFork(" +
+                "afield.animation.keyframes.keyframeBlendAmount(${plan.runtimeId}, 0), { $left }, { $right })",
+            plan.runtimeSource,
+        )
+        // What that program does at t = 0.5, written out: both lists, mixed element by element.
+        assertEquals(listOf(0.5, 2.5, 4.5), kfFork(0.5, { (0..2).map { it * 1.0 } }, { (0..2).map { it * 3.0 + 1.0 } }))
+    }
+
+    @Test
+    fun aMixOfIdenticalSourcesIsTheSourceItself() {
+        val plan = planKotlinCodeBlend("1.0 + 2.0", "1.0 + 2.0", CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertTrue(plan.forks.isEmpty())
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode)
+        assertEquals("1.0 + 2.0", plan.runtimeSource)
+    }
+
+    @Test
+    fun aStackSLMixIsEachKeyframeAtTheEnds() {
+        val left = "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *"
+        val right = "uv 8.0 * noise"
+        val plan = planStackSLCodeBlend(left, right, CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        val fork = plan.forks.single()
+        assertEquals(left to right, fork.leftText to fork.rightText)
+        val program = plan.runtimeSource
+        assertEquals(0f, maxDifference(render(program, 0.0), render(left, 0.0)), "$program at 0 is $left")
+        assertEquals(0f, maxDifference(render(program, 1.0), render(right, 1.0)), "$program at 1 is $right")
+    }
+
+    @Test
+    fun aStackSLMixWithADefinitionSteps() {
+        val plan = planStackSLCodeBlend(": look uv fbm ; look", "uv noise", CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertTrue(plan.forks.isEmpty())
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("definition" in plan.downgradeReason, plan.downgradeReason)
     }
 
     /** The baked text of the wave fork, written out as Kotlin, so the compiler checks its shape. */

@@ -564,7 +564,8 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      * [CodeBlendMode.STATIC] or [CodeBlendMode.RUNTIME] turns on the structural blend described in
      * `keyframeCodeBlend.kt` — the two sources are aligned, and where they differ only in numbers
      * those numbers are interpolated. Two sources that differ structurally still step, whatever this
-     * says; [codeBlendPlans] is how to see which of the two happened.
+     * says; [codeBlendPlans] is how to see which of the two happened. [CodeBlendMode.MIX] skips the
+     * alignment: it runs both whole programs and mixes what they return.
      *
      * Assigning a different [CodeBlendOptions] drops the cached plans, so a program built under the
      * old options is not left running.
@@ -1492,8 +1493,8 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     }
 
     /**
-     * One StackSL slot's blended value: the plan's program under [CodeBlendMode.STATIC] or
-     * [CodeBlendMode.RUNTIME], and the stepped endpoint otherwise.
+     * One StackSL slot's blended value: the plan's program under [CodeBlendMode.STATIC],
+     * [CodeBlendMode.RUNTIME] or [CodeBlendMode.MIX], and the stepped endpoint otherwise.
      *
      * The runtime program is wrapped in a fresh [StackSLString] each call and that costs nothing:
      * `stackAutoShaderSource` compares the *text* it is handed against the text already bound and
@@ -1506,7 +1507,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         return when (plan.effectiveMode) {
             CodeBlendMode.STEP -> if (t >= 1.0) b else a
             CodeBlendMode.STATIC -> StackSLString(plan.bake(t))
-            CodeBlendMode.RUNTIME -> StackSLString(plan.runtimeSource)
+            CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> StackSLString(plan.runtimeSource)
         }
     }
 
@@ -1514,8 +1515,8 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      * One `SourceBackedBlock` slot's blended value.
      *
      * Two blocks from different boxes step rather than blend: the blended source has to be compiled
-     * somewhere, and neither box is more right than the other. A [CodeBlendMode.RUNTIME] blend
-     * publishes `t` through [CodeBlendPlan.drive] and hands back the plan's one block, so the
+     * somewhere, and neither box is more right than the other. A [CodeBlendMode.RUNTIME] or
+     * [CodeBlendMode.MIX] blend publishes `t` through [CodeBlendPlan.drive] and hands back the plan's one block, so the
      * generated source is compiled once and reads the new `t` on its next invocation.
      */
     private fun blendBlockValue(a: SourceBackedBlock<*>, b: SourceBackedBlock<*>, t: Double): Any {
@@ -1524,7 +1525,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         return when (plan.effectiveMode) {
             CodeBlendMode.STEP -> if (t >= 1.0) b else a
             CodeBlendMode.STATIC -> SourceBackedBlock<Any?>(a.boxId, plan.bake(t))
-            CodeBlendMode.RUNTIME -> {
+            CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> {
                 plan.drive(t)
                 codeBlendBlocks.getOrPut(plan) { SourceBackedBlock(a.boxId, plan.runtimeSource) }
             }
