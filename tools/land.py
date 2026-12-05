@@ -4,7 +4,7 @@
     uv run python tools/land.py precheck [--plan]                 # first: the guards this diff can trip
     uv run python tools/land.py enqueue [branch] [--note "..."]   # agents: this, then stop
     uv run python tools/land.py status [id] [--watch]             # what is queued, landed, bounced
-    uv run python tools/land.py wait <id>                         # block until it lands or bounces
+    uv run python tools/land.py wait <id> [--timeout S]           # block until it lands or bounces (3: timed out)
     uv run python tools/land.py mine [branch]                     # the mailbox: this branch's attempts
     uv run python tools/land.py retract [branch|id]               # take a queued item back out
     uv run python tools/land.py sync [--push]                     # bring origin/main in via the queue
@@ -311,8 +311,10 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
     print(f"land: queued {item['id']} ({sha[:9]}), {ahead} ahead of it.")
     print("You are done: the lander merges, regenerates, checks and fast-forwards main.")
     print(f"Progress: uv run python tools/land.py status {item['id']}")
-    print("If you need the outcome, run this as a background command; it exits 0 when landed, 1 when bounced:")
-    print(f"  uv run python tools/land.py wait {item['id']}")
+    print("If you need the outcome, wait for it with one command; it prints a line when the item moves up the")
+    print("queue or the landing changes step, and exits 0 when landed, 1 when bounced, 3 at --timeout:")
+    print(f"  uv run python tools/land.py wait {item['id']} --timeout 540")
+    print("Its output is the progress: do not poll `status` or tail a log beside it. Exit 3 means run it again.")
     print("Coming back to this branch later: uv run python tools/land.py mine")
     return 0
 
@@ -1273,17 +1275,49 @@ def cmd_sync(args: argparse.Namespace) -> int:
     ))
 
 
+def _wait_progress(queue: Path, item: dict) -> tuple[tuple, str]:
+    """(what counts as a change, the line saying it) for an item still pending."""
+    if not _lander_running(queue):
+        return ("down",), "lander NOT RUNNING, so nothing lands until it starts (uv run python tools/land.py run)"
+    if item.get("started"):
+        step = _phase(item)[0] if not _is_doc(item) else "building local docs"
+        # The Gradle task changes every few seconds; a line per task would be the poll it replaces.
+        return ("landing", step.split("; Gradle at ")[0]), f"landing for {_span(_since(item['started']))}: {step}"
+    order = [i["id"] for i in _items(queue, PENDING)]
+    ahead = order.index(item["id"]) if item["id"] in order else 0
+    if item.get("blocked"):
+        return ("blocked", ahead), f"queued, {ahead} ahead; BLOCKED by uncommitted edits in {item['blocked'].get('where')}"
+    return ("queued", ahead), f"queued, {ahead} ahead of it"
+
+
 def cmd_wait(args: argparse.Namespace) -> int:
+    """Block until the item lands or bounces, printing a line whenever where it stands changes.
+
+    The lines are the progress: an agent reading this command's output has no reason to poll
+    `status` or the log beside it. `--timeout` bounds the wait for a caller whose tool calls have a
+    ceiling (a foreground command in Claude Code or Codex): exit 3 says it is still pending, and the
+    same command carries on.
+    """
     queue = _queue_dir(Path.cwd())
+    deadline = time.monotonic() + args.timeout if args.timeout else None
+    said = None
     while True:
         found = _find(queue, args.id)
         if not found:
             print(f"land: no item {args.id}", file=sys.stderr)
             return 2
         if found[0] != PENDING:
-            print(_describe(found[0], found[1], queue))
+            print(_describe(found[0], found[1], queue), flush=True)
             return 0 if found[0] == LANDED else 1
-        time.sleep(POLL_SECONDS)
+        key, line = _wait_progress(queue, found[1])
+        if key != said:
+            print(f"land wait {dt.datetime.now().strftime('%H:%M:%S')}: {line}", flush=True)
+            said = key
+        if deadline is not None and time.monotonic() >= deadline:
+            print(f"land wait: still {key[0]} after {_span(args.timeout)}; exit 3. Run the same command "
+                  "again to keep waiting.", flush=True)
+            return 3
+        time.sleep(POLL_SECONDS if deadline is None else max(0.2, min(POLL_SECONDS, deadline - time.monotonic())))
 
 
 # ---------------------------------------------------------------------------- the lander
@@ -2517,8 +2551,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("target", nargs="?", help="an item id, or a branch (all its waiting items); default: the current branch")
     p.add_argument("--by", help="who is asking (default: $FIELD_LAND_BY, else user @ worktree)")
     p.set_defaults(func=cmd_retract)
-    p = sub.add_parser("wait", help="block until an item lands (exit 0) or bounces (exit 1)")
+    p = sub.add_parser("wait", help="block until an item lands (exit 0) or bounces (exit 1), saying each change on the way")
     p.add_argument("id")
+    p.add_argument("--timeout", type=float, default=None, metavar="SECONDS",
+                   help="give up after this long with exit 3 (still pending); run it again to keep waiting")
     p.set_defaults(func=cmd_wait)
     p = sub.add_parser("run", help="the lander: drain the queue onto main, one item at a time")
     p.add_argument("--once", action="store_true", help="drain the queue and exit instead of polling")

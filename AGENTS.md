@@ -135,8 +135,9 @@ Never merge into `main`, `git pull`, or push `main` yourself. Commit on your top
 diff can trip), then `uv run python tools/land.py enqueue` and stop: the lander merges,
 regenerates generated artifacts, runs the full guard and fast-forwards `main`, one branch at a
 time. A failure comes back as a bounce with its reason; fix the branch and enqueue again. For the
-outcome, run the printed `tools/land.py wait <id>` as a background command (exit 0 landed, 1
-bounced) instead of polling. `land.py mine` lists every attempt for a branch, `retract` takes a
+outcome, run the printed `tools/land.py wait <id> --timeout 540` (exit 0 landed, 1 bounced, 3
+still pending: run it again); it prints each move up the queue and each landing step, so never poll
+`status` or tail its log. `land.py mine` lists every attempt for a branch, `retract` takes a
 queued item back out, `enqueue --push` pushes `main` once it lands, `sync [--push]` lands
 `origin/main` through the queue, and `doc` queues a refresh of `public/field4/`. Bring `main`
 into your branch with `tools/merge_regen.py main`, which regenerates generated files. The hooks

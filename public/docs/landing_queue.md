@@ -77,8 +77,10 @@ you, rather than running them in your own worktree first.
 | `huh [--context]` | ask [the agent](#which-agent) what the queue is doing |
 | `run [--once]` | the lander itself; one per clone |
 
-An agent that needs the outcome runs `wait` as a background command rather than polling
-`status`. Someone returning to a branch after a while runs `mine` to see what happened to it.
+An agent that needs the outcome runs `wait <id> --timeout 540` rather than polling `status`. It
+prints a line each time the item moves up the queue or its landing starts a new step, and exits 0
+when the item lands, 1 when it bounces, and 3 when the timeout comes first. The timeout keeps one
+call inside a tool's time limit; running the command again carries on waiting. Someone returning to a branch after a while runs `mine` to see what happened to it.
 
 ## What the lander does
 

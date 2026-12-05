@@ -824,7 +824,8 @@ In the journal worktree (`$JOURNAL`, branch `nightly/ci-journal`):
 4. **Handle the fix worktree/branch:**
    - If you committed fixes: enqueue them from the fix worktree,
      `(cd $FIXTREE && uv run python tools/land.py enqueue)`, and wait for the verdict with the
-     printed `tools/land.py wait <id>` as a background command. Do not re-run heavy guards first:
+     printed `tools/land.py wait <id> --timeout 540` (exit 3: still pending, run it again; its lines
+     are the progress, so do not poll `status` beside it). Do not re-run heavy guards first:
      the lander runs its full guard once. On a bounce, fix what it names and enqueue again if the
      run has time; otherwise leave `$FIXTREE` and name the bounce reason in the report. Name the
      branch and its landing outcome in your final message.
