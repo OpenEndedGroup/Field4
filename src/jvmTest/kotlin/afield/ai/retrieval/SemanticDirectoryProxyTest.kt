@@ -61,13 +61,11 @@ class SemanticDirectoryProxyTest {
         val unsourced = all.filterNot { "source_path: $external" in it.metadata }
         assertTrue(unsourced.isEmpty(), "capsules without source_path under $external:\n" + unsourced.joinToString("\n---\n") { "${it.kind} ${it.path}\n${it.metadata}" })
         assertTrue(all.any { "relative_path: nested/second.txt" in it.metadata })
-        val convert = SemanticRetrievalService.javaClass.getDeclaredMethod("toLuceneDocument", SemanticCapsule::class.java, FloatArray::class.java, FloatArray::class.java)
-            .apply { isAccessible = true }
         ByteBuffersDirectory().use { directory ->
             StandardAnalyzer().use { analyzer ->
                 IndexWriter(directory, IndexWriterConfig(analyzer)).use { writer ->
                     all.forEach { capsule ->
-                        val doc = convert.invoke(SemanticRetrievalService, capsule, null, null) as org.apache.lucene.document.Document
+                        val doc = with(SemanticRetrievalService) { capsule.toLuceneDocument(null, null) }
                         writer.updateDocument(Term("id", capsule.id), doc)
                     }
                 }
