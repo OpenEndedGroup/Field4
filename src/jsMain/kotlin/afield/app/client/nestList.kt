@@ -35,8 +35,8 @@ internal fun installNestListToggle(nest: HTMLElement, nestedRoot: HTMLElement) {
         val toggle = document.createElement("button") as HTMLElement
         toggle.classList.add(TOGGLE_CLASS)
         toggle.setAttribute("type", "button")
-        toggle.style.cssText = "position:absolute;top:4px;right:4px;z-index:5;font:12px/1 inherit;" +
-            "padding:3px 6px;border:1px solid rgba(128,128,128,0.45);border-radius:4px;" +
+        toggle.style.cssText = "position:absolute;top:4px;right:6px;z-index:5;font-size:10px;line-height:1;" +
+            "padding:2px 5px;border:1px solid rgba(128,128,128,0.45);border-radius:4px;" +
             "background:rgba(128,128,128,0.15);color:inherit;cursor:pointer;opacity:0.75"
         toggle.addEventListener("mousedown", { it.stopPropagation() })
         toggle.addEventListener("click", { event ->
@@ -132,7 +132,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
             nest.asDynamic().nestListSort = key.name
             renderNestList(nest, nestedRoot)
         })
-        if (key == NestSort.PROPERTIES) th.style.paddingRight = "84px"
+        if (key == NestSort.PROPERTIES) th.style.paddingRight = "64px"
         head.appendChild(th)
     }
     table.appendChild(head)
@@ -141,7 +141,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
     sorted.forEach { row ->
         val tr = document.createElement("tr") as HTMLElement
         tr.style.cssText = "cursor:default" +
-            if (row.uid in selectedUids) ";background:rgba(90,140,255,0.28)" else ""
+            if (row.uid in selectedUids) ";outline:1.5px solid var(--field-box-selected-border);outline-offset:-1.5px;border-radius:3px" else ""
         fun cell(text: String, extra: String = "") {
             val td = document.createElement("td") as HTMLElement
             td.textContent = text
