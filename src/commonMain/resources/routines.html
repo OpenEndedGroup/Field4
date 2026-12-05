@@ -84,7 +84,7 @@ table.history tr { cursor: pointer; }
 table.history tr:hover td { background: rgba(255, 255, 255, .03); }
 table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .message { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
-.message.from-marc { margin-left: 36px; border-color: var(--field-border); }
+.message.from-marc, .message.from-lander { margin-left: 36px; border-color: var(--field-border); }
 .message.open { border-color: rgba(255, 241, 118, .45); }
 .message .meta { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--soft); font-size: 11.5px; }
 .message .meta b { color: var(--text); font-weight: 400; font-size: 13px; }
@@ -1309,13 +1309,20 @@ function mailTab() {
   const repliesTo = (id) => items.filter(m => m.replyTo === id).sort((a, b) => a.id.localeCompare(b.id));
   const stateText = { open: "waiting for you", answered: "answered", archived: "filed", unread: "the next run reads it", delivered: "read by a run" };
   const card = (m) => {
+    // The lander writes to a routine too: a bounce of one of its branches, for the next run to read.
+    const fromLander = m.from === "lander";
     const fromMarc = m.from === "marc";
     const status = el("div", { class: "status-line" });
     const parts = [
-      el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : detail.title }), el("span", { text: when(m.at) }),
+      el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : fromLander ? "the lander" : detail.title }), el("span", { text: when(m.at) }),
         el("span", { class: `pill ${m.state === "open" ? "warn" : m.state === "unread" ? "field" : ""}`, text: stateText[m.state] || m.state })),
     ];
-    if (fromMarc) {
+    if (fromLander) {
+      parts.push(markdownBlock(m.body.split("\n"), "report"));
+      if (m.state === "unread") {
+        parts.push(el("div", { class: "row" }, el("button", { text: "File it", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Filed; no run will read it.") }), status));
+      }
+    } else if (fromMarc) {
       if ((m.notes || []).length) {
         parts.push(el("div", { class: "note-list" }, m.notes.map(n => el("div", {},
           el("div", { class: "quote", text: `line ${n.line}: “${n.quote.replace(/\s+/g, " ").slice(0, 160)}”` }), el("div", { class: "comment", text: n.comment })))));
@@ -1350,7 +1357,7 @@ function mailTab() {
         : el("button", { text: "Answer again", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened for another answer.") }),
         status));
     }
-    return el("div", { class: `message ${fromMarc ? "from-marc" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
+    return el("div", { class: `message ${fromMarc ? "from-marc" : fromLander ? "from-lander" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
   };
   const subject = el("input", { type: "text", placeholder: "Subject", style: "width:min(420px,100%)" });
   const text = el("textarea", { rows: 4, placeholder: `Something for the next ${detail.title} run to read first: a priority, a correction, a question.` });
@@ -1361,7 +1368,7 @@ function mailTab() {
   const filed = roots.filter(m => !threads.includes(m));
   const thread = (m) => el("div", {}, card(m), repliesTo(m.id).map(card));
   return el("div", {},
-    el("p", { class: "muted" }, "What this routine left for you, and what you have told it. Select part of a message to answer that part in the margin. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
+    el("p", { class: "muted" }, "What this routine left for you, what you have told it, and the lander's word when one of its branches bounced. Select part of a message to answer that part in the margin. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
     threads.length ? threads.map(thread) : el("p", { class: "muted", text: "Nothing waiting." }),
     compose,
     filed.length ? el("details", { class: "block" }, el("summary", { class: "muted", text: `${filed.length} filed` }), filed.map(thread)) : null);

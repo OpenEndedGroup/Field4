@@ -36,7 +36,9 @@ What the lander does with each round:
    every one fails there the same way, the round is no worse than `main`: it lands, `status` names
    the red, and `events.jsonl` records a `main-red` event. Otherwise it asks the fixer (below), and
    if the fixer declines it bounces the item: the reason and the log path go in `status`, and
-   `main` is untouched. Fix the branch, commit, and enqueue again.
+   `main` is untouched. Fix the branch, commit, and enqueue again. A bounce is also posted to the
+   mailbox of the routine that made the branch (the run that enqueued it, or the routine whose
+   `branches:` pattern names it), which its next run reads in `mail inbox` (routines/MAILBOX.md).
 
 The fixer: at a red round, the agent chosen for `lander.fixer` (`claude -p`, `codex exec`, `pi` or
 Field AI4; see tools/llms.py) runs in the lander's worktree on the exact tree that failed,
@@ -237,6 +239,96 @@ def _routine_refusal(here: Path) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------------------- telling a routine
+
+
+def _routines_on_main(here: Path) -> list:
+    """Main's copies of the routines, as tools/routines.py reads them: a branch cannot point its own
+    bounces somewhere else."""
+    import routines  # noqa: PLC0415
+
+    listed = subprocess.run(["git", "ls-tree", "--name-only", "refs/heads/main", "routines/"], cwd=here,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout.split()
+    found = []
+    for folder in listed:
+        name = folder.rsplit("/", 1)[-1]
+        text = subprocess.run(["git", "show", f"refs/heads/main:routines/{name}/ROUTINE.md"], cwd=here,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+        if text:
+            found.append(routines.parse_routine_text(name, here / "routines" / name, text))
+    return found
+
+
+def _owning_routine(here: Path, branch: str, started_by: str = "") -> str | None:
+    """The routine whose agent made *branch*: the run that enqueued it (FIELD_ROUTINE_NAME), else the
+    routine whose `branches:` pattern on main matches it. A `lands: no` routine's branch is enqueued
+    by whoever reviewed it, so only the name says whose it was."""
+    import routines  # noqa: PLC0415
+
+    on_main = _routines_on_main(here)
+    if started_by and started_by in {r.name for r in on_main}:
+        return started_by
+    return routines.branch_owner(branch, on_main)
+
+
+def _bounce_message(item: dict) -> tuple[str, str]:
+    subject = _subject(item)
+    lines = [f"The lander bounced `{item['branch']}` at {item.get('finished') or _now()}.", "",
+             f"- commit: {item['sha'][:12]}" + (f" “{subject}”" if subject else ""),
+             f"- enqueued by: {item.get('by', '?')} at {item.get('enqueued', '?')}",
+             f"- queue item: {item['id']} (`uv run python tools/land.py status {item['id']}`)"]
+    if item.get("log"):
+        lines.append(f"- log: {item['log']}")
+        failures = Path(item["log"]).with_suffix(".failures.txt")
+        if failures.exists():
+            lines.append(f"- failures: {failures}")
+    lines += ["", "Why:", "", "    " + " ".join(str(item.get("reason", "?")).split())]
+    text, what = "", ""
+    with contextlib.suppress(OSError):
+        failures = Path(item["log"]).with_suffix(".failures.txt") if item.get("log") else None
+        if failures and failures.exists():
+            text, what = failures.read_text(errors="replace"), "The failures, as the guard reported them:"
+        elif failures:
+            attempt = _log_lines(item)
+            text, what = "\n".join(_failed_task_excerpts(attempt, len(attempt))).strip(), "From the log:"
+    if text:
+        lines += ["", what, "", "```text", text[:4000].rstrip()
+                  + ("\n[… cut; the whole file is named above]" if len(text) > 4000 else ""), "```"]
+    lines += ["", f"If `{item['branch']}` is still this routine's to fix, fix it on that branch, commit, and enqueue "
+              "it again; a routine whose branches wait for Marc's review (`lands: no`) fixes it and says so in its "
+              "report instead. If a later commit already fixed it, or Marc dropped the branch, say so and leave it."]
+    return f"Bounced: {item['branch']}"[:200], "\n".join(lines) + "\n"
+
+
+def _tell_routine(queue: Path, item: dict) -> None:
+    """Post the bounce to the mailbox of the routine that made the branch, so its next run reads it
+    in `mail inbox` (routines/MAILBOX.md). Never stops the bounce itself. FIELD_LAND_ROUTINE_MAIL=off
+    turns it off; a path there is the mailboxes' root instead of ~/.afield/routines (the tests)."""
+    setting = os.environ.get("FIELD_LAND_ROUTINE_MAIL", "").strip()
+    if setting == "off" or _is_doc(item) or item.get("told") or not item.get("branch"):
+        return
+    try:
+        import routines  # noqa: PLC0415
+
+        name = item.get("routine") or _owning_routine(queue.parent, item["branch"])
+        if not name:
+            return
+        if setting:
+            routines.RUN_LOGS = Path(setting)
+        subject, body = _bounce_message(item)
+        posted = routines.post(name, "lander", subject, body)
+        item["told"] = {"routine": name, "message": posted["id"]}
+    except (Exception, SystemExit) as error:  # noqa: BLE001  (routines.py refuses with SystemExit)
+        item["told_error"] = f"{type(error).__name__}: {error}"[:300]
+
+
+def _bounce(queue: Path, item: dict) -> None:
+    """A branch's item to bounced, telling the routine that made it. Retracts and docs builds are not
+    bounces of anyone's work and go straight through `_move`."""
+    _tell_routine(queue, item)
+    _move(queue, item, BOUNCED)
+
+
 def cmd_enqueue(args: argparse.Namespace) -> int:
     here = Path.cwd()
     branch = args.branch or _git(here, "branch", "--show-current")
@@ -301,6 +393,12 @@ def cmd_enqueue(args: argparse.Namespace) -> int:
         # the same second in alphabetical order instead of the order they arrived.
         "seq": replaced_seq or time.time_ns(),
     }
+    try:
+        if routine := _owning_routine(here, branch, os.environ.get("FIELD_ROUTINE_NAME", "").strip()):
+            # Whose mailbox hears about it if it bounces (_tell_routine).
+            item["routine"] = routine
+    except (ImportError, OSError, subprocess.SubprocessError):
+        pass
     # Ids are per second; a second enqueue of the same branch within it must not overwrite the first.
     base, n = item["id"], 1
     while _find(queue, item["id"]):
@@ -623,6 +721,8 @@ def _describe(state: str, item: dict, queue: Path | None = None) -> str:
             return "\n".join(lines)
         lines.append(f"         {_span(_since(item.get('finished')))} ago: {' '.join(str(item.get('reason', '?')).split())}")
         lines.append(f"         log: {item.get('log', '')}")
+        if item.get("told"):
+            lines.append(f"         told {item['told']['routine']}'s mailbox ({item['told']['message']})")
     return "\n".join(lines)
 
 
@@ -2047,7 +2147,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
             live.append(item)
         else:
             item.update(reason="its commit no longer exists", finished=_now())
-            _move(queue, item, BOUNCED)
+            _bounce(queue, item)
     env = {**os.environ, "PYTHONUNBUFFERED": "1"}
     gradle_home = _lander_gradle_home()
     if gradle_home:
@@ -2090,7 +2190,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
                         _requeue(queue, item, f"deferred: conflicted with {', '.join(m['branch'] for m in members)} in {batch_id}")
                     else:
                         item.update(reason=f"merge conflict with main: {files}", finished=_now())
-                        _move(queue, item, BOUNCED)
+                        _bounce(queue, item)
                     continue
                 # A publication's catalog entry and captured files must come from one side, or the
                 # sync recaptures every publication (tools/publication_merge.py says why).
@@ -2120,7 +2220,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
                 if item["watchdog"] >= 2:
                     item.update(reason=f"the landing build went silent for {WATCHDOG_MINUTES:.0f} min twice "
                                        f"(watchdog); see the log", finished=_now())
-                    _move(queue, item, BOUNCED)
+                    _bounce(queue, item)
                 else:
                     _requeue(queue, item, f"{batch_id}: watchdog stopped a build silent for {WATCHDOG_MINUTES:.0f} min; retrying")
             return "blocked"
@@ -2132,7 +2232,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
                 if item["machine_retries"] >= MAX_MACHINE_RETRIES:
                     item.update(reason=f"machine state {MAX_MACHINE_RETRIES} times running, in documents no branch "
                                        f"in the batch changes: {failures or _first_error(log)}", finished=_now())
-                    _move(queue, item, BOUNCED)
+                    _bounce(queue, item)
                 else:
                     _requeue(queue, item, f"{batch_id}: machine state in untouched documents "
                                           f"({failures or 'see the log'}); retrying")
@@ -2180,7 +2280,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
                 found = f" (found by bisecting a red batch of {bisecting})" if bisecting else ""
                 note = f"; fixer: {item.pop('fixer_note')}" if item.get("fixer_note") else ""
                 item.update(reason=(failures or _first_error(log)) + found + note, finished=_now())
-                _move(queue, item, BOUNCED)
+                _bounce(queue, item)
                 return "bounced"
             for item in members:
                 _requeue(queue, item, f"in red {batch_id} of {len(members)}; bisecting")
@@ -2207,7 +2307,7 @@ def _land_batch(items: list[dict], primary: Path, wt: Path, queue: Path, bisecti
                 item["ff_refusals"] = item.get("ff_refusals", 0) + 1
                 if item["ff_refusals"] >= 3:
                     item.update(reason=why, finished=_now())
-                    _move(queue, item, BOUNCED)
+                    _bounce(queue, item)
                 else:
                     _requeue(queue, item, f"{batch_id}: {why}")
             return "blocked"

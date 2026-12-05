@@ -74,11 +74,16 @@ HARNESSES = ("prompt", "launchd", "cron")
 KINDS = ("agent", "command")
 REQUIRED = ("name", "title", "summary", "kind", "schedule", "runtime-hours", "needs", "cost", "reports")
 KNOWN = set(REQUIRED) | {"command", "disk-gib", "quiet", "journal", "verdict", "status-command",
-                         "runner", "claude-model", "codex-model", "pi-model", "effort", "lands"}
+                         "runner", "claude-model", "codex-model", "pi-model", "effort", "lands",
+                         "branches"}
 RUNNERS = ("claude", "codex", "pi", "field")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,127}$")
-MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc)$")
+MESSAGE_ID = re.compile(r"^\d{8}-\d{6}-\d{6}-(routine|marc|lander)$")
+# Who writes to a routine. Marc and the lander (tools/land.py, telling a routine its branch bounced)
+# write *to* it: their messages wait `unread` for the next run's `mail inbox`.
+SENDERS = ("routine", "marc", "lander")
+INBOUND = ("marc", "lander")
 RECENT = 7
 HISTORY = 30
 LOG_DAYS = 30
@@ -114,8 +119,12 @@ class Routine:
 def parse_routine(path: Path) -> Routine:
     """`---` frontmatter of flat `key: value` lines, then Markdown. Values are kept as strings;
     a regex value is taken literally, so nothing in it needs quoting."""
-    text = path.read_text(encoding="utf-8")
-    routine = Routine(path.parent.name, path.parent, {}, text)
+    return parse_routine_text(path.parent.name, path.parent, path.read_text(encoding="utf-8"))
+
+
+def parse_routine_text(name: str, folder: Path, text: str) -> Routine:
+    """`parse_routine` on text read some other way, such as main's copy through `git show`."""
+    routine = Routine(name, folder, {}, text)
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         routine.errors.append("no frontmatter (the file must begin with ---)")
@@ -139,6 +148,18 @@ def parse_routine(path: Path) -> Routine:
 
 def discover(repo: Path = HERE) -> list[Routine]:
     return [parse_routine(p) for p in sorted((repo / "routines").glob("*/ROUTINE.md"))]
+
+
+def branch_owner(branch: str, routines: list[Routine]) -> str | None:
+    """The routine whose `branches` regex matches the start of *branch*, so a bounce can be told to
+    it even when someone else enqueued the branch (a `lands: no` routine's, landed after review)."""
+    for routine in routines:
+        try:
+            if routine.get("branches") and re.match(routine.get("branches"), branch):
+                return routine.name
+        except re.error:
+            continue
+    return None
 
 
 def find(name: str, repo: Path = HERE) -> Routine:
@@ -296,7 +317,7 @@ def stub_prompt(routine: Routine, paths: dict[str, str], note: str = "") -> str:
         f"paths above wherever it says $REPO, $WORKTREE_BASE or $WORKSPACE. If that file is missing or "
         f"unreadable, change nothing and reply with one line saying so.\n\n"
         f"Mailbox: before starting, run `{tool} mail inbox {routine.name}` for Marc's messages since the "
-        f"last run; where they conflict with the routine's defaults, they win. To leave Marc something "
+        f"last run, and the lander's word on any branch of this routine's that bounced; where Marc's conflict with the routine's defaults, they win. To leave Marc something "
         f"only he can decide, run `{tool} mail post {routine.name} --subject \"...\"` with the message "
         f"on stdin; his answer reaches a later run's inbox ($REPO/routines/MAILBOX.md)."
     )
@@ -1632,7 +1653,7 @@ def message(name: str, message_id: str) -> dict:
 def mail_counts(name: str) -> dict:
     found = messages(name)
     return {"open": sum(m["from"] == "routine" and m.get("state") == "open" for m in found),
-            "unread": sum(m["from"] == "marc" and m.get("state") == "unread" for m in found),
+            "unread": sum(m["from"] in INBOUND and m.get("state") == "unread" for m in found),
             "total": len(found)}
 
 
@@ -1660,8 +1681,8 @@ def anchor_notes(original: dict, notes: list) -> list[dict]:
 
 def post(name: str, sender: str, subject: str, body: str, reply_to: str | None = None,
          notes: list | None = None) -> dict:
-    if sender not in ("routine", "marc"):
-        raise SystemExit("a message is from the routine or from marc")
+    if sender not in SENDERS:
+        raise SystemExit("a message is from the routine, from marc, or from the lander")
     if len(body) > 200_000:
         raise SystemExit("a message is at most 200,000 characters; post a path instead")
     original = message(name, reply_to) if reply_to else None
@@ -1677,7 +1698,8 @@ def post(name: str, sender: str, subject: str, body: str, reply_to: str | None =
             "state": "open" if sender == "routine" else "unread"}
     if anchored:
         item["notes"] = anchored
-    if os.environ.get("FIELD_ROUTINE_RUN_LOG"):
+    # Not the lander's: it was started by whoever started it, so a run log in its environment is a guess.
+    if os.environ.get("FIELD_ROUTINE_RUN_LOG") and sender != "lander":
         item["runLog"] = os.environ["FIELD_ROUTINE_RUN_LOG"]
     _write_message(item)
     if original and original["from"] == "routine" and sender == "marc":
@@ -1688,7 +1710,8 @@ def post(name: str, sender: str, subject: str, body: str, reply_to: str | None =
 
 def set_state(name: str, message_id: str, state: str) -> dict:
     item = message(name, message_id)
-    allowed = {"routine": ("open", "answered", "archived"), "marc": ("unread", "delivered", "archived")}[item["from"]]
+    allowed = {"routine": ("open", "answered", "archived"), "marc": ("unread", "delivered", "archived"),
+               "lander": ("unread", "delivered", "archived")}[item["from"]]
     if state not in allowed:
         raise SystemExit(f"a message from {item['from']} is {', '.join(allowed)}")
     item["state"] = state
@@ -1697,15 +1720,16 @@ def set_state(name: str, message_id: str, state: str) -> dict:
 
 
 def inbox(name: str, peek: bool = False) -> str:
-    """Marc's undelivered messages as the text a run reads, oldest first, each with the message it
-    answers. Marks them delivered unless *peek*."""
-    pending = [m for m in messages(name) if m["from"] == "marc" and m.get("state") == "unread"]
+    """Marc's undelivered messages, and the lander's word that a branch bounced, as the text a run
+    reads, oldest first, each with the message it answers. Marks them delivered unless *peek*."""
+    pending = [m for m in messages(name) if m["from"] in INBOUND and m.get("state") == "unread"]
     if not pending:
-        return f"No new messages from Marc for {name}."
+        return f"No new messages from Marc or the lander for {name}."
     by_id = {m["id"]: m for m in messages(name)}
-    parts = [f"{len(pending)} new message(s) from Marc for {name}:"]
+    parts = [f"{len(pending)} new message(s) for {name}:"]
     for item in pending:
-        parts.append(f"\n--- {item['id']} · {item['at']} · {item['subject']}")
+        sender = "the lander" if item["from"] == "lander" else "Marc"
+        parts.append(f"\n--- {item['id']} · from {sender} · {item['at']} · {item['subject']}")
         quoted = by_id.get(item.get("replyTo") or "")
         notes = item.get("notes") or []
         if quoted and notes:
@@ -2177,6 +2201,11 @@ def check_routine(r: Routine, repo: Path) -> list[str]:
             re.compile(r.get("verdict"))
         except re.error as error:
             faults.append(f"{where}: verdict is not a regex ({error})")
+    if r.get("branches"):
+        try:
+            re.compile(r.get("branches"))
+        except re.error as error:
+            faults.append(f"{where}: branches is not a regex ({error})")
     for linked in re.findall(r"\$REPO/(routines/[\w./-]+|tools/[\w./-]+)", r.body):
         if not (repo / linked).exists():
             faults.append(f"{where}: refers to $REPO/{linked}, which does not exist")
@@ -2403,13 +2432,13 @@ def main(argv: list[str] | None = None) -> int:
     p_stop.add_argument("--json", action="store_true")
     p_mail = sub.add_parser("mail", help="A routine's mailbox (routines/MAILBOX.md).")
     mail = p_mail.add_subparsers(dest="mail", required=True)
-    m_inbox = mail.add_parser("inbox", help="For a run: Marc's new messages, marked delivered.")
+    m_inbox = mail.add_parser("inbox", help="For a run: Marc's new messages and the lander's bounces, marked delivered.")
     m_inbox.add_argument("name", nargs="?", default=os.environ.get("FIELD_ROUTINE_NAME"))
     m_inbox.add_argument("--peek", action="store_true")
     m_post = mail.add_parser("post", help="Leave Marc a message (body on stdin).")
     m_post.add_argument("name", nargs="?", default=os.environ.get("FIELD_ROUTINE_NAME"))
     m_post.add_argument("--subject", default="")
-    m_post.add_argument("--from", dest="sender", choices=("routine", "marc"), default="routine")
+    m_post.add_argument("--from", dest="sender", choices=SENDERS, default="routine")
     m_post.add_argument("--json", action="store_true")
     m_reply = mail.add_parser("reply", help="Answer a message (body on stdin); from Marc unless --from routine.")
     m_reply.add_argument("name")

@@ -14,6 +14,7 @@ journal: nightly/consolidate-journal
 reports: git:nightly/consolidate-journal:reports
 verdict: (?m)(\d+ merge / \d+ continue(?: / \d+ delete)?)|^_?(skipped[^\n]*)
 lands: no
+branches: ^nightly/consolidate/\d
 ---
 
 # Nightly consolidation

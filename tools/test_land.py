@@ -109,7 +109,8 @@ class LandQueueTest(unittest.TestCase):
             # Not the lander's own GRADLE_USER_HOME, which it exports to the guard running this suite:
             # inherited, the test lander's watchdog ran `gradlew --stop` in a fixture with no gradlew,
             # and the wedge test stayed pending on every landing that ran checkPythonTools.
-            **{k: v for k, v in os.environ.items() if k != "GRADLE_USER_HOME"},
+            # Nor a routine run's: nightly CI runs this suite, and a fixture bounce must not be told to it.
+            **{k: v for k, v in os.environ.items() if k != "GRADLE_USER_HOME" and not k.startswith("FIELD_ROUTINE_")},
             "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
             "FIELD_LAND_BY": "test-agent",
@@ -117,6 +118,8 @@ class LandQueueTest(unittest.TestCase):
             "FIELD_LAND_GRADLE_HOME": "shared",
             # Never ask the real claude; the fixer tests switch on a stub.
             "FIELD_LAND_FIXER": "off",
+            # Never post to the real ~/.afield/routines; the mailbox tests point this at the fixture.
+            "FIELD_LAND_ROUTINE_MAIL": "off",
         }
         self.primary.mkdir()
         self.git(self.primary, "init", "-q", "-b", "main")
@@ -294,6 +297,52 @@ class LandQueueTest(unittest.TestCase):
         status = self.land(self.primary, "status")
         self.assertIn("bounced", status.stdout)
         self.assertIn("a guard failed", status.stdout)
+
+    # ------------------------------------------------------------------ telling the routine
+
+    def routine_on_main(self, name: str, branches: str) -> None:
+        folder = self.primary / "routines" / name
+        folder.mkdir(parents=True)
+        (folder / "ROUTINE.md").write_text(f"---\nname: {name}\nbranches: {branches}\n---\n\n# {name}\n")
+        self.git(self.primary, "add", "-A")
+        self.git(self.primary, "commit", "-qm", f"routine {name}")
+
+    def mail(self, routine: str) -> list[dict]:
+        folder = Path(self._tmp.name) / "mail" / routine / "mailbox"
+        return [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+
+    def test_a_bounce_reaches_the_mailbox_of_the_routine_that_made_the_branch(self) -> None:
+        # 2026-12-05: a self-improve branch, enqueued by Marc after review, bounced; nobody told
+        # self-improve, whose next run would have fixed it.
+        self.routine_on_main("nightly", r"^nightly-\d")
+        self.env["FIELD_LAND_ROUTINE_MAIL"] = str(Path(self._tmp.name) / "mail")
+        self.land(self.branch_with("nightly-1-broken", "BREAKS"), "enqueue")
+        self.land(self.branch_with("claude-fine", "fine.txt"), "enqueue")
+        self.run_lander()
+        self.assertEqual(self.states(), {"nightly-1-broken": "bounced", "claude-fine": "landed"})
+        [message] = self.mail("nightly")
+        self.assertEqual((message["from"], message["state"]), ("lander", "unread"))
+        self.assertEqual(message["subject"], "Bounced: nightly-1-broken")
+        self.assertIn("a guard failed", message["body"])
+        self.assertIn("work on nightly-1-broken", message["body"])
+        status = self.land(self.primary, "status").stdout
+        self.assertIn(f"told nightly's mailbox ({message['id']})", status)
+
+    def test_the_run_that_enqueued_a_branch_is_told_before_any_pattern(self) -> None:
+        self.routine_on_main("nightly", r"^nightly-\d")
+        self.routine_on_main("ci", r"^ci-")
+        self.env["FIELD_LAND_ROUTINE_MAIL"] = str(Path(self._tmp.name) / "mail")
+        self.env["FIELD_ROUTINE_NAME"] = "ci"
+        self.land(self.branch_with("nightly-2-broken", "BREAKS"), "enqueue")
+        self.run_lander()
+        # A branch no routine claims, from a run whose routine main does not have, tells nobody.
+        self.env["FIELD_ROUTINE_NAME"] = "not-on-main"
+        self.land(self.branch_with("stray-broken", "BREAKS"), "enqueue")
+        self.run_lander()
+        self.assertEqual(self.states(), {"nightly-2-broken": "bounced", "stray-broken": "bounced"})
+        self.assertEqual([m["subject"] for m in self.mail("ci")], ["Bounced: nightly-2-broken"])
+        self.assertEqual(self.mail("nightly"), [])
+        self.assertFalse((Path(self._tmp.name) / "mail" / "not-on-main").exists())
 
     # ------------------------------------------------------------------ red on main already
 
