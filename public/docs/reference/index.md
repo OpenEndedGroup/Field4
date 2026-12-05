@@ -738,7 +738,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46020 public symbols across 2040 source files**, 27831 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46021 public symbols across 2040 source files**, 27832 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -767,7 +767,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Audio AI](audio-ai.md) | 22 | 592 | 592 (100%) | The client half of Field Audio: a separate HTTP/WebSocket service that runs generative and analysis models over audio, and the typed vocabulary a box talks to it in. |
 | [Languages](languages.md) | 137 | 3419 | 1741 (50%) | Field's small languages, from the host side. |
 | [Workspace](workspace.md) | 269 | 3783 | 1633 (43%) | The box's own surroundings: properties, persistence, and the handful of names every box already has in scope. |
-| [AI4](ai4.md) | 109 | 2417 | 925 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
+| [AI4](ai4.md) | 109 | 2418 | 926 (38%) | AI4 is the agent that lives inside Field: the chat panel on every box, the document chat, editor completion, and headless agent tasks. |
 | [Machine learning](machine-learning.md) | 39 | 980 | 592 (60%) | Models small enough to train inside a box, in plain Kotlin, while you watch. |
 | [Animation](animation.md) | 10 | 186 | 43 (23%) |  |
 | [Execution](execution.md) | 2 | 9 | 9 (100%) |  |
@@ -1924,7 +1924,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>inference/<wbr>onnx/<wbr></small> [OnnxRuntime.kt](machine-learning.md#onnxruntime-kt) | Machine learning | 21 | 16 | ONNX models, running inside Field. | [Depth and CLIP: neural vision in a box](../onnx.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>inference/<wbr>onnx/<wbr></small> [OnnxSmokeTest.kt](machine-learning.md#onnxsmoketest-kt) | Machine learning · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>lighting/<wbr></small> [OpaqueRayScene.kt](graphics.md#opaquerayscene-kt) | Graphics | 11 | 4 | Opaque triangle geometry for ray-query visibility, as used by `DirectLighting` for shadows. | [Direct lighting](../direct_lighting.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>models/<wbr></small> [OpenAiCredentials.kt](ai4.md#openaicredentials-kt) | AI4 | 65 | 9 | Where Field's AI features find their provider, API key, endpoint and model names. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>models/<wbr></small> [OpenAiCredentials.kt](ai4.md#openaicredentials-kt) | AI4 | 66 | 10 | Where Field's AI features find their provider, API key, endpoint and model names. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>models/<wbr></small> [OpenAiIdeCodexBridge.kt](ai4.md#openaiidecodexbridge-kt) | AI4 | 19 | 5 | The OpenAI implementation of `LlmBridge`: Field's agent loop over the Responses API. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>neural/<wbr></small> [OpenDlssNrDiagnostics.kt](internal.md#opendlssnrdiagnostics-kt) | Internal · internal | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr>neural/<wbr></small> [OpenDlssNrGpuSmoke.kt](graphics.md#opendlssnrgpusmoke-kt) | Graphics · internal | 2 | 1 |  |  |
