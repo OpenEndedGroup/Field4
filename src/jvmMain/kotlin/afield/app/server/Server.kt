@@ -3920,6 +3920,20 @@ class Server {
                 Handled.yes
             })
 
+            handlers["nest-list-request"] = mutableSetOf({ message, reply ->
+                val request = Json.decodeFromJsonElement<afield.app.protocol.NestListRequest>(message.payload!!)
+                val info = thisSessionInfo.get()
+                val nest = info.boxes[request.uid]
+                if (nest != null) {
+                    val rows = nestListRows(nest, File(info.filename).takeIf { it.isDirectory })
+                    reply(
+                        Message(message.replyTo ?: "nest-list-response")
+                            .payload(afield.app.protocol.NestListResponse(request.uid, rows))
+                    )
+                }
+                Handled.yes
+            })
+
             handlers["custom-marking-fire"] = mutableSetOf({ message, reply ->
                 val fire = Json.decodeFromJsonElement<CustomMarkingFire>(message.payload!!)
                 val ownerSession = thisSessionInfo.get()

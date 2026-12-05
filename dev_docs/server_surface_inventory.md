@@ -321,7 +321,7 @@ the file, and the reach is described per file below in prose that a human checke
 
 | declaring file | commands |
 | --- | --- |
-| `Server.kt` | 63 |
+| `Server.kt` | 64 |
 | `agent_backdoor.kt` | 28 |
 | `history.kt` | 14 |
 | `executing.kt` | 10 |
@@ -527,6 +527,7 @@ reach to a client that `agent-eval` and `launch-all` already let run arbitrary c
 | `macro-transcript-command` | `Server.kt` |
 | `memory-eval` | `agent_backdoor.kt` |
 | `name-history-version` | `history.kt` |
+| `nest-list-request` | `Server.kt` |
 | `notation-anchor-selection` | `NotationServer.kt` |
 | `notation-scene` | `NotationServer.kt` |
 | `notation-selection` | `NotationServer.kt` |

@@ -2751,3 +2751,24 @@ data class BoxCostSnapshot(
     val boxes: List<BoxCostBox> = emptyList(),
     val functions: List<BoxCostFunction> = emptyList(),
 )
+
+/** Asks for the list view of the boxes nested in [uid] (the nest panel's list mode). */
+@Serializable
+data class NestListRequest(val uid: String)
+
+/**
+ * One row of a nest's list view. [modified] is epoch milliseconds of the newest sidecar file the box
+ * has on disk, or null when it has none yet; [size] counts the UTF-8 bytes of its persisted text.
+ */
+@Serializable
+data class NestListRow(
+    val uid: String,
+    val name: String,
+    val modified: Long?,
+    val size: Long,
+    val properties: List<String>,
+    val nestedCount: Int
+)
+
+@Serializable
+data class NestListResponse(val uid: String, val rows: List<NestListRow>)
