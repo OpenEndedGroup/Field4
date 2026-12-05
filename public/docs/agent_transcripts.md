@@ -461,6 +461,17 @@ and `ge`. For a variable with units, see `string sheet` in [physical_piano](#phy
 
 [Open →](offline.html?file=assets/agent_transcripts/spreadsheet_constraints/metadata.edn)
 
+### rail_cube
+
+**Rail Cube train-track layouts.** The 47-point trefoil layout with a slider that builds it block by
+block, scored and checked for a knot, and a launched search that finds every layout of a medium set
+of blocks while you watch.
+See [Rail Cube Layouts](rail_cube.md).
+
+![A 9 by 7 by 6 box of translucent coloured cubes with a pale rail winding through them in a trefoil knot](assets/rail_cube/trefoil.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/rail_cube/metadata.edn)
+
 ### marf_field_clocks
 
 Three boxes make the [MARF field-clock](marf.md) distinction visible. The first prints four
