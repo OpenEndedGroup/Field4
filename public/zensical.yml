@@ -301,6 +301,7 @@ nav:
       - Merge Trees & Contour Trees: contour_trees.md
       - Vector Field Topology: vector_field_topology.md
       - Mapper Graphs of Point Clouds: mapper.md
+      - Flag Complexes & Graph Reductions: flag_complexes.md
       - Principal Curves: principal_curves.md
       - Vectorizing Drawings (Polyvector): polyvector.md
       - Chaining Geometry Extensions: geometry_chains.md
