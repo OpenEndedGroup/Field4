@@ -36,13 +36,25 @@ import { WebLinksAddon } from "/xterm/addon-web-links.mjs";
 // Closing or reloading this page detaches; the process keeps running, and re-opening replays it.
 const id = new URLSearchParams(location.search).get("id") || "";
 const $ = name => document.getElementById(name);
+// A link opens in the OS's default browser, through the server (POST /api/open-external). Both
+// kinds go there: an address WebLinksAddon finds in the text, and an OSC 8 hyperlink, which
+// `claude` prints and which xterm's own handler would first confirm() and then hand to
+// window.open(), where Field's Electron makes it an empty Welcome tab.
+const openExternal = (event, uri) => {
+    event?.preventDefault?.();
+    fetch("/api/open-external", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: uri }) })
+        .then(r => { if (!r.ok) r.text().then(text => console.warn(`open-external ${uri}: ${r.status} ${text}`)); })
+        .catch(error => console.warn(`open-external ${uri}: ${error}`));
+};
 const term = new Terminal({
     fontFamily: '"Iosevka Web", Menlo, monospace', fontSize: 13, cursorBlink: true, scrollback: 20000,
     allowProposedApi: true, theme: { background: "#000000" },
+    // file:// too: the server opens it with the file's default application and refuses other schemes.
+    linkHandler: { activate: openExternal, allowNonHttpProtocols: true },
 });
 const fit = new FitAddon();
 term.loadAddon(fit);
-term.loadAddon(new WebLinksAddon((event, uri) => window.open(uri, "_blank", "noopener")));
+term.loadAddon(new WebLinksAddon(openExternal));
 term.open($("terminal"));
 fit.fit();
 term.focus();
