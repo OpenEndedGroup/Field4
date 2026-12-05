@@ -422,7 +422,14 @@ function renderAdd(editing = null, current = {}) {
           contextTokens: contextTokens.value.trim() ? Number(contextTokens.value.trim()) : null,
           ...(keyEnv.value.trim() ? { key: [{ env: keyEnv.value.trim() }, ...(current.key || [])] } : current.key ? { key: current.key } : {}) };
     const target = editing || name.value.trim();
-    if (!target) { status.className = "status-line bad"; status.textContent = "Give it a name."; return; }
+    const refuse = (why) => { status.className = "status-line bad"; status.textContent = why; };
+    if (!target) return refuse("Give it a name.");
+    if (!/^[a-z0-9][a-z0-9._-]{0,47}$/.test(target)) return refuse(`A name is lower-case letters, digits, '.', '_' and '-': try ${target.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[^a-z0-9]+/, "") || "openrouter"}.`);
+    // Never send a pasted key as a variable name: llms.json would keep it and this page would show it.
+    if (keyEnv.value.trim() && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(keyEnv.value.trim())) {
+      keyEnv.value = "";
+      return refuse("Key variable is the name of an environment variable, such as OPENROUTER_API_KEY, and the field is cleared. To use the key itself, leave it blank, register, then paste the key into the new card and press Save key.");
+    }
     const done = await act({ action: editing ? "change" : "add", registration: target, fields: JSON.stringify(fields) }, editing ? `Saved ${target}.` : `Registered ${target}.`);
     if (done) renderAdd();
   } });

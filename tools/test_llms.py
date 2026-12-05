@@ -240,6 +240,14 @@ class Editing(Isolated):
         with self.assertRaises(SystemExit):
             llms.set_key("claude", "x")
 
+    def test_a_pasted_key_is_not_a_key_variable(self) -> None:
+        with self.assertRaises(SystemExit) as refused:
+            llms.add("router", {"provider": "openrouter", "key": [{"env": "sk-or-v1-0123abcd"}]})
+        self.assertIn("environment variable", str(refused.exception))
+        self.assertNotIn("sk-or-v1-0123abcd", llms.registry_path().read_text() if llms.registry_path().exists() else "")
+        llms.add("router", {"provider": "openrouter", "key": [{"env": "MY_ROUTER_KEY"}]})
+        self.assertEqual(llms.load()["registrations"]["router"]["key"], [{"env": "MY_ROUTER_KEY"}])
+
     def test_key_sources_in_order(self) -> None:
         reg = {"provider": "openai", "key": [{"env": "TEST_LLMS_KEY"}, {"file": str(self.dir / "k.txt")}]}
         self.assertIsNone(llms.read_key(reg))

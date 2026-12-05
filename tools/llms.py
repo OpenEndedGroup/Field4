@@ -57,6 +57,7 @@ CATALOG_FILE = HERE / "src" / "commonMain" / "resources" / "llms_catalog.json"
 CONFIG_DIR = Path(os.environ.get("AFIELD_CONFIG_DIR") or Path.home() / ".afield").expanduser()
 VERSION = 1
 NAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,47}$")
+ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]{0,127}$")
 CLIS = ("claude", "codex", "pi", "field")
 PROVIDERS = ("openai", "openrouter", "anthropic", "local")
@@ -851,6 +852,10 @@ def validate(fields: dict) -> dict:
         for source in reg["key"]:
             if not (isinstance(source, dict) and len(source) == 1 and next(iter(source)) in ("env", "file", "command", "ant")):
                 raise SystemExit(f"{source!r}: a key source is {{env|file|command|ant: ...}}")
+            # A pasted key in the variable field would be written into llms.json and shown on the page.
+            if "env" in source and not ENV_NAME.match(str(source["env"])):
+                raise SystemExit("a key variable is the name of an environment variable, such as OPENROUTER_API_KEY; "
+                                 "to use a key itself, register first and save it on the registration's card")
     if "contextTokens" in reg:
         reg["contextTokens"] = int(reg["contextTokens"])
     return reg
