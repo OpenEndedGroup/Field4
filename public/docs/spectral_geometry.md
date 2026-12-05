@@ -236,8 +236,8 @@ with Manifold Harmonics*](https://onlinelibrary.wiley.com/doi/10.1111/j.1467-865
 ### Growing a shell from its rest metric
 
 The [**Growing shell**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/growing-shell_code_.kt)
-box in the spectral-geometry template starts from a slightly lumpy sphere and grows its surface
-area until it folds, without the surface ever passing through itself. Select it and launch it
+box in the spectral-geometry template starts with a slightly lumpy sphere and grows its surface
+until it folds, without passing through itself. Select it and launch it
 with ++alt+arrow-up++. The shell grows in front of you for 240 cycles, and then **Growth stage**
 scrubs back through it. With the box's starting settings it reaches about 2.6 times
 the seed's area:
@@ -275,9 +275,8 @@ display, with a count of edges that bend more than 45°.
 ### Brain coral
 
 The [**Brain coral**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/brain-coral_code_.kt)
-box grows a maze of walls out of a sphere, like the ridges of a brain coral. Instead of moving
-a mesh, it grows a fold pattern and a layer of material over the sphere for 1,800 steps, then
-builds the walls from them. **Area pressure** amplifies small folds and bending sets their spacing.
+box grows a maze of walls out of a sphere, like the ridges of a brain coral. It grows a fold
+pattern and a layer of material over the sphere for 1,800 steps, then builds the walls from them. **Area pressure** amplifies small folds and bending sets their spacing.
 Material accumulates where the folds rise. The box measures cotangent mean curvature on the
 current 3D mesh, and **Curvature bias** feeds faster growth where that surface bends. Increase
 **Growth depth** to let the walls build up around the channels. Scrub **Growth stage** to
@@ -301,9 +300,9 @@ material field directly, with controls for crest ribs and shared edge refinement
 ### Curvature growth
 
 The [**Curvature growth**](https://github.com/OpenEndedGroup/Field4/blob/main/templates/spectral-geometry/growth_code_.kt)
-box grows a coral head upward one ring at a time, a surface of revolution whose lip flares as it
-rises. Each new ring's radius comes from the rings below it: **Tip feeding** adds material in
-pulses over the growth, and **Curvature response** widens or narrows the ring depending on how
+box grows a coral head upward one ring at a time. The resulting surface of revolution flares at
+the lip as it rises. Each new ring's radius comes from the rings below it: **Tip feeding** adds
+material in pulses over the growth, and **Curvature response** widens or narrows the ring depending on how
 the profile bends there. Every ring has its own height, so even a lip that curls outward never
 meets the wall beneath it.
 

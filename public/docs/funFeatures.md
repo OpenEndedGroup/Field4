@@ -415,7 +415,7 @@ Supported features include integration with other boxes' variables — changing 
 ## Actors / Message-passing
 
 A box registers the messages it can handle with [`onMessage<T>`](reference/internal.md#actors-kt--onmessage).
-The handler runs with a [`MessageScope`](reference/internal.md#actors-kt-messagescope), which exposes the message as `payload` and lets it [`reply`](reference/internal.md#actors-kt--messagescope--reply).
+Inside the handler, a [`MessageScope`](reference/internal.md#actors-kt-messagescope) gives you the message as `payload` and lets you [`reply`](reference/internal.md#actors-kt--messagescope--reply).
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -425,7 +425,7 @@ onMessage<Vec2> {
 ```
 
 This handler glides a disc to the point it receives, then replies with the number of frames it took.
-Each call to [`frame()`](reference/internal.md#actors-kt--messagescope--frame) lets the frame loop run before the handler continues. Box 5 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sets up `at` and draws the disc with `draw()`.
+Each call to [`frame()`](reference/internal.md#actors-kt--messagescope--frame) waits for the next frame before the handler continues. Box 5 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sets up `at` and draws the disc with `draw()`.
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -454,7 +454,7 @@ onMessage<Vec2> {
 ```
 
 Another box can queue a message with [`send(payload)`](reference/internal.md#actors-kt--send) and carry on.
-[`sendAndAwait`](reference/internal.md#actors-kt--sendandawait) waits for a reply or returns a result with no reply. Put it in a [`go { }`](reference/internal.md#actors-kt--go) block, which runs on the frame loop and stops when its box does. Run this from a second box after running the glider. Change `destination` and run the sender again to try another point.
+[`sendAndAwait`](reference/internal.md#actors-kt--sendandawait) waits for a reply or for the handler to finish, and returns a result that may contain a reply. Put it in a [`go { }`](reference/internal.md#actors-kt--go) block, which runs on the frame loop and stops when its box does. Run this from a second box after running the glider. Change `destination` and run the sender again to try another point.
 
 ```diffstatic {data-lang=kotlin}
 :::static

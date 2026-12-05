@@ -441,10 +441,10 @@ A slot stores a view rather than a box reference. Restoring one reapplies, in th
 - the property that was open in the editor
 - the editor cursor line and column
 
-The move takes a second: the camera glides to the saved view, zooming as it goes, while the boxes of
-layers the slot shows or hides fade in or out, and boxes with a layout of their own on the slot's
-active layer slide into it. Any pan or zoom of your own stops the glide where it is. A slot saved
-on a split canvas, or restored on one, jumps instead.
+The move takes a second: the camera glides and zooms to the saved view. Boxes on layers the slot
+shows or hides fade in or out, and boxes with their own layout on the slot's active layer slide
+into place. Pan or zoom to stop the glide where it is. A slot saved or restored on a split canvas
+jumps instead.
 
 ### The bookmarks panel
 
@@ -530,7 +530,7 @@ count. Click a layer's eye to show or hide it (++shift++-click to show only that
 active layer with its radio button. **Solo** shows only that layer and makes it active, **Show all**
 brings every layer back, and **Move selection to active layer** puts the selected boxes on the
 active layer. The last visible layer cannot be hidden. If the document has a drawing, it has a
-`drawing` row of its own, whose eye shows or hides it. Boxes, and the drawing, fade as their layer
+`drawing` row of its own, whose eye shows or hides it. Boxes and the drawing fade as their layer
 comes and goes. [Layers](layers.md) covers how a box names
 its layers, and how each layer keeps its own layout.
 
