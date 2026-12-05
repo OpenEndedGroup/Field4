@@ -71,6 +71,8 @@
         await sleep(300);
         check(category('a')[0] === exiting && !exiting.classList.contains('field-toast-exit'), 'Updating an exiting category cancels its pending removal');
         check(bubbles().length === 4 && category('b').length === 0, 'Overflow retains four toasts and protects the updated one');
+        const leftToRight = bubbles().slice().sort((x, y) => parseFloat(x.style.left) - parseFloat(y.style.left)).map(node => node.cat);
+        check(leftToRight.join() === 'a,e,d,c', 'The most recently posted or updated toast sits leftmost');
         clear();
         w.notify('Anonymous one');
         w.notify('Anonymous two');
