@@ -84,8 +84,8 @@ coefficients, lowest power first:
 ```diffstatic {data-lang=kotlin}
 import afield.geometry.railcube.*
 
-println(RailLayout.parse(RailCube.TREFOIL_47).metrics().alexander)   // t² − t + 1, the trefoil
-println(RailLayout.parse("XSRRRSXSLLLS").metrics().alexander)        // 1: a flat figure eight is unknotted
+println(RailLayout.parse(RailCube.TREFOIL_47).metrics().alexander) // t² − t + 1, the trefoil
+println(RailLayout.parse("XSRRRSXSLLLS").metrics().alexander) // 1: a flat figure eight is unknotted
 ```
 
 ## Building a layout block by block
@@ -185,11 +185,17 @@ fun draw() {
     val latest = search.solutions.lastOrNull()?.let { RailLayout.parse(it.route) }
     three(name = "rail-search", width = 900, height = 440) {
         columns(2)
-        panel(title = "searching: ${partial.letters}", caption = "%,d blocks tried".format(search.nodes),
-            camera = RailCubeDrawing.camera())
+        panel(
+            title = "searching: ${partial.letters}",
+            caption = "%,d blocks tried".format(search.nodes),
+            camera = RailCubeDrawing.camera(),
+        )
         railLayout(partial, closeCalls = false, panel = 0)
-        panel(title = "layouts found: ${search.solutionCount}", caption = latest?.letters ?: "none yet",
-            camera = RailCubeDrawing.camera())
+        panel(
+            title = "layouts found: ${search.solutionCount}",
+            caption = latest?.letters ?: "none yet",
+            camera = RailCubeDrawing.camera(),
+        )
         if (latest != null) railLayout(latest, panel = 1)
     }
 }
