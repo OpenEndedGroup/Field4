@@ -31,6 +31,19 @@ import routines  # noqa: E402
 REPO = Path(__file__).resolve().parent.parent
 
 
+def wait_until(condition, timeout: float = 60.0) -> bool:
+    """Poll *condition* until it holds or *timeout* wall-clock seconds pass. Deadlines here are
+    generous because the lander and nightly runs share a host at load 25+, where a Python child
+    can take seconds to start; an idle run returns as soon as the condition holds."""
+    deadline = time.monotonic() + timeout
+    while True:
+        if condition():
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+
+
 def write_routine(root: Path, name: str, **meta: str) -> Path:
     fields = {"name": name, "title": f"Title {name}", "summary": "s", "kind": "agent", "schedule": "0 1 * * *",
               "runtime-hours": "1", "needs": "n", "cost": "c", "reports": "runs"}
@@ -79,7 +92,6 @@ class FieldScheduler(Isolated):
         self.assertEqual(state["exit"], 3)
 
     def test_detached_ticks_start_overlapping_routines_side_by_side_once_each(self):
-        import time
         env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
         env.start()
         self.addCleanup(env.stop)
@@ -87,8 +99,14 @@ class FieldScheduler(Isolated):
         stamps.mkdir()
         for name in ("alpha", "beta"):
             script = self.tmp / f"{name}.py"
-            script.write_text(f"import time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).write_text(str(time.time()))\n"
-                              "time.sleep(1.5)\n")
+            other = "beta" if name == "alpha" else "alpha"
+            # A rendezvous, not a stopwatch: each exits 0 only if it sees the other start while it
+            # still runs, which a scheduler that waited for the first could never give it.
+            script.write_text(f"import sys, time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).touch()\n"
+                              "deadline = time.monotonic() + 60\n"
+                              f"while not Path({str(stamps / other)!r}).exists():\n"
+                              "    if time.monotonic() > deadline: sys.exit(7)\n"
+                              "    time.sleep(0.05)\n")
             # Due this very minute, so the slot is open whichever minute the test runs in.
             now = routines.local_clock()
             write_routine(self.tmp, name, kind="command", command=shlex.join([sys.executable, str(script)]),
@@ -97,21 +115,17 @@ class FieldScheduler(Isolated):
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
-            for _ in range(50):
-                if all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock())) for r in routines_):
-                    break
-                time.sleep(0.1)
+            self.assertTrue(wait_until(lambda: all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock()))
+                                                   for r in routines_)), "a dispatched routine never claimed its slot")
             self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
         self.assertEqual(out.getvalue().count("dispatched"), 2, out.getvalue())
-        for _ in range(100):
-            if all((stamps / n).exists() for n in ("alpha", "beta")) and not any(routines._running(n) for n in ("alpha", "beta")):
-                break
-            time.sleep(0.1)
-        started = [float((stamps / n).read_text()) for n in ("alpha", "beta")]
-        self.assertLess(abs(started[0] - started[1]), 1.0, "the second waited for the first")
+        def finished(name):
+            path = routines.RUN_LOGS / name / "last-run.json"
+            return path.exists() and not routines._running(name)
+        self.assertTrue(wait_until(lambda: all(finished(n) for n in ("alpha", "beta")), timeout=120), "the routines never finished")
         for name in ("alpha", "beta"):
             state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
-            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
+            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"), f"{name} never saw the other running beside it")
 
     def test_claude_routine_runs_in_auto_mode_with_every_tool(self):
         # the playbooks wait on builds with Monitor and launch agents with Agent; a fixed tool list
@@ -160,16 +174,23 @@ class FieldScheduler(Isolated):
                   "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
                   f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
                   "time.sleep(60)\n")
-        with self.assertRaises(subprocess.TimeoutExpired):
-            routines.run_bounded([sys.executable, "-c", script], timeout=2, input=None)
+        # The cap must fire after the script has started its child; on a loaded host the script's
+        # own start can outlast a short cap, so lengthen it until the child exists.
+        for cap in (2, 10, 60):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                routines.run_bounded([sys.executable, "-c", script], timeout=cap, input=None)
+            if pid_file.exists() and pid_file.read_text():
+                break
+        else:
+            self.fail("the capped script never started its child")
         child = int(pid_file.read_text())
-        for _ in range(50):
+        def gone():
             try:
                 os.kill(child, 0)
             except ProcessLookupError:
-                break
-            time.sleep(0.1)
-        else:
+                return True
+            return False
+        if not wait_until(gone, timeout=30):
             os.kill(child, signal.SIGKILL)
             self.fail("the command in its own process group outlived the capped run")
 
@@ -1001,22 +1022,13 @@ class Factory(Isolated):
         routine = routines.find("slow", self.tmp)
         # The child process computes RUN_LOGS from HOME, the same folder the patch points this one at.
         routines.start(routine, self.tmp)
-        import time
         def child_started():
             return any("started" in log.read_text() for log in (routines.RUN_LOGS / "slow").glob("2*.log"))
-        for _ in range(100):
-            if routines._running("slow") and child_started():
-                break
-            time.sleep(0.1)
-        self.assertTrue(routines._running("slow"))
+        self.assertTrue(wait_until(lambda: routines._running("slow") and child_started()), "the background run never started")
         with self.assertRaises(SystemExit):
             routines.start(routine, self.tmp)
         routines.stop(routine)
-        for _ in range(100):
-            if not routines._running("slow"):
-                break
-            time.sleep(0.1)
-        self.assertFalse(routines._running("slow"))
+        self.assertTrue(wait_until(lambda: not routines._running("slow")), "stop did not end the run")
         state = json.loads((routines.RUN_LOGS / "slow" / "last-run.json").read_text())
         self.assertEqual((state["exit"], state["trigger"]), (130, "manual"))
 
