@@ -4533,6 +4533,23 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
             screenshot=shell_join(["screenshot-editor", "@last", "{screenshot}", "--no-pan", "--timeout", pw_timeout]),
         ),
         UiRegression(
+            id="println-moved-lines",
+            description="After a box is rewritten and run again, println output sits under the lines that print now, no panel from the previous run remains, and a panel stays under its line when a line is typed above it and it resizes.",
+            commands=[
+                "new-box --name PrintlnMovedLines",
+                shell_join(["set", "@last", "code", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines-before.kt")]),
+                "editor-open @last --property code",
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                "sleep 0.5",
+                shell_join(["set", "@last", "code", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines.kt")]),
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-editor", "@last", "{screenshot}", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
             id="editor-open-edit-sync",
             description="Monaco edits sync to the selected box and survive property switches.",
             commands=[
