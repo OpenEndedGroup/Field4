@@ -165,6 +165,10 @@ import kotlin.math.roundToLong
  * [StackSLNumericFormKind] — make the plan report [CodeBlendPlan.runtimeCapable] false, and a
  * RUNTIME request over one of those falls back to STATIC and says so.
  *
+ * [CodeBlendMode.MIX] skips the alignment altogether. Its plan is a single fork whose two sides are
+ * the two whole programs, so the blend runs both and mixes what they return — the cross-fade of two
+ * outputs that STATIC and RUNTIME are the alternative to. Like RUNTIME it compiles once.
+ *
  * ## The push-constant convention
  *
  * A StackSL program can only read what the host has already put in the shader, and a `stack.auto`
@@ -225,6 +229,19 @@ enum class CodeBlendMode {
      * from — see [SourceBackedBlock].
      */
     RUNTIME,
+
+    /**
+     * Run both whole programs and mix what they return — a cross-fade of the two keyframes' outputs,
+     * with no alignment of their code at all.
+     *
+     * The plan is one [CodeBlendFork] whose two sides are the two complete sources, so the blended
+     * program is `kfFork(t, { left }, { right })` (Kotlin) or the StackSL fork spelling. Like
+     * [RUNTIME] it compiles once and reads `t` at run time. What can be mixed is what [kfMixValues]
+     * can mix: two lists of different lengths, a `String`, a `Boolean` hold the left value until
+     * `t` reaches 1. A StackSL program with a `: definition ;` in it, or one whose whole program
+     * cannot be forked, steps instead.
+     */
+    MIX,
 }
 
 /**
@@ -531,7 +548,9 @@ class CodeBlendPlan internal constructor(
     /**
      * The mode this plan can actually deliver, which is [CodeBlendOptions.mode] unless something
      * stopped it: a structural divergence drops any mode to [CodeBlendMode.STEP], and a
-     * literal-only site drops [CodeBlendMode.RUNTIME] to [CodeBlendMode.STATIC].
+     * literal-only site drops [CodeBlendMode.RUNTIME] to [CodeBlendMode.STATIC]. A
+     * [CodeBlendMode.MIX] plan drops to [CodeBlendMode.STEP] only when its whole-program fork could
+     * not be built.
      */
     val effectiveMode: CodeBlendMode = when {
         options.mode == CodeBlendMode.STEP -> CodeBlendMode.STEP
@@ -546,6 +565,8 @@ class CodeBlendPlan internal constructor(
     /** Why [effectiveMode] is not [CodeBlendOptions.mode], or "" when it is. */
     val downgradeReason: String get() = when {
         !downgraded -> ""
+        options.mode == CodeBlendMode.MIX ->
+            "a StackSL program with a definition in it, or one that does not compile as a fork, cannot be mixed whole; stepping instead"
         !blendable -> "the two sources differ structurally in ${divergences.size} place(s); stepping instead"
         else -> "${movingSites.count { !it.runtimeCapable }} moving site(s) can only be blended by " +
             "rewriting the source, so this recompiles per t"
@@ -787,7 +808,8 @@ fun planStackSLCodeBlend(
     right: String,
     options: CodeBlendOptions = CodeBlendOptions()
 ): CodeBlendPlan =
-    buildPlan(CodeBlendLanguage.STACKSL, left, right, options, stackSLBlendTokens(left), stackSLBlendTokens(right))
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.STACKSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.STACKSL, left, right, options, stackSLBlendTokens(left), stackSLBlendTokens(right))
 
 /**
  * Align two Kotlin expressions and report what a blend between them would do.
@@ -808,7 +830,8 @@ fun planKotlinCodeBlend(
     right: String,
     options: CodeBlendOptions = CodeBlendOptions()
 ): CodeBlendPlan =
-    buildPlan(CodeBlendLanguage.KOTLIN, left, right, options, kotlinBlendTokens(left), kotlinBlendTokens(right))
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.KOTLIN, left, right, options)
+    else buildPlan(CodeBlendLanguage.KOTLIN, left, right, options, kotlinBlendTokens(left), kotlinBlendTokens(right))
 
 // ---------------------------------------------------------------------------------------------
 // Lexing
@@ -1759,6 +1782,53 @@ private fun growForks(
 // ---------------------------------------------------------------------------------------------
 
 /**
+ * The [CodeBlendMode.MIX] plan: no sites, and one fork whose sides are the two whole sources.
+ *
+ * Two identical sources need no fork. A StackSL pair gets its fork only if the compiler accepts it
+ * the way it accepts any other fork — each side, with the other's value dropped, compiles to its own
+ * root function — and never across a `: definition ;`; otherwise the plan has a single divergence
+ * standing for the whole program and steps.
+ */
+private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, options: CodeBlendOptions): CodeBlendPlan {
+    if (left == right) return CodeBlendPlan(language, options, left, right, emptyList(), emptyList())
+    val whole = CodeBlendDivergence(0, 1, left.oneLine(), right.oneLine())
+    val inputs = when (language) {
+        CodeBlendLanguage.KOTLIN -> 0
+        CodeBlendLanguage.STACKSL -> stackSLWholeForkInputs(left, right)
+            ?: return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole))
+    }
+    val fork = CodeBlendFork(
+        start = 0,
+        end = left.length,
+        rightStart = 0,
+        rightEnd = right.length,
+        leftText = left,
+        rightText = right,
+        line = 1,
+        divergences = listOf(whole),
+        language = language,
+        inputs = inputs,
+    )
+    return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole), listOf(fork))
+}
+
+/**
+ * How many stack values a fork of two whole StackSL programs takes, or null when no count from 0 to
+ * 2 compiles back to both programs — and always null for a program that defines a word.
+ */
+private fun stackSLWholeForkInputs(left: String, right: String): Int? {
+    if (listOf(left, right).any { source -> stackSLBlendTokens(source).any { it.text == ":" || it.text == ";" } }) {
+        return null
+    }
+    val leftSignature = stackSLRootSignature(left) ?: return null
+    val rightSignature = stackSLRootSignature(right) ?: return null
+    return (0..2).firstOrNull { k ->
+        stackSLRootSignature(stackSLForkText(k, left, right, "drop")) == leftSignature &&
+            stackSLRootSignature(stackSLForkText(k, left, right, "swap drop")) == rightSignature
+    }
+}
+
+/**
  * A StackSL fork spelled out: stack words that give [right] the same [inputs] [left] takes, both
  * sides, then [tail] — `t mix` in a blended program, `drop` or `swap drop` in the checks.
  */
@@ -2046,7 +2116,7 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     }
 
     val program = when (plan.effectiveMode) {
-        CodeBlendMode.RUNTIME -> "runtime program" to plan.runtimeSource
+        CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> "runtime program" to plan.runtimeSource
         CodeBlendMode.STATIC -> "program at t=0.5" to plan.bake(0.5)
         CodeBlendMode.STEP -> null
     }
