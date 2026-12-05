@@ -2283,7 +2283,7 @@ private fun openNestedDisclosuresForNavigation(targetBox: HTMLElement) {
     openFor(targetBox)
 }
 
-private fun navigateToBoxProperty(
+internal fun navigateToBoxProperty(
     uid: String,
     property: String = "code",
     scrollToLine: Int? = null,
@@ -6643,6 +6643,7 @@ suspend fun main() {
             content.appendChild(child)
         }
         attachPanToNestedArea(canvas)
+        installNestListToggle(box, nestedRoot)
         outputArea.style.visibility = "visible"
         outputArea.style.height = "auto"
         return content
@@ -6683,6 +6684,7 @@ suspend fun main() {
         }
 
         parent.unsafeCast<dynamic>().box_nested = nestedIds.toTypedArray()
+        refreshNestListIfShown(parent)
     }
 
     handlers.put("set-topology") { message, _ ->
