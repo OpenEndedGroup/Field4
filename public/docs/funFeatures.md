@@ -1001,13 +1001,14 @@ A nest's panel has a small button in its top right corner that switches between 
 val opened =
     ui.eval(
             """
-    const w = [...document.querySelectorAll(".box")].find(b => (b.name || "") === "Workshop")
-    if (!w) return "no Workshop"
-    const d = [...w.querySelectorAll(".disclosure")].find(d => d.querySelector(".nested-root"))
-    if (!d) return "no nested panel"
-    d.id = "nest-list-figure"
-    if (getComputedStyle(d.querySelector(".disclosure-content")).display === "none") d.querySelector(".disclosure-header").click()
-    return "opened"""".trimIndent(),
+            const w = [...document.querySelectorAll(".box")].find(b => (b.name || "") === "Workshop")
+            if (!w) return "no Workshop"
+            const d = [...w.querySelectorAll(".disclosure")].find(d => d.querySelector(".nested-root"))
+            if (!d) return "no nested panel"
+            d.id = "nest-list-figure"
+            if (getComputedStyle(d.querySelector(".disclosure-content")).display === "none") d.querySelector(".disclosure-header").click()
+            return "opened"
+            """.trimIndent(),
         )
         .toString()
 check(opened.contains("opened")) { opened }
@@ -1017,7 +1018,8 @@ ui.eval(
     // The panel's own toggle; Bench's, inside the nest, would come first in document order.
     const t = document.querySelector("#nest-list-figure .nested-root").querySelector(":scope > .nested-view-toggle")
     if (!t.closest(".box").nestListMode) t.click()
-    return "list"""".trimIndent(),
+    return "list"
+    """.trimIndent(),
 )
 ui.waitForSelector("#nest-list-figure .nested-root > .nested-list table", 8000.0)
 ui.pause(600)
