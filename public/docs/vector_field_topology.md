@@ -281,8 +281,8 @@ The blur matters. The raw grid is full of eddies a cell or two across, put there
 confinement and the turbulent edge of the smoke, and each eddy is a real critical point, strong
 enough that `minStrength` does not remove it: several hundred to a couple of thousand of them when the first cap
 has formed, and more than 12,000 once the box is full. Blurred by three cells, the same flow has the skeleton of
-the plume. Here it is at three moments, and then the last one again before its pressure solve,
-over the density:
+the plume. Here it is at three moments, and then a few frames after the third, read before its
+pressure solve, over the density. Each caption gives the blurred count and the raw one:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="sft_topology" transcript="dev_docs/agents/transcripts/smoke_flow_topology.yaml" screenshot="assets/vector_field_topology/smoke.png" padding="8" wait="15" timeout="600" embed=true hidden=true name="vector-field-smoke" alt="four tall dark panels of smoke rising in a box, with grey streamlines over faint grey smoke. In the first, two closed loops of orange and blue separatrices around two centres, a saddle between them: the rolls of the first mushroom cap. Later panels have more loops, nested around the large rolls that fill the lower half, with small tangled separatrices in the thin smoke above. The fourth, before the projection, looks almost the same as the third"}
 // The transcript builds the renderer and the smoke, and launches the topology box beneath them;
@@ -295,7 +295,9 @@ later there are 10 to 14, and after about 500 frames a hundred or so. In one run
 111: 32 saddles, 25 centres and 54 foci, and not one plain source or sink. That is the pressure solve's doing. A divergence-free flow has no sources or sinks,
 only places it turns around, so its swirls should all be centres. The foci are centres with a
 little divergence left over, from the solve's last error and from the blur, enough to tip them
-into a spiral; `centerTolerance` sets where that line is drawn. `readFlow(projected = false)` reads the velocity before the solve,
+into a spiral; `centerTolerance` sets where that line is drawn. The smoke here uses its default
+solve, 40 warm-started Jacobi sweeps; [multigrid](afield_four_graphics.md#box-of-smoke-multigrid)
+with two V-cycles a frame leaves about a tenth of the divergence these sweeps leave. `readFlow(projected = false)` reads the velocity before the solve,
 which is not divergence-free, yet after the blur its skeleton is nearly the same and also has no
 plain source or sink: what the solve removes is small and fine-grained. Reading back one frame took 10 to
 13 ms, most of it waiting for that frame's GPU work, and turning it into images under 2 ms after the
