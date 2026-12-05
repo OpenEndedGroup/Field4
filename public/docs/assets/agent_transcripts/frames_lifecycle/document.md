@@ -205,21 +205,21 @@ frames {
 From `code`
 
 A handler runs on the frame loop, so it can take as many frames as it likes before it
-replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
-and answers with the number of frames that took.
+replies. This one glides a disc to the point it was sent and answers with the number of
+frames that took.
 
 ```edn [field-box id="frames_lifecycle_glider" role="properties"]
-{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 46 "characters" 1236 "sha256" "a17b4d721cd93726f6b81f5d99b6d3b3a324dd92a72f80d0ac4ed75f10f8975c"}]}
+{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 44 "characters" 1194 "sha256" "63022d470fca463fe7d8bf8f34bef4d0a16061afd8c2114f68456c7c058747c1"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_glider" name="code" path="frames_lifecycle_glider_code_.kt"]
 /*
 A handler runs on the frame loop, so it can take as many frames as it likes before it
-replies. This one glides a disc to the point it was sent, over 0.6 seconds by the clock,
-and answers with the number of frames that took.
+replies. This one glides a disc to the point it was sent and answers with the number of
+frames that took.
 */
-var x = 300.0
-var y = 125.0
+val glideSeconds = 0.6
+var at = vec(300.0, 125.0)
 
 val draw: () -> Unit = {
     val border = fline {
@@ -228,7 +228,7 @@ val draw: () -> Unit = {
         thickness = 1.4
     }
     val disc = fline {
-        circle(x, y, 14.0)
+        circle(at.x, at.y, 14.0)
         color = vec(0.92, 0.59, 0.27, 1.0)
         filled = true
         stroked = false
@@ -238,18 +238,16 @@ val draw: () -> Unit = {
 draw()
 
 onMessage<Vec2> {
-    val x0 = x
-    val y0 = y
+    val start = at
     val started = AnimationClock.nowSeconds()
     var nextDraw = 0.0
     var frames = 0
     var t = 0.0
     while (t < 1.0) {
         val elapsed = AnimationClock.nowSeconds() - started
-        t = (elapsed / 0.6).coerceAtMost(1.0)
+        t = (elapsed / glideSeconds).coerceAtMost(1.0)
         val ease = t * t * (3 - 2 * t)
-        x = x0 + (payload.x - x0) * ease
-        y = y0 + (payload.y - y0) * ease
+        at = start + (payload - start) * ease
         if (elapsed >= nextDraw || t >= 1.0) {
             draw()
             nextDraw = elapsed + 1.0 / 30.0
@@ -273,17 +271,18 @@ Each sendAndAwait suspends this block until 5 has finished its glide and replied
 the four glides happen one after another, never at once.
 
 ```edn [field-box id="frames_lifecycle_asker" role="properties"]
-{"id" "frames_lifecycle_asker" "index" 4 "name" "6 · asks, and waits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 · asks, and waits" "_tombstone" false "frame" #afield/rect [700.0 1100.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_asker_code_.kt" "lines" 9 "characters" 573 "sha256" "ac7d9347ade0996092086238ef0ba600d5838ec7c1529508c0f9e46ee97257e5"}]}
+{"id" "frames_lifecycle_asker" "index" 4 "name" "6 · asks, and waits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 · asks, and waits" "_tombstone" false "frame" #afield/rect [700.0 1100.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_asker_code_.kt" "lines" 10 "characters" 525 "sha256" "f79d757e6c4e704f4c9bb4d4cc266de9960ffa591b1257d33646836f88f294bf"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_asker" name="code" path="frames_lifecycle_asker_code_.kt"]
 // Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
 // the four glides happen one after another, never at once.
-val glider = thisBox.named("5 · glides when asked")
+val glider = named("5 · glides when asked")
+val corners = [vec(60.0, 60.0), vec(540.0, 60.0), vec(540.0, 190.0), vec(60.0, 190.0)]
+
 go {
-    val corners = [vec(60.0, 60.0), vec(540.0, 60.0), vec(540.0, 190.0), vec(60.0, 190.0)]
     val counts = corners.map { glider.sendAndAwait<Vec2, Int>(it).getOrNull() ?: 0 }
-    markdown("each glide took ${counts.joinToString(", ")} frames: as many as the loop ran in 0.6 s")
+    markdown("Glide frame counts: ${counts.joinToString(", ")}")
     check(counts.all { it > 1 }) { "a glide should take more than one frame: $counts" }
 }
 ```

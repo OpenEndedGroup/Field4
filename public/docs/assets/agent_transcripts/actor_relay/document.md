@@ -10,29 +10,25 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 
 <!-- field-box id="actor_relay_ring" index="0" -->
 
-### Narrative
-
-From `code`
-
-Every relay reports each hop as a Pair. No relay handles a Pair, so the report travels
-up to this box, their parent, and lands here.
-
 ```edn [field-box id="actor_relay_ring" role="properties"]
-{"id" "actor_relay_ring" "index" 0 "name" "Ring · run me" "parents" ["root"] "children" ["actor_relay_1" "actor_relay_2" "actor_relay_3" "actor_relay_4" "actor_relay_5"] "properties" {"children" #{#afield/box "actor_relay_1" #afield/box "actor_relay_2" #afield/box "actor_relay_3" #afield/box "actor_relay_4" #afield/box "actor_relay_5"} "parents" #{#afield/box "root"} "name" "Ring · run me" "_tombstone" false "frame" #afield/rect [620.0 380.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_ring_code_.kt" "lines" 55 "characters" 2147 "sha256" "c0cd0c94089ef15ae2771d1e516712b05b13cfc72c34b3b4f3c5760ce4b85c06"}]}
+{"id" "actor_relay_ring" "index" 0 "name" "Ring · run me" "parents" ["root"] "children" ["actor_relay_1" "actor_relay_2" "actor_relay_3" "actor_relay_4" "actor_relay_5"] "properties" {"children" #{#afield/box "actor_relay_1" #afield/box "actor_relay_2" #afield/box "actor_relay_3" #afield/box "actor_relay_4" #afield/box "actor_relay_5"} "parents" #{#afield/box "root"} "name" "Ring · run me" "_tombstone" false "frame" #afield/rect [620.0 380.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_ring_code_.kt" "lines" 57 "characters" 2126 "sha256" "1598638ebd822848d511ed658b9f026d81d383acf6ba7ed8e45bb3ac56c093a2"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_ring" name="code" path="actor_relay_ring_code_.kt"]
-// Every relay reports each hop as a Pair. No relay handles a Pair, so the report travels
-// up to this box, their parent, and lands here.
-val names = (1..5).map { "relay $it" }
 val laps = 2
+require(laps > 0) { "Run at least one lap" }
+val names = (1..5).map { "relay $it" }
+prop<Int>(relayHopLimit)
+relayHopLimit = names.size * laps
 val hops = mutableListOf<Pair<String, Int>>()
 
 // The sequence chart: a lane per relay, a dot per hop, a line from each hop to the next.
 val chart: () -> Unit = {
     val laneX = { name: String -> 40.0 + 100.0 * names.indexOf(name) }
-    val rowY = { hop: Int -> 30.0 + 22.0 * (hop - 1) }
-    val bottom = rowY(names.size * laps) + 20.0
+    // Fit more hops inside the same chart height when laps increases.
+    val rowSpacing = minOf(22.0, 198.0 / (relayHopLimit - 1))
+    val rowY = { hop: Int -> 30.0 + rowSpacing * (hop - 1) }
+    val bottom = rowY(relayHopLimit) + 20.0
     val lanes = names.map { name ->
         fline {
             moveTo(laneX(name), 10.0)
@@ -42,8 +38,9 @@ val chart: () -> Unit = {
         }
     }
     val path = fline {
-        hops.forEachIndexed { i, (name, hop) ->
-            if (i == 0) moveTo(laneX(name), rowY(hop)) else lineTo(laneX(name), rowY(hop))
+        breakNext()
+        hops.forEach { (name, hop) ->
+            lineTo(laneX(name), rowY(hop))
         }
         color = vec(0.92, 0.59, 0.27, 0.9)
         thickness = 1.6
@@ -59,20 +56,18 @@ val chart: () -> Unit = {
     lines(lanes + path + dots, channel = "chart", w = 480.0, h = bottom + 10.0)
 }
 
+// Relays have no handler for a Pair, so their reports come up to Ring.
 onMessage<Pair<String, Int>> {
     hops += payload
     chart()
 }
 
 go {
-    // Start every run from zero: each relay forgets its count when told "reset".
-    hops.clear()
-    names.forEach { thisBox.named(it).sendAndAwait<String, Int>("reset") }
-    thisBox.named("relay 1").send(1)
-    // Wait for the token to go round `laps` times.
-    while (hops.size < names.size * laps) delay(50)
-    // Then ask each relay, and wait for each answer.
-    val held = names.associateWith { thisBox.named(it).sendAndAwait<String, Int>("how many?").getOrNull() ?: 0 }
+    // Reset the counters in the other boxes before starting another run.
+    names.forEach { named(it).sendAndAwait<String, Int>("reset") }
+    named(names.first()).send(1)
+    while (hops.size < relayHopLimit) delay(50)
+    val held = names.associateWith { named(it).sendAndAwait<String, Int>("how many?").getOrNull() ?: 0 }
     markdown("census", held.entries.joinToString("  \n") { (name, n) -> "**$name** held the token $n times" })
     check(held.values.all { it == laps }) { "every relay should hold the token $laps times: $held" }
     println("the token made ${hops.size} hops; every relay held it $laps times")
@@ -90,12 +85,12 @@ From `code`
 Hold the token for a moment, report the hop, pass the token on.
 
 ```edn [field-box id="actor_relay_2" role="properties"]
-{"id" "actor_relay_2" "index" 1 "name" "relay 2" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 2" "_tombstone" false "frame" #afield/rect [1260.0 240.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_2_code_.kt" "lines" 21 "characters" 719 "sha256" "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380"}]}
+{"id" "actor_relay_2" "index" 1 "name" "relay 2" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 2" "_tombstone" false "frame" #afield/rect [1260.0 240.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_2_code_.kt" "lines" 22 "characters" 755 "sha256" "656b266eb4035b5e60c051ec47fd6c132bca3f0d8753da2067630235e5823d96"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_2" name="code" path="actor_relay_2_code_.kt"]
 // Hold the token for a moment, report the hop, pass the token on.
-val index = thisBox.name.removePrefix("relay ").toInt()
+val index = name.removePrefix("relay ").toInt()
 val next = "relay ${index % 5 + 1}"
 var held = 0
 
@@ -104,8 +99,9 @@ onMessage<Int> {
     markdown("holding the token at hop $payload")
     delay(150)
     // A Pair has no handler here, so it goes to the parent, Ring.
-    thisBox.send(thisBox.name to payload)
-    if (payload < 10) thisBox.named(next).send(payload + 1)
+    send(name to payload)
+    // Ring publishes the hop limit for all five relays.
+    if (payload < relayHopLimit) named(next).send(payload + 1)
     markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
 }
 
@@ -128,12 +124,12 @@ From `code`
 Hold the token for a moment, report the hop, pass the token on.
 
 ```edn [field-box id="actor_relay_3" role="properties"]
-{"id" "actor_relay_3" "index" 2 "name" "relay 3" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 3" "_tombstone" false "frame" #afield/rect [1100.0 860.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_3_code_.kt" "lines" 21 "characters" 719 "sha256" "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380"}]}
+{"id" "actor_relay_3" "index" 2 "name" "relay 3" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 3" "_tombstone" false "frame" #afield/rect [1100.0 860.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_3_code_.kt" "lines" 22 "characters" 755 "sha256" "656b266eb4035b5e60c051ec47fd6c132bca3f0d8753da2067630235e5823d96"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_3" name="code" path="actor_relay_3_code_.kt"]
 // Hold the token for a moment, report the hop, pass the token on.
-val index = thisBox.name.removePrefix("relay ").toInt()
+val index = name.removePrefix("relay ").toInt()
 val next = "relay ${index % 5 + 1}"
 var held = 0
 
@@ -142,8 +138,9 @@ onMessage<Int> {
     markdown("holding the token at hop $payload")
     delay(150)
     // A Pair has no handler here, so it goes to the parent, Ring.
-    thisBox.send(thisBox.name to payload)
-    if (payload < 10) thisBox.named(next).send(payload + 1)
+    send(name to payload)
+    // Ring publishes the hop limit for all five relays.
+    if (payload < relayHopLimit) named(next).send(payload + 1)
     markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
 }
 
@@ -166,12 +163,12 @@ From `code`
 Hold the token for a moment, report the hop, pass the token on.
 
 ```edn [field-box id="actor_relay_1" role="properties"]
-{"id" "actor_relay_1" "index" 3 "name" "relay 1" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 1" "_tombstone" false "frame" #afield/rect [620.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_1_code_.kt" "lines" 21 "characters" 719 "sha256" "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380"}]}
+{"id" "actor_relay_1" "index" 3 "name" "relay 1" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 1" "_tombstone" false "frame" #afield/rect [620.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_1_code_.kt" "lines" 22 "characters" 755 "sha256" "656b266eb4035b5e60c051ec47fd6c132bca3f0d8753da2067630235e5823d96"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_1" name="code" path="actor_relay_1_code_.kt"]
 // Hold the token for a moment, report the hop, pass the token on.
-val index = thisBox.name.removePrefix("relay ").toInt()
+val index = name.removePrefix("relay ").toInt()
 val next = "relay ${index % 5 + 1}"
 var held = 0
 
@@ -180,8 +177,9 @@ onMessage<Int> {
     markdown("holding the token at hop $payload")
     delay(150)
     // A Pair has no handler here, so it goes to the parent, Ring.
-    thisBox.send(thisBox.name to payload)
-    if (payload < 10) thisBox.named(next).send(payload + 1)
+    send(name to payload)
+    // Ring publishes the hop limit for all five relays.
+    if (payload < relayHopLimit) named(next).send(payload + 1)
     markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
 }
 
@@ -204,12 +202,12 @@ From `code`
 Hold the token for a moment, report the hop, pass the token on.
 
 ```edn [field-box id="actor_relay_4" role="properties"]
-{"id" "actor_relay_4" "index" 4 "name" "relay 4" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 4" "_tombstone" false "frame" #afield/rect [140.0 860.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_4_code_.kt" "lines" 21 "characters" 719 "sha256" "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380"}]}
+{"id" "actor_relay_4" "index" 4 "name" "relay 4" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 4" "_tombstone" false "frame" #afield/rect [140.0 860.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_4_code_.kt" "lines" 22 "characters" 755 "sha256" "656b266eb4035b5e60c051ec47fd6c132bca3f0d8753da2067630235e5823d96"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_4" name="code" path="actor_relay_4_code_.kt"]
 // Hold the token for a moment, report the hop, pass the token on.
-val index = thisBox.name.removePrefix("relay ").toInt()
+val index = name.removePrefix("relay ").toInt()
 val next = "relay ${index % 5 + 1}"
 var held = 0
 
@@ -218,8 +216,9 @@ onMessage<Int> {
     markdown("holding the token at hop $payload")
     delay(150)
     // A Pair has no handler here, so it goes to the parent, Ring.
-    thisBox.send(thisBox.name to payload)
-    if (payload < 10) thisBox.named(next).send(payload + 1)
+    send(name to payload)
+    // Ring publishes the hop limit for all five relays.
+    if (payload < relayHopLimit) named(next).send(payload + 1)
     markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
 }
 
@@ -242,12 +241,12 @@ From `code`
 Hold the token for a moment, report the hop, pass the token on.
 
 ```edn [field-box id="actor_relay_5" role="properties"]
-{"id" "actor_relay_5" "index" 5 "name" "relay 5" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 5" "_tombstone" false "frame" #afield/rect [40.0 240.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_5_code_.kt" "lines" 21 "characters" 719 "sha256" "8399576b95c7ec3077850c39d52e646c80245f20b1f5df1ec3f6d98014dbb380"}]}
+{"id" "actor_relay_5" "index" 5 "name" "relay 5" "parents" ["root" "actor_relay_ring"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "actor_relay_ring"} "name" "relay 5" "_tombstone" false "frame" #afield/rect [40.0 240.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "actor_relay_5_code_.kt" "lines" 22 "characters" 755 "sha256" "656b266eb4035b5e60c051ec47fd6c132bca3f0d8753da2067630235e5823d96"}]}
 ```
 
 ```kotlin [field-property box="actor_relay_5" name="code" path="actor_relay_5_code_.kt"]
 // Hold the token for a moment, report the hop, pass the token on.
-val index = thisBox.name.removePrefix("relay ").toInt()
+val index = name.removePrefix("relay ").toInt()
 val next = "relay ${index % 5 + 1}"
 var held = 0
 
@@ -256,8 +255,9 @@ onMessage<Int> {
     markdown("holding the token at hop $payload")
     delay(150)
     // A Pair has no handler here, so it goes to the parent, Ring.
-    thisBox.send(thisBox.name to payload)
-    if (payload < 10) thisBox.named(next).send(payload + 1)
+    send(name to payload)
+    // Ring publishes the hop limit for all five relays.
+    if (payload < relayHopLimit) named(next).send(payload + 1)
     markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
 }
 
