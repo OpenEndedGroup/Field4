@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-05T22:24:48.976Z",
+  "documentName": "rbf_sdf_corners",
+  "outputs": [
+    {
+      "uid": "rbf_sdf_corners",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 984,
+      "height": 391,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "rbf_sdf_shapes_3d",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 680,
+      "height": 765,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "rbf_sdf_two_squares",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 984,
+      "height": 375,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "rbf_sdf_error",
+      "channel": "single",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "rbf_sdf_error",
+      "channel": "unions",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/4.html"
+    }
+  ]
+}
