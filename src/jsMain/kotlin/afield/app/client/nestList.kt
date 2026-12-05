@@ -6,17 +6,20 @@ import afield.app.protocol.NestListRequest
 import afield.app.protocol.NestListResponse
 import afield.app.protocol.NestListRow
 import afield.app.protocol.payload
+import afield.app.protocol.send
 import afield.app.protocol.sendWithReply
 import kotlinx.browser.document
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.asList
 import kotlin.js.Date
 
 /*
  * The nest panel's list view: the boxes nested in a box shown as rows — name, last modified, size,
  * properties — the way a Finder window lists a folder, instead of laid out on the nest's own canvas.
- * A toggle in the panel's corner switches between the two; the canvas stays in the DOM (hidden), so
+ * A toggle in the panel's corner switches between the two, and the choice is saved with the
+ * document as the nest box's `nest_view` property ("list" or "canvas"); the canvas stays in the DOM (hidden), so
  * the boxes, their connections and their outputs are untouched by the switch.
  *
  * Click a row to select that box, double-click to go back to the canvas and edit it. Column headers
@@ -31,21 +34,50 @@ private enum class NestSort { NAME, MODIFIED, SIZE, PROPERTIES }
 
 /** Adds the canvas/list toggle to a nest's root, once, and restores list mode if the nest was in it. */
 internal fun installNestListToggle(nest: HTMLElement, nestedRoot: HTMLElement) {
+    // The selected row mirrors box selection, however it changes (canvas click, another nest, keys).
+    if ("nest-list" !in onSelectedChange) onSelectedChange["nest-list"] = {
+        document.querySelectorAll(".box").asList().forEach { node ->
+            val box = node as HTMLElement
+            if (box.asDynamic().nestListMode == true) {
+                (box.querySelector(".nested-root") as? HTMLElement)?.let { renderNestList(box, it) }
+            }
+        }
+        true
+    }
     if (nestedRoot.querySelector(":scope > .$TOGGLE_CLASS") == null) {
         val toggle = document.createElement("button") as HTMLElement
         toggle.classList.add(TOGGLE_CLASS)
         toggle.setAttribute("type", "button")
-        toggle.style.cssText = "position:absolute;top:4px;right:6px;z-index:5;font-size:10px;line-height:1;" +
-            "padding:2px 5px;border:1px solid rgba(128,128,128,0.45);border-radius:4px;" +
+        toggle.style.cssText = "position:absolute;top:4px;right:6px;z-index:5;line-height:0;" +
+            "padding:2px 3px;border:1px solid rgba(128,128,128,0.45);border-radius:4px;" +
             "background:rgba(128,128,128,0.15);color:inherit;cursor:pointer;opacity:0.75"
         toggle.addEventListener("mousedown", { it.stopPropagation() })
         toggle.addEventListener("click", { event ->
             event.stopPropagation()
-            setNestListMode(nest, nestedRoot, nest.asDynamic().nestListMode != true)
+            val list = nest.asDynamic().nestListMode != true
+            setNestListMode(nest, nestedRoot, list)
+            val uid = nest.asDynamic().uid as? String
+            if (uid != null) {
+                val value = if (list) "list" else "canvas"
+                nest.asDynamic().nest_view = value
+                send("set-string", kotlin.js.json("uid" to uid, "property" to "nest_view", "value" to value))
+            }
         })
         nestedRoot.appendChild(toggle)
     }
-    setNestListMode(nest, nestedRoot, nest.asDynamic().nestListMode == true)
+    setNestListMode(nest, nestedRoot, nest.asDynamic().nestListMode == true || nest.asDynamic().nest_view == "list")
+}
+
+/** The saved `nest_view` arrived (on load, or from another window): show that view if the nest is built. */
+internal fun applyPersistedNestView(nest: HTMLElement) {
+    val list = nest.asDynamic().nest_view == "list"
+    if ((nest.asDynamic().nestListMode == true) == list) return
+    val nestedRoot = nest.querySelector(".nested-root") as? HTMLElement
+    if (nestedRoot == null) {
+        nest.asDynamic().nestListMode = list
+        return
+    }
+    setNestListMode(nest, nestedRoot, list)
 }
 
 /** Refreshes the list if this nest is showing it (its nested set or a box in it changed). */
@@ -58,7 +90,7 @@ internal fun refreshNestListIfShown(nest: HTMLElement) {
 private fun setNestListMode(nest: HTMLElement, nestedRoot: HTMLElement, list: Boolean) {
     nest.asDynamic().nestListMode = list
     val toggle = nestedRoot.querySelector(":scope > .$TOGGLE_CLASS") as? HTMLElement
-    toggle?.textContent = if (list) "▦ canvas" else "☰ list"
+    toggle?.innerHTML = if (list) CANVAS_ICON else LIST_ICON
     toggle?.title = if (list) "Show the nested boxes on their canvas" else "Show the nested boxes as a list"
     (nestedRoot.querySelector(":scope > .nested-canvas") as? HTMLElement)?.style?.display = if (list) "none" else ""
     val existing = nestedRoot.querySelector(":scope > .$LIST_CLASS") as? HTMLElement
@@ -69,7 +101,37 @@ private fun setNestListMode(nest: HTMLElement, nestedRoot: HTMLElement, list: Bo
     }
     listHost(nestedRoot).style.display = "block"
     requestNestList(nest, nestedRoot)
+    startNestListPolling(nest, nestedRoot)
     canvasGestures.rebuildConnectionGroup()
+}
+
+/** Monochrome 12px icons in the text colour: three rows for "list", a 2×2 grid for "canvas". */
+private const val LIST_ICON = """<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">""" +
+    """<rect x="1" y="2" width="10" height="1.5" rx="0.5"/><rect x="1" y="5.25" width="10" height="1.5" rx="0.5"/>""" +
+    """<rect x="1" y="8.5" width="10" height="1.5" rx="0.5"/></svg>"""
+private const val CANVAS_ICON = """<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">""" +
+    """<rect x="1" y="1" width="4.25" height="4.25" rx="0.75"/><rect x="6.75" y="1" width="4.25" height="4.25" rx="0.75"/>""" +
+    """<rect x="1" y="6.75" width="4.25" height="4.25" rx="0.75"/><rect x="6.75" y="6.75" width="4.25" height="4.25" rx="0.75"/></svg>"""
+
+private const val POLL_MS = 2000
+
+/**
+ * While the list shows, re-ask for its rows so sizes, dates and property lists follow edits. Stops on
+ * its own once the nest leaves list mode or the page; skips a tick while the window is hidden.
+ */
+private fun startNestListPolling(nest: HTMLElement, nestedRoot: HTMLElement) {
+    if (nest.asDynamic().nestListPolling == true) return
+    nest.asDynamic().nestListPolling = true
+    lateinit var tick: () -> Unit
+    tick = {
+        if (nest.asDynamic().nestListMode != true || !nest.isConnected) {
+            nest.asDynamic().nestListPolling = false
+        } else {
+            if (document.asDynamic().hidden != true) requestNestList(nest, nestedRoot)
+            kotlinx.browser.window.setTimeout(tick, POLL_MS)
+        }
+    }
+    kotlinx.browser.window.setTimeout(tick, POLL_MS)
 }
 
 private fun listHost(nestedRoot: HTMLElement): HTMLElement =
@@ -92,6 +154,10 @@ private fun requestNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
         "nest-list-response-$uid-${kotlin.random.Random.nextInt()}"
     ) { message, _ ->
         val response = Json.decodeFromJsonElement<NestListResponse>(message.payload!!)
+        // A poll that changed nothing leaves the table (and any hover or text selection) alone.
+        val fingerprint = message.payload.toString()
+        if (fingerprint == nest.asDynamic().nestListFingerprint) return@sendWithReply Handled.yes
+        nest.asDynamic().nestListFingerprint = fingerprint
         nest.asDynamic().nestListRows = response.rows.toTypedArray()
         renderNestList(nest, nestedRoot)
         Handled.yes
@@ -112,6 +178,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
     }.let { if (descending) it.reversed() else it }
 
     val host = listHost(nestedRoot)
+    val scrollTop = host.scrollTop
     host.innerHTML = ""
     if (rows.isEmpty()) {
         host.textContent = "Nothing nested here."
@@ -169,6 +236,7 @@ private fun renderNestList(nest: HTMLElement, nestedRoot: HTMLElement) {
         table.appendChild(tr)
     }
     host.appendChild(table)
+    host.scrollTop = scrollTop
 }
 
 private val editableFirst = listOf("code", "contents", "fragment", "vertex", "compute", "rectSL", "stackSL")

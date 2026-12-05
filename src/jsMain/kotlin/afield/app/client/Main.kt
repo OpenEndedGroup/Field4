@@ -7146,6 +7146,11 @@ suspend fun main() {
                     applyBoxTint(found, set.value)
                 }
 
+                "nest_view" -> {
+                    found.unsafeCast<dynamic>().nest_view = set.value
+                    applyPersistedNestView(found.unsafeCast<HTMLElement>())
+                }
+
                 "parentHint" -> {
                     applyParentHint(found, set.value)
                 }

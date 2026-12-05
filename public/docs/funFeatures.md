@@ -992,6 +992,39 @@ Nesting a box connects it to the box it is nested in, so a nested box sees what 
 
 ![](assets/screenshot_45.png)
 
+### The list view
+
+A nest's panel has a small button in its top right corner that switches between the nest's canvas and a list. The list shows the nested boxes as rows, the way a Finder window lists a folder, with each box's name, when it was last modified, its size and the properties it carries:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#nest-list-figure" screenshot="assets/funfeatures/nest-list-view.png" transcript="../../dev_docs/agents/transcripts/nested_workshop.yaml" padding="12" wait="0" timeout="120" embed=true hidden=true name="funfeatures-nest-list" alt="Workshop's nested panel in its list view: a header row reading Name, Modified, Size and Properties, and one row for Bench: a dash for Modified, since the new document has not been saved yet, 498 B for its size, and its properties code and preamble shown as underlined links. A small grid icon in the panel's top right corner switches back to the canvas."}
+// Open Workshop's nested panel and switch it to the list with the panel's own button.
+val opened =
+    ui.eval(
+            """
+    const w = [...document.querySelectorAll(".box")].find(b => (b.name || "") === "Workshop")
+    if (!w) return "no Workshop"
+    const d = [...w.querySelectorAll(".disclosure")].find(d => d.querySelector(".nested-root"))
+    if (!d) return "no nested panel"
+    d.id = "nest-list-figure"
+    if (getComputedStyle(d.querySelector(".disclosure-content")).display === "none") d.querySelector(".disclosure-header").click()
+    return "opened"""".trimIndent(),
+        )
+        .toString()
+check(opened.contains("opened")) { opened }
+ui.pause(800)
+ui.eval(
+    """
+    // The panel's own toggle; Bench's, inside the nest, would come first in document order.
+    const t = document.querySelector("#nest-list-figure .nested-root").querySelector(":scope > .nested-view-toggle")
+    if (!t.closest(".box").nestListMode) t.click()
+    return "list"""".trimIndent(),
+)
+ui.waitForSelector("#nest-list-figure .nested-root > .nested-list table", 8000.0)
+ui.pause(600)
+```
+
+Click a row to select that box, and double-click it to go back to the canvas with that box open in the editor. Each property name is a link that opens that property in the editor. Click a column header to sort by it. The list keeps up with edits as you make them, and a document remembers which view each nest was showing when it was saved.
+
 [nested_workshop](agent_transcripts.md#nested_workshop) is a nest two levels deep: Workshop publishes a size, Bench inside it a number of sides, and the two sketches inside Bench draw from both.
 
 ## Referencing

@@ -2752,7 +2752,7 @@ data class BoxCostSnapshot(
     val functions: List<BoxCostFunction> = emptyList(),
 )
 
-/** Asks for the list view of the boxes nested in [uid] (the nest panel's "☰" mode). */
+/** Asks for the list view of the boxes nested in [uid] (the nest panel's list mode). */
 @Serializable
 data class NestListRequest(val uid: String)
 

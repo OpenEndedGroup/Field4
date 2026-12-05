@@ -1783,6 +1783,9 @@ class CanvasGestures(
                 val nestedIn = cachedBoxByUid[nestedInUid] ?: return@getOrPut null
                 val snapshot = nestedDisclosureSnapshot(nestedInUid)
                 if (!snapshot.isOpen) return@getOrPut nestedIn
+                // A nest showing its list view hides its canvas: a hidden box measures as a zero
+                // rect at the panel's corner, which drew a stray endpoint dot there.
+                if (nestedIn.asDynamic().nestListMode == true) return@getOrPut nestedIn
                 val childRect = cachedWorldRects[box] ?: return@getOrPut nestedIn
                 val viewportRect = snapshot.viewportWorldRect ?: return@getOrPut nestedIn
                 if (!rectsIntersect(childRect, viewportRect)) nestedIn else null
@@ -1943,6 +1946,8 @@ class CanvasGestures(
         cachedBoxes.forEach { box ->
             if (box.style.visibility === "hidden" || !hasRenderableFrame(box)) return@forEach
             val parentUid = box.unsafeCast<dynamic>().box_nestedIn as? String ?: return@forEach
+            // In a nest's list view its boxes are hidden, not off its edge: no hint for them.
+            if (cachedBoxByUid[parentUid]?.asDynamic()?.nestListMode == true) return@forEach
             val viewportRect = nestedDisclosureSnapshot(parentUid).viewportWorldRect ?: return@forEach
             val boxRect = cachedWorldRects[box] ?: return@forEach
             if (rectsIntersect(boxRect, viewportRect)) return@forEach
