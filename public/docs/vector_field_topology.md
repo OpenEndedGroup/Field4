@@ -279,8 +279,8 @@ frames {
 
 The blur matters. The raw grid is full of eddies a cell or two across, put there by vorticity
 confinement and the turbulent edge of the smoke, and each eddy is a real critical point, strong
-enough that `minStrength` does not remove it: several hundred to a couple of thousand of them when the first cap
-has formed, and more than 12,000 once the box is full. Blurred by three cells, the same flow has the skeleton of
+enough that `minStrength` does not remove it: from a few dozen to several hundred of them when the first cap
+has formed (46 and 666 in two runs), and more than 12,000 once the box is full. Blurred by three cells, the same flow has the skeleton of
 the plume. Here it is at three moments, and then a few frames after the third, read before its
 pressure solve, over the density. Each caption gives the blurred count and the raw one:
 
