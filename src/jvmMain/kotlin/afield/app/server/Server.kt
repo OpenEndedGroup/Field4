@@ -2608,6 +2608,26 @@ class Server {
             }
         }
 
+        /** [file] in the application the OS opens it with: a folder in the file manager, a `.md` in the Markdown viewer. */
+        private fun openWithSystemDefault(file: File) {
+            val command = when {
+                Options.isMac -> listOf("open", file.absolutePath)
+                Options.isWindows -> listOf("rundll32", "url.dll,FileProtocolHandler", file.absolutePath)
+                else -> listOf("xdg-open", file.absolutePath)
+            }
+            try {
+                ProcessBuilder(command).start()
+                return
+            } catch (t: Throwable) {
+                lprintln("warning,server", "Failed to open ${file.absolutePath} via $command: ${t.message}")
+            }
+            try {
+                if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) Desktop.getDesktop().open(file)
+            } catch (t: Throwable) {
+                lprintln("warning,server", "Desktop open failed for ${file.absolutePath}: ${t.message}")
+            }
+        }
+
         private fun revealInSystemFileManager(target: File) {
             val file = target.canonicalFile
             val commands = when {
@@ -5392,6 +5412,26 @@ class Server {
                             }
                         }
 
+                        // A link or a file path a tool page shows (a routine's log, a terminal):
+                        // opened by the OS's default handler, never in a Field tab. Loopback and
+                        // same-site, since it starts programs on this machine.
+                        post("/api/open-external") {
+                            if (call.refuseUnlessSameSiteDocsClient(docsPassPolicy(docsAccessPolicy))) return@post
+                            val request = call.receive<OpenExternalRequest>()
+                            when (val target = externalOpenTarget(request.target)) {
+                                null -> call.respond(HttpStatusCode.BadRequest, "not a web address or an absolute path: ${request.target.take(200)}")
+                                is ExternalOpenTarget.Web -> {
+                                    withContext(Dispatchers.IO) { openSystemBrowser(target.url) }
+                                    call.respond(OpenExternalResponse(target.url))
+                                }
+                                is ExternalOpenTarget.Path -> {
+                                    if (!target.file.exists()) return@post call.respond(HttpStatusCode.NotFound, "no such file: ${target.file.path}")
+                                    withContext(Dispatchers.IO) { openWithSystemDefault(target.file) }
+                                    call.respond(OpenExternalResponse(target.file.path))
+                                }
+                            }
+                        }
+
                         post("/api/projects") {
                             try {
                                 val request = call.receive<ProjectCreateRequest>()
@@ -6802,3 +6842,40 @@ internal val ORDERED_CONTROL_MESSAGES = setOf(
     // A drag's press, moves and release; its handler only queues them (LinesHandles.kt), so it never holds the line.
     "lines-drag", "text-frame-review",
 )
+
+/** What `POST /api/open-external` reads: a web address, or an absolute path with an optional `:line[:column]`. */
+@Serializable
+internal data class OpenExternalRequest(val target: String = "")
+
+/** What `POST /api/open-external` answers: the address or file it handed to the OS. */
+@Serializable
+internal data class OpenExternalResponse(val opened: String)
+
+/** What [externalOpenTarget] makes of a link a tool page showed. */
+internal sealed interface ExternalOpenTarget {
+    data class Web(val url: String) : ExternalOpenTarget
+    data class Path(val file: File) : ExternalOpenTarget
+}
+
+/**
+ * [raw] as something the OS can open, or `null`: an `http(s)` address, or an absolute path (also
+ * `~/…` and `file:` URLs). A path's trailing `:line` or `:line:column`, as compilers and agents write
+ * it, is dropped unless a file by the whole name exists. Only these: a page cannot ask for an app
+ * by name, a relative path, or another scheme.
+ */
+internal fun externalOpenTarget(raw: String, home: String = System.getProperty("user.home")): ExternalOpenTarget? {
+    val text = raw.trim()
+    if (Regex("""^https?://[^\s]+$""", RegexOption.IGNORE_CASE).matches(text)) {
+        return runCatching { URI(text) }.getOrNull()?.takeIf { !it.host.isNullOrEmpty() }?.let { ExternalOpenTarget.Web(text) }
+    }
+    val path = when {
+        text.startsWith("file:") -> runCatching { File(URI(text)).path }.getOrNull() ?: return null
+        text == "~" || text.startsWith("~/") -> home + text.removePrefix("~")
+        else -> text
+    }
+    if (path.isEmpty() || path.contains('\u0000') || !File(path).isAbsolute) return null
+    val whole = File(path)
+    if (whole.exists()) return ExternalOpenTarget.Path(whole)
+    val stripped = path.replace(Regex("""(?::\d+){1,2}$"""), "")
+    return ExternalOpenTarget.Path(File(stripped))
+}

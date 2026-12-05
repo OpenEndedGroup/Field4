@@ -143,6 +143,9 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .md a { color: var(--cyan); }
 .md hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
 .md .mdlink { color: var(--cyan); border-bottom: 1px dotted var(--field-border-strong); }
+a.external { color: var(--cyan); text-decoration: none; border-bottom: 1px dotted var(--cyan); cursor: pointer; }
+a.external:hover { border-bottom-style: solid; }
+a.external.missing { color: var(--soft); border-bottom-color: var(--soft); text-decoration: line-through; }
 .logview .rendered { margin: 3px 0 6px 18px; }
 .logview .report { padding: 10px 4px 4px; }
 .run-tools .row { margin: 0 0 8px; }
@@ -397,12 +400,75 @@ function parseLog(text) {
 
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// Links in what a run wrote open outside Field: a web address in the OS's default browser, an
+// absolute path (with an optional :line) in the application the OS opens that file with. The
+// server does the opening (POST /api/open-external), so a Field tab never takes the link.
+const EXTERNAL_LINK = /https?:\/\/[^\s<>"'`]+|(?:~|\/(?:Users|home|tmp|private|var|opt|Volumes|Applications|Library|usr|etc|mnt|srv|root|nix))(?:\/[\w.@%+=#~-]+)+\/?(?::\d+){0,2}/g;
+const HAS_EXTERNAL_LINK = new RegExp(EXTERNAL_LINK.source);
+// Sentence punctuation after a link is not part of it; a closing parenthesis is, when the link opened one.
+function externalLinkTrim(match) {
+  const count = (s, c) => s.split(c).length - 1;
+  let s = match.replace(/[.,;:!?'"\]}>]+$/, "");
+  while (s.endsWith(")") && count(s, "(") < count(s, ")")) s = s.slice(0, -1).replace(/[.,;:!?'"\]}>]+$/, "");
+  return s;
+}
+
+function externalAnchor(target, label = target) {
+  const a = el("a", { class: "external", href: /^https?:/.test(target) ? target : "#", title: `open ${target}`, text: label });
+  a.dataset.openExternal = target;
+  return a;
+}
+
+// Every web address and absolute path in the text under *root* becomes an external link; text
+// already inside a link is left alone. Only text nodes are split, so the characters (and the
+// annotator's mapping back to the source) are unchanged.
+function linkifyExternal(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => node.parentElement?.closest("a, button, .rawtoggle") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (HAS_EXTERNAL_LINK.test(node.data)) nodes.push(node);
+  for (const node of nodes) {
+    const parts = document.createDocumentFragment();
+    let last = 0;
+    for (const match of node.data.matchAll(EXTERNAL_LINK)) {
+      const before = match.index ? node.data[match.index - 1] : "";
+      if (before && /[\w/.~-]/.test(before)) continue;
+      const target = externalLinkTrim(match[0]);
+      if (!target || target === "~") continue;
+      parts.append(node.data.slice(last, match.index), externalAnchor(target));
+      last = match.index + target.length;
+    }
+    if (last === 0) continue;
+    parts.append(node.data.slice(last));
+    node.replaceWith(parts);
+  }
+  return root;
+}
+
+async function openExternal(target, anchor) {
+  try {
+    await api("/api/open-external", { target });
+    anchor?.classList.remove("missing");
+  } catch (error) {
+    if (anchor) { anchor.classList.add("missing"); anchor.title = String(error.message || error); }
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest?.("a[data-open-external]");
+  if (!anchor || event.button !== 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openExternal(anchor.dataset.openExternal, anchor);
+}, true);
+
 function inlineMarkdown(text) {
   const codes = [];
   let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => { codes.push(code); return `\u0000${codes.length - 1}\u0000`; });
   html = html
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => /^https?:\/\//.test(url)
-      ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => /^(?:https?:\/\/|\/|~\/)/.test(url)
+      ? `<a class="external" href="${/^https?:/.test(url) ? url : "#"}" title="open ${url}" data-open-external="${url}">${label}</a>`
       : `<span class="mdlink" title="${url}">${label}</span>`)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>")
@@ -487,7 +553,7 @@ function renderMarkdown(text) {
     paragraph.push(line.trim());
   }
   flush();
-  return root;
+  return linkifyExternal(root);
 }
 
 // Markdown with a "raw" switch back to the text it came from.
@@ -508,14 +574,14 @@ const readsMarkdown = (command) => /^(?:cat|sed\s+-n\s+\S+|head(?:\s+-n?\s*\d+)?
 function clippedLine(line, limit = 320) {
   if (line.length <= limit) return document.createTextNode(line + "\n");
   const span = el("span", {}, line.slice(0, limit));
-  const more = el("span", { class: "clip", text: ` … +${(line.length - limit).toLocaleString()} chars\n`, onclick: () => { span.textContent = line + "\n"; more.remove(); } });
+  const more = el("span", { class: "clip", text: ` … +${(line.length - limit).toLocaleString()} chars\n`, onclick: () => { span.textContent = line + "\n"; linkifyExternal(span); more.remove(); } });
   return el("span", {}, span, more);
 }
 
 // The head and tail of a long block, with the middle behind a button.
 function linesBlock(lines, { head = 40, tail = 15, prose = false } = {}) {
   const pre = el("pre", { class: prose ? "prose" : "" });
-  const fill = (from, to) => { const frag = document.createDocumentFragment(); for (let i = from; i < to; i++) frag.append(prose ? lines[i] + "\n" : clippedLine(lines[i])); return frag; };
+  const fill = (from, to) => { const frag = document.createDocumentFragment(); for (let i = from; i < to; i++) frag.append(prose ? lines[i] + "\n" : clippedLine(lines[i])); return linkifyExternal(frag); };
   if (lines.length <= head + tail + 10) { pre.append(fill(0, lines.length)); return pre; }
   const hidden = lines.length - head - tail;
   const middle = el("button", { class: "more", text: `show ${hidden.toLocaleString()} more lines`, onclick: () => middle.replaceWith(fill(head, lines.length - tail)) });
