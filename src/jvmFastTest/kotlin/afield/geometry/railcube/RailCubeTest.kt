@@ -68,6 +68,31 @@ class RailCubeSearchTest {
         }
     }
 
+    /** The search's own form of a track: starting at the cross pass after which the train returns heading +y. */
+    private fun searchForm(track: String): String? {
+        val xs = track.indices.filter { track[it] == 'X' }
+        return xs.map { track.substring(it) + track.substring(0, it) }.firstOrNull { form ->
+            val l = RailLayout.parse(form)
+            l.valid && l.placed.last { it.piece == RailPiece.X }.entry.orientation.heading == V3i(0, 1, 0)
+        }
+    }
+
+    @Test
+    fun everyLayoutIsFoundInBothDirections() {
+        // The page counts a layout and its reversal once; the search, walking from the cross, finds both
+        // (one string when the layout is its own reversal, like the flat figure eight XSRRRSXSLLLS).
+        for (inv in small) {
+            val found = RailCubeSearch(inv).also { it.runToEnd() }.solutions.map { it.route }.toSet()
+            // Reversal swaps left and right curves, so the reversed layouts use the swapped set.
+            val swapped = RailCubeSearch(inv.copy(l = inv.r, r = inv.l)).also { it.runToEnd() }.solutions.map { it.route }.toSet()
+            for (route in found) {
+                val reversed = route.reversed().map { when (it) { 'L' -> 'R'; 'R' -> 'L'; else -> it } }.joinToString("")
+                val form = searchForm(reversed)
+                assertTrue(form != null && form in swapped, "$route reversed is $reversed")
+            }
+        }
+    }
+
     @Test
     fun theSearchFindsTheTrefoilFromItsFirstHalf() {
         // The page's canonical form of the 47-point layout; the search completes it from 22 blocks.

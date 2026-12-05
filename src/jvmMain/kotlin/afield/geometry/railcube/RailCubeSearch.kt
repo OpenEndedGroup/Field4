@@ -109,11 +109,21 @@ class RailCubeSearch(
             }
         }
 
+        // Per orientation: its frame rows (heading, left, up) and the start orientation seen from it.
+        val FRAME = IntArray(24 * 9).also { a ->
+            for ((o, r) in ORIENTS.withIndex()) {
+                listOf(r.heading, r.left, r.up).forEachIndexed { row, v -> a[o * 9 + row * 3] = v.x; a[o * 9 + row * 3 + 1] = v.y; a[o * 9 + row * 3 + 2] = v.z }
+            }
+        }
+        val REL_O = IntArray(24) { ORIENT_ID.getValue(ORIENTS[it].relative(RailCube.START.orientation)) }
+
         /** The start pose seen from (x, y, z, o): position and orientation packed into one Long. */
         fun relativeKey(x: Int, y: Int, z: Int, o: Int): Long {
-            val rel = RailPose(V3i(x, y, z), ORIENTS[o]).relative(RailCube.START)
-            val p = rel.position
-            return ((p.x + 64L) shl 14) or ((p.y + 64L) shl 7) or (p.z + 64L) or (ORIENT_ID.getValue(rel.orientation).toLong() shl 21)
+            val f = o * 9
+            val rx = -(FRAME[f] * x + FRAME[f + 1] * y + FRAME[f + 2] * z)
+            val ry = -(FRAME[f + 3] * x + FRAME[f + 4] * y + FRAME[f + 5] * z)
+            val rz = -(FRAME[f + 6] * x + FRAME[f + 7] * y + FRAME[f + 8] * z)
+            return ((rx + 64L) shl 14) or ((ry + 64L) shl 7) or (rz + 64L) or (REL_O[o].toLong() shl 21)
         }
 
         fun countsKey(c: IntArray) = (c[0].toLong() shl 0) or (c[1].toLong() shl 4) or (c[2].toLong() shl 8) or
