@@ -2059,6 +2059,30 @@
         "public/docs/assets/agent_transcripts/fillet_everything/metadata.edn": "1be9933104e707472b397f8b58a2dacd58b8bcb2d9856539cdd03fe247579d07"
       }
     },
+    "assets/agent_transcripts/flag_complex_explorer/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-05T10:05:15.352Z",
+      "channels": 3,
+      "file": "assets/web_publications/flag_complex_explorer/document/metadata.edn",
+      "files": {
+        "assets/web_publications/flag_complex_explorer/document/metadata.edn": "794bbe3f949b796003e5b1150e29d68a72d0135adf64738fbba3800b63c99dec",
+        "assets/web_publications/flag_complex_explorer/document/outputs.json": "87782ede77ae9377778e01a048a244fede33ed171a0bd7eaa33e3737adf42873",
+        "assets/web_publications/flag_complex_explorer/outputs/0.html": "a6ff46ba0c2331991507c0109fdf4eef3ab05d4fca1c1dc8c2785bde2ae4cf47",
+        "assets/web_publications/flag_complex_explorer/outputs/1.html": "38ef48d4149496e784c2043b2045b07059b866877e3e96a49a8fee565886d806",
+        "assets/web_publications/flag_complex_explorer/outputs/2.html": "726594e87d59a9f0a1c5de117ae0517762f172d31dbfe325bfd8126732a7483c"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/flag_complex_explorer/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/flag_complex_explorer.yaml": "ff68ea796926f65307fd634d5e12e6e49d8f5ca491aaa65b692dd50c3720b0b9",
+        "public/docs/assets/agent_transcripts/flag_complex_explorer/flag_g14_code_.kt": "e86b770f87ca93af074ca986f4f2ca8250dafcce4096ef935615dc86f3b4afb4",
+        "public/docs/assets/agent_transcripts/flag_complex_explorer/flag_steps_code_.kt": "902df0ad8fbb1c76e136e6a1449b458b6975019e799bc4991ef1fc0f79a1f6db",
+        "public/docs/assets/agent_transcripts/flag_complex_explorer/guides/flag_complexes.md": "83a9c9ab5b02cccec2b40b5403944d06778c81c197487428bcdac6bf6373a6dc",
+        "public/docs/assets/agent_transcripts/flag_complex_explorer/metadata.edn": "10d7f5f0c7efba61ca175f8df91cf21ed424ce5a9960fcf45c4ee421e28d90e5"
+      }
+    },
     "assets/agent_transcripts/fline_coverage_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:54:44.300Z",
@@ -5713,6 +5737,32 @@
         "public/docs/assets/agent_transcripts/popup_prior_inspect/agent_popup_prior_inspect_code_.kt": "5adce880f13166d39f44ac8f5d8c2aa2c4a384afd5171c2a72b911b6664883ed",
         "public/docs/assets/agent_transcripts/popup_prior_inspect/guides/completion_ranking.md": "f85c2cb7806b0b3f942cd4fd11ea6ea83ff2ca41bf4adaa12f887fdc1ad88dfb",
         "public/docs/assets/agent_transcripts/popup_prior_inspect/metadata.edn": "253982b411dafca70f0c430bade4f6414af9028e8679f46582e2f26851c6ee82"
+      }
+    },
+    "assets/agent_transcripts/rail_cube/metadata.edn": {
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "capturedAt": "2026-12-05T10:05:18.684Z",
+      "channels": 3,
+      "file": "assets/web_publications/rail_cube/document/metadata.edn",
+      "files": {
+        "assets/web_publications/rail_cube/document/metadata.edn": "3452c86a0be5ea9411142a0e07d7771a39b313463e3fee48ac05edce56046079",
+        "assets/web_publications/rail_cube/document/outputs.json": "b82b20e00c868a97dafa3b91a6edb21249af1334d3da07844a48ca4b077c497d",
+        "assets/web_publications/rail_cube/outputs/0.html": "999efe25449de7a2436f34632b826dbffd33f04747cebd9ce6324b0e918a0810",
+        "assets/web_publications/rail_cube/outputs/1.html": "2fa7d9b1b0a6d23e898d4c75f4f93e525a9238470eaad0d08d02193b37b3137c",
+        "assets/web_publications/rail_cube/outputs/2.html": "1aa1a247d41515faff9a2de228f6d6a00e50945c384ab40d8265c4588eaf31d9"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/rail_cube/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/rail_cube.yaml": "7693331a8b4ba84dc67da9acba24c80c1e05efdb67c2f9b59c96f1e61617f328",
+        "public/docs/assets/agent_transcripts/rail_cube/guides/rail_cube-building-a-layout-block-by-block.md": "306e77cb1893c7d84f62f616d077263f6b3320c38f60ad6421e537b2eb55873d",
+        "public/docs/assets/agent_transcripts/rail_cube/guides/rail_cube-watching-the-search.md": "48c4ab794032be33963b6e6dd9167e0a42f2b3906a4671c1f69ce42b8df043d9",
+        "public/docs/assets/agent_transcripts/rail_cube/metadata.edn": "953271822826498bccf82a9bad5126b8d3ea080332c45273e2d7f88997ae3297",
+        "public/docs/assets/agent_transcripts/rail_cube/rail_search_code_.kt": "d2d24201a20c6b2a53e93f157a24c48e9cc0fc01d4e29eeeb054ba868ad52a82",
+        "public/docs/assets/agent_transcripts/rail_cube/rail_trefoil_code_.kt": "7304e76e0f45aa0a275ca0f66dde55346db0bc874a2519c93c6d9044a39424c5"
       }
     },
     "assets/agent_transcripts/rectsl_heading_fit/metadata.edn": {

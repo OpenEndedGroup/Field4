@@ -505,6 +505,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
     - [java2d](graphics.md#flinesandjavashapes-kt)
     - [planning](math.md#cubicbezier3d-kt)
 - [polytope](polytopes.md#attributes-kt)
+- [railcube](graphics.md#railcube-kt)
 - [rhino](graphics.md#breptessellator-kt)
 - solid
     - *manifold* — [Graphics](graphics.md#faceinset-kt) · [Internal](internal.md#manifoldnative-kt)
@@ -513,6 +514,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [spectral](graphics.md#epicycles-kt)
 - [terrain](graphics.md#engraving-kt)
 - topology
+    - [flag](graphics.md#flagcomplex-kt)
     - [mapper](graphics.md#mapper-kt)
     - [morsesmale](graphics.md#morsesmale-kt)
     - [tracking](graphics.md#cerfdiagram-kt)
@@ -736,7 +738,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**45878 public symbols across 2035 source files**, 27714 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46020 public symbols across 2040 source files**, 27831 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -749,7 +751,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 65 | 2758 | 2117 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1388 | 649 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 493 | 11848 | 7624 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 498 | 11990 | 7741 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1356,6 +1358,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>document/<wbr>persistence/<wbr></small> [FileWatchManager.kt](workspace.md#filewatchmanager-kt) | Workspace · internal | 5 | 5 | Reloads an open document's properties when their sidecar files are edited outside Field. |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [filmTimeline.kt](workspace.md#filmtimeline-kt) | Workspace · internal | 30 | 11 | A film's timeline: keys at film time, read from a JSON file, that `film-page --timeline` plays frame by frame. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Filters.kt](synthesis.md#filters-kt) | Synthesis | 102 | 32 | The filters, and the one saturator that keeps them company. | [Signal examples: time and frequency](../spectral_examples.md), [Agent transcript gallery](../agent_transcripts.md), [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>topology/<wbr>flag/<wbr></small> [FlagComplex.kt](graphics.md#flagcomplex-kt) | Graphics | 40 | 32 |  | [Flag complexes and graph reductions](../flag_complexes.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLine.kt](graphics.md#fline-kt) | Graphics | 107 | 78 | `FLine` is Field's drawn path: a list of move, line and cubic segments with per-node and per-line properties, built with `moveTo` / `lineTo` / `cubicTo` and drawn by `Box.lines(...)`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>data/<wbr>graph/<wbr></small> [fline_graph_connectivity.kt](graphics.md#fline-graph-connectivity-kt) | Graphics | 13 | 5 | Bridge from drawn geometry to the graph algorithms: turns one or more `FLine`s into a welded point graph. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [FLineEditableSvg.kt](visualization.md#flineeditablesvg-kt) | Visualization | 0 | 0 |  |  |
@@ -2168,6 +2171,10 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>distribution/<wbr></small> [Queries.kt](math.md#queries-kt) | Math | 48 | 34 |  | [Distributions: values that are probability distributions](../distributions.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [Queue.kt](graphics.md#queue-kt) | Graphics | 9 | 8 | Vulkan device queues: `Queue` fetches a queue from a family and submits command buffers with wait and signal semaphores and an optional fence. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>lighting/<wbr></small> [Radiosity.kt](graphics.md#radiosity-kt) | Graphics | 7 | 4 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>railcube/<wbr></small> [RailCube.kt](graphics.md#railcube-kt) | Graphics | 70 | 53 |  | [Rail Cube Layouts](../rail_cube.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>railcube/<wbr></small> [RailCubeDrawing.kt](graphics.md#railcubedrawing-kt) | Graphics | 10 | 10 |  | [Rail Cube Layouts](../rail_cube.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>railcube/<wbr></small> [RailCubeSearch.kt](graphics.md#railcubesearch-kt) | Graphics | 16 | 16 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>railcube/<wbr></small> [RailKnot.kt](graphics.md#railknot-kt) | Graphics | 6 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>statistics/<wbr></small> [randoms.kt](math.md#randoms-kt) | Math | 21 | 21 | Box-scoped randomness. | [Generated vector API reference](../linear_algebra_api.md), [Linear algebra in Field](../linear_algebra.md), [Flow Matching](../flow_matching.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [RayDeviceSupport.kt](graphics.md#raydevicesupport-kt) | Graphics | 11 | 10 | What the GPU supports for hardware ray tracing: `RayDeviceSupport` lists the acceleration-structure, ray-query and ray-tracing-pipeline extensions and features, and derives whether each path is usable. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>media/<wbr>reconstruction/<wbr></small> [RayReconstructionDemo.kt](imaging.md#rayreconstructiondemo-kt) | Imaging | 14 | 1 | A direct-lighting scene lit by RTXDI whose output can be switched between raw, spatially denoised and DLSS Ray Reconstruction paths. |  |
