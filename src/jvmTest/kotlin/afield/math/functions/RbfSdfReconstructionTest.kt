@@ -53,27 +53,8 @@ class RbfSdfReconstructionTest {
         return Polygon(xs, ys)
     }
 
-    /** Symmetric Hausdorff distance between contour segments and the polygon. */
-    private fun hausdorff(contours: List<List<afield.math.linalg.Vec2>>, poly: Polygon): Double {
-        val segs = contours.flatMap { c -> c.indices.map { k -> c[k] to c[(k + 1) % c.size] } }
-        var forward = 0.0
-        for ((a, b) in segs) for (s in 0..8) {
-            val t = s / 8.0
-            forward = max(forward, abs(poly.sdf(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y))))
-        }
-        var backward = 0.0
-        for (p in poly.boundary()) {
-            var best = Double.MAX_VALUE
-            for ((a, b) in segs) {
-                val ex = b.x - a.x; val ey = b.y - a.y
-                val l = ex * ex + ey * ey
-                val t = if (l == 0f) 0.0 else (((p[0] - a.x) * ex + (p[1] - a.y) * ey) / l).coerceIn(0.0, 1.0)
-                best = min(best, hypot(p[0] - a.x - t * ex, p[1] - a.y - t * ey))
-            }
-            backward = max(backward, best)
-        }
-        return max(forward, backward)
-    }
+    private fun hausdorff(contours: List<List<afield.math.linalg.Vec2>>, poly: Polygon) =
+        SdfReconstructionError.hausdorff2D(contours, poly::sdf, poly.boundary().map { afield.math.linalg.Vec2(it[0].toFloat(), it[1].toFloat()) })
 
     private fun compare(name: String, poly: Polygon, n: Int): Pair<Double, Double> {
         val ms = generateIsoContours(poly::sdf, -1.0, 1.0, -1.0, 1.0, n, n, 0.0)

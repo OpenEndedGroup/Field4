@@ -54,68 +54,7 @@ class RbfSdfReconstruction3DTest {
         ),
     )
 
-    private fun closest(p: DoubleArray, a: DoubleArray, b: DoubleArray, c: DoubleArray): Double {
-        fun sub(u: DoubleArray, v: DoubleArray) = doubleArrayOf(u[0] - v[0], u[1] - v[1], u[2] - v[2])
-        fun dot(u: DoubleArray, v: DoubleArray) = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
-        fun dist(q: DoubleArray) = sqrt(dot(sub(p, q), sub(p, q)))
-        fun along(o: DoubleArray, d: DoubleArray, t: Double) = doubleArrayOf(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t)
-        val ab = sub(b, a); val ac = sub(c, a); val ap = sub(p, a)
-        val d1 = dot(ab, ap); val d2 = dot(ac, ap)
-        if (d1 <= 0 && d2 <= 0) return dist(a)
-        val bp = sub(p, b); val d3 = dot(ab, bp); val d4 = dot(ac, bp)
-        if (d3 >= 0 && d4 <= d3) return dist(b)
-        val vc = d1 * d4 - d3 * d2
-        if (vc <= 0 && d1 >= 0 && d3 <= 0) return dist(along(a, ab, d1 / (d1 - d3)))
-        val cp = sub(p, c); val d5 = dot(ab, cp); val d6 = dot(ac, cp)
-        if (d6 >= 0 && d5 <= d6) return dist(c)
-        val vb = d5 * d2 - d1 * d6
-        if (vb <= 0 && d2 >= 0 && d6 <= 0) return dist(along(a, ac, d2 / (d2 - d6)))
-        val va = d3 * d6 - d5 * d4
-        if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) return dist(along(b, sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6))))
-        val denom = 1.0 / (va + vb + vc)
-        val v = vb * denom; val w = vc * denom
-        return dist(doubleArrayOf(a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w))
-    }
-
-    /** Hausdorff and Chamfer (mean of the two mean one-sided distances) between a mesh and a shape. */
-    private fun errors(mesh: TriMesh, shape: Shape): Pair<Double, Double> {
-        val pos = mesh.positions
-        fun vertex(i: Int) = doubleArrayOf(pos[3 * i].toDouble(), pos[3 * i + 1].toDouble(), pos[3 * i + 2].toDouble())
-        val tris = (0 until mesh.indices.size / 3).map { t -> Triple(vertex(mesh.indices[3 * t]), vertex(mesh.indices[3 * t + 1]), vertex(mesh.indices[3 * t + 2])) }
-        var forwardMax = 0.0; var forwardSum = 0.0; var forwardCount = 0
-        for ((a, b, c) in tris) for ((u, v) in listOf(0.0 to 0.0, 1.0 to 0.0, 0.0 to 1.0, 1.0 / 3 to 1.0 / 3, 0.5 to 0.0, 0.5 to 0.5, 0.0 to 0.5)) {
-            val p = DoubleArray(3) { a[it] + (b[it] - a[it]) * u + (c[it] - a[it]) * v }
-            val d = abs(shape.sdf(p[0], p[1], p[2]))
-            forwardMax = max(forwardMax, d); forwardSum += d; forwardCount++
-        }
-        // bucket triangles by the cells their bounding boxes touch, so the backward pass stays local
-        val cell = 0.1
-        fun key(x: Double, y: Double, z: Double) = Triple(Math.floor(x / cell).toInt(), Math.floor(y / cell).toInt(), Math.floor(z / cell).toInt())
-        val buckets = HashMap<Triple<Int, Int, Int>, MutableList<Int>>()
-        tris.forEachIndexed { t, (a, b, c) ->
-            val lo = key(minOf(a[0], b[0], c[0]), minOf(a[1], b[1], c[1]), minOf(a[2], b[2], c[2]))
-            val hi = key(maxOf(a[0], b[0], c[0]), maxOf(a[1], b[1], c[1]), maxOf(a[2], b[2], c[2]))
-            for (i in lo.first..hi.first) for (j in lo.second..hi.second) for (k in lo.third..hi.third) buckets.getOrPut(Triple(i, j, k)) { mutableListOf() } += t
-        }
-        var backwardMax = 0.0; var backwardSum = 0.0
-        val surface = shape.surface()
-        for (p in surface) {
-            val k = key(p[0], p[1], p[2])
-            var best = Double.MAX_VALUE
-            var ring = 1
-            while (true) {
-                for (i in -ring..ring) for (j in -ring..ring) for (l in -ring..ring)
-                    for (t in buckets[Triple(k.first + i, k.second + j, k.third + l)] ?: continue) {
-                        val (a, b, c) = tris[t]
-                        best = min(best, closest(p, a, b, c))
-                    }
-                if (best <= (ring - 0.5) * cell || ring >= 6) break
-                ring++
-            }
-            backwardMax = max(backwardMax, best); backwardSum += best
-        }
-        return max(forwardMax, backwardMax) to 0.5 * (forwardSum / forwardCount + backwardSum / surface.size)
-    }
+    private fun errors(mesh: TriMesh, shape: Shape) = SdfReconstructionError.mesh(mesh, shape::sdf, shape.surface())
 
     private fun compare(shape: Shape, n: Int): Pair<Double, Double> {
         val field: (Vec3) -> Float = { p -> shape.sdf(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() }

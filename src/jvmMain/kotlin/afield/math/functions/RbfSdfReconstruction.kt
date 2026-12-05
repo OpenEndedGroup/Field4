@@ -353,3 +353,103 @@ class RbfSdfReconstruction3D(
 /** Rebuild [sdf] sampled on an `n`³ grid over `[-extent, extent]³`; see [RbfSdfReconstruction3D]. */
 fun rbfSdfReconstruction3D(sdf: (Double, Double, Double) -> Double, extent: Double = 1.0, n: Int = 12): RbfSdfReconstruction3D =
     RbfSdfReconstruction3D(sdf, -extent, extent, n)
+
+/**
+ * How far a reconstructed outline or surface is from the true one, for comparing
+ * [RbfSdfReconstruction2D] / [RbfSdfReconstruction3D] with marching squares and cubes. Distances
+ * from the reconstruction to the truth are read off the true signed distance; distances back come
+ * from points sampled on the true boundary.
+ */
+object SdfReconstructionError {
+    /**
+     * The symmetric Hausdorff distance between [contours] (closed polylines, as `generateIsoContours`
+     * returns them) and the zero set of [sdf], sampled as [boundary].
+     */
+    fun hausdorff2D(contours: List<List<Vec2>>, sdf: (Double, Double) -> Double, boundary: List<Vec2>): Double {
+        val segs = contours.flatMap { c -> c.indices.map { k -> c[k] to c[(k + 1) % c.size] } }
+        var forward = 0.0
+        for ((a, b) in segs) for (s in 0..8) {
+            val t = s / 8.0
+            forward = max(forward, abs(sdf(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y))))
+        }
+        var backward = 0.0
+        for (p in boundary) {
+            var best = Double.MAX_VALUE
+            for ((a, b) in segs) {
+                val ex = (b.x - a.x).toDouble(); val ey = (b.y - a.y).toDouble()
+                val l = ex * ex + ey * ey
+                val t = if (l == 0.0) 0.0 else (((p.x - a.x) * ex + (p.y - a.y) * ey) / l).coerceIn(0.0, 1.0)
+                val dx = p.x - a.x - t * ex; val dy = p.y - a.y - t * ey
+                best = min(best, sqrt(dx * dx + dy * dy))
+            }
+            backward = max(backward, best)
+        }
+        return max(forward, backward)
+    }
+
+    /**
+     * The symmetric Hausdorff distance and the Chamfer distance (the mean of the two mean one-sided
+     * distances) between [mesh] and the zero set of [sdf], sampled as [surface] `x, y, z` triples.
+     */
+    fun mesh(mesh: afield.geometry.mesh.TriMesh, sdf: (Double, Double, Double) -> Double, surface: List<DoubleArray>): Pair<Double, Double> {
+        val pos = mesh.positions
+        fun vertex(i: Int) = doubleArrayOf(pos[3 * i].toDouble(), pos[3 * i + 1].toDouble(), pos[3 * i + 2].toDouble())
+        val tris = (0 until mesh.indices.size / 3).map { t -> arrayOf(vertex(mesh.indices[3 * t]), vertex(mesh.indices[3 * t + 1]), vertex(mesh.indices[3 * t + 2])) }
+        var forwardMax = 0.0; var forwardSum = 0.0; var forwardCount = 0
+        val barycentric = listOf(0.0 to 0.0, 1.0 to 0.0, 0.0 to 1.0, 1.0 / 3 to 1.0 / 3, 0.5 to 0.0, 0.5 to 0.5, 0.0 to 0.5)
+        for ((a, b, c) in tris) for ((u, v) in barycentric) {
+            val d = abs(sdf(a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, a[2] + (b[2] - a[2]) * u + (c[2] - a[2]) * v))
+            forwardMax = max(forwardMax, d); forwardSum += d; forwardCount++
+        }
+        // bucket triangles by the cells their bounding boxes touch, so the backward pass stays local
+        val cell = 0.1
+        fun key(x: Double, y: Double, z: Double) = Triple(Math.floor(x / cell).toInt(), Math.floor(y / cell).toInt(), Math.floor(z / cell).toInt())
+        val buckets = HashMap<Triple<Int, Int, Int>, MutableList<Int>>()
+        tris.forEachIndexed { t, (a, b, c) ->
+            val lo = key(minOf(a[0], b[0], c[0]), minOf(a[1], b[1], c[1]), minOf(a[2], b[2], c[2]))
+            val hi = key(maxOf(a[0], b[0], c[0]), maxOf(a[1], b[1], c[1]), maxOf(a[2], b[2], c[2]))
+            for (i in lo.first..hi.first) for (j in lo.second..hi.second) for (k in lo.third..hi.third) buckets.getOrPut(Triple(i, j, k)) { mutableListOf() } += t
+        }
+        var backwardMax = 0.0; var backwardSum = 0.0
+        for (p in surface) {
+            val k = key(p[0], p[1], p[2])
+            var best = Double.MAX_VALUE
+            var ring = 1
+            while (true) {
+                for (i in -ring..ring) for (j in -ring..ring) for (l in -ring..ring)
+                    for (t in buckets[Triple(k.first + i, k.second + j, k.third + l)] ?: continue) {
+                        val tri = tris[t]
+                        best = min(best, pointTriangle(p, tri[0], tri[1], tri[2]))
+                    }
+                if (best <= (ring - 0.5) * cell || ring >= 6) break
+                ring++
+            }
+            backwardMax = max(backwardMax, best); backwardSum += best
+        }
+        return max(forwardMax, backwardMax) to 0.5 * (forwardSum / forwardCount + backwardSum / surface.size)
+    }
+
+    /** The distance from [p] to triangle `abc` (Ericson's closest-point regions). */
+    fun pointTriangle(p: DoubleArray, a: DoubleArray, b: DoubleArray, c: DoubleArray): Double {
+        fun sub(u: DoubleArray, v: DoubleArray) = doubleArrayOf(u[0] - v[0], u[1] - v[1], u[2] - v[2])
+        fun dot(u: DoubleArray, v: DoubleArray) = u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+        fun dist(q: DoubleArray) = sqrt(dot(sub(p, q), sub(p, q)))
+        fun along(o: DoubleArray, d: DoubleArray, t: Double) = doubleArrayOf(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t)
+        val ab = sub(b, a); val ac = sub(c, a); val ap = sub(p, a)
+        val d1 = dot(ab, ap); val d2 = dot(ac, ap)
+        if (d1 <= 0 && d2 <= 0) return dist(a)
+        val bp = sub(p, b); val d3 = dot(ab, bp); val d4 = dot(ac, bp)
+        if (d3 >= 0 && d4 <= d3) return dist(b)
+        val vc = d1 * d4 - d3 * d2
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) return dist(along(a, ab, d1 / (d1 - d3)))
+        val cp = sub(p, c); val d5 = dot(ab, cp); val d6 = dot(ac, cp)
+        if (d6 >= 0 && d5 <= d6) return dist(c)
+        val vb = d5 * d2 - d1 * d6
+        if (vb <= 0 && d2 >= 0 && d6 <= 0) return dist(along(a, ac, d2 / (d2 - d6)))
+        val va = d3 * d6 - d5 * d4
+        if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) return dist(along(b, sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6))))
+        val denom = 1.0 / (va + vb + vc)
+        val v = vb * denom; val w = vc * denom
+        return dist(doubleArrayOf(a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w))
+    }
+}
