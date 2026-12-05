@@ -229,6 +229,17 @@ class Format(Isolated):
         self.assertIn("not a five-field cron expression", faults)
         self.assertIn("unknown key `colour`", faults)
 
+    def test_branches_names_the_routine_a_branch_belongs_to(self) -> None:
+        write_routine(self.tmp, "alpha", branches=r"^nightly/\d{4}-\d{2}-\d{2}/")
+        write_routine(self.tmp, "beta", branches=r"^nightly/ci/\d")
+        found = routines.discover(self.tmp)
+        self.assertEqual(routines.branch_owner("nightly/2026-12-05/1-rbf-sdf-corners", found), "alpha")
+        self.assertEqual(routines.branch_owner("nightly/ci/2026-12-05-warnings", found), "beta")
+        self.assertIsNone(routines.branch_owner("nightly/journal", found))
+        self.assertEqual(routines.check(self.tmp), [])
+        write_routine(self.tmp, "gamma", branches="^nightly/(")
+        self.assertIn("branches is not a regex", "\n".join(routines.check(self.tmp)))
+
     def test_check_follows_repo_paths_in_the_body(self) -> None:
         folder = write_routine(self.tmp, "delta")
         path = folder / "ROUTINE.md"
@@ -1038,6 +1049,19 @@ class Factory(Isolated):
             routines.message("alpha", "../../etc")
         with self.assertRaises(SystemExit):
             routines.set_state("alpha", answer["id"], "answered")
+
+    def test_the_landers_bounce_waits_for_the_next_run_beside_marcs_messages(self):
+        write_routine(self.tmp, "alpha")
+        bounced = routines.post("alpha", "lander", "Bounced: nightly/x", "Why:\n\n    a guard failed\n")
+        self.assertTrue(bounced["id"].endswith("-lander"))
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 0, "unread": 1, "total": 1})
+        text = routines.inbox("alpha")
+        self.assertIn("from the lander", text)
+        self.assertIn("a guard failed", text)
+        self.assertEqual(routines.message("alpha", bounced["id"])["state"], "delivered")
+        self.assertEqual(routines.set_state("alpha", bounced["id"], "archived")["state"], "archived")
+        with self.assertRaises(SystemExit):
+            routines.set_state("alpha", bounced["id"], "answered")
 
     def test_margin_notes_anchor_to_the_message_and_reach_the_inbox_in_order(self):
         write_routine(self.tmp, "alpha")

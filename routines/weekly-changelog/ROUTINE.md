@@ -12,6 +12,7 @@ needs: the landing queue running (tools/land.py); the agent's usage allowance fo
 cost: one agent for under an hour; one small worktree
 reports: log:^docs\(changelog\): What's New
 status-command: python3 tools/docs_changelog.py status
+branches: ^docs/changelog-
 ---
 
 # Weekly What's New

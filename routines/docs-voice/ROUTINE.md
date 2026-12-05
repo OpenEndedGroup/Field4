@@ -11,6 +11,7 @@ quiet: no
 needs: the landing queue running (tools/land.py); an agent with enough time to read the changed pages
 cost: one agent, a seeded worktree, and documentation checks and a queued site build
 reports: runs
+branches: ^docs/voice-
 ---
 
 # Documentation voice catchup

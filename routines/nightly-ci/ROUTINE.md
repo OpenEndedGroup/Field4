@@ -14,6 +14,7 @@ journal: nightly/ci-journal
 reports: git:nightly/ci-journal:reports
 verdict: (?m)^## Verdict\n+([^\n]+)|^(skipped[^\n]*)
 lands: yes
+branches: ^nightly/ci/\d
 ---
 
 # Nightly CI

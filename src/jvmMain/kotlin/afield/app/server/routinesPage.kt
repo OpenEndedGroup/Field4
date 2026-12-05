@@ -53,7 +53,7 @@ internal val routineEfforts = setOf("", "off", "minimal", "low", "medium", "high
 
 private val routineCron = Regex("[0-9*/,\\- ]{9,64}")
 private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:/@\\[\\]-]{0,127})?")
-private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc)")
+private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc|lander)")
 
 /** A token from `claude setup-token`, once whitespace is gone: a paste of one that the terminal
  * wrapped arrives with a line break inside it. */

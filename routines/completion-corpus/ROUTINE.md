@@ -12,6 +12,7 @@ needs: the landing queue running (tools/land.py); a worktree's worth of disk for
 cost: no agent; one Gradle compile and harvest, a few minutes when main has not moved much
 reports: runs
 verdict: (?m)^CORPUS: (.+)$
+branches: ^nightly/completion-corpus-
 ---
 
 # Completion-corpus refresh
