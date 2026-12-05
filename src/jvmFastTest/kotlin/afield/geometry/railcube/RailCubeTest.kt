@@ -45,3 +45,40 @@ class RailCubeTest {
         println(layout.failure)
     }
 }
+
+class RailCubeSearchTest {
+    /** Small sets, each counted with and without pruning: the pruning must not lose a layout. */
+    private val small = listOf(
+        RailInventory(4, 3, 3, 0, 0),
+        RailInventory(4, 3, 3, 0, 2),
+        RailInventory(4, 3, 3, 2, 0),
+        RailInventory(4, 1, 3, 4, 0),
+        RailInventory(2, 3, 3, 2, 2),
+    )
+
+    @Test
+    fun pruningLosesNoLayout() {
+        for (inv in small) {
+            val fast = RailCubeSearch(inv).also { it.runToEnd() }
+            val slow = RailCubeSearch(inv, prune = false).also { it.runToEnd() }
+            println("COUNT $inv ${fast.solutionCount} layouts, ${fast.nodes} nodes pruned vs ${slow.nodes} unpruned")
+            assertEquals(slow.solutionCount, fast.solutionCount, "$inv")
+            assertEquals(slow.solutions.map { it.route }.toSet(), fast.solutions.map { it.route }.toSet())
+            for (f in fast.solutions) assertTrue(RailLayout.parse(f.route).valid, f.route)
+        }
+    }
+
+    @Test
+    fun theSearchFindsTheTrefoilFromItsFirstHalf() {
+        // The page's canonical form of the 47-point layout; the search completes it from 22 blocks.
+        val canonical = "XSILISISOLILLSXSORRSRSOSSSISSIRSISIO"
+        val search = RailCubeSearch(RailInventory.STANDARD, prefix = canonical.substring(1, 22))
+        search.runToEnd()
+        println("COMPLETIONS ${search.solutionCount} in ${search.nodes} nodes")
+        assertTrue(search.solutions.any { it.route == canonical })
+        val best = RailCubeSearch(RailInventory.STANDARD, mode = RailCubeSearch.Mode.BEST, prefix = canonical.substring(1, 22))
+        best.runToEnd()
+        println("BEST ${best.bestScore} ${best.solutions.map { it.route }}")
+        assertEquals(47, best.bestScore)
+    }
+}
