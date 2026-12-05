@@ -27,11 +27,21 @@ val graph = FlagGraph.of(9, rim + listOf(0 to 7, 1 to 7, 1 to 8, 7 to 8))
 val trace = FlagReducer.reduce(graph)
 
 val wheel = circleLayout(FlagGraph.cycle(6), 100.0, 100.0, 60.0)
-val positions = wheel + mapOf(6 to doubleArrayOf(100.0, 100.0), 7 to doubleArrayOf(170.0, 25.0), 8 to doubleArrayOf(185.0, 85.0))
+val positions =
+    wheel + mapOf(6 to doubleArrayOf(100.0, 100.0), 7 to doubleArrayOf(170.0, 25.0), 8 to doubleArrayOf(185.0, 85.0))
 val black = Img(200, 200, 3, FloatArray(200 * 200 * 3))
-val panels = trace.steps.map { s ->
-    (if (s.vertex != null) "vertex ${s.vertex}" else "edge ${s.edge!!.first}-${s.edge!!.second}") to black.drawFLines(s.before.toFLines(positions, highlight = s.link, mark = listOfNotNull(s.vertex) + (s.edge?.toList() ?: emptyList())), scale = 1.5)
-} + ("${trace.end.vertices.size} vertex left" to black.drawFLines(trace.end.toFLines(positions), scale = 1.5))
+val panels =
+    trace.steps.map { s ->
+        (if (s.vertex != null) "vertex ${s.vertex}" else "edge ${s.edge!!.first}-${s.edge!!.second}") to
+            black.drawFLines(
+                s.before.toFLines(
+                    positions,
+                    highlight = s.link,
+                    mark = listOfNotNull(s.vertex) + (s.edge?.toList() ?: emptyList()),
+                ),
+                scale = 1.5,
+            )
+    } + ("${trace.end.vertices.size} vertex left" to black.drawFLines(trace.end.toFLines(positions), scale = 1.5))
 showImgGrid(*panels.toTypedArray(), columns = 4, cellSide = 300)
 ```
 
@@ -51,10 +61,11 @@ reports one piece and one enclosed cavity, `[1, 0, 1]`.
 import afield.geometry.topology.flag.*
 
 val black = Img(200, 200, 3, FloatArray(200 * 200 * 3))
-val panels = listOf("square" to FlagGraph.cycle(4), "octahedron" to FlagGraph.octahedron()).map { (name, g) ->
-    "$name ${g.homology()} ${if (g.reducesToPoint()) "reduces" else "stuck"}" to
-        black.drawFLines(g.toFLines(circleLayout(g, 100.0, 100.0, 70.0)), scale = 1.5)
-}
+val panels =
+    listOf("square" to FlagGraph.cycle(4), "octahedron" to FlagGraph.octahedron()).map { (name, g) ->
+        "$name ${g.homology()} ${if (g.reducesToPoint()) "reduces" else "stuck"}" to
+            black.drawFLines(g.toFLines(circleLayout(g, 100.0, 100.0, 70.0)), scale = 1.5)
+    }
 showImgGrid(*panels.toTypedArray(), columns = 2, cellSide = 300)
 ```
 
@@ -85,7 +96,10 @@ showImgGrid(
     "G14a: F2 ${g.homology(2)}, ${FlagReducer.candidates(g).size} deletions" to
         black.drawFLines(g.toFLines(at, pointSize = 7.0), scale = 2.0),
     "+ edge 0-1: ${trace.steps.size} steps to a point" to
-        black.drawFLines(plus.toFLines(at, highlight = plus.edgeLink(0, 1), mark = listOf(0, 1), pointSize = 7.0), scale = 2.0),
+        black.drawFLines(
+            plus.toFLines(at, highlight = plus.edgeLink(0, 1), mark = [0, 1], pointSize = 7.0),
+            scale = 2.0,
+        ),
     columns = 2,
     cellSide = 420,
 )
@@ -136,8 +150,12 @@ val counts = sizes.map { n ->
 }
 val black = Img(60, 160, 3, FloatArray(60 * 160 * 3))
 val panels = counts.map { (n, acyclic, reduces) ->
-    val bars = listOf(18.0 to (acyclic to Vec4(0.3f, 0.75f, 1f, 1f)), 42.0 to (reduces to Vec4(1f, 0.45f, 0.2f, 1f))).map { (x, bar) ->
-        FLine().moveTo(x, 150.0).lineTo(x, 150.0 - bar.first * 0.45).also { it.properties["color"] = bar.second; it.properties["thickness"] = 16.0 }
+    val bars = listOf(18.0 to (acyclic to Vec4(0.3f, 0.75f, 1f, 1f)), 42.0 to (reduces to Vec4(1f, 0.45f, 0.2f, 1f))).map {
+        (x, bar) ->
+        FLine().moveTo(x, 150.0).lineTo(x, 150.0 - bar.first * 0.45).also {
+            it.properties["color"] = bar.second
+            it.properties["thickness"] = 16.0
+        }
     }
     "n=$n" to black.drawFLines(bars, scale = 2.0)
 }

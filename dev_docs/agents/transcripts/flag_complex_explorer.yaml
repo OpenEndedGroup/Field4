@@ -20,17 +20,28 @@ operations:
           val rim = (0 until 6).map { it to (it + 1) % 6 } + (0 until 6).map { it to 6 }
           val graph = FlagGraph.of(9, rim + listOf(0 to 7, 1 to 7, 1 to 8, 7 to 8))
           val trace = FlagReducer.reduce(graph)
-          val positions = circleLayout(FlagGraph.cycle(6), 100.0, 100.0, 60.0) +
-              mapOf(6 to doubleArrayOf(100.0, 100.0), 7 to doubleArrayOf(170.0, 25.0), 8 to doubleArrayOf(185.0, 85.0))
+          val positions =
+              circleLayout(FlagGraph.cycle(6), 100.0, 100.0, 60.0) +
+                  mapOf(6 to doubleArrayOf(100.0, 100.0), 7 to doubleArrayOf(170.0, 25.0), 8 to doubleArrayOf(185.0, 85.0))
           val black = Img(200, 200, 3, FloatArray(200 * 200 * 3))
 
           fun show(i: Int) {
               val panel = if (i < trace.steps.size) {
                   val s = trace.steps[i]
-                  "step ${i + 1}: $s" to black.drawFLines(s.before.toFLines(positions, highlight = s.link, mark = listOfNotNull(s.vertex) + (s.edge?.toList() ?: emptyList())), scale = 2.0)
+                  "step ${i + 1}: " +
+                      (if (s.vertex != null) "vertex ${s.vertex}" else "edge ${s.edge!!.first}-${s.edge!!.second}") to
+                      black.drawFLines(
+                          s.before.toFLines(
+                              positions,
+                              highlight = s.link,
+                              mark = listOfNotNull(s.vertex) + (s.edge?.toList() ?: emptyList()),
+                          ),
+                          scale = 2.0,
+                      )
               } else {
-                  "done: ${trace.end.vertices.size} vertex left" to black.drawFLines(trace.end.toFLines(positions), scale = 2.0)
-              }
+                      "done: ${trace.end.vertices.size} vertex left" to
+                          black.drawFLines(trace.end.toFLines(positions), scale = 2.0)
+                  }
               showImgGrid(panel, columns = 1, cellSide = 420)
           }
           controlGroup("reduction") {
@@ -54,7 +65,10 @@ operations:
               "G14a: Betti F2 ${g.homology(2)}, ${FlagReducer.candidates(g).size} deletions possible" to
                   black.drawFLines(g.toFLines(at, pointSize = 7.0), scale = 2.0),
               "plus edge 0-1: ${FlagReducer.reduce(plus).steps.size} steps to a point" to
-                  black.drawFLines(plus.toFLines(at, highlight = plus.edgeLink(0, 1), mark = listOf(0, 1), pointSize = 7.0), scale = 2.0),
+                  black.drawFLines(
+                      plus.toFLines(at, highlight = plus.edgeLink(0, 1), mark = [0, 1], pointSize = 7.0),
+                      scale = 2.0,
+                  ),
               columns = 2,
               cellSide = 420,
           )
