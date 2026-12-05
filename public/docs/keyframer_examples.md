@@ -1183,6 +1183,11 @@ markdown(
 )
 ```
 
+![A table of three families. Family 1 is halo, pin, warm-high, warm-low and warm-mid, joining at 3.53. Family 2 is hot and soft, joining at 3.16. Family 3 is wide on its own](assets/keyframer_examples/look_families_box.png)
+
+The families are the ones the **Families** view shows for these looks with its slider at 3. The
+editor also prints `nearest to soft: warm-low 2.01, hot 3.16`.
+
 The distances are z-scored by default, so a change of one standard deviation in radius counts as
 much as one in intensity. Pass `standardize = false` to compare raw units, or set
 `numericWeight`, `sourceWeight` and `otherWeight` as in **Filters and weights**. The
