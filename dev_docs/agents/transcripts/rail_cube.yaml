@@ -1,0 +1,86 @@
+name: rail_cube
+description: Rail Cube train-track layouts - the 47-point trefoil built block by block with a slider and scored, and a live search that finds every layout of a medium set of blocks.
+docs:
+  - page: rail_cube.md#building-a-layout-block-by-block
+    why: "The trefoil layout this document scrubs through, block by block."
+  - page: rail_cube.md#watching-the-search
+    why: "The live search this document launches."
+operations:
+  - create:
+      box: rail_trefoil
+      name: rail cube trefoil
+      frame: { x: 40.0, y: 200.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.railcube.*
+
+          val layout = RailLayout.parse(RailCube.TREFOIL_47)
+          val metrics = layout.metrics()
+          var placed = layout.placed.size
+
+          fun draw() {
+              three(name = "rail-trefoil", width = 760, height = 520) {
+                  railLayout(layout, upTo = placed)
+                  railCamera()
+                  title(layout.letters.take(placed))
+                  caption(if (placed == layout.placed.size) "$metrics" else "$placed of ${layout.placed.size} blocks")
+              }
+          }
+
+          controlGroup("Rail Cube") {
+              slider(
+                  "blocks placed",
+                  min = 1.0,
+                  max = layout.placed.size.toDouble(),
+                  step = 1.0,
+                  initialValue = placed.toDouble(),
+              ) {
+                  placed = it.toInt()
+                  draw()
+              }
+          }
+          draw()
+          println(metrics)
+          println("Alexander polynomial, lowest power first: ${metrics.alexander}")
+  - execute: { box: rail_trefoil, property: code }
+  - create:
+      box: rail_search
+      name: rail cube search
+      frame: { x: 40.0, y: 360.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.geometry.railcube.*
+
+          // Every layout of 8 straights, 3 left, 3 right, 4 inside and 2 outside curves and the cross.
+          val search = RailCubeSearch(RailInventory(8, 3, 3, 4, 2), keep = 64)
+
+          fun draw() {
+              val partial = RailLayout.parse(search.currentRoute())
+              val latest = search.solutions.lastOrNull()?.let { RailLayout.parse(it.route) }
+              three(name = "rail-search", width = 900, height = 440) {
+                  columns(2)
+                  panel(
+                      title = "searching: ${partial.letters}",
+                      caption = "%,d blocks tried".format(search.nodes),
+                      camera = RailCubeDrawing.camera(),
+                  )
+                  railLayout(partial, closeCalls = false, panel = 0)
+                  panel(
+                      title = "layouts found: ${search.solutionCount}",
+                      caption = latest?.letters ?: "none yet",
+                      camera = RailCubeDrawing.camera(),
+                  )
+                  if (latest != null) railLayout(latest, panel = 1)
+              }
+          }
+
+          var k = 0
+          frames {
+              while (search.step(400_000)) {
+                  if (k++ % 15 == 0) draw()
+                  frame()
+              }
+              draw()
+              println("${search.solutionCount} layouts in ${search.nodes} blocks tried")
+          }
+  - launch: { box: rail_search, property: code }

@@ -207,6 +207,9 @@ object DemoTranscriptExecSmokeTest {
         // Three bounded CPU boxes: refusal messages, field-clock curves, and a computed ledger.
         // No audio device or renderer; unlike marf_demo, every box is safe to execute headless.
         "marf_field_clocks",
+        // Two CPU boxes drawing into three.js views: the trefoil layout scored and knot-tested, and a
+        // launched incremental search (frames { }), stepped a few frames and stopped. No Window, no Renderer.
+        "rail_cube",
         // Three bounded CPU/allocation workloads, one real recording, then stop and assert samples.
         "profiling_timeline",
         "simulation_clock",

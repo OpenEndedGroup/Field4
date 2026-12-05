@@ -149,9 +149,8 @@ enum class RailPiece(
 
 /** How many of each block a set holds; [crosses] is the number of times the cross is passed (two for one block). */
 data class RailInventory(val s: Int, val l: Int, val r: Int, val i: Int, val o: Int, val crosses: Int = 2) {
-    /** The boxed toy: 14 straights, 4 left, 4 right, 8 inside, 4 outside, one cross. */
     companion object {
-        /** The commercial Rail Cube set. */
+        /** The boxed toy: 14 straights, 4 left, 4 right, 8 inside, 4 outside, one cross. */
         val STANDARD = RailInventory(14, 4, 4, 8, 4)
 
         /** Count the blocks in a route. */
