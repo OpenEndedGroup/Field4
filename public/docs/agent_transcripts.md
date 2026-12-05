@@ -3463,6 +3463,8 @@ point, one deletion per slider step, with the vertex or edge about to go and its
 The second draws the fourteen-vertex graph from arXiv:2611.37649 that has no holes yet cannot be
 reduced, beside its one-edge extension that can. Plain Kotlin, no optional libraries.
 
+![Two panels of fourteen dots around a circle joined by grey chords: left, the graph with no holes that cannot be reduced, zero deletions; right, the same graph with one extra edge, reducing to a point](assets/flag_complexes/g14.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/flag_complex_explorer/metadata.edn)
 
 ## External-service live-coding scenes
