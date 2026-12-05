@@ -49,7 +49,7 @@ A layout is valid when no two blocks share a cube, no block sits where the train
 the second pass of the cross arrives at the cross square-on to the first, and the train ends where
 it began, facing the same way. `parse` says which block broke which rule:
 
-```kotlin diffstatic
+```diffstatic {data-lang=kotlin}
 import afield.geometry.railcube.*
 
 println(RailLayout.parse("XSSSS").failure)
@@ -81,7 +81,7 @@ then under; a track is knotted if either is. A polynomial other than 1 proves a 
 have polynomial 1 and go undetected, as on the source page. `metrics().alexander` returns the
 coefficients, lowest power first:
 
-```kotlin diffstatic
+```diffstatic {data-lang=kotlin}
 import afield.geometry.railcube.*
 
 println(RailLayout.parse(RailCube.TREFOIL_47).metrics().alexander)   // t² − t + 1, the trefoil
@@ -160,7 +160,7 @@ plus the knot) cannot beat it. `prefix` fixes the first blocks after the cross, 
 finishes a partial layout. Given the first 21 blocks of the trefoil, written in the source page's
 canonical form, it finds the only way to finish it, worth 47:
 
-```kotlin diffstatic
+```diffstatic {data-lang=kotlin}
 import afield.geometry.railcube.*
 
 val start = "SILISISOLILLSXSORRSRS"
@@ -175,7 +175,7 @@ The search runs a bounded amount of work per call to `step`, so a box can run it
 `frames { }` and draw as it goes. This box exhausts the S8 L3 R3 I4 O2 set, showing the branch it
 is on and the latest layout found:
 
-```kotlin diffstatic
+```diffstatic {data-lang=kotlin}
 import afield.geometry.railcube.*
 
 val search = RailCubeSearch(RailInventory(8, 3, 3, 4, 2), keep = 64)

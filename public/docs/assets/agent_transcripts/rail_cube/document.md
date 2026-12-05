@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="rail_search" index="0" -->
 
 ```edn [field-box id="rail_search" role="properties"]
-{"id" "rail_search" "index" 0 "name" "rail cube search" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "rail cube search" "_tombstone" false "frame" #afield/rect [40.0 360.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rail_search_code_.kt" "lines" 34 "characters" 1136 "sha256" "d2d24201a20c6b2a53e93f157a24c48e9cc0fc01d4e29eeeb054ba868ad52a82"}]}
+{"id" "rail_search" "index" 0 "name" "rail cube search" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "rail cube search" "_tombstone" false "frame" #afield/rect [40.0 1560.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rail_search_code_.kt" "lines" 34 "characters" 1136 "sha256" "d2d24201a20c6b2a53e93f157a24c48e9cc0fc01d4e29eeeb054ba868ad52a82"}]}
 ```
 
 ```kotlin [field-property box="rail_search" name="code" path="rail_search_code_.kt"]
