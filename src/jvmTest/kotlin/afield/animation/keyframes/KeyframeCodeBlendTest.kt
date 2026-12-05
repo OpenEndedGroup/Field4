@@ -1034,8 +1034,12 @@ class KeyframeCodeBlendTest {
         val v = kfMixValues(afield.math.linalg.Vector3f(0f, 0f, 0f), afield.math.linalg.Vector3f(2f, 4f, 6f), 0.5)
             as afield.math.linalg.Vector3f
         assertEquals(listOf(1f, 2f, 3f), listOf(v.x, v.y, v.z))
-        // Different lengths have no midpoint; the left value holds.
-        assertEquals(listOf(1.0), kfMixValues(listOf(1.0), listOf(1.0, 2.0), 0.5))
+        // Different lengths blend their length: shared elements mix, the rest come from the longer side.
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), 0.5))
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(3.0, 30.0, 5.0, 7.0), listOf(1.0, 10.0), 0.5))
+        assertEquals(listOf(-1.0, -10.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), -1.0), "the length never leaves the two")
+        val d = kfMixValues(doubleArrayOf(0.0), doubleArrayOf(2.0, 4.0, 6.0), 0.5) as DoubleArray
+        assertEquals(listOf(1.0, 4.0), d.toList())
     }
 
     // ---- MIX: both whole programs, outputs mixed --------------------------------------------

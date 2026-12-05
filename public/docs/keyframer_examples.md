@@ -1377,15 +1377,18 @@ scale, so a wave's length shows how many samples it took:
 
 - **`STEP`**, the default. The top four rows are all `calm` and the last jumps to `restless`: the slot
   holds the first program until `t` reaches 1.
-- **`MIX`** runs both whole programs and mixes what they return, the cross-fade of two curves. Two
-  lists are mixed element by element, and a 301-sample list and a 201-sample one have no element by
-  element midpoint, so here `MIX` holds `calm` until `t` reaches 1, just as `STEP` does. Give both
-  looks the same sample count and its rows become the two curves mixed point by point.
+- **`MIX`** runs both whole programs and mixes what they return, the cross-fade of two curves. The
+  two lists are mixed element by element, and their length is mixed too: half way, the 301 and 201
+  samples become 251, the first 201 of them both curves mixed and the last 50 `calm`'s own. The
+  peaks stay where each look puts them while `restless`'s ripple fades in over `calm`'s, and there
+  is a small step at sample 201, where the mixed samples end and `calm`'s tail begins.
 - **`STATIC`** blends the program instead. The wave shortens row by row as the sample count moves
   from 301 to 201, and its frequencies, ripple and decay move from `calm`'s towards `restless`'s.
-  Each row is one run of a program the blend wrote.
+  Each row is one run of a program the blend wrote, so instead of one wave fading into another, the
+  peaks slide as the frequencies change.
 
-The checks above the plots confirm that all three agree at both ends.
+The checks above the plots confirm that all three agree at both ends, and that `MIX` and `STATIC`
+both move in between.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_fork.png" wait="3.0" capture="box" open-outputs="true" w="760" h="1060" padding="16"}
 // Two wave recipes, preserving their different extents on a shared x scale.
@@ -1440,6 +1443,7 @@ check(forkedWaves.first() == steppedWaves.first())
 check(forkedWaves.last() == steppedWaves.last())
 check(forkedWaves[2] != steppedWaves[2])
 check(mixedWaves.first() == steppedWaves.first() && mixedWaves.last() == steppedWaves.last())
+check(mixedWaves[2].size == 251 && mixedWaves[2] != forkedWaves[2])
 println("Verified: STEP holds until t=1; local blend changes midpoints; endpoints match.")
 
 displayClearAll()
@@ -1472,7 +1476,7 @@ drawComparison("MIX whole outputs | rows t=0, .25, .5, .75, 1", mixedWaves)
 drawComparison("STATIC + local fork | rows t=0, .25, .5, .75, 1", forkedWaves)
 ```
 
-![Three panels of five waves each, rows from t = 0 at the top to t = 1 at the bottom, on the same scale. In the STEP panel the top four rows are the same long, gentle calm wave and the bottom row is the shorter, faster restless wave. The MIX panel is the same, because a 301-sample list and a 201-sample one cannot be mixed. In the STATIC panel the waves shorten row by row and grow more rippled, moving steadily from calm to restless; its top and bottom rows match the other panels'](assets/keyframer_examples/source_block_fork.png)
+![Three panels of five waves each, rows from t = 0 at the top to t = 1 at the bottom, on the same scale. In the STEP panel the top four rows are the same long, gentle calm wave and the bottom row is the shorter, faster restless wave. In the MIX panel each row shortens and carries more of the restless ripple laid over the calm wave. In the STATIC panel the waves shorten row by row and grow more rippled, moving steadily from calm to restless; its top and bottom rows match the other panels'](assets/keyframer_examples/source_block_fork.png)
 
 A value that cannot be mixed, such as a `String` or a `Boolean`, holds the left look's value until
 `t` reaches 1, and only at that fork. A changed condition is never forked on its own, because a

@@ -237,8 +237,8 @@ enum class CodeBlendMode {
      * The plan is one [CodeBlendFork] whose two sides are the two complete sources, so the blended
      * program is `kfFork(t, { left }, { right })` (Kotlin) or the StackSL fork spelling. Like
      * [RUNTIME] it compiles once and reads `t` at run time. What can be mixed is what [kfMixValues]
-     * can mix: two lists of different lengths, a `String`, a `Boolean` hold the left value until
-     * `t` reaches 1. A StackSL program with a `: definition ;` in it, or one whose whole program
+     * can mix — two lists of different lengths blend their length too — and a `String` or a
+     * `Boolean` holds the left value until `t` reaches 1. A StackSL program with a `: definition ;` in it, or one whose whole program
      * cannot be forked, steps instead.
      */
     MIX,
@@ -770,8 +770,13 @@ fun kfMixable(a: Any?): Boolean = when (a) {
  * as a screw motion, and arrays and lists element by element — recursively, so a `List<Vector3f>`
  * mixes point by point.
  *
- * Anything else, two values of different kinds, or two lists of different lengths come back as [a]:
- * there is no midpoint to give, and holding the left value is the stepping answer.
+ * Two arrays or lists of different lengths blend their length too: the result has
+ * `round(mix(a.size, b.size, t))` elements, the ones both have are mixed, and the rest come from the
+ * longer one. A curve sampled 301 times mixed with one sampled 201 times is, half way, 251 samples
+ * long, the first 201 of them the two curves mixed and the last 50 the longer curve's own.
+ *
+ * Anything else, or two values of different kinds, come back as [a]: there is no midpoint to give,
+ * and holding the left value is the stepping answer.
  */
 fun kfMixValues(a: Any?, b: Any?, t: Double): Any? = when {
     a is Double && b is Number -> kfMix(a, b.toDouble(), t)
@@ -788,11 +793,24 @@ fun kfMixValues(a: Any?, b: Any?, t: Double): Any? = when {
     )
     a is Vector3dc && b is Vector3dc -> Vector3d(kfMix(a.x(), b.x(), t), kfMix(a.y(), b.y(), t), kfMix(a.z(), b.z(), t))
     a is Vector2dc && b is Vector2dc -> Vector2d(kfMix(a.x(), b.x(), t), kfMix(a.y(), b.y(), t))
-    a is DoubleArray && b is DoubleArray && a.size == b.size -> DoubleArray(a.size) { kfMix(a[it], b[it], t) }
-    a is FloatArray && b is FloatArray && a.size == b.size -> FloatArray(a.size) { kfMix(a[it], b[it], t) }
-    a is List<*> && b is List<*> && a.size == b.size -> a.indices.map { kfMixValues(a[it], b[it], t) }
+    a is DoubleArray && b is DoubleArray -> DoubleArray(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMix(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
+    a is FloatArray && b is FloatArray -> FloatArray(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMix(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
+    a is List<*> && b is List<*> -> List(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMixValues(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
     else -> a
 }
+
+/**
+ * The length [kfMixValues] gives two sequences of [a] and [b] elements at [t]: their lengths mixed and
+ * rounded, kept between the two so that a `t` outside 0..1 cannot ask for elements neither has.
+ */
+private fun kfMixedSize(a: Int, b: Int, t: Double): Int =
+    (a + (b - a) * t).roundToLong().toInt().coerceIn(minOf(a, b), maxOf(a, b))
 
 /**
  * Align two StackSL programs and report what a blend between them would do.
