@@ -127,6 +127,17 @@ allowance (30 s by default) only once the Runloop thread has spent half of it on
 CPU, or at four times the allowance regardless, so a host-load starvation stall is
 reported (with CPU ms, wall ms and load average) rather than read as a hung box.
 
+Python tool tests that start processes run at that load too, so they wait on conditions, never on
+a stopwatch. `tools/test_routines.py` has a `wait_until(condition, timeout=60)` helper that polls
+on a monotonic deadline and returns at once when idle; prove concurrency with a rendezvous (each
+child exits 0 only if it sees the other start) rather than "started within 1 s"; and when a test
+needs a timeout to fire *after* a child has started, lengthen the cap until it has. A plain CPU
+burner rarely reproduces these reds, because the cost under load is process start-up. Model it
+instead with a `sitecustomize.py` on `PYTHONPATH` that sleeps a random 0–6 s at each Python start:
+on 2026-12-05 that failed the capped-run test 3 of 6 runs before the change and 0 of 6 after, and
+30 busy loops on 10 cores failed nothing either way. Each rewritten test was checked against a
+deliberate break in `tools/routines.py` (sequential dispatch, no descendant kill, a no-op `stop`).
+
 Smoke `expect.outputContains` / `outputNotContains` inspect emitted text only:
 `output` and `peer-output` HTML, `set-output` values, and notification text. Source
 echoes, topology updates, output controls, and batch envelopes are not output
