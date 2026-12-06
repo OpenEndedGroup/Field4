@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-06T17:18:03.024Z",
+  "documentName": "shaded_relief",
+  "outputs": [
+    {
+      "uid": "srl_layers",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 267,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "srl_before_after",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 402,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "srl_sun",
+      "channel": "Sun",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "srl_sun",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 814,
+      "height": 935,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "srl_engraved",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 954,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "srl_geo",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 1906,
+      "path": "outputs/5.html"
+    }
+  ]
+}

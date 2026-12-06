@@ -940,12 +940,12 @@
     },
     "assets/agent_transcripts/buffer_paint_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:42:08.978Z",
+      "capturedAt": "2026-12-06T14:24:38.859Z",
       "channels": 1,
       "file": "assets/web_publications/buffer_paint_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/buffer_paint_gpu/document/metadata.edn": "900ab4be68653b3abd782fd957ebe5a015062287314501d109db5980b2d9539c",
-        "assets/web_publications/buffer_paint_gpu/document/outputs.json": "a0f9f59e9d67ce883bf3d77c104f9f9fbd8ba0762a48c66c904e9fb7511e8497",
+        "assets/web_publications/buffer_paint_gpu/document/metadata.edn": "0c8fa6702eaa4292c127690f1bc35936bde50654f06aaa84cbbcd369221257a9",
+        "assets/web_publications/buffer_paint_gpu/document/outputs.json": "96c9ff251682441a19b10f0bf959b051c88874aed8c8e671c185f2232f84585b",
         "assets/web_publications/buffer_paint_gpu/outputs/0.html": "ee1883a4d9dda9237714bc12c65562ca225b0855dd681156f96d4a536181430a"
       },
       "kinds": [
@@ -1754,21 +1754,21 @@
     },
     "assets/agent_transcripts/engraved_terrain_3d/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-30T10:47:27.858Z",
+      "capturedAt": "2026-12-06T16:17:39.983Z",
       "channels": 1,
       "file": "assets/web_publications/engraved_terrain_3d/document/metadata.edn",
       "files": {
-        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "b4590b5488a7f7a6d68d99c3d7ecf99c143cf822337e9882f2179b1af7bb63d2",
-        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "c5644b7ddff54b9998ac7c5a8c4df7b54940cce39bf6e30ad84854cf7a261493",
-        "assets/web_publications/engraved_terrain_3d/outputs/0.html": "4655d5bdb74ca5515956af9308deadf6d73432c68ee63bfcbff2b0cb072ef675"
+        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "0a7af67ea1bee62207d0fd425e8a73e75a89859d4907753a64c6cff5a5c484b2",
+        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "be28d4e7a075cf14f4adbc47b325b3a97961446c5c7564df3952f473de436755",
+        "assets/web_publications/engraved_terrain_3d/outputs/0.html": "90c27b561f777373c2fa2b11329d1cf44188f2f2a932550d2430445507637b43"
       },
       "kinds": [
         "native-image"
       ],
       "outputs": "assets/web_publications/engraved_terrain_3d/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/engraved_terrain_3d.yaml": "b526eca02d2c9e974c1f780586ca4ceab5cdc7a1dd8757adbfd2319d500176a2",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_layers_code_.kt": "f68ab3dd6bf683a98d5597d36b3968e1d53b375089e05ed7f04c6196bbd0e269",
+        "dev_docs/agents/transcripts/engraved_terrain_3d.yaml": "98a74ee24624caa0cef8269dd04f74c883c6a76ebe4a442f680cbcd669e0e09b",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_layers_code_.kt": "6690f6febd10a7de261e545eba783f5d2c5f989cd609c6319383bca2eb3a5c5e",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_plate_code_.kt": "76b569cb8c19efd3a58d8d5b603b1ee372d48e652a6b99c9de5f0309fcb955b4",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_renderer_code_.kt": "8e3a2670b232906acd2bc4c2da767445c4657fa09638013bc561bf05bc85dbdb",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_code_.kt": "a4d29928a5adfbf5e1e0966ec6f49ac4adf1e3df8694980cd09200acad47c218",
@@ -1778,8 +1778,8 @@
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_fragment_.glsl": "0d9ef806f590a339e7d9b750d7dd70064a3355e5bd95a92ee08d2ad9ec88cbd3",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_vertex_.glsl": "80c1dc6f5270523b6151f44192efc30acdf4388a20e9c7b9f3bf7ef1527cf9da",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/guides/engraved_atlas.md": "000095f9f1a02c0b71842293ee61e12c177cac3eb3e4658cf3c0ac143ac43da0",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "cbd748f0d90cfef35a5add37a5c8cb035f6331e1e02c6c4a8a19b57661b255ab",
-        "public/docs/assets/engraved_atlas/terrain3d.png": "d40dcc94c3e277c8a9bf939518830058bb0216a095bd6f17900a38317ffdea89",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "779b04595c77b7a6d04f189ee8f8b45d66a04780b80ddade714de0d0c71aab33",
+        "public/docs/assets/engraved_atlas/terrain3d.png": "58f0d89aad32bcfdd5f09b9c23738e609eb1c398684a3ed3ccdd9961af286109",
         "public/docs/engraved_atlas.md#capture-box=eat_renderer": "2c5a06c31b2be067056b1c61055550b7dea03001df15656034a535741d4e4354"
       },
       "supplementalSources": [
@@ -2777,12 +2777,12 @@
     },
     "assets/agent_transcripts/gpu_state/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:02:14.490Z",
+      "capturedAt": "2026-12-06T14:24:35.510Z",
       "channels": 1,
       "file": "assets/web_publications/gpu_state/document/metadata.edn",
       "files": {
-        "assets/web_publications/gpu_state/document/metadata.edn": "c20bf4f5d3f7619fb6c34a04dd8fd58af13de4cb4b30a969c7b3049204cbe69b",
-        "assets/web_publications/gpu_state/document/outputs.json": "002e0f50df4feaf45ea24d6ef4fb2004500c70a478f48ce60ca5b2786688f6f4",
+        "assets/web_publications/gpu_state/document/metadata.edn": "649516e0eac9e25dcf24e6b1d96aae3714d8df8317a826a2bd84b5dd7b656e24",
+        "assets/web_publications/gpu_state/document/outputs.json": "100ec2b58a4b1415645c7192f19c13bc25ca4f01117734e47121c79ce5edf9fb",
         "assets/web_publications/gpu_state/outputs/0.html": "cfc99e7e362f870d9f7fe98d2137f5136f2b60d47304221ba6a9322f04015623"
       },
       "kinds": [
@@ -4499,12 +4499,12 @@
     },
     "assets/agent_transcripts/outline_field_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:16:07.923Z",
+      "capturedAt": "2026-12-06T14:24:40.869Z",
       "channels": 1,
       "file": "assets/web_publications/outline_field_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/outline_field_gpu/document/metadata.edn": "8299746c33b23d3a0c3a5a3449fc74c17761a1139f193af48c417429a185ffa3",
-        "assets/web_publications/outline_field_gpu/document/outputs.json": "c61bd8b06097e339b09ef95871575bec88bf0f822dbfb5f8e438f944db6296bf",
+        "assets/web_publications/outline_field_gpu/document/metadata.edn": "f7b03d639dea27fe998daf8835e0ae252552805d3c85a878d04e936109576c36",
+        "assets/web_publications/outline_field_gpu/document/outputs.json": "4ce43ec146d91a56d075ecfe41f9d566ecb3f63932e0b20d3f6fb4ae5e5a7bf2",
         "assets/web_publications/outline_field_gpu/outputs/0.html": "51388aaaf1716d3ee7332db62e6f02d199d04a3aa21705fe0d7cccda5c067725"
       },
       "kinds": [
@@ -6002,6 +6002,66 @@
         "public/docs/assets/agent_transcripts/sentence_diagrams/sentence_undertow_code_.kt": "f16bb73ac0a70cd58e009be2c9637c0f7a7c5be857a87a26798e357b48652d81"
       }
     },
+    "assets/agent_transcripts/shaded_relief/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-06T17:18:03.024Z",
+      "channels": 6,
+      "file": "assets/web_publications/shaded_relief/document/metadata.edn",
+      "files": {
+        "assets/web_publications/shaded_relief/document/metadata.edn": "e216c0f104f55557b74570d3dd29858684342f987ef1d567e7fe643127b4514a",
+        "assets/web_publications/shaded_relief/document/outputs.json": "8845d73503d40afe78f6368a80efe08a28e6f1115eac406a0d2d0573c5a3f0f2",
+        "assets/web_publications/shaded_relief/outputs/0.html": "1cf7775a6580becfd08f0b9fdab36d2bd2bc88af9df6a4b3d7b1298d232a7328",
+        "assets/web_publications/shaded_relief/outputs/1.html": "d85d7cd9e082769d00e5008162a2fba8d9f175bb65a264fe65cd5807af1dcac7",
+        "assets/web_publications/shaded_relief/outputs/2.html": "b1555c88c50da345e7030af8c67e88d636a5fd238801e46417fbb6774d960dd6",
+        "assets/web_publications/shaded_relief/outputs/3.html": "c31465b003255a635ca7de8663f4d6c52a33f222c663bf4eac4c4a9125188420",
+        "assets/web_publications/shaded_relief/outputs/4.html": "c11a1a3cc063b1562bb8470607effbd67de4046f821d6ba6ce8f744ba24c35e8",
+        "assets/web_publications/shaded_relief/outputs/5.html": "213ce5b5f5333406f221943fbccda94bc2f0f6c5408c5d96dab1ba124728aed4"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/shaded_relief/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/shaded_relief.yaml": "aca2358cefc0473f6fd9c18e0bbc9c4c74a3351515719a1bb394894b3ec9e688",
+        "public/docs/assets/agent_transcripts/shaded_relief/guides/engraved_atlas.md": "ec428a8cfa6cf113ca3dae68f3abbb9b2647b3664e9dd55b74b95584a31566a1",
+        "public/docs/assets/agent_transcripts/shaded_relief/metadata.edn": "57152eeb29087e33484bdda19c5717b6b3d81202e79978c7dabfbdf8a6bf600c",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_before_after_code_.kt": "ab96422f75ddb5285689134fbbc946afa8a6734829d80c08f80bdfcadbd9b856",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_engraved_code_.kt": "76d4b5d629b2d4e97e0159207a1c5d933765159bec039adad8522fea667ab8fb",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_geo_code_.kt": "d787bd776acbee68cefa6c50c29696569886c8ef2e0423c02e113a315cda0216",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_layers_code_.kt": "a192c0ccb799ff277aa414d1168299e19f6766324e3cf906ab3960b1bb6d519e",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_sun_code_.kt": "7efe55d82881939c32e45d27ed9a53c6f8db8cfe38c0952a103a69b6efebe075"
+      }
+    },
+    "assets/agent_transcripts/shaded_relief_3d/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-06T15:55:07.601Z",
+      "channels": 1,
+      "file": "assets/web_publications/shaded_relief_3d/document/metadata.edn",
+      "files": {
+        "assets/web_publications/shaded_relief_3d/document/metadata.edn": "cbba30cf6a8991a11dfeca035f23e2e21df8b5843e637790b6e2d114c5acdc99",
+        "assets/web_publications/shaded_relief_3d/document/outputs.json": "db0778033064184166abe2d62cf206de962177d40738a72fe92824272800b077",
+        "assets/web_publications/shaded_relief_3d/outputs/0.html": "9a30de7ba6998a3fda936c63d39e11d89cb0fbdbf4e764629a430eba9b31aea6"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/shaded_relief_3d/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/shaded_relief_3d.yaml": "6781a9b3b77b17885cbac7e67b4cf31440e52380158d0ec26bdb54a2beb095d4",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/guides/engraved_atlas.md": "bc870648d348ed943469b0fa53c6c7beb81f6839c89d06418ca998dfd9525026",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/metadata.edn": "5be4986dc5dc1dee849ad0c857bec863343b12c2076d477e646909462816269a",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/srb_block_code_.kt": "1c61e05c301ec714476bc719bd1ef86d7b15d17666a6690610c25cc586f09385",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/srb_block_fragment_.glsl": "55b14c1b575b4af029a0401ba8010827e2342e49f9cc53883342016298ee7d79",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/srb_block_vertex_.glsl": "3dfe4c607acd99d8e3304c43cb5bb41422a7554677374210e1e9ac05a2b5569a",
+        "public/docs/assets/agent_transcripts/shaded_relief_3d/srb_renderer_code_.kt": "e3d447585b6f55259a4f6218eb636c9669ba40e3edf7d31ea361e55860e0b355",
+        "public/docs/assets/engraved_atlas/relief_block.png": "434776b50c5854ed2fbd11f77273bdb94a66b6fc3ad423a5de014fcf419227ae",
+        "public/docs/engraved_atlas.md#capture-box=srb_renderer": "aaec91e7720a132326924d4a428033ad89a19fac3ee32918adb770526e76d958"
+      },
+      "supplementalSources": [
+        "public/docs/assets/engraved_atlas/relief_block.png",
+        "public/docs/engraved_atlas.md#capture-box=srb_renderer"
+      ]
+    },
     "assets/agent_transcripts/shader_boids_separation/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:25:39.791Z",
@@ -6353,6 +6413,33 @@
         "public/docs/assets/agent_transcripts/solidsl_notation/metadata.edn": "d643d490636683c24a6448d8d7b3a93ee487cb98e9346108f9f3a0e051dd145b",
         "public/docs/assets/agent_transcripts/solidsl_notation/solidsl_part_code_.kt": "140fdbcbbfbaaa70bf7c4d168f17016b9d9e184d004ac95ac613daddbfa0092b",
         "public/docs/assets/agent_transcripts/solidsl_notation/solidsl_shader_code_.kt": "7cd7d7d1524d45bd9a9ceee7fba5a919fe3cfda62fffe4da30efd1e21dfd25df"
+      }
+    },
+    "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "capturedAt": "2026-12-06T16:39:05.101Z",
+      "channels": 4,
+      "file": "assets/web_publications/solidsl_structure_search/document/metadata.edn",
+      "files": {
+        "assets/web_publications/solidsl_structure_search/document/metadata.edn": "daae460093f2e154079bb379d3a3f47c9e07e61088f948e7b31c9b61cfed875b",
+        "assets/web_publications/solidsl_structure_search/document/outputs.json": "7a9dcad9131a6b73a6831480938a7e99e85ad49cb0dcff487ce29aafb6bfaaf1",
+        "assets/web_publications/solidsl_structure_search/outputs/0.html": "ee480bf8e4d25a97ab895faa208fcbd6b4f1be0c04ccce8c6e69e70aec6587a1",
+        "assets/web_publications/solidsl_structure_search/outputs/1.html": "70ea56e51aad849ced06085971ed111b1828f59d6695d5fdf67e741f9ccdc98c",
+        "assets/web_publications/solidsl_structure_search/outputs/2.html": "354636e796c80c4ee266211467027753da0479fce651d935b502853628f62415",
+        "assets/web_publications/solidsl_structure_search/outputs/3.html": "5e051abd6bbd0cfbe8cc6979d8c83f2fc223134818fb886016a22e9c665c5b7f"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/solidsl_structure_search/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/solidsl_structure_search.yaml": "9747fb864f400cb5f2487ef38043ae3301dee1a464d98b1df299f34f7969a022",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/curves_code_.kt": "0bb6e61bff120afcdcb54bc8f726e19d7705aa8e798f21a82b027bfcfcd7c959",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/guides/solid_notation-recovering-the-program.md": "8525bb0baee002d78d48b0c6bb9056f1e973967e8297b4f8de83abf1cdab9b15",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/metadata.edn": "28c9a24105f500506845ea632314694d9c627a0c4e7513b9bcb4a273c9db80b0",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/plate_code_.kt": "89c9465f0dd38677bf1a7fac61e7b4aec96ecfbbf92596b6e73cc80a891a3d68",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/population_code_.kt": "9796b59bf1fc62c506a131262671511306125d73f43bc64a6c6bbc44a734a420"
       }
     },
     "assets/agent_transcripts/sorting_networks/metadata.edn": {
@@ -7224,12 +7311,12 @@
     },
     "assets/agent_transcripts/threebox/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:34:35.541Z",
+      "capturedAt": "2026-12-06T14:24:32.210Z",
       "channels": 1,
       "file": "assets/web_publications/threebox/document/metadata.edn",
       "files": {
-        "assets/web_publications/threebox/document/metadata.edn": "d9a91471ec1e125bad59ea5198dafe6fd1d07d5f5188daa4b65604e21317f84c",
-        "assets/web_publications/threebox/document/outputs.json": "857f45e34a12b27e51c0fb4b8000f75d1005115d05599ba6e8335f0112da8acb",
+        "assets/web_publications/threebox/document/metadata.edn": "3bfe0e21b51a80e6ee01b5d2a5f7dfd290f302ca1a588e4c03066f88c012874a",
+        "assets/web_publications/threebox/document/outputs.json": "4bcd3174cfef3c2fe7ab217dbf46e8e47cc70c926866f6ade128736df7195f6d",
         "assets/web_publications/threebox/outputs/0.html": "845b72f6e5bcc73ab4319b6eb4a9783ed585192f04876443f0a1915515acb9d7"
       },
       "kinds": [

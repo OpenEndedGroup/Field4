@@ -444,6 +444,274 @@ slider("engraved ↔ coloured", min = 0.0, max = 1.0, initialValue = 0.5) { draw
 draw(0.5)
 ```
 
+## Light and shadow
+
+An engraver shades with strokes; a relief map shades with light. `Relief(map, style)` lights the
+heightmap the way Tyler Morgan-Wall's [Rayshader](https://www.tylermw.com/posts/rayverse/rayshader-1-0-exit-the-matrix.html)
+does, in three passes, each a number from 0 to 1 per sample:
+
+- **slope light** (`relief.lambert`): how squarely the ground faces the sun;
+- **cast shadows** (`relief.shadows`): from every sample, a march toward the sun that keeps the
+  steepest skyline it passes. A skyline above the sun is shadow, and because the sun has a size
+  (`sunSize`, in degrees) a skyline that cuts across its disc gives a soft edge;
+- **ambient occlusion** (`relief.ambientOcclusion`): how much sky a sample sees, from the skyline
+  in 16 directions, so valleys darken and ridges stay bright whatever the sun does.
+
+Light shows every wrinkle of the ground, so it wants far more samples than the engraving's strokes.
+`Heightmap.terrariumArea(zoom, west, south, east, north)` fetches every tile over a box of
+longitude and latitude and crops to it. At zoom 11 Corsica is 1601 × 3381 samples, about 57 m
+apart, and zoom 12 halves that again (the 30 m elevation models Rayshader's maps are made from are
+close to zoom 12). `zScale` says how many grid units one unit of height is. The map knows where it is on the
+Earth and how many metres its heights are, so `map.trueZScale(3.0)` is Corsica at three times its
+true steepness. Here are the three passes and their product over the mountains round Monte Cinto
+at zoom 12, with the sun low in the north-west:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_layers.png" alt="Four grey views of the mountains of north-west Corsica side by side: slope light, bright on north-west faces; cast shadows, white with long black shadows falling south-east of the ridges; ambient occlusion, pale with fine dark threads along every valley; and the product of the three, a detailed hillshade" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-layers"}
+import afield.geometry.terrain.*
+
+// the mountains round Monte Cinto at zoom 12, about 28 m a sample
+val hills =
+    Heightmap.terrariumArea(zoom = 12, west = 8.70, south = 42.25, east = 9.05, north = 42.55)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+// three times as steep as they are, a sun 25 degrees up in the north-west
+val relief =
+    Relief(hills, ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = hills.trueZScale(3.0), aoRadius = 80.0))
+
+val picture = besides(
+    relief.image(ReliefLayer.LAMBERT),
+    relief.image(ReliefLayer.SHADOWS),
+    relief.image(ReliefLayer.AMBIENT_OCCLUSION),
+    relief.image(ReliefLayer.LIGHT),
+)
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1824)
+showImage(shown.pixels, shown.width, shown.height, "relief")
+```
+
+Each pass runs on the CPU, a row of samples to a core. Measured in a box on a 10-core Apple
+silicon laptop, on the whole island at 802 × 1691 samples with the JIT warm: slope light 2 ms,
+the shadows about 200 ms, ambient occlusion about 1.6 s (16 directions, 40 samples out). The 28
+tiles take about 9 s to download the first time. Ambient occlusion does not depend on the sun, so
+`relief.withSun(azimuth)` keeps it, but a new sun on the whole island still takes about a second.
+
+## Shaded relief in colour
+
+`ReliefLayer.SHADED` colours the land by height, from lowland green through tan to pale rock, and
+lights it in the Swiss manner: lit slopes warm towards yellow and shade cools towards blue-grey
+instead of only darkening. Each pixel is worked out where it falls. The light is interpolated
+between samples and the colour comes from the interpolated height. The coast is drawn where the
+interpolated height crosses the sea level, blended over one pixel, so it is a smooth line rather
+than a staircase of samples. `overlay(image, lines, scale)` draws FLines over the picture with
+Field's own line renderer. On the right below, the engraving from the sections above, made on a
+270-sample copy of the map, is scaled up and printed onto the relief. The tiles store the sea as
+0 m, so the coast is put at 0.5 m with `withSeaLevel`; at the coast itself the sea would
+otherwise be drawn half land:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_engraved.png" alt="Two copies of Corsica at full resolution: on the left a colour shaded relief, green lowlands and tan mountains crossed by fine sunlit ridges and cool blue-grey shadowed valleys on a light blue sea, with a smooth coastline; on the right the same relief with dark brown engraved contours, hachures and sea ripples printed over it" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" scale="1" embed=true name="engraved-atlas-relief-engraved"}
+import afield.geometry.terrain.*
+
+/*
+Corsica at zoom 11: every terrain tile over the island (98 of them, cached after the first run),
+cropped to it, about 57 m a sample. The tiles store the sea as 0 m, so the coast is put just
+above it; then the sea is made shallow and the heights put in 0..1
+*/
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.50, south = 41.33, east = 9.60, north = 43.05)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(3.0), aoRadius = 60.0))
+val shaded = relief.image(ReliefLayer.SHADED)
+
+// the engraving wants a coarse map for its strokes; its lines are scaled up onto the fine one
+val coarse = map.resized(270).smoothed(2)
+val plate = faded(engrave(coarse, EngravingStyle(ripples = 4)).all(), 0.6)
+val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
+
+val picture = besides(shaded, engraved)
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1200)
+showImage(shown.pixels, shown.width, shown.height, "relief")
+```
+
+## Where the resolution went
+
+The first version of these figures reused the engraving's map, and it showed. Zoom 8 tiles are
+453 m a sample, so the whole island is about 200 × 420 samples. The chain `resized(270)` then
+stretched that to 270 across, which adds no detail, and `smoothed(...)` blurred it again. The
+picture was made by colouring whole samples and blending the colours, so the coast followed the
+grid. Below is the coast around Calvi drawn both ways at the same scale: on the left the old map
+and the old drawing (`perCell = true`), on the right zoom 12 drawn pixel by pixel. Zoom 10 is not
+enough here: its tiles carry a smooth shelf of land out past the real coast.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_before_after.png" alt="Two crops of the coast around Calvi in north-west Corsica at the same scale: on the left blurry blocks of colour with a stair-stepped coastline; on the right sharp ridges, valleys and a smooth, detailed coastline" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-before-after"}
+import afield.geometry.terrain.*
+
+// the old map: zoom 8, stretched to 270 across and blurred, as the engraving uses it
+val old =
+    Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        .floored(-60.0)
+        .cropped(8, 0, 210, 440)
+        .normalized()
+        .resized(270)
+        .smoothed(1)
+
+// the same box of ground from each, drawn 600 pixels across: the old map sample by sample, the
+// new one (zoom 12 here, about 28 m a sample) pixel by pixel
+val box = [8.55, 42.42, 8.95, 42.68]
+fun calvi(m: Heightmap, perCell: Boolean): afield.ui.visualization.RasterImage {
+    val crop = m.croppedTo(west = box[0], south = box[1], east = box[2], north = box[3])
+    val relief = Relief(crop, ReliefStyle(zScale = crop.trueZScale(3.0), aoRadius = 40.0 * crop.width / 300.0))
+    return relief.image(ReliefLayer.SHADED, pixelsPerSample = 600.0 / crop.width, perCell = perCell)
+}
+val fine =
+    Heightmap.terrariumArea(zoom = 12, west = box[0], south = box[1], east = box[2], north = box[3])
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+
+val picture = besides(calvi(old, true), calvi(fine, false))
+showImage(picture.pixels, picture.width, picture.height, "relief")
+```
+
+## Geography on the map
+
+Because the map holds its own extent, a line drawn in longitude and latitude goes onto it with
+`map.projected(lines)`, and a single place with `map.project(lon, lat)`. Below, the towns of
+Corsica and straight segments between the stations of its railway (Ajaccio, Corte, Ponte-Leccia,
+then Bastia and Calvi; the real track winds more) are drawn in degrees and projected. The triangle
+is Monte Cinto, the island's summit:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_geography.png" alt="Colour shaded relief of Corsica with a dark red line joining Ajaccio, Corte, Ponte-Leccia, Bastia and Calvi, round markers at six towns with upright names beside them, and a small triangle on Monte Cinto among the highest peaks in the north-west of the island" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" scale="1" embed=true name="engraved-atlas-relief-geography"}
+import afield.geometry.terrain.*
+
+/*
+Corsica at zoom 11: every terrain tile over the island (98 of them, cached after the first run),
+cropped to it, about 57 m a sample. The tiles store the sea as 0 m, so the coast is put just
+above it; then the sea is made shallow and the heights put in 0..1
+*/
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.50, south = 41.33, east = 9.60, north = 43.05)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(3.0), aoRadius = 60.0))
+val ink = vec(0.45, 0.08, 0.06, 1.0)
+
+// longitude, latitude in degrees
+val towns = mapOf(
+    "Ajaccio" to vec(8.737, 41.919),
+    "Corte" to vec(9.149, 42.306),
+    "Bastia" to vec(9.451, 42.698),
+    "Calvi" to vec(8.757, 42.568),
+    "Porto-Vecchio" to vec(9.280, 41.591),
+    "Bonifacio" to vec(9.159, 41.387),
+)
+val ponteLeccia = vec(9.205, 42.461)
+
+// the railway as straight segments between stations, drawn in degrees and then projected
+val rail = [
+    polylineFrom([towns["Ajaccio"]!!, towns["Corte"]!!, ponteLeccia, towns["Bastia"]!!]),
+    polylineFrom([ponteLeccia, towns["Calvi"]!!]),
+].onEach {
+    it.color = ink
+    it.thickness = 6.0
+}
+val marks = ArrayList<FLine>()
+for ((name, lonLat) in towns) {
+    val p = map.project(lonLat.x.toDouble(), lonLat.y.toDouble())
+    marks +=
+        FLine().circle(p.x, p.y, 12.0).also {
+            it.filled = true
+            it.color = ink
+        }
+    marks +=
+        atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, font = "timesr", ink = ink).also { it.thickness = 3.0 }
+}
+val cinto = map.project(8.946, 42.379)
+marks +=
+    FLine()
+        .moveTo(cinto.x, cinto.y - 22)
+        .lineTo(cinto.x + 20, cinto.y + 14)
+        .lineTo(cinto.x - 20, cinto.y + 14)
+        .lineTo(cinto.x, cinto.y - 22)
+        .also {
+            it.color = vec(0.1, 0.1, 0.1, 1.0)
+            it.thickness = 5.0
+        }
+
+val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1000)
+showImage(shown.pixels, shown.width, shown.height, "relief")
+```
+
+`map.project(8.946, 42.379)`, Monte Cinto's longitude and latitude, comes out at (650.1, 1330.2) on the zoom 11 map, and the highest sample is (651, 1329), a sample away. The same projected lines go into 3D with `drape(map.projected(lines), map, zScale)`.
+
+## A slider for the sun
+
+Move the sun round the compass and up and down the sky. A new sun on the whole island at zoom 11
+takes several seconds, too long to follow a slider, so this box lights a window of it, the
+mountains of the north-west, at full resolution. The ambient occlusion is worked out once and
+kept by `withSun`, so each move recomputes only the shadows and the slope light:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.terrain.*
+
+// the mountains of the north-west at zoom 11, about 57 m a sample: a window of the island small
+// enough to light again as fast as a slider moves
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.55, south = 42.15, east = 9.10, north = 42.62)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+var relief = Relief(map, ReliefStyle(zScale = map.trueZScale(3.0), aoRadius = 60.0))
+var azimuth = 315.0
+var altitude = 30.0
+
+// recompute the sun-dependent passes and show the result
+fun draw() {
+    relief = relief.withSun(azimuth, altitude)
+    val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.0)
+    showImage(picture.pixels, picture.width, picture.height, "relief")
+}
+
+controlGroup("Sun") {
+    slider("azimuth (degrees from north)", min = 0.0, max = 360.0, initialValue = azimuth) {
+        azimuth = it
+        draw()
+    }
+    slider("altitude (degrees)", min = 3.0, max = 80.0, initialValue = altitude) {
+        altitude = it
+        draw()
+    }
+}
+draw()
+```
+
+## In three dimensions
+
+Rayshader's best-known picture is the map lifted into a solid block. `map.reliefBlock(zScale, base, step)`
+builds one with `reliefMesh`: the surface, walls dropped `base` grid units below the sea, and a
+floor, centred on the origin with height up and north away along −z. The
+[shaded relief starting point](agent_transcripts.md#shaded_relief_3d) puts it on the Vulkan
+renderer. **relief block** builds the block from every second sample of the zoom 10 map (about
+680,000 triangles), at five times the island's true steepness. Its top is textured with the shaded
+relief at full resolution, one texel a sample, uploaded through a `StreamingTexture`. The
+fragment shader works out each fragment's texture coordinate from its position and paints the
+walls with wavy strata of earth. Drag in the window to orbit, scroll to zoom. The **turn** slider
+spins the block, and the **sun** sliders light it again. That takes about a second on the whole
+island, so it runs on its own thread and the texture is uploaded when it is done.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_block.png" alt="Corsica as a solid block on the Vulkan renderer, seen low from the south: the mountain spine in profile running away to Cap Corse at the far end, green lowlands and brown ridges on a pale blue sea, and a strip of striped tan wall along the near edge" timeout="300" capture="native-window" native-wait-frames="60" trim-native=true max-width="1600" embed=true name="engraved-atlas-relief-block" macro-file="../../dev_docs/agents/transcripts/shaded_relief_3d.yaml" capture-box="srb_renderer"}
+// dev_docs/agents/transcripts/shaded_relief_3d.yaml: the starting point, as it opens
+```
+
+The shadow pass still runs on the CPU. A compute-shader version, which would let the sun move
+the shadows every frame, is not written yet.
+
 ## The same terrain in 3D
 
 The heightmap is also a surface. The
@@ -457,7 +725,7 @@ slope it shades. The shading already shows where the light falls, so this plate 
 slope that is not flat (`minDarkness = 0.06`), with the shadowed side still heavier. Lines drawn exactly on a surface lose the depth test to it about half the time, so
 the strokes box's vertex shader does what a polygon offset would: it slides each end of a stroke
 a little along its line of sight towards the eye (`depthBias`, 0.4% of its distance). The stroke
-lands on the same pixel, but in front of the terrain. The terrain box's **colour** slider runs from bare paper to the full style.
+lands on the same pixel, but in front of the terrain. That only works if the depth buffer is finer than the bias: the camera's default near plane of 0.001 leaves it about two units coarse out at the island, which hid most of the strokes, so **atlas layers** sets `p.zNear = 1.0`. `drape` also cuts each stroke into pieces a quarter of a sample long and lifts them onto the mesh's own flat triangles (`meshHeight`), not the smoother bilinear surface, so no stretch of stroke runs inside a slope. The terrain box's **colour** slider runs from bare paper to the full style.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/terrain3d.png" alt="Corsica in 3D seen from the south on the Vulkan renderer: a green and ochre relief of ridges and valleys rising out of a flat blue sea, dark hachure strokes lying on the slopes and faint ripple lines on the water around the coast" timeout="300" capture="native-window" native-wait-frames="120" trim-native=true max-width="1600" embed=true name="engraved-atlas-terrain3d" macro-file="../../dev_docs/agents/transcripts/engraved_terrain_3d.yaml" capture-box="eat_renderer"}
 // dev_docs/agents/transcripts/engraved_terrain_3d.yaml: the starting point, as it opens
@@ -540,6 +808,8 @@ where the tone of a photograph, not a heightmap, sets how close the engraved lin
 
 ## Where to go next
 
+- Tyler Morgan-Wall's [Rayshader 1.0](https://www.tylermw.com/posts/rayverse/rayshader-1-0-exit-the-matrix.html)
+  is the R package whose shadows, ambient occlusion and map-held extent the relief sections follow.
 - [Voronoi, Contours & Clusters](spatial_geometry_examples.md#contours-of-a-field) explains the
   marching-squares contouring that draws the coast, the contours and the ripples.
 - [A pen that sees](a_pen_that_sees.md) hatches around a drawing with a learned pen, a different
