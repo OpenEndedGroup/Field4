@@ -1168,6 +1168,154 @@ The printed errors show what the noise costs. `left` comes back at `0.352059` an
 fraction of the `0.02` jitter, because two thousand points average it out. `right` is `0.200000` again. Noise makes the parts of the shape you can see a little less
 certain; it does nothing for the part you cannot.
 
+### Recovering the program {#recovering-the-program}
+
+`fitParameters` tunes the numbers in a program you wrote. It can't add a hole your program doesn't
+have, drop a boss it has one too many of, or decide the part is a turning rather than a block.
+`searchProgram` handles that discrete half: give it a `SolidSamples` and it returns a
+construction program, made of blocks, Z cylinders, extruded polygon prisms and revolved polygon
+profiles, all joined and then cut. You get the program back as box code.
+
+The method comes from *ICAD* ([arXiv 2611.37246](https://arxiv.org/abs/2611.37246), CC-BY-4.0). The
+paper publishes no code, so this implementation follows its description:
+
+1. **Detectors** read the samples and propose whole programs: the bounding block of the inside
+   points, their bounding cylinder, a four-sided prism, and a stepped revolution read off the
+   largest radius in each z slice.
+2. **A genetic search** changes the structure. It adds a feature where material is missing, cuts
+   one where there is too much, removes a feature, flips one between join and cut, swaps a block
+   for a cylinder, or adds or drops a profile vertex. Each generation is one
+   `PopulationSearch.evolve` call, and the population is cut back one structure at a time, so a
+   freshly added hole is not crowded out by jittered copies of the leader.
+3. **Gradient descent** refines the top half of every generation through `fitParameters`, and the
+   fitted numbers go back into the genome.
+4. **A post-pass** removes each feature whose removal costs nothing, and drops profile vertices
+   that do not earn their place. This is also what removes a swallowed child under a hard union
+   (see [What makes a parameter refuse to move](#what-makes-a-parameter-refuse-to-move)): taking it
+   out changes nothing.
+
+Fitness is minus the banded mean squared distance, measured in units of the target's own, minus a
+small cost per feature. Without that cost the search would keep a sliver that fits a single sample.
+
+```diffstatic {data-lang=kotlin}
+val target = part.sampleField(count = 1200, seed = 3) // the search sees only this
+val result = target.searchProgram()
+
+println(result.report())
+result.best.toExpr()   // an ordinary SolidExpr
+result.best.toCode()   // the same program as box code
+```
+
+Here is a plate with two bosses. The search starts from the bounding block, adds a boss where
+material is missing, and then adds the second:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_plate.png" wait="90.0" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val truth =
+    cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) +
+        cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+        cylinder(0.6, 0.25).at(0.6, 0.0, 0.55)
+val result = truth.sampleField(count = 1200, seed = 3).searchProgram()
+println(result.report())
+
+threeGrid(
+    "target" to truth.march(resolution = 80),
+    "recovered  ·  IoU %.3f".format(solidIoU(truth, result.best.toExpr())) to result.best.toExpr().march(resolution = 80),
+    channel = "structure_plate",
+    columns = 2,
+    height = 300,
+    sharedScale = true,
+    view = MeshView(width = 320, height = 250, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = true),
+)
+```
+
+![Two panels side by side on a dark background. Left, labelled target, a flat plate with two round bosses standing on it. Right, labelled recovered with its IoU, the same plate with two bosses at the same places](assets/solid_notation/structure_plate.png)
+
+On four parts, each sampled at 1200 points and searched with the default options, the JVM test
+`SolidSLProgramSearchTest` measured:
+
+| Part | Generator features | Recovered features | IoU | Surface deviation |
+| --- | --- | --- | --- | --- |
+| Plate with two bosses | 3 | 3 | 0.964 | 0.71% of size |
+| Flanged turned part with a bore | 2 | 1 | 1.000 | 0.69% |
+| L-bracket with a hole | 3 | 2 | 0.949 | 1.04% |
+| Hexagonal nut | 2 | 1 | 0.894 | 1.09% |
+
+These rows are not equally good, and the counts alone don't show it:
+
+- **The turned part** comes back as one revolution whose profile starts at the bore's radius, so
+  the bore is part of the profile instead of a separate cut. The residual is `1.7e-10`. It is
+  a different program from the one that generated the part, but it is exact.
+- **The plate** is the result you would hope for. Sometimes one boss comes back as a square block
+  instead of a cylinder: at 1200 samples, a boss holds only two or three points, and both shapes
+  fit them about equally well.
+- **The L-bracket** loses its hole. A 0.22 radius hole through a 0.3 plate contains about five of
+  the 1200 samples, and the banded loss it removes is smaller than the cost of one feature. The
+  body is also built strangely: a tall block with a large block cut out of it. That is an L, but
+  nobody would draw it that way.
+- **The nut** comes back as a revolved annulus. Its hole is right, but its hexagon has become a
+  circle. A hexagon needs a six-sided prism, and the search reaches that only by adding vertices
+  one at a time to the four-sided prism detector.
+
+The fitness curve for the bracket shows where the search does its work. The first generation
+jumps to an L, and then the curve stays flat:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="90.0" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val truth =
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) +
+        cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+val result = truth.sampleField(count = 1200, seed = 3).searchProgram()
+println(result.report())
+
+showChart(
+    "best fitness" to result.history.map { it.bestFitness },
+    x = result.history.map { it.generation },
+    title = "best program per generation",
+    xLabel = "generation",
+    yLabel = "fitness",
+    channel = "structure_bracket",
+)
+```
+
+![A line chart titled best program per generation, fitness against generation. The line starts low at generation one, climbs steeply to generation two, and stays flat for the remaining generations](assets/solid_notation/structure_bracket.png)
+
+The population shows the same thing from the other side. For the turned part, the four best
+programs after the first generation include a revolution with a box cut out of it and a cylinder
+on a square plate. Six generations later, all four are the one-feature revolution:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_population.png" wait="60.0" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val truth =
+    Profile.polygon(listOf(P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)))
+        .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6)
+val result = truth.sampleField(count = 1200, seed = 3).searchProgram(SolidSearchOptions(generations = 6))
+
+fun row(label: String, programs: List<SolidProgram>) =
+    programs.take(4).mapIndexed { i, p -> "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56) }
+threeGrid(
+    *(row("gen 1", result.early) + row("gen ${result.history.size}", result.late)).toTypedArray(),
+    channel = "structure_population",
+    columns = 4,
+    height = 440,
+    sharedScale = true,
+    view = MeshView(width = 200, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![Two rows of four grey solids. Top row, generation one: a flanged turned part with a bore, a cylinder standing on a square plate, and two flanged parts with a wedge cut out of the hub. Bottom row, generation six: four copies of the flanged turned part with its bore](assets/solid_notation/structure_population.png)
+
+The search runs for 30 to 60 seconds per part, and nearly all of that time goes to the gradient
+fits, about 300 per search. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
+transcript to run all three searches in Field.
+
 ## Axis conventions
 
 Primitives are centred on the origin. Everything else follows Manifold's conventions unchanged:
@@ -1227,6 +1375,10 @@ which needs no Manifold at all. Open it and run its three boxes:
   output.
 - **what refuses, and the one that does not** — every parameterisation refusal with its reason, then
   a swallowed child dying under a hard `Union` and living under a smooth one.
+
+For structure there is a third, [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search):
+three boxes that each run a [program search](#recovering-the-program) on a part and show what came
+back.
 
 ## Where to go next
 

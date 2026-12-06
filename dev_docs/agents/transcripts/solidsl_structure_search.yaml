@@ -1,0 +1,104 @@
+name: solidsl_structure_search
+description: >
+  Search-based CAD reconstruction in `afield.lang.solidsl`: recover a construction program (blocks,
+  cylinders, extruded and revolved polygon profiles, joined and cut) from nothing but a sampled
+  field. A genetic search changes the program's structure, `fitParameters` tunes its numbers, and
+  the answer comes back as box code. After ICAD (arXiv 2611.37246). Three boxes, each running its
+  own search for half a minute to a minute: a plate with two bosses, an L-bracket with the fitness
+  curve, and a turned part with the population early and late. Pure CPU, no window.
+docs:
+  - page: solid_notation.md#recovering-the-program
+    why: "Explains the structure search and what it recovers."
+operations:
+  - create:
+      box: plate
+      name: 1 - Recover a plate with two bosses
+      frame: { x: 60.0, y: 60.0, w: 560.0, h: 136.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+
+          // The part. The search never sees this expression, only 1200 samples of its field.
+          val truth =
+              cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) +
+                  cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+                  cylinder(0.6, 0.25).at(0.6, 0.0, 0.55)
+          val target = truth.sampleField(count = 1200, seed = 3)
+
+          val result = target.searchProgram()
+          println(result.report())
+          println()
+          println("IoU against the hidden part: %.3f".format(solidIoU(truth, result.best.toExpr())))
+
+          threeGrid(
+              "target" to truth.march(resolution = 80),
+              "recovered, ${result.best.features.size} features" to result.best.toExpr().march(resolution = 80),
+              channel = "recovered",
+              columns = 2,
+              height = 300,
+              sharedScale = true,
+              view = MeshView(width = 320, height = 250, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = true),
+          )
+  - create:
+      box: bracket
+      name: 2 - An L-bracket, and the fitness by generation
+      frame: { x: 1000.0, y: 60.0, w: 560.0, h: 136.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+
+          val truth =
+              cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) +
+                  cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+                  cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+          val result = truth.sampleField(count = 1200, seed = 3).searchProgram()
+          println(result.report())
+          println("IoU against the hidden part: %.3f".format(solidIoU(truth, result.best.toExpr())))
+
+          // Higher is better: minus the banded loss, minus a cost per feature.
+          showChart(
+              "best fitness" to result.history.map { it.bestFitness },
+              x = result.history.map { it.generation },
+              title = "best program per generation",
+              xLabel = "generation",
+              yLabel = "fitness",
+              channel = "fitness",
+          )
+          threeGrid(
+              "target" to truth.march(resolution = 80),
+              "recovered" to result.best.toExpr().march(resolution = 80),
+              channel = "recovered",
+              columns = 2,
+              height = 300,
+              sharedScale = true,
+              view = MeshView(width = 320, height = 250, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = true),
+          )
+  - create:
+      box: population
+      name: 3 - A turned part, the population early and late
+      frame: { x: 1940.0, y: 60.0, w: 560.0, h: 136.0 }
+      properties:
+        code: |
+          import afield.lang.solidsl.*
+
+          val truth =
+              Profile.polygon(listOf(P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)))
+                  .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6)
+          val result = truth.sampleField(count = 1200, seed = 3).searchProgram(SolidSearchOptions(generations = 6))
+          println(result.report())
+
+          // The four best programs after the first generation, then after the last.
+          fun row(label: String, programs: List<SolidProgram>) =
+              programs.take(4).mapIndexed { i, p -> "$label #${i + 1}, ${p.features.size} feat." to p.toExpr().march(resolution = 56) }
+          threeGrid(
+              *(row("gen 1", result.early) + row("gen ${result.history.size}", result.late)).toTypedArray(),
+              channel = "population",
+              columns = 4,
+              height = 440,
+              sharedScale = true,
+              view = MeshView(width = 200, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+          )
+  - launch: { box: plate, property: code }
+  - launch: { box: bracket, property: code }
+  - launch: { box: population, property: code }
+  - await: { wait: pending }

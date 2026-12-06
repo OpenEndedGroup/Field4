@@ -555,6 +555,8 @@ object DemoTranscriptExecSmokeTest {
         "pattern_condense",
         "read_only_session",
         "solidsl_inverse",
+        // SolidSL structure search (2026-12-06): three program searches, 30-60 s each; pure CPU.
+        "solidsl_structure_search",
         // Certified envelopes for Fn (2026-09-23): a SignalViewer with and without its certified
         // band, certifiedRange, and the refusal of a lambda channel. Pure CPU, no window.
         "certified_envelope",
