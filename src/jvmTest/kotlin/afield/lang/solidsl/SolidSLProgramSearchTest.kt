@@ -6,64 +6,101 @@ import kotlin.test.assertTrue
 
 /**
  * [searchProgram] against four CAD-like parts built in SolidSL. The search sees only a
- * [SolidSamples] of each; the generating expression is used afterwards, to score the answer.
+ * [sampleSurfaceField] of each; the generating expression is used afterwards, to score the answer.
  *
- * Every number is printed whether or not it is asserted on, including the parts the search does
- * not recover. The assertion is the mission's criterion: at least two of the four recovered to
- * IoU >= [IOU_FLOOR] with a feature count within one of the generator's.
+ * Each part pins the *structure* the search recovers, exactly: how many features, of which kind,
+ * joined or cut, and how many profile vertices where that matters. Every number is printed whether
+ * or not it is asserted on. The turned part is pinned at one feature, not the generator's two: the
+ * search folds the bore into the revolve profile (inner radius 0.2), an exact and shorter program.
+ *
+ * Generations are per part: the bracket's hole and the plate's second boss arrive between
+ * generations 5 and 10 on seeds 1 to 3, the turned part and the nut are right at generation zero.
+ * No assertion reads the wall clock.
  */
 class SolidSLProgramSearchTest {
 
-    companion object {
-        const val IOU_FLOOR = 0.90
+    /** A part, how long to search it, and what must come back. */
+    class Part(
+        val name: String,
+        val truth: SolidExpr,
+        val generations: Int,
+        val iouFloor: Double,
+        /** The recovered structure as [structureOf] spells it. */
+        val structure: String,
+    )
 
-        /** name, generating expression, the generator's own feature count. */
-        val TARGETS: List<Triple<String, SolidExpr, Int>> = listOf(
-            Triple(
+    companion object {
+        private val runs = java.util.concurrent.ConcurrentHashMap<String, SolidSearchResult>()
+
+        val PARTS: List<Part> = listOf(
+            Part(
                 "L-bracket with a hole",
                 cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
                     cylinder(0.8, 0.22).at(0.4, 0.0, 0.15),
-                3,
+                generations = 14, iouFloor = 0.99,
+                structure = "+BLOCK +BLOCK -CYLINDER",
             ),
-            Triple(
+            Part(
                 "plate with two bosses",
                 cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) + cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
                     cylinder(0.6, 0.25).at(0.6, 0.0, 0.55),
-                3,
+                generations = 14, iouFloor = 0.95,
+                structure = "+BLOCK +CYLINDER +CYLINDER",
             ),
-            Triple(
+            Part(
                 "flanged turned part",
-                Profile.polygon(listOf(P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)))
+                Profile.polygon([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)])
                     .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6),
-                2,
+                generations = 4, iouFloor = 0.99,
+                structure = "+REVOLVE6",
             ),
-            Triple(
+            Part(
                 "hexagonal nut",
                 Profile.ngon(6, 0.8).extruded(0.5) - cylinder(0.8, 0.35).at(0.0, 0.0, 0.25),
-                2,
+                generations = 4, iouFloor = 0.99,
+                structure = "+PRISM6 -CYLINDER",
             ),
         )
     }
 
+    /** One search per part per test run: the structure tests and the improvement test read the same run. */
+    private fun search(part: Part): SolidSearchResult = runs.getOrPut(part.name) {
+        part.truth.sampleSurfaceField(count = 900, seed = 3).searchProgram(SolidSearchOptions(generations = part.generations))
+    }
+
+    private fun check(part: Part) {
+        val result = search(part)
+        val got = result.best.toExpr()
+        val iou = solidIoU(part.truth, got)
+        val dev = solidSurfaceDeviation(part.truth, got)
+        println("=== ${part.name}: IoU %.3f, surface deviation %.4f, structure [%s]".format(iou, dev, structureOf(result.best)))
+        println("    fitness by generation: " + result.history.joinToString(" ") { "%.4f".format(it.bestFitness) })
+        println(result.report().prependIndent("    "))
+        assertTrue(iou >= part.iouFloor, "${part.name}: IoU $iou below ${part.iouFloor}")
+        assertEquals(part.structure, structureOf(result.best), "${part.name}: recovered structure")
+    }
+
+    @Test fun bracket() = check(PARTS[0])
+
+    @Test fun plate() = check(PARTS[1])
+
+    @Test fun turnedPart() = check(PARTS[2])
+
+    @Test fun nut() = check(PARTS[3])
+
+    /**
+     * The search improves *after* generation zero on the two parts that need more than one feature:
+     * the discrete half earns its keep instead of the detectors' first fit doing all the work.
+     */
     @Test
-    fun recoversAtLeastTwoOfFourParts() {
-        var recovered = 0
-        for ((name, truth, generatorFeatures) in TARGETS) {
-            val samples = truth.sampleField(count = 1200, seed = 3)
-            val result = samples.searchProgram()
-            val got = result.best.toExpr()
-            val iou = solidIoU(truth, got)
-            val dev = solidSurfaceDeviation(truth, got)
-            val size = truth.bounds()!!.size.let { maxOf(it.x, it.y, it.z).toDouble() }
-            val ok = iou >= IOU_FLOOR && kotlin.math.abs(result.best.features.size - generatorFeatures) <= 1
-            if (ok) recovered++
-            println("=== $name: IoU %.3f, surface deviation %.4f (%.2f%% of size), features %d vs generator %d -> %s".format(
-                iou, dev, 100 * dev / size, result.best.features.size, generatorFeatures, if (ok) "RECOVERED" else "not recovered"))
-            println("    fitness by generation: " + result.history.joinToString(" ") { "%.3f".format(it.bestFitness) })
-            println(result.report().prependIndent("    "))
+    fun structureKeepsImprovingAfterTheFirstFit() {
+        for (part in PARTS.take(2)) {
+            val h = search(part).history
+            val firstFit = h[1].bestFitness
+            val last = h.last().bestFitness
+            println("${part.name}: generation 1 %.4f, last %.4f".format(firstFit, last))
+            assertTrue(last > firstFit + 0.005, "${part.name}: no improvement after generation 1 ($firstFit -> $last)")
         }
-        println("recovered $recovered of ${TARGETS.size}")
-        assertTrue(recovered >= 2, "recovered $recovered of ${TARGETS.size} parts")
     }
 
     @Test
@@ -77,5 +114,13 @@ class SolidSLProgramSearchTest {
         assertEquals(2, t.slotsOf.getValue("f1_4").size, "a cylinder's radius drives both radius slots")
         assertTrue(t.names.all { t.slotsOf.getValue(it).isNotEmpty() })
         assertEquals(p.toExpr(), t.withValues(t.seed))
+    }
+
+    /** IoU must not flip a whole layer of cells for a face 5e-7 off a plane of grid centres. */
+    @Test
+    fun iouIsNotFooledByAFaceOnTheGrid() {
+        val truth = PARTS[2].truth
+        val nudged = Profile.polygon([P2(0.2, 0.0), P2(1.0, 0.0), P2(1.0, 0.2500005), P2(0.45, 0.2500005), P2(0.45, 1.2), P2(0.2, 1.2)]).revolved()
+        assertTrue(solidIoU(truth, nudged) > 0.99)
     }
 }

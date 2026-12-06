@@ -241,10 +241,14 @@ class SolidSearchResult(
     val pruned: List<String>,
     val evaluations: Int,
     val fits: Int,
+    private val score: (SolidProgram) -> Double = { Double.NaN },
 ) {
+    /** Any program's fitness under this search's objective, so a known answer can be compared with the found one. */
+    fun fitnessOf(p: SolidProgram): Double = score(p)
+
     /** For a `println` in a box. */
     fun report(): String = buildString {
-        appendLine("structure search: ${history.size} generations, $evaluations evaluations, $fits gradient fits")
+        appendLine("structure search: ${history.size - 1} generations, $evaluations evaluations, $fits gradient fits")
         appendLine("  features ${best.features.size} (${best.additive.size} add, ${best.subtractive.size} cut), ${best.parameterCount} numbers")
         appendLine("  banded rms ${"%.4g".format(sqrt(max(0.0, loss)))}")
         if (pruned.isNotEmpty()) appendLine("  post-pass: ${pruned.joinToString("; ")}")
@@ -253,6 +257,9 @@ class SolidSearchResult(
 }
 
 /** The target's scale and the residual helpers every stage of the search shares. */
+private const val WINDOW_MARGIN = 0.15
+private const val WINDOW_COST = 0.05
+
 private class SearchContext(val target: SolidSamples, val options: SolidSearchOptions) {
     /** Gradient fits run so far, everywhere in the search. */
     var fits = 0
@@ -282,8 +289,41 @@ private class SearchContext(val target: SolidSamples, val options: SolidSearchOp
         return s / target.size
     }
 
+    /** The window a feature may occupy: the inside samples' bounds grown by [WINDOW_MARGIN] of the part. */
+    val windowLo = DoubleArray(3) { lo[it] - WINDOW_MARGIN * scale }
+    val windowHi = DoubleArray(3) { hi[it] + WINDOW_MARGIN * scale }
+
+    /**
+     * How far, in units of the part, the program's features reach outside the window.
+     *
+     * Without this the cheapest way to trim a body is a cut eleven times the part's size placed so
+     * that only its corner touches: the loss cannot tell that from a sensible cut, but nobody would
+     * draw it, and it is not the program the part was made with.
+     */
+    fun excess(p: SolidProgram): Double = p.features.sumOf { f ->
+        val b = f.toExpr { f.params[it] }.bounds() ?: return@sumOf 0.0
+        val l = doubleArrayOf(b.min.x.toDouble(), b.min.y.toDouble(), b.min.z.toDouble())
+        val h = doubleArrayOf(b.max.x.toDouble(), b.max.y.toDouble(), b.max.z.toDouble())
+        (0..2).sumOf { max(0.0, windowLo[it] - l[it]) + max(0.0, h[it] - windowHi[it]) } / scale
+    }
+
     fun fitness(p: SolidProgram, loss: Double = loss(p)): Double =
-        -(loss / unit) - options.featureCost * p.features.size
+        -(loss / unit) - options.featureCost * p.features.size - WINDOW_COST * excess(p)
+
+    /**
+     * Blocks clipped to the window. Inside the window a clipped block is the same solid, so the loss
+     * does not change, and the program no longer carries a cut the size of a room.
+     */
+    fun clipped(p: SolidProgram): SolidProgram = SolidProgram(p.features.map { f ->
+        if (f.kind != SolidFeatureKind.BLOCK) f else {
+            val q = f.params.copyOf()
+            for (a in 0..2) {
+                val l = max(q[a] - q[3 + a] / 2, windowLo[a]); val h = min(q[a] + q[3 + a] / 2, windowHi[a])
+                if (h > l) { q[a] = (l + h) / 2; q[3 + a] = h - l }
+            }
+            f.with(q)
+        }
+    })
 
     /**
      * Samples where the target has material the program lacks (missing = true), or the reverse.
@@ -360,12 +400,85 @@ private fun SearchContext.revolveDetector(slices: Int): SolidFeature {
     return SolidFeature(SolidFeatureKind.REVOLVE, false, doubleArrayOf(cx, cy) + pts.toDoubleArray()).with()
 }
 
+/** A regular [n]-gon prism of circumradius [r] about ([cx], [cy]), first vertex at [degrees]. */
+private fun ngonPrism(n: Int, cx: Double, cy: Double, r: Double, degrees: Double, z0: Double, h: Double, subtract: Boolean = false): SolidFeature =
+    SolidFeature(
+        SolidFeatureKind.PRISM, subtract,
+        doubleArrayOf(z0, h) + DoubleArray(2 * n) { k ->
+            val a = 2 * PI * (k / 2) / n + degrees * PI / 180
+            if (k % 2 == 0) cx + r * cos(a) else cy + r * sin(a)
+        },
+    ).with()
+
+/**
+ * The detector for polygonal stock: regular 3- to 8-gon prisms about the inside points' centroid, at
+ * six turns each through one sector, scored by the banded loss; the best one. A hexagon nut read by a
+ * four-sided prism has to grow two vertices one mutation at a time, and each half-way step fits worse
+ * than the circle a revolve gives, so without this the hexagon is never found.
+ */
+private fun SearchContext.ngonDetector(): SolidFeature {
+    val cx = inside.sumOf { target.xs[it] } / inside.size
+    val cy = inside.sumOf { target.ys[it] } / inside.size
+    val r = inside.maxOf { sqrt((target.xs[it] - cx).let { d -> d * d } + (target.ys[it] - cy).let { d -> d * d }) }
+    val candidates = (3..8).flatMap { n -> (0 until 6).map { t -> ngonPrism(n, cx, cy, r, 360.0 / n * t / 6, lo[2], hi[2] - lo[2]) } }
+    return candidates.minBy { loss(SolidProgram(listOf(it))) }
+}
+
+/**
+ * A through-bore cut at the program's excess: the samples it holds inside that the target has outside,
+ * gathered round their densest point, cut by a Z cylinder through the whole part. Holes in CAD parts
+ * go through, and a through-cut is one feature where a blind cut sized to five samples would leave a
+ * skin the next mutation has to find.
+ */
+private fun SearchContext.boreCut(p: SolidProgram, rng: Random): SolidFeature? {
+    val pts = residualPoints(p, missing = false)
+    if (pts.size < 3) return null
+    val cl = cluster(pts, rng)
+    val cx = cl.sumOf { target.xs[it] } / cl.size
+    val cy = cl.sumOf { target.ys[it] } / cl.size
+    val r = max(cl.maxOf { sqrt((target.xs[it] - cx).let { d -> d * d } + (target.ys[it] - cy).let { d -> d * d }) } / 2, 0.03 * scale)
+    val h = (hi[2] - lo[2]) * 1.4
+    return SolidFeature(SolidFeatureKind.CYLINDER, true, doubleArrayOf(cx, cy, (lo[2] + hi[2]) / 2, h, r)).with()
+}
+
+/**
+ * The detector for plates and flanges: the bottom-most and the top-most run of z slices whose inside
+ * points span at least half the widest slice's footprint, as a block. A plate with bosses read by its
+ * bounding block is a block as tall as the bosses, and the cheapest repair of that from there is to
+ * carve, not to rebuild; seeded with the slab, the bosses are residual the search adds.
+ */
+private fun SearchContext.slabDetectors(slices: Int = 10): List<SolidFeature> {
+    val dz = (hi[2] - lo[2]) / slices
+    val bands = List(slices) { b -> inside.filter { ((target.zs[it] - lo[2]) / dz).toInt().coerceIn(0, slices - 1) == b } }
+    fun area(pts: List<Int>) = if (pts.size < 2) 0.0 else
+        (pts.maxOf { target.xs[it] } - pts.minOf { target.xs[it] }) * (pts.maxOf { target.ys[it] } - pts.minOf { target.ys[it] })
+    val areas = bands.map(::area)
+    val wide = areas.max() * 0.5
+    fun run(order: IntProgression): SolidFeature? {
+        val picked = order.takeWhile { areas[it] >= wide }.ifEmpty { return null }
+        val pts = picked.flatMap { bands[it] }
+        if (pts.size < 4) return null
+        val f = featureAround(pts, SolidFeatureKind.BLOCK, false)
+        // the slab spans whole slices, not just the points that happen to fall in them
+        val z0 = lo[2] + picked.min() * dz; val z1 = lo[2] + (picked.max() + 1) * dz
+        return f.with(f.params.copyOf().also { it[2] = (z0 + z1) / 2; it[5] = z1 - z0 })
+    }
+    return listOfNotNull(run(0 until slices), run((slices - 1) downTo 0))
+}
+
 private fun SearchContext.detectorSeeds(): List<SolidProgram> {
     val block = featureAround(inside, SolidFeatureKind.BLOCK, false)
     val cyl = featureAround(inside, SolidFeatureKind.CYLINDER, false)
     val prism = featureAround(inside, SolidFeatureKind.PRISM, false)
+    val ngon = ngonDetector()
     val rev = revolveDetector(8)
-    return listOf(SolidProgram(listOf(block)), SolidProgram(listOf(cyl)), SolidProgram(listOf(prism)), SolidProgram(listOf(rev)))
+    return (listOf(block, cyl, prism, ngon, rev) + slabDetectors()).map { SolidProgram(listOf(it)) }
+}
+
+/** Each fitted body seed, and the same body with a through-bore at its excess: the hole detector. */
+private fun SearchContext.withBores(bodies: List<SolidProgram>): List<SolidProgram> {
+    val rng = Random(options.seed)
+    return bodies + bodies.mapNotNull { b -> boreCut(b, rng)?.let { refine(SolidProgram(b.features + it)).first } }
 }
 
 // ---- variation ----
@@ -386,6 +499,9 @@ private fun SearchContext.residualFeature(p: SolidProgram, rng: Random, missing:
     require(pts.size >= 3) { "no residual to explain" }
     val cl = cluster(pts, rng)
     val kind = if (rng.nextBoolean()) SolidFeatureKind.BLOCK else SolidFeatureKind.CYLINDER
+    if (!missing && rng.nextBoolean()) {
+        boreCut(p, rng)?.let { return refine(SolidProgram(p.features + it), iterations = 10).first }
+    }
     // A new feature is born with a short descent, so it competes with numbers that fit rather than
     // with the bounding box of a handful of residual samples.
     return refine(SolidProgram(p.features + featureAround(cl, kind, subtract = !missing)), iterations = 10).first
@@ -428,6 +544,21 @@ private fun SearchContext.mutations(): List<Variation<SolidProgram>> = listOf(
         val idx = p.features.indices.filter { p.features[it].vertexCount > 3 }
         val k = idx[rng.nextInt(idx.size)]
         SolidProgram(p.features.mapIndexed { i, g -> if (i == k) dropVertex(g, rng.nextInt(g.vertexCount)) else g })
+    },
+    Variation("regular polygon") { p, rng ->
+        // A prism's profile replaced by the regular n-gon (n = its vertex count, or one either side)
+        // with the same centroid, mean radius and first-vertex angle.
+        val idx = p.features.indices.filter { p.features[it].kind == SolidFeatureKind.PRISM }
+        val k = idx[rng.nextInt(idx.size)]
+        val f = p.features[k]
+        val n0 = f.vertexCount
+        val xs = DoubleArray(n0) { f.params[2 + 2 * it] }
+        val ys = DoubleArray(n0) { f.params[3 + 2 * it] }
+        val cx = xs.average(); val cy = ys.average()
+        val r = (0 until n0).map { sqrt((xs[it] - cx) * (xs[it] - cx) + (ys[it] - cy) * (ys[it] - cy)) }.average()
+        val a0 = Math.toDegrees(kotlin.math.atan2(ys[0] - cy, xs[0] - cx))
+        val n = (n0 + rng.nextInt(3) - 1).coerceIn(3, 10)
+        SolidProgram(p.features.mapIndexed { i, g -> if (i == k) ngonPrism(n, cx, cy, r, a0, f.params[0], f.params[1], f.subtract) else g })
     },
     Variation("jitter") { p, rng ->
         val k = rng.nextInt(p.features.size)
@@ -490,8 +621,8 @@ private fun SearchContext.refine(p: SolidProgram, iterations: Int = options.fitI
         fit = attempt(SolidFitOptions(band = band, iterations = iterations), nudged) ?: fit
     }
     if (fit == null) return p to null
-    val refined = p.withValues(fit.values)
-    return (if (loss(refined) < loss(p)) refined else p) to fit
+    val refined = clipped(p.withValues(fit.values))
+    return (if (fitness(refined) > fitness(p)) refined else p) to fit
 }
 
 /**
@@ -514,8 +645,10 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
 
     var evaluations = 0
     // Generation zero: refine the detector seeds, so the first selection compares fitted programs.
-    var population = ops.seeds.map { s -> ctx.refine(s).first }
-    val history = ArrayList<SolidSearchGeneration>()
+    var population = ctx.withBores(ops.seeds.map { s -> ctx.refine(s).first })
+        .sortedByDescending { ctx.fitness(it) }.take(options.mu)
+    val generationZero = population.first().let { SolidSearchGeneration(0, ctx.fitness(it), ctx.loss(it), it.features.size, 0) }
+    val history = arrayListOf(generationZero)
     var early: List<SolidProgram> = emptyList()
 
     for (g in 1..options.generations) {
@@ -571,6 +704,26 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
             }
         }
     }
+    // Kind pass: each feature tried as the plainest kinds that fill its bounds. A boss the mutations
+    // reached as a pentagon prism, or as a square block, is a cylinder if a cylinder fits better.
+    for (k in best.features.indices) {
+        val f = best.features[k]
+        val b = f.toExpr { f.params[it] }.bounds() ?: continue
+        val l = doubleArrayOf(b.min.x.toDouble(), b.min.y.toDouble(), b.min.z.toDouble())
+        val h = doubleArrayOf(b.max.x.toDouble(), b.max.y.toDouble(), b.max.z.toDouble())
+        val c = DoubleArray(3) { (l[it] + h[it]) / 2 }; val sz = DoubleArray(3) { h[it] - l[it] }
+        val options = listOfNotNull(
+            SolidFeature(SolidFeatureKind.CYLINDER, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[2], (sz[0] + sz[1]) / 4)).takeIf { f.kind != SolidFeatureKind.CYLINDER },
+            SolidFeature(SolidFeatureKind.BLOCK, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[0], sz[1], sz[2])).takeIf { f.kind != SolidFeatureKind.BLOCK && f.kind != SolidFeatureKind.REVOLVE },
+        )
+        for (o in options) {
+            val (r, _) = ctx.refine(SolidProgram(best.features.mapIndexed { i, g -> if (i == k) o.with() else g }))
+            if (r.features[k].kind == o.kind && ctx.fitness(r) > ctx.fitness(best)) {
+                pruned += "feature $k: ${f.kind.name.lowercase()} -> ${o.kind.name.lowercase()}"
+                best = r
+            }
+        }
+    }
     for (k in best.features.indices) {
         while (best.features[k].vertexCount > 3) {
             val f0 = ctx.fitness(best)
@@ -587,22 +740,27 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
             } else break
         }
     }
-    return SolidSearchResult(best, ctx.loss(best), history, early, late, pruned, evaluations, ctx.fits)
+    return SolidSearchResult(best, ctx.loss(best), history, early, late, pruned, evaluations, ctx.fits, { ctx.fitness(it) })
 }
 
 /**
- * Intersection over union of two solids' insides, on a [resolution]³ grid over [a]'s bounds (expanded
- * by 10%). The recovery measure: unlike the field residual it does not care how either side's field
- * behaves away from the surface.
+ * Intersection over union of two solids' insides, at one point in each cell of a [resolution]³ grid
+ * over [a]'s bounds (expanded by 10%). The recovery measure: unlike the field residual it does not
+ * care how either side's field behaves away from the surface.
+ *
+ * The point is placed at random within its cell (a fixed seed, so the number is reproducible). At
+ * the cell centres a flat face lying on a plane of centres flips a whole layer of cells for an error
+ * of 5e-7: a recovered flange at z = 0.2500005 against a true one at 0.25 read as IoU 0.935.
  */
 fun solidIoU(a: SolidExpr, b: SolidExpr, resolution: Int = 48): Double {
     val box = (a.bounds() ?: error("solidIoU needs a bounded first argument")).let { it.expandedBy(maxOf(it.size.x, it.size.y, it.size.z).toDouble() * 0.1) }
     val fa = a.toField3(); val fb = b.toField3()
+    val rng = Random(1)
     var inter = 0; var uni = 0
     for (i in 0 until resolution) for (j in 0 until resolution) for (k in 0 until resolution) {
-        val x = box.min.x + (i + 0.5) / resolution * (box.max.x - box.min.x)
-        val y = box.min.y + (j + 0.5) / resolution * (box.max.y - box.min.y)
-        val z = box.min.z + (k + 0.5) / resolution * (box.max.z - box.min.z)
+        val x = box.min.x + (i + rng.nextDouble()) / resolution * (box.max.x - box.min.x)
+        val y = box.min.y + (j + rng.nextDouble()) / resolution * (box.max.y - box.min.y)
+        val z = box.min.z + (k + rng.nextDouble()) / resolution * (box.max.z - box.min.z)
         val ia = fa.at(x, y, z) < 0.0; val ib = fb.at(x, y, z) < 0.0
         if (ia && ib) inter++
         if (ia || ib) uni++
@@ -612,18 +770,62 @@ fun solidIoU(a: SolidExpr, b: SolidExpr, resolution: Int = 48): Double {
 
 /**
  * Mean |distance| of [recovered]'s field at points on [truth]'s surface, found as the grid points of
- * a [resolution]³ lattice within half a cell of it. Read against the part's size.
+ * a [resolution]³ lattice (one random point per cell, as in [solidIoU]) within half a cell of it.
+ * Read against the part's size.
  */
 fun solidSurfaceDeviation(truth: SolidExpr, recovered: SolidExpr, resolution: Int = 48): Double {
     val box = (truth.bounds() ?: error("needs a bounded truth")).let { it.expandedBy(maxOf(it.size.x, it.size.y, it.size.z).toDouble() * 0.1) }
     val ft = truth.toField3(); val fr = recovered.toField3()
     val cell = maxOf(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) / resolution
+    val rng = Random(2)
     var s = 0.0; var n = 0
     for (i in 0 until resolution) for (j in 0 until resolution) for (k in 0 until resolution) {
-        val x = box.min.x + (i + 0.5) / resolution * (box.max.x - box.min.x)
-        val y = box.min.y + (j + 0.5) / resolution * (box.max.y - box.min.y)
-        val z = box.min.z + (k + 0.5) / resolution * (box.max.z - box.min.z)
+        val x = box.min.x + (i + rng.nextDouble()) / resolution * (box.max.x - box.min.x)
+        val y = box.min.y + (j + rng.nextDouble()) / resolution * (box.max.y - box.min.y)
+        val z = box.min.z + (k + rng.nextDouble()) / resolution * (box.max.z - box.min.z)
         if (abs(ft.at(x, y, z)) < cell / 2) { s += abs(fr.at(x, y, z)); n++ }
     }
     return if (n == 0) Double.NaN else s / n
+}
+
+/**
+ * [sampleField] with most of the points drawn near the surface: [shellFraction] of the [count]
+ * points have `|distance| < shell × size`, found by rejection from the same uniform window, and the
+ * rest are uniform.
+ *
+ * A structure search wants this. Uniform points spend almost nothing on a hole: a 0.22 bore through a
+ * 0.3 plate holds about five of 1200 uniform samples, and missing it costs less than one feature. A
+ * shell sample is what a scanner would give anyway, a point near the surface with its distance.
+ */
+fun SolidExpr.sampleSurfaceField(
+    count: Int = 900,
+    seed: Int = 0,
+    shellFraction: Double = 0.7,
+    shell: Double = 0.06,
+    margin: Double = 0.25,
+): SolidSamples {
+    require(count > 0) { "count must be positive, got $count" }
+    require(shellFraction in 0.0..1.0) { "shellFraction must be in 0..1, got $shellFraction" }
+    val raw = bounds() ?: error("cannot sample $this: it is unbounded")
+    val longest = maxOf(raw.size.x, raw.size.y, raw.size.z).toDouble()
+    val box = raw.expandedBy(longest * margin)
+    val f = toField3()
+    val rng = Random(seed)
+    val near = (count * shellFraction).toInt()
+    val band = shell * longest
+    val xs = DoubleArray(count); val ys = DoubleArray(count); val zs = DoubleArray(count); val ds = DoubleArray(count)
+    var i = 0
+    var tries = 0L
+    while (i < count) {
+        val x = box.min.x + rng.nextDouble() * (box.max.x - box.min.x)
+        val y = box.min.y + rng.nextDouble() * (box.max.y - box.min.y)
+        val z = box.min.z + rng.nextDouble() * (box.max.z - box.min.z)
+        val d = f.at(x, y, z)
+        tries++
+        // the first `near` points must lie in the shell; give up on that after a million draws
+        if (i < near && abs(d) >= band && tries < 1_000_000L) continue
+        xs[i] = x; ys[i] = y; zs[i] = z; ds[i] = d
+        i++
+    }
+    return SolidSamples(xs, ys, zs, ds)
 }
