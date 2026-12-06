@@ -3364,8 +3364,9 @@ A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marc
 bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
 points their tangent circles imply and keeps the corners square. The next boxes do the same in 3D for
 a cube, two boxes and two turned cubes, shown as solids; then for two turned squares, whose concave
-corners stay soft; and the last plots the error of both methods against grid size. Run the boxes in
-order.
+corners stay soft; the fourth plots the error of both methods against grid size; and the last plots
+the edge error by distance from the nearest corner, with and without the tangent-line snap. Run the
+boxes in order.
 [Functions examples](functions_examples.md#rbfsdfreconstruction2d-sharp-corners-from-a-sampled-distance-field)
 explains the implied tangent points and the measured errors.
 

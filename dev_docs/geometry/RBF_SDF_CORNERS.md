@@ -49,7 +49,47 @@ system singular).
 
 A 4-cell band as the default helped the square at every n but cost the star 3x at n=12
 (0.025 -> 0.075) and 2x at n=24, so the default stays cubic with a 2.5-cell band. No setting removes
-the wobble everywhere; it comes from the RBF overshooting between implied points along a flat edge.
+the wobble everywhere.
+
+## Edge wobble: cause and the tangent-line snap (RbfSdfEdgeErrorTest, 2026-12-06)
+
+Metric: `|field|` at true-boundary points more than one cell from every corner (2D: 400 points per
+edge; 3D: face points more than a cell from every edge, and for the CSG more than a cell from the
+other box's surface). Field value, not contour distance, so it isolates the edges from the corners
+that dominate Hausdorff. Shapes: square and star as in RbfSdfReconstructionTest, a rectangle (square
+scaled 0.6 in y), the two-squares union, the cube and the CSG of RbfSdfReconstruction3DTest.
+
+Cause. Bilinear interpolation of the samples has a 5-50x *lower* mean edge error than the RBF on
+axis-aligned edges (square n=16: 0.000085 vs 0.000460): the RBF adds the wobble. Binned by distance from
+the nearest corner (rectangle, n=16, max |field|): 0.0060 at 0-0.5 cells, 0.0036 at 1-1.5, 0.0019 at
+2-2.5, 0.0008 at 3.5-4. It is the cubic RBF of each block overshooting around the corner's dense data
+(implied-point cluster plus radial samples), decaying along the edge; the profile along the rectangle's
+bottom edge at n=10 crosses zero at each implied point. Not conditioning (bigger blocks, 64 cells:
+identical numbers), not a missing polynomial (RbfField already fits the affine trend).
+
+Fix kept: `flatTolerance` (default 0.05 cell). Each of the cell's 4 (3D: 8) nodes with an eikonal-ok
+gradient predicts `d + g·(p − node)`; if their spread is under the tolerance, use the bilinearly
+weighted prediction, smoothstepping back to the RBF as the spread grows. Exact on a straight edge.
+Before -> after, mean edge error:
+
+| shape | n=10 | n=16 | n=24 | n=32 |
+| --- | --- | --- | --- | --- |
+| square | 0.00102 -> 0.00060 | 0.00046 -> 0.00027 | 0.000135 -> 0.000074 | 0.000094 -> 0.000052 |
+| rectangle | 0.00147 -> 0.00129 | 0.00074 -> 0.00038 | 0.000247 -> 0.000089 | 0.000100 -> 0.000052 |
+| star | 0.00244 -> 0.00244 | 0.00053 -> 0.00054 | 0.000163 -> 0.000129 | 0.000112 -> 0.000088 |
+| union | 0.00087 -> 0.00065 | 0.00094 -> 0.00085 | 0.000188 -> 0.000116 | 0.000102 -> 0.000061 |
+
+3D face mean: cube n=10 0.00177 -> 0.00160, n=12 0.00126 -> 0.00080; CSG n=10 unchanged, n=12
+0.00228 -> 0.00218. The max edge error and every Hausdorff/Chamfer number in the other three tests are
+unchanged to five digits: those live within two cells of a corner, where the nodes see different edges
+and the snap stays off. That near-corner overshoot is the remaining open problem.
+
+Tried and not kept (max/mean edge error, all four 2D shapes, n=10/16/24): thin-plate kernel halves the
+max on square/rectangle/union but worsens star n=24 (0.00285 -> 0.00312) and union Hausdorff
+(0.0240 -> 0.0256 at n=24); smoothing 1e-4 helps n=10/16, hurts n=24 (rectangle max 0.0023 -> 0.0032);
+smoothing 1e-5 the reverse at n=10; dropping crease samples from the data hurts the square at n=10
+(0.0042 -> 0.0163) and the union at n=24 (0.0027 -> 0.0199); a 4x4-node stencil for the snap reached
+fewer points than 2x2 and won less; no implied points at all is 2-5x worse.
 
 ## Unions with concave corners (RbfSdfUnionTest, 2026-12-05)
 
