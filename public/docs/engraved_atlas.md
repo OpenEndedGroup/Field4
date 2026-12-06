@@ -480,10 +480,11 @@ val picture = besides(
 showImage(picture.pixels, picture.width, picture.height, "relief")
 ```
 
-Each pass is a plain loop over the samples on the CPU. On Corsica at 270 × 562 samples (an Apple
-silicon laptop) slope light takes a few milliseconds, the shadows MEASURE_SHADOWS and ambient
-occlusion MEASURE_AO; ambient occlusion does not depend on the sun, so `relief.withSun(azimuth)`
-keeps it and a new sun costs only the shadows.
+Each pass is a plain loop over the samples on the CPU. Measured in a box on an Apple silicon
+laptop, on Corsica at 270 × 565 samples with the JIT warm: slope light about 1 ms, the shadows
+about 45 ms, ambient occlusion about 750 ms (16 directions, 30 samples out). Ambient occlusion does
+not depend on the sun, so `relief.withSun(azimuth)` keeps it, and a new sun at 200 samples across,
+drawn at two pixels a sample, takes about 20 ms: quick enough for a slider.
 
 ## Shaded relief in colour
 
@@ -514,8 +515,8 @@ showImage(picture.pixels, picture.width, picture.height, "relief")
 Because the map holds its own extent, a line drawn in longitude and latitude goes onto it with
 `map.projected(lines)`, and a single place with `map.project(lon, lat)`. Below, the towns of
 Corsica and straight segments between the stations of its railway (Ajaccio, Corte, Ponte-Leccia,
-then Bastia and Calvi; the real track winds more) are drawn in degrees and projected. Monte Cinto,
-the island's summit, lands on the highest ground:
+then Bastia and Calvi; the real track winds more) are drawn in degrees and projected. The triangle
+is Monte Cinto, the island's summit:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_geography.png" alt="Colour shaded relief of Corsica with a dark red line joining Ajaccio, Corte, Ponte-Leccia, Bastia and Calvi, round markers at six towns with italic names beside them, and a small triangle on Monte Cinto among the highest peaks in the north-west of the island" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-geography"}
 import afield.geometry.terrain.*
@@ -559,7 +560,8 @@ val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0, lines = ma
 showImage(picture.pixels, picture.width, picture.height, "relief")
 ```
 
-The same projected lines go into 3D with `drape(map.projected(lines), map, zScale)`.
+`map.project(8.946, 42.379)`, Monte Cinto's longitude and latitude, comes out at (108.2, 219.0),
+and the highest sample of this map is (108, 219). The same projected lines go into 3D with `drape(map.projected(lines), map, zScale)`.
 
 ## A slider for the sun
 

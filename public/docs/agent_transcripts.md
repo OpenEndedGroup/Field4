@@ -4796,6 +4796,20 @@ which draws it. Needs a GPU.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
 [Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
 
+### shaded_relief
+
+**Shaded relief of Corsica, lit like Rayshader.** The relief sections of
+[engraved maps](engraved_atlas.md#light-and-shadow) as four boxes: "light passes" shows slope light,
+cast shadows, ambient occlusion and their product; "shaded relief" the colour relief with the
+engraving printed over it; "geography" towns, a railway and Monte Cinto drawn in longitude and
+latitude and projected onto the map; and "sun slider" moves the sun. Downloads two terrain tiles
+on first run.
+
+![Four grey copies of Corsica: slope light, cast shadows, ambient occlusion and their product](assets/engraved_atlas/relief_layers.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#light-and-shadow)
+
 ### gpu_state
 
 A stateful GPU simulation: 40,000 particles whose positions and velocities live in a
