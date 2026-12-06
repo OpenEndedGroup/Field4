@@ -90,7 +90,10 @@ def prepare_polyvector(tag: str) -> Path:
         shutil.rmtree(upstream)
     upstream.mkdir(parents=True)
     with tarfile.open(archive) as tar:
-        tar.extractall(upstream, filter="data")
+        try:  # filter= needs Python 3.12; Gradle may run /usr/bin/python3 3.9
+            tar.extractall(upstream, filter="data")
+        except TypeError:
+            tar.extractall(upstream)
     src = next(upstream.glob("PolyVectorization-*")) / "src"
     for name, before, after in POLYVECTOR_PATCHES:
         path = src / name
