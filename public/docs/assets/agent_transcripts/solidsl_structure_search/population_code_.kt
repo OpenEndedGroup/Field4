@@ -17,7 +17,7 @@ println(result.report())
 // The four best programs after the first generation, then after the last.
 fun row(label: String, programs: List<SolidProgram>) =
     programs.take(4).mapIndexed { i, p ->
-        "$label #${i + 1}, ${p.features.size} feat." to p.toExpr().march(resolution = 56, margin = 0.05)
+        "$label #${i + 1}, ${p.features.size} feat." to p.toExpr().march(resolution = 32, margin = 0.05)
     }
 threeGrid(
     *(row("gen 1", result.early) + row("gen ${result.history.last().generation}", result.late)).toTypedArray(),

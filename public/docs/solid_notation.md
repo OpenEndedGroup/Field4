@@ -1282,7 +1282,7 @@ The search sees only those samples. Both columns are printed by the same `toCode
 for the program that made the part and on the right for the program the search returned. Under
 the table each target is rendered next to the solid the search's program makes:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_programs.png" wait="90.0" timeout="300" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_programs.png" wait="90.0" timeout="300" capture="box" open-outputs="true" padding="20" scale="1.5"}
 :::static
 import afield.lang.solidsl.*
 import kotlin.math.*
@@ -1366,7 +1366,7 @@ is not a straight line. Generation zero is a tall block with a large cylinder ca
 Generation 3 adds the hole to that. Generation 6 drops both for two blocks, which fit better even
 without the hole. Generation 8 cuts the hole into the two-block version:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_steps.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_steps.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20" scale="1.5"}
 :::static
 import afield.lang.solidsl.*
 
