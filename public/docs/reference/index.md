@@ -738,7 +738,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46116 public symbols across 2043 source files**, 27898 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46121 public symbols across 2043 source files**, 27903 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -751,7 +751,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 66 | 2803 | 2156 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1388 | 649 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 499 | 12039 | 7767 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 499 | 12044 | 7772 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -2425,7 +2425,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>three/<wbr></small> [SolidParts.kt](graphics.md#solidparts-kt) | Graphics | 1 | 1 | A set of named solid parts, shown in a Three.js scene as something to inspect rather than something to look at. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>solid/<wbr>manifold/<wbr></small> [SolidPlanarMesh.kt](graphics.md#solidplanarmesh-kt) | Graphics | 15 | 4 | A double-precision export of a `Solid`'s boundary that keeps Manifold's planar-face provenance. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr></small> [SolidPointCloudFit.kt](graphics.md#solidpointcloudfit-kt) | Graphics | 26 | 13 | Fitting a parametric solid to a **point cloud** — unoriented samples on a surface, with no signed distances, no normals and no correspondence. | [A solid, written down: `afield.lang.solidsl`](../solid_notation.md) |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr></small> [SolidProgramSearch.kt](graphics.md#solidprogramsearch-kt) | Graphics | 49 | 26 |  | [A solid, written down: `afield.lang.solidsl`](../solid_notation.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr></small> [SolidProgramSearch.kt](graphics.md#solidprogramsearch-kt) | Graphics | 54 | 31 |  | [A solid, written down: `afield.lang.solidsl`](../solid_notation.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>polytope/<wbr></small> [Solids.kt](polytopes.md#solids-kt) | Polytopes | 14 | 14 | The rank-3 value everything in this package passes around, and the five Platonic seeds to start from. | [Polytopes: topology first, coordinates later](../polytope_examples.md), [A polytope, canonicalised, and sliced into layers](../chain_ceres_manifold_contours.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr>study/<wbr></small> [SolidScene.kt](graphics.md#solidscene-kt) | Graphics | 19 | 13 | What a SolidSL study draws: a `SolidExpr`, optionally shaded by GLSL of the study's own, seen from an orbiting camera. | [Talking a solid into existence](../solid_conversation.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>solidsl/<wbr></small> [SolidSimplify.kt](graphics.md#solidsimplify-kt) | Graphics | 4 | 4 | Rewriting a `SolidExpr` into a smaller one that means the same thing — the other half of what making the 3D family symbolic bought, beside a second and third backend. | [A solid, written down: `afield.lang.solidsl`](../solid_notation.md) |

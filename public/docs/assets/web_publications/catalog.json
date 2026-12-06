@@ -6355,16 +6355,16 @@
     },
     "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
       "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
-      "capturedAt": "2026-12-06T14:41:10.979Z",
+      "capturedAt": "2026-12-06T15:30:21.998Z",
       "channels": 4,
       "file": "assets/web_publications/solidsl_structure_search/document/metadata.edn",
       "files": {
         "assets/web_publications/solidsl_structure_search/document/metadata.edn": "d57fb0d804715b1b66d9d07f91cb41dd2350bd447fc8bcf6ed80645ee0854701",
-        "assets/web_publications/solidsl_structure_search/document/outputs.json": "859ba1449b25d033fc6de99961460dc68b5b2c1fe951cff7e64b5e6fc572f450",
+        "assets/web_publications/solidsl_structure_search/document/outputs.json": "035161a929bda09c1edd0ac41e0a034d55be0f601b6e69276cbaad423bda7671",
         "assets/web_publications/solidsl_structure_search/outputs/0.html": "ee480bf8e4d25a97ab895faa208fcbd6b4f1be0c04ccce8c6e69e70aec6587a1",
-        "assets/web_publications/solidsl_structure_search/outputs/1.html": "c3c0516b16a6dce304968d43466810c66e5dd96158096e7594b249a02edc1d5e",
+        "assets/web_publications/solidsl_structure_search/outputs/1.html": "2fd5c1408a8e77ec6da4952dea0ed3b7163f1e6f26206781b12eeae82d63fb66",
         "assets/web_publications/solidsl_structure_search/outputs/2.html": "354636e796c80c4ee266211467027753da0479fce651d935b502853628f62415",
-        "assets/web_publications/solidsl_structure_search/outputs/3.html": "15a3c5a832ea3089a4fdc212bf37a80a499e8a3ab1bece495087788bdb9a3fe4"
+        "assets/web_publications/solidsl_structure_search/outputs/3.html": "13ba45751ce5cbc2235f7c1cef7233983c405e7b55ef6b59c34b81a2ae6b085d"
       },
       "kinds": [
         "svg",
@@ -6375,9 +6375,9 @@
         "dev_docs/agents/transcripts/solidsl_structure_search.yaml": "4883699ad1b38979185726c0c4b27a1759d920a4ae35cbaf6cd6c5a8a1444add",
         "public/docs/assets/agent_transcripts/solidsl_structure_search/curves_code_.kt": "0bb6e61bff120afcdcb54bc8f726e19d7705aa8e798f21a82b027bfcfcd7c959",
         "public/docs/assets/agent_transcripts/solidsl_structure_search/guides/solid_notation-recovering-the-program.md": "8525bb0baee002d78d48b0c6bb9056f1e973967e8297b4f8de83abf1cdab9b15",
-        "public/docs/assets/agent_transcripts/solidsl_structure_search/metadata.edn": "54a878b021d2bcb66851063040051133790f621a4f8ae39e90e44d032a5753a1",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/metadata.edn": "19d2ce01669e1a4121e7cb372c1003b6c83df002166c257035cd228e791a61ec",
         "public/docs/assets/agent_transcripts/solidsl_structure_search/plate_code_.kt": "89c9465f0dd38677bf1a7fac61e7b4aec96ecfbbf92596b6e73cc80a891a3d68",
-        "public/docs/assets/agent_transcripts/solidsl_structure_search/population_code_.kt": "2273a60c2260a459170205304da4bbe9981a9cedab1218f94007ca4c60fb85bd"
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/population_code_.kt": "7144d995a2411f839f7905380984f2da20884779f64afada1163fa4990f8b2d8"
       }
     },
     "assets/agent_transcripts/sorting_networks/metadata.edn": {

@@ -127,7 +127,26 @@ class SolidFeature(val kind: SolidFeatureKind, val subtract: Boolean, val params
 
     override fun toString(): String = (if (subtract) "- " else "+ ") + toCode()
 
+    /** This feature as a cut: the same shape, subtracted from the program instead of joined to it. */
+    fun cut(): SolidFeature = SolidFeature(kind, true, params)
+
     companion object {
+        /** A [SolidFeatureKind.BLOCK]: `cuboid(sx, sy, sz).at(cx, cy, cz)`. Joined; call [cut] to subtract it. */
+        fun block(sx: Double, sy: Double, sz: Double, cx: Double = 0.0, cy: Double = 0.0, cz: Double = 0.0): SolidFeature =
+            SolidFeature(SolidFeatureKind.BLOCK, false, [cx, cy, cz, sx, sy, sz])
+
+        /** A [SolidFeatureKind.CYLINDER] along Z: `cylinder(h, r).at(cx, cy, cz)`. Joined; call [cut] to subtract it. */
+        fun cylinder(h: Double, r: Double, cx: Double = 0.0, cy: Double = 0.0, cz: Double = 0.0): SolidFeature =
+            SolidFeature(SolidFeatureKind.CYLINDER, false, [cx, cy, cz, h, r])
+
+        /** A [SolidFeatureKind.PRISM]: [profile] extruded along Z from [z0] by [h]. Joined; call [cut] to subtract it. */
+        fun prism(profile: List<P2>, h: Double, z0: Double = 0.0): SolidFeature =
+            SolidFeature(SolidFeatureKind.PRISM, false, doubleArrayOf(z0, h) + profile.flatMap { [it.x, it.y] })
+
+        /** A [SolidFeatureKind.REVOLVE]: [profile] (x is the radius, y is z) revolved about the Z axis through ([cx], [cy]). */
+        fun revolve(profile: List<P2>, cx: Double = 0.0, cy: Double = 0.0): SolidFeature =
+            SolidFeature(SolidFeatureKind.REVOLVE, false, doubleArrayOf(cx, cy) + profile.flatMap { [it.x, it.y] })
+
         internal fun legal(kind: SolidFeatureKind, p: DoubleArray): DoubleArray {
             when (kind) {
                 SolidFeatureKind.BLOCK -> for (i in 3..5) p[i] = max(abs(p[i]), 1e-3)

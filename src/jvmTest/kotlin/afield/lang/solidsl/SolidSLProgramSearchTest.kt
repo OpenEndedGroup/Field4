@@ -123,4 +123,17 @@ class SolidSLProgramSearchTest {
         val nudged = Profile.polygon([P2(0.2, 0.0), P2(1.0, 0.0), P2(1.0, 0.2500005), P2(0.45, 0.2500005), P2(0.45, 1.2), P2(0.2, 1.2)]).revolved()
         assertTrue(solidIoU(truth, nudged) > 0.99)
     }
+
+    /** The feature builders lay their numbers out the way [SolidFeature]'s per-kind table says, and `cut()` only flips the sign. */
+    @Test
+    fun featureBuilders() {
+        val hole = SolidFeature.cylinder(0.8, 0.22, cx = 0.4, cz = 0.15).cut()
+        assertEquals(SolidFeatureKind.CYLINDER, hole.kind)
+        assertTrue(hole.subtract)
+        assertEquals([0.4, 0.0, 0.15, 0.8, 0.22], hole.params.toList())
+        assertEquals([0.0, 0.0, 0.6, 2.0, 1.0, 1.2], SolidFeature.block(2.0, 1.0, 1.2, cz = 0.6).params.toList())
+        assertEquals([0.1, 0.5, 1.0, 0.0, 0.0, 1.0], SolidFeature.prism([P2(1.0, 0.0), P2(0.0, 1.0)], h = 0.5, z0 = 0.1).params.toList())
+        assertEquals([0.0, 0.0, 0.2, 0.0, 1.0, 0.5], SolidFeature.revolve([P2(0.2, 0.0), P2(1.0, 0.5)]).params.toList())
+        assertEquals("+CYLINDER -CYLINDER", [SolidFeature.cylinder(1.0, 0.5), hole].joinToString(" ") { (if (it.subtract) "-" else "+") + it.kind })
+    }
 }
