@@ -31,6 +31,9 @@ const FIELD_DEFAULT_FONT_FAMILY = {
     process.platform === "darwin" ? "Menlo" : process.platform === "win32" ? "Consolas" : "DejaVu Sans Mono",
 };
 const TAB_STRIP_HEIGHT = 44;
+// The bottom of the strip that the pages run up under: the band below a showing tab is the page
+// itself, seen through the strip, so the tab joins its page (createTabStripMarkup's `joined`).
+const TAB_STRIP_JOIN = 8;
 const TAB_STRIP_REVEAL_ZONE_HEIGHT = 6;
 const TAB_TRAFFIC_LIGHT_INSET = process.platform === "darwin" ? 88 : 12;
 const TAB_WINDOW_CONTROL_INSET = process.platform === "win32" ? 150 : 12;
@@ -388,7 +391,7 @@ function installPageBackgroundGuard(tab) {
   webContents.on("dom-ready", insert);
 }
 
-function createTabStripMarkup() {
+function createTabStripMarkup({ join = TAB_STRIP_JOIN } = {}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -446,8 +449,36 @@ function createTabStripMarkup() {
       align-items: center;
       gap: 0;
       padding: 7px var(--window-control-inset) 0 var(--traffic-inset);
-      background: var(--bg);
       -webkit-app-region: drag;
+    }
+
+    /* The strip's colour is a layer of its own, so it can have holes. Joined, its bottom band is cut
+       away under each showing tab (--holes, set by markHoles()) and the page, which runs up under the
+       strip, shows through: the tab and its page are one surface. */
+    #tabstrip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      pointer-events: none;
+    }
+
+    body.joined #tabstrip::before {
+      -webkit-mask:
+        linear-gradient(#000, #000) top / 100% calc(100% - ${join}px) no-repeat,
+        var(--holes, linear-gradient(#000, #000)) bottom / 100% ${join}px no-repeat;
+    }
+
+    #tabstrip > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    body.joined .tab,
+    body.joined .tab.active,
+    body.joined .tab.shown {
+      border-bottom-color: transparent;
+      background-clip: padding-box;
     }
 
     #tabs {
@@ -832,7 +863,7 @@ function createTabStripMarkup() {
     }
   </style>
 </head>
-<body>
+<body class="${join > 0 ? 'joined' : ''}">
   <div id="tabstrip">
     <div id="tabs"></div>
     <button id="tab-add" class="tab-add" type="button" aria-label="Open welcome tab">+</button>
@@ -963,6 +994,27 @@ function createTabStripMarkup() {
         '</button>';
     }
 
+    // Cut the strip's bottom band away under each showing tab (clipped to its group, which may be
+    // scrolled), so the page beneath shows through. While a tab is dragged the band is whole.
+    function markHoles() {
+      if (!document.body.classList.contains('joined')) return;
+      const spans = drag ? [] : Array.from(tabsNode.querySelectorAll('.tab.active, .tab.shown')).map((node) => {
+        const rect = node.getBoundingClientRect();
+        const clip = node.closest('.tab-group').getBoundingClientRect();
+        return [Math.max(rect.left, clip.left), Math.min(rect.right, clip.right)];
+      }).filter(([left, right]) => right - left > 1).sort((a, b) => a[0] - b[0]);
+      if (!spans.length) {
+        tabStrip.style.removeProperty('--holes');
+        return;
+      }
+      const stops = ['#000 0px'];
+      for (const [left, right] of spans) {
+        stops.push('#000 ' + left + 'px', 'transparent ' + left + 'px', 'transparent ' + right + 'px', '#000 ' + right + 'px');
+      }
+      tabStrip.style.setProperty('--holes', 'linear-gradient(to right, ' + stops.join(', ') + ')');
+    }
+    tabsNode.addEventListener('scroll', markHoles, true);
+
     // Split, each pane's tabs sit in a group above it: the left group as wide as the left pane (less
     // the strip's inset for the window controls), the right group starting over the right pane.
     function render(state) {
@@ -1007,6 +1059,7 @@ function createTabStripMarkup() {
           window.fieldTabs.closeTab(node.getAttribute('data-tab-close'));
         });
       });
+      markHoles();
     }
     window.addEventListener('resize', () => {
       if (!drag && lastState) render(lastState);
@@ -1074,6 +1127,8 @@ function createTabStripMarkup() {
         const state = pendingState;
         pendingState = null;
         render(state);
+      } else {
+        markHoles();
       }
     }
     tabsNode.addEventListener('pointerdown', (event) => {
@@ -1107,6 +1162,7 @@ function createTabStripMarkup() {
         drag.moved = true;
         document.body.classList.add('dragging-tab');
         drag.node.classList.add('dragging');
+        markHoles();
       }
       clearDropMarks();
       const target = dropTarget(event.clientX, event.clientY);
@@ -1199,6 +1255,7 @@ function createTabStripMarkup() {
     document.body.addEventListener('mouseleave', () => {
       if (remoteForm.hidden && !drag) window.fieldTabs.hideTabs();
     });
+    document.fonts?.ready?.then(markHoles);
     window.fieldTabs.onState(render);
     window.fieldTabs.ready();
   </script>
@@ -1590,7 +1647,10 @@ function createMainWindow() {
   // Transparent: the strip's page paints its own bar, and while a tab is pressed the view covers the
   // window (setStripExpanded) with the pages showing through.
   setViewBackground(tabStripView, "#00000000");
-  const tabStripUrl = `data:text/html;charset=UTF-8,${encodeURIComponent(createTabStripMarkup())}`;
+  // Pages run up under the strip's bottom band, so a showing tab joins its page. A capture window
+  // (CAPTURE_SIZE) keeps the page exactly the size asked for, below the strip.
+  const tabJoin = CAPTURE_SIZE ? 0 : TAB_STRIP_JOIN;
+  const tabStripUrl = `data:text/html;charset=UTF-8,${encodeURIComponent(createTabStripMarkup({ join: tabJoin }))}`;
   win.contentView.addChildView(tabStripView);
   tabStripView.webContents.loadURL(tabStripUrl, {
     baseURLForDataURL: TAB_STRIP_ASSET_BASE_URL,
@@ -1871,7 +1931,7 @@ function createMainWindow() {
     if (!dividerAttached) dividerDragging = false;
   };
 
-  const contentTop = () => (isTabStripVisible() ? TAB_STRIP_HEIGHT : 0);
+  const contentTop = () => (isTabStripVisible() ? TAB_STRIP_HEIGHT - tabJoin : 0);
 
   const applyLayout = () => {
     const { width, height } = currentBounds();
