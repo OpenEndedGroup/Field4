@@ -372,7 +372,16 @@ float fieldStatsQuantile(uint channel, float q); // e.g. median = q 0.5
 float fieldStatsCdf(uint channel, float value);
 float fieldStatsSmoothedMean(uint slot, uint channel, float halfLife);
 float fieldStatsSmoothedQuantile(uint slot, uint channel, float q, float halfLife);
+float fieldStatsRank(uint channel, float value); // 0..1, a binary search: cheap per invocation
+float fieldStatsQuantileFast(uint channel, float q); // the same, for quantiles
+float fieldStatsZScore(uint channel, float value);
 ```
+
+`fieldStatsQuantile` and `fieldStatsCdf` walk the whole sketch, which is fine once per frame and
+expensive once per particle. `fieldStatsRank` and `fieldStatsQuantileFast` binary-search it instead,
+treating its centroids as equal weights, which they nearly are. A StackSL slot reaches all of these
+through single words such as `rank` and `.>p75`: see
+[Population statistics](stacksl_examples.md#population-statistics).
 
 `fieldStatsSmoothedMean` and `fieldStatsSmoothedQuantile` use the GPU-side
 state slots (`stateSlots`) to keep an exponentially-smoothed value across frames (a
