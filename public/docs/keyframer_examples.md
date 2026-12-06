@@ -1278,7 +1278,7 @@ ${forkPlan.describe()}
 
 Two `sourceBlock` keys blend only when both of these hold:
 
-- `scope.codeBlend` is `STATIC` or `RUNTIME`. With the default, `STEP`, code always steps.
+- `scope.codeBlend` is `STATIC`, `RUNTIME` or `MIX`. With the default, `STEP`, code always steps.
 - Both blocks were written in the same box. Blocks from two different boxes always step, because the
   blended block has to be compiled in one box, and neither is the right one.
 
@@ -1648,6 +1648,74 @@ rather than their components, which is what lets a `Quaternionf`
 site slerp and a `DualQuaternionf` site sclerp instead of drifting through the inside of the sphere
 component by component. A literal keeps its type: `0.5f` and `1.5f` blend to a `Float`, `1` and `3`
 to an `Int`, and a hexadecimal or unsigned literal is left alone.
+
+### One mode, every kind of code
+
+A key can hold three kinds of code: a StackSL program, a `sourceBlock { … }`, and a
+`sourceBlock { x: Double -> … }` with a parameter, which is a function. `codeBlend` means the
+same thing for all three:
+
+| mode | StackSL program | `sourceBlock` | `sourceBlock` function |
+|---|---|---|---|
+| `STEP` | first program until `t` = 1 | first block until `t` = 1 | first function until `t` = 1 |
+| `STATIC` | numbers written in, one compile per `t` | the same | the same |
+| `RUNTIME` | one program reading `?pc.keyframeBlend` | one block reading the live `t` | one function reading the live `t` on every call |
+| `MIX` | both programs run, results mixed | the same | both functions called, results mixed |
+| a difference that is not a number | forked, except inside `: definition ;` | forked | forked |
+
+A mode cannot always be delivered, and the plan then says why in `downgradeReason`:
+
+- A modifier chain (`0.35s3`) or random range (`0.2_0.5`) in StackSL turns `RUNTIME` into `STATIC`.
+- A StackSL program that the compiler will not fork, or a difference inside a definition, steps.
+- Two Kotlin keys written in different boxes step in every mode, because the blend has to be
+  compiled in one box. `codeBlendPlans` still lists the pair, with the reason as its `refusal`.
+
+Plain strings, and a shader's GLSL held as a string, are not code to the keyframer: they step.
+
+Below, two functions differ in their numbers and in a decay that only `restless` has. Each row shows the
+key at t = 0.5 in one mode, drawn over the two looks it came from. `STEP` is still `calm`. `STATIC`
+and `RUNTIME` are the same blended function, built two ways: the numbers are halfway, and the decay
+is a fork. `MIX` calls both whole functions and averages their results.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/code_blend_modes.png" wait="3.0" capture="box" open-outputs="true" w="760" h="900" padding="16"}
+// Two looks for one shape, each a function of x. restless's offset also decays, which is not a number.
+val scope = KeyframeScope()
+val calm = scope.Key("shape" to sourceBlock { x: Double -> 0.6 * sin(2.0 * x) + 0.1 })
+val restless = scope.Key("shape" to sourceBlock { x: Double -> 0.9 * sin(3.0 * x) + 0.3 * exp(-0.4 * x) })
+
+// Draw a function of x across one turn, shifted down by row.
+fun curve(f: (Double) -> Any?, row: Int, shade: List<Double>, width: Double) = FLine().apply {
+    (0..200).forEach { i ->
+        val x = i * 2 * PI / 200
+        val p = vec(i * 3.0, row * 220.0 - (f(x) as Number).toDouble() * 90)
+        if (i == 0) moveTo(p) else lineTo(p)
+    }
+    thickness = width
+    color = vec(shade[0], shade[1], shade[2], shade[3])
+}
+
+val modes = [CodeBlendMode.STEP, CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+val drawn = mutableListOf<FLine>()
+val rows = modes.mapIndexed { row, mode ->
+    scope.codeBlend = CodeBlendOptions(mode = mode)
+    // The key half way between the two, in this mode: a function either way.
+    val half = scope.interpolate(calm, restless, 0.5).values["shape"] as SourceBackedFunction<Double, Any?>
+    drawn += curve(calm.values["shape"] as SourceBackedFunction<Double, Any?>, row, [0.3, 0.6, 1.0, 0.6], 1.5)
+    drawn += curve(restless.values["shape"] as SourceBackedFunction<Double, Any?>, row, [1.0, 0.6, 0.3, 0.6], 1.5)
+    drawn += curve(half, row, [0.85, 0.85, 0.85, 1.0], 2.5)
+    val plan = scope.codeBlendPlans(calm, restless).getValue("shape")
+    "| ${row + 1} | `$mode` | ${plan.effectiveMode} | ${plan.forks.size} | ${(half(1.0) as Number).f3} |"
+}
+lines(drawn, w = 640.0, h = 620.0, fitToSize = true)
+markdown(
+    "modes",
+    "faint blue: calm · faint orange: restless · grey: the key at t = 0.5\n\n" +
+        "| row | asked | delivered | forks | value at x = 1 |\n|---|---|---|---|---|\n" +
+        rows.joinToString("\n"),
+)
+```
+
+![Four rows of curves. In each row a faint blue curve (calm) and a faint orange curve (restless) are drawn with a grey curve, the key at t = 0.5. Row 1, STEP: the grey curve lies on calm. Rows 2 and 3, STATIC and RUNTIME: the same grey curve between the two. Row 4, MIX: the average of the two curves. A table below gives, for each row, the mode asked for, the mode delivered, the number of forks and the value at x = 1.](assets/keyframer_examples/code_blend_modes.png)
 
 ### Seeing what it decided
 
