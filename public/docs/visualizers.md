@@ -1969,11 +1969,12 @@ You can manage channels directly:
 :::static
 displayOpen("preview")
 displayClear("preview")
-displayClearAll()
+displayClearAll(except = ["controls"])
 ```
 
 This is useful for demos, guided tutorials, and boxes that are meant to be rerun frequently.
-`displayClear` removes the panel rather than emptying it; [Box Output](box_output.md) covers all
+`displayClear` removes the panel rather than emptying it, and `displayClearAll` keeps the channels
+named in `except` along with the box's nested boxes and AI chat; [Box Output](box_output.md#opening-closing-and-removing-panels) covers all
 four calls and the mouse gestures that do the same.
 
 For a compact status, `progressBar("work", 0.5)` writes a one-line channel; the
