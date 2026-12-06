@@ -1161,7 +1161,7 @@
   {"doc": "ray_reconstruction", "box": "agent_graphics_context", "codeSha256": "db2fbe76f4bfbd4a", "codeLines": 16, "receivers": ["afield.document.graph.Box"], "preamble": "ray_reconstruction__agent_graphics_context.preamble.kt"},
   {"doc": "ray_reconstruction", "box": "ray_reconstruction", "codeSha256": "655ebbd4bf26db13", "codeLines": 33, "receivers": ["afield.document.graph.Box"], "preamble": "ray_reconstruction__ray_reconstruction.preamble.kt"},
   {"doc": "rbf_sdf_corners", "box": "rbf_sdf_corners", "codeSha256": "2e7effdb11b13dee", "codeLines": 54, "receivers": ["afield.document.graph.Box"], "preamble": ""},
-  {"doc": "rbf_sdf_corners", "box": "rbf_sdf_error", "codeSha256": "13d1bf4382fa2f84", "codeLines": 182, "receivers": ["afield.document.graph.Box"], "preamble": ""},
+  {"doc": "rbf_sdf_corners", "box": "rbf_sdf_error", "codeSha256": "ce718df682b2e172", "codeLines": 182, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "rbf_sdf_corners", "box": "rbf_sdf_shapes_3d", "codeSha256": "c8749540f9cea3d3", "codeLines": 51, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "rbf_sdf_corners", "box": "rbf_sdf_two_squares", "codeSha256": "230d8fafb5f99d78", "codeLines": 45, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "read_only_session", "box": "a_saved_counter", "codeSha256": "9041f7cd94489451", "codeLines": 16, "receivers": ["afield.document.graph.Box"], "preamble": ""},
