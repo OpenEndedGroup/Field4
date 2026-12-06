@@ -323,8 +323,12 @@ agent's cwd *inside* a worktree) — a little reviewability lost for real cwd is
 >    Co-Authored-By trailer for Claude. **Never park on a background job.** Run a long command
 >    in the foreground with a `timeout`, or check a background one explicitly. 2026-11-15: two
 >    agents reported "waiting on background work" at 07:10 and did nothing until a human noticed
->    at 13:22. The job had ended (one was a Zensical build wedged at "Build started"), and nothing
->    woke them.
+>    at 13:22. The job had ended, and nothing woke them.
+>    **A docs build is not hung at "Build started".** Zensical then renders for 1-4 minutes
+>    without a line of its own; `build_zensical_docs.py` prints a `zensical:` line every 20 s
+>    saying whether it is working, and stops and reports a real wedge itself. Wait for its exit
+>    and quote its `docs build failed:` line. 2026-12-06: three agents reported the build hung and
+>    one interrupted it, though every build left to run had finished.
 >    **Docs figures follow `DOCS_WRITING_RULES.md` 14a/14b:** plot with Field's own visualization
 >    as box code in `diffstatic` fences captured by the runner, never a Java2D generator in `src/`.
 >    Show the run's interesting state, cropped to content. 2026-11-15 sent two branches back for

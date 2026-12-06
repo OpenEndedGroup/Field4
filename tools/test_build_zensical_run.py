@@ -10,9 +10,11 @@ and a site is installed whole or not at all. Each fake zensical below reproduces
 
 from __future__ import annotations
 
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 from pathlib import Path
 
@@ -20,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_zensical_docs import (  # noqa: E402
     ZensicalRun,
+    heartbeat_line,
     install_site,
     missing_pages,
     page_output,
@@ -41,6 +44,13 @@ WEDGED_AFTER_REPORT = (
 # What a SIGINT'd zensical does: lib.rs calls std::process::exit(0).
 INTERRUPTED = "print('Build started'); print('Received interrupt, exiting'); raise SystemExit(0)"
 HEALTHY = "print('Build started'); print('No issues found'); print('Build finished in 0.10s')"
+# A healthy render: busy and silent between "Build started" and its report, as the real one is for minutes.
+SILENT_RENDER = (
+    "import time; print('Build started', flush=True)\n"
+    "end = time.time() + 1.5\n"
+    "while time.time() < end: pass\n"
+    "print('No issues found'); print('Build finished in 1.50s')"
+)
 SILENT_SUCCESS = "raise SystemExit(0)"
 
 
@@ -76,6 +86,31 @@ class RunZensicalTests(unittest.TestCase):
         self.assertIsNone(run.returncode)
         self.assertIn("no output and under", run.stalled or "")
         self.assertIn("stalled", run.failure() or "")
+
+    def heartbeats(self, code: str, *, stall_seconds: float) -> tuple[ZensicalRun, list[str]]:
+        out = io.StringIO()
+        with patch("build_zensical_docs.report_zensical_stall"), redirect_stdout(out):
+            run = run_zensical([sys.executable, "-c", code], cwd=self.tmp, watched=[self.tmp],
+                               stall_seconds=stall_seconds, heartbeat_seconds=0.3)
+        return run, [line for line in out.getvalue().splitlines() if line.startswith("zensical: ")]
+
+    def test_a_silent_working_render_says_it_is_not_a_hang(self) -> None:
+        # The 2026-12-06 misreading: minutes of silence after "Build started" while every core works.
+        run, lines = self.heartbeats(SILENT_RENDER, stall_seconds=30.0)
+        self.assertIsNone(run.failure())
+        self.assertTrue(lines)
+        self.assertTrue(all("still rendering" in line and "not a hang" in line for line in lines), lines)
+
+    def test_heartbeats_do_not_keep_a_wedge_alive(self) -> None:
+        run, lines = self.heartbeats(WEDGED_AFTER_START, stall_seconds=1.5)
+        self.assertIn("no output and under", run.stalled or "")
+        self.assertTrue(lines)
+
+    def test_the_idle_heartbeat_names_the_stall_limit(self) -> None:
+        line = heartbeat_line(silent_for=60, cpu_used=0.2, idle_for=60, stall_seconds=120)
+        self.assertIn("idle for 60 s", line)
+        self.assertIn("wedged at 120 s", line)
+        self.assertIn("CPU time unreadable", heartbeat_line(silent_for=30, cpu_used=None, idle_for=0, stall_seconds=120))
 
     def test_a_busy_build_that_never_finishes_after_its_report_is_stopped(self) -> None:
         # Burns CPU throughout, so only the report-without-finish rule can catch it.
