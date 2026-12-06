@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T22:42:08.978Z",
+  "capturedAt": "2026-12-06T13:16:40.684Z",
   "documentName": "buffer_paint_gpu",
   "outputs": [
     {
@@ -9,7 +9,7 @@
       "open": true,
       "path": "outputs/0.html",
       "width": 272,
-      "height": 254,
+      "height": 255,
       "kinds": [
         "native-image"
       ],

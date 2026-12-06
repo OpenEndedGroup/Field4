@@ -98,21 +98,32 @@ class SolidFeature(val kind: SolidFeatureKind, val subtract: Boolean, val params
         )
     }
 
-    /** Box code for this feature alone. */
-    fun toCode(): String {
-        fun f(x: Double) = "%.3f".format(x).let { if (it == "-0.000") "0.000" else it }
+    /**
+     * Box code for this feature alone, on one line. A polygon feature names its profile, [profile],
+     * rather than spelling the points inline, so the line stays short; [profileCode] is the matching
+     * declaration.
+     */
+    fun toCode(profile: String = "profile"): String {
         val p = params
         return when (kind) {
             SolidFeatureKind.BLOCK -> "cuboid(${f(p[3])}, ${f(p[4])}, ${f(p[5])}).at(${f(p[0])}, ${f(p[1])}, ${f(p[2])})"
             SolidFeatureKind.CYLINDER -> "cylinder(${f(p[3])}, ${f(p[4])}).at(${f(p[0])}, ${f(p[1])}, ${f(p[2])})"
-            SolidFeatureKind.PRISM -> "Profile.polygon([" +
-                (0 until vertexCount).joinToString(", ") { "P2(${f(p[2 + 2 * it])}, ${f(p[3 + 2 * it])})" } +
-                "]).extruded(${f(p[1])}).at(0.0, 0.0, ${f(p[0])})"
-            SolidFeatureKind.REVOLVE -> "Profile.polygon([" +
-                (0 until vertexCount).joinToString(", ") { "P2(${f(p[2 + 2 * it])}, ${f(p[3 + 2 * it])})" } +
-                "]).revolved().at(${f(p[0])}, ${f(p[1])}, 0.0)"
+            SolidFeatureKind.PRISM -> "$profile.extruded(${f(p[1])}).at(0.0, 0.0, ${f(p[0])})"
+            SolidFeatureKind.REVOLVE -> "$profile.revolved().at(${f(p[0])}, ${f(p[1])}, 0.0)"
         }
     }
+
+    /**
+     * `val <name> = Profile.polygon([...])` for a PRISM or REVOLVE feature, three points to a line,
+     * so no line breaks inside a call; `null` for the other kinds.
+     */
+    fun profileCode(name: String): String? {
+        if (vertexCount == 0) return null
+        val pts = (0 until vertexCount).map { "P2(${f(params[2 + 2 * it])}, ${f(params[3 + 2 * it])})" }
+        return "val $name = Profile.polygon([\n" + pts.chunked(3).joinToString("\n") { "    " + it.joinToString(", ") + "," } + "\n])"
+    }
+
+    private fun f(x: Double) = "%.3f".format(x).let { if (it == "-0.000") "0.000" else it }
 
     override fun toString(): String = (if (subtract) "- " else "+ ") + toCode()
 
@@ -190,19 +201,28 @@ class SolidProgram(val features: List<SolidFeature>) {
         return SolidProgram(features.map { f -> f.with(DoubleArray(f.params.size) { values[k++] }) })
     }
 
-    /** Box code that builds this program: paste it into a box and `part` is the recovered solid. */
+    /**
+     * Box code that builds this program: paste it into a box and `part` is the recovered solid.
+     *
+     * One feature per line, and no line breaks inside a call: polygon profiles are declared first,
+     * as `profile1`, `profile2`, …, so two programs printed side by side line up feature by feature.
+     */
     fun toCode(name: String = "part"): String = buildString {
+        val names = HashMap<SolidFeature, String>()
+        var k = 0
+        for (feat in features) feat.profileCode("profile${k + 1}")?.let { appendLine(it); names[feat] = "profile${++k}" }
+        fun code(feat: SolidFeature) = feat.toCode(names[feat] ?: "profile")
         val adds = additive
         val subs = subtractive
         append("val $name =")
-        if (adds.size == 1 && subs.isEmpty()) { append(" ").append(adds[0].toCode()); return@buildString }
+        if (adds.size == 1 && subs.isEmpty()) { append(" ").append(code(adds[0])); return@buildString }
         appendLine()
         val open = if (subs.isEmpty()) "    " else "    ("
         adds.forEachIndexed { i, f ->
-            if (i == 0) append(open).append(f.toCode()) else append("\n        + ").append(f.toCode())
+            if (i == 0) append(open).append(code(f)) else append("\n        + ").append(code(f))
         }
         if (subs.isNotEmpty()) append(")")
-        subs.forEach { append("\n        - ").append(it.toCode()) }
+        subs.forEach { append("\n        - ").append(code(it)) }
     }
 
     override fun toString(): String = features.joinToString("\n")
@@ -230,6 +250,12 @@ data class SolidSearchOptions(
     val featureCost: Double = 0.004,
     val maxFeatures: Int = 6,
     val seed: Long = 1L,
+    /**
+     * Draw a progress bar in the running box's output, one step per generation and moving with each
+     * gradient fit inside it ([afield.ui.output.progressReporter]; inert outside a box). `false`
+     * for a search run inside a loop that keeps its own bar.
+     */
+    val showProgress: Boolean = true,
 )
 
 /**
@@ -276,11 +302,22 @@ class SolidSearchResult(
     fun fitnessOf(p: SolidProgram): Double = score(p)
 
     /**
-     * The generations in which the best program changed, starting with generation zero (the fitted
-     * detector seeds): the steps a reader wants to see.
+     * The generations in which the best program changed in a way worth showing, starting with
+     * generation zero (the fitted detector seeds): its structure (kinds, joins and cuts, vertex
+     * counts) changed, or its fitness rose by more than 10% since the last step shown. A number
+     * twitching in the fourth decimal is not a step.
      */
     val steps: List<SolidSearchGeneration>
-        get() = history.filterIndexed { i, g -> i == 0 || g.bestFitness > history[i - 1].bestFitness }
+        get() {
+            val out = ArrayList<SolidSearchGeneration>()
+            for (g in history) {
+                val last = out.lastOrNull()
+                if (last == null || structureOf(g.program) != structureOf(last.program) ||
+                    g.bestFitness - last.bestFitness > 0.1 * abs(last.bestFitness)
+                ) out += g
+            }
+            return out
+        }
 
     /** For a `println` in a box. */
     fun report(): String = buildString {
@@ -299,6 +336,9 @@ private const val WINDOW_COST = 0.05
 private class SearchContext(val target: SolidSamples, val options: SolidSearchOptions) {
     /** Gradient fits run so far, everywhere in the search. */
     var fits = 0
+
+    /** Called after every gradient fit, so a progress bar can move inside a slow generation. */
+    var onFit: (() -> Unit)? = null
     val inside = target.distances.indices.filter { target.distances[it] < 0.0 }
     val lo = DoubleArray(3) { Double.POSITIVE_INFINITY }
     val hi = DoubleArray(3) { Double.NEGATIVE_INFINITY }
@@ -644,7 +684,7 @@ private fun nicheTruncate(ranked: List<SolidProgram>, mu: Int): List<SolidProgra
 private fun SearchContext.refine(p: SolidProgram, iterations: Int = options.fitIterations): Pair<SolidProgram, SolidFit?> {
     val t = p.template()
     fun attempt(o: SolidFitOptions, start: DoubleArray = t.seed): SolidFit? =
-        runCatching { t.fitParameters(target, start, o) }.getOrNull().also { fits++ }
+        runCatching { t.fitParameters(target, start, o) }.getOrNull().also { fits++; onFit?.invoke() }
             ?.takeIf { f -> f.values.all { it.isFinite() } }
     var fit = attempt(SolidFitOptions(band = band, iterations = iterations))
     if (fit == null || fit.loss >= fit.initialLoss * 0.999) {
@@ -667,116 +707,140 @@ private fun SearchContext.refine(p: SolidProgram, iterations: Int = options.fitI
  */
 fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions()): SolidSearchResult {
     val ctx = SearchContext(this, options)
-    val ops = object : GenomeOps<SolidProgram> {
-        val seeds = ctx.detectorSeeds()
-        override fun random(rng: Random): SolidProgram {
-            // a detector seed, possibly with one residual feature added — the immigrant pool
-            val s = seeds[rng.nextInt(seeds.size)]
-            return if (rng.nextBoolean()) runCatching { ctx.residualFeature(s, rng, rng.nextBoolean()) }.getOrDefault(s) else s
-        }
-        override val mutations = ctx.mutations()
-        override fun signature(g: SolidProgram): String = signatureOf(g)
+    val reporter = if (options.showProgress) afield.ui.output.progressReporter("structure search") else null
+    // The bar's units: generation zero, the generations, and the post-pass, each one unit. Inside a
+    // unit it creeps with every gradient fit, towards (never past) the unit's end.
+    val units = options.generations + 2.0
+    var unit = 0
+    var label = "detector seeds"
+    var fitsAtUnitStart = 0
+    ctx.onFit = {
+        val inner = 1.0 - 1.0 / (1.0 + (ctx.fits - fitsAtUnitStart) / 8.0)
+        reporter?.update((unit + 0.95 * inner) / units, "$label · fit ${ctx.fits}")
     }
-    val objective = Objective<SolidProgram> { Evaluation(ctx.fitness(it)) }
-
-    var evaluations = 0
-    // Generation zero: refine the detector seeds, so the first selection compares fitted programs.
-    var population = ctx.withBores(ops.seeds.map { s -> ctx.refine(s).first })
-        .sortedByDescending { ctx.fitness(it) }.take(options.mu)
-    val generationZero = population.first().let { SolidSearchGeneration(0, ctx.fitness(it), ctx.loss(it), it.features.size, 0, it) }
-    val history = arrayListOf(generationZero)
-    var early: List<SolidProgram> = emptyList()
-
-    for (g in 1..options.generations) {
-        // mu = everything, so the run hands back every child and the truncation below can niche by
-        // structure: a freshly added hole, unrefined, scores worse than a jittered copy of the leader
-        // and would never survive a plain fitness cut long enough to be refined.
-        val run = PopulationSearch.evolve(
-            ops, objective,
-            budget = population.size + options.lambda,
-            seed = options.seed * 7919 + g,
-            mu = population.size + options.lambda,
-            lambda = options.lambda,
-            immigrantRate = 0.1,
-            seeds = population,
-            label = "solid structure gen $g",
-        )
-        evaluations += run.evaluations
-        val ranked = nicheTruncate(run.survivors.map { it.genome }, options.mu)
-        // Lamarckian refinement of the top half: the descent's numbers go back into the genome.
-        // The top half by rank, which nicheTruncate has filled with one program per structure first.
-        val half = (ranked.size + 1) / 2
-        val refined = ranked.mapIndexed { i, p -> if (i < half) ctx.refine(p).first else p }
-        population = refined.sortedByDescending { ctx.fitness(it) }
-        val best = population.first()
-        val bl = ctx.loss(best)
-        history += SolidSearchGeneration(g, ctx.fitness(best, bl), bl, best.features.size, evaluations, best)
-        if (g == 1) early = population
+    fun enter(u: Int, what: String) {
+        unit = u; label = what; fitsAtUnitStart = ctx.fits
+        reporter?.update(u / units, what)
     }
-    val late = population
-
-    // Post-pass: prune features that cost nothing to remove, drop vertices that do not earn their place.
-    val pruned = ArrayList<String>()
-    var best = population.first()
-    val (refinedBest, lastFit) = ctx.refine(best, iterations = options.fitIterations * 3)
-    best = refinedBest
-    // A swallowed child (wholly inside another under a hard union) has zero gradient and looks
-    // converged; the prune loop below removes it because removing it costs nothing. Say so.
-    lastFit?.let { f ->
-        val stuck = best.features.indices.filter { fi -> best.features[fi].params.indices.all { "f${fi}_$it" in f.deadParameters } }
-        if (stuck.isNotEmpty() && f.loss < f.initialLoss) pruned += "features ${stuck.joinToString()} had zero gradient in the final fit"
-    }
-    var improved = true
-    while (improved && best.features.size > 1) {
-        improved = false
-        val f0 = ctx.fitness(best)
-        for (k in best.features.indices) {
-            val without = SolidProgram(best.features.filterIndexed { i, _ -> i != k })
-            if (without.additive.isEmpty()) continue
-            val (r, _) = ctx.refine(without)
-            if (ctx.fitness(r) >= f0) {
-                pruned += "removed ${best.features[k]}"
-                best = r; improved = true; break
+    try {
+        val ops = object : GenomeOps<SolidProgram> {
+            val seeds = ctx.detectorSeeds()
+            override fun random(rng: Random): SolidProgram {
+                // a detector seed, possibly with one residual feature added — the immigrant pool
+                val s = seeds[rng.nextInt(seeds.size)]
+                return if (rng.nextBoolean()) runCatching { ctx.residualFeature(s, rng, rng.nextBoolean()) }.getOrDefault(s) else s
             }
+            override val mutations = ctx.mutations()
+            override fun signature(g: SolidProgram): String = signatureOf(g)
         }
-    }
-    // Kind pass: each feature tried as the plainest kinds that fill its bounds. A boss the mutations
-    // reached as a pentagon prism, or as a square block, is a cylinder if a cylinder fits better.
-    for (k in best.features.indices) {
-        val f = best.features[k]
-        val b = f.toExpr { f.params[it] }.bounds() ?: continue
-        val l = doubleArrayOf(b.min.x.toDouble(), b.min.y.toDouble(), b.min.z.toDouble())
-        val h = doubleArrayOf(b.max.x.toDouble(), b.max.y.toDouble(), b.max.z.toDouble())
-        val c = DoubleArray(3) { (l[it] + h[it]) / 2 }; val sz = DoubleArray(3) { h[it] - l[it] }
-        val options = listOfNotNull(
-            SolidFeature(SolidFeatureKind.CYLINDER, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[2], (sz[0] + sz[1]) / 4)).takeIf { f.kind != SolidFeatureKind.CYLINDER },
-            SolidFeature(SolidFeatureKind.BLOCK, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[0], sz[1], sz[2])).takeIf { f.kind != SolidFeatureKind.BLOCK && f.kind != SolidFeatureKind.REVOLVE },
-        )
-        for (o in options) {
-            val (r, _) = ctx.refine(SolidProgram(best.features.mapIndexed { i, g -> if (i == k) o.with() else g }))
-            if (r.features[k].kind == o.kind && ctx.fitness(r) > ctx.fitness(best)) {
-                pruned += "feature $k: ${f.kind.name.lowercase()} -> ${o.kind.name.lowercase()}"
-                best = r
+        val objective = Objective<SolidProgram> { Evaluation(ctx.fitness(it)) }
+
+        var evaluations = 0
+        // Generation zero: refine the detector seeds, so the first selection compares fitted programs.
+        var population = ctx.withBores(ops.seeds.map { s -> ctx.refine(s).first })
+            .sortedByDescending { ctx.fitness(it) }.take(options.mu)
+        val generationZero = population.first().let { SolidSearchGeneration(0, ctx.fitness(it), ctx.loss(it), it.features.size, 0, it) }
+        val history = arrayListOf(generationZero)
+        var early: List<SolidProgram> = emptyList()
+
+        for (g in 1..options.generations) {
+            history.last().let { h ->
+                enter(g, "gen $g/${options.generations} · best %.4f · ${h.features} feature${if (h.features == 1) "" else "s"}".format(h.bestFitness))
             }
+            // mu = everything, so the run hands back every child and the truncation below can niche by
+            // structure: a freshly added hole, unrefined, scores worse than a jittered copy of the leader
+            // and would never survive a plain fitness cut long enough to be refined.
+            val run = PopulationSearch.evolve(
+                ops, objective,
+                budget = population.size + options.lambda,
+                seed = options.seed * 7919 + g,
+                mu = population.size + options.lambda,
+                lambda = options.lambda,
+                immigrantRate = 0.1,
+                seeds = population,
+                label = "solid structure gen $g",
+            )
+            evaluations += run.evaluations
+            val ranked = nicheTruncate(run.survivors.map { it.genome }, options.mu)
+            // Lamarckian refinement of the top half: the descent's numbers go back into the genome.
+            // The top half by rank, which nicheTruncate has filled with one program per structure first.
+            val half = (ranked.size + 1) / 2
+            val refined = ranked.mapIndexed { i, p -> if (i < half) ctx.refine(p).first else p }
+            population = refined.sortedByDescending { ctx.fitness(it) }
+            val best = population.first()
+            val bl = ctx.loss(best)
+            history += SolidSearchGeneration(g, ctx.fitness(best, bl), bl, best.features.size, evaluations, best)
+            if (g == 1) early = population
         }
-    }
-    for (k in best.features.indices) {
-        while (best.features[k].vertexCount > 3) {
+        val late = population
+
+        enter(options.generations + 1, "post-pass · best %.4f".format(history.last().bestFitness))
+        // Post-pass: prune features that cost nothing to remove, drop vertices that do not earn their place.
+        val pruned = ArrayList<String>()
+        var best = population.first()
+        val (refinedBest, lastFit) = ctx.refine(best, iterations = options.fitIterations * 3)
+        best = refinedBest
+        // A swallowed child (wholly inside another under a hard union) has zero gradient and looks
+        // converged; the prune loop below removes it because removing it costs nothing. Say so.
+        lastFit?.let { f ->
+            val stuck = best.features.indices.filter { fi -> best.features[fi].params.indices.all { "f${fi}_$it" in f.deadParameters } }
+            if (stuck.isNotEmpty() && f.loss < f.initialLoss) pruned += "features ${stuck.joinToString()} had zero gradient in the final fit"
+        }
+        var improved = true
+        while (improved && best.features.size > 1) {
+            improved = false
             val f0 = ctx.fitness(best)
-            val f = best.features[k]
-            val trials = (0 until f.vertexCount).map { v ->
-                SolidProgram(best.features.mapIndexed { i, g -> if (i == k) dropVertex(g, v) else g })
+            for (k in best.features.indices) {
+                val without = SolidProgram(best.features.filterIndexed { i, _ -> i != k })
+                if (without.additive.isEmpty()) continue
+                val (r, _) = ctx.refine(without)
+                if (ctx.fitness(r) >= f0) {
+                    pruned += "removed ${best.features[k]}"
+                    best = r; improved = true; break
+                }
             }
-            val cand = trials.maxBy { ctx.fitness(it) }
-            val (r, _) = ctx.refine(cand)
-            // a vertex is worth a tenth of a feature
-            if (ctx.fitness(r) + options.featureCost * 0.1 >= f0) {
-                best = r
-                pruned += "dropped a profile vertex of feature $k"
-            } else break
         }
+        // Kind pass: each feature tried as the plainest kinds that fill its bounds. A boss the mutations
+        // reached as a pentagon prism, or as a square block, is a cylinder if a cylinder fits better.
+        for (k in best.features.indices) {
+            val f = best.features[k]
+            val b = f.toExpr { f.params[it] }.bounds() ?: continue
+            val l = doubleArrayOf(b.min.x.toDouble(), b.min.y.toDouble(), b.min.z.toDouble())
+            val h = doubleArrayOf(b.max.x.toDouble(), b.max.y.toDouble(), b.max.z.toDouble())
+            val c = DoubleArray(3) { (l[it] + h[it]) / 2 }; val sz = DoubleArray(3) { h[it] - l[it] }
+            val options = listOfNotNull(
+                SolidFeature(SolidFeatureKind.CYLINDER, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[2], (sz[0] + sz[1]) / 4)).takeIf { f.kind != SolidFeatureKind.CYLINDER },
+                SolidFeature(SolidFeatureKind.BLOCK, f.subtract, doubleArrayOf(c[0], c[1], c[2], sz[0], sz[1], sz[2])).takeIf { f.kind != SolidFeatureKind.BLOCK && f.kind != SolidFeatureKind.REVOLVE },
+            )
+            for (o in options) {
+                val (r, _) = ctx.refine(SolidProgram(best.features.mapIndexed { i, g -> if (i == k) o.with() else g }))
+                if (r.features[k].kind == o.kind && ctx.fitness(r) > ctx.fitness(best)) {
+                    pruned += "feature $k: ${f.kind.name.lowercase()} -> ${o.kind.name.lowercase()}"
+                    best = r
+                }
+            }
+        }
+        for (k in best.features.indices) {
+            while (best.features[k].vertexCount > 3) {
+                val f0 = ctx.fitness(best)
+                val f = best.features[k]
+                val trials = (0 until f.vertexCount).map { v ->
+                    SolidProgram(best.features.mapIndexed { i, g -> if (i == k) dropVertex(g, v) else g })
+                }
+                val cand = trials.maxBy { ctx.fitness(it) }
+                val (r, _) = ctx.refine(cand)
+                // a vertex is worth a tenth of a feature
+                if (ctx.fitness(r) + options.featureCost * 0.1 >= f0) {
+                    best = r
+                    pruned += "dropped a profile vertex of feature $k"
+                } else break
+            }
+        }
+        reporter?.update(1.0, "done · ${best.features.size} features · ${ctx.fits} fits")
+        return SolidSearchResult(best, ctx.loss(best), history, early, late, pruned, evaluations, ctx.fits, { ctx.fitness(it) })
+    } finally {
+        reporter?.finish()
     }
-    return SolidSearchResult(best, ctx.loss(best), history, early, late, pruned, evaluations, ctx.fits, { ctx.fitness(it) })
 }
 
 /**

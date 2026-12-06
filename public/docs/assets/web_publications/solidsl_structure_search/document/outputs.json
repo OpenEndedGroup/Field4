@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-06T13:16:31.662Z",
+  "documentName": "solidsl_structure_search",
+  "outputs": [
+    {
+      "uid": "curves",
+      "channel": "fitness",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "plate",
+      "channel": "recovered",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 640,
+      "height": 300,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "population",
+      "channel": "*structure search",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 640,
+      "height": 420,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "population",
+      "channel": "population",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 800,
+      "height": 440,
+      "path": "outputs/3.html"
+    }
+  ]
+}

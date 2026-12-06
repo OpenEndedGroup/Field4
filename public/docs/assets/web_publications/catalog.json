@@ -940,13 +940,13 @@
     },
     "assets/agent_transcripts/buffer_paint_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:42:08.978Z",
+      "capturedAt": "2026-12-06T13:16:40.684Z",
       "channels": 1,
       "file": "assets/web_publications/buffer_paint_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/buffer_paint_gpu/document/metadata.edn": "900ab4be68653b3abd782fd957ebe5a015062287314501d109db5980b2d9539c",
-        "assets/web_publications/buffer_paint_gpu/document/outputs.json": "a0f9f59e9d67ce883bf3d77c104f9f9fbd8ba0762a48c66c904e9fb7511e8497",
-        "assets/web_publications/buffer_paint_gpu/outputs/0.html": "ee1883a4d9dda9237714bc12c65562ca225b0855dd681156f96d4a536181430a"
+        "assets/web_publications/buffer_paint_gpu/document/metadata.edn": "c08cfe0b98e8ba52201b0242d0b7cf5e7da20a09d6dfab41f42441997e47da9b",
+        "assets/web_publications/buffer_paint_gpu/document/outputs.json": "8b79b9be5da4952e43ce2068e88d17c61e4286894d3b96006688a40c1b07eea3",
+        "assets/web_publications/buffer_paint_gpu/outputs/0.html": "b1f7ecca514fe521fb079352b9b7949da08fded63024da5d468bca0a17af7877"
       },
       "kinds": [
         "native-image"
@@ -962,7 +962,7 @@
         "public/docs/assets/agent_transcripts/buffer_paint_gpu/bpg_sim_compute_.glsl": "e324a6cb0095446f1193cd39fd233b95320b8eeb2ef6d91cf8ae7118fa4eeb2b",
         "public/docs/assets/agent_transcripts/buffer_paint_gpu/guides/visualizers.md": "cfb3a7c3f8c7c9a84add7fd5ed8f9cd6f467497eca1e99cf736d35b688225201",
         "public/docs/assets/agent_transcripts/buffer_paint_gpu/metadata.edn": "8d9239481c2639aee3c8c60c9d7682c5964c260e95181ffa5e20740ec6d933c8",
-        "public/docs/assets/visualizers-buffer-paint-gpu.png": "83a4a09a3e2f7979dc51d054eca54bed09831d651ea7b15a4b1420068b7b5cd6",
+        "public/docs/assets/visualizers-buffer-paint-gpu.png": "cb3317fd2034be38c67777a435352a77c0384dde11579f9071cbabb3b149d51d",
         "public/docs/visualizers.md#capture-box=bpg_renderer": "caf3d9b7225095cc1863c5eb9314c9251ef8e2f1001e0a78578de22230fb903d"
       },
       "supplementalSources": [
@@ -2777,13 +2777,13 @@
     },
     "assets/agent_transcripts/gpu_state/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:02:14.490Z",
+      "capturedAt": "2026-12-06T13:16:37.652Z",
       "channels": 1,
       "file": "assets/web_publications/gpu_state/document/metadata.edn",
       "files": {
-        "assets/web_publications/gpu_state/document/metadata.edn": "c20bf4f5d3f7619fb6c34a04dd8fd58af13de4cb4b30a969c7b3049204cbe69b",
-        "assets/web_publications/gpu_state/document/outputs.json": "002e0f50df4feaf45ea24d6ef4fb2004500c70a478f48ce60ca5b2786688f6f4",
-        "assets/web_publications/gpu_state/outputs/0.html": "cfc99e7e362f870d9f7fe98d2137f5136f2b60d47304221ba6a9322f04015623"
+        "assets/web_publications/gpu_state/document/metadata.edn": "649516e0eac9e25dcf24e6b1d96aae3714d8df8317a826a2bd84b5dd7b656e24",
+        "assets/web_publications/gpu_state/document/outputs.json": "d4bcb7adc5d0e2006738515879b9f897ebc5f8be564b2c59a9823c78a4137800",
+        "assets/web_publications/gpu_state/outputs/0.html": "fb8ac76ea3fb50410cae31fa5cdcc4b1e95455da88264bd7fe4bab23c32fdb18"
       },
       "kinds": [
         "native-image"
@@ -2799,7 +2799,7 @@
         "public/docs/assets/agent_transcripts/gpu_state/gs_sim_compute_.glsl": "0a4d10ae493ee9e931ba3192ec6988cd7fd89ed350fd5863486ab9e6b0acbd01",
         "public/docs/assets/agent_transcripts/gpu_state/guides/gpu_state.md": "e238fb0603255df494c776a9f2955a71038185b6dea921f641f1265a6afb7497",
         "public/docs/assets/agent_transcripts/gpu_state/metadata.edn": "32475bac1de3874985c736fba89a692cf8823c7b81e48b776682d2f923da0222",
-        "public/docs/assets/gpu_state/particle-field.png": "b681ca428b78db68868670021e51ab4df5526b804189ff1f5220ea854a1f3919",
+        "public/docs/assets/gpu_state/particle-field.png": "624bcc1a5003aff760028591b39749d833247f84eef003adebff5d1d2164e95a",
         "public/docs/gpu_state.md#capture-box=gs_renderer": "878ab718e46a79e626246ae4653ff7ff9d4c8b9a2c7c4abd8997dc0d5f98b728"
       },
       "supplementalSources": [
@@ -4499,13 +4499,13 @@
     },
     "assets/agent_transcripts/outline_field_gpu/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:16:07.923Z",
+      "capturedAt": "2026-12-06T13:16:42.409Z",
       "channels": 1,
       "file": "assets/web_publications/outline_field_gpu/document/metadata.edn",
       "files": {
-        "assets/web_publications/outline_field_gpu/document/metadata.edn": "8299746c33b23d3a0c3a5a3449fc74c17761a1139f193af48c417429a185ffa3",
-        "assets/web_publications/outline_field_gpu/document/outputs.json": "c61bd8b06097e339b09ef95871575bec88bf0f822dbfb5f8e438f944db6296bf",
-        "assets/web_publications/outline_field_gpu/outputs/0.html": "51388aaaf1716d3ee7332db62e6f02d199d04a3aa21705fe0d7cccda5c067725"
+        "assets/web_publications/outline_field_gpu/document/metadata.edn": "21d429ca8688067cd4ff16884e7be70a467275d49057a1e97ed95d0eec98ec06",
+        "assets/web_publications/outline_field_gpu/document/outputs.json": "9dbc0d632751f5895217c85269adb49e83b6a9eab83bf05f49a8c033911a6764",
+        "assets/web_publications/outline_field_gpu/outputs/0.html": "da4cd10111d1e6a2eddcb9e35a18dd28d13870e4d51e1b53d3eaca0f9c147dba"
       },
       "kinds": [
         "native-image"
@@ -4522,7 +4522,7 @@
         "public/docs/assets/agent_transcripts/outline_field_gpu/ofg_sim_code_.kt": "d1296ac35dfcd2474cb9b910cb89ea48655d2ee4754ecd2ce40e503ce09f5148",
         "public/docs/assets/agent_transcripts/outline_field_gpu/ofg_sim_compute_.glsl": "aa1dc3b2f3bfaee1665918b055cc1c59dcb3fc4d893849a5a7ed26375c36feb5",
         "public/docs/assets/agent_transcripts/outline_field_gpu/ofg_star_code_.kt": "75e05381287b4ff0469209287547c79d526762f4133863ccca4bc7e7c450e709",
-        "public/docs/assets/visualizers-outline-field-gpu.png": "fa0a3681db683c81d18260f9ef570c4c21769416dc96727b8042f3399e7289bf",
+        "public/docs/assets/visualizers-outline-field-gpu.png": "d2f9a6d050628059bc8525323d0c07db06677b77887d1cbe58b910b547f2c3e2",
         "public/docs/visualizers.md#capture-box=ofg_renderer": "1e028fde3407ef25b993bc353353e73dabd60e8f1acf3075b6bcd3ada2795ca6"
       },
       "supplementalSources": [
@@ -6353,6 +6353,33 @@
         "public/docs/assets/agent_transcripts/solidsl_notation/solidsl_shader_code_.kt": "7cd7d7d1524d45bd9a9ceee7fba5a919fe3cfda62fffe4da30efd1e21dfd25df"
       }
     },
+    "assets/agent_transcripts/solidsl_structure_search/metadata.edn": {
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "capturedAt": "2026-12-06T13:16:31.662Z",
+      "channels": 4,
+      "file": "assets/web_publications/solidsl_structure_search/document/metadata.edn",
+      "files": {
+        "assets/web_publications/solidsl_structure_search/document/metadata.edn": "cf7c98a2042462ef748d1af57820bf0a9192b1d97da602aa5dca54c63ebc6d5e",
+        "assets/web_publications/solidsl_structure_search/document/outputs.json": "2d0c35eeab21e43a5faf482b89e7a6a1583a72fd7b6c270d5a8a4d9845672e77",
+        "assets/web_publications/solidsl_structure_search/outputs/0.html": "ee480bf8e4d25a97ab895faa208fcbd6b4f1be0c04ccce8c6e69e70aec6587a1",
+        "assets/web_publications/solidsl_structure_search/outputs/1.html": "55d6f07f961dbc00da131e1bbdf4896416c6bca5cab70f23ea8963fec1c55c06",
+        "assets/web_publications/solidsl_structure_search/outputs/2.html": "354636e796c80c4ee266211467027753da0479fce651d935b502853628f62415",
+        "assets/web_publications/solidsl_structure_search/outputs/3.html": "ced2e88686baf5b951582bdd6b03b7d13e7bdc83ffaaa67c92ca2964ee7b1414"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/solidsl_structure_search/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/solidsl_structure_search.yaml": "83e66e5229526d1389201182ac6138ea71e05a1752d17efd97ec1a6ff382b868",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/curves_code_.kt": "0bb6e61bff120afcdcb54bc8f726e19d7705aa8e798f21a82b027bfcfcd7c959",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/guides/solid_notation-recovering-the-program.md": "8525bb0baee002d78d48b0c6bb9056f1e973967e8297b4f8de83abf1cdab9b15",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/metadata.edn": "54a878b021d2bcb66851063040051133790f621a4f8ae39e90e44d032a5753a1",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/plate_code_.kt": "89c9465f0dd38677bf1a7fac61e7b4aec96ecfbbf92596b6e73cc80a891a3d68",
+        "public/docs/assets/agent_transcripts/solidsl_structure_search/population_code_.kt": "2273a60c2260a459170205304da4bbe9981a9cedab1218f94007ca4c60fb85bd"
+      }
+    },
     "assets/agent_transcripts/sorting_networks/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:27:47.169Z",
@@ -7222,13 +7249,13 @@
     },
     "assets/agent_transcripts/threebox/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T23:34:35.541Z",
+      "capturedAt": "2026-12-06T13:16:34.513Z",
       "channels": 1,
       "file": "assets/web_publications/threebox/document/metadata.edn",
       "files": {
-        "assets/web_publications/threebox/document/metadata.edn": "d9a91471ec1e125bad59ea5198dafe6fd1d07d5f5188daa4b65604e21317f84c",
-        "assets/web_publications/threebox/document/outputs.json": "857f45e34a12b27e51c0fb4b8000f75d1005115d05599ba6e8335f0112da8acb",
-        "assets/web_publications/threebox/outputs/0.html": "845b72f6e5bcc73ab4319b6eb4a9783ed585192f04876443f0a1915515acb9d7"
+        "assets/web_publications/threebox/document/metadata.edn": "3bfe0e21b51a80e6ee01b5d2a5f7dfd290f302ca1a588e4c03066f88c012874a",
+        "assets/web_publications/threebox/document/outputs.json": "6494dfe15717db867f51fc9db1c3afaa1d5430db723208c39e6eb51fac7a2906",
+        "assets/web_publications/threebox/outputs/0.html": "9ae55a7dff0df24912a558478addd299d5b94619d59cd001c429b195fb33e4dc"
       },
       "kinds": [
         "native-image"
@@ -7245,7 +7272,7 @@
         "public/docs/assets/agent_transcripts/threebox/tb_draw_fragment_.glsl": "739c6e5b6ad0ac8fd506d6926fe7af6eac86d734807a1a8c121ca6d00585c25e",
         "public/docs/assets/agent_transcripts/threebox/tb_draw_vertex_.glsl": "2c8e11634cdf55e1666a96f3bd1411949e77074c7a19dbac24f48c5380aa07f1",
         "public/docs/assets/agent_transcripts/threebox/tb_renderer_code_.kt": "5adb4383d6451544289629b5958e7ac4767f497841dc5b8c0797e2c4f4ea53af",
-        "public/docs/assets/field_probes/particles-galaxy.png": "9d2e8a4211e378e71d767b9b1816551cdbac2cd5d4b95e4efb625385c4d5e46e",
+        "public/docs/assets/field_probes/particles-galaxy.png": "23567a1b11e8c0cebd9548e6747144b39c128b4b7a035d76e5d89993331a881d",
         "public/docs/field_probes.md#capture-box=tb_renderer": "84f3f2bd332821d8fd9b5bd234c2873f6c1dafae0e6cd18a6c93bc34f9077f95"
       },
       "supplementalSources": [

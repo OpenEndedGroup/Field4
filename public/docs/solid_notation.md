@@ -1256,7 +1256,7 @@ val parts = [
 ]
 
 fun pre(code: String) =
-    "<pre style='margin:0;font-size:12px;line-height:1.35;white-space:pre-wrap'>" +
+    "<pre style='margin:0;font-size:12px;line-height:1.35;white-space:pre'>" +
         code.replace("&", "&amp;").replace("<", "&lt;") + "</pre>"
 
 val rows = parts.map { (name, generator) ->
@@ -1277,7 +1277,7 @@ display(
 )
 ```
 
-![A two-column table of SolidSL code for four parts, each headed by its name and IoU. L-bracket, IoU 1.000: both columns are two cuboids minus a cylinder; the recovered upright is 1.085 tall at z 0.657 instead of 1.2 at 0.6, and the recovered hole cylinder is 1.666 long instead of 0.8. Plate, IoU 1.000: both columns are a 2.4 by 1.4 by 0.25 cuboid and two cylinders of radius 0.25 at x = -0.6 and 0.6, listed in a different order. Hexagonal nut, IoU 1.000: both columns are the same six-point polygon extruded 0.5, minus a cylinder of radius 0.35. Flanged turned part, IoU 0.999: the left column is a revolve whose profile starts on the axis, minus a cylinder of radius 0.2; the right column is a single revolve whose profile starts at x = 0.2](assets/solid_notation/structure_programs.png)
+![A two-column table of SolidSL code for four parts, each headed by its name and IoU, with one feature per line and any polygon profile declared first as val profile1 = Profile.polygon([...]), so the columns line up row by row. L-bracket, IoU 1.000: both columns are two cuboids minus a cylinder; the recovered upright is 1.085 tall at z 0.657 instead of 1.2 at 0.6, and the recovered hole cylinder is 1.666 long instead of 0.8. Plate, IoU 1.000: both columns are a 2.4 by 1.4 by 0.25 cuboid and two cylinders of radius 0.25 at x = -0.6 and 0.6, listed in a different order. Hexagonal nut, IoU 1.000: both columns are the same six-point polygon extruded 0.5, minus a cylinder of radius 0.35. Flanged turned part, IoU 0.999: the left column is a revolve whose profile starts on the axis, minus a cylinder of radius 0.2; the right column is a single revolve whose profile starts at x = 0.2](assets/solid_notation/structure_programs.png)
 
 For the bracket, the plate and the nut, the program on the right **is** the program on the left:
 the same features, joined and cut the same way. The nut matches number for number. The plate
@@ -1296,7 +1296,8 @@ plate need 14 generations; the nut and the turned part are right at generation z
 detector proposes them whole.
 
 The bracket shows how the search gets there. These are the best programs at generation zero and at
-every generation where the best program changed, each with its fitness and its solid. The route
+every generation where the program's structure changed, each with its fitness and its solid.
+`result.steps` picks them out; a generation that only nudges a number is skipped. The route
 is not a straight line. Generation zero is a tall block with a large cylinder carving out the L.
 Generation 3 adds the hole to that. Generation 6 drops both for two blocks, which fit better even
 without the hole. Generation 8 cuts the hole into the two-block version:
@@ -1310,9 +1311,9 @@ val truth =
         cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
 val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
 
-// result.steps: generation 0 (the fitted detector seeds) and each generation that changed the leader
+// result.steps: generation 0 (the fitted detector seeds), then each generation whose structure changed
 fun pre(code: String) =
-    "<pre style='margin:0 0 10px;font-size:12px;line-height:1.35;white-space:pre-wrap'>" +
+    "<pre style='margin:0 0 10px;font-size:12px;line-height:1.35;white-space:pre'>" +
         code.replace("&", "&amp;").replace("<", "&lt;") + "</pre>"
 display(
     "structure_steps_code",
@@ -1334,7 +1335,7 @@ threeGrid(
 )
 ```
 
-![Code for the bracket's best program at generations 0, 3, 6, 7 and 8, above a row of five small renders. Generation 0, fitness -0.0554: a four-point polygon extruded 1.196 minus a cylinder of radius 1.0, rendered as an L with a rough inner corner. Generation 3, -0.0445: the same with a second cut cylinder of radius 0.221, rendered with a hole. Generations 6 and 7, -0.0242: two cuboids, a clean L with no hole. Generation 8, -0.0120: the two cuboids minus a cylinder of radius 0.22, a clean L with its hole](assets/solid_notation/structure_steps.png)
+![Code for the bracket's best program at generations 0, 3, 6 and 8, above a row of four small renders. Generation 0, fitness -0.0554: a four-point polygon profile extruded 1.196 minus a cylinder of radius 1.0, rendered as an L with a rough inner corner. Generation 3, -0.0445: the same with a second cut cylinder of radius 0.221, rendered with a hole. Generation 6, -0.0242: two cuboids, a clean L with no hole. Generation 8, -0.0120: the two cuboids minus a cylinder of radius 0.22, a clean L with its hole](assets/solid_notation/structure_steps.png)
 
 The fitness curves show the discrete search doing the work after the first fit. The bracket climbs
 in three steps, the ones shown above: the hole at generation 3, two blocks at 6, and both at 8. The plate sits on
@@ -1410,7 +1411,8 @@ What it still gets wrong:
   be.
 
 The search runs for 5 to 15 seconds per part, and nearly all of that time goes to the gradient
-fits. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
+fits. In a box it draws a progress bar that moves with each fit and names the generation, the best
+fitness and the feature count; `SolidSearchOptions(showProgress = false)` turns it off. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
 transcript to run the searches in Field.
 
 ## Axis conventions
