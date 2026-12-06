@@ -1308,9 +1308,9 @@ top, 7 first here. Each population's channel is in `stats.populationChannels()`,
 `stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back in
 Kotlin.
 
-The percentiles and `rank` come from a sketch of subgroup averages, and are close only when
-neighbouring particles have similar values. The
-[cheatsheet](stacksl_cheatsheet.md#population-statistics) gives the measured error.
+The percentiles and `rank` are read from a sample of 256 of last frame's values, so they are a few
+percentile points out either way; the [cheatsheet](stacksl_cheatsheet.md#population-statistics)
+gives the measured error.
 
 ## Volumetric noise
 

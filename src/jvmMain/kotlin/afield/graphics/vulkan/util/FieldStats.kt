@@ -123,8 +123,9 @@ data class FieldScalarStatsSnapshot(
     val droppedPartials: Long,
     /** The quantile sketch: value-and-weight pairs in ascending value order, weights summing to
      * [finiteCount], empty entries dropped. Read it through [quantile] and [cdf] rather than
-     * directly. A centroid's value is one recorded subgroup's mean standing in for a whole span of
-     * them, so the sketch summarises group averages rather than individual samples. */
+     * directly. A centroid's value is one recorded value, sampled from one subgroup, standing in for a
+     * whole span of subgroups, so the sketch is a sample of up to `sketchSize` individual values and
+     * its quantiles carry that sample's error: about ±3 percentile points at the quartiles with 256. */
     val centroids: List<Pair<Double, Double>>
 ) {
     /**
@@ -132,9 +133,8 @@ data class FieldScalarStatsSnapshot(
      *
      * Walks the centroids accumulating weight and returns the value of the first one that reaches
      * `q` of [finiteCount], so the answer is always one of the recorded centroid values rather than
-     * an interpolation between two. Returns NaN when nothing finite was recorded. Because a centroid
-     * is a subgroup mean, extreme quantiles are pulled in toward the middle — use [min] and [max]
-     * for the true ends.
+     * an interpolation between two. Returns NaN when nothing finite was recorded. The sketch is a
+     * sample, so the far tails are where it is thinnest — use [min] and [max] for the true ends.
      */
     fun quantile(q: Double): Double {
         if (finiteCount == 0L || centroids.isEmpty()) return Double.NaN
@@ -852,10 +852,25 @@ class ShaderFieldStats(
             float minValue = subgroupMin(finiteValue ? value : uintBitsToFloat(0x7f800000u));
             float maxValue = subgroupMax(finiteValue ? value : uintBitsToFloat(0xff800000u));
 
+            uint slot = fieldStatsPartial.activeSlot;
+            uint countIndex = slot * FIELD_STATS_CHANNELS + channel;
+            uint partialIndex = 0u;
+            if (subgroupElect()) partialIndex = atomicAdd(fieldStatsPartial.partialCounts[countIndex], 1u);
+            partialIndex = subgroupBroadcastFirst(partialIndex);
+
+            // The sketch keeps one of this subgroup's own values, not its mean: a mean of 32 neighbours
+            // pulls every quantile toward the median whenever neighbours differ. Which finite lane is a
+            // hash of the partial's index, so a value repeating every 32 invocations is not sampled at
+            // the same lane every time.
+            uint pick = partialIndex * 0x9E3779B9u;
+            pick ^= pick >> 16u;
+            pick *= 0x7feb352du;
+            pick ^= pick >> 15u;
+            pick = finiteCount > 0u ? pick % finiteCount : 0u;
+            bool picked = finiteValue && subgroupBallotExclusiveBitCount(subgroupBallot(finiteValue)) == pick;
+            float sampled = subgroupMax(picked ? value : uintBitsToFloat(0xff800000u));
+
             if (subgroupElect()) {
-                uint slot = fieldStatsPartial.activeSlot;
-                uint countIndex = slot * FIELD_STATS_CHANNELS + channel;
-                uint partialIndex = atomicAdd(fieldStatsPartial.partialCounts[countIndex], 1u);
                 if (partialIndex >= FIELD_STATS_MAX_PARTIALS) {
                     atomicAdd(fieldStatsPartial.droppedPartials[countIndex], 1u);
                     return;
@@ -865,7 +880,7 @@ class ShaderFieldStats(
                 partial.counts = uvec4(calls, finiteCount, invalidCount, nonZeroCount);
                 partial.moments = vec4(sum, sumSq, minValue, maxValue);
                 partial.sketchPoint = vec4(
-                    finiteCount > 0u ? sum / float(finiteCount) : 0.0,
+                    finiteCount > 0u ? sampled : 0.0,
                     float(finiteCount),
                     0.0,
                     0.0
@@ -962,8 +977,8 @@ class ShaderFieldStats(
 
         // The readers below are for asking per invocation — once per particle — so each is a binary
         // search over the sorted sketch rather than the walk fieldStatsQuantile and fieldStatsCdf make.
-        // They treat the filled centroids as equal-weight, which they nearly are: each stands for an
-        // equal share of the frame's subgroup partials.
+        // They treat the filled centroids as equal-weight, which they nearly are: each is one sampled
+        // value standing for an equal share of the frame's subgroup partials.
 
         uint fieldStatsSketchCount(uint channel) {
             uint base = (fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE;
