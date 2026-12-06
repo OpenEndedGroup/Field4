@@ -1179,26 +1179,33 @@ profiles, all joined and then cut. You get the program back as box code.
 The method comes from *ICAD* ([arXiv 2611.37246](https://arxiv.org/abs/2611.37246), CC-BY-4.0). The
 paper publishes no code, so this implementation follows its description:
 
-1. **Detectors** read the samples and propose whole programs: the bounding block of the inside
-   points, their bounding cylinder, a four-sided prism, and a stepped revolution read off the
-   largest radius in each z slice.
+1. **Detectors** read the samples and propose whole programs: the bounding block and cylinder of
+   the inside points, the best regular 3- to 8-gon prism, a stepped revolution read off the largest
+   radius in each z slice, and the bottom and top slab of a plate. Each one is fitted, then offered
+   again with a through-bore cut wherever it holds material the target lacks.
 2. **A genetic search** changes the structure. It adds a feature where material is missing, cuts
-   one where there is too much, removes a feature, flips one between join and cut, swaps a block
-   for a cylinder, or adds or drops a profile vertex. Each generation is one
-   `PopulationSearch.evolve` call, and the population is cut back one structure at a time, so a
-   freshly added hole is not crowded out by jittered copies of the leader.
+   one (often a through-bore) where there is too much, removes a feature, flips one between join
+   and cut, swaps a block for a cylinder, adds or drops a profile vertex, or snaps a prism to a
+   regular polygon. Each generation is one `PopulationSearch.evolve` call, and the population is
+   cut back one structure at a time, so a freshly added hole is not crowded out by jittered copies
+   of the leader.
 3. **Gradient descent** refines the top half of every generation through `fitParameters`, and the
    fitted numbers go back into the genome.
-4. **A post-pass** removes each feature whose removal costs nothing, and drops profile vertices
-   that do not earn their place. This is also what removes a swallowed child under a hard union
-   (see [What makes a parameter refuse to move](#what-makes-a-parameter-refuse-to-move)): taking it
-   out changes nothing.
+4. **A post-pass** removes each feature whose removal costs nothing, tries each feature as a
+   cylinder and as a block, and drops profile vertices that do not earn their place. Removing
+   features is also how a swallowed child under a hard union goes (see
+   [What makes a parameter refuse to move](#what-makes-a-parameter-refuse-to-move)): taking it out
+   changes nothing.
 
-Fitness is minus the banded mean squared distance, measured in units of the target's own, minus a
-small cost per feature. Without that cost the search would keep a sliver that fits a single sample.
+Fitness is minus the banded mean squared distance, measured in units of the target's own. Two costs
+are subtracted from it: a small one per feature, and one for any feature that reaches outside the
+part's bounds. The second is what stops the search from trimming a body with a cut ten times the
+size of the part.
+
+Sample the target near its surface with `sampleSurfaceField`, not uniformly with `sampleField`:
 
 ```diffstatic {data-lang=kotlin}
-val target = part.sampleField(count = 1200, seed = 3) // the search sees only this
+val target = part.sampleSurfaceField(count = 900, seed = 3) // the search sees only this
 val result = target.searchProgram()
 
 println(result.report())
@@ -1206,10 +1213,17 @@ result.best.toExpr() // an ordinary SolidExpr
 result.best.toCode() // the same program as box code
 ```
 
-Here is a plate with two bosses. The search starts from the bounding block, adds a boss where
-material is missing, and then adds the second. In this run the left boss came back as a square block:
+Uniform samples spend almost nothing on a small feature. A 0.22 radius hole through a 0.3 plate
+holds about five of 1200 uniform points, so the true three-feature bracket scores worse than the
+same bracket without its hole: -0.0120 against -0.0104. A search on that objective stops at the
+second generation, and it is right to stop. `sampleSurfaceField` puts 70% of its points within 6%
+of the part's size of the surface. On those samples the true bracket scores -0.0120 and the bracket
+without its hole scores -0.0254, so the hole is worth finding.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_plate.png" wait="90.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+Here is a plate with two bosses. The slab detector finds the plate, the search adds the two bosses
+where material is missing, and the post-pass makes both of them cylinders:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_plate.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
@@ -1217,7 +1231,7 @@ val truth =
     cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) +
         cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
         cylinder(0.6, 0.25).at(0.6, 0.0, 0.55)
-val result = truth.sampleField(count = 1200, seed = 3).searchProgram()
+val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
 println(result.report())
 
 threeGrid(
@@ -1231,77 +1245,76 @@ threeGrid(
 )
 ```
 
-![Two panels side by side on a dark background. Left, labelled target, a flat plate with two round bosses standing on it. Right, labelled recovered, IoU 0.964, the same plate with bosses in the same two places: the right one a cylinder, the left one a square block](assets/solid_notation/structure_plate.png)
+![Two panels side by side on a dark background. Left, labelled target, a flat plate with two round bosses standing on it. Right, labelled recovered, IoU 1.000, the same plate with the same two round bosses in the same places](assets/solid_notation/structure_plate.png)
 
-On four parts, each sampled at 1200 points and searched with the default options, the JVM test
-`SolidSLProgramSearchTest` measured:
+The JVM test `SolidSLProgramSearchTest` runs each of four parts, sampled at 900 surface-weighted
+points, and pins the structure each one comes back with:
 
-| Part | Generator features | Recovered features | IoU | Surface deviation |
+| Part | Generator | Recovered | IoU | Surface deviation |
 | --- | --- | --- | --- | --- |
-| Plate with two bosses | 3 | 3 | 0.964 | 0.71% of size |
-| Flanged turned part with a bore | 2 | 1 | 1.000 | 0.69% |
-| L-bracket with a hole | 3 | 2 | 0.949 | 1.04% |
-| Hexagonal nut | 2 | 1 | 0.894 | 1.09% |
+| L-bracket with a hole | 2 blocks − cylinder | 2 blocks − cylinder | 1.000 | 0.62% of size |
+| Plate with two bosses | block + 2 cylinders | block + 2 cylinders | 1.000 | 0.63% |
+| Hexagonal nut | hexagonal prism − cylinder | hexagonal prism − cylinder | 1.000 | 0.62% |
+| Flanged turned part with a bore | revolve − cylinder | one revolve | 0.999 | 0.62% |
 
-These rows are not equally good, and the counts alone don't show it:
+The bracket and the plate need 14 generations; the nut and the turned part are right at generation
+zero, because a detector proposes them whole. The turned part comes back as one revolution whose
+profile starts at the bore's radius, so the bore is part of the profile instead of a separate cut.
+That is a different program from the one that made the part, but it is exact and it is shorter.
 
-- **The turned part** comes back as one revolution whose profile starts at the bore's radius, so
-  the bore is part of the profile instead of a separate cut. The residual is `1.7e-10`. It is
-  a different program from the one that generated the part, but it is exact.
-- **The plate** is the result you would hope for. Sometimes one boss comes back as a square block
-  instead of a cylinder: at 1200 samples, a boss holds only two or three points, and both shapes
-  fit them about equally well.
-- **The L-bracket** loses its hole. A 0.22 radius hole through a 0.3 plate contains about five of
-  the 1200 samples, and the banded loss it removes is smaller than the cost of one feature. The
-  body is also built strangely: a tall block with a large block cut out of it. That is an L, but
-  nobody would draw it that way.
-- **The nut** comes back as a revolved annulus. Its hole is right, but its hexagon has become a
-  circle. A hexagon needs a six-sided prism, and the search reaches that only by adding vertices
-  one at a time to the four-sided prism detector.
+The fitness curves show the discrete search doing the work after the first fit. The bracket climbs
+in three steps: a better upright, a better plate, then the hole at generation 8. The plate sits on
+its slab for four generations and then gains a boss at generation 5 and the second boss soon after:
 
-The fitness curve for the bracket shows where the search does its work. The first generation
-jumps to an L, and then the curve stays flat:
-
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="90.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
-val truth =
-    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) +
-        cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+val bracket =
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
         cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
-val result = truth.sampleField(count = 1200, seed = 3).searchProgram()
-println(result.report())
+val plate =
+    cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) +
+        cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+        cylinder(0.6, 0.25).at(0.6, 0.0, 0.55)
 
+fun curve(part: SolidExpr) = part.sampleSurfaceField(count = 900, seed = 3).searchProgram().history
+
+val b = curve(bracket)
+val p = curve(plate)
 showChart(
-    "best fitness" to result.history.map { it.bestFitness },
-    x = result.history.map { it.generation },
-    title = "best program per generation",
+    "L-bracket" to b.map { it.bestFitness },
+    "plate with two bosses" to p.map { it.bestFitness },
+    x = b.map { it.generation },
+    title = "best program per generation (0 = fitted detector seeds)",
     xLabel = "generation",
     yLabel = "fitness",
     channel = "structure_bracket",
 )
 ```
 
-![A line chart titled best program per generation, fitness against generation. The line starts low at generation one, climbs steeply to generation two, and stays flat for the remaining generations](assets/solid_notation/structure_bracket.png)
+![A line chart titled best program per generation, fitness against generations 0 to 14, with two lines. The L-bracket line starts near -0.055, steps up at generation 3, again at generation 6, and reaches about -0.012 at generation 8, flat after that. The plate line starts much lower, near -0.16, stays flat until generation 4, jumps to about -0.017 at generation 5, and creeps up to about -0.013 by generation 14](assets/solid_notation/structure_bracket.png)
 
-The population shows the same thing from the other side. For the turned part, the four best
-programs after the first generation include a revolution with a box cut out of it and a cylinder
-on a square plate. Six generations later, all four are the one-feature revolution:
+The population shows the same steps. Below are the bracket's four best programs after the first
+generation and after the last. After the first generation the two leaders are Ls with no hole,
+and the other two are a revolution a cut has pared into something like an L. After 14 generations
+the leader is the true program with its hole, and one of the other three also has the hole:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_population.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
 val truth =
-    Profile.polygon([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)])
-        .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6)
-val result = truth.sampleField(count = 1200, seed = 3).searchProgram(SolidSearchOptions(generations = 6))
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
 
 fun row(label: String, programs: List<SolidProgram>) =
-    programs.take(4).mapIndexed { i, p -> "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56) }
+    programs.take(4).mapIndexed { i, p ->
+        "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56)
+    }
 threeGrid(
-    *(row("gen 1", result.early) + row("gen ${result.history.size}", result.late)).toTypedArray(),
+    *(row("gen 1", result.early) + row("gen ${result.history.last().generation}", result.late)).toTypedArray(),
     channel = "structure_population",
     columns = 4,
     height = 440,
@@ -1310,11 +1323,20 @@ threeGrid(
 )
 ```
 
-![Two rows of four grey solids. Top row, generation one: a flanged turned part with a bore, a cylinder standing on a square plate, and two flanged parts with a wedge cut out of the hub. Bottom row, generation six: four copies of the flanged turned part with its bore](assets/solid_notation/structure_population.png)
+![Two rows of four grey solids. Top row, generation one: two L-shaped brackets without a hole, then two rounded shapes, a disc pared by a cut, each with a flat wall on one side. Bottom row, generation fourteen: an L-bracket with a round hole through its base, an L without the hole, a second L with the hole, and another L without it](assets/solid_notation/structure_population.png)
 
-The search runs for 30 to 60 seconds per part, and nearly all of that time goes to the gradient
-fits, about 300 per search. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
-transcript to run all three searches in Field.
+What it still gets wrong:
+
+- **Fewer generations miss small features.** At 600 samples and 8 generations the bracket comes
+  back without its hole on all three seeds tried, and on one seed the plate comes back with a bar
+  across both bosses instead of two bosses.
+- **Uniform samples miss small features at any budget**, for the reason above.
+- **The vocabulary is Z-aligned.** A hole drilled along X, a chamfer or a fillet has no feature to
+  be.
+
+The search runs for 5 to 15 seconds per part, and nearly all of that time goes to the gradient
+fits. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
+transcript to run the searches in Field.
 
 ## Axis conventions
 

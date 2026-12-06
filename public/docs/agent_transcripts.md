@@ -3258,10 +3258,10 @@ whole derivative to whichever child is nearest, and it presents as a *converged*
 **Recover the construction program, not just its numbers.** `searchProgram` takes a sampled solid and
 searches for a program of blocks, cylinders, extruded prisms and revolved profiles, joined and cut,
 that matches it, after ICAD. A genetic search changes the structure and `fitParameters` tunes each
-candidate's numbers. Three boxes, each running its own search for half a minute to a minute: a plate
-with two bosses recovered as three features, an L-bracket with its fitness curve (the hole is too
-small to be found, and the page says so), and a turned part's population after the first and the
-sixth generation.
+candidate's numbers. Three boxes, each running its own searches for 10 to 30 seconds: a plate with
+two bosses recovered as a block and two cylinders, the fitness curves of an L-bracket and of the
+plate climbing as the search adds the hole and the bosses, and the bracket's population after the
+first and the last generation.
 
 ![A flat plate with two bosses beside the program the search recovered from 1200 samples of it](assets/solid_notation/structure_plate.png)
 

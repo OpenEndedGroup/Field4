@@ -27,19 +27,30 @@ import kotlin.random.Random
  * 2611.37246, CC-BY-4.0, no code published; this is built from the paper's description):
  *
  *  1. **Primitive detectors** read the samples and propose whole programs: the inside points'
- *     bounding block, their bounding cylinder, and a stepped revolution read off the radius of each
- *     z slice.
+ *     bounding block and cylinder, a four-sided prism, the best regular 3- to 8-gon prism, a stepped
+ *     revolution read off the radius of each z slice, and the bottom and top slab of a plate. Each
+ *     is fitted, and each is offered again with a **through-bore** cut where it holds material the
+ *     target does not.
  *  2. A **genetic search** over the *discrete* structure, one [PopulationSearch.evolve] generation
- *     at a time: add a feature where material is missing, cut one where there is too much, remove a
- *     feature, flip its operation, change its kind, add or drop a profile vertex, jitter.
+ *     at a time: add a feature where material is missing, cut one (often a through-bore) where there
+ *     is too much, remove a feature, flip its operation, change its kind, add or drop a profile
+ *     vertex, snap a prism to a regular polygon, jitter. The population is cut back one structure
+ *     at a time, so a new hole is not crowded out by jittered copies of the leader.
  *  3. Each generation the **top half is refined by gradient descent** through [fitParameters], and
  *     the refined numbers are written back into the genome (Lamarckian, as the paper does it).
  *  4. A **post-pass** prunes features whose removal costs nothing (including the swallowed children
- *     a hard union leaves with zero gradient, which [SolidFit.deadParameters] names), drops profile
- *     vertices that do not earn their place, and refits.
+ *     a hard union leaves with zero gradient, which [SolidFit.deadParameters] names), tries each
+ *     feature as a cylinder and as a block, drops profile vertices that do not earn their place,
+ *     and refits.
+ *
+ * **Sample the target near its surface** ([sampleSurfaceField]). With uniform samples a 0.22 hole
+ * through a 0.3 plate holds five points of 1200, and the true three-feature bracket scores *worse*
+ * than the two-feature one without its hole: the search stops at generation two and is right to,
+ * because its objective is wrong. With 70% of the points in a thin shell the true program wins by a
+ * factor of two and the search climbs to it.
  *
  * ```kotlin
- * val target = bracket.sampleField(count = 1200, seed = 3)   // the search never sees `bracket`
+ * val target = bracket.sampleSurfaceField(count = 900, seed = 3)   // the search never sees `bracket`
  * val result = target.searchProgram()
  * println(result.report())
  * result.best.toExpr()         // an ordinary SolidExpr
