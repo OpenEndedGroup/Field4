@@ -1176,6 +1176,58 @@ have, drop a boss it has one too many of, or decide the part is a turning rather
 construction program, made of blocks, Z cylinders, extruded polygon prisms and revolved polygon
 profiles, all joined and then cut. You get the program back as box code.
 
+Here are the four parts this section recovers, and under each one what the search is given: 900
+points from `sampleSurfaceField`, each with its signed distance to the part. Only the points inside
+the part are drawn here. The search never sees the solid in the top row, only its samples:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_targets.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val hexagon = Profile.ngon(6, 0.8)
+val parts = [
+    "L-bracket with a hole" to
+        cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15),
+    "plate with two bosses" to
+        cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) + cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+        cylinder(0.6, 0.25).at(0.6, 0.0, 0.55),
+    "hexagonal nut" to hexagon.extruded(0.5) - cylinder(0.8, 0.35).at(0.0, 0.0, 0.25),
+    "flanged turned part" to
+        Profile.polygon([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)])
+            .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6),
+]
+
+// Each inside sample drawn as a tiny octahedron, so the samples can sit in a mesh panel.
+fun dots(s: SolidSamples, r: Float = 0.02f): TriMesh {
+    val inside = s.distances.indices.filter { s.distances[it] <= 0.0 }
+    val pos = FloatArray(inside.size * 18)
+    val faces = intArrayOf(0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5)
+    val idx = IntArray(inside.size * 24)
+    inside.forEachIndexed { n, i ->
+        val x = s.xs[i].toFloat()
+        val y = s.ys[i].toFloat()
+        val z = s.zs[i].toFloat()
+        floatArrayOf(x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r).copyInto(pos, n * 18)
+        for (k in faces.indices) idx[n * 24 + k] = n * 6 + faces[k]
+    }
+    return TriMesh(pos, idx)
+}
+
+val samples = parts.map { (_, part) -> part.sampleSurfaceField(count = 900, seed = 3) }
+threeGrid(
+    *(parts.map { (name, part) -> name to part.march(resolution = 56, margin = 0.05) } +
+        parts.zip(samples).map { (p, s) -> "${p.first} · samples" to dots(s) }).toTypedArray(),
+    channel = "structure_targets",
+    columns = 4,
+    height = 460,
+    sharedScale = true,
+    view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![Eight small renders in two rows of four, grey on a dark background. Top row, the four target solids: an L-bracket with a round hole through its base, a flat plate with two upright cylindrical bosses, a hexagonal nut with a round bore, and a turned part with a wide flange, a narrower cylinder above it and a bore down the middle. Bottom row, under each solid, a sparse scatter of grey dots: the inside samples of that part, tracing its outline loosely, with the nut's bore and the bracket's L visible as gaps and edges](assets/solid_notation/structure_targets.png)
+
 The method comes from *ICAD* ([arXiv 2611.37246](https://arxiv.org/abs/2611.37246), CC-BY-4.0). The
 paper publishes no code, so this implementation follows its description:
 
@@ -1223,7 +1275,8 @@ without its hole scores -0.0254, so the hole is worth finding.
 The result to look at is the program, not the picture. Below, each part is written as a
 `SolidProgram` (the same feature vocabulary the search uses), turned into a solid, and sampled.
 The search sees only those samples. Both columns are printed by the same `toCode()`, on the left
-for the program that made the part and on the right for the program the search returned:
+for the program that made the part and on the right for the program the search returned. Under
+the table each target is rendered next to the solid the search's program makes:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_programs.png" wait="90.0" timeout="300" capture="box" open-outputs="true" padding="20"}
 :::static
@@ -1259,9 +1312,12 @@ fun pre(code: String) =
     "<pre style='margin:0;font-size:12px;line-height:1.35;white-space:pre'>" +
         code.replace("&", "&amp;").replace("<", "&lt;") + "</pre>"
 
+val renders = mutableListOf<Pair<String, TriMesh>>()
 val rows = parts.map { (name, generator) ->
     val truth = generator.toExpr()
     val found = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram().best
+    renders += "$name · target" to truth.march(resolution = 56, margin = 0.05)
+    renders += "$name · found" to found.toExpr().march(resolution = 56, margin = 0.05)
     println("$name: IoU %.3f".format(solidIoU(truth, found.toExpr())))
     "<tr><td colspan='2' style='padding:10px 0 4px;color:#9ecbff'>$name  ·  IoU %.3f</td></tr>"
         .format(solidIoU(truth, found.toExpr())) +
@@ -1275,9 +1331,18 @@ display(
         "<th style='text-align:left;color:#aaa'>the program the search returned</th></tr>" +
         rows.joinToString("") + "</table>",
 )
+// The target and the recovered program, rendered side by side, part by part.
+threeGrid(
+    *renders.toTypedArray(),
+    channel = "structure_program_renders",
+    columns = 4,
+    height = 460,
+    sharedScale = true,
+    view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
 ```
 
-![A two-column table of SolidSL code for four parts, each headed by its name and IoU, with one feature per line and any polygon profile declared first as val profile1 = Profile.polygon([...]), so the columns line up row by row. L-bracket, IoU 1.000: both columns are two cuboids minus a cylinder; the recovered upright is 1.085 tall at z 0.657 instead of 1.2 at 0.6, and the recovered hole cylinder is 1.666 long instead of 0.8. Plate, IoU 1.000: both columns are a 2.4 by 1.4 by 0.25 cuboid and two cylinders of radius 0.25 at x = -0.6 and 0.6, listed in a different order. Hexagonal nut, IoU 1.000: both columns are the same six-point polygon extruded 0.5, minus a cylinder of radius 0.35. Flanged turned part, IoU 0.999: the left column is a revolve whose profile starts on the axis, minus a cylinder of radius 0.2; the right column is a single revolve whose profile starts at x = 0.2](assets/solid_notation/structure_programs.png)
+![A two-column table of SolidSL code for four parts, each headed by its name and IoU, with one feature per line and any polygon profile declared first as val profile1 = Profile.polygon([...]), so the columns line up row by row. L-bracket, IoU 1.000: both columns are two cuboids minus a cylinder; the recovered upright is 1.085 tall at z 0.657 instead of 1.2 at 0.6, and the recovered hole cylinder is 1.666 long instead of 0.8. Plate, IoU 1.000: both columns are a 2.4 by 1.4 by 0.25 cuboid and two cylinders of radius 0.25 at x = -0.6 and 0.6, listed in a different order. Hexagonal nut, IoU 1.000: both columns are the same six-point polygon extruded 0.5, minus a cylinder of radius 0.35. Flanged turned part, IoU 0.999: the left column is a revolve whose profile starts on the axis, minus a cylinder of radius 0.2; the right column is a single revolve whose profile starts at x = 0.2. Below the table, eight small renders in two rows of four, labelled with the part name and target or found, in pairs: the target bracket and the found bracket, the target plate and the found plate, then the nut and the turned part, each pair identical to the eye](assets/solid_notation/structure_programs.png)
 
 For the bracket, the plate and the nut, the program on the right **is** the program on the left:
 the same features, joined and cut the same way. The nut matches number for number. The plate
@@ -1324,18 +1389,19 @@ display(
         } + "</div>",
 )
 threeGrid(
+    "target" to truth.march(resolution = 56, margin = 0.05),
     *result.steps.map { g ->
-        "gen ${g.generation}  ·  %.4f".format(g.bestFitness) to g.program.toExpr().march(resolution = 56)
+        "gen ${g.generation}  ·  %.4f".format(g.bestFitness) to g.program.toExpr().march(resolution = 56, margin = 0.05)
     }.toTypedArray(),
     channel = "structure_steps",
-    columns = result.steps.size,
+    columns = result.steps.size + 1,
     height = 230,
     sharedScale = true,
     view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
 )
 ```
 
-![Code for the bracket's best program at generations 0, 3, 6 and 8, above a row of four small renders. Generation 0, fitness -0.0554: a four-point polygon profile extruded 1.196 minus a cylinder of radius 1.0, rendered as an L with a rough inner corner. Generation 3, -0.0445: the same with a second cut cylinder of radius 0.221, rendered with a hole. Generation 6, -0.0242: two cuboids, a clean L with no hole. Generation 8, -0.0120: the two cuboids minus a cylinder of radius 0.22, a clean L with its hole](assets/solid_notation/structure_steps.png)
+![Code for the bracket's best program at generations 0, 3, 6 and 8, above a row of five small renders: first the target, labelled "target", an L-bracket with a hole through its base, then one render per generation. Generation 0, fitness -0.0554: a four-point polygon profile extruded 1.196 minus a cylinder of radius 1.0, rendered as an L whose inner corner is a curved scoop. Generation 3, -0.0445: the same with a second cut cylinder of radius 0.221, rendered with a hole. Generation 6, -0.0242: two cuboids, a clean L with no hole. Generation 8, -0.0120: the two cuboids minus a cylinder of radius 0.22, a clean L with its hole](assets/solid_notation/structure_steps.png)
 
 The fitness curves show the discrete search doing the work after the first fit. The bracket climbs
 in three steps, the ones shown above: the hole at generation 3, two blocks at 6, and both at 8. The plate sits on
@@ -1387,7 +1453,7 @@ val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
 
 fun row(label: String, programs: List<SolidProgram>) =
     programs.take(4).mapIndexed { i, p ->
-        "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56)
+        "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56, margin = 0.05)
     }
 threeGrid(
     *(row("gen 1", result.early) + row("gen ${result.history.last().generation}", result.late)).toTypedArray(),

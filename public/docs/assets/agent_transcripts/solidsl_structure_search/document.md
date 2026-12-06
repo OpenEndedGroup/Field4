@@ -84,7 +84,7 @@ threeGrid(
 <!-- field-box id="population" index="2" -->
 
 ```edn [field-box id="population" role="properties"]
-{"id" "population" "index" 2 "name" "3 - The bracket - its programs step by step, and its population" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The bracket - its programs step by step, and its population" "_tombstone" false "frame" #afield/rect [1940.0 60.0 560.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "population_code_.kt" "lines" 29 "characters" 1154 "sha256" "2273a60c2260a459170205304da4bbe9981a9cedab1218f94007ca4c60fb85bd"}]}
+{"id" "population" "index" 2 "name" "3 - The bracket - its programs step by step, and its population" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The bracket - its programs step by step, and its population" "_tombstone" false "frame" #afield/rect [1940.0 60.0 560.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "population_code_.kt" "lines" 29 "characters" 1169 "sha256" "7144d995a2411f839f7905380984f2da20884779f64afada1163fa4990f8b2d8"}]}
 ```
 
 ```kotlin [field-property box="population" name="code" path="population_code_.kt"]
@@ -107,7 +107,7 @@ println(result.report())
 // The four best programs after the first generation, then after the last.
 fun row(label: String, programs: List<SolidProgram>) =
     programs.take(4).mapIndexed { i, p ->
-        "$label #${i + 1}, ${p.features.size} feat." to p.toExpr().march(resolution = 56)
+        "$label #${i + 1}, ${p.features.size} feat." to p.toExpr().march(resolution = 56, margin = 0.05)
     }
 threeGrid(
     *(row("gen 1", result.early) + row("gen ${result.history.last().generation}", result.late)).toTypedArray(),
