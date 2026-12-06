@@ -757,16 +757,28 @@ cd $FIXTREE
 > only by its exit code: a red `check` must never be allowed to hide a second failure.
 
 Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed). Include the
-optional `manim` group because the captures in `manim.md` import it through Field's embedded Python.
+optional `manim` group because the captures in `manim.md` import it through Field's embedded Python,
+and the `track` group because `python_cv.md` needs torch and transformers (without it the full
+recapture's preflight refuses to start, 2026-12-06).
+
+**Run it detached and poll; never as one tool call.** An agent's Bash call is capped at 2 h even in
+the background, and the recapture takes 3–4 h: on 2026-12-06 the harness killed it at capture 291
+with 0 failures and no runner summary. `nohup … &` with the log on disk survives the tool call;
+poll the log (and the PID) in calls of under 10 minutes until it exits, and read the exit code from
+the file it writes.
 
 ```
 cd $FIXTREE
 export FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_LOG_LEVEL=INFO   # no pinned port: 10-25 lost an attempt to another session holding 9477
 unset FIELD_DOCS_RUNNER_CONTINUE_ON_ERROR
-FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs --group backdoor --group manim \
-  python tools/build_zensical_docs.py --clean \
-  > "$LOGDIR/ci-docs.log" 2>&1
+nohup sh -c 'FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . \
+    --group docs --group backdoor --group manim --group track \
+    python tools/build_zensical_docs.py --clean; echo "exit=$?" > "$LOGDIR/ci-docs.exit"' \
+  > "$LOGDIR/ci-docs.log" 2>&1 &
+echo $! > "$LOGDIR/ci-docs.pid"
 ```
+
+The same applies to the smoke catalog (~2 h): detach it the same way.
 
 - The runner logs `capturing … / completed …` per example at INFO — parse these to build a
   **per-capture timing table** (or at least the slowest N captures and the total). Record the

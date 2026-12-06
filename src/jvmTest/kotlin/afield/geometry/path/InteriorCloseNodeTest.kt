@@ -621,6 +621,10 @@ class InteriorCloseNodeTest {
             "ArcLengthCostTest.kt" to
                 "a cost benchmark over locally-built cubic corpora; it constructs every line it measures " +
                     "and none of them calls close().",
+            "HolderDither.kt" to
+                "length and strokes test only `is FLine.MoveTo` and read every point through FLine.endPointOf, " +
+                    "which resolves a Close to the start of its subpath, so closed hatch lines are measured and " +
+                    "stroked correctly.",
         )
 
         val root = repoRoot()
