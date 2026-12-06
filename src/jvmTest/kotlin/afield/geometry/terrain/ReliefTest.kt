@@ -1,5 +1,6 @@
 package afield.geometry.terrain
 
+import afield.geometry.mesh.isWatertight
 import afield.geometry.path.FLine
 import afield.graphics.render.thickness
 import afield.math.linalg.vec
@@ -122,5 +123,31 @@ class ReliefTest {
         assertEquals(plain.width, drawn.width)
         val k = 11 * plain.width + 60
         assertTrue(plain.pixels[k] != drawn.pixels[k], "the road changed the pixels under it")
+    }
+
+    @Test
+    fun theBlockIsClosedCentredAndUpright() {
+        val map = cone(41)
+        val block = map.reliefBlock(zScale = 10.0, base = 3.0)
+        assertTrue(block.isWatertight(), "the block is a closed solid")
+        var top = -1e9f
+        var low = 1e9f
+        var topX = 0f
+        var topZ = 0f
+        for (i in 0 until block.vertexCount) {
+            if (block.y(i) > top) { top = block.y(i); topX = block.x(i); topZ = block.z(i) }
+            low = minOf(low, block.y(i))
+        }
+        assertEquals((map[20, 20] * 10.0).toFloat(), top, 1e-4f, "the highest sample stands at height x zScale")
+        assertEquals(0f, topX, 1e-4f, "the peak is at the centre")
+        assertEquals(0f, topZ, 1e-4f)
+        assertEquals(-3f, low, 1e-4f, "the floor is base below the sea")
+    }
+
+    @Test
+    fun rgbaBytesFollowThePixels() {
+        val img = afield.ui.visualization.RasterImage(intArrayOf(0xFF102030.toInt(), 0x80405060.toInt()), 2, 1)
+        val b = img.rgba()
+        assertEquals(listOf(0x10, 0x20, 0x30, 0xFF, 0x40, 0x50, 0x60, 0x80), (0 until 8).map { b.get(it).toInt() and 255 })
     }
 }

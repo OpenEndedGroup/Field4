@@ -18,6 +18,8 @@
 
 package afield.geometry.terrain
 
+import afield.geometry.mesh.TriMesh
+import afield.geometry.mesh.reliefMesh
 import afield.geometry.path.FLine
 import afield.math.linalg.Vec2
 import afield.math.linalg.vec
@@ -40,6 +42,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Where a [Heightmap]'s samples are on the Earth, in Web Mercator (the projection of map tiles):
@@ -419,4 +423,41 @@ private fun bilinearArgb(c: IntArray, w: Int, h: Int, x: Double, y: Double): Int
         out = out or ((a * (1 - v) + b * v + 0.5).toInt().coerceIn(0, 255) shl s)
     }
     return out
+}
+
+/**
+ * This map as a solid block for the 3D view: the surface on top, walls dropped [base] grid units
+ * below the sea, and a floor, built by [reliefMesh] so it is watertight. Grid point (x, y) of the
+ * plate goes to (x − (width − 1)/2, height × [zScale], y − (height − 1)/2): centred on the origin,
+ * height up (+y), north toward −z. The sea is held flat at sea level, which is y = 0.
+ * [step] keeps every [step]th sample each way.
+ *
+ * Texture it with [Relief.image]: a top vertex at world (x, z) samples the image at
+ * u = x / (width − 1) + 0.5, v = z / (height − 1) + 0.5.
+ */
+fun Heightmap.reliefBlock(zScale: Double, base: Double = 6.0, step: Int = 1): TriMesh {
+    require(step >= 1 && base > 0.0) { "step must be >= 1 and base > 0, got $step and $base" }
+    val w = width - 1.0
+    val d = height - 1.0
+    return reliefMesh(max(1, (width - 1) / step), max(1, (height - 1) / step), w, d, -base) { x, z ->
+        ((max(at(x + w / 2, z + d / 2), seaLevel) - seaLevel) * zScale).toFloat()
+    }
+}
+
+/**
+ * The image as tightly packed RGBA bytes in a direct buffer, ready for a texture
+ * (`LoadedTexture.fromRawRGBA`, `StreamingTexture`). Pass [into] (the same size) to refill a
+ * buffer a texture already reads from.
+ */
+fun RasterImage.rgba(into: ByteBuffer? = null): ByteBuffer {
+    val buf = into ?: ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+    require(buf.capacity() >= width * height * 4) { "the buffer holds ${buf.capacity()} bytes, the image needs ${width * height * 4}" }
+    for (k in 0 until width * height) {
+        val c = pixels[k]
+        buf.put(4 * k, ((c shr 16) and 255).toByte())
+        buf.put(4 * k + 1, ((c shr 8) and 255).toByte())
+        buf.put(4 * k + 2, (c and 255).toByte())
+        buf.put(4 * k + 3, ((c ushr 24) and 255).toByte())
+    }
+    return buf
 }
