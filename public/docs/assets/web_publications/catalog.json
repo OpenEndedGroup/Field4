@@ -1754,12 +1754,12 @@
     },
     "assets/agent_transcripts/engraved_terrain_3d/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-06T15:55:09.980Z",
+      "capturedAt": "2026-12-06T16:17:39.983Z",
       "channels": 1,
       "file": "assets/web_publications/engraved_terrain_3d/document/metadata.edn",
       "files": {
-        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "1aa3490d7346c82c3840dee8a1ac472c7c9f13db83d3995c5948c688e9a4a577",
-        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "e6be508fea323f0049923c8b307e30c4b251979f5d79d8c8556c4ae7e9bb1cdc",
+        "assets/web_publications/engraved_terrain_3d/document/metadata.edn": "0a7af67ea1bee62207d0fd425e8a73e75a89859d4907753a64c6cff5a5c484b2",
+        "assets/web_publications/engraved_terrain_3d/document/outputs.json": "be28d4e7a075cf14f4adbc47b325b3a97961446c5c7564df3952f473de436755",
         "assets/web_publications/engraved_terrain_3d/outputs/0.html": "90c27b561f777373c2fa2b11329d1cf44188f2f2a932550d2430445507637b43"
       },
       "kinds": [
@@ -1767,8 +1767,8 @@
       ],
       "outputs": "assets/web_publications/engraved_terrain_3d/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/engraved_terrain_3d.yaml": "397f5b2a6ceb274c506b2eff30007820ad1a8dcfa942055e08a1f6e8270fb9de",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_layers_code_.kt": "f9261e89b3ee489f9acd169e884f023999f36f5cf64c92434188374216e93c0b",
+        "dev_docs/agents/transcripts/engraved_terrain_3d.yaml": "98a74ee24624caa0cef8269dd04f74c883c6a76ebe4a442f680cbcd669e0e09b",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_layers_code_.kt": "6690f6febd10a7de261e545eba783f5d2c5f989cd609c6319383bca2eb3a5c5e",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_plate_code_.kt": "76b569cb8c19efd3a58d8d5b603b1ee372d48e652a6b99c9de5f0309fcb955b4",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_renderer_code_.kt": "8e3a2670b232906acd2bc4c2da767445c4657fa09638013bc561bf05bc85dbdb",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_strokes_code_.kt": "a4d29928a5adfbf5e1e0966ec6f49ac4adf1e3df8694980cd09200acad47c218",
@@ -1778,7 +1778,7 @@
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_fragment_.glsl": "0d9ef806f590a339e7d9b750d7dd70064a3355e5bd95a92ee08d2ad9ec88cbd3",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/eat_terrain_vertex_.glsl": "80c1dc6f5270523b6151f44192efc30acdf4388a20e9c7b9f3bf7ef1527cf9da",
         "public/docs/assets/agent_transcripts/engraved_terrain_3d/guides/engraved_atlas.md": "000095f9f1a02c0b71842293ee61e12c177cac3eb3e4658cf3c0ac143ac43da0",
-        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "b16e10f0375dfde0b2d32ee744c700e6c355ea3a061d7558827b149d8a029c73",
+        "public/docs/assets/agent_transcripts/engraved_terrain_3d/metadata.edn": "779b04595c77b7a6d04f189ee8f8b45d66a04780b80ddade714de0d0c71aab33",
         "public/docs/assets/engraved_atlas/terrain3d.png": "58f0d89aad32bcfdd5f09b9c23738e609eb1c398684a3ed3ccdd9961af286109",
         "public/docs/engraved_atlas.md#capture-box=eat_renderer": "2c5a06c31b2be067056b1c61055550b7dea03001df15656034a535741d4e4354"
       },
@@ -6002,12 +6002,12 @@
     },
     "assets/agent_transcripts/shaded_relief/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-06T15:55:03.076Z",
+      "capturedAt": "2026-12-06T16:17:35.429Z",
       "channels": 6,
       "file": "assets/web_publications/shaded_relief/document/metadata.edn",
       "files": {
-        "assets/web_publications/shaded_relief/document/metadata.edn": "3d69ba20f879930bc5d813b23bcfc1c758a3715f51d5908fb326fbfadf9db862",
-        "assets/web_publications/shaded_relief/document/outputs.json": "cccada0f538e0b9dba7c0bd9558c12e92ecb2f753e629f0ebe1f389acb3c6652",
+        "assets/web_publications/shaded_relief/document/metadata.edn": "0b9a75400c4efe9ee6d79fcf18baadc22a0680b5f527b323a8560e1ecea31f78",
+        "assets/web_publications/shaded_relief/document/outputs.json": "1f157fd2dc8932847dcefb3a0f392d38ae484c84313fabfb99011fda5d902d91",
         "assets/web_publications/shaded_relief/outputs/0.html": "c39d04143d6f812447206fd136257f61f88994e85d303d94bccb2f2e662189fd",
         "assets/web_publications/shaded_relief/outputs/1.html": "d85d7cd9e082769d00e5008162a2fba8d9f175bb65a264fe65cd5807af1dcac7",
         "assets/web_publications/shaded_relief/outputs/2.html": "b1555c88c50da345e7030af8c67e88d636a5fd238801e46417fbb6774d960dd6",
@@ -6020,12 +6020,12 @@
       ],
       "outputs": "assets/web_publications/shaded_relief/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/shaded_relief.yaml": "a14a02d6df20194a2c0d41b2a0ef3c6036dd8ef7defabd939050b0ad0d6591a5",
+        "dev_docs/agents/transcripts/shaded_relief.yaml": "ff80a458a232aacb8ff3e749845601443a368adbfa9eecc3e16b3112f8444a17",
         "public/docs/assets/agent_transcripts/shaded_relief/guides/engraved_atlas.md": "ec428a8cfa6cf113ca3dae68f3abbb9b2647b3664e9dd55b74b95584a31566a1",
-        "public/docs/assets/agent_transcripts/shaded_relief/metadata.edn": "70196cb96384846df7847497cfcc4e40159ec4b6bab36afba50422785d03ebb2",
+        "public/docs/assets/agent_transcripts/shaded_relief/metadata.edn": "6d0bc6c0b18ff196546168d4a98b9f912d1866ec9a37e2c65275f6cc7758fff4",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_before_after_code_.kt": "ab96422f75ddb5285689134fbbc946afa8a6734829d80c08f80bdfcadbd9b856",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_engraved_code_.kt": "136c233e2e42df70626332238a0ab16dc96ed79d8a5a39e0e30183c48439e4f8",
-        "public/docs/assets/agent_transcripts/shaded_relief/srl_geo_code_.kt": "632255f20d1652d12f356b6119367fb3ed36f07dbe11c7c36abcdd4a4d87bd58",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_geo_code_.kt": "219fd987abf1e8ebf0046f152131222238f11bf16daa8e2996f80a5dbf36a2f9",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_layers_code_.kt": "d8c4925eafc6f9e6238bd668e6a081ea2081f274ea85692745799f974bb377bf",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_sun_code_.kt": "7efe55d82881939c32e45d27ed9a53c6f8db8cfe38c0952a103a69b6efebe075"
       }
