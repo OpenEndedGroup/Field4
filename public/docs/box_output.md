@@ -12,11 +12,14 @@ For drawing and inspecting values inside those panels, see [Visualizers & Contro
 
 ## Printing beside the code
 
-Try printing a value and a few results from a loop. This run collects its output in a block under
-the first line that printed. Close the block with its ×; it comes back the next time the code
-prints.
+Try printing a value and a few results from a loop. Each line that prints gets its own block
+under it, and a line that prints more than once, like the loop, collects everything it printed in
+that one block. Close a block with its ×; it comes back the next time the code prints. Running the
+whole box again clears the last run's blocks first, so after you edit the code each block still
+sits under the line that printed it. [Fun Features](funFeatures.md#print-print-here) shows the
+one-line case, where a short result sits beside its line instead.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/box_output/print_inline.png" capture="editor" outputs="inline" wait="3" padding="10" timeout="180" embed=true name="box-output-print-inline" w="560" h="200" alt="A box's four lines of code in Field's editor. Under the first println line sits a black block holding everything the run printed, one line each: petals: 7, then 0, 1 and 4 from the loop."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/box_output/print_inline.png" capture="editor" outputs="inline" wait="3" padding="10" timeout="180" embed=true name="box-output-print-inline" w="560" h="200" alt="A box's four lines of code in Field's editor. Under the first println line a black block holds petals: 7; under the for loop a second block holds 0, 1 and 4, one per line."}
 val petals = 7
 println("petals: $petals")
 for (i in 0 until 3) println(i * i)
