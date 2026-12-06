@@ -96,7 +96,10 @@ def extract(archive: Path, into: Path) -> Path:
             if member.name.startswith(("example_files/", "opennurbsRhino_iOS.xcodeproj/")):
                 continue
             if member.name:
-                tar.extract(member, into, filter="data")
+                try:  # filter= needs Python 3.12; Gradle may run /usr/bin/python3 3.9
+                    tar.extract(member, into, filter="data")
+                except TypeError:
+                    tar.extract(member, into)
     if not (into / "opennurbs.h").exists():
         raise SystemExit(f"[field-opennurbs] {archive.name} did not contain opennurbs.h")
     (into / ".extracted").write_text(OPENNURBS_SHA256, encoding="utf-8")

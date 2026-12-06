@@ -41,7 +41,12 @@ def main():
     source = work / "source"
     source.mkdir(parents=True, exist_ok=True)
     with tarfile.open(archive) as tar:
-        tar.extractall(source, filter="data")
+        # filter="data" refuses absolute paths and traversal. Gradle runs this with the host
+        # python3, which on macOS is /usr/bin/python3 3.9 and has no filter argument.
+        try:
+            tar.extractall(source, filter="data")
+        except TypeError:
+            tar.extractall(source)
     upstream = source / f"loris-{REVISION}"
     # Upstream's Unix flags/libm are unconditional on Windows. Restrict them in
     # the extracted build tree only; no vendored source is edited or committed.
