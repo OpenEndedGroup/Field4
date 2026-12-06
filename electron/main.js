@@ -699,6 +699,11 @@ function createTabStripMarkup({ join = TAB_STRIP_JOIN } = {}) {
       color: var(--text);
     }
 
+    /* Hidden while a Welcome tab is open, when it does nothing. Without this, the display above beats [hidden]. */
+    .tab-add[hidden] {
+      display: none;
+    }
+
     .tab-spacer {
       flex: 1 1 auto;
       min-width: 12px;
@@ -1955,6 +1960,9 @@ function createMainWindow() {
       if (!tab) continue;
       tab.view.setBounds({ x: pane.x, y: pane.y, width: pane.width, height: pane.height });
     }
+    // Tell each page how much of its top the strip now covers (field-preload.js, chromeInsetTop).
+    const covered = stripVisible ? tabJoin : 0;
+    for (const tab of tabs) sendChromeInset(tab, covered);
     if (placed.divider) {
       dividerView.setBounds(dividerDragging
         ? { x: 0, y: placed.divider.y, width, height: placed.divider.height }
@@ -1964,6 +1972,14 @@ function createMainWindow() {
       }
     }
     ensureChromeOnTop();
+  };
+
+  const sendChromeInset = (tab, covered, force = false) => {
+    if (!force && tab.chromeInset === covered) return;
+    const contents = liveContents(tab);
+    if (!contents) return;
+    tab.chromeInset = covered;
+    contents.send("field4-chrome-inset", covered);
   };
 
   // A tab pressed in the strip: the strip covers the window until it is let go.
@@ -2316,6 +2332,8 @@ function createMainWindow() {
     });
     tab.view.webContents.on("dom-ready", () => {
       diagnosticLog("tab-dom-ready", tabDetails());
+      // A new page starts knowing nothing of the strip over it.
+      sendChromeInset(tab, isTabStripVisible() ? tabJoin : 0, true);
     });
     tab.view.webContents.on("did-finish-load", () => {
       diagnosticLog("tab-did-finish-load", tabDetails());
