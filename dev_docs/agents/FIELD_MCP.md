@@ -87,7 +87,9 @@ registration may continue to show its original tool list.
 ## The visible Electron app
 
 Start with `field_electron_tabs` to identify the selected window and tab, and
-check its URL and document before acting. `field_electron_inspect` reads a compact
+check its URL and document before acting. In split view two tabs are visible: each
+reports `visible: true` and its `pane` (`"left"` or `"right"`), and `active` marks
+the focused one, which is what the tools pick when no `tab` is given. `field_electron_inspect` reads a compact
 summary with headings and control/link counts. Pass `query` to find labelled elements,
 optionally restricted by a CSS `scope` selector. Use `mode: "full"` and optional
 `sections` (headings, controls, links, visibleText) for detail. `limit` caps each

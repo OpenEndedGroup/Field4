@@ -14,6 +14,31 @@ contextBridge.exposeInMainWorld('fieldTabs', {
   closeTab(tabId) {
     ipcRenderer.send('field4-tabs-close', tabId);
   },
+  // Put a tab dragged in the strip before the tab now at `index` in pane group `group` (0 left, 1 right).
+  moveTab(tabId, group, index) {
+    ipcRenderer.send('field4-tabs-move', tabId, Number(group), Number(index));
+  },
+  // Show a tab on the 'left' or 'right' side, splitting the window if it is not split.
+  splitTab(tabId, side) {
+    ipcRenderer.send('field4-tabs-split', tabId, String(side));
+  },
+  // A tab was pressed ('start') or let go ('end'): while pressed, the strip covers the window.
+  dragTab(phase) {
+    ipcRenderer.send('field4-tabs-drag', String(phase));
+  },
+  tabMenu(tabId) {
+    ipcRenderer.send('field4-tabs-menu', tabId);
+  },
+  // The split-view divider: phase 'start' | 'move' | 'end' while it is dragged (the main process
+  // reads the cursor), or 'reset' to put it back in the middle.
+  dragDivider(phase) {
+    ipcRenderer.send('field4-tabs-divider', String(phase));
+  },
+  // Where the divider is drawn while it is dragged (the view then covers both panes), or null after.
+  onDividerAt(callback) {
+    if (typeof callback !== 'function') return;
+    ipcRenderer.on('divider-at', (_event, at) => callback(at));
+  },
   openWelcomeTab() {
     ipcRenderer.send('field4-tabs-open-welcome');
   },

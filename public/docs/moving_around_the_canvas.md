@@ -62,6 +62,9 @@ To split it:
   split canvas for more panes: up to three across and three down. The palette's preview for each of
   them is a small picture of what the canvas will look like, with the new dividers in cyan.
 
+This splits one document. To see two different tabs side by side, such as a document and the
+documentation, [split the window](survivalGuide.md#saving-and-loading) instead.
+
 Once you've split the canvas, try scrolling a pane. Panes in the same row move up and down
 together, and panes in the same column move side to side together. Zoom applies to every pane.
 
