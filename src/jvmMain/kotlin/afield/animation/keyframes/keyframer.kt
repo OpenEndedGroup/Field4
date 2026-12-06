@@ -147,10 +147,11 @@ import afield.ui.visualization.CellRole
  * all into a [KeyframeScope.Key]; invoking that `Key` writes them all back.
  *
  * [KeyframeScope.interpolate] blends two keys per value type: numbers and vectors lerp, quaternions
- * slerp, dual quaternions and `CameraPose` sclerp, and strings / [StackSLString] /
- * `SourceBackedBlock` step to the right-hand value at `t >= 1`. `remap` can re-time an individual
- * key's `t`. The two code types can do better than stepping when the two sources differ only in
- * numbers — see [KeyframeScope.codeBlend] and `keyframeCodeBlend.kt`.
+ * slerp, dual quaternions and `CameraPose` sclerp, and strings step to the right-hand value at
+ * `t >= 1`. `remap` can re-time an individual key's `t`. The three code types — [StackSLString],
+ * `SourceBackedBlock` and `SourceBackedFunction` — step too by default, and blend their numbers,
+ * fork their differences or mix their results under [KeyframeScope.codeBlend]; see
+ * `keyframeCodeBlend.kt`.
  *
  * Persistence goes through the [KValue] serial union, so only the types [KValue.fromAny] recognises
  * survive a save — numbers (a `Long` exactly), Booleans, vec2/3/4, quaternion, dual quaternion,
@@ -556,15 +557,17 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     val remap = mutableMapOf<String, (Double) -> (Double)>()
 
     /**
-     * What [interpolate] should do with a slot whose two sides are *code* — a [StackSLString] or a
-     * `SourceBackedBlock`.
+     * What [interpolate] should do with a slot whose two sides are *code* — a [StackSLString], a
+     * `SourceBackedBlock` or a `SourceBackedFunction`. Each mode means the same in all three; the
+     * capability table in `keyframer_examples.md` lists the few places one cannot be delivered.
      *
      * The default is [CodeBlendMode.STEP], which is the behaviour this class has always had: the
      * right-hand source once `t >= 1`, the left one before that. Setting it to
      * [CodeBlendMode.STATIC] or [CodeBlendMode.RUNTIME] turns on the structural blend described in
      * `keyframeCodeBlend.kt` — the two sources are aligned, and where they differ only in numbers
-     * those numbers are interpolated. Two sources that differ structurally still step, whatever this
-     * says; [codeBlendPlans] is how to see which of the two happened. [CodeBlendMode.MIX] skips the
+     * those numbers are interpolated, and where they differ structurally the difference is forked
+     * (both sides run and their results mix). A pair no fork covers steps, whatever this says;
+     * [codeBlendPlans] is how to see which happened, and why. [CodeBlendMode.MIX] skips the
      * alignment: it runs both whole programs and mixes what they return.
      *
      * Assigning a different [CodeBlendOptions] drops the cached plans, so a program built under the
@@ -598,9 +601,13 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      */
     private val codeBlendBlocks = mutableMapOf<CodeBlendPlan, SourceBackedBlock<Any?>>()
 
+    /** The one `SourceBackedFunction` per runtime-blended function plan, for the same reason. */
+    private val codeBlendFunctions = mutableMapOf<CodeBlendPlan, SourceBackedFunction<Any?, Any?>>()
+
     private fun clearCodeBlendCache() {
         codeBlendCache.clear()
         codeBlendBlocks.clear()
+        codeBlendFunctions.clear()
     }
 
     private fun codeBlendPlan(language: CodeBlendLanguage, left: String, right: String): CodeBlendPlan {
@@ -621,9 +628,18 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      *
      * Reading only: the plans are the cached ones, so asking costs one alignment per pair and
      * nothing thereafter. Slots that are not code, or are code on one side only, are absent. A
-     * `SourceBackedBlock` pair from two different boxes is also absent, because there is no box to
-     * compile the blend in.
+     * `SourceBackedBlock` or `SourceBackedFunction` pair from two different boxes is present as a
+     * refused plan ([CodeBlendPlan.refusal]): there is no box to compile the blend in, so it steps in
+     * every mode, and the plan says so.
      */
+    private fun kotlinCodeBlendPlan(leftBox: String, left: String, rightBox: String, right: String): CodeBlendPlan =
+        if (leftBox == rightBox) codeBlendPlan(CodeBlendLanguage.KOTLIN, left, right)
+        else refusedCodeBlendPlan(
+            CodeBlendLanguage.KOTLIN, left, right, codeBlend,
+            "the two keyframes' Kotlin comes from different boxes ($leftBox, $rightBox), and a blend has " +
+                "to be compiled in one box; stepping instead",
+        )
+
     fun codeBlendPlans(a: Key, b: Key): Map<String, CodeBlendPlan> {
         val out = linkedMapOf<String, CodeBlendPlan>()
         (a.values.keys + b.values.keys).sorted().forEach { name ->
@@ -632,8 +648,10 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             when {
                 va is StackSLString && vb is StackSLString ->
                     out[name] = codeBlendPlan(CodeBlendLanguage.STACKSL, va.value, vb.value)
-                va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> && va.boxId == vb.boxId ->
-                    out[name] = codeBlendPlan(CodeBlendLanguage.KOTLIN, va.source, vb.source)
+                va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> ->
+                    out[name] = kotlinCodeBlendPlan(va.boxId, va.source, vb.boxId, vb.source)
+                va is SourceBackedFunction<*, *> && vb is SourceBackedFunction<*, *> ->
+                    out[name] = kotlinCodeBlendPlan(va.boxId, va.source, vb.boxId, vb.source)
             }
         }
         return out
@@ -1475,6 +1493,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
                 va is String && vb is String -> if (tEffective >= 1.0) vb else va
                 va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> -> blendBlockValue(va, vb, tEffective)
 
+                va is SourceBackedFunction<*, *> && vb is SourceBackedFunction<*, *> -> blendFunctionValue(va, vb, tEffective)
                 va is SourceBackedFunction<*, *> || vb is SourceBackedFunction<*, *> -> if (tEffective >= 1.0) vb else va
                 else -> continue
             }
@@ -1528,6 +1547,29 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> {
                 plan.drive(t)
                 codeBlendBlocks.getOrPut(plan) { SourceBackedBlock(a.boxId, plan.runtimeSource) }
+            }
+        }
+    }
+
+    /**
+     * One `SourceBackedFunction` slot's blended value — the same four modes as a block.
+     *
+     * [CodeBlendMode.STATIC] bakes the source into a fresh function. [CodeBlendMode.RUNTIME] and
+     * [CodeBlendMode.MIX] hand back the plan's one function built from
+     * [CodeBlendPlan.runtimeFunctionSource], which re-evaluates the blended source on each call so
+     * that every site reads the live `t` — including a site in the preamble that makes the lambda.
+     * A whole-source fork (always the case under MIX) mixes the two functions' *results*, through
+     * [kfMixValues].
+     */
+    private fun blendFunctionValue(a: SourceBackedFunction<*, *>, b: SourceBackedFunction<*, *>, t: Double): Any {
+        if (codeBlend.mode == CodeBlendMode.STEP || a.boxId != b.boxId) return if (t >= 1.0) b else a
+        val plan = codeBlendPlan(CodeBlendLanguage.KOTLIN, a.source, b.source)
+        return when (plan.effectiveMode) {
+            CodeBlendMode.STEP -> if (t >= 1.0) b else a
+            CodeBlendMode.STATIC -> SourceBackedFunction<Any?, Any?>(a.boxId, plan.bake(t))
+            CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> {
+                plan.drive(t)
+                codeBlendFunctions.getOrPut(plan) { SourceBackedFunction(a.boxId, plan.runtimeFunctionSource) }
             }
         }
     }

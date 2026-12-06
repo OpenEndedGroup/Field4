@@ -54,6 +54,7 @@ import afield.math.linalg.set
 import afield.math.linalg.x
 import afield.simulation.particles.glsl
 import afield.study.source.SourceBackedBlock
+import afield.study.source.SourceBackedFunction
 import afield.graphics.vulkan.buffers.Structure
 import afield.lang.stacksl.cpu.CpuRaster
 import afield.lang.stacksl.cpu.GlslValue
@@ -558,7 +559,9 @@ class KeyframeCodeBlendTest {
         val a = scope.Key(mutableMapOf("fn" to SourceBackedBlock<Any?>("boxA", "0.5f")))
         val b = scope.Key(mutableMapOf("fn" to SourceBackedBlock<Any?>("boxB", "1.5f")))
 
-        assertTrue(scope.codeBlendPlans(a, b).isEmpty(), "no box to compile the blend in")
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertNotNull(plan.refusal, "no box to compile the blend in, and the plan says so")
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
         val stepped = scope.interpolate(a, b, 0.5)["fn"] as SourceBackedBlock<*>
         assertEquals("0.5f", stepped.source)
         assertEquals("boxA", stepped.boxId)
@@ -1105,5 +1108,109 @@ class KeyframeCodeBlendTest {
         val envelope = 0.5
         val y = kfFork(0.5, { (carrier + ripple) * envelope * envelope }, { (carrier + ripple) * envelope }) + 0.2
         assertEquals((0.1875 + 0.375) / 2 + 0.2, y, 1e-12)
+    }
+
+    // ---- one design across languages: every mode × every code type ------------------------
+
+    /** Interpolate one slot holding [left] / [right] under [mode] at t = 0.5. */
+    private fun blendAt(mode: CodeBlendMode, left: Any, right: Any, t: Double = 0.5): Any? {
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = mode)
+        return scope.interpolate(scope.Key(mutableMapOf("slot" to left)), scope.Key(mutableMapOf("slot" to right)), t)["slot"]
+    }
+
+    @Test
+    fun stepHoldsTheLeftCodeInEveryLanguage() {
+        val pairs = listOf(
+            StackSLString("uv 2.0 * fbm") to StackSLString("uv 9.0 * fbm"),
+            SourceBackedBlock<Any?>("box1", "0.5f * 2f") to SourceBackedBlock<Any?>("box1", "1.5f * 2f"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }") to
+                SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }"),
+        )
+        pairs.forEach { (a, b) ->
+            assertSame(a, blendAt(CodeBlendMode.STEP, a, b, 0.5), "STEP holds the left value before t = 1")
+            assertSame(b, blendAt(CodeBlendMode.STEP, a, b, 1.0), "and takes the right one at t = 1")
+        }
+    }
+
+    @Test
+    fun staticBakesTheNumbersInEveryLanguage() {
+        assertEquals(
+            "uv 5.5 * fbm",
+            blendAt(CodeBlendMode.STATIC, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * fbm")).toString(),
+        )
+        val block = blendAt(
+            CodeBlendMode.STATIC, SourceBackedBlock<Any?>("box1", "0.5f * 2f"), SourceBackedBlock<Any?>("box1", "1.5f * 2f"),
+        ) as SourceBackedBlock<*>
+        assertEquals("1.0f * 2f", block.source)
+        val function = blendAt(
+            CodeBlendMode.STATIC,
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }"),
+        ) as SourceBackedFunction<*, *>
+        assertEquals("{ i: Int -> i * 1.0 }", function.source, "a function bakes like a block")
+        assertEquals("box1", function.boxId)
+    }
+
+    @Test
+    fun runtimeEmitsOneTInvariantProgramInEveryLanguage() {
+        val stack = blendAt(CodeBlendMode.RUNTIME, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * fbm")).toString()
+        assertEquals("uv 2.0 9.0 ?pc.keyframeBlend .x mix * fbm", stack)
+
+        val scope = KeyframeScope()
+        scope.codeBlend = RUNTIME
+        val a = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }")))
+        val b = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }")))
+        val first = scope.interpolate(a, b, 0.25)["fn"] as SourceBackedFunction<*, *>
+        val second = scope.interpolate(a, b, 0.75)["fn"] as SourceBackedFunction<*, *>
+        assertSame(first, second, "one function, compiled once")
+        assertTrue(first.source.startsWith("{ argument: Any? -> afield.animation.keyframes.kfCall("), first.source)
+        assertTrue("kfMix(0.5, 1.5, " in first.source, first.source)
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode)
+        assertEquals(0.75, keyframeBlendAmount(plan.runtimeId), "the function reads the live t")
+    }
+
+    @Test
+    fun mixForksTheWholeProgramInEveryLanguage() {
+        val stack = blendAt(CodeBlendMode.MIX, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * noise")).toString()
+        assertTrue(stack.endsWith("?pc.keyframeBlend .x mix"), stack)
+        assertTrue("fbm" in stack && "noise" in stack, "both programs run")
+
+        val block = blendAt(
+            CodeBlendMode.MIX, SourceBackedBlock<Any?>("box1", "0.5f * 2f"), SourceBackedBlock<Any?>("box1", "listOf(1f)"),
+        ) as SourceBackedBlock<*>
+        assertTrue(block.source.startsWith("afield.animation.keyframes.kfFork("), block.source)
+
+        val function = blendAt(
+            CodeBlendMode.MIX,
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * i * 1.0 }"),
+        ) as SourceBackedFunction<*, *>
+        assertTrue("kfCall(afield.animation.keyframes.kfFork(" in function.source, function.source)
+    }
+
+    @Test
+    fun aPairOfKotlinKeyframesFromTwoBoxesIsARefusalThatSaysWhy() {
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+        val a = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("boxA", "{ i: Int -> i * 0.5 }")))
+        val b = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("boxB", "{ i: Int -> i * 1.5 }")))
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("different boxes" in plan.downgradeReason, plan.downgradeReason)
+        assertTrue("refused" in plan.toString())
+        assertSame(a["fn"], scope.interpolate(a, b, 0.5)["fn"])
+    }
+
+    @Test
+    fun twoFunctionsMixToAFunctionOfTheirResults() {
+        val left: (Int) -> Double = { it * 1.0 }
+        val right: (Int) -> Double = { it * 3.0 }
+        @Suppress("UNCHECKED_CAST")
+        val mixed = kfMixValues(left, right, 0.25) as (Any?) -> Any?
+        assertEquals(4.0 * 1.5, mixed(4))
+        val forked = kfFork(0.5, { left }, { right })
+        assertEquals(2.0 * 2.0, kfCall(forked, 2), "a fork of two lambdas mixes their results instead of stepping")
     }
 }

@@ -209,8 +209,10 @@ enum class CodeBlendLanguage {
 enum class CodeBlendMode {
     /**
      * Take the right-hand source once `t >= 1` and the left one before that — the behaviour a scope
-     * has with no code blend configured, and the fallback whenever two StackSL sources disagree
-     * structurally. Two Kotlin sources that disagree are forked instead; see [CodeBlendFork].
+     * has with no code blend configured, and what every other mode falls back to when its plan
+     * cannot be built: two sources whose divergences no [CodeBlendFork] covers, a StackSL [MIX] the
+     * compiler will not fork, or a refused pair (see [CodeBlendPlan.refusal]). The plan says which
+     * in [CodeBlendPlan.downgradeReason].
      */
     STEP,
 
@@ -527,10 +529,16 @@ class CodeBlendPlan internal constructor(
     /** Every token pair the alignment could not reconcile. Empty means the two structures agree. */
     val divergences: List<CodeBlendDivergence>,
     /**
-     * The spans blended by running both sides, in left-source order — Kotlin only. Between them they
-     * cover every divergence, or the list is empty and a divergent plan steps.
+     * The spans blended by running both sides, in left-source order. Between them they cover every
+     * divergence, or the list is empty and a divergent plan steps.
      */
     val forks: List<CodeBlendFork> = emptyList(),
+    /**
+     * Why this pair cannot be blended in any mode, whatever its sources say — two Kotlin keyframes
+     * from different boxes, which have no box to compile a blend in — or null for an ordinary plan.
+     * A refused plan has no sites and steps; [downgradeReason] is this text.
+     */
+    val refusal: String? = null,
 ) : ToHTML {
 
     /** The sites that actually differ between the two sources. */
@@ -540,7 +548,7 @@ class CodeBlendPlan internal constructor(
      * True when a blend between the two sources exists: they share one structure, or every place
      * they do not is covered by a [CodeBlendFork].
      */
-    val blendable: Boolean = divergences.isEmpty() || forks.isNotEmpty()
+    val blendable: Boolean = refusal == null && (divergences.isEmpty() || forks.isNotEmpty())
 
     /** True when every moving site can be rewritten as a mix, so [CodeBlendMode.RUNTIME] is available. */
     val runtimeCapable: Boolean = blendable && movingSites.all { it.runtimeCapable }
@@ -565,7 +573,8 @@ class CodeBlendPlan internal constructor(
     /** Why [effectiveMode] is not [CodeBlendOptions.mode], or "" when it is. */
     val downgradeReason: String get() = when {
         !downgraded -> ""
-        options.mode == CodeBlendMode.MIX ->
+        refusal != null -> refusal
+        options.mode == CodeBlendMode.MIX && language == CodeBlendLanguage.STACKSL ->
             "a StackSL program with a definition in it, or one that does not compile as a fork, cannot be mixed whole; stepping instead"
         !blendable -> "the two sources differ structurally in ${divergences.size} place(s); stepping instead"
         else -> "${movingSites.count { !it.runtimeCapable }} moving site(s) can only be blended by " +
@@ -626,6 +635,22 @@ class CodeBlendPlan internal constructor(
     val runtimeId: Int by lazy { BlendRegistry.allocate() }
 
     /**
+     * [runtimeSource] for a slot that holds a Kotlin *function* (a `SourceBackedFunction`) rather than
+     * a block: a one-argument lambda that evaluates the whole blended source on every call and calls
+     * what it produces.
+     *
+     * A function's source is evaluated once, to make the function, and then the function is called
+     * many times — so a site or fork in its preamble (a `run { val samples = ... }` around the
+     * lambda) would read `t` once and freeze. Re-evaluating per call makes every site read the live
+     * `t`, the same promise [CodeBlendMode.RUNTIME] and [CodeBlendMode.MIX] make for a block, at the
+     * cost of rebuilding the endpoint function on each call. Only meaningful for
+     * [CodeBlendLanguage.KOTLIN]; [kfMixValues] mixes the two functions a whole-source fork yields.
+     */
+    val runtimeFunctionSource: String by lazy {
+        "{ argument: Any? -> afield.animation.keyframes.kfCall($runtimeSource, argument) }"
+    }
+
+    /**
      * Publish [t] as this plan's runtime blend parameter, for a [CodeBlendLanguage.KOTLIN] blend to
      * read on its next invocation. A no-op for StackSL, whose parameter travels as a push constant.
      */
@@ -662,7 +687,8 @@ class CodeBlendPlan internal constructor(
     override fun toString(): String =
         "CodeBlendPlan(${language.name.lowercase()}, ${options.mode}->$effectiveMode, " +
             "${movingSites.size}/${sites.size} moving, ${divergences.size} divergent" +
-            (if (forks.isEmpty()) ")" else ", ${forks.size} forked)")
+            (if (forks.isEmpty()) "" else ", ${forks.size} forked") +
+            (if (refusal == null) ")" else ", refused)")
 
     /** The left source with each moving site and each fork replaced, in source order. */
     private fun rewrite(siteText: (CodeBlendSite) -> String, forkText: (CodeBlendFork) -> String): String {
@@ -760,8 +786,19 @@ inline fun <T> kfFork(t: Double, left: () -> T, right: () -> T): T {
  */
 fun kfMixable(a: Any?): Boolean = when (a) {
     is Number, is Vector2fc, is Vector3fc, is Vector4fc, is Vector2dc, is Vector3dc, is Vector4dc,
-    is Quaternionf, is DualQuaternionf, is FloatArray, is DoubleArray, is List<*> -> true
+    is Quaternionf, is DualQuaternionf, is FloatArray, is DoubleArray, is List<*>, is Function1<*, *> -> true
     else -> false
+}
+
+/**
+ * Call [f], which must be a one-argument function, with [argument] — the untyped call a blended
+ * function's generated source makes, so that it compiles whatever parameter type the two keyframes'
+ * functions declare.
+ */
+fun kfCall(f: Any?, argument: Any?): Any? {
+    require(f is Function1<*, *>) { "a blended function's source produced ${f?.javaClass?.simpleName ?: "null"}, not a function" }
+    @Suppress("UNCHECKED_CAST")
+    return (f as (Any?) -> Any?)(argument)
 }
 
 /**
@@ -774,6 +811,10 @@ fun kfMixable(a: Any?): Boolean = when (a) {
  * `round(mix(a.size, b.size, t))` elements, the ones both have are mixed, and the rest come from the
  * longer one. A curve sampled 301 times mixed with one sampled 201 times is, half way, 251 samples
  * long, the first 201 of them the two curves mixed and the last 50 the longer curve's own.
+ *
+ * Two one-argument functions mix to a function that calls both with its argument and mixes the two
+ * results at [t] — which is how a fork whose two sides are lambdas, or a [CodeBlendMode.MIX] of two
+ * `SourceBackedFunction` keyframes, blends what the functions return rather than stepping.
  *
  * Anything else, or two values of different kinds, come back as [a]: there is no midpoint to give,
  * and holding the left value is the stepping answer.
@@ -802,6 +843,7 @@ fun kfMixValues(a: Any?, b: Any?, t: Double): Any? = when {
     a is List<*> && b is List<*> -> List(kfMixedSize(a.size, b.size, t)) {
         if (it < a.size && it < b.size) kfMixValues(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
     }
+    a is Function1<*, *> && b is Function1<*, *> -> { argument: Any? -> kfMixValues(kfCall(a, argument), kfCall(b, argument), t) }
     else -> a
 }
 
@@ -1829,6 +1871,22 @@ private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, op
     )
     return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole), listOf(fork))
 }
+
+/**
+ * A plan that steps in every mode, for a pair of code values that cannot be blended for a reason
+ * outside their sources — see [CodeBlendPlan.refusal].
+ */
+internal fun refusedCodeBlendPlan(
+    language: CodeBlendLanguage,
+    left: String,
+    right: String,
+    options: CodeBlendOptions,
+    reason: String,
+): CodeBlendPlan = CodeBlendPlan(
+    language, options, left, right, emptyList(),
+    if (left == right) emptyList() else listOf(CodeBlendDivergence(0, 1, left.oneLine(), right.oneLine())),
+    refusal = reason,
+)
 
 /**
  * How many stack values a fork of two whole StackSL programs takes, or null when no count from 0 to
