@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. light passes
@@ -14,23 +14,27 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 
 From `code`
 
-light passes: Corsica's slope light, cast shadows, ambient occlusion and their product, side by side.
+X
 
 ```edn [field-box id="srl_layers" role="properties"]
-{"id" "srl_layers" "index" 0 "name" "light passes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "light passes" "_tombstone" false "frame" #afield/rect [40.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_layers_code_.kt" "lines" 18 "characters" 735 "sha256" "6fa9b04f82b6ebec5b0cac1be72bd664a56afc4620530e39bcc783a4512dc250"}]}
+{"id" "srl_layers" "index" 0 "name" "light passes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "light passes" "_tombstone" false "frame" #afield/rect [40.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_layers_code_.kt" "lines" 22 "characters" 754 "sha256" "d8c4925eafc6f9e6238bd668e6a081ea2081f274ea85692745799f974bb377bf"}]}
 ```
 
 ```kotlin [field-property box="srl_layers" name="code" path="srl_layers_code_.kt"]
 /*
-light passes: Corsica's slope light, cast shadows, ambient occlusion and their product, side by side.
+X
 */
 import afield.geometry.terrain.*
 
-val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
-
-// twice the true steepness, a sun 25 degrees up in the north-west
-val relief = Relief(map, ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = map.trueZScale(2.0)))
+// the mountains round Monte Cinto at zoom 12, about 28 m a sample
+val hills =
+    Heightmap.terrariumArea(zoom = 12, west = 8.70, south = 42.25, east = 9.05, north = 42.55)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+// three times as steep as they are, a sun 25 degrees up in the north-west
+val relief =
+    Relief(hills, ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = hills.trueZScale(3.0), aoRadius = 80.0))
 
 val picture = besides(
     relief.image(ReliefLayer.LAMBERT),
@@ -41,36 +45,88 @@ val picture = besides(
 showImage(picture.pixels, picture.width, picture.height, "relief")
 ```
 
-## 2. sun slider
+## 2. before and after
 
-<!-- field-box id="srl_sun" index="1" -->
+<!-- field-box id="srl_before_after" index="1" -->
 
 ### Narrative
 
 From `code`
 
-sun slider: move the sun's azimuth and altitude; ambient occlusion is kept, only the shadows recompute.
+before and after: the coast around Calvi from the old zoom 8 map drawn sample by sample, and from zoom 12 drawn pixel by pixel.
+
+```edn [field-box id="srl_before_after" role="properties"]
+{"id" "srl_before_after" "index" 1 "name" "before and after" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "before and after" "_tombstone" false "frame" #afield/rect [40.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_before_after_code_.kt" "lines" 30 "characters" 1345 "sha256" "ab93b40547f527c6b7ce7d7244e28faf81384361625529218e784cd391b9529e"}]}
+```
+
+```kotlin [field-property box="srl_before_after" name="code" path="srl_before_after_code_.kt"]
+/*
+before and after: the coast around Calvi from the old zoom 8 map drawn sample by sample, and from zoom 12 drawn pixel by pixel.
+*/
+import afield.geometry.terrain.*
+
+// the old map: zoom 8, stretched to 270 across and blurred, as the engraving uses it
+val old =
+    Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        .floored(-60.0)
+        .cropped(8, 0, 210, 440)
+        .normalized()
+        .resized(270)
+        .smoothed(1)
+
+// the same box of ground from each, drawn 600 pixels across: the old map sample by sample, the
+// new one (zoom 12 here, about 28 m a sample) pixel by pixel
+val box = listOf(8.55, 42.42, 8.95, 42.68)
+fun calvi(m: Heightmap, perCell: Boolean): afield.ui.visualization.RasterImage {
+    val crop = m.croppedTo(west = box[0], south = box[1], east = box[2], north = box[3])
+    val relief = Relief(crop, ReliefStyle(zScale = crop.trueZScale(3.0), aoRadius = 40.0 * crop.width / 300.0))
+    return relief.image(ReliefLayer.SHADED, pixelsPerSample = 600.0 / crop.width, perCell = perCell)
+}
+val fine =
+    Heightmap.terrariumArea(zoom = 12, west = box[0], south = box[1], east = box[2], north = box[3])
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+
+val picture = besides(calvi(old, true), calvi(fine, false))
+showImage(picture.pixels, picture.width, picture.height, "relief")
+```
+
+## 3. sun slider
+
+<!-- field-box id="srl_sun" index="2" -->
+
+### Narrative
+
+From `code`
+
+sun slider: move the sun's azimuth and altitude on a half-resolution copy; ambient occlusion is kept.
 
 ```edn [field-box id="srl_sun" role="properties"]
-{"id" "srl_sun" "index" 1 "name" "sun slider" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "sun slider" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_sun_code_.kt" "lines" 29 "characters" 971 "sha256" "7f3b8b9ea7e101f50d77d56923c2e4bc914c0a2f89389a81e8877d1007b16677"}]}
+{"id" "srl_sun" "index" 2 "name" "sun slider" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "sun slider" "_tombstone" false "frame" #afield/rect [40.0 2400.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_sun_code_.kt" "lines" 34 "characters" 1152 "sha256" "7efe55d82881939c32e45d27ed9a53c6f8db8cfe38c0952a103a69b6efebe075"}]}
 ```
 
 ```kotlin [field-property box="srl_sun" name="code" path="srl_sun_code_.kt"]
 /*
-sun slider: move the sun's azimuth and altitude; ambient occlusion is kept, only the shadows recompute.
+sun slider: move the sun's azimuth and altitude on a half-resolution copy; ambient occlusion is kept.
 */
 import afield.geometry.terrain.*
 
-val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(200).smoothed(1)
-var relief = Relief(map, ReliefStyle(zScale = map.trueZScale(2.0)))
+// the mountains of the north-west at zoom 11, about 57 m a sample: a window of the island small
+// enough to light again as fast as a slider moves
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.55, south = 42.15, east = 9.10, north = 42.62)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+var relief = Relief(map, ReliefStyle(zScale = map.trueZScale(3.0), aoRadius = 60.0))
 var azimuth = 315.0
 var altitude = 30.0
 
 // recompute the sun-dependent passes and show the result
 fun draw() {
     relief = relief.withSun(azimuth, altitude)
-    val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0)
+    val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.0)
     showImage(picture.pixels, picture.width, picture.height, "relief")
 }
 
@@ -87,43 +143,51 @@ controlGroup("Sun") {
 draw()
 ```
 
-## 3. shaded relief
+## 4. shaded relief
 
-<!-- field-box id="srl_engraved" index="2" -->
+<!-- field-box id="srl_engraved" index="3" -->
 
 ### Narrative
 
 From `code`
 
-shaded relief: Corsica in colour under the full light, then with the engraving printed over it.
+shaded relief: Corsica in colour at full zoom 11 resolution, then with the engraving printed over it.
 
 ```edn [field-box id="srl_engraved" role="properties"]
-{"id" "srl_engraved" "index" 2 "name" "shaded relief" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shaded relief" "_tombstone" false "frame" #afield/rect [1100.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_engraved_code_.kt" "lines" 17 "characters" 759 "sha256" "da6783643b44c362276d56e9e10d77a5f97c08a6af1d0b3d4e511553409f1e76"}]}
+{"id" "srl_engraved" "index" 3 "name" "shaded relief" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shaded relief" "_tombstone" false "frame" #afield/rect [1100.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_engraved_code_.kt" "lines" 25 "characters" 1143 "sha256" "136c233e2e42df70626332238a0ab16dc96ed79d8a5a39e0e30183c48439e4f8"}]}
 ```
 
 ```kotlin [field-property box="srl_engraved" name="code" path="srl_engraved_code_.kt"]
 /*
-shaded relief: Corsica in colour under the full light, then with the engraving printed over it.
+shaded relief: Corsica in colour at full zoom 11 resolution, then with the engraving printed over it.
 */
 import afield.geometry.terrain.*
 
-val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(200).smoothed(2)
-val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(2.0)))
+/*
+Corsica at zoom 11: every terrain tile over the island (98 of them, cached after the first run),
+cropped to it, about 57 m a sample. The tiles store the sea as 0 m, so the coast is put just
+above it; then the sea is made shallow and the heights put in 0..1
+*/
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.50, south = 41.33, east = 9.60, north = 43.05)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(3.0), aoRadius = 60.0))
+val shaded = relief.image(ReliefLayer.SHADED)
 
-// the engraving at half strength, so the light still carries the shape
-val plate = faded(engrave(map, EngravingStyle(ripples = 4)).all(), 0.6)
+// the engraving wants a coarse map for its strokes; its lines are scaled up onto the fine one
+val coarse = map.resized(270).smoothed(2)
+val plate = faded(engrave(coarse, EngravingStyle(ripples = 4)).all(), 0.6)
+val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
 
-val picture = besides(
-    relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.5),
-    relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.5, lines = plate),
-)
+val picture = besides(shaded, engraved)
 showImage(picture.pixels, picture.width, picture.height, "relief")
 ```
 
-## 4. geography
+## 5. geography
 
-<!-- field-box id="srl_geo" index="3" -->
+<!-- field-box id="srl_geo" index="4" -->
 
 ### Narrative
 
@@ -132,7 +196,7 @@ From `code`
 geography: towns, the railway and Monte Cinto drawn in longitude and latitude and projected onto the relief.
 
 ```edn [field-box id="srl_geo" role="properties"]
-{"id" "srl_geo" "index" 3 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [40.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 53 "characters" 1889 "sha256" "40938056b01b5571bc16bf79950f3908ee4a59499a6d90519eadde61643e0172"}]}
+{"id" "srl_geo" "index" 4 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 61 "characters" 2194 "sha256" "1ffb55490f25eb3567bb72b8a9eddd18ef29e09f3349ddbccab118fc481d77cd"}]}
 ```
 
 ```kotlin [field-property box="srl_geo" name="code" path="srl_geo_code_.kt"]
@@ -141,9 +205,17 @@ geography: towns, the railway and Monte Cinto drawn in longitude and latitude an
 */
 import afield.geometry.terrain.*
 
-val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
-val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(2.0)))
+/*
+Corsica at zoom 11: every terrain tile over the island (98 of them, cached after the first run),
+cropped to it, about 57 m a sample. The tiles store the sea as 0 m, so the coast is put just
+above it; then the sea is made shallow and the heights put in 0..1
+*/
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.50, south = 41.33, east = 9.60, north = 43.05)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(3.0), aoRadius = 60.0))
 val ink = vec(0.45, 0.08, 0.06, 1.0)
 
 // longitude, latitude in degrees
@@ -163,31 +235,31 @@ val rail = [
     polylineFrom([ponteLeccia, towns["Calvi"]!!]),
 ].onEach {
     it.color = ink
-    it.thickness = 1.6
+    it.thickness = 6.0
 }
 val marks = ArrayList<FLine>()
 for ((name, lonLat) in towns) {
     val p = map.project(lonLat.x.toDouble(), lonLat.y.toDouble())
     marks +=
-        FLine().circle(p.x, p.y, 2.2).also {
+        FLine().circle(p.x, p.y, 12.0).also {
             it.filled = true
             it.color = ink
         }
-    marks += atlasLabel(name, p.x + 4.0, p.y + 2.0, size = 7.0, ink = ink)
+    marks += atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, ink = ink).also { it.thickness = 3.0 }
 }
 val cinto = map.project(8.946, 42.379)
 marks +=
     FLine()
-        .moveTo(cinto.x, cinto.y - 4)
-        .lineTo(cinto.x + 3.5, cinto.y + 2.5)
-        .lineTo(cinto.x - 3.5, cinto.y + 2.5)
-        .lineTo(cinto.x, cinto.y - 4)
+        .moveTo(cinto.x, cinto.y - 22)
+        .lineTo(cinto.x + 20, cinto.y + 14)
+        .lineTo(cinto.x - 20, cinto.y + 14)
+        .lineTo(cinto.x, cinto.y - 22)
         .also {
             it.color = vec(0.1, 0.1, 0.1, 1.0)
-            it.thickness = 1.2
+            it.thickness = 5.0
         }
 
-val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0, lines = map.projected(rail) + marks)
+val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
 showImage(picture.pixels, picture.width, picture.height, "relief")
 ```
 

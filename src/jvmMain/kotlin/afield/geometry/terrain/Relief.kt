@@ -101,6 +101,32 @@ data class MapExtent(
     }
 }
 
+/**
+ * The terrarium elevation (metres, sea level 0) of a box of the Earth, [west] to [east] and [south]
+ * to [north] in degrees, at [zoom]: every tile it touches is fetched (and cached, as
+ * [Heightmap.terrarium] does) and the result cropped to the box. Zoom 10 is about 113 m a sample at
+ * 42° north, zoom 11 about 57 m; each step up is four times the tiles.
+ */
+fun Heightmap.Companion.terrariumArea(zoom: Int, west: Double, south: Double, east: Double, north: Double): Heightmap {
+    val probe = MapExtent(zoom, 0.0, 0.0)
+    val nw = probe.sampleAt(west, north)
+    val se = probe.sampleAt(east, south)
+    val x0 = (nw.x / 256).toInt()
+    val y0 = (nw.y / 256).toInt()
+    val x1 = (se.x / 256).toInt()
+    val y1 = (se.y / 256).toInt()
+    return Heightmap.terrarium(zoom, x0, y0, x1 - x0 + 1, y1 - y0 + 1).croppedTo(west, south, east, north)
+}
+
+/** The samples of this map inside the box [west]..[east], [south]..[north] (degrees); needs [Heightmap.geo]. */
+fun Heightmap.croppedTo(west: Double, south: Double, east: Double, north: Double): Heightmap {
+    val a = project(west, north)
+    val b = project(east, south)
+    val cx = a.x.toInt().coerceIn(0, width - 2)
+    val cy = a.y.toInt().coerceIn(0, height - 2)
+    return cropped(cx, cy, (b.x.toInt() - cx + 1).coerceIn(2, width - cx), (b.y.toInt() - cy + 1).coerceIn(2, height - cy))
+}
+
 /** Grid point of longitude [lon], latitude [lat] (degrees); needs [Heightmap.geo]. */
 fun Heightmap.project(lon: Double, lat: Double): Vec2 =
     (geo ?: error("this heightmap has no map extent; load it with Heightmap.terrarium")).sampleAt(lon, lat)
@@ -203,7 +229,7 @@ class Relief(val map: Heightmap, val style: ReliefStyle = ReliefStyle(), ao: Flo
 
     /** Slope light, `0..1`: the cosine between each cell's surface normal and the sun. */
     val lambert: FloatArray by lazy {
-        FloatArray(w * h) { k ->
+        parallelFill(w, h) { k ->
             val i = k % w
             val j = k / w
             val gx = (s(i + 1, j) - s(i - 1, j)) / 2.0
@@ -244,7 +270,7 @@ class Relief(val map: Heightmap, val style: ReliefStyle = ReliefStyle(), ao: Flo
         val dy = -cos(az)
         val r = Math.toRadians(style.sunSize / 2.0)
         val far = hypotOf(w, h)
-        FloatArray(w * h) { k ->
+        parallelFill(w, h) { k ->
             val hz = horizon(k % w, k / w, dx, dy, far, alt + r)
             if (r <= 0.0) (if (hz < alt) 1f else 0f)
             else ((alt + r - hz) / (2 * r)).coerceIn(0.0, 1.0).toFloat()
@@ -259,7 +285,7 @@ class Relief(val map: Heightmap, val style: ReliefStyle = ReliefStyle(), ao: Flo
         ao ?: run {
             val n = max(1, style.aoDirections)
             val dirs = Array(n) { d -> (2 * PI * d / n).let { doubleArrayOf(cos(it), sin(it)) } }
-            FloatArray(w * h) { k ->
+            parallelFill(w, h) { k ->
                 var sky = 0.0
                 for (d in dirs) {
                     val hz = horizon(k % w, k / w, d[0], d[1], style.aoRadius, -PI / 2).coerceAtLeast(0.0)
@@ -306,21 +332,64 @@ class Relief(val map: Heightmap, val style: ReliefStyle = ReliefStyle(), ao: Flo
         return argb(r, g, b)
     }
 
+    // the combined light per sample, kept so every pixel of an image can interpolate it
+    private val lightField: FloatArray by lazy { parallelFill(w, h) { light(it).toFloat() } }
+
     /**
-     * The relief as an image, [pixelsPerSample] pixels to a grid unit (bilinear between samples),
-     * with [lines] (in grid units: an engraving, [projected] geography) drawn over it by Field's
-     * own FLine renderer.
+     * The relief as an image, [pixelsPerSample] pixels to a grid unit, with [lines] (in grid units:
+     * an engraving, [projected] geography) drawn over it by Field's own FLine renderer.
+     *
+     * Every pixel is worked out where it falls: the light passes are interpolated bilinearly
+     * between samples, the colour comes from the interpolated height, and the coast is antialiased
+     * by how far the pixel is from the height's zero crossing (height above the sea over the
+     * slope, in pixels), so land meets sea along a smooth line instead of cell by cell.
+     * [perCell] instead colours whole samples and blends the colours, which is how this function
+     * worked before 2026-12-06 and gives a stair-stepped coast; it is kept for comparison.
      */
-    fun image(layer: ReliefLayer = ReliefLayer.SHADED, pixelsPerSample: Double = 1.0, lines: List<FLine> = emptyList()): RasterImage {
+    fun image(layer: ReliefLayer = ReliefLayer.SHADED, pixelsPerSample: Double = 1.0, lines: List<FLine> = emptyList(), perCell: Boolean = false): RasterImage {
         val iw = max(2, (w * pixelsPerSample).roundToInt())
         val ih = max(2, (h * pixelsPerSample).roundToInt())
-        val cells = IntArray(w * h) { argb(it, layer) }
-        val px = IntArray(iw * ih) { p ->
-            val x = ((p % iw) + 0.5) / pixelsPerSample - 0.5
-            val y = ((p / iw) + 0.5) / pixelsPerSample - 0.5
-            bilinearArgb(cells, w, h, x, y)
+        val px = IntArray(iw * ih)
+        if (perCell) {
+            val cells = IntArray(w * h) { argb(it, layer) }
+            for (p in px.indices) {
+                val x = ((p % iw) + 0.5) / pixelsPerSample - 0.5
+                val y = ((p / iw) + 0.5) / pixelsPerSample - 0.5
+                px[p] = bilinearArgb(cells, w, h, x, y)
+            }
+        } else {
+            val field = when (layer) {
+                ReliefLayer.LAMBERT -> lambert
+                ReliefLayer.SHADOWS -> shadows
+                ReliefLayer.AMBIENT_OCCLUSION -> ambientOcclusion
+                ReliefLayer.LIGHT, ReliefLayer.SHADED -> lightField
+            }
+            java.util.stream.IntStream.range(0, ih).parallel().forEach { j ->
+                val y = (j + 0.5) / pixelsPerSample - 0.5
+                for (i in 0 until iw) {
+                    val x = (i + 0.5) / pixelsPerSample - 0.5
+                    val l = bilinear(field, w, h, x, y)
+                    px[j * iw + i] = if (layer == ReliefLayer.SHADED) shadedAt(x, y, l, pixelsPerSample) else grey(l)
+                }
+            }
         }
         return if (lines.isEmpty()) RasterImage(px, iw, ih) else overlay(RasterImage(px, iw, ih), lines, pixelsPerSample)
+    }
+
+    // the colour at grid point (x, y) under light l, with the coast antialiased over one pixel
+    private fun shadedAt(x: Double, y: Double, l: Double, pixelsPerSample: Double): Int {
+        val hgt = map.at(x, y)
+        val g = map.gradient(x, y)
+        val slope = max(1e-6, sqrt((g.x * g.x + g.y * g.y).toDouble()))
+        val land = (0.5 + (hgt - map.seaLevel) / slope * pixelsPerSample).coerceIn(0.0, 1.0)
+        val t = ((hgt - map.seaLevel) / max(1e-9, 1.0 - map.seaLevel)).coerceIn(0.0, 1.0)
+        val ground = ramp(t)
+        val ls = 0.85 + 0.15 * l
+        val warm = l * l
+        val r = (ground[0] * (0.18 + 0.95 * l) + 0.10 * warm) * land + SEA[0] * (0.18 + 0.95 * ls) * (1 - land)
+        val gg = (ground[1] * (0.20 + 0.92 * l) + 0.07 * warm) * land + SEA[1] * (0.20 + 0.92 * ls) * (1 - land)
+        val b = (ground[2] * (0.32 + 0.75 * l) + 0.02 * warm) * land + SEA[2] * (0.32 + 0.75 * ls) * (1 - land)
+        return argb(r, gg, b)
     }
 
     /** Each pass of the last [image]'s inputs computed, timed: `"lambert 3 ms, shadows 40 ms, ..."`. */
@@ -379,6 +448,23 @@ fun besides(vararg images: RasterImage, gap: Int = 12, background: Int = 0xFFF4E
         x0 += im.width + gap
     }
     return RasterImage(out, w, h)
+}
+
+// a w x h grid of floats, rows filled in parallel: every pass here is independent per sample
+private inline fun parallelFill(w: Int, h: Int, crossinline f: (Int) -> Float): FloatArray {
+    val out = FloatArray(w * h)
+    java.util.stream.IntStream.range(0, h).parallel().forEach { j -> for (i in 0 until w) out[j * w + i] = f(j * w + i) }
+    return out
+}
+
+private fun bilinear(a: FloatArray, w: Int, h: Int, x: Double, y: Double): Double {
+    val cx = x.coerceIn(0.0, w - 1.0)
+    val cy = y.coerceIn(0.0, h - 1.0)
+    val i = min(cx.toInt(), w - 2)
+    val j = min(cy.toInt(), h - 2)
+    val u = cx - i
+    val v = cy - j
+    return (a[j * w + i] * (1 - u) + a[j * w + i + 1] * u) * (1 - v) + (a[(j + 1) * w + i] * (1 - u) + a[(j + 1) * w + i + 1] * u) * v
 }
 
 private fun hypotOf(w: Int, h: Int) = sqrt((w * w + h * h).toDouble())

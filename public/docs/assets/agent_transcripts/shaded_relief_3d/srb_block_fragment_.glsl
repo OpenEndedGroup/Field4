@@ -13,23 +13,27 @@ layout(push_constant) uniform matrices {
 
 void main() {
     vec2 half_ = pc.size * 0.5;
-    float e = 0.02;
+    float e = 0.1;
     if (world.y < -pc.base + e) {
         // the floor
-        fragColor = vec4(0.18, 0.15, 0.13, 1);
+        fragColor = vec4(0.16, 0.13, 0.11, 1);
         return;
     }
     bool wallX = abs(abs(world.x) - half_.x) < e;
     bool wallZ = abs(abs(world.z) - half_.y) < e;
     if (wallX || wallZ) {
-        // the walls: earth below the sea line, a paler band above it, each face lit a little differently
-        float face = wallZ ? (world.z > 0.0 ? 0.95 : 0.55) : (world.x > 0.0 ? 0.7 : 0.8);
-        vec3 earth = world.y < 0.0 ? mix(vec3(0.30, 0.24, 0.19), vec3(0.45, 0.37, 0.29), (world.y + pc.base) / pc.base)
-        : vec3(0.62, 0.55, 0.44);
+        // the walls: wavy strata of earth, darker with depth, each face lit a little differently
+        float along = wallZ ? world.x : world.z;
+        float depth = clamp(-world.y / pc.base, 0.0, 1.0);
+        float band = fract(world.y * 0.045 + 0.35 * sin(along * 0.0105) + 0.15 * sin(along * 0.0335));
+        vec3 light = vec3(0.70, 0.60, 0.47);
+        vec3 dark = vec3(0.47, 0.38, 0.29);
+        vec3 earth = mix(light, dark, smoothstep(0.35, 0.65, band)) * (1.0 - 0.35 * depth);
+        float face = wallZ ? (world.z > 0.0 ? 1.0 : 0.6) : (world.x > 0.0 ? 0.78 : 0.86);
         fragColor = vec4(earth * face, 1);
         return;
     }
-    // the top: the shaded relief, one texel per half sample
+    // the top: the shaded relief, one texel a sample
     vec2 uv = world.xz / pc.size + 0.5;
     fragColor = vec4(texture(reliefTexture, uv).rgb, 1);
 }

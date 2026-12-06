@@ -278,13 +278,13 @@ audio engine. See [Weights, then lock what you liked](pattern_language.md#weight
 ### shaded_relief
 
 **Shaded relief of Corsica, lit like Rayshader.** The relief sections of
-[engraved maps](engraved_atlas.md#light-and-shadow) as four boxes: "light passes" shows slope light,
-cast shadows, ambient occlusion and their product; "shaded relief" the colour relief with the
-engraving printed over it; "geography" towns, a railway and Monte Cinto drawn in longitude and
-latitude and projected onto the map; and "sun slider" moves the sun. Downloads two terrain tiles
-on first run.
+[engraved maps](engraved_atlas.md#light-and-shadow) as five boxes: "light passes" shows slope
+light, cast shadows, ambient occlusion and their product; "shaded relief" the colour relief with
+the engraving printed over it; "before and after" the coast around Calvi from the old and new
+maps; "geography" towns, a railway and Monte Cinto drawn in longitude and latitude and projected
+onto the map; and "sun slider" moves the sun. Downloads the zoom 11 and 12 terrain tiles (about 110) on first run.
 
-![Four grey copies of Corsica: slope light, cast shadows, ambient occlusion and their product](assets/engraved_atlas/relief_layers.png)
+![Four grey views of north-west Corsica: slope light, cast shadows, ambient occlusion and their product](assets/engraved_atlas/relief_layers.png)
 
 [Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief/metadata.edn) ·
 [Walkthrough](engraved_atlas.md#light-and-shadow)
@@ -4815,7 +4815,9 @@ which draws it. Needs a GPU.
 **Corsica as a solid relief block.** [In three dimensions](engraved_atlas.md#in-three-dimensions)
 on the Vulkan renderer: a renderer and "relief block", a mesh from `reliefBlock` whose top is
 textured with the CPU shaded relief. Drag to orbit, with sliders for the sun and for turning the
-block. Needs a GPU, and downloads two terrain tiles on first run.
+block. Needs a GPU, and downloads the zoom 11 terrain tiles (98) on first run.
+
+![Corsica as a solid block, shaded relief on top and striped earth walls](assets/engraved_atlas/relief_block.png)
 
 [Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief_3d/metadata.edn) ·
 [Walkthrough](engraved_atlas.md#in-three-dimensions)

@@ -3,9 +3,17 @@ geography: towns, the railway and Monte Cinto drawn in longitude and latitude an
 */
 import afield.geometry.terrain.*
 
-val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
-val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
-val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(2.0)))
+/*
+Corsica at zoom 11: every terrain tile over the island (98 of them, cached after the first run),
+cropped to it, about 57 m a sample. The tiles store the sea as 0 m, so the coast is put just
+above it; then the sea is made shallow and the heights put in 0..1
+*/
+val map =
+    Heightmap.terrariumArea(zoom = 11, west = 8.50, south = 41.33, east = 9.60, north = 43.05)
+        .withSeaLevel(0.5)
+        .floored(-20.0)
+        .normalized()
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(3.0), aoRadius = 60.0))
 val ink = vec(0.45, 0.08, 0.06, 1.0)
 
 // longitude, latitude in degrees
@@ -25,29 +33,29 @@ val rail = [
     polylineFrom([ponteLeccia, towns["Calvi"]!!]),
 ].onEach {
     it.color = ink
-    it.thickness = 1.6
+    it.thickness = 6.0
 }
 val marks = ArrayList<FLine>()
 for ((name, lonLat) in towns) {
     val p = map.project(lonLat.x.toDouble(), lonLat.y.toDouble())
     marks +=
-        FLine().circle(p.x, p.y, 2.2).also {
+        FLine().circle(p.x, p.y, 12.0).also {
             it.filled = true
             it.color = ink
         }
-    marks += atlasLabel(name, p.x + 4.0, p.y + 2.0, size = 7.0, ink = ink)
+    marks += atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, ink = ink).also { it.thickness = 3.0 }
 }
 val cinto = map.project(8.946, 42.379)
 marks +=
     FLine()
-        .moveTo(cinto.x, cinto.y - 4)
-        .lineTo(cinto.x + 3.5, cinto.y + 2.5)
-        .lineTo(cinto.x - 3.5, cinto.y + 2.5)
-        .lineTo(cinto.x, cinto.y - 4)
+        .moveTo(cinto.x, cinto.y - 22)
+        .lineTo(cinto.x + 20, cinto.y + 14)
+        .lineTo(cinto.x - 20, cinto.y + 14)
+        .lineTo(cinto.x, cinto.y - 22)
         .also {
             it.color = vec(0.1, 0.1, 0.1, 1.0)
-            it.thickness = 1.2
+            it.thickness = 5.0
         }
 
-val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0, lines = map.projected(rail) + marks)
+val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
 showImage(picture.pixels, picture.width, picture.height, "relief")
