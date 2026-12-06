@@ -167,7 +167,8 @@ operations:
                     it.filled = true
                     it.color = ink
                 }
-            marks += atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, ink = ink).also { it.thickness = 3.0 }
+            marks +=
+                atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, font = "timesr", ink = ink).also { it.thickness = 3.0 }
         }
         val cinto = map.project(8.946, 42.379)
         marks +=

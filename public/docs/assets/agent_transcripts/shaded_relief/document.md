@@ -196,7 +196,7 @@ From `code`
 geography: towns, the railway and Monte Cinto drawn in longitude and latitude and projected onto the relief.
 
 ```edn [field-box id="srl_geo" role="properties"]
-{"id" "srl_geo" "index" 4 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 61 "characters" 2194 "sha256" "1ffb55490f25eb3567bb72b8a9eddd18ef29e09f3349ddbccab118fc481d77cd"}]}
+{"id" "srl_geo" "index" 4 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 62 "characters" 2219 "sha256" "219fd987abf1e8ebf0046f152131222238f11bf16daa8e2996f80a5dbf36a2f9"}]}
 ```
 
 ```kotlin [field-property box="srl_geo" name="code" path="srl_geo_code_.kt"]
@@ -245,7 +245,8 @@ for ((name, lonLat) in towns) {
             it.filled = true
             it.color = ink
         }
-    marks += atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, ink = ink).also { it.thickness = 3.0 }
+    marks +=
+        atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, font = "timesr", ink = ink).also { it.thickness = 3.0 }
 }
 val cinto = map.project(8.946, 42.379)
 marks +=

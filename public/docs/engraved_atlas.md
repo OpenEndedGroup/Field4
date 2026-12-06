@@ -580,7 +580,7 @@ Corsica and straight segments between the stations of its railway (Ajaccio, Cort
 then Bastia and Calvi; the real track winds more) are drawn in degrees and projected. The triangle
 is Monte Cinto, the island's summit:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_geography.png" alt="Colour shaded relief of Corsica with a dark red line joining Ajaccio, Corte, Ponte-Leccia, Bastia and Calvi, round markers at six towns with italic names beside them, and a small triangle on Monte Cinto among the highest peaks in the north-west of the island" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-geography"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_geography.png" alt="Colour shaded relief of Corsica with a dark red line joining Ajaccio, Corte, Ponte-Leccia, Bastia and Calvi, round markers at six towns with upright names beside them, and a small triangle on Monte Cinto among the highest peaks in the north-west of the island" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" scale="1" embed=true name="engraved-atlas-relief-geography"}
 import afield.geometry.terrain.*
 
 /*
@@ -623,7 +623,8 @@ for ((name, lonLat) in towns) {
             it.filled = true
             it.color = ink
         }
-    marks += atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, ink = ink).also { it.thickness = 3.0 }
+    marks +=
+        atlasLabel(name, p.x + 20.0, p.y + 12.0, size = 40.0, font = "timesr", ink = ink).also { it.thickness = 3.0 }
 }
 val cinto = map.project(8.946, 42.379)
 marks +=
@@ -698,7 +699,7 @@ walls with wavy strata of earth. Drag in the window to orbit, scroll to zoom. Th
 spins the block, and the **sun** sliders light it again. That takes about a second on the whole
 island, so it runs on its own thread and the texture is uploaded when it is done.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_block.png" alt="Corsica as a solid block on the Vulkan renderer, seen from the south-east: the colour shaded relief on top, with green lowlands and brown sunlit ridges running down the middle of the island and Cap Corse at the far end, on a pale blue sea, and two tan walls of the block in front" timeout="300" capture="native-window" native-wait-frames="60" trim-native=true max-width="1600" embed=true name="engraved-atlas-relief-block" macro-file="../../dev_docs/agents/transcripts/shaded_relief_3d.yaml" capture-box="srb_renderer"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_block.png" alt="Corsica as a solid block on the Vulkan renderer, seen low from the south: the mountain spine in profile running away to Cap Corse at the far end, green lowlands and brown ridges on a pale blue sea, and a strip of striped tan wall along the near edge" timeout="300" capture="native-window" native-wait-frames="60" trim-native=true max-width="1600" embed=true name="engraved-atlas-relief-block" macro-file="../../dev_docs/agents/transcripts/shaded_relief_3d.yaml" capture-box="srb_renderer"}
 // dev_docs/agents/transcripts/shaded_relief_3d.yaml: the starting point, as it opens
 ```
 
@@ -718,7 +719,7 @@ slope it shades. The shading already shows where the light falls, so this plate 
 slope that is not flat (`minDarkness = 0.06`), with the shadowed side still heavier. Lines drawn exactly on a surface lose the depth test to it about half the time, so
 the strokes box's vertex shader does what a polygon offset would: it slides each end of a stroke
 a little along its line of sight towards the eye (`depthBias`, 0.4% of its distance). The stroke
-lands on the same pixel, but in front of the terrain. The terrain box's **colour** slider runs from bare paper to the full style.
+lands on the same pixel, but in front of the terrain. That only works if the depth buffer is finer than the bias: the camera's default near plane of 0.001 leaves it about two units coarse out at the island, which hid most of the strokes, so **atlas layers** sets `p.zNear = 1.0`. `drape` also cuts each stroke into pieces a quarter of a sample long and lifts them onto the mesh's own flat triangles (`meshHeight`), not the smoother bilinear surface, so no stretch of stroke runs inside a slope. The terrain box's **colour** slider runs from bare paper to the full style.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/terrain3d.png" alt="Corsica in 3D seen from the south on the Vulkan renderer: a green and ochre relief of ridges and valleys rising out of a flat blue sea, dark hachure strokes lying on the slopes and faint ripple lines on the water around the coast" timeout="300" capture="native-window" native-wait-frames="120" trim-native=true max-width="1600" embed=true name="engraved-atlas-terrain3d" macro-file="../../dev_docs/agents/transcripts/engraved_terrain_3d.yaml" capture-box="eat_renderer"}
 // dev_docs/agents/transcripts/engraved_terrain_3d.yaml: the starting point, as it opens

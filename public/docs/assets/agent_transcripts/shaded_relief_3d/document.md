@@ -46,7 +46,7 @@ zoom; "turn" spins it on its own, and the sun sliders re-light the texture (a fe
 worked out off the render loop). Needs the renderer box as its parent.
 
 ```edn [field-box id="srb_block" role="properties"]
-{"id" "srb_block" "index" 1 "name" "relief block" "parents" ["root" "srb_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "srb_renderer"} "name" "relief block" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "srb_block_vertex_.glsl" "lines" 16 "characters" 353 "sha256" "3dfe4c607acd99d8e3304c43cb5bb41422a7554677374210e1e9ac05a2b5569a"} {"name" "fragment" "language" "glsl" "path" "srb_block_fragment_.glsl" "lines" 39 "characters" 1370 "sha256" "55b14c1b575b4af029a0401ba8010827e2342e49f9cc53883342016298ee7d79"} {"name" "code" "language" "kotlin" "path" "srb_block_code_.kt" "lines" 98 "characters" 3510 "sha256" "bd77cd19d8f206870a2060c56c9daf1d286b1e0f018799ae256e2c2ebaed16ee"}]}
+{"id" "srb_block" "index" 1 "name" "relief block" "parents" ["root" "srb_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "srb_renderer"} "name" "relief block" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "srb_block_vertex_.glsl" "lines" 16 "characters" 353 "sha256" "3dfe4c607acd99d8e3304c43cb5bb41422a7554677374210e1e9ac05a2b5569a"} {"name" "fragment" "language" "glsl" "path" "srb_block_fragment_.glsl" "lines" 39 "characters" 1370 "sha256" "55b14c1b575b4af029a0401ba8010827e2342e49f9cc53883342016298ee7d79"} {"name" "code" "language" "kotlin" "path" "srb_block_code_.kt" "lines" 98 "characters" 3540 "sha256" "1c61e05c301ec714476bc719bd1ef86d7b15d17666a6690610c25cc586f09385"}]}
 ```
 
 ```glsl [field-property box="srb_block" name="vertex" path="srb_block_vertex_.glsl"]
@@ -158,10 +158,10 @@ m.set(block.vertexCount, block.triangleCount) {
     )
 }
 
-// looking at the island from the south-east, north away from the eye
+// low over the south end, the near wall in front, the mountains in profile; north away from the eye
 val camera = Camera()
-camera.at = vec(1400, 1050, 2350)
-camera.target = vec(0, -100, 150)
+camera.at = vec(250, 420, 1750)
+camera.target = vec(20, -400, 700)
 // the block is hundreds of units across: a near plane of 10 keeps the depth buffer fine enough
 // that the sea does not fight the floor below it
 camera.p.zNear = 20.0

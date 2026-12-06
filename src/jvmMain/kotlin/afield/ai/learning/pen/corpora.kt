@@ -45,6 +45,15 @@ class HersheyFont private constructor(val name: String, private val glyphs: List
     fun strokes(c: Char): List<List<IntArray>>? = glyphs.getOrNull(c.code - 32)?.strokes
 
     /**
+     * How far [text] moves the pen after drawing [c] at [size]: the glyph's right bearing minus its
+     * left, scaled as [text] scales it. A character the font lacks advances 0.
+     */
+    fun advance(c: Char, size: Double): Double {
+        val g = glyphs.getOrNull(c.code - 32) ?: return 0.0
+        return (g.right - g.left) * size / 21.0
+    }
+
+    /**
      * [text] as one [FLine], a subpath per stroke, starting at [at]. [size] is the height of a
      * capital in drawing units.
      */

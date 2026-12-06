@@ -143,10 +143,10 @@ operations:
             )
         }
 
-        // looking at the island from the south-east, north away from the eye
+        // low over the south end, the near wall in front, the mountains in profile; north away from the eye
         val camera = Camera()
-        camera.at = vec(1400, 1050, 2350)
-        camera.target = vec(0, -100, 150)
+        camera.at = vec(250, 420, 1750)
+        camera.target = vec(20, -400, 700)
         // the block is hundreds of units across: a near plane of 10 keeps the depth buffer fine enough
         // that the sea does not fight the floor below it
         camera.p.zNear = 20.0
