@@ -32,6 +32,21 @@ boxes, examples, docs and starting places.
 For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PASS.md) and the
 [agent guide](../../AGENTS.md).
 
+- **Collection literals, not factories.** Write `[0.50, 0.35, 0.42]`, never `listOf`, `arrayOf`,
+  `doubleArrayOf`, `intArrayOf`, `floatArrayOf` or `mutableListOf(…)` with arguments. Where nothing
+  supplies the type, declare it: `val truth: DoubleArray = [0.50, 0.35, 0.42]`. A parameter type
+  supplies it for you: `withValues([0.45, 1.90, 0.16])`. `checkBoxIdioms` rewrites `listOf` in
+  docs (`list_literals` in `tools/check_box_idioms.py`); this line retires when that rule also
+  covers the array and mutable factories.
+- **No fully qualified `kotlin.math`.** Write `import kotlin.math.*` and then bare `cos`, `sin`,
+  `PI`. Box code does not have `kotlin.math` in scope by default. This line retires when
+  `checkBoxIdioms` flags `kotlin.math.<name>(` inside a fence.
+- **Tables and code listings in output are `markdown(…)`, not hand-built HTML.** Use a heading per
+  row, a fenced `~~~kotlin` block per program, and `:::row` … `---` … `:::end` for side-by-side
+  columns. Do not use a `pre()` helper, `<table>`/`<tr>`/`<td>` strings, or inline `style=`
+  colours. `Box.markdown` (`afield/ui/output/MarkdownOutput.kt`) escapes code fences and applies
+  Field's design tokens. This line retires when `checkBoxIdioms` flags `<table`, `<td` or
+  `<pre style` in a string passed to `display(…)`.
 - **Legends over a `three { }` scene are `markdown("""…""", corner = …)`, not `overlay("<div style=…>")`.** The panel is already styled in the viewer's font, folds to its heading, and takes `{bad:…}`-style roles; never set a `font-family`.
 
 For a type that several Kotlin boxes use, prefer a shared Kotlin declarations box. Its code is

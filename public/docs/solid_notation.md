@@ -704,8 +704,8 @@ This fit samples a target shape made from the template itself, starts from wrong
 three parameters, and recovers them:
 
 ```diffstatic {data-lang=kotlin}
-val target = template.withValues(doubleArrayOf(0.45, 1.90, 0.16)).sampleField(count = 2400, seed = 91)
-val fit = template.fitParameters(target, start = doubleArrayOf(0.26, 1.05, 0.34))
+val target = template.withValues([0.45, 1.90, 0.16]).sampleField(count = 2400, seed = 91)
+val fit = template.fitParameters(target, start = [0.26, 1.05, 0.34])
 
 fit.report()
 
@@ -742,8 +742,8 @@ val template =
         }
         .orThrow()
 
-val truth = doubleArrayOf(0.45, 1.90, 0.16)
-val seed = doubleArrayOf(0.26, 1.05, 0.34) // wrong by 42%, 45% and 112%
+val truth: DoubleArray = [0.45, 1.90, 0.16]
+val seed: DoubleArray = [0.26, 1.05, 0.34] // wrong by 42%, 45% and 112%
 
 // The target is a bag of points with a signed distance at each. Nothing below sees `truth` again.
 val target = template.withValues(truth).sampleField(count = 2400, seed = 91)
@@ -798,7 +798,7 @@ val model =
 
 val fit = model.fitParameters(
     target,
-    start = doubleArrayOf(1.35, 1.60, 0.42, 25.0),
+    start = [1.35, 1.60, 0.42, 25.0],
     SolidFitOptions(method = OptimizeMethod.ADAM, iterations = 6000, learningRate = 0.015),
 )
 
@@ -837,7 +837,7 @@ val model =
         }
         .orThrow()
 
-val seed = doubleArrayOf(1.35, 1.60, 0.42, 25.0)
+val seed: DoubleArray = [1.35, 1.60, 0.42, 25.0]
 val fit = model.fitParameters(
     target,
     seed,
@@ -893,7 +893,7 @@ val model =
 
 val fit = model.fitParameters(
     target,
-    doubleArrayOf(1.35, 1.60, 0.42, 25.0),
+    [1.35, 1.60, 0.42, 25.0],
     SolidFitOptions(method = OptimizeMethod.ADAM, iterations = 6000, learningRate = 0.015),
 )
 
@@ -1009,7 +1009,7 @@ no normals, no correspondence, some noise:
 
 ```diffstatic {data-lang=kotlin}
 val cloud = target.samplePointCloud(count = 3000, seed = 4, noise = 0.004)
-val fit = template.fitToPointCloud(cloud, start = doubleArrayOf(0.3, 1.1, 0.4))
+val fit = template.fitToPointCloud(cloud, start = [0.3, 1.1, 0.4])
 ```
 
 The loss is \( f(p_i)^2 \) averaged over the cloud, and everything that goes wrong follows from what it
@@ -1047,8 +1047,8 @@ val template =
         }
         .orThrow()
 
-val truth = doubleArrayOf(0.50, 0.35, 0.42)
-val seed = doubleArrayOf(0.30, 0.56, 0.20)
+val truth: DoubleArray = [0.50, 0.35, 0.42]
+val seed: DoubleArray = [0.30, 0.56, 0.20]
 
 // The view from one side: everything right of x = 0.10 is never seen.
 val cloud = template.withValues(truth).samplePointCloud(count = 4000, seed = 4).filter { x, _, _ -> x < 0.10 }
@@ -1063,13 +1063,14 @@ println(fit.report())
 // Each cloud point drawn as a tiny octahedron, so the cloud can sit in a mesh panel.
 fun dots(c: SolidPointCloud, r: Float = 0.014f): TriMesh {
     val pos = FloatArray(c.size * 18)
-    val faces = intArrayOf(0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5)
+    val faces: IntArray = [0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]
     val idx = IntArray(c.size * 24)
     for (i in 0 until c.size) {
         val x = c.xs[i].toFloat()
         val y = c.ys[i].toFloat()
         val z = c.zs[i].toFloat()
-        floatArrayOf(x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r).copyInto(pos, i * 18)
+        val corners: FloatArray = [x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r]
+        corners.copyInto(pos, i * 18)
         for (k in faces.indices) idx[i * 24 + k] = i * 6 + faces[k]
     }
     return TriMesh(pos, idx)
@@ -1119,8 +1120,8 @@ val template = smoothUnion(
 }
     .orThrow()
 
-val truth = doubleArrayOf(0.50, 0.35, 0.42)
-val seed = doubleArrayOf(0.30, 0.56, 0.20)
+val truth: DoubleArray = [0.50, 0.35, 0.42]
+val seed: DoubleArray = [0.30, 0.56, 0.20]
 
 // The same one-sided view, now with Gaussian jitter of 0.02 on every point.
 val cloud =
@@ -1134,13 +1135,14 @@ for ((i, name) in template.names.withIndex()) {
 
 fun dots(c: SolidPointCloud, r: Float = 0.014f): TriMesh {
     val pos = FloatArray(c.size * 18)
-    val faces = intArrayOf(0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5)
+    val faces: IntArray = [0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]
     val idx = IntArray(c.size * 24)
     for (i in 0 until c.size) {
         val x = c.xs[i].toFloat()
         val y = c.ys[i].toFloat()
         val z = c.zs[i].toFloat()
-        floatArrayOf(x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r).copyInto(pos, i * 18)
+        val corners: FloatArray = [x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r]
+        corners.copyInto(pos, i * 18)
         for (k in faces.indices) idx[i * 24 + k] = i * 6 + faces[k]
     }
     return TriMesh(pos, idx)
@@ -1167,6 +1169,312 @@ The printed errors show what the noise costs. `left` comes back at `0.352059` an
 `0.500569`, errors of `+0.0021` and `+0.0006`: larger than the clean run's `4e-4`, still a
 fraction of the `0.02` jitter, because two thousand points average it out. `right` is `0.200000` again. Noise makes the parts of the shape you can see a little less
 certain; it does nothing for the part you cannot.
+
+### Recovering the program {#recovering-the-program}
+
+`fitParameters` tunes the numbers in a program you wrote. It can't add a hole your program doesn't
+have, drop a boss it has one too many of, or decide the part is a turning rather than a block.
+`searchProgram` handles that discrete half: give it a `SolidSamples` and it returns a
+construction program, made of blocks, Z cylinders, extruded polygon prisms and revolved polygon
+profiles, all joined and then cut. You get the program back as box code.
+
+Here are the four parts this section recovers, and under each one what the search is given: 900
+points from `sampleSurfaceField`, each with its signed distance to the part. Only the points inside
+the part are drawn here. The search never sees the solid in the top row, only its samples:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_targets.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val hexagon = Profile.ngon(6, 0.8)
+val parts = [
+    "L-bracket with a hole" to
+        cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15),
+    "plate with two bosses" to
+        cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) + cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+        cylinder(0.6, 0.25).at(0.6, 0.0, 0.55),
+    "hexagonal nut" to hexagon.extruded(0.5) - cylinder(0.8, 0.35).at(0.0, 0.0, 0.25),
+    "flanged turned part" to
+        Profile.polygon([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)])
+            .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6),
+]
+
+// Each inside sample drawn as a tiny octahedron, so the samples can sit in a mesh panel.
+fun dots(s: SolidSamples, r: Float = 0.02f): TriMesh {
+    val inside = s.distances.indices.filter { s.distances[it] <= 0.0 }
+    val pos = FloatArray(inside.size * 18)
+    val faces: IntArray = [0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]
+    val idx = IntArray(inside.size * 24)
+    inside.forEachIndexed { n, i ->
+        val x = s.xs[i].toFloat()
+        val y = s.ys[i].toFloat()
+        val z = s.zs[i].toFloat()
+        val corners: FloatArray = [x + r, y, z, x - r, y, z, x, y + r, z, x, y - r, z, x, y, z + r, x, y, z - r]
+        corners.copyInto(pos, n * 18)
+        for (k in faces.indices) idx[n * 24 + k] = n * 6 + faces[k]
+    }
+    return TriMesh(pos, idx)
+}
+
+val samples = parts.map { (_, part) -> part.sampleSurfaceField(count = 900, seed = 3) }
+threeGrid(
+    *(parts.map { (name, part) -> name to part.march(resolution = 56, margin = 0.05) } +
+        parts.zip(samples).map { (p, s) -> "${p.first} · samples" to dots(s) }).toTypedArray(),
+    channel = "structure_targets",
+    columns = 4,
+    height = 460,
+    sharedScale = true,
+    view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![Eight small renders in two rows of four, grey on a dark background. Top row, the four target solids: an L-bracket with a round hole through its base, a flat plate with two upright cylindrical bosses, a hexagonal nut with a round bore, and a turned part with a wide flange, a narrower cylinder above it and a bore down the middle. Bottom row, under each solid, a sparse scatter of grey dots: the inside samples of that part, tracing its outline loosely, with the nut's bore and the bracket's L visible as gaps and edges](assets/solid_notation/structure_targets.png)
+
+The method comes from *ICAD* ([arXiv 2611.37246](https://arxiv.org/abs/2611.37246), CC-BY-4.0). The
+paper publishes no code, so this implementation follows its description:
+
+1. **Detectors** read the samples and propose whole programs: the bounding block and cylinder of
+   the inside points, the best regular 3- to 8-gon prism, a stepped revolution read off the largest
+   radius in each z slice, and the bottom and top slab of a plate. Each one is fitted, then offered
+   again with a through-bore cut wherever it holds material the target lacks.
+2. **A genetic search** changes the structure. It adds a feature where material is missing, cuts
+   one (often a through-bore) where there is too much, removes a feature, flips one between join
+   and cut, swaps a block for a cylinder, adds or drops a profile vertex, or snaps a prism to a
+   regular polygon. Each generation is one `PopulationSearch.evolve` call, and the population is
+   cut back one structure at a time, so a freshly added hole is not crowded out by jittered copies
+   of the leader.
+3. **Gradient descent** refines the top half of every generation through `fitParameters`, and the
+   fitted numbers go back into the genome.
+4. **A post-pass** removes each feature whose removal costs nothing, tries each feature as a
+   cylinder and as a block, and drops profile vertices that do not earn their place. Removing
+   features is also how a swallowed child under a hard union goes (see
+   [What makes a parameter refuse to move](#what-makes-a-parameter-refuse-to-move)): taking it out
+   changes nothing.
+
+Fitness is minus the banded mean squared distance, measured in units of the target's own. Two costs
+are subtracted from it: a small one per feature, and one for any feature that reaches outside the
+part's bounds. The second is what stops the search from trimming a body with a cut ten times the
+size of the part.
+
+Sample the target near its surface with `sampleSurfaceField`, not uniformly with `sampleField`:
+
+```diffstatic {data-lang=kotlin}
+val target = part.sampleSurfaceField(count = 900, seed = 3) // the search sees only this
+val result = target.searchProgram()
+
+println(result.report())
+result.best.toExpr() // an ordinary SolidExpr
+result.best.toCode() // the same program as box code
+```
+
+Uniform samples spend almost nothing on a small feature. A 0.22 radius hole through a 0.3 plate
+holds about five of 1200 uniform points, so the true three-feature bracket scores worse than the
+same bracket without its hole: -0.0120 against -0.0104. A search on that objective stops at the
+second generation, and it is right to stop. `sampleSurfaceField` puts 70% of its points within 6%
+of the part's size of the surface. On those samples the true bracket scores -0.0120 and the bracket
+without its hole scores -0.0254, so the hole is worth finding.
+
+The result to look at is the program, not the picture. Below, each part is written as a
+`SolidProgram` (the same feature vocabulary the search uses: `SolidFeature.block`, `cylinder`,
+`prism` and `revolve`, with `.cut()` for a subtraction), turned into a solid, and sampled.
+The search sees only those samples. Both columns are printed by the same `toCode()`, on the left
+for the program that made the part and on the right for the program the search returned. Under
+the table each target is rendered next to the solid the search's program makes:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_programs.png" wait="90.0" timeout="300" capture="box" open-outputs="true" padding="20" scale="1.5"}
+:::static
+import afield.lang.solidsl.*
+import kotlin.math.*
+
+val hexagon = (0 until 6).map { k -> P2(0.8 * cos(k * PI / 3), 0.8 * sin(k * PI / 3)) }
+
+// The four parts, written in the search's own vocabulary so both columns print the same way.
+val parts = [
+    "L-bracket with a hole" to SolidProgram([
+        SolidFeature.block(2.0, 1.0, 0.3, cz = 0.15),
+        SolidFeature.block(0.3, 1.0, 1.2, cx = -0.85, cz = 0.6),
+        SolidFeature.cylinder(0.8, 0.22, cx = 0.4, cz = 0.15).cut(),
+    ]),
+    "plate with two bosses" to SolidProgram([
+        SolidFeature.block(2.4, 1.4, 0.25, cz = 0.125),
+        SolidFeature.cylinder(0.6, 0.25, cx = -0.6, cz = 0.55),
+        SolidFeature.cylinder(0.6, 0.25, cx = 0.6, cz = 0.55),
+    ]),
+    "hexagonal nut" to SolidProgram([
+        SolidFeature.prism(hexagon, h = 0.5),
+        SolidFeature.cylinder(0.8, 0.35, cz = 0.25).cut(),
+    ]),
+    "flanged turned part" to SolidProgram([
+        SolidFeature.revolve([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)]),
+        SolidFeature.cylinder(1.6, 0.2, cz = 0.6).cut(),
+    ]),
+]
+
+val table = StringBuilder()
+val renders = mutableListOf<Pair<String, TriMesh>>()
+for ((name, generator) in parts) {
+    val truth = generator.toExpr()
+    val found = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram().best
+    val iou = solidIoU(truth, found.toExpr())
+    println("$name: IoU %.3f".format(iou))
+
+    // Each program is spliced at column zero inside its fence, so it arrives byte for byte.
+    table.append(
+        "#### $name · IoU %.3f\n:::row\n**the program that made the part**\n~~~kotlin\n".format(iou) +
+            generator.toCode() + "\n~~~\n---\n**the program the search returned**\n~~~kotlin\n" +
+            found.toCode() + "\n~~~\n:::end\n\n"
+    )
+    renders += "$name · target" to truth.march(resolution = 56, margin = 0.05)
+    renders += "$name · found" to found.toExpr().march(resolution = 56, margin = 0.05)
+}
+markdown("structure_programs", table.toString(), width = 900)
+
+// The target and the recovered program, rendered side by side, part by part.
+threeGrid(
+    *renders.toTypedArray(),
+    channel = "structure_program_renders",
+    columns = 4,
+    height = 460,
+    sharedScale = true,
+    view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![SolidSL code for four parts. Each part has a small capitalised heading with its name and IoU, then two code blocks side by side, "the program that made the part" on the left and "the program the search returned" on the right. Each block has one feature per line and declares any polygon profile first as val profile1 = Profile.polygon([...]), so the two blocks line up row by row. L-bracket, IoU 1.000: both columns are two cuboids minus a cylinder; the recovered upright is 1.085 tall at z 0.657 instead of 1.2 at 0.6, and the recovered hole cylinder is 1.666 long instead of 0.8. Plate, IoU 1.000: both columns are a 2.4 by 1.4 by 0.25 cuboid and two cylinders of radius 0.25 at x = -0.6 and 0.6, listed in a different order. Hexagonal nut, IoU 1.000: both columns are the same six-point polygon extruded 0.5, minus a cylinder of radius 0.35. Flanged turned part, IoU 0.999: the left column is a revolve whose profile starts on the axis, minus a cylinder of radius 0.2; the right column is a single revolve whose profile starts at x = 0.2. Below the table, eight small renders in two rows of four, labelled with the part name and target or found, in pairs: the target bracket and the found bracket, the target plate and the found plate, then the nut and the turned part, each pair identical to the eye](assets/solid_notation/structure_programs.png)
+
+For the bracket, the plate and the nut, the program on the right **is** the program on the left:
+the same features, joined and cut the same way. The nut matches number for number. The plate
+matches number for number, listed in a different order. The bracket differs in two numbers, and
+neither changes the solid. Its upright starts at z = 0.115 instead of 0, which is inside the plate,
+so the missing part was hidden anyway. Its hole is 1.666 long instead of 0.8, because a hole
+through a plate has no single right length.
+
+The turned part comes back as one revolve whose profile starts at the bore's radius, 0.2, rather
+than a revolve from the axis minus a bore. That is a shorter program, and it is exactly the same
+solid, because a revolve of a profile that stays 0.2 away from the axis already has the bore in it.
+The IoU on each row is the evidence that these programs make the right solid.
+
+The JVM test `SolidSLProgramSearchTest` pins each of these four structures exactly. The bracket and the
+plate need 14 generations; the nut and the turned part are right at generation zero, because a
+detector proposes them whole.
+
+The bracket shows how the search gets there. These are the best programs at generation zero and at
+every generation where the program's structure changed, each with its fitness and its solid.
+`result.steps` picks them out; a generation that only nudges a number is skipped. The route
+is not a straight line. Generation zero is a tall block with a large cylinder carving out the L.
+Generation 3 adds the hole to that. Generation 6 drops both for two blocks, which fit better even
+without the hole. Generation 8 cuts the hole into the two-block version:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_steps.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20" scale="1.5"}
+:::static
+import afield.lang.solidsl.*
+
+val truth =
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
+
+// result.steps: generation 0 (the fitted detector seeds), then each generation whose structure changed
+markdown(
+    "structure_steps_code",
+    result.steps.joinToString("") { g ->
+        "#### generation ${g.generation} · fitness %.4f\n~~~kotlin\n".format(g.bestFitness) + g.program.toCode() + "\n~~~\n\n"
+    },
+    width = 900,
+)
+threeGrid(
+    "target" to truth.march(resolution = 56, margin = 0.05),
+    *result.steps.map { g ->
+        "gen ${g.generation}  ·  %.4f".format(g.bestFitness) to g.program.toExpr().march(resolution = 56, margin = 0.05)
+    }.toTypedArray(),
+    channel = "structure_steps",
+    columns = result.steps.size + 1,
+    height = 230,
+    sharedScale = true,
+    view = MeshView(width = 210, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![Code blocks for the bracket's best program at generations 0, 3, 6 and 8, each under a small capitalised heading with its generation and fitness, above a row of five small renders: first the target, labelled "target", an L-bracket with a hole through its base, then one render per generation. Generation 0, fitness -0.0554: a four-point polygon profile extruded 1.196 minus a cylinder of radius 1.0, rendered as an L whose inner corner is a curved scoop. Generation 3, -0.0445: the same with a second cut cylinder of radius 0.221, rendered with a hole. Generation 6, -0.0242: two cuboids, a clean L with no hole. Generation 8, -0.0120: the two cuboids minus a cylinder of radius 0.22, a clean L with its hole](assets/solid_notation/structure_steps.png)
+
+The fitness curves show the discrete search doing the work after the first fit. The bracket climbs
+in three steps, the ones shown above: the hole at generation 3, two blocks at 6, and both at 8. The plate sits on
+its slab for four generations, jumps at generation 5 when the bosses arrive, and then only refines
+its numbers:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val bracket =
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+val plate =
+    cuboid(2.4, 1.4, 0.25).at(0.0, 0.0, 0.125) +
+        cylinder(0.6, 0.25).at(-0.6, 0.0, 0.55) +
+        cylinder(0.6, 0.25).at(0.6, 0.0, 0.55)
+
+fun curve(part: SolidExpr) = part.sampleSurfaceField(count = 900, seed = 3).searchProgram().history
+
+val b = curve(bracket)
+val p = curve(plate)
+showChart(
+    "L-bracket" to b.map { it.bestFitness },
+    "plate with two bosses" to p.map { it.bestFitness },
+    x = b.map { it.generation },
+    title = "best program per generation (0 = fitted detector seeds)",
+    xLabel = "generation",
+    yLabel = "fitness",
+    channel = "structure_bracket",
+)
+```
+
+![A line chart titled best program per generation, fitness against generations 0 to 14, with two lines. The L-bracket line starts near -0.055, steps up at generation 3, again at generation 6, and reaches about -0.012 at generation 8, flat after that. The plate line starts much lower, near -0.16, stays flat until generation 4, jumps to about -0.017 at generation 5, and creeps up to about -0.013 by generation 14](assets/solid_notation/structure_bracket.png)
+
+The population shows the same steps. Below are the bracket's four best programs after the first
+generation and after the last. After the first generation the two leaders are Ls with no hole,
+and the other two are a revolution a cut has pared into something like an L. After 14 generations
+the leader is the true program with its hole, and one of the other three also has the hole:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_population.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
+:::static
+import afield.lang.solidsl.*
+
+val truth =
+    cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
+        cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
+val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
+
+fun row(label: String, programs: List<SolidProgram>) =
+    programs.take(4).mapIndexed { i, p ->
+        "$label #${i + 1}  ·  ${p.features.size} feat." to p.toExpr().march(resolution = 56, margin = 0.05)
+    }
+threeGrid(
+    *(row("gen 1", result.early) + row("gen ${result.history.last().generation}", result.late)).toTypedArray(),
+    channel = "structure_population",
+    columns = 4,
+    height = 440,
+    sharedScale = true,
+    view = MeshView(width = 200, height = 180, yawDegrees = 32.0, pitchDegrees = 28.0, wireframe = false),
+)
+```
+
+![Two rows of four grey solids. Top row, generation one: two L-shaped brackets without a hole, then two rounded shapes, a disc pared by a cut, each with a flat wall on one side. Bottom row, generation fourteen: an L-bracket with a round hole through its base, an L without the hole, a second L with the hole, and another L without it](assets/solid_notation/structure_population.png)
+
+What it still gets wrong:
+
+- **Fewer generations miss small features.** At 600 samples and 8 generations the bracket comes
+  back without its hole on all three seeds tried, and on one seed the plate comes back with a bar
+  across both bosses instead of two bosses.
+- **Uniform samples miss small features at any budget**, for the reason above.
+- **The vocabulary is Z-aligned.** A hole drilled along X, a chamfer or a fillet has no feature to
+  be.
+
+The search runs for 5 to 15 seconds per part, and nearly all of that time goes to the gradient
+fits. In a box it draws a progress bar that moves with each fit and names the generation, the best
+fitness and the feature count; `SolidSearchOptions(showProgress = false)` turns it off. Open the [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search)
+transcript to run the searches in Field.
 
 ## Axis conventions
 
@@ -1227,6 +1535,10 @@ which needs no Manifold at all. Open it and run its three boxes:
   output.
 - **what refuses, and the one that does not** — every parameterisation refusal with its reason, then
   a swallowed child dying under a hard `Union` and living under a smooth one.
+
+For structure there is a third, [`solidsl_structure_search`](agent_transcripts.md#solidsl_structure_search):
+three boxes that each run a [program search](#recovering-the-program) on a part and show what came
+back.
 
 ## Where to go next
 
