@@ -744,15 +744,14 @@ the whole box.
 </div>
 
 The mean, standard deviation, minimum, maximum and count are exact. The percentiles and `rank` are
-read from `fieldStats`'s sketch of 256 subgroup averages, so they are right when neighbouring
-invocations hold similar values and pulled toward the median when they do not. Over a million
-particles whose speeds rise smoothly with their index, `.>p75` painted 25.3% of them white and
-`rank 0.9 >` painted 10.1%. With the same speeds shuffled at random, the same two programs painted
-46% and 45%. `zscore 1 >` painted 21.1% both times, which is right for evenly spread speeds.
+read from `fieldStats`'s sketch, which keeps 256 sampled values, so they are a few percentile
+points out either way. Over a million particles with randomly shuffled speeds, `.>p75` painted 26.4%
+of them white and `rank 0.9 >` painted 9.8%. `zscore 1 >` painted 21.1%, which is right for evenly
+spread speeds.
 
-These words record and read in a compute shader only. Recording one population costs about as much
-as a `fieldStatsRecord` call written by hand: 0.8 ms a frame over a million particles on an Apple
-M1 Max.
+These words record and read in a compute shader only. Each population costs about as much as a
+`fieldStatsRecord` call written by hand: about 1 ms a frame over a million particles on an Apple
+M1 Max, nearly all of it the recording.
 
 ## Copyable patterns
 

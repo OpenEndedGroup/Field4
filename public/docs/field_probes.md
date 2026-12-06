@@ -276,7 +276,9 @@ previous snapshot is what colours each figure by whether it rose or fell.
 `fieldStats` computes the statistics on the GPU and never brings raw samples
 back. Each recording call combines values across its subgroup, and a follow-up
 compute pass combines those partial results into exact per-channel statistics
-(count, mean, variance, min, max, sum) plus a t-digest-style quantile sketch.
+(count, mean, variance, min, max, sum) plus a quantile sketch. The sketch keeps one value sampled
+from each of up to `sketchSize` subgroups, so its quantiles are those of a sample of that size: at
+the default 256, about three percentile points out at the quartiles.
 The results stay in a buffer that other shaders can read, which the CPU probe
 cannot offer: a shader can react to the statistics without a trip through the
 CPU.
