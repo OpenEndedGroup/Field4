@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-06T00:23:57.410Z",
+  "capturedAt": "2026-12-06T03:30:29.901Z",
   "documentName": "rbf_sdf_corners",
   "outputs": [
     {
@@ -62,6 +62,18 @@
       "width": 480,
       "height": 150,
       "path": "outputs/4.html"
+    },
+    {
+      "uid": "rbf_sdf_edge",
+      "channel": "edge",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
     }
   ]
 }
