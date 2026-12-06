@@ -27,21 +27,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routines  # noqa: E402
+from testing_waits import wait_until  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-
-
-def wait_until(condition, timeout: float = 60.0) -> bool:
-    """Poll *condition* until it holds or *timeout* wall-clock seconds pass. Deadlines here are
-    generous because the lander and nightly runs share a host at load 25+, where a Python child
-    can take seconds to start; an idle run returns as soon as the condition holds."""
-    deadline = time.monotonic() + timeout
-    while True:
-        if condition():
-            return True
-        if time.monotonic() >= deadline:
-            return False
-        time.sleep(0.05)
 
 
 def write_routine(root: Path, name: str, **meta: str) -> Path:

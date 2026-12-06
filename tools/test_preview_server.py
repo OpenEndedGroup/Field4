@@ -180,9 +180,13 @@ class RegistryLockTests(_Registry):
         self.env["FIELD4_PREVIEW_LOCK_TIMEOUT"] = "30"
         waiter = subprocess.Popen([sys.executable, str(TOOL), "stop", "--all"], env=self.env,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        time.sleep(1.5)
+        # Let go only once the waiter has found the lock held: a fixed sleep here raced its start-up.
+        first = waiter.stderr.readline()
+        self.assertIn("waiting for the registry lock", first)
+        time.sleep(1.2)  # past preview_server's 1 s threshold for "got the lock after", counted from contention
         holder.kill()
         out, err = waiter.communicate(timeout=20)
+        err = first + err
         self.assertEqual(0, waiter.returncode, out + err)
         self.assertIn("got the registry lock after", err)
         self.assertIn("0 registered", out)

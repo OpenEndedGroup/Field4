@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import machine_loads  # noqa: E402
+from testing_waits import wait_until  # noqa: E402
 
 TOOL = Path(__file__).resolve().parent / "machine_loads.py"
 
@@ -56,14 +57,6 @@ class SlotTest(unittest.TestCase):
                 break
         self.fail(f"{proc.args} never acquired a slot")
 
-    def wait_until(self, condition, timeout=10.0):
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            if condition():
-                return
-            time.sleep(0.1)
-        self.fail("condition never held")
-
     def test_a_second_job_waits_for_the_first_and_says_whose_slot_it_waits_on(self):
         first = self.hold("gradle checkBoxCodeCompiles", FIELD_ROUTINE_NAME="self-improve")
         self.acquired(first)
@@ -89,9 +82,9 @@ class SlotTest(unittest.TestCase):
         first = self.hold("gradle check")
         self.acquired(first)
         agent = self.hold("agent guard")
-        self.wait_until(lambda: len(machine_loads.waiters()) == 1)
+        self.assertTrue(wait_until(lambda: len(machine_loads.waiters()) == 1), "the first waiter never queued")
         lander = self.hold("lander guard", AFIELD_LOAD_PRIORITY="0")
-        self.wait_until(lambda: len(machine_loads.waiters()) == 2)
+        self.assertTrue(wait_until(lambda: len(machine_loads.waiters()) == 2), "the second waiter never queued")
         self.assertEqual([w["label"] for w in machine_loads.waiters()], ["lander guard", "agent guard"])
         first.stdin.close()
         self.acquired(lander)
