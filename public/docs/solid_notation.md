@@ -1202,8 +1202,8 @@ val target = part.sampleField(count = 1200, seed = 3) // the search sees only th
 val result = target.searchProgram()
 
 println(result.report())
-result.best.toExpr()   // an ordinary SolidExpr
-result.best.toCode()   // the same program as box code
+result.best.toExpr() // an ordinary SolidExpr
+result.best.toCode() // the same program as box code
 ```
 
 Here is a plate with two bosses. The search starts from the bounding block, adds a boss where
@@ -1294,7 +1294,7 @@ on a square plate. Six generations later, all four are the one-feature revolutio
 import afield.lang.solidsl.*
 
 val truth =
-    Profile.polygon(listOf(P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)))
+    Profile.polygon([P2(0.0, 0.0), P2(1.0, 0.0), P2(1.0, 0.25), P2(0.45, 0.25), P2(0.45, 1.2), P2(0.0, 1.2)])
         .revolved() - cylinder(1.6, 0.2).at(0.0, 0.0, 0.6)
 val result = truth.sampleField(count = 1200, seed = 3).searchProgram(SolidSearchOptions(generations = 6))
 
