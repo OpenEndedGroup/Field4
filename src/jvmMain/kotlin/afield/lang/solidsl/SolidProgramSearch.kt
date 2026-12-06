@@ -476,12 +476,18 @@ private fun nicheTruncate(ranked: List<SolidProgram>, mu: Int): List<SolidProgra
  */
 private fun SearchContext.refine(p: SolidProgram, iterations: Int = options.fitIterations): Pair<SolidProgram, SolidFit?> {
     val t = p.template()
-    fun attempt(o: SolidFitOptions): SolidFit? =
-        runCatching { t.fitParameters(target, options = o) }.getOrNull().also { fits++ }
+    fun attempt(o: SolidFitOptions, start: DoubleArray = t.seed): SolidFit? =
+        runCatching { t.fitParameters(target, start, o) }.getOrNull().also { fits++ }
             ?.takeIf { f -> f.values.all { it.isFinite() } }
     var fit = attempt(SolidFitOptions(band = band, iterations = iterations))
     if (fit == null || fit.loss >= fit.initialLoss * 0.999) {
         fit = attempt(SolidFitOptions(band = band, iterations = iterations * 3, method = OptimizeMethod.ADAM, learningRate = 0.01 * scale)) ?: fit
+    }
+    if (fit == null || fit.loss >= fit.initialLoss * 0.999) {
+        // Both stalled on the first step: the seed sits on a kink (a detector puts vertices exactly on
+        // sample extremes and on the axis). A nudge of 1e-3 of the part, deterministic, gets off it.
+        val nudged = DoubleArray(t.size) { t.seed[it] + 1e-3 * scale * (if (it % 2 == 0) 1 else -1) }
+        fit = attempt(SolidFitOptions(band = band, iterations = iterations), nudged) ?: fit
     }
     if (fit == null) return p to null
     val refined = p.withValues(fit.values)
@@ -543,14 +549,13 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
     // Post-pass: prune features that cost nothing to remove, drop vertices that do not earn their place.
     val pruned = ArrayList<String>()
     var best = population.first()
-    var (refinedBest, lastFit) = ctx.refine(best, iterations = options.fitIterations * 3)
+    val (refinedBest, lastFit) = ctx.refine(best, iterations = options.fitIterations * 3)
     best = refinedBest
-    lastFit?.deadParameters?.let { dead ->
-        val deadFeatures = best.features.indices.filter { fi -> best.features[fi].params.indices.all { "f${fi}_$it" in dead } }
-        if (deadFeatures.isNotEmpty() && deadFeatures.size < best.features.size) {
-            pruned += "removed ${deadFeatures.size} feature(s) with zero gradient (swallowed)"
-            best = SolidProgram(best.features.filterIndexed { i, _ -> i !in deadFeatures })
-        }
+    // A swallowed child (wholly inside another under a hard union) has zero gradient and looks
+    // converged; the prune loop below removes it because removing it costs nothing. Say so.
+    lastFit?.let { f ->
+        val stuck = best.features.indices.filter { fi -> best.features[fi].params.indices.all { "f${fi}_$it" in f.deadParameters } }
+        if (stuck.isNotEmpty() && f.loss < f.initialLoss) pruned += "features ${stuck.joinToString()} had zero gradient in the final fit"
     }
     var improved = true
     while (improved && best.features.size > 1) {

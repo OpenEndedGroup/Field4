@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class SolidSLProgramSearchTest {
 
     companion object {
-        const val IOU_FLOOR = 0.85
+        const val IOU_FLOOR = 0.90
 
         /** name, generating expression, the generator's own feature count. */
         val TARGETS: List<Triple<String, SolidExpr, Int>> = listOf(
