@@ -4,6 +4,14 @@ val truth =
     cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
         cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
 val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
+
+// How the code grows: generation 0 (the fitted detector seeds), then every generation in
+// which the best program changed.
+for (g in result.steps) {
+    println("---- generation ${g.generation}, fitness %.4f ----".format(g.bestFitness))
+    println(g.program.toCode())
+}
+println()
 println(result.report())
 
 // The four best programs after the first generation, then after the last.

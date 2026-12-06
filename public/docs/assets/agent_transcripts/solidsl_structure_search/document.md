@@ -79,12 +79,12 @@ threeGrid(
 )
 ```
 
-## 3. 3 - The bracket's population, early and late
+## 3. 3 - The bracket - its programs step by step, and its population
 
 <!-- field-box id="population" index="2" -->
 
 ```edn [field-box id="population" role="properties"]
-{"id" "population" "index" 2 "name" "3 - The bracket's population, early and late" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The bracket's population, early and late" "_tombstone" false "frame" #afield/rect [1940.0 60.0 560.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "population_code_.kt" "lines" 21 "characters" 870 "sha256" "a88567206431f2af7382fd466fe684e8613dacd3580cae87bf27d7668ca11470"}]}
+{"id" "population" "index" 2 "name" "3 - The bracket - its programs step by step, and its population" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The bracket - its programs step by step, and its population" "_tombstone" false "frame" #afield/rect [1940.0 60.0 560.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "population_code_.kt" "lines" 29 "characters" 1154 "sha256" "2273a60c2260a459170205304da4bbe9981a9cedab1218f94007ca4c60fb85bd"}]}
 ```
 
 ```kotlin [field-property box="population" name="code" path="population_code_.kt"]
@@ -94,6 +94,14 @@ val truth =
     cuboid(2.0, 1.0, 0.3).at(0.0, 0.0, 0.15) + cuboid(0.3, 1.0, 1.2).at(-0.85, 0.0, 0.6) -
         cylinder(0.8, 0.22).at(0.4, 0.0, 0.15)
 val result = truth.sampleSurfaceField(count = 900, seed = 3).searchProgram()
+
+// How the code grows: generation 0 (the fitted detector seeds), then every generation in
+// which the best program changed.
+for (g in result.steps) {
+    println("---- generation ${g.generation}, fitness %.4f ----".format(g.bestFitness))
+    println(g.program.toCode())
+}
+println()
 println(result.report())
 
 // The four best programs after the first generation, then after the last.
