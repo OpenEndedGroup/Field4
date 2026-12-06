@@ -444,6 +444,157 @@ slider("engraved ↔ coloured", min = 0.0, max = 1.0, initialValue = 0.5) { draw
 draw(0.5)
 ```
 
+## Light and shadow
+
+An engraver shades with strokes; a relief map shades with light. `Relief(map, style)` lights the
+heightmap the way Tyler Morgan-Wall's [Rayshader](https://www.tylermw.com/posts/rayverse/rayshader-1-0-exit-the-matrix.html)
+does, in three passes, each a number from 0 to 1 per sample:
+
+- **slope light** (`relief.lambert`): how squarely the ground faces the sun;
+- **cast shadows** (`relief.shadows`): from every sample, a march toward the sun that keeps the
+  steepest skyline it passes. A skyline above the sun is shadow, and because the sun has a size
+  (`sunSize`, in degrees) a skyline that cuts across its disc gives a soft edge;
+- **ambient occlusion** (`relief.ambientOcclusion`): how much sky a sample sees, from the skyline
+  in 16 directions, so valleys darken and ridges stay bright whatever the sun does.
+
+`zScale` says how many grid units one unit of height is. A map loaded with
+`Heightmap.terrarium` knows where it is on the Earth and how many metres its heights are, through
+cropping, resampling and `normalized()`, so `map.trueZScale(2.0)` is Corsica at twice its true
+steepness. Here are the three passes and their product, with the sun low in the north-west:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_layers.png" alt="Four grey copies of Corsica side by side: slope light, bright on north-west faces; cast shadows, white with long black shadows falling south-east of the central ridges; ambient occlusion, pale with dark threads in the valleys; and the product of the three, a deep three-dimensional hillshade" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-layers"}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
+
+// twice the true steepness, a sun 25 degrees up in the north-west
+val relief = Relief(map, ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = map.trueZScale(2.0)))
+
+val picture = besides(
+    relief.image(ReliefLayer.LAMBERT),
+    relief.image(ReliefLayer.SHADOWS),
+    relief.image(ReliefLayer.AMBIENT_OCCLUSION),
+    relief.image(ReliefLayer.LIGHT),
+)
+showImage(picture.pixels, picture.width, picture.height, "relief")
+```
+
+Each pass is a plain loop over the samples on the CPU. On Corsica at 270 × 562 samples (an Apple
+silicon laptop) slope light takes a few milliseconds, the shadows MEASURE_SHADOWS and ambient
+occlusion MEASURE_AO; ambient occlusion does not depend on the sun, so `relief.withSun(azimuth)`
+keeps it and a new sun costs only the shadows.
+
+## Shaded relief in colour
+
+`ReliefLayer.SHADED` colours the land by height, from lowland green through tan to pale rock, and
+lights it in the Swiss manner: lit slopes warm towards yellow and shade cools towards blue-grey
+instead of only darkening. Give `image` a list of FLines and Field's own line renderer draws them
+over the relief, so the engraving from the sections above prints straight onto it:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_engraved.png" alt="Two copies of Corsica: on the left a colour shaded relief, green lowlands and pale tan mountains with warm sunlit north-west faces and cool blue-grey shadows on a light blue sea; on the right the same relief with dark brown engraved contours, hachures and sea ripples printed over it" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-engraved"}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(200).smoothed(2)
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(2.0)))
+
+// the engraving at half strength, so the light still carries the shape
+val plate = faded(engrave(map, EngravingStyle(ripples = 4)).all(), 0.6)
+
+val picture = besides(
+    relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.5),
+    relief.image(ReliefLayer.SHADED, pixelsPerSample = 1.5, lines = plate),
+)
+showImage(picture.pixels, picture.width, picture.height, "relief")
+```
+
+## Geography on the map
+
+Because the map holds its own extent, a line drawn in longitude and latitude goes onto it with
+`map.projected(lines)`, and a single place with `map.project(lon, lat)`. Below, the towns of
+Corsica and straight segments between the stations of its railway (Ajaccio, Corte, Ponte-Leccia,
+then Bastia and Calvi; the real track winds more) are drawn in degrees and projected. Monte Cinto,
+the island's summit, lands on the highest ground:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_geography.png" alt="Colour shaded relief of Corsica with a dark red line joining Ajaccio, Corte, Ponte-Leccia, Bastia and Calvi, round markers at six towns with italic names beside them, and a small triangle on Monte Cinto among the highest peaks in the north-west of the island" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-geography"}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
+val relief = Relief(map, ReliefStyle(sunAltitude = 30.0, zScale = map.trueZScale(2.0)))
+val ink = vec(0.45, 0.08, 0.06, 1.0)
+
+// longitude, latitude in degrees
+val towns = mapOf(
+    "Ajaccio" to vec(8.737, 41.919), "Corte" to vec(9.149, 42.306), "Bastia" to vec(9.451, 42.698),
+    "Calvi" to vec(8.757, 42.568), "Porto-Vecchio" to vec(9.280, 41.591), "Bonifacio" to vec(9.159, 41.387),
+)
+val ponteLeccia = vec(9.205, 42.461)
+
+// the railway as straight segments between stations, drawn in degrees and then projected
+val rail = [
+    polylineFrom([towns["Ajaccio"]!!, towns["Corte"]!!, ponteLeccia, towns["Bastia"]!!]),
+    polylineFrom([ponteLeccia, towns["Calvi"]!!]),
+].onEach {
+    it.color = ink
+    it.thickness = 1.6
+}
+val marks = ArrayList<FLine>()
+for ((name, lonLat) in towns) {
+    val p = map.project(lonLat.x.toDouble(), lonLat.y.toDouble())
+    marks += FLine().circle(p.x, p.y, 2.2).also {
+        it.filled = true
+        it.color = ink
+    }
+    marks += atlasLabel(name, p.x + 4.0, p.y + 2.0, size = 7.0, ink = ink)
+}
+val cinto = map.project(8.946, 42.379)
+marks += FLine().moveTo(cinto.x, cinto.y - 4).lineTo(cinto.x + 3.5, cinto.y + 2.5).lineTo(cinto.x - 3.5, cinto.y + 2.5).lineTo(cinto.x, cinto.y - 4).also {
+    it.color = vec(0.1, 0.1, 0.1, 1.0)
+    it.thickness = 1.2
+}
+
+val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0, lines = map.projected(rail) + marks)
+showImage(picture.pixels, picture.width, picture.height, "relief")
+```
+
+The same projected lines go into 3D with `drape(map.projected(lines), map, zScale)`.
+
+## A slider for the sun
+
+Move the sun round the compass and up and down the sky. The ambient occlusion is worked out once
+and kept by `withSun`, so each move recomputes only the shadows and the slope light:
+
+```diffstatic {data-lang=kotlin}
+import afield.geometry.terrain.*
+
+val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(200).smoothed(1)
+var relief = Relief(map, ReliefStyle(zScale = map.trueZScale(2.0)))
+var azimuth = 315.0
+var altitude = 30.0
+
+// recompute the sun-dependent passes and show the result
+fun draw() {
+    relief = relief.withSun(azimuth, altitude)
+    val picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0)
+    showImage(picture.pixels, picture.width, picture.height, "relief")
+}
+
+controlGroup("Sun") {
+    slider("azimuth (degrees from north)", min = 0.0, max = 360.0, initialValue = azimuth) {
+        azimuth = it
+        draw()
+    }
+    slider("altitude (degrees)", min = 3.0, max = 80.0, initialValue = altitude) {
+        altitude = it
+        draw()
+    }
+}
+draw()
+```
+
 ## The same terrain in 3D
 
 The heightmap is also a surface. The
@@ -540,6 +691,8 @@ where the tone of a photograph, not a heightmap, sets how close the engraved lin
 
 ## Where to go next
 
+- Tyler Morgan-Wall's [Rayshader 1.0](https://www.tylermw.com/posts/rayverse/rayshader-1-0-exit-the-matrix.html)
+  is the R package whose shadows, ambient occlusion and map-held extent the relief sections follow.
 - [Voronoi, Contours & Clusters](spatial_geometry_examples.md#contours-of-a-field) explains the
   marching-squares contouring that draws the coast, the contours and the ripples.
 - [A pen that sees](a_pen_that_sees.md) hatches around a drawing with a learned pen, a different

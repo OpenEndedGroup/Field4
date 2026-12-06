@@ -43,14 +43,17 @@ import kotlin.random.Random
 
 /**
  * A grid of heights, [width] × [height] samples, row-major, row 0 at the top (y down, as `lines(...)`
- * draws). Heights are in `0..1` after [normalized]; [seaLevel] is the height of the coast.
+ * draws). Heights are in `0..1` after [normalized]; [seaLevel] is the height of the coast. [geo], when
+ * the heights came from map tiles, says where each sample is on the Earth; every transform below
+ * carries it along, so [project] puts a longitude and latitude on the right sample however the map
+ * was cropped or resampled.
  *
  * ```kotlin
  * val map = Heightmap.procedural(seed = 7, size = 200)
  * lines(engrave(map).all())
  * ```
  */
-class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLevel: Double = 0.0) {
+class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLevel: Double = 0.0, val geo: MapExtent? = null) {
     init {
         require(width >= 2 && height >= 2 && data.size == width * height) { "a ${width}x$height heightmap needs ${width * height} samples, got ${data.size}" }
     }
@@ -90,7 +93,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
         var hi = -Float.MAX_VALUE
         for (v in data) { lo = min(lo, v); hi = max(hi, v) }
         val span = max(hi - lo, 1e-9f)
-        return Heightmap(width, height, FloatArray(data.size) { (data[it] - lo) / span }, (seaLevel - lo) / span)
+        return Heightmap(width, height, FloatArray(data.size) { (data[it] - lo) / span }, (seaLevel - lo) / span, geo?.withHeightUnit(geo.metresPerUnit * span))
     }
 
     /** A copy resampled to [newWidth] columns (rows follow the aspect ratio unless given). */
@@ -98,12 +101,12 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
         Heightmap(newWidth, newHeight, FloatArray(newWidth * newHeight) { k ->
             at((k % newWidth) * (width - 1.0) / (newWidth - 1), (k / newWidth) * (height - 1.0) / (newHeight - 1))
                 .toFloat()
-        }, seaLevel)
+        }, seaLevel, geo?.resampled((width - 1.0) / (newWidth - 1), (height - 1.0) / (newHeight - 1)))
 
     /** The [w] × [h] samples from column [x], row [y]: a window onto a larger map. */
     fun cropped(x: Int, y: Int, w: Int, h: Int): Heightmap {
         require(x >= 0 && y >= 0 && w >= 2 && h >= 2 && x + w <= width && y + h <= height) { "crop $x,$y ${w}x$h is outside ${width}x$height" }
-        return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel)
+        return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel, geo?.shifted(x.toDouble(), y.toDouble()))
     }
 
     /**
@@ -122,14 +125,14 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 sum / 9f
             }
         }
-        return Heightmap(width, height, d, seaLevel)
+        return Heightmap(width, height, d, seaLevel, geo)
     }
 
     /** A copy with every height below [floor] raised to it: shallows the sea so land gets the whole range after [normalized]. */
-    fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel)
+    fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel, geo)
 
     /** The same heights with a different coast. */
-    fun withSeaLevel(level: Double) = Heightmap(width, height, data, level)
+    fun withSeaLevel(level: Double) = Heightmap(width, height, data, level, geo)
 
     /** The fraction of samples above [seaLevel]. */
     fun landFraction(): Double = data.count { it > seaLevel }.toDouble() / data.size
@@ -201,7 +204,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                     out[(ty * 256 + j) * w + tx * 256 + i] = m.toFloat()
                 }
             }
-            return Heightmap(w, h, out, 0.0)
+            return Heightmap(w, h, out, 0.0, MapExtent.ofTiles(zoom, x, y))
         }
     }
 
@@ -222,7 +225,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 d[lj * width + li] += move
             }
         }
-        return Heightmap(width, height, d, seaLevel)
+        return Heightmap(width, height, d, seaLevel, geo)
     }
 }
 
