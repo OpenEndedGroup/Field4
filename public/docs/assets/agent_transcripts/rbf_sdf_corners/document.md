@@ -222,7 +222,7 @@ reconstruction from the same samples, for a rectangle, a cube, and the unions of
 squares and two turned cubes
 
 ```edn [field-box id="rbf_sdf_error" role="properties"]
-{"id" "rbf_sdf_error" "index" 3 "name" "Error against grid resolution, 2D and 3D" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Error against grid resolution, 2D and 3D" "_tombstone" false "frame" #afield/rect [40.0 340.0 420.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rbf_sdf_error_code_.kt" "lines" 182 "characters" 7292 "sha256" "6974cf5d1daa021fd3f80ba13f7ed3f3dcb5de068d35f8d2a4c05487dac7a8dc"}]}
+{"id" "rbf_sdf_error" "index" 3 "name" "Error against grid resolution, 2D and 3D" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Error against grid resolution, 2D and 3D" "_tombstone" false "frame" #afield/rect [40.0 340.0 420.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rbf_sdf_error_code_.kt" "lines" 182 "characters" 7312 "sha256" "321d716e87f82e689154ec178c730a97ee0cd16fedc7b3e38f7199bf77e1128e"}]}
 ```
 
 ```kotlin [field-property box="rbf_sdf_error" name="code" path="rbf_sdf_error_code_.kt"]
@@ -399,7 +399,7 @@ single.line("marching squares, rectangle", sizes2, squares)
 single.line("RBF, rectangle", sizes2, rebuilt2)
 single.line("marching cubes, cube", sizes3, cubes)
 single.line("RBF, cube", sizes3, rebuilt3)
-showChart(single, "single")
+showChart(single, channel = "single")
 
 val unions = Chart("two squares, two cubes: Hausdorff distance", "grid cells per side", "error (log)", null)
 unions.yKind = ScaleKind.LOG
@@ -407,6 +407,6 @@ unions.line("marching squares, two squares", sizes2, unionSquares)
 unions.line("RBF, two squares", sizes2, unionRebuilt2)
 unions.line("marching cubes, two cubes", sizes3, unionCubes)
 unions.line("RBF, two cubes", sizes3, unionRebuilt3)
-showChart(unions, "unions")
+showChart(unions, channel = "unions")
 ```
 

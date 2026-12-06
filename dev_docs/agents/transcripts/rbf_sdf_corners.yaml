@@ -354,7 +354,7 @@ operations:
           single.line("RBF, rectangle", sizes2, rebuilt2)
           single.line("marching cubes, cube", sizes3, cubes)
           single.line("RBF, cube", sizes3, rebuilt3)
-          showChart(single, "single")
+          showChart(single, channel = "single")
 
           val unions = Chart("two squares, two cubes: Hausdorff distance", "grid cells per side", "error (log)", null)
           unions.yKind = ScaleKind.LOG
@@ -362,5 +362,5 @@ operations:
           unions.line("RBF, two squares", sizes2, unionRebuilt2)
           unions.line("marching cubes, two cubes", sizes3, unionCubes)
           unions.line("RBF, two cubes", sizes3, unionRebuilt3)
-          showChart(unions, "unions")
+          showChart(unions, channel = "unions")
   - execute: { box: rbf_sdf_error }
