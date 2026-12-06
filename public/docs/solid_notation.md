@@ -1207,9 +1207,9 @@ result.best.toCode()   // the same program as box code
 ```
 
 Here is a plate with two bosses. The search starts from the bounding block, adds a boss where
-material is missing, and then adds the second:
+material is missing, and then adds the second. In this run the left boss came back as a square block:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_plate.png" wait="90.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_plate.png" wait="90.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
@@ -1231,7 +1231,7 @@ threeGrid(
 )
 ```
 
-![Two panels side by side on a dark background. Left, labelled target, a flat plate with two round bosses standing on it. Right, labelled recovered with its IoU, the same plate with two bosses at the same places](assets/solid_notation/structure_plate.png)
+![Two panels side by side on a dark background. Left, labelled target, a flat plate with two round bosses standing on it. Right, labelled recovered, IoU 0.964, the same plate with bosses in the same two places: the right one a cylinder, the left one a square block](assets/solid_notation/structure_plate.png)
 
 On four parts, each sampled at 1200 points and searched with the default options, the JVM test
 `SolidSLProgramSearchTest` measured:
@@ -1262,7 +1262,7 @@ These rows are not equally good, and the counts alone don't show it:
 The fitness curve for the bracket shows where the search does its work. The first generation
 jumps to an L, and then the curve stays flat:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="90.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_bracket.png" wait="90.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
@@ -1289,7 +1289,7 @@ The population shows the same thing from the other side. For the turned part, th
 programs after the first generation include a revolution with a box cut out of it and a cylinder
 on a square plate. Six generations later, all four are the one-feature revolution:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_population.png" wait="60.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/solid_notation/structure_population.png" wait="60.0" timeout="240" capture="box" open-outputs="true" padding="20"}
 :::static
 import afield.lang.solidsl.*
 
