@@ -435,6 +435,34 @@ fun overlay(image: RasterImage, lines: List<FLine>, scale: Double = 1.0): Raster
 }
 
 /**
+ * This picture shrunk to [width] pixels wide, keeping its aspect, each new pixel the average of the
+ * source pixels under it (a box filter, so fine hachures thin out rather than alias). A picture
+ * already no wider than [width] comes back as it is. Shrink a whole-island picture before
+ * `showImage`: at zoom 11 it is thousands of pixels across, and an output panel is about 900.
+ */
+fun RasterImage.scaledTo(width: Int): RasterImage {
+    if (width >= this.width) return this
+    val height = maxOf(1, (this.height.toLong() * width / this.width).toInt())
+    val out = IntArray(width * height)
+    for (j in 0 until height) {
+        val y0 = j * this.height / height
+        val y1 = maxOf(y0 + 1, (j + 1) * this.height / height)
+        for (i in 0 until width) {
+            val x0 = i * this.width / width
+            val x1 = maxOf(x0 + 1, (i + 1) * this.width / width)
+            var a = 0L; var r = 0L; var g = 0L; var b = 0L
+            for (y in y0 until y1) for (x in x0 until x1) {
+                val p = pixels[y * this.width + x]
+                a += (p ushr 24) and 255; r += (p shr 16) and 255; g += (p shr 8) and 255; b += p and 255
+            }
+            val n = (y1 - y0).toLong() * (x1 - x0)
+            out[j * width + i] = ((a / n).toInt() shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+        }
+    }
+    return RasterImage(out, width, height)
+}
+
+/**
  * [images] side by side, [gap] pixels apart on [background] (ARGB), tops aligned: one picture for
  * comparing layers.
  */

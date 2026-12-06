@@ -738,7 +738,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46112 public symbols across 2043 source files**, 27902 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46113 public symbols across 2043 source files**, 27903 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -751,7 +751,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 66 | 2803 | 2156 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1388 | 649 (46%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 499 | 12034 | 7770 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 499 | 12035 | 7771 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -2245,7 +2245,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>spatial/<wbr>steamaudio/<wbr></small> [ReflectionEffect.kt](audio.md#reflectioneffect-kt) | Audio | 34 | 28 | Rendering simulated reflections onto a source's audio. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [ReflectionHandednessProbe.kt](examples.md#reflectionhandednessprobe-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>retrieval/<wbr></small> [RelatedContextDiscovery.kt](machine-learning.md#relatedcontextdiscovery-kt) | Machine learning | 5 | 2 | Suggests the guides and example files most related to a source path, for AI tools that hand an agent a symbol or file. |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>terrain/<wbr></small> [Relief.kt](graphics.md#relief-kt) | Graphics | 43 | 28 | Shaded relief for a `Heightmap`: the light that makes a map read as land. | [Engraved maps from heightmaps](../engraved_atlas.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>terrain/<wbr></small> [Relief.kt](graphics.md#relief-kt) | Graphics | 44 | 29 | Shaded relief for a `Heightmap`: the light that makes a map read as land. | [Engraved maps from heightmaps](../engraved_atlas.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [ReloadCarryOver.kt](graphics.md#reloadcarryover-kt) | Graphics | 1 | 1 | What survives when a module compiles a new shader and swaps it in: which uniform buffers keep their contents, which are reallocated, which are retired, and which of the values already written into them are re-applied. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>render/<wbr></small> [ReloadResolvers.kt](graphics.md#reloadresolvers-kt) | Graphics | 0 | 0 | Keeps a module's resource resolvers one layer deep across repeated shader reloads. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>remotejs/<wbr></small> [RemoteArKotlinJs.kt](languages.md#remotearkotlinjs-kt) | Languages | 4 | 3 | The Kotlin/JS declarations a box sees when it runs Kotlin in the browser RemoteAR head. |  |

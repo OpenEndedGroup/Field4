@@ -36,7 +36,9 @@ operations:
             relief.image(ReliefLayer.AMBIENT_OCCLUSION),
             relief.image(ReliefLayer.LIGHT),
         )
-        showImage(picture.pixels, picture.width, picture.height, "relief")
+        // about twice the panel's width: the full picture is thousands of pixels across
+        val shown = picture.scaledTo(1824)
+        showImage(shown.pixels, shown.width, shown.height, "relief")
 - create:
     box: srl_engraved
     name: shaded relief
@@ -71,7 +73,9 @@ operations:
         val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
 
         val picture = besides(shaded, engraved)
-        showImage(picture.pixels, picture.width, picture.height, "relief")
+        // about twice the panel's width: the full picture is thousands of pixels across
+        val shown = picture.scaledTo(1200)
+        showImage(shown.pixels, shown.width, shown.height, "relief")
 - create:
     box: srl_before_after
     name: before and after
@@ -183,7 +187,9 @@ operations:
                 }
 
         val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
-        showImage(picture.pixels, picture.width, picture.height, "relief")
+        // about twice the panel's width: the full picture is thousands of pixels across
+        val shown = picture.scaledTo(1000)
+        showImage(shown.pixels, shown.width, shown.height, "relief")
 - create:
     box: srl_sun
     name: sun slider

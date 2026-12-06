@@ -6002,31 +6002,31 @@
     },
     "assets/agent_transcripts/shaded_relief/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-06T16:17:35.429Z",
+      "capturedAt": "2026-12-06T17:18:03.024Z",
       "channels": 6,
       "file": "assets/web_publications/shaded_relief/document/metadata.edn",
       "files": {
-        "assets/web_publications/shaded_relief/document/metadata.edn": "0b9a75400c4efe9ee6d79fcf18baadc22a0680b5f527b323a8560e1ecea31f78",
-        "assets/web_publications/shaded_relief/document/outputs.json": "1f157fd2dc8932847dcefb3a0f392d38ae484c84313fabfb99011fda5d902d91",
-        "assets/web_publications/shaded_relief/outputs/0.html": "c39d04143d6f812447206fd136257f61f88994e85d303d94bccb2f2e662189fd",
+        "assets/web_publications/shaded_relief/document/metadata.edn": "e216c0f104f55557b74570d3dd29858684342f987ef1d567e7fe643127b4514a",
+        "assets/web_publications/shaded_relief/document/outputs.json": "8845d73503d40afe78f6368a80efe08a28e6f1115eac406a0d2d0573c5a3f0f2",
+        "assets/web_publications/shaded_relief/outputs/0.html": "1cf7775a6580becfd08f0b9fdab36d2bd2bc88af9df6a4b3d7b1298d232a7328",
         "assets/web_publications/shaded_relief/outputs/1.html": "d85d7cd9e082769d00e5008162a2fba8d9f175bb65a264fe65cd5807af1dcac7",
         "assets/web_publications/shaded_relief/outputs/2.html": "b1555c88c50da345e7030af8c67e88d636a5fd238801e46417fbb6774d960dd6",
         "assets/web_publications/shaded_relief/outputs/3.html": "c31465b003255a635ca7de8663f4d6c52a33f222c663bf4eac4c4a9125188420",
-        "assets/web_publications/shaded_relief/outputs/4.html": "6d8b738fb73474f5aaf72333529ece4633abea2b1a2829bf35c9cbf46748432c",
-        "assets/web_publications/shaded_relief/outputs/5.html": "d4aef84d5f5ea477617ed81942de7e9e9c8aa90732148e69f1604da9d71f596d"
+        "assets/web_publications/shaded_relief/outputs/4.html": "c11a1a3cc063b1562bb8470607effbd67de4046f821d6ba6ce8f744ba24c35e8",
+        "assets/web_publications/shaded_relief/outputs/5.html": "213ce5b5f5333406f221943fbccda94bc2f0f6c5408c5d96dab1ba124728aed4"
       },
       "kinds": [
         "svg"
       ],
       "outputs": "assets/web_publications/shaded_relief/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/shaded_relief.yaml": "ff80a458a232aacb8ff3e749845601443a368adbfa9eecc3e16b3112f8444a17",
+        "dev_docs/agents/transcripts/shaded_relief.yaml": "aca2358cefc0473f6fd9c18e0bbc9c4c74a3351515719a1bb394894b3ec9e688",
         "public/docs/assets/agent_transcripts/shaded_relief/guides/engraved_atlas.md": "ec428a8cfa6cf113ca3dae68f3abbb9b2647b3664e9dd55b74b95584a31566a1",
-        "public/docs/assets/agent_transcripts/shaded_relief/metadata.edn": "6d0bc6c0b18ff196546168d4a98b9f912d1866ec9a37e2c65275f6cc7758fff4",
+        "public/docs/assets/agent_transcripts/shaded_relief/metadata.edn": "57152eeb29087e33484bdda19c5717b6b3d81202e79978c7dabfbdf8a6bf600c",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_before_after_code_.kt": "ab96422f75ddb5285689134fbbc946afa8a6734829d80c08f80bdfcadbd9b856",
-        "public/docs/assets/agent_transcripts/shaded_relief/srl_engraved_code_.kt": "136c233e2e42df70626332238a0ab16dc96ed79d8a5a39e0e30183c48439e4f8",
-        "public/docs/assets/agent_transcripts/shaded_relief/srl_geo_code_.kt": "219fd987abf1e8ebf0046f152131222238f11bf16daa8e2996f80a5dbf36a2f9",
-        "public/docs/assets/agent_transcripts/shaded_relief/srl_layers_code_.kt": "d8c4925eafc6f9e6238bd668e6a081ea2081f274ea85692745799f974bb377bf",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_engraved_code_.kt": "76d4b5d629b2d4e97e0159207a1c5d933765159bec039adad8522fea667ab8fb",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_geo_code_.kt": "d787bd776acbee68cefa6c50c29696569886c8ef2e0423c02e113a315cda0216",
+        "public/docs/assets/agent_transcripts/shaded_relief/srl_layers_code_.kt": "a192c0ccb799ff277aa414d1168299e19f6766324e3cf906ab3960b1bb6d519e",
         "public/docs/assets/agent_transcripts/shaded_relief/srl_sun_code_.kt": "7efe55d82881939c32e45d27ed9a53c6f8db8cfe38c0952a103a69b6efebe075"
       }
     },

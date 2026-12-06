@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-06T16:17:35.429Z",
+  "capturedAt": "2026-12-06T17:18:03.024Z",
   "documentName": "shaded_relief",
   "outputs": [
     {
@@ -46,16 +46,6 @@
       "path": "outputs/3.html"
     },
     {
-      "uid": "srl_geo",
-      "channel": "relief",
-      "open": true,
-      "warnings": [],
-      "kinds": [],
-      "width": 912,
-      "height": 1907,
-      "path": "outputs/4.html"
-    },
-    {
       "uid": "srl_engraved",
       "channel": "relief",
       "open": true,
@@ -63,6 +53,16 @@
       "kinds": [],
       "width": 912,
       "height": 954,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "srl_geo",
+      "channel": "relief",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 1906,
       "path": "outputs/5.html"
     }
   ]

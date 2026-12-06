@@ -485,7 +485,9 @@ val picture = besides(
     relief.image(ReliefLayer.AMBIENT_OCCLUSION),
     relief.image(ReliefLayer.LIGHT),
 )
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1824)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
 Each pass runs on the CPU, a row of samples to a core. Measured in a box on a 10-core Apple
@@ -507,7 +509,7 @@ Field's own line renderer. On the right below, the engraving from the sections a
 0 m, so the coast is put at 0.5 m with `withSeaLevel`; at the coast itself the sea would
 otherwise be drawn half land:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_engraved.png" alt="Two copies of Corsica at full resolution: on the left a colour shaded relief, green lowlands and tan mountains crossed by fine sunlit ridges and cool blue-grey shadowed valleys on a light blue sea, with a smooth coastline; on the right the same relief with dark brown engraved contours, hachures and sea ripples printed over it" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" embed=true name="engraved-atlas-relief-engraved"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_engraved.png" alt="Two copies of Corsica at full resolution: on the left a colour shaded relief, green lowlands and tan mountains crossed by fine sunlit ridges and cool blue-grey shadowed valleys on a light blue sea, with a smooth coastline; on the right the same relief with dark brown engraved contours, hachures and sea ripples printed over it" wait="3.0" capture="box" open-outputs="true" timeout="300" padding="14" scale="1" embed=true name="engraved-atlas-relief-engraved"}
 import afield.geometry.terrain.*
 
 /*
@@ -529,7 +531,9 @@ val plate = faded(engrave(coarse, EngravingStyle(ripples = 4)).all(), 0.6)
 val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
 
 val picture = besides(shaded, engraved)
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1200)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
 ## Where the resolution went
@@ -639,7 +643,9 @@ marks +=
         }
 
 val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1000)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
 `map.project(8.946, 42.379)`, Monte Cinto's longitude and latitude, comes out at (650.1, 1330.2) on the zoom 11 map, and the highest sample is (651, 1329), a sample away. The same projected lines go into 3D with `drape(map.projected(lines), map, zScale)`.

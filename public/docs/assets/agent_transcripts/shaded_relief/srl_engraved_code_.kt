@@ -22,4 +22,6 @@ val plate = faded(engrave(coarse, EngravingStyle(ripples = 4)).all(), 0.6)
 val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
 
 val picture = besides(shaded, engraved)
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1200)
+showImage(shown.pixels, shown.width, shown.height, "relief")

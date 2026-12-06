@@ -19,4 +19,6 @@ val picture = besides(
     relief.image(ReliefLayer.AMBIENT_OCCLUSION),
     relief.image(ReliefLayer.LIGHT),
 )
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1824)
+showImage(shown.pixels, shown.width, shown.height, "relief")

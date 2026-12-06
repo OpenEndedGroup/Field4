@@ -17,7 +17,7 @@ From `code`
 X
 
 ```edn [field-box id="srl_layers" role="properties"]
-{"id" "srl_layers" "index" 0 "name" "light passes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "light passes" "_tombstone" false "frame" #afield/rect [40.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_layers_code_.kt" "lines" 22 "characters" 754 "sha256" "d8c4925eafc6f9e6238bd668e6a081ea2081f274ea85692745799f974bb377bf"}]}
+{"id" "srl_layers" "index" 0 "name" "light passes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "light passes" "_tombstone" false "frame" #afield/rect [40.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_layers_code_.kt" "lines" 24 "characters" 864 "sha256" "a192c0ccb799ff277aa414d1168299e19f6766324e3cf906ab3960b1bb6d519e"}]}
 ```
 
 ```kotlin [field-property box="srl_layers" name="code" path="srl_layers_code_.kt"]
@@ -42,7 +42,9 @@ val picture = besides(
     relief.image(ReliefLayer.AMBIENT_OCCLUSION),
     relief.image(ReliefLayer.LIGHT),
 )
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1824)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
 ## 2. before and after
@@ -154,7 +156,7 @@ From `code`
 shaded relief: Corsica in colour at full zoom 11 resolution, then with the engraving printed over it.
 
 ```edn [field-box id="srl_engraved" role="properties"]
-{"id" "srl_engraved" "index" 3 "name" "shaded relief" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shaded relief" "_tombstone" false "frame" #afield/rect [1100.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_engraved_code_.kt" "lines" 25 "characters" 1143 "sha256" "136c233e2e42df70626332238a0ab16dc96ed79d8a5a39e0e30183c48439e4f8"}]}
+{"id" "srl_engraved" "index" 3 "name" "shaded relief" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shaded relief" "_tombstone" false "frame" #afield/rect [1100.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_engraved_code_.kt" "lines" 27 "characters" 1253 "sha256" "76d4b5d629b2d4e97e0159207a1c5d933765159bec039adad8522fea667ab8fb"}]}
 ```
 
 ```kotlin [field-property box="srl_engraved" name="code" path="srl_engraved_code_.kt"]
@@ -182,7 +184,9 @@ val plate = faded(engrave(coarse, EngravingStyle(ripples = 4)).all(), 0.6)
 val engraved = overlay(shaded, plate, scale = (map.width - 1.0) / (coarse.width - 1.0))
 
 val picture = besides(shaded, engraved)
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1200)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
 ## 5. geography
@@ -196,7 +200,7 @@ From `code`
 geography: towns, the railway and Monte Cinto drawn in longitude and latitude and projected onto the relief.
 
 ```edn [field-box id="srl_geo" role="properties"]
-{"id" "srl_geo" "index" 4 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 62 "characters" 2219 "sha256" "219fd987abf1e8ebf0046f152131222238f11bf16daa8e2996f80a5dbf36a2f9"}]}
+{"id" "srl_geo" "index" 4 "name" "geography" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "geography" "_tombstone" false "frame" #afield/rect [1100.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_geo_code_.kt" "lines" 64 "characters" 2329 "sha256" "d787bd776acbee68cefa6c50c29696569886c8ef2e0423c02e113a315cda0216"}]}
 ```
 
 ```kotlin [field-property box="srl_geo" name="code" path="srl_geo_code_.kt"]
@@ -261,6 +265,8 @@ marks +=
         }
 
 val picture = relief.image(ReliefLayer.SHADED, lines = map.projected(rail) + marks)
-showImage(picture.pixels, picture.width, picture.height, "relief")
+// about twice the panel's width: the full picture is thousands of pixels across
+val shown = picture.scaledTo(1000)
+showImage(shown.pixels, shown.width, shown.height, "relief")
 ```
 
