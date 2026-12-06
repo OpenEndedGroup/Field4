@@ -24,7 +24,7 @@ val rows = modes.mapIndexed { row, mode ->
     drawn += curve(restless.values["shape"] as SourceBackedFunction<Double, Any?>, row, [1.0, 0.6, 0.3, 0.6], 1.5)
     drawn += curve(half, row, [0.85, 0.85, 0.85, 1.0], 2.5)
     val plan = scope.codeBlendPlans(calm, restless).getValue("shape")
-    "| ${row + 1} | `$mode` | ${plan.effectiveMode} | ${plan.forks.size} | ${"%.3f".format((half(1.0) as Number).toDouble())} |"
+    "| ${row + 1} | `$mode` | ${plan.effectiveMode} | ${plan.forks.size} | ${(half(1.0) as Number).f3} |"
 }
 lines(drawn, w = 640.0, h = 620.0, fitToSize = true)
 markdown(
