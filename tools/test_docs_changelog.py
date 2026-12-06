@@ -139,7 +139,8 @@ class Render(unittest.TestCase):
         (self.docs / "assets" / "b.png").write_bytes(b"png")
         (self.docs / "page.md").write_text(
             "# Page\n\n![first](assets/a.png)\n\n## Later\n\n![second](assets/b.png)\n"
-            "![missing](assets/none.png)\n")
+            "![missing](assets/none.png)\n\n## Named section { #named }\n\n![third](assets/c.png)\n")
+        (self.docs / "assets" / "c.png").write_bytes(b"png")
         (self.docs / "plain.md").write_text("# Plain\n\nNo pictures.\n")
         self.h = history(*["2026-11-02"] * 10)
         self.published = {full(9)}
@@ -172,6 +173,17 @@ class Render(unittest.TestCase):
         self.assertIn('src="assets/a.png"', self.render("[it](page.md)"))
         self.assertIn('src="assets/b.png"', self.render("[it](page.md#later)"))
         self.assertIn('src="assets/a.png"', self.render("[none](plain.md), then [it](page.md)"))
+
+    def test_explicit_heading_anchor(self):
+        self.assertIn('src="assets/c.png"', self.render("[it](page.md#named)"))
+
+    def test_no_picture_serves_two_entries(self):
+        page = ("## November 2026\n\n" + entry(0, 4, heading="Newer", body="[it](page.md)")
+                + entry(5, 9, heading="Older", body="[it](page.md)"))
+        out = dc.render(page.replace("*date*", "*2 November 2026*"), self.h, docs_root=self.docs,
+                        published=self.published)
+        self.assertEqual(out.count('src="assets/a.png"'), 1)
+        self.assertIn('src="assets/b.png"', out)  # the next picture on the same page
 
     def test_override(self):
         self.assertIn('src="assets/b.png"',
