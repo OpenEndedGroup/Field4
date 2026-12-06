@@ -297,6 +297,8 @@ object DemoTranscriptExecSmokeTest {
         // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
         // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
         "engraved_atlas",
+        // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
+        "shaded_relief",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
@@ -1100,6 +1102,8 @@ object DemoTranscriptExecSmokeTest {
         // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
         // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
         "engraved_terrain_3d",
+        // Corsica as a textured relief block on the Vulkan renderer; needs a Window and a GPU.
+        "shaded_relief_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",

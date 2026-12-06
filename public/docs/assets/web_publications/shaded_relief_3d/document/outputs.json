@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-06T15:55:07.601Z",
+  "documentName": "shaded_relief_3d",
+  "outputs": [
+    {
+      "uid": "srb_renderer",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1600,
+      "height": 982,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}
