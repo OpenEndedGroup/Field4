@@ -89,7 +89,7 @@ From code, four functions act on a box's panels by channel name:
 | `displayOpen("name")` | opens the panel. If the channel has no panel yet, it makes an empty one and opens it. |
 | `displayClose("name")` | closes the panel to its title bar. Its content and size are kept. |
 | `displayClear("name")` | removes the panel and its content. The next `display` into that channel makes a new, closed panel at the end of the list. |
-| `displayClearAll()` | removes every panel the box has except the AI Chat panel. `displayClearAll(except = ["controls", "notes"])` also keeps the panels it names, with their content and open state. |
+| `displayClearAll()` | removes every panel the box has except two: `nested`, which holds the box's [nested boxes](funFeatures.md#nesting), and `ai-chat`, so code an AI runs does not wipe the conversation that ran it. `displayClearAll(except = ["controls", "notes"])` also keeps the panels it names, with their content, size and open state. `displayClear("ai-chat")` removes the chat by name. |
 
 The box below makes three panels, opens two of them, and then removes the third. Only `notes`
 and `chart` are left:
@@ -159,7 +159,7 @@ reloading the page or opening the document in a second browser window shows them
 running anything. That memory keeps the most recent 128 panels per box.
 
 A few channel names belong to Field: `nested` holds a box's nested child boxes (the display
-functions never remove it), `ai-chat` is the box's AI chat, `layers` is the layers palette, and
+functions never remove it; its corner button switches it to [a list](funFeatures.md#the-list-view)), `ai-chat` is the box's AI chat, `layers` is the layers palette, and
 `editor:<property>` is an embedded editor for one property. Pick other names for your own output.
 
 ## Publishing a document

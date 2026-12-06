@@ -244,8 +244,10 @@ Programmatic control over output areas is through these functions (see
 displayOpen("foo")
 displayClose("foo")
 displayClear("foo")
-displayClearAll()
+displayClearAll(except = ["controls"])
 ```
+
+`displayClearAll` never removes the panel that holds a box's [nested boxes](#nesting) or its AI chat.
 
 And output areas without content are handy — progress bars are useful for showing you how a box is getting through its processing:
 
@@ -994,7 +996,7 @@ Nesting a box connects it to the box it is nested in, so a nested box sees what 
 
 ### The list view
 
-A nest's panel has a small button in its top right corner that switches between the nest's canvas and a list. The list shows the nested boxes as rows, the way a Finder window lists a folder, with each box's name, when it was last modified, its size and the properties it carries:
+A nest's panel has a small button in its top right corner that switches between the nest's canvas and a list. The list shows the nested boxes as rows, the way a Finder window lists a folder, with each box's name, when it was last modified, its size and the properties it carries. The panel is the box's `nested` [output channel](box_output.md#when-a-panel-is-gone), which `displayClear` and `displayClearAll` leave alone:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#nest-list-figure" screenshot="assets/funfeatures/nest-list-view.png" transcript="../../dev_docs/agents/transcripts/nested_workshop.yaml" padding="12" wait="0" timeout="120" embed=true hidden=true name="funfeatures-nest-list" alt="Workshop's nested panel in its list view: a header row reading Name, Modified, Size and Properties, and one row for Bench: a dash for Modified, since the new document has not been saved yet, 498 B for its size, and its properties code and preamble shown as underlined links. A small grid icon in the panel's top right corner switches back to the canvas."}
 // Open Workshop's nested panel and switch it to the list with the panel's own button.
