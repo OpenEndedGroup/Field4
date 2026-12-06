@@ -4810,6 +4810,16 @@ which draws it. Needs a GPU.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
 [Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
 
+### shaded_relief_3d
+
+**Corsica as a solid relief block.** [In three dimensions](engraved_atlas.md#in-three-dimensions)
+on the Vulkan renderer: a renderer and "relief block", a mesh from `reliefBlock` whose top is
+textured with the CPU shaded relief. Drag to orbit, with sliders for the sun and for turning the
+block. Needs a GPU, and downloads two terrain tiles on first run.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#in-three-dimensions)
+
 ### gpu_state
 
 A stateful GPU simulation: 40,000 particles whose positions and velocities live in a

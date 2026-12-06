@@ -608,6 +608,27 @@ controlGroup("Sun") {
 draw()
 ```
 
+## In three dimensions
+
+Rayshader's best-known picture is the map lifted into a solid block. `map.reliefBlock(zScale, base)`
+builds one with `reliefMesh`: the surface, walls dropped `base` grid units below the sea, and a
+floor, centred on the origin with height up and north away along −z. The
+[shaded relief starting point](agent_transcripts.md#shaded_relief_3d) puts it on the Vulkan
+renderer. **relief block** textures the top with the shaded relief from above, uploaded through a
+`StreamingTexture`. The fragment shader works out each fragment's texture coordinate from its
+position, and colours the walls and floor plainly. The island stands at twice its true steepness
+(`map.trueZScale(2.0)`, read from the map's own extent). Drag in the window to orbit, scroll to
+zoom. The **turn** slider spins the block, and the **sun** sliders light it again: the shadows and
+slope light are recomputed on the CPU (about 45 ms), the ambient occlusion is kept, and the
+texture is uploaded on the next frame.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/engraved_atlas/relief_block.png" alt="Corsica as a solid block on the Vulkan renderer, seen from the south-east: the colour shaded relief on top, with green lowlands and brown sunlit ridges running down the middle of the island and Cap Corse at the far end, on a pale blue sea, and two tan walls of the block in front" timeout="300" capture="native-window" native-wait-frames="60" trim-native=true max-width="1600" embed=true name="engraved-atlas-relief-block" macro-file="../../dev_docs/agents/transcripts/shaded_relief_3d.yaml" capture-box="srb_renderer"}
+// dev_docs/agents/transcripts/shaded_relief_3d.yaml: the starting point, as it opens
+```
+
+The shadow pass still runs on the CPU. A compute-shader version, which would let the sun move
+the shadows every frame, is not written yet.
+
 ## The same terrain in 3D
 
 The heightmap is also a surface. The

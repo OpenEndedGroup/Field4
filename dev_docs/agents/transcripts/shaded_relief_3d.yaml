@@ -1,0 +1,191 @@
+name: shaded_relief_3d
+description: Corsica as a solid block on the Vulkan renderer, its top textured with the CPU shaded relief (slope light,
+  cast shadows, ambient occlusion), orbitable with the mouse, with sun sliders that re-light it.
+docs:
+- page: engraved_atlas.md
+  why: The "In three dimensions" section explains the block, the texture and the sliders.
+operations:
+- create:
+    box: srb_renderer
+    name: renderer
+    frame:
+      x: 40.0
+      y: 40.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Relief block")
+            Renderer(window)
+        }
+
+        start(renderer::run)
+- create:
+    box: srb_block
+    name: relief block
+    frame:
+      x: 40.0
+      y: 200.0
+      w: 300.0
+      h: 100.0
+    properties:
+      vertex: |
+        #version 450
+        layout(location = 0) in vec3 pos;
+
+        layout(location = 0) out vec3 world;
+
+        layout(push_constant) uniform matrices {
+            mat4 p;
+            mat4 m;
+            vec2 size; // the block's extent in x and z, grid units
+            float base; // how far the floor sits below the sea
+        } pc;
+
+        void main() {
+            gl_Position = pc.p * pc.m * vec4(pos, 1);
+            world = pos;
+        }
+      fragment: |
+        #version 450
+        layout(location = 0) in vec3 world;
+        layout(location = 0) out vec4 fragColor;
+
+        layout(set = 0, binding = 0) uniform sampler2D reliefTexture;
+
+        layout(push_constant) uniform matrices {
+            mat4 p;
+            mat4 m;
+            vec2 size;
+            float base;
+        } pc;
+
+        void main() {
+            vec2 half_ = pc.size * 0.5;
+            float e = 0.02;
+            if (world.y < -pc.base + e) {
+                // the floor
+                fragColor = vec4(0.18, 0.15, 0.13, 1);
+                return;
+            }
+            bool wallX = abs(abs(world.x) - half_.x) < e;
+            bool wallZ = abs(abs(world.z) - half_.y) < e;
+            if (wallX || wallZ) {
+                // the walls: earth below the sea line, a paler band above it, each face lit a little differently
+                float face = wallZ ? (world.z > 0.0 ? 0.95 : 0.55) : (world.x > 0.0 ? 0.7 : 0.8);
+                vec3 earth = world.y < 0.0 ? mix(vec3(0.30, 0.24, 0.19), vec3(0.45, 0.37, 0.29), (world.y + pc.base) / pc.base)
+                : vec3(0.62, 0.55, 0.44);
+                fragColor = vec4(earth * face, 1);
+                return;
+            }
+            // the top: the shaded relief, one texel per half sample
+            vec2 uv = world.xz / pc.size + 0.5;
+            fragColor = vec4(texture(reliefTexture, uv).rgb, 1);
+        }
+      code: |
+        /*
+        relief block: Corsica as a solid block under the renderer, its top textured with the shaded relief
+        (slope light, cast shadows, ambient occlusion and the hypsometric colours) at twice its true
+        steepness. Drag in the window to orbit, scroll to zoom; "turn" spins it on its own, and the sun
+        sliders re-light the texture. Needs the renderer box as its parent.
+        */
+        import afield.geometry.terrain.*
+        import afield.graphics.vulkan.util.Camera
+        import afield.graphics.vulkan.util.OrbitControls
+
+        val tiles = Heightmap.terrarium(zoom = 8, x = 134, y = 94, ny = 2)
+        val map = tiles.floored(-60.0).cropped(8, 0, 210, 440).normalized().resized(270).smoothed(1)
+        val zScale = map.trueZScale(2.0)
+
+        // the shaded relief, two texels a sample, into a buffer the texture re-reads when it changes
+        var relief = Relief(map, ReliefStyle(sunAzimuth = 315.0, sunAltitude = 30.0, zScale = zScale))
+        var picture = relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0)
+        val texels = picture.rgba()
+        val stream = StreamingTexture(texels, picture.width, picture.height)
+        // bound by name to the fragment shader's `sampler2D reliefTexture`
+        prop<LoadedTexture>(reliefTexture) = stream
+        stream.transferNow()
+
+        // the block: surface, walls and floor, 30 units below the sea
+        val block = map.reliefBlock(zScale, base = 30.0)
+        var m = Mesh()
+        var module = moduleHere()
+        module += "block" to m
+        renderer += "relief block" to module
+
+        m.set(block.vertexCount, block.triangleCount) {
+            for (k in 0 until block.vertexCount) pos.add(block.x(k), block.y(k), block.z(k))
+            for (t in 0 until block.triangleCount) tri.add(
+                block.indices[3 * t],
+                block.indices[3 * t + 1],
+                block.indices[3 * t + 2],
+            )
+        }
+
+        // looking at the island from the south-east, north away from the eye
+        val camera = Camera()
+        camera.at = vec(250, 160, 400)
+        camera.target = vec(0, -20, 0)
+        // the block is hundreds of units across: a near plane of 10 keeps the depth buffer fine enough
+        // that the sea does not fight the floor below it
+        camera.p.zNear = 10.0
+        camera.p.zFar = 4000.0
+        m.p = camera.p
+        m.m = camera.m
+        val size = vec(map.width - 1.0, map.height - 1.0)
+        m.size = { size }
+        m.base = { 30.0f }
+        val controls = OrbitControls(camera = camera)
+
+        var turn = 0.0
+        var dirty = false
+        // re-light: shadows and slope light only, the ambient occlusion is kept
+        fun relight(azimuth: Double, altitude: Double) {
+            relief = relief.withSun(azimuth, altitude)
+            relief.image(ReliefLayer.SHADED, pixelsPerSample = 2.0).rgba(texels)
+            dirty = true
+        }
+
+        var azimuth = 315.0
+        var altitude = 30.0
+        controlGroup("Relief block") {
+            slider("sun azimuth", min = 0.0, max = 360.0, initialValue = azimuth) {
+                azimuth = it
+                relight(azimuth, altitude)
+            }
+            slider("sun altitude", min = 3.0, max = 80.0, initialValue = altitude) {
+                altitude = it
+                relight(azimuth, altitude)
+            }
+            slider("turn (degrees a frame)", min = 0.0, max = 1.0, initialValue = turn) { turn = it }
+        }
+
+        loop {
+            if (dirty) {
+                dirty = false
+                stream.uploadNow()
+            }
+            if (turn > 0.0) camera.rotateAroundTarget(Math.toRadians(turn), vec(0, 1, 0))
+        }
+- connect:
+    parent: srb_renderer
+    child: srb_block
+- launch:
+    box: srb_renderer
+    property: code
+    strand: renderer
+- wait:
+    frames: 3
+- launch:
+    box: srb_block
+    property: code
+- await: {}
