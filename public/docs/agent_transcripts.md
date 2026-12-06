@@ -6255,6 +6255,17 @@ context, and one triangle arrives.
 
 ![A right triangle filling a native Vulkan window against black, filled with a smooth interpolated gradient from deep blue at its lower-left corner to green at its upper-right](assets/afield_four_graphics/00-traditional-triangle.png)
 
+### stacksl_population_particles
+
+**A million particles that colour themselves by how they rank.** A compute box with a
+`fieldStatsHere` block and a `stack.auto` slot moves the particles through six drifting vortices, and
+a draw box beneath it draws them. The slot's one line, `0.08 white input .z>p90 select`, paints the
+fastest tenth white whatever the vortices are doing. Replayed alone it has no renderer; the figure in
+[A million particles](stacksl_examples.md#a-million-particles) is these boxes given the
+`agent_graphics_context` parent.
+
+![A million grey particle dots filling a square in a native Vulkan window, with five white blobs where they move fastest, around the cores of the drifting vortices](assets/stacksl/population-particles.png)
+
 ### variable_width_strokes_gpu
 
 Another draw box for the `agent_graphics_context` parent: a hand-written "o" and a "z" with its

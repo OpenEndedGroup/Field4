@@ -1235,20 +1235,71 @@ ui.pause(800)
 
 ## Population statistics
 
-A slot in a compute shader can compare a value with every value the same expression took across
-the previous frame. With one particle per invocation, this colours the fastest quarter of the
-particles white and the rest black, however fast they are moving:
+In a compute shader, StackSL can compare a value with every value the same expression took on the
+previous frame. A threshold, a contrast or a colour map then sets itself from the data instead of
+from a number you chose, and keeps setting itself as the data changes. This paints the top quarter
+of whatever arrives white:
 
 ```diffstatic {data-lang=stacksl}
-black white input length .>p75 select
+black white input .z>p75 select
 ```
 
-`.>p75` consumes `input length`, records it, and pushes 1 where it is above last frame's 75th
-percentile. The [cheatsheet](stacksl_cheatsheet.md#population-statistics) lists the other words:
-`rank`, `zscore`, `p0` to `p100`, `pmean`, `psd`, `pmin`, `pmax` and `pcount`.
+`.z>p75` takes the `z` lane of its operand, records it, and pushes 1 where it is above last frame's
+75th percentile. The [cheatsheet](stacksl_cheatsheet.md#population-statistics) lists the whole
+family: `rank`, `zscore`, `p0` to `p100`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`, and the
+comparisons.
 
-The numbers come from a [`fieldStats`](field_probes.md#fieldstats-the-gpu-stats-probe) block, so the
-box that builds the compute module makes one first. Put this shader in the box's **compute**
+The figures below run a 192 by 192 grid of pixels through a compute shader, one invocation per
+pixel, and hand each pixel's StackSL `vec4(uv, s, time)`, where `s` is a noise field. At frame 0 the
+box changes `s`: it narrows to a third of its spread and rises, which is the kind of change that
+breaks a number tuned by hand. Each row is one program; the columns are frames −1, 0, 1, 3, 8 and
+16, read back from the GPU after the run.
+
+### A threshold that finds itself
+
+The top row is the threshold written as a number, `black white input z 0.6 > select`. The bottom row
+is the percentile:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-cutoff.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-cutoff" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_cutoff" alt="Two rows of six square frames of white blobs on black. In the top row, a fixed threshold, the first frame is about a fifth white and every frame after the change is black. In the bottom row, the 75th percentile, the frame at the change is black too, and from the next frame on about a quarter of each square is white again, in the shape of the new field"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+The fixed threshold paints 21% of the pixels white before the change and none after it, for good.
+The percentile is wrong for one frame, the one that still compares with the old field's
+statistics, and from the next frame it paints about a quarter of the new field white again. The
+quarter wanders by several points from frame to frame, because the percentile is read from a
+sample; [Settling](#settling-smoothing-and-strobing) shows how to hold it still.
+
+### Contrast that keeps itself
+
+`zscore` measures a value in standard deviations from the mean, both computed exactly over every
+invocation. Scaled and centred, it is a contrast control that needs no setting. Here the change at
+frame 0 flattens `s` to 8% of its spread. The top row shows `s` as it is, `input z saturate`; the
+bottom row shows `input z zscore 0.25 * 0.5 + saturate`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-normalize.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-normalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_normalize" alt="Two rows of six square grey cloud images. In the top row, the raw field, the clouds go almost black from the change onwards. In the bottom row, the z-scored field, the frame at the change is black and every frame after it is the same full-contrast cloud as before the change"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+From frame 1 the bottom row is the picture it was before the change, to within 0.001 of a grey
+level. The mean and the standard deviation are exact, so `zscore`, `pmean`, `psd`, `pmin`, `pmax`
+and `pcount` do not wander at all.
+
+### Colours that spread themselves evenly
+
+`rank` is where a value falls among last frame's values, from 0 to 1. Fed to a colour map it uses
+every colour equally, whatever shape the distribution has: histogram equalisation in one word. The
+top row is `input z palette saturate`, the bottom row `input z rank palette saturate`, across the
+same change as the first figure:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-equalize.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-equalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_equalize" alt="Two rows of six square noise images in a blue, white and orange palette. In the top row the colours shift to dark blue after the change and stay there. In the bottom row the frame at the change is blue, and from the next frame the full spread of blues, whites and oranges is back"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+### Setting it up in a box
+
+The numbers come from a [`fieldStats`](field_probes.md#fieldstats-the-gpu-stats-probe) block, so
+the box that builds the compute module makes one first. Put this shader in the box's **compute**
 property. It hands each particle's velocity to the slot and stores the colour it returns:
 
 ```diffstatic {data-lang=glsl}
@@ -1287,10 +1338,10 @@ velocities.write {
     for (i in 0 until N) put(vec(Math.random() - 0.5, Math.random() - 0.5, 0.0, 0.0) * (i.toDouble() / N))
 }
 
-val compute = computeModuleHere {}
+val module = computeModuleHere {}
 val step = ComputeMesh()
-compute += "step" to step
-renderer += "colors" to compute
+module += "step" to step
+renderer += "colors" to module
 step.velocities = { velocities }
 step.colors = { colors }
 step.count = { N }
@@ -1298,19 +1349,83 @@ step.x = (N + 63) / 64
 step.y = 1
 step.z = 1
 
-compute.color = "black white input length .>p75 select"
+module.color = "black white input length .>p75 select"
 ```
 
-The first program that uses a population word adds the block's two buffers to the shader, so
-binding it reloads the compute module rather than updating it in place. The block's other channels
-stay free for the shader's own `fieldStatsRecord` calls: population words take channels from the
-top, 7 first here. Each population's channel is in `stats.populationChannels()`, keyed by slot, so
-`stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back in
-Kotlin.
+Call the module something other than `compute`: inside the box that name is already the box's
+`compute` property, and a later `compute.color = …` run on its own would reach the shader text
+instead of the module. Each population's channel is in `stats.populationChannels()`, keyed by slot,
+so `stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back
+in Kotlin.
 
-The percentiles and `rank` are read from a sample of 256 of last frame's values, so they are a few
-percentile points out either way; the [cheatsheet](stacksl_cheatsheet.md#population-statistics)
-gives the measured error.
+### Settling: smoothing and strobing
+
+Two settings on the block trade latency for steadiness and cost, and both can be changed while the
+box runs, without recompiling anything:
+
+```diffstatic {data-lang=kotlin}
+stats.sketchHalfLife = 3.0 // blend each frame's percentiles into the last ones, half-life 3 frames
+stats.strobeFrames = 4 // record a quarter of the invocations a frame; publish every 4 frames
+```
+
+The percentiles and `rank` are read from a sketch that keeps one sampled value per centroid, so a
+single frame's p75 is a few points out either way, and on a small, smooth field like these ones
+the error moves from frame to frame. `sketchHalfLife` blends each new sketch into the last, an
+average of quantile curves that is itself a quantile curve, so the cutoff holds still and follows a
+change that many frames late. The exact statistics are never smoothed.
+
+`strobeFrames` makes each frame record only one slice of the invocations, by workgroup, and publish
+once every slice has been seen: whole statistics, gathered over several frames, for a fraction of the
+recording cost. Define `FIELD_STATS_STROBE_ID` above the slot to slice by your own index, a
+particle's id for instance, instead of its workgroup.
+
+The three rows are `.z>p75` as it comes, with `sketchHalfLife = 3`, and with `strobeFrames = 4`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-settle.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-settle" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_settle" alt="Three rows of six square frames of white blobs on black. The top row is black at the change and a quarter white from the next frame. The middle row, smoothed, is black at the change and grows its white blobs back gradually over the following frames. The bottom row, strobed, stays black until the frame-8 column and is a quarter white from there"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+Smoothed, the white area climbs back over the following frames and is a quarter again by frame
+16. Strobed, it holds the old answer until the four-frame window that saw the change has published,
+and is right from frame 8.
+
+### A million particles
+
+The same words colour a million particles moving through six drifting vortices. The slot's input
+is the particle's position in `xy` and its speed in `z`, and its program is
+`0.08 white input .z>p90 select`, so the fastest tenth is white however hard the vortices spin.
+Replace the program with `input z rank palette saturate` and the speeds spread evenly across the
+palette instead.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-particles.png" alt="A million grey particle dots filling a square in a native Vulkan window, with five white blobs where they move fastest, around the cores of the drifting vortices" wait="2" timeout="240" capture="native-window" native-wait-frames="240" trim-native=true graphics-context=true embed=true hidden=true name="stacksl-population-particles" macro-file="../../dev_docs/agents/transcripts/stacksl_population_particles.yaml" capture-box="population_particles"}
+// The transcript builds the compute box and its draw box beneath the docs renderer.
+```
+
+The two boxes are in the [particle transcript](agent_transcripts.md#stacksl_population_particles);
+replay it beneath a renderer box. The compute box sets `sketchHalfLife = 2.0`, which keeps the
+white edges from flickering.
+
+### Limits, and what happens past them
+
+Each population takes a channel of the block. A slot measuring the same value several times uses
+one channel for it, but two slots measuring the same value use two. A program never stops running
+because of a limit: a program that cannot be bound is refused, the error says why, and the slot
+keeps drawing its previous program.
+
+<div class="field-data-table" markdown>
+
+| Limit | What happens |
+| --- | --- |
+| Channels | `fieldStatsHere(channels = …)` holds 1 to 64. Population words take them from the top down and skip any channel the shader names in its own `fieldStatsRecord(3u, …)` or `fieldStatsRecordVec4(0u, …)`. A channel the shader computes rather than writes out is not seen. |
+| Running out | The program is refused with an error naming every channel's holder, for example `7 ← stack.auto.a, 6 ← stack.auto.d, …, 0 ← the shader's own fieldStatsRecord`, and the two ways out. |
+| Giving back | A slot's channels return to the block when it is bound to a program that measures less, or to nothing. A refused program gives back whatever it took. |
+| Installing | The first program in the box to use a population word adds the block's two buffers to the shader, so the compute module reloads instead of updating in place; the last to stop removes them the same way. |
+| Stages | Compute shaders only. A slot in a vertex or fragment shader is refused, because the block's passes run around compute dispatches. |
+| No block | A slot in a box without `fieldStatsHere` is refused, with the call to add. |
+| Partials | Each channel holds `maxPartials` subgroup records a frame: 65,536 by default, about two million invocations at 32 to a subgroup. Past that the statistics come from a subset and the log says to raise `maxPartials`. |
+| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. |
+
+</div>
 
 ## Volumetric noise
 

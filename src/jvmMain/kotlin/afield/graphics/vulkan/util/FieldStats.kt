@@ -25,6 +25,7 @@ import afield.graphics.render.computeMemoryBarrier
 import afield.graphics.render.pointer
 import afield.app.diagnostics.logging.lprintln
 import afield.math.linalg.Rectanglef
+import afield.math.linalg.Vector4f
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReferenceArray
@@ -282,7 +283,7 @@ class ShaderFieldStats(
         require(stateSlots in 1..64) { "stateSlots must be in 1..64" }
     }
 
-    private val partialHeaderBytes = 16L + channels.toLong() * 16L
+    private val partialHeaderBytes = 32L + channels.toLong() * 16L
     private val partialRecordBytes = 48L
     private val resultHeaderBytes = 16L
     private val resultRecordBytes = 48L
@@ -301,6 +302,8 @@ class ShaderFieldStats(
     private var partialParameters: BufferParameters? = null
     private var resultParameters: BufferParameters? = null
     private var resetModule: ComputeModulePointer? = null
+    private var resetMesh: ComputeMesh? = null
+    private var reduceMesh: ComputeMesh? = null
     private var reduceModule: ComputeModulePointer? = null
     private var initialized = false
     private val latestSnapshots = AtomicReferenceArray<FieldScalarStatsSnapshot?>(channels)
@@ -317,28 +320,104 @@ class ShaderFieldStats(
     var cpuSnapshotsEnabled: Boolean = true
 
     private val populationChannels = LinkedHashMap<String, Int>()
+    private val populationCounts = HashMap<String, Int>()
 
     /**
-     * The channel StackSL population words record into for [key] — a slot name and the population's
-     * place in its program — allocating one on first use, or null once every channel is taken.
+     * The channel StackSL population words in [slot] record into for its [ordinal]-th population,
+     * allocating one on first use, or null once every channel is taken or [reserved].
      *
-     * Channels are handed out from the top down, so a shader's own `fieldStatsRecord(0u, …)` keeps the
-     * low channels to itself. The same key gets the same channel for the life of the block, so editing
-     * a program and running it again keeps reading the history it was building.
+     * Channels are handed out from the top down, skipping [reserved] — the channels the shader's own
+     * `fieldStatsRecord(…)` calls name — so the shader keeps those to itself. The same slot and ordinal
+     * get the same channel for as long as the slot keeps asking, so editing a program and running it
+     * again keeps reading the history it was building.
      */
     @Synchronized
-    internal fun populationChannel(key: String): Int? {
-        populationChannels[key]?.let { return it }
+    internal fun populationChannel(slot: String, ordinal: Int, reserved: Set<Int> = emptySet()): Int? {
+        val key = "$slot#$ordinal"
+        populationChannels[key]?.takeIf { it !in reserved }?.let { return it }
+        populationChannels.remove(key)
         val used = populationChannels.values.toSet()
-        val free = (channels - 1 downTo 0).firstOrNull { it !in used } ?: return null
+        val free = (channels - 1 downTo 0).firstOrNull { it !in used && it !in reserved } ?: return null
         populationChannels[key] = free
         return free
     }
+
+    /**
+     * [slot] compiled and now measures [count] populations: its channels from ordinal [count] up go back
+     * to the pool. A slot left blank, or edited to stop asking, gives its channels back this way.
+     */
+    @Synchronized
+    internal fun populationsCompiled(slot: String, count: Int) {
+        populationCounts[slot] = count
+        populationChannels.keys.removeAll { it.substringBeforeLast('#') == slot && it.substringAfterLast('#').toInt() >= count }
+    }
+
+    /** [slot]'s compile failed: give back whatever it took beyond what its last good program held. */
+    @Synchronized
+    internal fun populationsRolledBack(slot: String) = populationsCompiled(slot, populationCounts[slot] ?: 0)
 
     /** Which channel each StackSL population records into, keyed `slot#n` for the slot's n-th
      * population: what to pass to [latest] to read one back on the CPU. */
     @Synchronized
     fun populationChannels(): Map<String, Int> = LinkedHashMap(populationChannels)
+
+    /**
+     * Why no channel is free, for an error a person can act on: who holds each channel of the block,
+     * and the two ways out.
+     */
+    @Synchronized
+    internal fun populationsExhaustedMessage(slot: String, reserved: Set<Int>): String {
+        val holders = (channels - 1 downTo 0).joinToString(", ") { channel ->
+            val holder = populationChannels.entries.firstOrNull { it.value == channel }?.key
+            when {
+                holder != null -> "$channel ← stack.auto.${holder.substringBeforeLast('#')}"
+                channel in reserved -> "$channel ← the shader's own fieldStatsRecord"
+                else -> "$channel free"
+            }
+        }
+        return "stack.auto.$slot needs another fieldStats channel, and all $channels channels of the fieldStats block in " +
+            "'${box.name}' are taken ($holders). Each distinct value a slot measures takes one channel. " +
+            "Stop measuring something in one of those slots, or raise fieldStatsHere(channels = ${(channels * 2).coerceAtMost(64)})."
+    }
+
+    /**
+     * How many recording passes one statistics window spans, 1 to 1024. At 1 (the default) every pass
+     * records every invocation and the reduce publishes each frame. At `N`, each pass records only one
+     * slice in `N` — the invocations whose `FIELD_STATS_STROBE_ID` (by default the workgroup index) is
+     * the pass number modulo `N` — and the reduce publishes once the window has seen every slice. The
+     * published numbers then cover the whole population, gathered over `N` frames: recording costs
+     * about `1/N` as much and the statistics are `N` frames older, and smoothed over them.
+     *
+     * Changes take effect at the next window boundary, without recompiling anything. Define
+     * `FIELD_STATS_STROBE_ID` before the include to slice by your own index, such as a particle id.
+     */
+    @Volatile
+    var strobeFrames: Int = 1
+        set(value) {
+            require(value in 1..1024) { "strobeFrames must be in 1..1024, got $value" }
+            field = value
+        }
+
+    /**
+     * How smoothly the quantile sketch follows the population, as a half-life counted in publications
+     * (frames, or windows of [strobeFrames]); 0, the default, publishes each sketch as it is.
+     *
+     * The sketch keeps one sampled value per centroid, so a single publication's p90 moves by a couple
+     * of percentile points from one frame to the next. With a half-life the reduce pass blends each new
+     * sorted sketch into the last — an average of quantile curves, which is itself a quantile curve —
+     * so `rank` and `p75` hold still at the cost of following a change in the population that many
+     * publications late. The exact statistics (mean, deviation, min, max, counts) are never smoothed.
+     */
+    @Volatile
+    var sketchHalfLife: Double = 0.0
+        set(value) {
+            require(value >= 0.0 && value.isFinite()) { "sketchHalfLife must be 0 or more publications, got $value" }
+            field = value
+        }
+
+    private var windowFrames = 1
+    private var windowPhase = 0
+    private var droppedWarned = false
 
     internal fun partialBufferParameters(renderer: Renderer): BufferParameters {
         ensureRenderer(renderer)
@@ -358,7 +437,13 @@ class ShaderFieldStats(
             partial.zero(command)
             result.zero(command)
             initialized = true
+            windowPhase = 0
         }
+        if (windowPhase == 0) windowFrames = strobeFrames
+        resetMesh?.push?.set(
+            "control",
+            Vector4f(windowPhase.toFloat(), windowFrames.toFloat(), if (windowPhase == 0) 1f else 0f, 0f)
+        )
         resetModule!!.current.render(command, Rectanglef())
         computeMemoryBarrier(command, partial)
         computeMemoryBarrier(command, result)
@@ -368,6 +453,12 @@ class ShaderFieldStats(
         ensureRenderer(renderer)
         computeMemoryBarrier(command, partialBuffer())
         computeMemoryBarrier(command, resultBuffer())
+        val publishing = windowPhase == windowFrames - 1
+        windowPhase = if (publishing) 0 else windowPhase + 1
+        if (!publishing) return
+        val halfLife = sketchHalfLife
+        val alpha = if (halfLife <= 0.0) 1f else (1.0 - Math.pow(2.0, -1.0 / halfLife)).toFloat()
+        reduceMesh?.push?.set("control", Vector4f(alpha, 0f, 0f, 0f))
         reduceModule!!.current.render(command, Rectanglef())
         computeMemoryBarrier(command, resultBuffer())
         if (cpuSnapshotsEnabled) {
@@ -376,6 +467,7 @@ class ShaderFieldStats(
                     runCatching {
                         fence.fenceWait()
                         val readback = readAll()
+                        warnIfDropped(readback.snapshots)
                         readback.snapshots.forEachIndexed(latestSnapshots::set)
                         readback.states.forEachIndexed(latestStates::set)
                     }.onFailure {
@@ -387,6 +479,21 @@ class ShaderFieldStats(
                 }
             }
         }
+    }
+
+    private fun warnIfDropped(snapshots: List<FieldScalarStatsSnapshot>) {
+        if (droppedWarned) return
+        val dropping = snapshots.withIndex().filter { it.value.droppedPartials > 0 }
+        if (dropping.isEmpty()) return
+        droppedWarned = true
+        val worst = dropping.maxOf { it.value.droppedPartials + maxPartials }
+        lprintln(
+            "warning,graphics",
+            "fieldStats in '${box.name}': channel(s) ${dropping.joinToString { it.index.toString() }} recorded more " +
+                "subgroup partials than maxPartials = $maxPartials holds, so their statistics come from a subset " +
+                "(counts too low; quantiles still sampled fairly). Raise fieldStatsHere(maxPartials = …) to at least " +
+                "$worst. Strobing does not help here: a window still records every invocation once."
+        )
     }
 
     /** A handle on channel [index], for code that would rather hold a channel than an index. Throws
@@ -554,8 +661,8 @@ class ShaderFieldStats(
         }
     }
 
-    private fun buildResetModule(renderer: Renderer): ComputeModulePointer {
-        val shader = """
+    /** The reset pass's GLSL, exposed so a test can compile it without a renderer. */
+    internal fun resetShaderSource(): String = """
             #version 450
             layout(local_size_x = 64) in;
 
@@ -563,8 +670,16 @@ class ShaderFieldStats(
             ${partialBufferDeclaration()}
             ${resultBufferDeclaration()}
 
+            // x: this pass's place in the window, y: the window's length, z: 1 when the window starts.
+            layout(push_constant) uniform FieldStatsControl { vec4 control; } fieldStatsControl;
+
             void main() {
                 uint channel = gl_GlobalInvocationID.x;
+                if (channel == 0u) {
+                    fieldStatsPartial.strobePhase = uint(fieldStatsControl.control.x);
+                    fieldStatsPartial.strobeFrames = max(uint(fieldStatsControl.control.y), 1u);
+                }
+                if (fieldStatsControl.control.z < 0.5) return;
                 uint nextSlot = 1u - fieldStatsResult.readableSlot;
                 if (channel == 0u) {
                     fieldStatsPartial.activeSlot = nextSlot;
@@ -582,6 +697,9 @@ class ShaderFieldStats(
             }
         """.trimIndent()
 
+    private fun buildResetModule(renderer: Renderer): ComputeModulePointer {
+        val shader = resetShaderSource()
+
         val module = ComputeModule(
             Parameters(
                 renderer = renderer,
@@ -590,12 +708,13 @@ class ShaderFieldStats(
                 ssboResolver = resolver(renderer)
             )
         ).pointer()
-        module += "reset" to ComputeMesh(renderer, module).apply { x = 1 }
+        resetMesh = ComputeMesh(renderer, module).apply { x = 1 }
+        module += "reset" to resetMesh!!
         return module
     }
 
-    private fun buildReduceModule(renderer: Renderer): ComputeModulePointer {
-        val shader = """
+    /** The reduce pass's GLSL, exposed so a test can compile it without a renderer. */
+    internal fun reduceShaderSource(): String = """
             #version 450
             layout(local_size_x = $sketchSize) in;
 
@@ -613,6 +732,11 @@ class ShaderFieldStats(
             shared float sMax[FIELD_STATS_SKETCH_SIZE];
             shared float sCentroidValue[FIELD_STATS_SKETCH_SIZE];
             shared float sCentroidWeight[FIELD_STATS_SKETCH_SIZE];
+            shared uint sFilledNow;
+            shared uint sFilledBefore;
+
+            // x: how much of this sketch to blend into the last one published, 1 for none of the last.
+            layout(push_constant) uniform FieldStatsReduceControl { vec4 control; } fieldStatsReduceControl;
 
             float fieldStatsReducedQuantile(float q) {
                 float totalWeight = float(sFinite[0]);
@@ -724,8 +848,21 @@ class ShaderFieldStats(
                 uint resultIndex = slot * FIELD_STATS_CHANNELS + channel;
                 uint centroidIndex =
                     (slot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE + lane;
-                fieldStatsResult.centroids[centroidIndex] =
-                    vec2(sCentroidValue[lane], sCentroidWeight[lane]);
+
+                // Smoothing: blend this sorted sketch into the one published last time, centroid by
+                // centroid, when both hold the same number of centroids (so centroid i is the same quantile).
+                if (lane == 0u) { sFilledNow = 0u; sFilledBefore = 0u; }
+                barrier();
+                vec2 before = fieldStatsResult.centroids[
+                    ((1u - slot) * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE + lane];
+                if (sCentroidWeight[lane] > 0.0) atomicAdd(sFilledNow, 1u);
+                if (before.y > 0.0) atomicAdd(sFilledBefore, 1u);
+                barrier();
+                float alpha = fieldStatsReduceControl.control.x;
+                float published = sCentroidValue[lane];
+                if (alpha < 1.0 && sFilledNow == sFilledBefore && sCentroidWeight[lane] > 0.0)
+                    published = mix(before.x, published, alpha);
+                fieldStatsResult.centroids[centroidIndex] = vec2(published, sCentroidWeight[lane]);
 
                 if (lane == 0u) {
                     float n = float(sFinite[0]);
@@ -783,6 +920,9 @@ class ShaderFieldStats(
             }
         """.trimIndent()
 
+    private fun buildReduceModule(renderer: Renderer): ComputeModulePointer {
+        val shader = reduceShaderSource()
+
         val module = ComputeModule(
             Parameters(
                 renderer = renderer,
@@ -791,7 +931,8 @@ class ShaderFieldStats(
                 ssboResolver = resolver(renderer)
             )
         ).pointer()
-        module += "reduce" to ComputeMesh(renderer, module).apply { x = channels }
+        reduceMesh = ComputeMesh(renderer, module).apply { x = channels }
+        module += "reduce" to reduceMesh!!
         return module
     }
 
@@ -839,8 +980,16 @@ class ShaderFieldStats(
                 fieldStatsResult.states[stateSlot].halfLife = halfLife;
             }
 
+            #ifndef FIELD_STATS_STROBE_ID
+            #define FIELD_STATS_STROBE_ID (gl_WorkGroupID.x + gl_NumWorkGroups.x * (gl_WorkGroupID.y + gl_NumWorkGroups.y * gl_WorkGroupID.z))
+            #endif
+
             void fieldStatsRecord(uint channel, float value) {
             if (channel >= FIELD_STATS_CHANNELS) return;
+            // Strobing: this pass records one slice in strobeFrames, and the window publishes once it has
+            // seen them all. By workgroup by default, so whole subgroups skip together and the skip is free.
+            if (fieldStatsPartial.strobeFrames > 1u &&
+                uint(FIELD_STATS_STROBE_ID) % fieldStatsPartial.strobeFrames != fieldStatsPartial.strobePhase) return;
 
             bool finiteValue = !isnan(value) && !isinf(value);
             uint calls = subgroupBallotBitCount(subgroupBallot(true));
@@ -1049,6 +1198,8 @@ class ShaderFieldStats(
             uint channels;
             uint maxPartials;
             uint sketchSize;
+            uint strobePhase;
+            uint strobeFrames;
             uint partialCounts[${channels * 2}];
             uint droppedPartials[${channels * 2}];
             FieldStatsPartial partials[];

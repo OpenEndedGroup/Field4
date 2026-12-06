@@ -569,3 +569,8 @@ written directly in GLSL, [read a quantile on the GPU](#glsl-side-reading-on-the
   to sampling the whole population.
 - **Dropped partials.** If `fieldStats` reports `droppedPartials > 0`, its partial
   buffer overflowed; raise `maxPartials`.
+- **Strobing.** `stats.strobeFrames = 4` records one workgroup in four each frame and publishes
+  once all four slices are in, so recording costs about a quarter as much and the statistics are
+  four frames old. `stats.sketchHalfLife` smooths the quantile sketch across publications. Both
+  change while the box runs; [Settling](stacksl_examples.md#settling-smoothing-and-strobing) shows
+  what each does to a percentile.
