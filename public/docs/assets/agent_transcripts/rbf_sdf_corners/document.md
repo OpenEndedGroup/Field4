@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Sharp corners from a sampled SDF
@@ -408,5 +408,57 @@ unions.line("RBF, two squares", sizes2, unionRebuilt2)
 unions.line("marching cubes, two cubes", sizes3, unionCubes)
 unions.line("RBF, two cubes", sizes3, unionRebuilt3)
 showChart(unions, channel = "unions")
+```
+
+## 5. Edge wobble by distance from the corner
+
+<!-- field-box id="rbf_sdf_edge" index="4" -->
+
+### Narrative
+
+From `code`
+
+the largest |field| on the rectangle's outline, binned by distance to the nearest corner in cells
+
+```edn [field-box id="rbf_sdf_edge" role="properties"]
+{"id" "rbf_sdf_edge" "index" 4 "name" "Edge wobble by distance from the corner" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Edge wobble by distance from the corner" "_tombstone" false "frame" #afield/rect [40.0 440.0 420.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rbf_sdf_edge_code_.kt" "lines" 35 "characters" 1446 "sha256" "e7764c5893ee1aa9dd3b78365c62bdc8e2ce6f3012e2c0e55f0fe2828e7bd708"}]}
+```
+
+```kotlin [field-property box="rbf_sdf_edge" name="code" path="rbf_sdf_edge_code_.kt"]
+// the largest |field| on the rectangle's outline, binned by distance to the nearest corner in cells
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val n = 16
+val cell = 2.0 / n
+val corners = [vec(-0.53, -0.47), vec(0.61, -0.47), vec(0.61, 0.57), vec(-0.53, 0.57)]
+val outline =
+    (0 until 1600).map { k ->
+        val a = corners[k / 400]
+        val b = corners[(k / 400 + 1) % 4]
+        val t = (k % 400) / 400.0
+        vec(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    }
+val snapOff = RbfSdfReconstruction2D(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, flatTolerance = 0.0)
+val snapOn = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+val bins = (0 until 8).map { it * 0.5 + 0.25 }
+fun worst(field: RbfSdfReconstruction2D) = bins.map { mid ->
+    outline
+        .filter { p ->
+            abs(corners.minOf { hypot((p.x - it.x).toDouble(), (p.y - it.y).toDouble()) } / cell - mid) < 0.25
+        }
+        .maxOf { abs(field(it.x.toDouble(), it.y.toDouble())) }
+}
+val chart = Chart(
+    "rectangle, 16 cells: edge error by distance from the corner",
+    "cells from the nearest corner",
+    "largest |field|",
+    null,
+)
+chart.line("RBF only (flatTolerance = 0)", bins, worst(snapOff))
+chart.line("with tangent-line snap (default)", bins, worst(snapOn))
+showChart(chart, channel = "edge")
 ```
 
