@@ -57,7 +57,7 @@ Metric: `|field|` at true-boundary points more than one cell from every corner (
 edge; 3D: face points more than a cell from every edge, and for the CSG more than a cell from the
 other box's surface). Field value, not contour distance, so it isolates the edges from the corners
 that dominate Hausdorff. Shapes: square and star as in RbfSdfReconstructionTest, a rectangle (square
-scaled 0.6 in y), the two-squares union, the cube and the CSG of RbfSdfReconstruction3DTest.
+scaled 0.6 in y; note the test's "square" is the docs page's 10x10 "rectangle"), the two-squares union, the cube and the CSG of RbfSdfReconstruction3DTest.
 
 Cause. Bilinear interpolation of the samples has a 5-50x *lower* mean edge error than the RBF on
 axis-aligned edges (square n=16: 0.000085 vs 0.000460): the RBF adds the wobble. Binned by distance from
@@ -82,7 +82,8 @@ Before -> after, mean edge error:
 3D face mean: cube n=10 0.00177 -> 0.00160, n=12 0.00126 -> 0.00080; CSG n=10 unchanged, n=12
 0.00228 -> 0.00218. The max edge error and every Hausdorff/Chamfer number in the other three tests are
 unchanged to five digits: those live within two cells of a corner, where the nodes see different edges
-and the snap stays off. That near-corner overshoot is the remaining open problem.
+and the snap stays off. The docs chart (functions_examples.md, the docs rectangle at n=16) shows
+the same shape: 0.012 at 0.25 cell, 0.002 at 1.75, then RBF-only ~0.001 vs snap 0 past 3.25 cells. That near-corner overshoot is the remaining open problem.
 
 Tried and not kept (max/mean edge error, all four 2D shapes, n=10/16/24): thin-plate kernel halves the
 max on square/rectangle/union but worsens star n=24 (0.00285 -> 0.00312) and union Hausdorff

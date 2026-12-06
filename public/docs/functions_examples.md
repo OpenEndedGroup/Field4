@@ -2973,7 +2973,7 @@ blended prediction, and the RBF takes over where they disagree. The chart is the
 the largest error on its outline at each distance from the nearest corner, with that switched off
 (`flatTolerance = 0.0`) and on:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_edge.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1000" h="560" name="functions-ref-rbfsdfreconstruction-edge" alt="a line chart of the largest field error on the rectangle's outline against distance from the nearest corner in cells: both lines start near 0.006 at the corner and fall together to about 0.002 at two cells; beyond that the line without the tangent-line snap stays near 0.001, the line with it drops to zero"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_edge.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1000" h="560" name="functions-ref-rbfsdfreconstruction-edge" alt="a line chart of the largest field error on the rectangle's outline against distance from the nearest corner in cells: both lines start at 0.012 beside the corner and fall together to about 0.002 at 1.75 cells; beyond that the line without the tangent-line snap levels off near 0.001, while the line with it falls below and reaches zero past three cells"}
 // the largest |field| on the rectangle's outline, binned by distance to the nearest corner in cells
 fun rectangle(x: Double, y: Double): Double {
     val qx = abs(x - 0.04) - 0.57
@@ -3003,8 +3003,8 @@ chart.line("with tangent-line snap (default)", bins, worst(snapOn))
 showChart(chart, "edge")
 ```
 
-Beyond two and a half cells from a corner the snap leaves no error worth measuring; within two cells it
-changes nothing, because there the four samples see different edges and disagree. Over the whole outline
+Within two cells of a corner the snap changes nothing, because there the four samples see different
+edges and disagree. Further out it takes over a little at a time, and past three cells the error is gone. Over the whole outline
 (more than a cell from any corner, `RbfSdfEdgeErrorTest`) it halves the mean error on the square and
 rectangle at every grid size, cuts the union's by a quarter to a third, and leaves the star, whose edges
 are only two or three cells long, nearly unchanged. The largest error never moves: it sits next to a
