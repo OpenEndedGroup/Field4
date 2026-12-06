@@ -2647,8 +2647,8 @@ showPlaneGrid(
 
 `rbfSdfReconstruction3D` does the same over a cube of samples; polygonize it with `marchingCubes` on a
 grid finer than the samples. Below, each shape is sampled on the same 10 × 10 × 10 grid. Marching cubes
-bevels every edge and corner. The reconstruction keeps them, though its flat faces come out a little
-lumpy, because the RBF overshoots between implied points, and under the turned cube of the last pair
+bevels every edge and corner. The reconstruction keeps them, though its faces come out a little
+lumpy within a couple of cells of an edge, because the RBF overshoots around the implied points there, and under the turned cube of the last pair
 it grows a spurious lobe where the two cubes' samples disagree:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_3d.png" wait="3.0" wait-output="true" capture="box" embed="true" open-outputs="true" name="functions-ref-rbfsdfreconstruction-3d" alt="six shaded solids in three rows, marching cubes on the left and the RBF reconstruction on the right: a cube, an L of two boxes, and two overlapping cubes with one turned; the marching-cubes versions have bevelled edges and clipped corners, the reconstructions have sharp edges and corners with slightly wavy faces"}
@@ -2959,9 +2959,66 @@ showChart(unions, "unions")
 
 Marching cubes barely improves on the cube as the grid gets finer, because each corner is still cut by
 a fraction of a cell; the reconstruction gets closer at every step there. On the rectangle it is not
-monotonic (16 cells is worse than 12), because the edges wobble a little between implied points. The gradient comes from central
+monotonic (16 cells is worse than 12), because the edges wobble near the corners (below). The gradient comes from central
 differences of the samples, so a sample whose stencil straddles a crease of the distance field has a
 gradient shorter than 1. Those are left out as sources of implied points (`eikonalTolerance`).
+
+The wobble along a straight edge is not spread evenly. Each block's fit is one cubic RBF through all its
+data, and a corner packs many implied points and radial distances into a small space; the fit
+overshoots around them, and the overshoot dies away along the edge over two or three cells. Far from a
+corner a straight edge needs no RBF at all: a distance field there is a plane, and every sample's tangent
+line, `d + g·(p − sample)`, gives the exact value. So where the four samples of a cell trust their gradient
+and their tangent lines agree to within `flatTolerance` (0.05 of a cell by default), the field is their
+blended prediction, and the RBF takes over where they disagree. The chart is the rectangle at 16 cells,
+the largest error on its outline at each distance from the nearest corner, with that switched off
+(`flatTolerance = 0.0`) and on:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_edge.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1000" h="560" name="functions-ref-rbfsdfreconstruction-edge" alt="a line chart of the largest field error on the rectangle's outline against distance from the nearest corner in cells: both lines start at 0.012 beside the corner and fall together to about 0.002 at 1.75 cells; beyond that the line without the tangent-line snap levels off near 0.001, while the line with it falls below and reaches zero past three cells"}
+// the largest |field| on the rectangle's outline, binned by distance to the nearest corner in cells
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val n = 16
+val cell = 2.0 / n
+val corners = [vec(-0.53, -0.47), vec(0.61, -0.47), vec(0.61, 0.57), vec(-0.53, 0.57)]
+val outline =
+    (0 until 1600).map { k ->
+        val a = corners[k / 400]
+        val b = corners[(k / 400 + 1) % 4]
+        val t = (k % 400) / 400.0
+        vec(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    }
+val snapOff = RbfSdfReconstruction2D(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, flatTolerance = 0.0)
+val snapOn = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+val bins = (0 until 8).map { it * 0.5 + 0.25 }
+fun worst(field: RbfSdfReconstruction2D) = bins.map { mid ->
+    outline
+        .filter { p ->
+            abs(corners.minOf { hypot((p.x - it.x).toDouble(), (p.y - it.y).toDouble()) } / cell - mid) < 0.25
+        }
+        .maxOf { abs(field(it.x.toDouble(), it.y.toDouble())) }
+}
+val chart = Chart(
+    "rectangle, 16 cells: edge error by distance from the corner",
+    "cells from the nearest corner",
+    "largest |field|",
+    null,
+)
+chart.line("RBF only (flatTolerance = 0)", bins, worst(snapOff))
+chart.line("with tangent-line snap (default)", bins, worst(snapOn))
+showChart(chart, "edge")
+```
+
+Within two cells of a corner the snap changes nothing, because there the four samples see different
+edges and disagree. Further out it takes over a little at a time, and past three cells the error is gone. Over the whole outline
+(more than a cell from any corner, `RbfSdfEdgeErrorTest`) it halves the mean error on the square and
+rectangle at every grid size, cuts the union's by a quarter to a third, and leaves the star, whose edges
+are only two or three cells long, nearly unchanged. The largest error never moves: it sits next to a
+corner. Other knobs do not do better everywhere. A thin-plate kernel halves that largest error on the
+square, rectangle and union but makes the star and the union's Hausdorff distance worse; RBF smoothing
+helps at 10 and 16 cells and hurts at 24; a wider or narrower band trades one shape against another.
 
 
 ### Timeline, granular, and stream filters
