@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-498 source file(s), 11990 public symbol(s), 7741 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+499 source file(s), 12028 public symbol(s), 7761 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -28377,6 +28377,99 @@ What a point-cloud fit did, and what the cloud could not tell it.
 | <a id="solidpointcloudfit-kt--solidcloudfit--report"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">report</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidPointCloudFit/#L252) |  |
 | <a id="solidpointcloudfit-kt--solidcloudfit--equals"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">equals</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="nc">Any</span><span class="o">?</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/solidsl/SolidPointCloudFit/#L266) |  |
 | <a id="solidpointcloudfit-kt--solidcloudfit--hashcode"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">hashCode</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/solidsl/SolidPointCloudFit/#L267) |  |
+
+## SolidProgramSearch.kt { #solidprogramsearch-kt }
+
+`src/jvmMain/kotlin/afield/lang/solidsl/SolidProgramSearch.kt` — [read the source](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/)
+
+**Used in:** [A solid, written down: `afield.lang.solidsl`](../solid_notation.md)
+
+### Top-level functions { #solidprogramsearch-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="solidprogramsearch-kt--searchprogram"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">SolidSamples</span><span class="p">.</span><span class="nf">searchProgram</span><span class="p">(</span><span class="n">options</span><span class="p">:</span> <span class="nc">SolidSearchOptions</span> <span class="o">=</span> <span class="nc">SolidSearchOptions</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">:</span> <span class="nc">SolidSearchResult</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L501) | Search for a construction program whose field matches these samples. See the file overview for the method; the result's [`SolidSearchResult.best`](graphics.md#solidprogramsearch-kt--solidsearchresult--best) is the recovered program. |
+| <a id="solidprogramsearch-kt--solidiou"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">solidIoU</span><span class="p">(</span><span class="n">a</span><span class="p">:</span> <span class="nc">SolidExpr</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nc">SolidExpr</span><span class="p">,</span> <span class="n">resolution</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">48</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L598) | Intersection over union of two solids' insides, on a `resolution`³ grid over `a`'s bounds (expanded by 10%). The recovery measure: unlike the field residual it does not care how either side's field behaves away from the surface. |
+| <a id="solidprogramsearch-kt--solidsurfacedeviation"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">solidSurfaceDeviation</span><span class="p">(</span><span class="n">truth</span><span class="p">:</span> <span class="nc">SolidExpr</span><span class="p">,</span> <span class="n">recovered</span><span class="p">:</span> <span class="nc">SolidExpr</span><span class="p">,</span> <span class="n">resolution</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">48</span><span class="p">)</span><span class="p">:</span> <span class="nc">Double</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L617) | Mean \|distance\| of `recovered`'s field at points on `truth`'s surface, found as the grid points of a `resolution`³ lattice within half a cell of it. Read against the part's size. |
+
+### SolidFeatureKind { #solidprogramsearch-kt-solidfeaturekind }
+
+[<code class="highlight"><span class="k">enum</span> <span class="k">class</span> <span class="nc">SolidFeatureKind</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L54)
+
+**Structure search**: recover a construction program, a list of extrude, revolve and boolean features, from nothing but a sampled field.
+
+Constants: `BLOCK`, `CYLINDER`, `PRISM`, `REVOLVE`.
+
+### SolidFeature { #solidprogramsearch-kt-solidfeature }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">SolidFeature</span><span class="p">(</span><span class="k">val</span> <span class="n">kind</span><span class="p">:</span> <span class="nc">SolidFeatureKind</span><span class="p">,</span> <span class="k">val</span> <span class="n">subtract</span><span class="p">:</span> <span class="nc">Boolean</span><span class="p">,</span> <span class="k">val</span> <span class="n">params</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">)</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L65)
+
+One feature of a [`SolidProgram`](graphics.md#solidprogramsearch-kt-solidprogram).
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="solidprogramsearch-kt--solidfeature--vertexcount"></a>[<code class="highlight"><span class="k">val</span> <span class="n">vertexCount</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L68) | Profile vertices for PRISM and REVOLVE, zero otherwise. |
+| <a id="solidprogramsearch-kt--solidfeature--with"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">with</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="nc">DoubleArray</span> <span class="o">=</span> <span class="n">params</span><span class="p">,</span> <span class="n">subtract</span><span class="p">:</span> <span class="nc">Boolean</span> <span class="o">=</span> <span class="kc">this</span><span class="p">.</span><span class="n">subtract</span><span class="p">)</span><span class="p">:</span> <span class="nc">SolidFeature</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L74) | This feature with `p` in place of its numbers, made legal (positive sizes, revolve profile at x >= 0). |
+| <a id="solidprogramsearch-kt--solidfeature--tocode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toCode</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L91) | Box code for this feature alone. |
+| <a id="solidprogramsearch-kt--solidfeature--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L106) |  |
+
+### SolidProgram { #solidprogramsearch-kt-solidprogram }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">SolidProgram</span><span class="p">(</span><span class="k">val</span> <span class="n">features</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidFeature</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L125)
+
+A construction program: the union of the additive features, minus the union of the subtractive ones. Immutable; every mutation returns a new one.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="solidprogramsearch-kt--solidprogram--additive"></a>[<code class="highlight"><span class="k">val</span> <span class="n">additive</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidFeature</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L128) | Features that add material. |
+| <a id="solidprogramsearch-kt--solidprogram--subtractive"></a>[<code class="highlight"><span class="k">val</span> <span class="n">subtractive</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidFeature</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L131) | Features that cut it away. |
+| <a id="solidprogramsearch-kt--solidprogram--parametercount"></a>[<code class="highlight"><span class="k">val</span> <span class="n">parameterCount</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L134) | How many numbers the program carries: the size of the continuous problem. |
+| <a id="solidprogramsearch-kt--solidprogram--toexpr"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toExpr</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">SolidExpr</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L148) | This program as an ordinary [`SolidExpr`](graphics.md#solidexpr-kt-solidexpr): marchable, GLSL-able, fittable. |
+| <a id="solidprogramsearch-kt--solidprogram--template"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">template</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">SolidTemplate</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L158) | Every number in the program as a named parameter, `f<feature>_<index>`. |
+| <a id="solidprogramsearch-kt--solidprogram--withvalues"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">withValues</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="nc">DoubleArray</span><span class="p">)</span><span class="p">:</span> <span class="nc">SolidProgram</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L177) | The program with the numbers of [`template`](graphics.md#solidprogramsearch-kt--solidprogram--template) replaced by `values`, in [`template`](graphics.md#solidprogramsearch-kt--solidprogram--template)'s order. |
+| <a id="solidprogramsearch-kt--solidprogram--tocode"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">toCode</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;part&quot;</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L183) | Box code that builds this program: paste it into a box and `part` is the recovered solid. |
+| <a id="solidprogramsearch-kt--solidprogram--tostring"></a>[<code class="highlight"><span class="k">override</span> <span class="k">fun</span> <span class="nf">toString</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L197) |  |
+
+### SolidSearchOptions { #solidprogramsearch-kt-solidsearchoptions }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">SolidSearchOptions</span><span class="p">(</span><span class="k">val</span> <span class="n">generations</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">14</span><span class="p">,</span> <span class="k">val</span> <span class="n">mu</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span> <span class="k">val</span> <span class="n">lambda</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="k">val</span> <span class="n">fitIterations</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span> <span class="k">val</span> <span class="n">band</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.12</span><span class="p">,</span> <span class="k">val</span> <span class="n">featureCost</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">0.004</span><span class="p">,</span> <span class="k">val</span> <span class="n">maxFeatures</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">6</span><span class="p">,</span> <span class="k">val</span> <span class="n">seed</span><span class="p">:</span> <span class="nc">Long</span> <span class="o">=</span> <span class="mi">1L</span><span class="p">)</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L213)
+
+The knobs of [`searchProgram`](graphics.md#solidprogramsearch-kt--searchprogram). The defaults are what the recovery test uses.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="solidprogramsearch-kt--solidsearchoptions--generations"></a><code class="highlight"><span class="k">val</span> <span class="n">generations</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--mu"></a><code class="highlight"><span class="k">val</span> <span class="n">mu</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--lambda"></a><code class="highlight"><span class="k">val</span> <span class="n">lambda</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--fititerations"></a><code class="highlight"><span class="k">val</span> <span class="n">fitIterations</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--band"></a><code class="highlight"><span class="k">val</span> <span class="n">band</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--featurecost"></a><code class="highlight"><span class="k">val</span> <span class="n">featureCost</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--maxfeatures"></a><code class="highlight"><span class="k">val</span> <span class="n">maxFeatures</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchoptions--seed"></a><code class="highlight"><span class="k">val</span> <span class="n">seed</span><span class="p">:</span> <span class="nc">Long</span></code> |  |
+
+### SolidSearchGeneration { #solidprogramsearch-kt-solidsearchgeneration }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">SolidSearchGeneration</span><span class="p">(</span><span class="k">val</span> <span class="n">generation</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">bestFitness</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">bestLoss</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">features</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">evaluations</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L225)
+
+One generation's record, for a fitness curve.
+
+### SolidSearchResult { #solidprogramsearch-kt-solidsearchresult }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">SolidSearchResult</span><span class="p">(</span><span class="k">val</span> <span class="n">best</span><span class="p">:</span> <span class="nc">SolidProgram</span><span class="p">,</span> <span class="k">val</span> <span class="n">loss</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">history</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidSearchGeneration</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">early</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidProgram</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">late</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidProgram</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">pruned</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">val</span> <span class="n">evaluations</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">fits</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L235)
+
+What [`searchProgram`](graphics.md#solidprogramsearch-kt--searchprogram) found and how it got there.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="solidprogramsearch-kt--solidsearchresult--best"></a><code class="highlight"><span class="k">val</span> <span class="n">best</span><span class="p">:</span> <span class="nc">SolidProgram</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--loss"></a><code class="highlight"><span class="k">val</span> <span class="n">loss</span><span class="p">:</span> <span class="nc">Double</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--history"></a><code class="highlight"><span class="k">val</span> <span class="n">history</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidSearchGeneration</span><span class="p">&gt;</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--early"></a><code class="highlight"><span class="k">val</span> <span class="n">early</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidProgram</span><span class="p">&gt;</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--late"></a><code class="highlight"><span class="k">val</span> <span class="n">late</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">SolidProgram</span><span class="p">&gt;</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--pruned"></a><code class="highlight"><span class="k">val</span> <span class="n">pruned</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--evaluations"></a><code class="highlight"><span class="k">val</span> <span class="n">evaluations</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--fits"></a><code class="highlight"><span class="k">val</span> <span class="n">fits</span><span class="p">:</span> <span class="nc">Int</span></code> |  |
+| <a id="solidprogramsearch-kt--solidsearchresult--report"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">report</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/solidsl/SolidProgramSearch/#L246) | For a `println` in a box. |
 
 ## SolidSimplify.kt { #solidsimplify-kt }
 
