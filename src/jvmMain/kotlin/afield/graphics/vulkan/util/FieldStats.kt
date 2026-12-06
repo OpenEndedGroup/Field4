@@ -316,6 +316,30 @@ class ShaderFieldStats(
     @Volatile
     var cpuSnapshotsEnabled: Boolean = true
 
+    private val populationChannels = LinkedHashMap<String, Int>()
+
+    /**
+     * The channel StackSL population words record into for [key] — a slot name and the population's
+     * place in its program — allocating one on first use, or null once every channel is taken.
+     *
+     * Channels are handed out from the top down, so a shader's own `fieldStatsRecord(0u, …)` keeps the
+     * low channels to itself. The same key gets the same channel for the life of the block, so editing
+     * a program and running it again keeps reading the history it was building.
+     */
+    @Synchronized
+    internal fun populationChannel(key: String): Int? {
+        populationChannels[key]?.let { return it }
+        val used = populationChannels.values.toSet()
+        val free = (channels - 1 downTo 0).firstOrNull { it !in used } ?: return null
+        populationChannels[key] = free
+        return free
+    }
+
+    /** Which channel each StackSL population records into, keyed `slot#n` for the slot's n-th
+     * population: what to pass to [latest] to read one back on the CPU. */
+    @Synchronized
+    fun populationChannels(): Map<String, Int> = LinkedHashMap(populationChannels)
+
     internal fun partialBufferParameters(renderer: Renderer): BufferParameters {
         ensureRenderer(renderer)
         return partialParameters!!
@@ -863,7 +887,11 @@ class ShaderFieldStats(
             }
         """.trimIndent() else ""
 
+        // Guarded, because a StackSL slot that measures a population brings this include with it and the
+        // host shader may already include it too: the first copy wins and the second is empty.
         return """
+        #ifndef FIELD_STATS_GLSL
+        #define FIELD_STATS_GLSL
         $producerExtensions
         ${statsConstants()}
         ${resultBufferDeclaration()}
@@ -931,6 +959,56 @@ class ShaderFieldStats(
             ${if (producer) "fieldStatsConfigureState(stateSlot, FIELD_STATS_STATE_QUANTILE, channel, clamp(q, 0.0, 1.0), halfLife);" else ""}
             return fieldStatsState(stateSlot);
         }
+
+        // The readers below are for asking per invocation — once per particle — so each is a binary
+        // search over the sorted sketch rather than the walk fieldStatsQuantile and fieldStatsCdf make.
+        // They treat the filled centroids as equal-weight, which they nearly are: each stands for an
+        // equal share of the frame's subgroup partials.
+
+        uint fieldStatsSketchCount(uint channel) {
+            uint base = (fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE;
+            uint lo = 0u;
+            uint hi = FIELD_STATS_SKETCH_SIZE;
+            while (lo < hi) {
+                uint mid = (lo + hi) / 2u;
+                if (fieldStatsResult.centroids[base + mid].y > 0.0) lo = mid + 1u; else hi = mid;
+            }
+            return lo;
+        }
+
+        float fieldStatsQuantileFast(uint channel, float q) {
+            uint n = fieldStatsSketchCount(channel);
+            if (n == 0u) return 0.0;
+            uint base = (fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE;
+            float position = clamp(q, 0.0, 1.0) * float(n - 1u);
+            uint i = min(uint(position), n - 1u);
+            uint j = min(i + 1u, n - 1u);
+            return mix(fieldStatsResult.centroids[base + i].x, fieldStatsResult.centroids[base + j].x, position - float(i));
+        }
+
+        float fieldStatsRank(uint channel, float value) {
+            uint n = fieldStatsSketchCount(channel);
+            if (n == 0u) return 0.5;
+            uint base = (fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE;
+            uint lo = 0u;
+            uint hi = n;
+            while (lo < hi) {
+                uint mid = (lo + hi) / 2u;
+                if (fieldStatsResult.centroids[base + mid].x <= value) lo = mid + 1u; else hi = mid;
+            }
+            if (lo == 0u) return 0.0;
+            if (lo >= n) return 1.0;
+            float a = fieldStatsResult.centroids[base + lo - 1u].x;
+            float b = fieldStatsResult.centroids[base + lo].x;
+            float f = b > a ? clamp((value - a) / (b - a), 0.0, 1.0) : 0.5;
+            return (float(lo - 1u) + f) / float(n - 1u);
+        }
+
+        float fieldStatsZScore(uint channel, float value) {
+            FieldScalarStats s = fieldStatsRead(channel);
+            return s.standardDeviation > 0.0 ? (value - s.mean) / s.standardDeviation : 0.0;
+        }
+        #endif
         """.trimIndent()
     }
 

@@ -712,6 +712,48 @@ palette
 
 For long-term dynamics, think of RGBA as four memories. Use range vectors for rates, nearby `sample` offsets for diffusion, and explicit channel writes when you want separate state variables.
 
+## Population statistics
+
+In a compute shader, a value can be compared with every value the same expression took on the
+previous frame. With one particle per invocation, this paints the fastest particles white and the
+rest black, and the threshold follows the speeds as they change:
+
+```diffstatic {data-lang=stacksl}
+black white input length .>p75 select
+```
+
+Each word consumes a value, records its `.x` into a channel of the box's `fieldStats` block, and
+pushes a statistic of last frame's values, splatted across the four lanes. Words asking about the
+same value share one channel. The box that builds the compute module needs `fieldStatsHere(...)`
+before `computeModuleHere`; [Population statistics](stacksl_examples.md#population-statistics) has
+the whole box.
+
+<div data-code-lang="stacksl" markdown>
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `rank` | `v -- r` | where `v.x` falls among last frame's values, in `0..1`. |
+| `zscore` | `v -- z` | `(v.x - mean) / sd`. |
+| `p25`, `p50`, `p75` | `v -- q` | the value at that percentile; any of `p0` to `p100`. `p0` and `p100` are the smallest and largest value. |
+| `pmean`, `psd` | `v -- s` | the mean and the standard deviation. |
+| `pmin`, `pmax` | `v -- s` | the smallest and the largest value. |
+| `pcount` | `v -- n` | how many finite values were recorded. |
+| `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
+| `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
+
+</div>
+
+The mean, standard deviation, minimum, maximum and count are exact. The percentiles and `rank` are
+read from `fieldStats`'s sketch of 256 subgroup averages, so they are right when neighbouring
+invocations hold similar values and pulled toward the median when they do not. Over a million
+particles whose speeds rise smoothly with their index, `.>p75` painted 25.3% of them white and
+`rank 0.9 >` painted 10.1%. With the same speeds shuffled at random, the same two programs painted
+46% and 45%. `zscore 1 >` painted 21.1% both times, which is right for evenly spread speeds.
+
+These words record and read in a compute shader only. Recording one population costs about as much
+as a `fieldStatsRecord` call written by hand: 0.8 ms a frame over a million particles on an Apple
+M1 Max.
+
 ## Copyable patterns
 
 Centered soft ring:

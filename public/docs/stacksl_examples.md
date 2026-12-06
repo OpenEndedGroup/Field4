@@ -1233,6 +1233,85 @@ ui.pause(800)
     and the drive waits for the real card and note. Making them found that a one-line slot followed
     by a comment had no line note, and fixed it (`EmbeddedStackSLTest`).
 
+## Population statistics
+
+A slot in a compute shader can compare a value with every value the same expression took across
+the previous frame. With one particle per invocation, this colours the fastest quarter of the
+particles white and the rest black, however fast they are moving:
+
+```diffstatic {data-lang=stacksl}
+black white input length .>p75 select
+```
+
+`.>p75` consumes `input length`, records it, and pushes 1 where it is above last frame's 75th
+percentile. The [cheatsheet](stacksl_cheatsheet.md#population-statistics) lists the other words:
+`rank`, `zscore`, `p0` to `p100`, `pmean`, `psd`, `pmin`, `pmax` and `pcount`.
+
+The numbers come from a [`fieldStats`](field_probes.md#fieldstats-the-gpu-stats-probe) block, so the
+box that builds the compute module makes one first. Put this shader in the box's **compute**
+property. It hands each particle's velocity to the slot and stores the colour it returns:
+
+```diffstatic {data-lang=glsl}
+#version 450
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 64) in;
+layout(std430, buffer_reference) buffer Vec4s {
+    vec4 a[];
+};
+layout(push_constant) uniform Step {
+    Vec4s velocities;
+    Vec4s colors;
+    uint count;
+} pc;
+{{ stack.auto.color }}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    pc.colors.a[i] = color(pc.velocities.a[i]);
+}
+```
+
+The box's code makes the block, then the module, then binds the slot. It runs beneath a renderer
+box:
+
+```diffstatic {data-lang=kotlin}
+val N = 1_000_000
+
+// Before computeModuleHere, so the module records into this block.
+val stats = fieldStatsHere(channels = 8)
+
+val velocities = defaultBuffer { size = N.vec4s }.buffer
+val colors = defaultBuffer { size = N.vec4s }.buffer
+velocities.write {
+    for (i in 0 until N) put(vec(Math.random() - 0.5, Math.random() - 0.5, 0.0, 0.0) * (i.toDouble() / N))
+}
+
+val compute = computeModuleHere {}
+val step = ComputeMesh()
+compute += "step" to step
+renderer += "colors" to compute
+step.velocities = { velocities }
+step.colors = { colors }
+step.count = { N }
+step.x = (N + 63) / 64
+step.y = 1
+step.z = 1
+
+compute.color = "black white input length .>p75 select"
+```
+
+The first program that uses a population word adds the block's two buffers to the shader, so
+binding it reloads the compute module rather than updating it in place. The block's other channels
+stay free for the shader's own `fieldStatsRecord` calls: population words take channels from the
+top, 7 first here. Each population's channel is in `stats.populationChannels()`, keyed by slot, so
+`stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back in
+Kotlin.
+
+The percentiles and `rank` come from a sketch of subgroup averages, and are close only when
+neighbouring particles have similar values. The
+[cheatsheet](stacksl_cheatsheet.md#population-statistics) gives the measured error.
+
 ## Volumetric noise
 
 The [volumetric word reference](stacksl_cheatsheet.md#volumetric-noise) records arities, defaults and output channels. The examples here show how those channels behave in a volume.

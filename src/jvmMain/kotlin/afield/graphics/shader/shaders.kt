@@ -155,6 +155,7 @@ import afield.runtime.macros.MacroRegistry
 import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompileResult
+import afield.lang.stacksl.StackSLPopulationOptions
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLSeverity
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -778,6 +779,36 @@ private fun compileStackAutoShaderFunction(target: StackAutoShaderTarget, source
     compileStackAutoShaderFunctionReporting(target, source).first
 
 /**
+ * Where [box]'s slot [slot] records its population words (`rank`, `p75`, `.>p75`, …): channels of the
+ * box's own `fieldStatsHere` block, or a refusal saying what is missing. Null when the box has no block
+ * at all, which the compiler reports as "call fieldStatsHere". [compute] is false for a slot in a
+ * graphics or mesh stage, which a block cannot record from: its reset and reduce passes run around a
+ * compute module's dispatches.
+ */
+private fun stackAutoPopulations(box: Box?, slot: String, compute: Boolean?): StackSLPopulationOptions? {
+    val binding = box?._fieldStatsBinding ?: return null
+    if (!binding.producer) return StackSLPopulationOptions(
+        { null },
+        refusal = "this box reads another box's fieldStats (useFieldStats), and population words record; " +
+            "call fieldStatsHere(...) in the box that builds the compute module instead."
+    )
+    if (compute == false) return StackSLPopulationOptions(
+        { null },
+        refusal = "population words record into fieldStats, which runs around compute dispatches; " +
+            "use them in a compute shader's slot."
+    )
+    return StackSLPopulationOptions({ ordinal -> binding.stats.populationChannel("$slot#$ordinal") })
+}
+
+/** [glsl] with the box's `fieldStats` include in front when the program measures a population. The
+ * include is guarded, so a shader that includes `fieldStats` itself as well still compiles. */
+private fun withPopulationInclude(box: Box?, result: StackSLCompileResult, glsl: String): String {
+    if (result.analysis.populations.isEmpty()) return glsl
+    val stats = box?._fieldStatsBinding?.stats ?: return glsl
+    return stats.includeSource(producer = true) + "\n" + glsl
+}
+
+/**
  * [compileStackAutoShaderFunction] plus the [StackAutoReport] the compile produced.
  *
  * One compile, two consumers: the GLSL for the pipeline and the report for whoever is watching. The
@@ -786,7 +817,9 @@ private fun compileStackAutoShaderFunction(target: StackAutoShaderTarget, source
  */
 private fun compileStackAutoShaderFunctionReporting(
     target: StackAutoShaderTarget,
-    source: String
+    source: String,
+    box: Box? = null,
+    compute: Boolean? = null
 ): Pair<String, StackAutoReport?> {
     val name = target.name
     validateStackAutoShaderName(name)
@@ -803,11 +836,12 @@ private fun compileStackAutoShaderFunctionReporting(
             includeHeader = false,
             declareSamplers = false,
             externalizeConstants = false,
-            sampleTextures = listOf(target.sampleTexture)
+            sampleTextures = listOf(target.sampleTexture),
+            populations = stackAutoPopulations(box, name, compute)
         )
     )
 
-    if (result.ok) return result.glsl to stackAutoReportFor(name, result)
+    if (result.ok) return withPopulationInclude(box, result, result.glsl) to stackAutoReportFor(name, result)
 
     val diagnostics = result.diagnostics
         .filter { it.severity == StackSLSeverity.ERROR }
@@ -875,9 +909,9 @@ private fun stackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarget, 
     validateStackAutoShaderName(target.name)
     box.stackAutoShaderSources.putIfAbsent(target.name, "")
     if (kind != null && kind in STACK_AUTO_LIVE_STAGES && stackAutoLiveNumbersEnabled())
-        return withMetalSafeName(target.name, liveStackAutoShaderFunctionFor(box, target))
+        return withMetalSafeName(target.name, liveStackAutoShaderFunctionFor(box, target, kind))
     val (glsl, report) = compileStackAutoShaderFunctionReporting(
-        target, box.stackAutoShaderSources[target.name] ?: ""
+        target, box.stackAutoShaderSources[target.name] ?: "", box, kind?.let { it == ShaderKind.COMPUTE_SHADER }
     )
     // Also here, not only on the live-coding setter: a slot bound before its shader existed is compiled
     // for the first time during preprocessing, and that is the compile whose warnings matter most.
@@ -908,7 +942,7 @@ private val stackAutoRebuildHookInstalled = java.util.concurrent.atomic.AtomicBo
  * hold, so that binding a program later keeps every uniform block as it was and the running pipeline
  * can be updated in place.
  */
-private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarget): String {
+private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarget, kind: ShaderKind): String {
     if (stackAutoRebuildHookInstalled.compareAndSet(false, true)) {
         afield.graphics.render.ModuleRebuild.hooks += { rebuild -> StackAutoNumbers.carry(stackAutoShaderOwner(rebuild.pointer), rebuild) }
         afield.graphics.render.ModuleRebuild.onCreated += StackAutoNumbers::created
@@ -936,10 +970,12 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
         StackAutoNumbers.baked(box, name, source)
         return block + defaultStackAutoShaderFunction(name)
     }
-    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint)
+    val compute = kind == ShaderKind.COMPUTE_SHADER
+    val populations = stackAutoPopulations(box, name, compute)
+    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations)
     if (live == null) {
         // More numbers than the block holds: compiled as it always was, numbers baked in.
-        val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source)
+        val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source, box, compute)
         StackAutoNumbers.baked(box, name, source)
         publishStackAutoReport(box, report?.let { it.copy(notes = it.notes + "more than ${StackAutoNumbers.CAPACITY} numbers, so they are compiled in rather than live") })
         return block + glsl
@@ -951,7 +987,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     }
     StackAutoNumbers.compiled(box, name, source, target.entrypoint, result.analysis.danglingWires)
     publishStackAutoReport(box, stackAutoReportFor(name, result))
-    return block + glsl
+    return block + withPopulationInclude(box, result, glsl)
 }
 
 private val stackAutoSlotLine = Regex("""^[ \t]*\{\{\s*stack\.auto\.[^}]*\}\}[ \t]*$""")
@@ -1072,7 +1108,14 @@ private fun setStackAutoShaderSource(module: Any, name: String, source: String, 
     }
 
     val compiled = try {
-        compileStackAutoShaderFunctionReporting(StackAutoShaderTarget(name), source)
+        compileStackAutoShaderFunctionReporting(
+            StackAutoShaderTarget(name), source, box,
+            compute = when (reloadType) {
+                ShaderReloadType.COMPUTE -> true
+                ShaderReloadType.GRAPHICS, ShaderReloadType.MESH -> false
+                else -> null
+            }
+        )
     } catch (t: Throwable) {
         reportShaderStageError(
             box,
@@ -4189,6 +4232,15 @@ fun reloadComputeShader(box: Box): Boolean {
     return true
 }
 
+/** True when the storage buffers [before] and [after] declare differ, and differ only by fieldStats's two. */
+private fun fieldStatsBuffersChanged(before: Introspection, after: Introspection): Boolean {
+    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME)
+    val a = before.ssbo.map { it.name }.toSet()
+    val b = after.ssbo.map { it.name }.toSet()
+    val changed = (a - b) + (b - a)
+    return changed.isNotEmpty() && changed.all { it in statsBuffers }
+}
+
 private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generation: Long): Boolean {
     withContext(Runloop.runLoop.main) {
         if (isCurrentShaderGeneration(key, generation)) clearShaderErrorsForBaseProperties(box, "compute")
@@ -4216,6 +4268,17 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
         current.parameters.computeIntrospection ?: current.ci,
         ci
     )
+    if (!abiCheck.compatible && box._fieldStatsBinding?.producer == true &&
+        fieldStatsBuffersChanged(current.parameters.computeIntrospection ?: current.ci, ci)
+    ) {
+        // A slot's population words (`rank`, `.>p75`, …) bring the box's fieldStats buffers with them, so
+        // the first program to use one adds two storage buffers and the last to stop removes them. That is
+        // the stats block being installed or taken out, which an in-place update cannot do: reload.
+        lprintln("graphics", "stack.auto in '${box.name}' installs or removes its fieldStats buffers; reloading the compute shader.")
+        return withContext(Runloop.runLoop.main) {
+            isCurrentShaderGeneration(key, generation) && box._computeShader === pointer && reloadComputeShader(box)
+        }
+    }
     if (!abiCheck.compatible) {
         val transition = runCatching {
             shaderInterfaceTransition(listOf("compute" to (current.parameters.computeIntrospection ?: current.ci)), listOf("compute" to ci))
