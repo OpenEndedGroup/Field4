@@ -105,12 +105,12 @@ class SolidFeature(val kind: SolidFeatureKind, val subtract: Boolean, val params
         return when (kind) {
             SolidFeatureKind.BLOCK -> "cuboid(${f(p[3])}, ${f(p[4])}, ${f(p[5])}).at(${f(p[0])}, ${f(p[1])}, ${f(p[2])})"
             SolidFeatureKind.CYLINDER -> "cylinder(${f(p[3])}, ${f(p[4])}).at(${f(p[0])}, ${f(p[1])}, ${f(p[2])})"
-            SolidFeatureKind.PRISM -> "Profile.polygon(listOf(" +
+            SolidFeatureKind.PRISM -> "Profile.polygon([" +
                 (0 until vertexCount).joinToString(", ") { "P2(${f(p[2 + 2 * it])}, ${f(p[3 + 2 * it])})" } +
-                ")).extruded(${f(p[1])}).at(0.0, 0.0, ${f(p[0])})"
-            SolidFeatureKind.REVOLVE -> "Profile.polygon(listOf(" +
+                "]).extruded(${f(p[1])}).at(0.0, 0.0, ${f(p[0])})"
+            SolidFeatureKind.REVOLVE -> "Profile.polygon([" +
                 (0 until vertexCount).joinToString(", ") { "P2(${f(p[2 + 2 * it])}, ${f(p[3 + 2 * it])})" } +
-                ")).revolved().at(${f(p[0])}, ${f(p[1])}, 0.0)"
+                "]).revolved().at(${f(p[0])}, ${f(p[1])}, 0.0)"
         }
     }
 
@@ -232,8 +232,26 @@ data class SolidSearchOptions(
     val seed: Long = 1L,
 )
 
-/** One generation's record, for a fitness curve. */
-data class SolidSearchGeneration(val generation: Int, val bestFitness: Double, val bestLoss: Double, val features: Int, val evaluations: Int)
+/**
+ * One generation's record: the best program the search held after it, and what that program scored.
+ *
+ * [program] is what makes a run readable as a story rather than a curve: print the history's
+ * programs where [bestFitness] changed and you watch the code grow toward the answer.
+ *
+ * ```kotlin
+ * result.history.zipWithNext().filter { (a, b) -> b.bestFitness > a.bestFitness }
+ *     .forEach { (_, g) -> println("gen ${g.generation}  ${g.bestFitness}\n${g.program.toCode()}") }
+ * ```
+ */
+data class SolidSearchGeneration(
+    val generation: Int,
+    val bestFitness: Double,
+    val bestLoss: Double,
+    val features: Int,
+    val evaluations: Int,
+    /** The best program after this generation, before the post-pass. */
+    val program: SolidProgram,
+)
 
 /**
  * What [searchProgram] found and how it got there.
@@ -256,6 +274,13 @@ class SolidSearchResult(
 ) {
     /** Any program's fitness under this search's objective, so a known answer can be compared with the found one. */
     fun fitnessOf(p: SolidProgram): Double = score(p)
+
+    /**
+     * The generations in which the best program changed, starting with generation zero (the fitted
+     * detector seeds): the steps a reader wants to see.
+     */
+    val steps: List<SolidSearchGeneration>
+        get() = history.filterIndexed { i, g -> i == 0 || g.bestFitness > history[i - 1].bestFitness }
 
     /** For a `println` in a box. */
     fun report(): String = buildString {
@@ -658,7 +683,7 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
     // Generation zero: refine the detector seeds, so the first selection compares fitted programs.
     var population = ctx.withBores(ops.seeds.map { s -> ctx.refine(s).first })
         .sortedByDescending { ctx.fitness(it) }.take(options.mu)
-    val generationZero = population.first().let { SolidSearchGeneration(0, ctx.fitness(it), ctx.loss(it), it.features.size, 0) }
+    val generationZero = population.first().let { SolidSearchGeneration(0, ctx.fitness(it), ctx.loss(it), it.features.size, 0, it) }
     val history = arrayListOf(generationZero)
     var early: List<SolidProgram> = emptyList()
 
@@ -685,7 +710,7 @@ fun SolidSamples.searchProgram(options: SolidSearchOptions = SolidSearchOptions(
         population = refined.sortedByDescending { ctx.fitness(it) }
         val best = population.first()
         val bl = ctx.loss(best)
-        history += SolidSearchGeneration(g, ctx.fitness(best, bl), bl, best.features.size, evaluations)
+        history += SolidSearchGeneration(g, ctx.fitness(best, bl), bl, best.features.size, evaluations, best)
         if (g == 1) early = population
     }
     val late = population
