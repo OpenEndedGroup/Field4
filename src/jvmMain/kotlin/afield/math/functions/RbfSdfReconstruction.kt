@@ -67,6 +67,12 @@ class RbfSdfReconstruction2D(
     val overlapCells: Int = 4,
     /** The kernel of each block's [RbfField]; the cubic `r³` is scale free and well posed with the affine trend. */
     val kernel: RbfKernel = RbfKernels.cubic,
+    /**
+     * Where the four nodes of a cell all trust their gradient and their tangent lines agree on the value
+     * to within this many cells, the field is their blended tangent-line prediction instead of the RBF:
+     * exact on a straight edge, where the RBF wobbles. `0` turns it off.
+     */
+    val flatTolerance: Double = 0.05,
 ) {
     init {
         require(nx >= 2 && ny >= 2) { "need at least 2x2 cells, got ${nx}x$ny" }
@@ -78,6 +84,10 @@ class RbfSdfReconstruction2D(
     val hy = (yMax - yMin) / ny
 
     private val values = Array(ny + 1) { j -> DoubleArray(nx + 1) { i -> sdf(xMin + i * hx, yMin + j * hy) } }
+
+    // per-node unit gradient where the central difference passes the eikonal test, else NaN
+    private val gradX = Array(ny + 1) { DoubleArray(nx + 1) { Double.NaN } }
+    private val gradY = Array(ny + 1) { DoubleArray(nx + 1) { Double.NaN } }
 
     /** Points the samples imply lie on the surface, after the eikonal filter and merging. */
     val impliedPoints: List<Vec2>
@@ -106,10 +116,11 @@ class RbfSdfReconstruction2D(
             if (abs(d) > band) continue
             val x = xMin + i * hx
             val y = yMin + j * hy
-            samples += doubleArrayOf(x, y, d)
             val gx = if (i == 0) (values[j][1] - d) / hx else if (i == nx) (d - values[j][nx - 1]) / hx else (values[j][i + 1] - values[j][i - 1]) / (2 * hx)
             val gy = if (j == 0) (values[1][i] - d) / hy else if (j == ny) (d - values[ny - 1][i]) / hy else (values[j + 1][i] - values[j - 1][i]) / (2 * hy)
             val gl = sqrt(gx * gx + gy * gy)
+            if (abs(gl - 1.0) <= eikonalTolerance && i in 1 until nx && j in 1 until ny) { gradX[j][i] = gx / gl; gradY[j][i] = gy / gl }
+            samples += doubleArrayOf(x, y, d)
             if (abs(gl - 1.0) > eikonalTolerance) continue
             val px = x - d * gx / gl
             val py = y - d * gy / gl
@@ -199,7 +210,41 @@ class RbfSdfReconstruction2D(
             sum += w * f(x, y)
             weight += w
         }
-        return if (weight > 1e-12) sum / weight else grid
+        val rbf = if (weight > 1e-12) sum / weight else grid
+        if (flatTolerance <= 0.0) return rbf
+        val flat = flatPrediction(x, y) ?: return rbf
+        val t = (flat.second / (flatTolerance * min(hx, hy))).coerceIn(0.0, 1.0)
+        val s = t * t * (3 - 2 * t)
+        return flat.first * (1 - s) + rbf * s
+    }
+
+    /**
+     * Each corner node of the cell holding `(x, y)` predicts the distance there by extending its own tangent
+     * line, `d + g·(p − node)`, which is exact wherever the node and `p` share one straight edge. Returns
+     * the bilinearly weighted prediction and the spread of the four, or null unless all four trust their gradient.
+     */
+    private fun flatPrediction(x: Double, y: Double): Pair<Double, Double>? {
+        val i0 = min(nx - 1, max(0, Math.floor((x - xMin) / hx).toInt()))
+        val j0 = min(ny - 1, max(0, Math.floor((y - yMin) / hy).toInt()))
+        val tx = ((x - xMin) / hx - i0).coerceIn(0.0, 1.0)
+        val ty = ((y - yMin) / hy - j0).coerceIn(0.0, 1.0)
+        var sum = 0.0
+        var wsum = 0.0
+        var lo = Double.MAX_VALUE
+        var hi = -Double.MAX_VALUE
+        for (b in 0..1) for (a in 0..1) {
+            val i = i0 + a
+            val j = j0 + b
+            val gx = gradX[j][i]
+            if (gx.isNaN()) return null
+            val p = values[j][i] + gx * (x - (xMin + i * hx)) + gradY[j][i] * (y - (yMin + j * hy))
+            val w = (if (a == 0) 1 - tx else tx) * (if (b == 0) 1 - ty else ty)
+            sum += w * p
+            wsum += w
+            lo = min(lo, p)
+            hi = max(hi, p)
+        }
+        return (if (wsum > 0.0) sum / wsum else sum) to (hi - lo)
     }
 
     /** Bilinear interpolation of the grid samples, the field marching squares sees. */
@@ -262,6 +307,8 @@ class RbfSdfReconstruction3D(
     val overlapCells: Int = 2,
     /** The kernel of each block's [RbfField]. */
     val kernel: RbfKernel = RbfKernels.cubic,
+    /** As in 2D: within a cell whose eight nodes' tangent planes agree to this many cells, use them; `0` turns it off. */
+    val flatTolerance: Double = 0.05,
 ) {
     init {
         require(n >= 2) { "need at least 2 cells per axis, got $n" }
@@ -277,6 +324,9 @@ class RbfSdfReconstruction3D(
     }
 
     private fun at(i: Int, j: Int, k: Int) = values[(k * m + j) * m + i]
+
+    // unit gradient per interior node, x y z interleaved, NaN where the eikonal test fails
+    private val grads = DoubleArray(3 * m * m * m) { Double.NaN }
 
     /** As in 2D: whether the 4×4×4 nodes around [p] include both signs, so [p] can be on the surface. */
     private fun signChangesNear(p: DoubleArray): Boolean {
@@ -317,6 +367,10 @@ class RbfSdfReconstruction3D(
             val gy = derivative(j, if (j > 0) at(i, j - 1, k) else d, d, if (j < n) at(i, j + 1, k) else d)
             val gz = derivative(k, if (k > 0) at(i, j, k - 1) else d, d, if (k < n) at(i, j, k + 1) else d)
             val gl = sqrt(gx * gx + gy * gy + gz * gz)
+            if (abs(gl - 1.0) <= eikonalTolerance && i in 1 until n && j in 1 until n && k in 1 until n) {
+                val g = 3 * ((k * m + j) * m + i)
+                grads[g] = gx / gl; grads[g + 1] = gy / gl; grads[g + 2] = gz / gl
+            }
             if (abs(gl - 1.0) > eikonalTolerance || abs(d) < merge) continue
             val p = doubleArrayOf(x - d * gx / gl, y - d * gy / gl, z - d * gz / gl)
             // an implied point on top of a grid node would be a second RBF centre there: singular
@@ -379,7 +433,34 @@ class RbfSdfReconstruction3D(
             sum += w * b.field(p)
             weight += w
         }
-        return if (weight > 1e-12) sum / weight else grid
+        val rbf = if (weight > 1e-12) sum / weight else grid
+        if (flatTolerance <= 0.0) return rbf
+        val flat = flatPrediction(x, y, z) ?: return rbf
+        val t = (flat.second / (flatTolerance * h)).coerceIn(0.0, 1.0)
+        val s = t * t * (3 - 2 * t)
+        return flat.first * (1 - s) + rbf * s
+    }
+
+    /** The 3D form of the 2D tangent-line prediction: the eight nodes' tangent planes, trilinearly weighted, and their spread. */
+    private fun flatPrediction(x: Double, y: Double, z: Double): Pair<Double, Double>? {
+        val p = doubleArrayOf(x, y, z)
+        val c = IntArray(3) { min(n - 1, max(0, Math.floor((p[it] - min) / h).toInt())) }
+        val t = DoubleArray(3) { ((p[it] - min) / h - c[it]).coerceIn(0.0, 1.0) }
+        var sum = 0.0
+        var lo = Double.MAX_VALUE
+        var hi = -Double.MAX_VALUE
+        for (corner in 0 until 8) {
+            val i = c[0] + (corner and 1); val j = c[1] + (corner shr 1 and 1); val k = c[2] + (corner shr 2 and 1)
+            val g = 3 * ((k * m + j) * m + i)
+            if (grads[g].isNaN()) return null
+            val v = at(i, j, k) + grads[g] * (x - (min + i * h)) + grads[g + 1] * (y - (min + j * h)) + grads[g + 2] * (z - (min + k * h))
+            var w = 1.0
+            for (axis in 0..2) w *= if ((corner shr axis and 1) == 0) 1 - t[axis] else t[axis]
+            sum += w * v
+            lo = min(lo, v)
+            hi = max(hi, v)
+        }
+        return sum to (hi - lo)
     }
 
     /** Trilinear interpolation of the grid samples, the field marching cubes sees. */
