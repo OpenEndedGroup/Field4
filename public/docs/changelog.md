@@ -6,6 +6,32 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: b681f9de73..723e969ce5 -->
+### Recovering a solid's program, and shaded relief in 3D
+
+*6 December 2026*
+
+- **Recovering the program**: SolidSL searches over feature programs to find one that rebuilds
+  a target solid, slabs, bores and all. [Recovering the program](solid_notation.md#recovering-the-program).
+- **Shaded relief** with light and shadow, colour relief and a sun slider, and the same terrain
+  as a textured block on the renderer. [Light and shadow](engraved_atlas.md#light-and-shadow),
+  [The same terrain in 3D](engraved_atlas.md#the-same-terrain-in-3d).
+- **Population words in StackSL**: rank, z-score and percentiles over a statistics block.
+  [Population statistics](stacksl_examples.md#population-statistics).
+- In the desktop app, tabs drag to reorder and two can sit side by side in a split view.
+
+<!-- changelog: 35d25ba349..5a5bef4708 -->
+### Code blends in every mode, and straighter RBF edges
+
+*6 December 2026*
+
+- **One mode, every kind of code**: keyframed code blends in all four modes, with a captured
+  comparison. [One mode, every kind of code](keyframer_examples.md#one-mode-every-kind-of-code).
+- **Straight edges stay straight** in the sharp-corner distance-field reconstruction, away from
+  the corners too. [rbfSdfReconstruction2D](functions_examples.md#rbfsdfreconstruction2d-sharp-corners-from-a-sampled-distance-field).
+- Semantic search runs on the CPU by default on Apple silicon, and AI4's push-to-talk opens one
+  microphone at a time.
+
 <!-- changelog: 306291cbd1..5a3dde9ee9 -->
 ### Rail Cube layouts, flag complexes and a list view for nests
 
