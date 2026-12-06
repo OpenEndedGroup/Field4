@@ -556,7 +556,7 @@ val old =
 
 // the same box of ground from each, drawn 600 pixels across: the old map sample by sample, the
 // new one (zoom 12 here, about 28 m a sample) pixel by pixel
-val box = listOf(8.55, 42.42, 8.95, 42.68)
+val box = [8.55, 42.42, 8.95, 42.68]
 fun calvi(m: Heightmap, perCell: Boolean): afield.ui.visualization.RasterImage {
     val crop = m.croppedTo(west = box[0], south = box[1], east = box[2], north = box[3])
     val relief = Relief(crop, ReliefStyle(zScale = crop.trueZScale(3.0), aoRadius = 40.0 * crop.width / 300.0))
@@ -691,7 +691,7 @@ builds one with `reliefMesh`: the surface, walls dropped `base` grid units below
 floor, centred on the origin with height up and north away along −z. The
 [shaded relief starting point](agent_transcripts.md#shaded_relief_3d) puts it on the Vulkan
 renderer. **relief block** builds the block from every second sample of the zoom 10 map (about
-680,000 triangles), at four times the island's true steepness. Its top is textured with the shaded
+680,000 triangles), at five times the island's true steepness. Its top is textured with the shaded
 relief at full resolution, one texel a sample, uploaded through a `StreamingTexture`. The
 fragment shader works out each fragment's texture coordinate from its position and paints the
 walls with wavy strata of earth. Drag in the window to orbit, scroll to zoom. The **turn** slider

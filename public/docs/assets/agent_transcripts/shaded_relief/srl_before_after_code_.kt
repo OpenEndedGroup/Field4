@@ -14,7 +14,7 @@ val old =
 
 // the same box of ground from each, drawn 600 pixels across: the old map sample by sample, the
 // new one (zoom 12 here, about 28 m a sample) pixel by pixel
-val box = listOf(8.55, 42.42, 8.95, 42.68)
+val box = [8.55, 42.42, 8.95, 42.68]
 fun calvi(m: Heightmap, perCell: Boolean): afield.ui.visualization.RasterImage {
     val crop = m.croppedTo(west = box[0], south = box[1], east = box[2], north = box[3])
     val relief = Relief(crop, ReliefStyle(zScale = crop.trueZScale(3.0), aoRadius = 40.0 * crop.width / 300.0))

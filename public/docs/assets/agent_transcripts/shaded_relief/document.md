@@ -56,7 +56,7 @@ From `code`
 before and after: the coast around Calvi from the old zoom 8 map drawn sample by sample, and from zoom 12 drawn pixel by pixel.
 
 ```edn [field-box id="srl_before_after" role="properties"]
-{"id" "srl_before_after" "index" 1 "name" "before and after" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "before and after" "_tombstone" false "frame" #afield/rect [40.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_before_after_code_.kt" "lines" 30 "characters" 1345 "sha256" "ab93b40547f527c6b7ce7d7244e28faf81384361625529218e784cd391b9529e"}]}
+{"id" "srl_before_after" "index" 1 "name" "before and after" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "before and after" "_tombstone" false "frame" #afield/rect [40.0 1300.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "srl_before_after_code_.kt" "lines" 30 "characters" 1339 "sha256" "ab96422f75ddb5285689134fbbc946afa8a6734829d80c08f80bdfcadbd9b856"}]}
 ```
 
 ```kotlin [field-property box="srl_before_after" name="code" path="srl_before_after_code_.kt"]
@@ -76,7 +76,7 @@ val old =
 
 // the same box of ground from each, drawn 600 pixels across: the old map sample by sample, the
 // new one (zoom 12 here, about 28 m a sample) pixel by pixel
-val box = listOf(8.55, 42.42, 8.95, 42.68)
+val box = [8.55, 42.42, 8.95, 42.68]
 fun calvi(m: Heightmap, perCell: Boolean): afield.ui.visualization.RasterImage {
     val crop = m.croppedTo(west = box[0], south = box[1], east = box[2], north = box[3])
     val relief = Relief(crop, ReliefStyle(zScale = crop.trueZScale(3.0), aoRadius = 40.0 * crop.width / 300.0))
