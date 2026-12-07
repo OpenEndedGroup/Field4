@@ -184,7 +184,7 @@ val samples = trace.trajectory.samples
 val feasibilityCuts = samples.count { it.tag == "feasibility-cut" }
 val best = samples.filter { it.violation == 0.0 }.maxOf { it.objective }
 val optimum = polygon.simplexWalk(c).last.objective // c·x at the optimal vertex
-val shrink = kotlin.math.sqrt(trace.ellipses[1].determinant / trace.ellipses[0].determinant)
+val shrink = sqrt(trace.ellipses[1].determinant / trace.ellipses[0].determinant)
 :::fold draw the two panels
 val ellipses = trace.ellipses.take(24).map { it.toFLine(color = vec(0.55, 0.8, 1.0, 0.35)) }
 val centres = { tag: String, color: Vec4 ->
@@ -274,7 +274,7 @@ the path from the centre.
 ```diffstatic_runner {data-lang=kotlin video="assets/lp_curves/turning.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="300" w="620" embed=true name="lp-curves-turning" alt="a breathing hexagon with an arrow turning from its centre; an orange central path, a pink PDHG spiral and a blue simplex walk swing together from vertex to vertex as the arrow turns"}
 :::static
 val period = 8.0 // seconds per turn of the objective
-val weights = doubleArrayOf(1.0, 1.0, 3.0, 1.0, 1.0, 1.0)
+val weights: DoubleArray = [1.0, 1.0, 3.0, 1.0, 1.0, 1.0]
 val window = Rect(-3.6, -3.4, 7.2, 6.8)
 
 // Each vertex's radius wanders between 1.9 and 2.9, which keeps the hexagon convex.
@@ -724,7 +724,7 @@ val c = vec(1.0, 0.6, 0.3)
 
 // Start from a ball of radius 2, just larger than the cube's circumscribed sphere (√3).
 val trace = cube.ellipsoid(c, iterations = 60, initialRadius = 2.0)
-val shrink = kotlin.math.sqrt(trace.ellipsoids[1].determinant / trace.ellipsoids[0].determinant)
+val shrink = sqrt(trace.ellipsoids[1].determinant / trace.ellipsoids[0].determinant)
 val best = trace.trajectory.samples.filter { it.violation == 0.0 }.maxBy { it.objective }
 :::fold draw the scene
 three(name = "ellipsoids", width = 760, height = 470) {

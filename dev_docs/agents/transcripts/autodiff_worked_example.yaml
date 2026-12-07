@@ -62,11 +62,11 @@ operations:
           val reverse = xs.map { x -> derivative(x) { u -> exp(-u * u) * sin(6.0 * u) } }
           val oracle = xs.map { x ->
               val h = 1e-6
-              val plain = { u: Double -> kotlin.math.exp(-u * u) * kotlin.math.sin(6.0 * u) }
+              val plain = { u: Double -> exp(-u * u) * sin(6.0 * u) }
               (plain(x + h) - plain(x - h)) / (2.0 * h)
           }
-          val worstReverseVsForward = xs.indices.maxOf { kotlin.math.abs(taylor[it].first - reverse[it]) }
-          val worstVsOracle = xs.indices.maxOf { kotlin.math.abs(reverse[it] - oracle[it]) }
+          val worstReverseVsForward = xs.indices.maxOf { abs(taylor[it].first - reverse[it]) }
+          val worstVsOracle = xs.indices.maxOf { abs(reverse[it] - oracle[it]) }
 
           // f'' comes free with the forward pass, so all three curves are one sweep.
           showSignals(
@@ -120,7 +120,7 @@ operations:
           val lbfgsRun = minimize(start, quiet.copy(method = OptimizeMethod.LBFGS), rosenbrock)
 
           // Losses span 30 orders of magnitude by the end, so plot log10 to see anything at all.
-          fun logLoss(values: List<Double>) = values.map { kotlin.math.log10(kotlin.math.max(it, 1e-32)) }
+          fun logLoss(values: List<Double>) = values.map { log10(max(it, 1e-32)) }
 
           showSignals(
               "SGD + momentum" to logLoss(sgdRun.losses),
@@ -322,11 +322,11 @@ operations:
           fun worstOverlapOf(circles: List<PackedCircle>): Double {
               var worst = 0.0
               for (i in circles.indices) for (j in i + 1 until circles.size) {
-                  val d = kotlin.math.hypot(
+                  val d = hypot(
                       (circles[i].centre.x - circles[j].centre.x).toDouble(),
                       (circles[i].centre.y - circles[j].centre.y).toDouble(),
                   )
-                  worst = kotlin.math.max(worst, circles[i].radius + circles[j].radius - d)
+                  worst = max(worst, circles[i].radius + circles[j].radius - d)
               }
               return worst
           }

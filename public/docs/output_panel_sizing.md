@@ -236,6 +236,7 @@ import kotlinx.coroutines.delay
 
 // One panel, three contents in turn: tall, then short, then a wide table, then short again.
 // A clock line at the top re-renders the panel five times a second.
+// The wide content is an HTML table on purpose: it is what is being sized (idiom-ok: html-table).
 val tall = (1..14).joinToString("") { "<div>line $it of a tall list</div>" }
 val short = "<div>one short line</div>"
 val wide =

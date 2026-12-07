@@ -703,7 +703,7 @@ bbc2.transferNow()
 var bbc3 = LoadedTexture("public/docs/assets/afield_four_graphics/spiral-texture.png")
 bbc3.transferNow()
 
-var asArray: Array<ImageView> = arrayOf(bbc.imageView, bbc2.imageView, bbc3.imageView)
+var asArray: Array<ImageView> = [bbc.imageView, bbc2.imageView, bbc3.imageView]
 
 prop<Array<ImageView>>(ta) = asArray
 

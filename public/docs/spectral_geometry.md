@@ -30,7 +30,7 @@ import afield.geometry.spectral.EpicycleGeometry
 import afield.geometry.spectral.PhaseClock
 
 val geometry = EpicycleGeometry.torus(major = 1.15, minor = 0.38)
-val clock = PhaseClock(doubleArrayOf(1.0, kotlin.math.sqrt(2.0)))
+val clock = PhaseClock(doubleArrayOf(1.0, sqrt(2.0)))
 val phase = clock.phase(2.3)
 three {
     mesh(geometry.sampleSurface().withVertexNormals(), opacity = 0.23, wireframe = false)

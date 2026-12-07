@@ -232,7 +232,7 @@ val ownedClock = carouselClock
 var lastWrittenAngle = Double.NaN
 val clockTarget = Target { _, _ ->
     val externalAngle = clockCarousel.azimuthDegrees.toDouble()
-    if (lastWrittenAngle.isNaN() || kotlin.math.abs(externalAngle - lastWrittenAngle) > .001)
+    if (lastWrittenAngle.isNaN() || abs(externalAngle - lastWrittenAngle) > .001)
         ownedClock.setAngle(externalAngle)
     val xr = clockStereo.openXR
     val time = xr?.locatedViewDisplayTime?.takeIf { it > 0L } ?: System.nanoTime()

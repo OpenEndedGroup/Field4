@@ -1658,7 +1658,7 @@ val f = ramp(0.0, 1.0).pow(2.0)
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/pow-exp-log.png" wait="1.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1200" name="functions-ref-pow-exp-log"}
 :::static
 with(Functions) {
-    val f = (gaussian(0.5, 0.12, 1.0) + constant(1.2)).log(kotlin.math.E).exp()
+    val f = (gaussian(0.5, 0.12, 1.0) + constant(1.2)).log(E).exp()
     f.plot()
 }
 ```
@@ -2850,21 +2850,21 @@ val rebuilt3 = sizes3.map { n ->
 fun turned(p: DoubleArray, c: DoubleArray, half: Double, angle: Double): Double {
     val dx = p[0] - c[0]
     val dy = p[1] - c[1]
-    val local = doubleArrayOf(
+    val local: DoubleArray = [
         cos(angle) * dx + sin(angle) * dy,
         -sin(angle) * dx + cos(angle) * dy,
         if (p.size > 2) p[2] - c[2] else 0.0,
-    )
+    ]
     val q = DoubleArray(p.size) { abs(local[it]) - half }
     return sqrt(q.sumOf { max(it, 0.0).pow(2) }) + min(q.max(), 0.0)
 }
 fun toWorld(l: DoubleArray, c: DoubleArray, angle: Double): DoubleArray {
-    val xy = doubleArrayOf(c[0] + cos(angle) * l[0] - sin(angle) * l[1], c[1] + sin(angle) * l[0] + cos(angle) * l[1])
+    val xy: DoubleArray = [c[0] + cos(angle) * l[0] - sin(angle) * l[1], c[1] + sin(angle) * l[0] + cos(angle) * l[1]]
     return if (l.size > 2) xy + (c[2] + l[2]) else xy
 }
 
-val squareA = doubleArrayOf(-0.22, -0.17)
-val squareB = doubleArrayOf(0.27, 0.21)
+val squareA: DoubleArray = [-0.22, -0.17]
+val squareB: DoubleArray = [0.27, 0.21]
 fun twoSquares(x: Double, y: Double) =
     min(turned(doubleArrayOf(x, y), squareA, 0.42, 0.0), turned(doubleArrayOf(x, y), squareB, 0.38, PI / 7))
 val unionOutline =
@@ -2900,8 +2900,8 @@ val unionRebuilt2 = sizes2.map { n ->
     )
 }
 
-val cubeA = doubleArrayOf(-0.2, -0.16, -0.08)
-val cubeB = doubleArrayOf(0.24, 0.2, 0.12)
+val cubeA: DoubleArray = [-0.2, -0.16, -0.08]
+val cubeB: DoubleArray = [0.24, 0.2, 0.12]
 fun twoCubes(x: Double, y: Double, z: Double) =
     min(turned(doubleArrayOf(x, y, z), cubeA, 0.4, 0.0), turned(doubleArrayOf(x, y, z), cubeB, 0.36, PI / 7))
 val unionSurface =

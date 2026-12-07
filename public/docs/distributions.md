@@ -116,7 +116,7 @@ show("P(shared birthday)", P(hasDuplicates(birthday)), 1 - noShared)
 val u = uniform(-1, 1)
 val v = uniform(-1, 1)
 show("4 P(u² + v² < 1)", P(u * u + v * v lt 1) * 4, Math.PI)
-show("median of exp(1)", quantile(exponential(1), 0.5), kotlin.math.ln(2.0))
+show("median of exp(1)", quantile(exponential(1), 0.5), ln(2.0))
 ```
 
 `hasDuplicates(list)` is 1 when any two of its variables are equal on a sample; `distinctCount`
@@ -535,7 +535,7 @@ expect:
 import afield.math.distribution.*
 
 val scale = categorical([0, 3, 5, 7, 10, 12], [4, 1, 2, 3, 1, 2])
-val hz = 220 * (scale * (kotlin.math.ln(2.0) / 12)).exp()
+val hz = 220 * (scale * (ln(2.0) / 12)).exp()
 
 val clock = PulseOsc(freq = Param(8f), width = Param(0.35f))
 val pitch = hz.param(trigger = clock)
@@ -597,8 +597,8 @@ expect:
 :::static
 import afield.math.distribution.*
 
-val xs = doubleArrayOf(0.5, 2.0, 3.5, 6.0, 7.5)
-val ys = doubleArrayOf(0.2, 1.1, 0.4, 0.9, -0.3)
+val xs: DoubleArray = [0.5, 2.0, 3.5, 6.0, 7.5]
+val ys: DoubleArray = [0.2, 1.1, 0.4, 0.9, -0.3]
 val gp = gp1D(xs, ys, GpKernels.rbf(lengthScale = 1.0), noiseStd = 0.1)
 
 val grid = DoubleArray(41) { it * 0.2 }
@@ -734,7 +734,7 @@ for (t in onsets.drop(1)) {
     predicted += post.E(beat + period).value
     post.evolve(beat to beat + period + normal(0, 0.004), period to period * normal(0, 0.03).exp())
     post.observe(normal(beat, 0.015), t)
-    tempo += Triple(t, post.E(60 / period).value, kotlin.math.sqrt(post.Var(60 / period).value))
+    tempo += Triple(t, post.E(60 / period).value, sqrt(post.Var(60 / period).value))
 }
 
 // 4. An accompaniment on the predicted beats: it can only follow what it has already heard
@@ -794,7 +794,7 @@ val grid =
     }
 lines(grid + band + truth + followed + heardAt, channel = "tempo", w = 660.0, h = 250.0)
 
-val errors = onsets.drop(1).indices.map { kotlin.math.abs(predicted[it] - onsets[it + 1]) * 1000 }
+val errors = onsets.drop(1).indices.map { abs(predicted[it] - onsets[it + 1]) * 1000 }
 val now = tempo.last()
 println("${onsets.size} onsets heard; tempo now ${now.second.f1} bpm, give or take ${now.third.f1} (played: 108)")
 fun median(xs: List<Double>) = xs.sorted()[xs.size / 2].toInt()
@@ -919,7 +919,7 @@ val pictures = [
         }
 lines(pictures, channel = "track", w = 480.0, h = 300.0)
 
-fun rms(ps: List<Pair<Double, Double>>) = kotlin.math.sqrt(
+fun rms(ps: List<Pair<Double, Double>>) = sqrt(
     ps.indices.sumOf { k ->
         val dx = ps[k].first - truth[k].first
         val dy = ps[k].second - truth[k].second
@@ -1077,8 +1077,8 @@ val arc = ring.given(ring[0] + ring[1] gt 0.5)
 distHere("arc", arc, posteriorPool = 16)
 
 // a Gaussian process through five readings: each `curve` number is one whole random function
-val xs = doubleArrayOf(0.5, 2.0, 3.5, 6.0, 7.5)
-val ys = doubleArrayOf(0.2, 1.1, 0.4, 0.9, -0.3)
+val xs: DoubleArray = [0.5, 2.0, 3.5, 6.0, 7.5]
+val ys: DoubleArray = [0.2, 1.1, 0.4, 0.9, -0.3]
 gpHere("ridge", GpShaderModel.of(xs, ys, lengthScale = 1.0, noiseStd = 0.1))
 ```
 

@@ -47,9 +47,9 @@ operations:
         val n = 12
         val ring =
             (0 until n).map { i ->
-                val theta = i.toDouble() / n * 2.0 * kotlin.math.PI
+                val theta = i.toDouble() / n * 2.0 * PI
                 // four units in front of the head's camera, which looks down -z from the origin
-                val here = vec(kotlin.math.cos(theta) * 2.0, kotlin.math.sin(theta) * 2.0, -4.0)
+                val here = vec(cos(theta) * 2.0, sin(theta) * 2.0, -4.0)
                 val box = addBox("ring-$i", 0.5).mesh
                 box.position.set(here.x, here.y, here.z)
                 box

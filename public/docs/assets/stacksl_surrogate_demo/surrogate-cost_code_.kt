@@ -72,7 +72,7 @@ run {
     println(
         "That is %.0f orders of magnitude, and the sign %s."
             .format(
-                kotlin.math.log10(worst),
+                log10(worst),
                 if (signsSeen == 3) "FLIPS across the sweep" else "at least stays put",
             ),
     )

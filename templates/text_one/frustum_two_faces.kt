@@ -17,7 +17,7 @@ val graph = readingDiagram {
         italic = true
         scale = .4f
         // The second end reads from outside the back. Corner matching keeps the cage untwisted.
-        orientation.rotateY(-.12f + kotlin.math.PI.toFloat())
+        orientation.rotateY(-.12f + PI.toFloat())
         blurCapacity = .9f
     }
     textFrustum("holder", front, back, standoff = .025f) {

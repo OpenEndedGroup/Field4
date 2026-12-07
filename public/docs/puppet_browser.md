@@ -240,7 +240,8 @@ the table into a Markdown table and a bar per station:
 import afield.media.browser.*
 import java.util.concurrent.TimeUnit
 
-// A small page with a table, written to a temporary file and read by a browser nobody draws.
+// A small page with a table, written to a temporary file and read by a browser nobody draws. The page is the HTML
+// being read, so its table stays HTML (idiom-ok: html-table).
 val page =
     java.io.File.createTempFile("readings", ".html").apply {
         writeText(

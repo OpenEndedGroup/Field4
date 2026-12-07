@@ -275,11 +275,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -347,11 +347,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -402,11 +402,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -444,11 +444,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -486,11 +486,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -594,8 +594,8 @@ val subject = fline {
     val r = 14.0
     for (i in 0..48) {
         val ang = i / 48.0 * Math.PI * 2.0
-        if (i == 0) moveTo(r * kotlin.math.cos(ang), r * kotlin.math.sin(ang))
-        else lineTo(r * kotlin.math.cos(ang), r * kotlin.math.sin(ang))
+        if (i == 0) moveTo(r * cos(ang), r * sin(ang))
+        else lineTo(r * cos(ang), r * sin(ang))
     }
     color = vec(0.95, 0.95, 0.95, 0.9)
     thickness = 2.0

@@ -94,7 +94,7 @@ for (e in score.events) {
     val kind = e.mark.kind
     if (kind == MarkType.TEXT || kind == MarkType.FRAME || kind == MarkType.ARROW) continue // labels, not notes
     if (e.end <= e.start) continue // no width, no time
-    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && kotlin.math.abs(e.endValue - e.value) > 0.5
+    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && abs(e.endValue - e.value) > 0.5
     if (!moving) { // a rectangle, or a level line: one note
         notes += TimedNote(e.start, e.end, e.value)
         continue
@@ -141,7 +141,7 @@ val notes = DrawnScoreDocs.interpret(notation.space("score", x = 0.0..8.0, y = 8
 
 val minorPentatonic = setOf(0, 3, 5, 7, 10) // C Eb F G Bb
 val inScale = (24..108).filter { it % 12 in minorPentatonic }
-val snap = { midi: Double -> inScale.minBy { kotlin.math.abs(it - midi) }.toDouble() }
+val snap = { midi: Double -> inScale.minBy { abs(it - midi) }.toDouble() }
 val tuned = mutableListOf<TimedNote>()
 for (n in notes.map { it.copy(note = snap(it.note)) }) {
     val last = tuned.lastOrNull()

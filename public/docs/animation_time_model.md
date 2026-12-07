@@ -65,7 +65,7 @@ val stopAfter = 4.5
 
 // The line worth reading: elapsed seconds in, a position along the track out. Written against the
 // clock, not against frameNumber, so it means the same thing live and under capture.
-fun dotX(elapsed: Double) = 110.0 + 760.0 * (0.5 - 0.5 * kotlin.math.cos(elapsed * 0.9))
+fun dotX(elapsed: Double) = 110.0 + 760.0 * (0.5 - 0.5 * cos(elapsed * 0.9))
 
 fun draw(elapsed: Double, frames: Int, stopped: Boolean) {
     val accent = if (stopped) vec(1.0, 0.28, 0.30, 1.0) else vec(0.48, 0.85, 1.0, 1.0)
@@ -585,7 +585,7 @@ val peak = generator2<Double, Double> {
 val both = mean % peak
 
 val random = java.util.Random(7)
-val input = List(240) { i -> kotlin.math.sin(i * 0.05) + random.nextGaussian() * 0.25 }
+val input = List(240) { i -> sin(i * 0.05) + random.nextGaussian() * 0.25 }
 
 val means = mutableListOf<Number>()
 val peaks = mutableListOf<Number>()

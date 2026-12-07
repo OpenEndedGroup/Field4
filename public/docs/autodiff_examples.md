@@ -27,7 +27,7 @@ val xs = (0..300).map { it / 300.0 * 2.0 - 1.0 }
 val taylor = xs.map { x -> taylor2(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val reverse = xs.map { x -> derivative(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val oracle = xs.map { x ->
-    val plain = { u: Double -> kotlin.math.exp(-u * u) * kotlin.math.sin(6.0 * u) }
+    val plain = { u: Double -> exp(-u * u) * sin(6.0 * u) }
     (plain(x + 1e-6) - plain(x - 1e-6)) / 2e-6
 }
 
@@ -44,8 +44,8 @@ showSignals(
     title = "exp(-x^2)*sin(6x), its slope and its curvature - one sweep, three orders",
     xTitle = "x",
 )
-val worstPair = xs.indices.maxOf { kotlin.math.abs(taylor[it].first - reverse[it]) }
-val worstOracle = xs.indices.maxOf { kotlin.math.abs(reverse[it] - oracle[it]) }
+val worstPair = xs.indices.maxOf { abs(taylor[it].first - reverse[it]) }
+val worstOracle = xs.indices.maxOf { abs(reverse[it] - oracle[it]) }
 val agreement =
     "grad Rosenbrock at (-1.2, 1.0) = " +
         g(doubleArrayOf(-1.2, 1.0)).toList() +
@@ -96,7 +96,7 @@ zig-zag across it.
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/autodiff_examples/optimizers.png" wait="2.5" capture="box" open-outputs="true" w="1000" h="600" padding="16"}
 :::static
 val rosenbrock: (List<AD>) -> AD = { p -> (1.0 - p[0]).sq() + 100.0 * (p[1] - p[0].sq()).sq() }
-val start = doubleArrayOf(-1.2, 1.0)
+val start: DoubleArray = [-1.2, 1.0]
 val quiet = OptimizeOptions(iterations = 300, showProgress = false)
 
 val sgdRun =
@@ -104,7 +104,7 @@ val sgdRun =
 val adamRun = minimize(start, quiet.copy(method = OptimizeMethod.ADAM, learningRate = 0.05), rosenbrock)
 val lbfgsRun = minimize(start, quiet.copy(method = OptimizeMethod.LBFGS), rosenbrock)
 :::fold plot log10 loss - the range spans 30 orders of magnitude
-fun logLoss(values: List<Double>) = values.map { kotlin.math.log10(kotlin.math.max(it, 1e-32)) }
+fun logLoss(values: List<Double>) = values.map { log10(max(it, 1e-32)) }
 showSignals(
     "SGD + momentum" to logLoss(sgdRun.losses),
     "Adam" to logLoss(adamRun.losses),
@@ -374,7 +374,7 @@ The walls work the same way. Every term is differentiable, so L-BFGS can minimiz
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/autodiff_examples/packing.png" wait="3.0" capture="box" open-outputs="true" w="1000" h="620" padding="16"}
 :::static
-val radii = doubleArrayOf(38.0, 32.0, 30.0, 26.0, 24.0, 22.0, 20.0, 18.0, 16.0, 14.0, 12.0, 10.0)
+val radii: DoubleArray = [38.0, 32.0, 30.0, 26.0, 24.0, 22.0, 20.0, 18.0, 16.0, 14.0, 12.0, 10.0]
 val boxWidth = 340.0
 val boxHeight = 250.0
 val packing = packCircles(radii, boxWidth, boxHeight, rngSeed = 5L)
@@ -398,11 +398,11 @@ fun rings(circles: List<PackedCircle>, r: Double, g: Double, b: Double) = circle
 fun worstOverlapOf(circles: List<PackedCircle>): Double {
     var worst = 0.0
     for (i in circles.indices) for (j in i + 1 until circles.size) {
-        val d = kotlin.math.hypot(
+        val d = hypot(
             (circles[i].centre.x - circles[j].centre.x).toDouble(),
             (circles[i].centre.y - circles[j].centre.y).toDouble(),
         )
-        worst = kotlin.math.max(worst, circles[i].radius + circles[j].radius - d)
+        worst = max(worst, circles[i].radius + circles[j].radius - d)
     }
     return worst
 }

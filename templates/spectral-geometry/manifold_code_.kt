@@ -7,7 +7,7 @@ val source = TriMesh(
         val x = sphere.x(vertex)
         val y = sphere.y(vertex)
         val z = sphere.z(vertex)
-        val ripple = 1.0 + 0.17 * kotlin.math.cos(8 * x.toDouble()) * kotlin.math.sin(6 * y.toDouble())
+        val ripple = 1.0 + 0.17 * cos(8 * x.toDouble()) * sin(6 * y.toDouble())
         (sphere.positions[i] * ripple * if (i % 3 == 2) 0.82 + 0.24 * z else 1.0).toFloat()
     },
     sphere.indices.copyOf(),

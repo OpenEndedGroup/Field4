@@ -24,7 +24,7 @@ operations:
         h: 100.0
       properties:
         code: |
-          val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * kotlin.math.sin(i * 0.9)) }
+          val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * sin(i * 0.9)) }
 
           val cubic = cubicSplineFrom(knots).apply {
               thickness = 3.0
@@ -68,8 +68,8 @@ operations:
         code: |
           val knots =
               (0 until 7).map { i ->
-                  val a = 2 * kotlin.math.PI * i / 7 + 0.3 * kotlin.math.sin(i * 1.7)
-                  vec(200 + 100 * kotlin.math.cos(a), 150 + 100 * kotlin.math.sin(a))
+                  val a = 2 * PI * i / 7 + 0.3 * sin(i * 1.7)
+                  vec(200 + 100 * cos(a), 150 + 100 * sin(a))
               }
 
           val round = clothoidSplineFrom(knots, closed = true).apply {
@@ -270,7 +270,7 @@ operations:
               fitToSize = true,
           )
           check(sheetCellValue("B5") is FLine) { "B5 should be a spline through box 1's knots: ${sheetCell("B5")}" }
-          check(kotlin.math.abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
+          check(abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
   - execute:
       box: clothoid-spline-vs-cubic
       property: code

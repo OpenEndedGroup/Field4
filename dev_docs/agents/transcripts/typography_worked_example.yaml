@@ -158,7 +158,7 @@ operations:
 
           var worst = 0.0
           for (y in 0 until withConvention.height) for (x in 0 until withConvention.width) {
-              worst = maxOf(worst, kotlin.math.abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
+              worst = maxOf(worst, abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
           }
 
           showImgGrid(
@@ -262,7 +262,7 @@ operations:
           val onCircle = ring.onCurve(circle, align = TextAlign.CENTER)
           println("circle circumference ${circle.arcLength().f1} vs layout width ${ring.advanceWidth.f1}")
           println(
-              "${onCircle.glyphs.count { kotlin.math.abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
+              "${onCircle.glyphs.count { abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
           )
 
           val wave = fline {
@@ -341,10 +341,10 @@ operations:
               nextDisplay = elapsed + 1.0 / displayFps
               layout.eachGlyph { i ->
                   val w = waveAt(elapsed, i)
-                  rotation = 0.42 * kotlin.math.sin(w)
-                  val s = 1.0 + 0.22 * kotlin.math.cos(w)
+                  rotation = 0.42 * sin(w)
+                  val s = 1.0 + 0.22 * cos(w)
                   scale = vec(s, s)
-                  offset = vec(0.0, 30.0 * kotlin.math.sin(w * 1.3))
+                  offset = vec(0.0, 30.0 * sin(w * 1.3))
               }
               showImgGrid(
                   "t = %.1fs".format(elapsed) to rasterizeText(layout, 1100, 420, window = window),
@@ -392,7 +392,7 @@ operations:
           val measured = layoutText("o", face).toMesh(depth = 46.0, yUp = false).volume()
           println(
               "'o': ink area x depth = ${expected.f0}, mesh volume ${measured.f0}, " +
-                  "relative difference ${"%.2e".format(kotlin.math.abs(expected - measured) / expected)}",
+                  "relative difference ${"%.2e".format(abs(expected - measured) / expected)}",
           )
 
           /*

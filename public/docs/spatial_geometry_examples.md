@@ -384,7 +384,7 @@ val sites = [
     vec(0.4, -0.1),
 ]
 val gap: ScalarField2D = { x, y ->
-    val d = sites.map { s -> kotlin.math.hypot(x - s.x, y - s.y) }.sorted()
+    val d = sites.map { s -> hypot(x - s.x, y - s.y) }.sorted()
     d[1] - d[0]
 }
 
@@ -511,7 +511,7 @@ iso level. A strict sign-change test returns no contour for the first and cuts t
 four disconnected arcs.
 */
 val plane: ScalarField2D = { x, _ -> x } // zero set: the y axis
-val circle: ScalarField2D = { x, y -> kotlin.math.hypot(x, y) - 1.0 } // zero set: the unit circle
+val circle: ScalarField2D = { x, y -> hypot(x, y) - 1.0 } // zero set: the unit circle
 
 // nx = 4 over [-1, 1] puts a whole column of samples exactly on x = 0.
 val planeContours = generateIsoContours(plane, -1.0, 1.0, -1.0, 1.0, 4, 4, 0.0)
@@ -528,7 +528,7 @@ fun perimeter(loop: List<Vec2>): Double {
     for (i in loop.indices) {
         val a = loop[i]
         val b = loop[(i + 1) % loop.size]
-        total += kotlin.math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
+        total += hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
     }
     return total
 }

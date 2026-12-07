@@ -4,7 +4,7 @@ var armed = true
 var title = "orbit"
 var tint = Vector4f(0.05f, 0.78f, 0.93f, 1f)
 fun draw() {
-    val radius = 10 + 40 * kotlin.math.log10(cutoff / 20.0) / 3.0
+    val radius = 10 + 40 * log10(cutoff / 20.0) / 3.0
     val x = 150 + orbit.x * 120
     val y = 150 - orbit.y * 120
     val arm = fline {
