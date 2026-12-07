@@ -724,8 +724,8 @@ black white input length .>p75 select
 
 Each word consumes a value, records its `.x` into a channel of the box's `fieldStats` block, and
 pushes a statistic of last frame's values, splatted across the four lanes. Words asking about the
-same value share one channel. The box that builds the compute module needs `fieldStatsHere(...)`
-before `computeModuleHere`; [Population statistics](stacksl_examples.md#population-statistics) has
+same value share one channel. The box that builds the module needs `fieldStatsHere(...)`
+before `computeModuleHere`, `moduleHere` or `meshModuleHere`; [Population statistics](stacksl_examples.md#population-statistics) has
 the whole box.
 
 <div data-code-lang="stacksl" markdown>
