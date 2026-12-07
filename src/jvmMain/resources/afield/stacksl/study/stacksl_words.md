@@ -437,7 +437,7 @@ palette
 
 ## Population statistics
 
-In a compute shader, a value can be compared with every value the same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the rest black, and the threshold follows the speeds as they change:
+In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the rest black, and the threshold follows the speeds as they change:
 
 ```stacksl
 black white input length .>p75 select
