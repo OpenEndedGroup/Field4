@@ -58,7 +58,10 @@ operations:
               ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = hills.trueZScale(3.0), aoRadius = 80.0),
           )
           checkedRelief = relief
-          println("map ${hills.width} x ${hills.height}, zScale %.3f, sun ${relief.style.sunSize} degrees wide".format(relief.style.zScale))
+          println(
+              "map ${hills.width} x ${hills.height}, zScale %.3f, sun ${relief.style.sunSize} degrees wide"
+                  .format(relief.style.zScale),
+          )
 
           // the same terrain as triangles, one vertex per sample
           val scene = PathTraceScene()
@@ -67,7 +70,8 @@ operations:
           println("mesh: ${added.triangleCount} triangles, top at y = %.2f".format(added.boundsMax.y))
 
           // one tracer pixel per map sample; the integrator casts straight down, so no camera to set
-          reliefTracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(1f), hills.width, hills.height).install()
+          reliefTracer =
+              PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(1f), hills.width, hills.height).install()
           reliefTracer.samplesPerFrame = 8
           val reload = reliefTracer.reloadIntegrator(
               reliefLightIntegrator(reliefTracer.integratorSource(), relief, top = added.boundsMax.y + 10.0),
@@ -81,12 +85,14 @@ operations:
               val w = hills.width
               val h = hills.height
               val shadow = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
-              val skyAgreement = compareLight(relief.ambientOcclusion, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
+              val skyAgreement =
+                  compareLight(relief.ambientOcclusion, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
               println("traced ${reliefTracer.samples} rays per sample")
               println("shadows vs traced sun: $shadow")
               println("ambient occlusion vs traced sky: $skyAgreement")
               fun row(name: String, a: ReliefAgreement) =
-                  "| $name | %.4f | %+.4f | %.1f%% | %.1f%% |".format(a.meanAbsolute, a.bias, a.within * 100, a.classAgreement * 100)
+                  "| $name | %.4f | %+.4f | %.1f%% | %.1f%% |"
+                      .format(a.meanAbsolute, a.bias, a.within * 100, a.classAgreement * 100)
               markdown(
                   channel = "agreement",
                   text = listOf(
@@ -123,7 +129,7 @@ operations:
           prop<PathTracingRenderer>(reliefTracer)
           prop<Relief>(checkedRelief)
 
-          val samplesPerSun = 512
+          val samplesPerSun = 256
           val base = checkedRelief
           val cols = base.map.width
           val rowsOfMap = base.map.height
@@ -131,7 +137,13 @@ operations:
           val top = (base.map.data.max() - base.map.seaLevel) * base.style.zScale + 10.0
 
           frames {
-              val rows = mutableListOf("| sun altitude | sun width | shadow mean abs diff | bias | same side of 0.5 |", "|---|---|---|---|---|")
+              // the transcript launches this box while the first is still tracing: let it finish
+              while (tracer.samples < 1024) frame()
+              repeat(3) { frame() }
+              val rows = mutableListOf(
+                  "| sun altitude | sun width | shadow mean abs diff | bias | same side of 0.5 |",
+                  "|---|---|---|---|---|",
+              )
               var last: ReliefTracedLight? = null
               for ((altitude, width) in listOf(10.0 to 2.0, 25.0 to 0.0, 25.0 to 2.0, 25.0 to 8.0, 45.0 to 2.0)) {
                   val relief = Relief(base.map, base.style.copy(sunAltitude = altitude, sunSize = width), base.ambientOcclusion)
@@ -141,7 +153,8 @@ operations:
                   val traced = relief.tracedLight(tracer.readLinear())
                   last = traced
                   val a = compareLight(relief.shadows, traced.sun, cols, rowsOfMap, margin = 2, hit = traced.hit)
-                  rows += "| $altitude° | $width° | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.classAgreement * 100)
+                  rows +=
+                      "| $altitude° | $width° | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.classAgreement * 100)
               }
               markdown(channel = "sun sweep", text = rows.joinToString("\n"))
               val traced = last!!

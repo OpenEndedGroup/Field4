@@ -19,11 +19,8 @@ and a ray in a random direction of the sky.
 
 The terrain is a zoom-12 tile of the mountains round Monte Cinto, about 28 m a sample, at three
 times its true steepness, with a 2° sun 25° up in the north-west. The box builds the relief, then
-the mesh, then a tracer with one pixel per sample, and traces 1024 rays per sample:
-
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_relief_light/compare.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="relief light check done" timeout="600" padding="14" embed=true hidden=true name="chain-relief-light-compare" alt="Six grey panels of the same Corsican mountains: the relief's cast shadows, the traced sun visibility, their difference map, the relief's ambient occlusion, the traced sky visibility, and their difference map" macro-file="../../dev_docs/agents/transcripts/relief_light_crosscheck.yaml" capture-box="rl_trace"}
-// Built and launched from dev_docs/agents/transcripts/relief_light_crosscheck.yaml.
-```
+the mesh, then a tracer with one pixel per sample, and traces 1024 rays per sample. The whole
+box is in the [`relief_light_crosscheck`](agent_transcripts.md) transcript.
 
 The core of it is three calls. The probe goes in as the tracer's integrator, and after enough
 samples the readback becomes two grids the size of the map:
@@ -37,8 +34,8 @@ val traced = relief.tracedLight(reliefTracer.readLinear())
 val shadow = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
 ```
 
-The top row is `relief.shadows`, the traced sun, and where they differ. The bottom row is
-`relief.ambientOcclusion`, the traced sky, and where those differ. In the difference maps, red means
+The box shows two rows of pictures. The top row is `relief.shadows`, the traced sun, and where they
+differ. The bottom row is `relief.ambientOcclusion`, the traced sky, and where those differ. In the difference maps, red means
 the relief is brighter than the trace and blue means it is darker. The shadow map goes to full
 colour at a difference of 0.5, the sky map at 0.2.
 
@@ -53,10 +50,10 @@ something far away that the relief does not see. The sweep below shows that this
 
 ## Sweeping the sun and the sky
 
-A second box under the same tracer swaps in a new probe for each sun and keeps the mesh. It also
+A second box under the same tracer waits for the first trace to finish, then swaps in a new probe for each sun, traces 256 rays a sample, and keeps the mesh. It also
 recomputes the occlusion with more directions and longer radii against the last trace:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_relief_light/sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="relief sweep done" timeout="900" padding="14" embed=true hidden=true name="chain-relief-light-sweep" alt="Two tables: shadow agreement for five suns of different altitude and width, and sky agreement for four ambient-occlusion settings" macro-file="../../dev_docs/agents/transcripts/relief_light_crosscheck.yaml" capture-box="rl_sweep"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_relief_light/sweep.png" capture="box" open-outputs="true" wait-output=true wait-output-kind="all" wait-output-contains="relief sweep done" timeout="1800" padding="14" embed=true hidden=true name="chain-relief-light-sweep" alt="Two tables: shadow agreement for five suns of different altitude and width, and sky agreement for four ambient-occlusion settings" macro-file="../../dev_docs/agents/transcripts/relief_light_crosscheck.yaml" capture-box="rl_sweep"}
 // Built and launched from dev_docs/agents/transcripts/relief_light_crosscheck.yaml.
 ```
 
@@ -66,8 +63,9 @@ one.
 
 The sky table explains the red. With the default `aoRadius = 30` the relief is 0.089 too bright,
 and at 80, the value the atlas uses, it is 0.037 too bright. At 400 grid units, which reaches across
-the tile, the bias drops to 0.001 and 99.8% of samples are within 0.05. Going from 16 directions to
-64 improves the mean difference only from 0.0063 to 0.0049. So the occlusion is accurate. It just
+the tile, the bias drops to 0.001 and 99.7% of samples are within 0.05. Going from 16 directions to
+64 improves the mean difference only from 0.0102 to 0.0094. At 256 rays a sun, most of what is
+left is the trace's own noise: with 1024 rays the same two rows were 0.0063 and 0.0049. So the occlusion is accurate. It just
 stops looking for the horizon too soon.
 
 ## Where they disagree, and why

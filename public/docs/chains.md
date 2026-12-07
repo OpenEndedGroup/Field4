@@ -39,7 +39,7 @@ These chains end in the GPU path tracer, and each starts somewhere a renderer wo
     is tessellated from its NURBS surfaces and traced object by object, each in the colour Rhino
     shows it in.
 
--   ![Mountains of Corsica in black and white shadow beside the same shadows traced by rays, and a nearly white map of their difference](assets/chain_relief_light/compare.png)
+-   ![Two tables of agreement between shaded relief and a path tracer: shadows for five suns, and ambient occlusion for four settings](assets/chain_relief_light/sweep.png)
 
     **[Shaded Relief, Checked by a Path Tracer](chain_relief_light.md).** The atlas's skyline
     shadows and ambient occlusion, measured sample by sample against rays cast through the same
