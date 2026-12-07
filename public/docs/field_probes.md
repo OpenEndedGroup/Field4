@@ -276,9 +276,10 @@ previous snapshot is what colours each figure by whether it rose or fell.
 `fieldStats` computes the statistics on the GPU and never brings raw samples
 back. Each recording call combines values across its subgroup, and a follow-up
 compute pass combines those partial results into exact per-channel statistics
-(count, mean, variance, min, max, sum) plus a quantile sketch. The sketch keeps one value sampled
-from each of up to `sketchSize` subgroups, so its quantiles are those of a sample of that size: at
-the default 256, about three percentile points out at the quartiles.
+(count, mean, variance, min, max, sum) plus a quantile sketch. The sketch's `sketchSize` centroids
+are read off a sample of about eight times as many recorded values, taken from the invocations whose
+ids hash under a threshold, so it is the same invocations every frame: at the default 256, the
+quantiles are about a percentile point out at the quartiles, and they hold still when the values do.
 The results stay in a buffer that other shaders can read, which the CPU probe
 cannot offer: a shader can react to the statistics without a trip through the
 CPU.
@@ -578,6 +579,7 @@ written directly in GLSL, [read a quantile on the GPU](#glsl-side-reading-on-the
   buffer overflowed; raise `maxPartials`.
 - **Strobing.** `stats.strobeFrames = 4` records one workgroup in four each frame and publishes
   once all four slices are in, so recording costs about a quarter as much and the statistics are
-  four frames old. `stats.sketchHalfLife` smooths the quantile sketch across publications. Both
-  change while the box runs; [Settling](stacksl_examples.md#settling-smoothing-and-strobing) shows
+  four frames old. `stats.sketchHalfLife` smooths the quantile sketch across publications, and
+  `stats.sketchDeadband` leaves it alone until it moves more than sampling noise would. All three
+  change while the box runs; [Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband) shows
   what each does to a percentile.

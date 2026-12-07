@@ -1285,9 +1285,10 @@ black white input .z>p75 select
 
 The fixed threshold paints 21% of the pixels white before the change and none after it, for good.
 The percentile is wrong for one frame, the one that still compares with the old field's
-statistics, and from the next frame it paints about a quarter of the new field white again. The
-quarter wanders by several points from frame to frame, because the percentile is read from a
-sample; [Settling](#settling-smoothing-and-strobing) shows how to hold it still.
+statistics, and from the next frame it paints about a quarter of the new field white again, and
+holds it there. The percentile is read from a sample of the same pixels every frame, so once the
+field stops changing the percentile stops changing too; [Settling](#settling-the-sample-the-half-life-and-the-deadband) has the
+details.
 
 ### Contrast that keeps itself
 
@@ -1336,6 +1337,43 @@ input z rank palette saturate
 
 The plain palette sinks into its dark blue end and stays there. The ranked one is muddy for the
 frame that still uses the old ranks, then uses the whole palette again, from deep blue to cream.
+
+### Rarity, and values past the end
+
+`rank` squeezes everything unusual into the last few hundredths below 1, and `zscore` knows only two
+numbers about the population. Six more words measure a value against the whole distribution in
+other ways:
+
+- `surprise` is how many bits of surprise a value this high carries: `-log2` of the share of last
+  frame's values at or above it. It is 1 at the median, 2 at `p75` and 3.3 at `p90`, and every
+  halving of rarity adds a bit, so `input length surprise 4 >` picks out the rarest sixteenth
+  however the values are spread. `lowsurprise` is the same for low values and `tailsurprise` for
+  either. The sketch is drawn from about two thousand values, so it cannot tell one in a thousand
+  from one in a million, and the surprises stop at 9 bits (8 for `tailsurprise`).
+- `gaussrank` sends the rank through the inverse normal CDF, so it comes out as a standard normal,
+  whatever shape the values have, out to about ±2.9.
+- `rzscore` measures a value from the median in units of the interquartile range, scaled to agree
+  with `zscore` for normally distributed values. One far-out value hardly moves the quartiles, so it
+  cannot squash everything else the way it squashes a `zscore`.
+- `qscore` puts `p25` at −1, the median at 0 and `p75` at 1, scales each side by its own quartile,
+  and goes straight on past them: a value a hundred quartile-widths out comes out near a hundred
+  instead of stopping at a rank of 1.
+
+On 100,000 evenly spread values, `gaussrank` came out with a mean of 0.001 and a standard deviation
+of 0.97 over ±2.89, `rzscore` had the standard deviation of 0.78 its formula gives, and the three
+surprises averaged 1.39 to 1.46 bits against the 1.44 an even spread carries. The top row below is
+`input z rank`, the middle row `input z surprise 9 /`, a ninth of the bits so that the rarest values
+are white, and the bottom row `input z qscore 0.25 * 0.5 + saturate`, across the same change as the
+first figure:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-words.png" scale="2" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-words" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_words" alt="Three rows of six square grey cloud images around a change in the field. In the top row, the rank, the frame at the change is a washed-out grey and every frame after it is the full-contrast cloud again. In the middle row, the surprise, the cloud is mostly dark with bright cores only where the field is highest, and the frame at the change is nearly black. In the bottom row, the quartile score, the cloud is harder-edged, its brightest and darkest parts clipped to white and black, and the frame at the change is grey"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+All three set themselves from frame 1 and then hold still. The rank spreads the greys evenly. The
+surprise is dark except where the field is rarest, and brightens only there. The quartile score
+keeps the field's own shape, with the rank's contrast between the quartiles, and goes on past them
+at the ends, clipped here to black and white.
 
 ### Setting it up in a box
 
@@ -1399,26 +1437,52 @@ instead of the module. Each population's channel is in `stats.populationChannels
 so `stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back
 in Kotlin.
 
-### Settling: smoothing and strobing
+### Settling: the sample, the half-life and the deadband
 
-Two settings on the block trade latency for steadiness and cost, and both can be changed while the
-box runs, without recompiling anything:
+The percentiles and `rank` are read from a sketch drawn from a sample of about 2,048 of the
+recorded values, eight for each of its 256 centroids. Which values are in the sample is decided by a
+hash of each invocation's id (its global invocation id, its vertex index or its pixel), so it is the
+same invocations every frame. Percentiles of values that hold still therefore hold still exactly,
+and their error, about a percentile point at the quartiles, is the same error frame after frame.
+When the values themselves jitter, the sample jitters with them, and so do the percentiles. Three
+settings on the block deal with that and with cost, and all three can be changed while the box
+runs, without recompiling anything:
 
 ```diffstatic {data-lang=kotlin}
 stats.sketchHalfLife = 3.0 // blend each frame's percentiles into the last ones, half-life 3 frames
+stats.sketchDeadband = 2.0 // leave the percentiles alone until they move 2 standard errors
 stats.strobeFrames = 4 // record a quarter of the invocations a frame; publish every 4 frames
 ```
 
-The percentiles and `rank` are read from a sketch that keeps one sampled value per centroid, so a
-single frame's p75 is a few points out either way, and on a small, smooth field like these ones
-the error moves from frame to frame. `sketchHalfLife` blends each new sketch into the last, an
-average of quantile curves that is itself a quantile curve, so the cutoff holds still and follows a
-change that many frames late. The exact statistics are never smoothed.
+`sketchHalfLife` blends each new sketch into the last, an average of quantile curves that is
+itself a quantile curve, so the cutoff holds still and follows a change that many frames late. The
+exact statistics are never smoothed.
+
+`sketchDeadband` measures how far each new curve is from the published one, in standard errors of a
+quantile read from the sample, so about 1 when only sampling noise moved it. Within the band the
+published percentiles stand, unchanged; past three times the band the new ones replace them at
+once; in between they blend in at the half-life, or replace them when there is none. The result is
+stillness broken by decisive changes rather than everything arriving late. On 100,000 values that
+held still but had fresh noise of ±0.05 added every frame, p75 behaved like this over 180 frames:
+
+<div class="field-data-table" markdown>
+
+| Setting | How far p75 wandered (standard deviation) |
+| --- | --- |
+| neither | 0.0029 |
+| `sketchHalfLife = 3.0` | 0.0010, and a real change arrives three frames late |
+| `sketchDeadband = 2.0` | 0: the same value on all 180 frames |
+
+</div>
+
+Without the noise all three rows are 0.
 
 `strobeFrames` makes each frame record only one slice of the invocations, by workgroup, and publish
 once every slice has been seen: whole statistics, gathered over several frames, for a fraction of the
 recording cost. Define `FIELD_STATS_STROBE_ID` above the slot to slice by your own index, a
-particle's id for instance, instead of its workgroup.
+particle's id for instance, instead of its workgroup. `FIELD_STATS_SAMPLE_ID` chooses the id the
+sample is hashed from in the same way: define it when the invocations that record a particle change
+from frame to frame, as they do after a sort.
 
 All three rows run the first figure's percentile program:
 
@@ -1531,7 +1595,7 @@ keeps drawing its previous program.
 | Graphics values | A vertex, fragment, mesh or task shader may append `maxGraphicsValues` values a channel in a frame: 1,048,576 by default. Past that the statistics come from the first values appended and the log says to raise `maxGraphicsValues`; a strobe also helps, since a skipped invocation appends nothing. |
 | No block | A slot in a box without `fieldStatsHere` is refused, with the call to add. |
 | Partials | Each channel holds `maxPartials` subgroup records a frame: 65,536 by default, about two million invocations at 32 to a subgroup. Past that the statistics come from a subset and the log says to raise `maxPartials`. |
-| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. Once a graphics shader records, it adds `channels × maxGraphicsValues × 4` bytes: 32 MiB at 8 channels and the default. |
+| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. Its sample takes `channels × 16 × sketchSize × 4` bytes, 128 KiB at 8 channels. Once a graphics shader records, it adds `channels × maxGraphicsValues × 4` bytes: 32 MiB at 8 channels and the default. |
 
 </div>
 

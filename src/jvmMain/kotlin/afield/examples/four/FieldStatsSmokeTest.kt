@@ -4,8 +4,6 @@ import afield.document.graph.Box
 import afield.graphics.vulkan.Renderer
 import afield.graphics.shader.Introspection
 import afield.graphics.shader.ShaderKind
-import afield.graphics.vulkan.util.FIELD_STATS_PARTIAL_BUFFER_NAME
-import afield.graphics.vulkan.util.FIELD_STATS_RESULT_BUFFER_NAME
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.ShaderFieldStatsBinding
 import afield.graphics.vulkan.util.GpuProbe
@@ -58,13 +56,7 @@ class FieldStatsSmokeTest {
 
                 val stage = bench.stage("producer", shader) {
                     fieldStats = ShaderFieldStatsBinding(stats, producer = true)
-                    ssboResolver = { requested ->
-                        when (requested.name) {
-                            FIELD_STATS_PARTIAL_BUFFER_NAME -> stats.partialBufferParameters(renderer)
-                            FIELD_STATS_RESULT_BUFFER_NAME -> stats.resultBufferParameters(renderer)
-                            else -> null
-                        }
-                    }
+                    ssboResolver = { requested -> stats.bufferFor(requested.name, renderer) }
                 }.dispatch(groups = 16) {}
 
                 val consumerBox = Box("field-stats-consumer").apply { name = "field-stats-consumer" }

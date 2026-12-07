@@ -2860,7 +2860,8 @@ private class FunctionCompiler(
     }
 
     /**
-     * `rank`, `zscore`, `pNN`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`, and the fused comparisons
+     * `rank`, `zscore`, `pNN`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`, the distribution-relative
+     * `surprise`, `lowsurprise`, `tailsurprise`, `gaussrank`, `rzscore` and `qscore`, and the fused comparisons
      * `.>p75`, `.y<=p10`, `.<pmean`: each consumes a value, records its lane (`.x` unless the fused
      * form names one) into a `fieldStats` channel, and pushes a statistic of last frame's values.
      */
@@ -2899,6 +2900,12 @@ private class FunctionCompiler(
     private fun populationStatExpression(statistic: String, channel: Int, value: String): String = when (statistic) {
         "rank" -> "fieldStatsRank(${channel}u, $value)"
         "zscore" -> "fieldStatsZScore(${channel}u, $value)"
+        "surprise" -> "fieldStatsSurprise(${channel}u, $value)"
+        "lowsurprise" -> "fieldStatsLowSurprise(${channel}u, $value)"
+        "tailsurprise" -> "fieldStatsTailSurprise(${channel}u, $value)"
+        "gaussrank" -> "fieldStatsGaussRank(${channel}u, $value)"
+        "rzscore" -> "fieldStatsRobustZScore(${channel}u, $value)"
+        "qscore" -> "fieldStatsQScore(${channel}u, $value)"
         "pmean" -> "fieldStatsRead(${channel}u).mean"
         "psd" -> "fieldStatsRead(${channel}u).standardDeviation"
         "pmin", "p0" -> "fieldStatsRead(${channel}u).minValue"
@@ -3638,7 +3645,10 @@ internal val stackSLTypedWords: Set<String> =
 
 val stackSLDocumentableWords: Set<String> = builtinWordsCore + namedColors.keys
 
-private val populationStatWords = setOf("rank", "zscore", "pmean", "psd", "pmin", "pmax", "pcount")
+private val populationStatWords = setOf(
+    "rank", "zscore", "pmean", "psd", "pmin", "pmax", "pcount",
+    "surprise", "lowsurprise", "tailsurprise", "gaussrank", "rzscore", "qscore"
+)
 private val populationQuantileRegex = Regex("""p(100|\d{1,2})(\.\d+)?""")
 private val populationComparisonRegex =
     Regex("""\.([xyzwrgba]?)(<=|>=|<|>)(p(?:100|\d{1,2})(?:\.\d+)?|pmean)""")
