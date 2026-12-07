@@ -1331,7 +1331,7 @@ class KeyframeCodeBlendTest {
         val plan = planGlslCodeBlend(stripes, other, CodeBlendOptions(mode = CodeBlendMode.MIX))
         assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
         assertNotNull(plan.refusal)
-        assertTrue("outside main()" in plan.refusal!!, plan.refusal)
+        assertTrue("outside main()" in plan.refusal, plan.refusal)
 
         val noBlend = { body: String -> "#version 450\nlayout(location = 0) out vec4 outColor;\nvoid main() { $body }" }
         val unread = planGlslCodeBlend(noBlend("outColor = vec4(1.0);"), noBlend("outColor = vec4(0.0);"), CodeBlendOptions(mode = CodeBlendMode.MIX))
