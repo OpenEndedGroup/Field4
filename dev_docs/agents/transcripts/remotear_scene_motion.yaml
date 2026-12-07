@@ -57,7 +57,7 @@ operations:
               ring.moveTo(0.6, 0.0, 0.0)
               var a = 0.0
               while (a < 6.3) {
-                  ring.lineTo(0.6 * cos(a), 0.0, 0.6 * sin(a))
+                  ring.lineTo(0.6 * kotlin.math.cos(a), 0.0, 0.6 * kotlin.math.sin(a))
                   a += 0.3
               }
               // rotate the whole ring, lift + push it back, then shrink it: `+ Matrix4`, `+ Vector3`, `* scalar`

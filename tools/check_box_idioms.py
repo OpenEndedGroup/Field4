@@ -658,7 +658,7 @@ def _fix_helpers(line: str, makes_push: bool) -> str:
 
 
 def fix_block(lines: list[str], start: int, end: int, literals: bool = False, helpers: bool = True,
-              path: str = "") -> list[str]:
+              path: str = "", whole: str = "") -> list[str]:
     """The block's lines with every fixable finding rewritten, and imports it orphaned removed."""
     block = lines[start:end]
     text = "\n".join(block)
@@ -666,7 +666,7 @@ def fix_block(lines: list[str], start: int, end: int, literals: bool = False, he
     makes_push = bool(MAKES_PUSH_MEMBERS.search(text))
     math_shadowed = bool(MATH_SHADOW_SCOPE.search(text))
     own = declared_names(text)
-    exempt = exempt_rules(text, path)
+    exempt = exempt_rules(text, path, whole)
     out: list[str] = []
     removed_renderer = False
     skip_to = -1
@@ -726,8 +726,15 @@ GENERATED_REFERENCE = "public/docs/reference"
 REFERENCE_EXEMPT = {"qualified-math", "html-table", "array-literal"}
 
 
-def exempt_rules(text: str, path: str = "") -> set[str]:
+# Kotlin compiled to JS (RemoteAR, visionOS, RemoteJS boxes) has no kotlin.math default import, so
+# there the prefix is load-bearing (remotear_scene_motion's bounce, 2026-12-07).
+KOTLIN_JS = re.compile(r"mainLanguage:\s*(?:kotlinjs|remotejs)\b|data-lang=kotlinjs\b")
+
+
+def exempt_rules(text: str, path: str = "", whole: str = "") -> set[str]:
     rules = {r.strip() for m in EXEMPTION.finditer(text) for r in m["rules"].split(",")}
+    if KOTLIN_JS.search(whole):
+        rules.add("qualified-math")
     return rules | REFERENCE_EXEMPT if _under(path, GENERATED_REFERENCE) else rules
 
 
@@ -764,13 +771,13 @@ def process(path: str, root: Path, fix: bool, collection_literals: bool = False)
     findings = [
         Finding(path, i + 1, rule, message, fixable, blocking=fixable or rule not in NOTE_RULES)
         for start, end in blocks
-        for exempt in [exempt_rules("\n".join(lines[start:end]), path)]
+        for exempt in [exempt_rules("\n".join(lines[start:end]), path, original)]
         for i, rule, message, fixable in check_block(lines, start, end, spelled(start), not quoted(start))
         if rule not in exempt
     ]
     if fix and any(f.fixable for f in findings):
         for start, end in reversed(blocks):
-            lines[start:end] = fix_block(lines, start, end, spelled(start), not quoted(start), path)
+            lines[start:end] = fix_block(lines, start, end, spelled(start), not quoted(start), path, original)
         file.write_text("\n".join(lines), encoding="utf-8")
     return findings
 

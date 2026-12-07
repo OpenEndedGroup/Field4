@@ -486,6 +486,11 @@ class HelperAdoptionTests(unittest.TestCase):
         code = "fun abs(v: Vec2) = v.length()\nval d = kotlin.math.abs(x)\n"
         self.assertEqual(self.run_on(code), ([(2, "qualified-math", False, False)], code))
 
+    def test_qualified_math_is_kept_in_kotlin_js_transcripts(self):
+        code = ("operations:\n  - create:\n      properties:\n        mainLanguage: kotlinjs\n"
+                "        code: |\n          val x = kotlin.math.cos(a)\n")
+        self.assertEqual(self.run_on(code, TRANSCRIPT), ([], code))
+
     def test_html_table_fails_unless_exempted(self):
         code = 'display("main", "<table><tr><td>$a</td></tr></table>")\n'
         self.assertEqual(self.run_on(code), ([(1, "html-table", False, True)], code))
