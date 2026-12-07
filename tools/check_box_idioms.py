@@ -163,6 +163,29 @@ GRAPHICS_BARRIER_LINE = re.compile(rf"^\s*graphicsMemoryBarrier\({BARRIER_ARG}\)
 CLOSE_BRACE = re.compile(r"^\s*\}(?P<rest>.*)$")
 HAND_WALL_ORTHO = re.compile(r"""push\[\s*"worldToClip"\s*\]\s*=\s*(?:afield\.math\.linalg\.)?Matrix4f\(\)\.ortho\(""")
 TRIANGLE_RESIZE = re.compile(r"(?<![\w.])(?P<mesh>[A-Za-z_]\w*)\.resize\(\s*3\s*,\s*0\s*,\s*(?P<module>[^,()]+?)\s*\)")
+# `qualified-math`: `kotlin.math.cos(x)` in box code, where `cos` already resolves (box code sees
+# kotlin.math by default). Import lines are fine.
+QUALIFIED_MATH = re.compile(r"(?<![\w.])kotlin\.math\.(?P<name>[A-Za-z_]\w*)\b")
+IMPORT_LINE = re.compile(r"^\s*import\s")
+# Receivers whose members shadow the kotlin.math names: inside `with(Functions) { ... }` a bare
+# `sin(t)` is the Fn oscillator `Functions.sin(frequency)`, so the qualified name is load-bearing.
+# FnRangeMath and the spreadsheet formula helpers do the same. In a block that names one, only the
+# constants (`PI`, `E`) are reported.
+MATH_SHADOW_SCOPE = re.compile(r"\b(?:Functions|FnRangeMath|SpreadsheetEvalHelpers)\b")
+MATH_CONSTANTS = {"PI", "E"}
+# `array-literal`: `val xs = doubleArrayOf(1.0, 2.0)` is `val xs: DoubleArray = [1.0, 2.0]`.
+ARRAY_FACTORY = re.compile(r"(?<![\w.])(?P<fn>arrayOf|doubleArrayOf|floatArrayOf|intArrayOf|longArrayOf)\s*\(")
+ARRAY_TYPES = {"doubleArrayOf": "DoubleArray", "floatArrayOf": "FloatArray", "intArrayOf": "IntArray",
+               "longArrayOf": "LongArray"}
+ARRAY_DECL = re.compile(
+    r"^(?P<head>\s*(?:(?:private|internal|const)\s+)*va[lr]\s+(?P<name>\w+))\s*(?::\s*(?P<type>[\w<>, ?]+?)\s*)?=\s*"
+    r"(?P<fn>arrayOf|doubleArrayOf|floatArrayOf|intArrayOf|longArrayOf)\(")
+# `html-table`: a `<table` built as a string in box code. Tables go through `markdown(channel, text)`.
+HTML_TABLE = re.compile(r"<table\b", re.I)
+# A block holding `idiom-ok: <rule>` (in a comment, or an HTML comment inside a string) is exempt
+# from that rule: the escape for code where the flagged form is the point (a page that *is* HTML,
+# a test of how a panel sizes a wide table).
+EXEMPTION = re.compile(r"idiom-ok:\s*(?P<rules>[\w-]+(?:\s*,\s*[\w-]+)*)")
 
 
 def key_pairs(line: str) -> str | None:
@@ -294,7 +317,8 @@ UNUSED_IMPORTS = {
 
 
 # Rules whose unfixable findings are judgement calls: printed as notes, never a failure.
-NOTE_RULES = {"redundant-renderer", "box-alias", "list-literal", "uint-push-lambda", "fullscreen-triangle"}
+NOTE_RULES = {"redundant-renderer", "box-alias", "list-literal", "array-literal", "uint-push-lambda",
+              "fullscreen-triangle", "qualified-math"}
 
 
 @dataclass(frozen=True)
@@ -447,6 +471,67 @@ def list_literals(line: str, prev: str = "", next: str = "") -> tuple[str, bool]
     return "".join(out), complete
 
 
+def qualified_math(line: str, shadowed: bool, own: set[str]) -> tuple[str, bool] | None:
+    """`(line without the reportable kotlin.math. prefixes, all of them removable)`, or None.
+
+    ``shadowed``: the block names a receiver whose members shadow the math names, so only the
+    constants are reported. ``own``: names the block declares itself, where the prefix picks the
+    library function over the local one; those are reported but not rewritten."""
+    if IMPORT_LINE.match(line):
+        return None
+    found, complete = False, True
+
+    def strip(m: re.Match) -> str:
+        nonlocal found, complete
+        name = m["name"]
+        if shadowed and name not in MATH_CONSTANTS:
+            return m[0]
+        found = True
+        if name in own:
+            complete = False
+            return m[0]
+        return name
+
+    out = QUALIFIED_MATH.sub(strip, line)
+    return (out, complete) if found else None
+
+
+def declared_names(text: str) -> set[str]:
+    return set(re.findall(r"(?<![\w.])(?:fun|val|var)\s+(?:<[^>]*>\s*)?(\w+)", text))
+
+
+def array_literal(line: str) -> tuple[str, bool] | None:
+    """`(rewritten line, rewritable)` for a line holding an array factory call with arguments.
+
+    Only a declaration whose whole initializer is the call is rewritten (`val xs = doubleArrayOf(..)`
+    becomes `val xs: DoubleArray = [..]`): there the declared type is the literal's expected type. A
+    declaration spanning lines, or `arrayOf` with no declared `Array<T>`, is a note. An argument
+    position is not reported at all: an overloaded or generic parameter leaves the literal without
+    an expected type, and this line-by-line check cannot see the callee."""
+    m = ARRAY_FACTORY.search(line)
+    if not m:
+        return None
+    close = _closing_paren(line, m.end() - 1)
+    if close >= 0 and not line[m.end():close].strip():
+        return None  # an empty array: `intArrayOf()` has no literal spelling worth a finding
+    d = ARRAY_DECL.match(line)
+    if not d or d.end() != m.end():
+        return None  # an argument or nested element: whether `[..]` has a type there is the callee's
+    if close < 0:
+        return line, False
+    args = line[m.end():close]
+    rest = line[close + 1:]
+    if rest.split("//")[0].strip():
+        return None  # a receiver (`doubleArrayOf(..).toFn()`): the initializer is not the array
+    if _spread(args) or ARRAY_FACTORY.search(args):
+        return line, False
+    declared = d["type"].strip() if d["type"] else None
+    target = declared or ARRAY_TYPES.get(d["fn"])
+    if target is None:
+        return line, False
+    return f"{d['head']}: {target} = [{args}]{rest}", True
+
+
 def _helper_findings(lines: list[str], i: int, end: int, makes_push: bool) -> list[tuple[int, str, str, bool]]:
     """Findings of the approved-helper rules on line ``i``."""
     line, out = lines[i], []
@@ -496,9 +581,20 @@ def check_block(lines: list[str], start: int, end: int, literals: bool = False,
     starts_coroutines = bool(COROUTINE_START.search(text))
     makes_push = bool(MAKES_PUSH_MEMBERS.search(text))
     animates = bool(ANIMATES.search(text))
+    math_shadowed = bool(MATH_SHADOW_SCOPE.search(text))
+    own = declared_names(text)
     out = []
     for i in range(start, end):
         line = lines[i]
+        if qm := qualified_math(line, math_shadowed, own):
+            out.append((i, "qualified-math",
+                        "write the bare name (`cos(x)`, `PI`): box code already sees kotlin.math" if qm[1] else
+                        "this block declares a function or value of the same name, so the `kotlin.math.` prefix "
+                        "may be choosing the library one: rename the local one, then drop the prefix", qm[1]))
+        if HTML_TABLE.search(line):
+            out.append((i, "html-table",
+                        "build the table as Markdown and show it with `markdown(\"channel\", text)`; a page "
+                        "that has to be HTML says so with `idiom-ok: html-table` in a comment", False))
         if animates and (m := FRAMES_SHADOW.match(line)):
             out.append((i, "frames-name-shadow",
                         f"rename `{m['name']}()`: inside loop {{ }} / frames {{ }} `{m['name']}()` is the animation's own "
@@ -541,6 +637,12 @@ def check_block(lines: list[str], start: int, end: int, literals: bool = False,
                         "write the list as a collection literal, `[a, b, c]`" if lit[1] else
                         "if no argument is a spread (`*xs`), write the list as a collection literal: change "
                         "`listOf(` to `[` and its `)` to `]`", lit[1]))
+        if literals and (arr := array_literal(line)):
+            out.append((i, "array-literal",
+                        "write the array as a collection literal with its type declared, `val xs: DoubleArray = "
+                        "[a, b]`" if arr[1] else
+                        "declare the type and write a collection literal: `val xs: DoubleArray = [a, b]` "
+                        "(`Array<T>` for arrayOf)", arr[1]))
     return out
 
 
@@ -555,12 +657,16 @@ def _fix_helpers(line: str, makes_push: bool) -> str:
     return line
 
 
-def fix_block(lines: list[str], start: int, end: int, literals: bool = False, helpers: bool = True) -> list[str]:
+def fix_block(lines: list[str], start: int, end: int, literals: bool = False, helpers: bool = True,
+              path: str = "") -> list[str]:
     """The block's lines with every fixable finding rewritten, and imports it orphaned removed."""
     block = lines[start:end]
     text = "\n".join(block)
     starts_coroutines = bool(COROUTINE_START.search(text))
     makes_push = bool(MAKES_PUSH_MEMBERS.search(text))
+    math_shadowed = bool(MATH_SHADOW_SCOPE.search(text))
+    own = declared_names(text)
+    exempt = exempt_rules(text, path)
     out: list[str] = []
     removed_renderer = False
     skip_to = -1
@@ -573,6 +679,10 @@ def fix_block(lines: list[str], start: int, end: int, literals: bool = False, he
             continue
         if helpers:
             line = _fix_helpers(line, makes_push)
+        if "qualified-math" not in exempt and (qm := qualified_math(line, math_shadowed, own)) and qm[1]:
+            line = qm[0]
+        if literals and "array-literal" not in exempt and (arr := array_literal(line)) and arr[1]:
+            line = arr[0]
         if RENDERER_LINE.match(line) and not starts_coroutines:
             removed_renderer = True
             continue
@@ -610,6 +720,17 @@ def fix_block(lines: list[str], start: int, end: int, literals: bool = False, he
     return out
 
 
+# The reference pages are generated from KDoc in src/; their samples are fixed at the source, and
+# the KDoc samples are not box-code corpus yet.
+GENERATED_REFERENCE = "public/docs/reference"
+REFERENCE_EXEMPT = {"qualified-math", "html-table", "array-literal"}
+
+
+def exempt_rules(text: str, path: str = "") -> set[str]:
+    rules = {r.strip() for m in EXEMPTION.finditer(text) for r in m["rules"].split(",")}
+    return rules | REFERENCE_EXEMPT if _under(path, GENERATED_REFERENCE) else rules
+
+
 RECORDED_OPEN = re.compile(r"^<!-- (?P<marker>[\w-]+-source):(?P<name>[\w-]+) -->\s*$")
 
 
@@ -643,11 +764,13 @@ def process(path: str, root: Path, fix: bool, collection_literals: bool = False)
     findings = [
         Finding(path, i + 1, rule, message, fixable, blocking=fixable or rule not in NOTE_RULES)
         for start, end in blocks
+        for exempt in [exempt_rules("\n".join(lines[start:end]), path)]
         for i, rule, message, fixable in check_block(lines, start, end, spelled(start), not quoted(start))
+        if rule not in exempt
     ]
     if fix and any(f.fixable for f in findings):
         for start, end in reversed(blocks):
-            lines[start:end] = fix_block(lines, start, end, spelled(start), not quoted(start))
+            lines[start:end] = fix_block(lines, start, end, spelled(start), not quoted(start), path)
         file.write_text("\n".join(lines), encoding="utf-8")
     return findings
 

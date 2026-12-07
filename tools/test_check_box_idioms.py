@@ -467,5 +467,55 @@ class HelperAdoptionTests(unittest.TestCase):
         self.assertIn("val t = x.f2", fixed)
 
 
+    def test_qualified_math(self):
+        code = ("import kotlin.math.cos\n"
+                "val y = 2.0 * kotlin.math.sin(t) + kotlin.math.PI\n"
+                "val x = cos(t)\n")
+        found, fixed = self.run_on(code)
+        self.assertEqual(found, [(2, "qualified-math", True, True)])
+        self.assertEqual(fixed, "import kotlin.math.cos\nval y = 2.0 * sin(t) + PI\nval x = cos(t)\n")
+
+    def test_qualified_math_is_kept_where_a_receiver_shadows_it(self):
+        # Inside with(Functions) a bare `sin(t)` is the Fn oscillator: the prefix is load-bearing.
+        code = "val f = with(Functions) { fn(0.0..1.0) { t -> kotlin.math.sin(t) * kotlin.math.PI } }\n"
+        found, fixed = self.run_on(code)
+        self.assertEqual(found, [(1, "qualified-math", True, True)])
+        self.assertEqual(fixed, "val f = with(Functions) { fn(0.0..1.0) { t -> kotlin.math.sin(t) * PI } }\n")
+
+    def test_qualified_math_beside_a_local_of_the_same_name_is_a_note(self):
+        code = "fun abs(v: Vec2) = v.length()\nval d = kotlin.math.abs(x)\n"
+        self.assertEqual(self.run_on(code), ([(2, "qualified-math", False, False)], code))
+
+    def test_html_table_fails_unless_exempted(self):
+        code = 'display("main", "<table><tr><td>$a</td></tr></table>")\n'
+        self.assertEqual(self.run_on(code), ([(1, "html-table", False, True)], code))
+        exempt = "// the page being scraped is HTML (idiom-ok: html-table)\nval page = \"<table id=r></table>\"\n"
+        self.assertEqual(self.run_on(exempt), ([], exempt))
+        clean = 'markdown("main", "| a | b |\\n|---|---|\\n| 1 | 2 |")\n'
+        self.assertEqual(self.run_on(clean), ([], clean))
+
+    def test_array_literal_on_docs_pages(self):
+        page = ("```kotlin\n"
+                "val xs = doubleArrayOf(1.0, 2.0)\n"
+                "var ns: IntArray = intArrayOf(1, 2) // counts\n"
+                "val vs = arrayOf(a, b)\n"
+                "val f = doubleArrayOf(0.0, 1.0).toFn()\n"
+                "val h = hessian(doubleArrayOf(-1.2, 1.0)) { p -> p[0] }\n"
+                "val e = intArrayOf()\n"
+                "```\n")
+        found, fixed = self.run_on(page, "public/docs/page.md")
+        self.assertEqual(found, [(2, "array-literal", True, True), (3, "array-literal", True, True),
+                                 (4, "array-literal", False, False)])
+        self.assertIn("val xs: DoubleArray = [1.0, 2.0]\n", fixed)
+        self.assertIn("var ns: IntArray = [1, 2] // counts\n", fixed)
+        self.assertIn("val vs = arrayOf(a, b)\n", fixed)
+        self.assertIn("hessian(doubleArrayOf(-1.2, 1.0))", fixed)
+        # Transcripts wait for the corpus-wide collection-literal conversion, as list-literal does.
+        self.assertEqual(self.run_on("val xs = doubleArrayOf(1.0)\n"), ([], "val xs = doubleArrayOf(1.0)\n"))
+
+    def test_new_rules_skip_generated_reference_pages(self):
+        page = "```kotlin\nval y = kotlin.math.sin(t)\nval xs = doubleArrayOf(1.0)\n```\n"
+        self.assertEqual(self.run_on(page, "public/docs/reference/synthesis.md"), ([], page))
+
 if __name__ == "__main__":
     unittest.main()
