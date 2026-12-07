@@ -82,7 +82,9 @@ class StackSLCpuExpansionTest {
      *
      * `prefix`, `entrypoint`, `useEntrypointAsRoot` and `sampleTextures` are per-call on the
      * production side (they come from the slot's `StackAutoShaderTarget`), so only their *presence*
-     * is checked. The four that are hard-coded there are checked for value.
+     * is checked. The four that are hard-coded there are checked for value. `populations` is the
+     * slot's `fieldStats` channel source on the GPU; the CPU backend has no population to measure,
+     * so it leaves it unset and the compiler refuses population words there with what to call.
      */
     @Test
     fun `the CPU backend's stack-auto options match the production expansion path`() {
@@ -118,6 +120,7 @@ class StackSLCpuExpansionTest {
         assertEquals("main", mine.entrypoint)
         assertEquals(false, mine.useEntrypointAsRoot)
         assertEquals("program", mine.prefix)
+        assertEquals(null, mine.populations, "the CPU backend has no fieldStats block to record into")
     }
 
     /**

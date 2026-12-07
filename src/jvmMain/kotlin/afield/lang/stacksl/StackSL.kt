@@ -103,7 +103,9 @@ data class StackSLPopulationOptions(
     /** The channel for this program's [ordinal]-th distinct population, or null when none is left. */
     val channel: (ordinal: Int) -> Int?,
     /** Why population words cannot be used here, reported as the error; null when they can. */
-    val refusal: String? = null
+    val refusal: String? = null,
+    /** The error when [channel] runs out, from the host that knows who holds the channels. */
+    val exhausted: (() -> String)? = null
 )
 
 /** One population a program measures: the channel it records into and the word that asked. */
@@ -526,7 +528,8 @@ private class PopulationAllocator(val options: StackSLPopulationOptions?) {
         ))
         opts.refusal?.let { return Result.failure(IllegalStateException("'${token.text}': $it")) }
         val channel = opts.channel(byOperand.size) ?: return Result.failure(IllegalStateException(
-            "'${token.text}' needs a fieldStats channel and every one is taken; raise fieldStatsHere(channels = …)."
+            "'${token.text}': " + (opts.exhausted?.invoke()
+                ?: "needs a fieldStats channel and every one is taken; raise fieldStatsHere(channels = …).")
         ))
         byOperand[operandKey] = channel
         populations += StackSLPopulation(channel, token.text, token.location.line, token.location.column)
