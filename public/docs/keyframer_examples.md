@@ -1651,17 +1651,18 @@ to an `Int`, and a hexadecimal or unsigned literal is left alone.
 
 ### One mode, every kind of code
 
-A key can hold three kinds of code: a StackSL program, a `sourceBlock { … }`, and a
-`sourceBlock { x: Double -> … }` with a parameter, which is a function. `codeBlend` means the
-same thing for all three:
+A key can hold four kinds of code: a StackSL program, a `sourceBlock { … }`, a
+`sourceBlock { x: Double -> … }` with a parameter, which is a function, and a box's GLSL shader
+(`scope.shader(box)`, [below](#a-shaders-glsl-as-a-code-key)). `codeBlend` means the same thing
+for all four:
 
-| mode | StackSL program | `sourceBlock` | `sourceBlock` function |
-|---|---|---|---|
-| `STEP` | first program until `t` = 1 | first block until `t` = 1 | first function until `t` = 1 |
-| `STATIC` | numbers written in, one compile per `t` | the same | the same |
-| `RUNTIME` | one program reading `?pc.keyframeBlend` | one block reading the live `t` | one function reading the live `t` on every call |
-| `MIX` | both programs run, results mixed | the same | both functions called, results mixed |
-| a difference that is not a number | forked, except inside `: definition ;` | forked | forked |
+| mode | StackSL program | `sourceBlock` | `sourceBlock` function | GLSL shader |
+|---|---|---|---|---|
+| `STEP` | first program until `t` = 1 | first block until `t` = 1 | first function until `t` = 1 | first shader until `t` = 1 |
+| `STATIC` | numbers written in, one compile per `t` | the same | the same | the same |
+| `RUNTIME` | one program reading `?pc.keyframeBlend` | one block reading the live `t` | one function reading the live `t` on every call | one shader reading `pc.keyframeBlend` |
+| `MIX` | both programs run, results mixed | the same | both functions called, results mixed | both `main` bodies run, every output mixed |
+| a difference that is not a number | forked, except inside `: definition ;` | forked | forked | steps (use `MIX`) |
 
 A mode cannot always be delivered, and the plan then says why in `downgradeReason`:
 
@@ -1670,7 +1671,12 @@ A mode cannot always be delivered, and the plan then says why in `downgradeReaso
 - Two Kotlin keys written in different boxes step in every mode, because the blend has to be
   compiled in one box. `codeBlendPlans` still lists the pair, with the reason as its `refusal`.
 
-Plain strings, and a shader's GLSL held as a string, are not code to the keyframer: they step.
+- A GLSL integer literal (a loop count, a `layout` location) turns `RUNTIME` into `STATIC`:
+  GLSL's `mix` has no integer form.
+- A GLSL `MIX` is refused when the two shaders differ outside `main()`, have an output that is not
+  a `float` or `vecN`, or never declare `keyframeBlend`.
+
+Plain strings are not code to the keyframer: they step.
 
 Below, two functions differ in their numbers and in a decay that only `restless` has. Each row shows the
 key at t = 0.5 in one mode, drawn over the two looks it came from. `STEP` is still `calm`. `STATIC`
@@ -1716,6 +1722,42 @@ markdown(
 ```
 
 ![Four rows of curves. In each row a faint blue curve (calm) and a faint orange curve (restless) are drawn with a grey curve, the key at t = 0.5. Row 1, STEP: the grey curve lies on calm. Rows 2 and 3, STATIC and RUNTIME: the same grey curve between the two. Row 4, MIX: the average of the two curves. A table below gives, for each row, the mode asked for, the mode delivered, the number of forks and the value at x = 1.](assets/keyframer_examples/code_blend_modes.png)
+
+### A shader's GLSL as a code key
+
+`scope.shader(thisBox)` keys a box's own `fragment` (pass another property name for `vertex`,
+`compute` and the rest). A key captures the shader as a `GlslString`, and applying one writes it
+back and queues the same interface-keeping pipeline update a `stack.auto` slot uses, so the module
+is not rebuilt.
+
+Under `MIX` the two shaders must share everything outside `main()`: the same inputs, outputs, push
+constants and helper functions. Each `main` body becomes a function of its own, and a generated
+`main` runs the left one, keeps every output, runs the right one, and mixes each output by
+`pc.keyframeBlend.x`. That text is the same for every `t`, so the shader compiles once and `t`
+reaches it through the push constant. Register that lane as the [convention](#the-push-constant-convention)
+says.
+
+Below, the two keys are orange stripes and a blue disc, and the key at `t` = 0.5 is applied to the
+box drawing the window:
+
+```diffstatic {data-lang=kotlin}
+val scope = KeyframeScope()
+scope.shader(thisBox, "fragment")
+scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+
+val a = scope.Key("fragment" to GlslString(stripes))
+val b = scope.Key("fragment" to GlslString(disc))
+scope.interpolate(a, b, 0.5)()
+```
+
+CAPTURE_PLACEHOLDER
+
+A structural difference between two shaders does not fork the way Kotlin and StackSL do. GLSL text
+carries no types, so nothing says a span is a value `mix` accepts, and a wrong guess gives a shader
+that does not compile. Under `STATIC` or `RUNTIME` such a pair steps, and `downgradeReason` points
+at `MIX`. The whole demo, with the plans for every mode, is the
+[`keyframe_shader_mix`](agent_transcripts.md#keyframe_shader_mix) transcript.
 
 ### Seeing what it decided
 
