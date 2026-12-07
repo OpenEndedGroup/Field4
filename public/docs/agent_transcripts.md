@@ -6269,6 +6269,23 @@ GPU only; elsewhere the CUDA box stops with the reason. See
 
 [Open →](offline.html?file=assets/agent_transcripts/cuda_particles/metadata.edn)
 
+### stacksl_population_particles
+
+**A million particles that colour themselves by how they rank.** Three boxes: a renderer that opens a
+wide window and holds the loop to 60 frames a second, a compute box with a `fieldStatsHere` block and
+two `stack.auto` slots that moves the particles through six drifting vortices, and a draw box
+beneath it that draws them twice. On the left the `speed` slot, `input z rank palette saturate`,
+spreads their speeds over the palette; on the right the `color` slot,
+`0.08 white input .z>p90 select`, paints white every particle above the 90th percentile. The block's
+`sketchHalfLife` is 20 seconds, so the percentiles move slowly and the white spreads as the vortices
+crowd together. Re-run the compute box with another program in either slot, or a shorter
+`sketchHalfLife`, and the picture recalibrates while it runs. [A million particles](stacksl_examples.md#a-million-particles)
+walks through it.
+
+<video controls muted loop playsinline preload="metadata" src="assets/stacksl/population-particles.mp4" style="max-width:100%;height:auto" aria-label="The same million particles drawn twice side by side, drifting with six vortices. On the left they are coloured by speed, from orange where they are slowest through blue to cream where they are fastest; on the right they are dim grey, and white wherever the left picture is cream. As the vortices crowd together the cream and the white spread from about a fifth of the square to nearly half, and draw back a little as they part"></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/stacksl_population_particles/metadata.edn)
+
 ## Graphics building blocks
 
 <!-- transcript-index: verified-by = compile -->
@@ -6294,17 +6311,6 @@ this same box *given* that parent, which is how the
 context, and one triangle arrives.
 
 ![A right triangle filling a native Vulkan window against black, filled with a smooth interpolated gradient from deep blue at its lower-left corner to green at its upper-right](assets/afield_four_graphics/00-traditional-triangle.png)
-
-### stacksl_population_particles
-
-**A million particles that colour themselves by how they rank.** A compute box with a
-`fieldStatsHere` block and a `stack.auto` slot moves the particles through six drifting vortices, and
-a draw box beneath it draws them. The slot's one line, `0.08 white input .z>p90 select`, paints the
-fastest tenth white whatever the vortices are doing. Replayed alone it has no renderer; the figure in
-[A million particles](stacksl_examples.md#a-million-particles) is these boxes given the
-`agent_graphics_context` parent.
-
-![A million grey particle dots filling a square in a native Vulkan window, with four white patches where they move fastest, round the drifting vortices; two are rings with a dark, slow centre](assets/stacksl/population-particles.png)
 
 ### variable_width_strokes_gpu
 

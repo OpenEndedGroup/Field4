@@ -992,8 +992,8 @@ object DemoTranscriptExecSmokeTest {
         "afield_four_traditional_triangle",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
-        // A million particles coloured by StackSL population words; a compute box and a draw box beneath
-        // `agent_graphics_context`, captured by stacksl_examples.md (graphics context). StackSLPopulationTest
+        // A million particles coloured by StackSL population words, in their own Window + Renderer; its
+        // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
         // covers the words and the fieldStats passes without a GPU.
         "stacksl_population_particles",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
