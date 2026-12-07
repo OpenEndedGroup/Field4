@@ -1235,8 +1235,8 @@ ui.pause(800)
 
 ## Population statistics
 
-In a compute shader, StackSL can compare a value with every value the same expression took on the
-previous frame. A threshold, a contrast or a colour map then sets itself from the data instead of
+In a compute, vertex, fragment, mesh or task shader, StackSL can compare a value with every value
+the same expression took on the previous frame. A threshold, a contrast or a colour map then sets itself from the data instead of
 from a number you chose, and keeps setting itself as the data changes. This paints the top quarter
 of whatever arrives white:
 
@@ -1475,6 +1475,43 @@ shorter half-life keeps the white nearer a tenth, at the price of more flicker a
 The scene is the [particle transcript](agent_transcripts.md#stacksl_population_particles), also a
 starting point on Field's welcome page.
 
+### In a vertex or fragment shader
+
+The words work the same in a slot in a graphics module's vertex or fragment shader, and in a mesh
+module's mesh or task shader; the box still calls `fieldStatsHere(...)` before it builds the module.
+What changes is what "the population" is. In a vertex shader it is every vertex the draw shades,
+and in a fragment shader every fragment, overdraw included. This fragment shader shades a
+full-window triangle by how far each pixel's `x` is from the mean `x`, in standard deviations, so
+the ramp spans the same greys whatever size the window is:
+
+```diffstatic {data-lang=glsl}
+#version 450
+layout(location = 0) out vec4 outColor;
+{{ stack.auto.tone }}
+
+void main() {
+    outColor = tone(vec4(gl_FragCoord.xy, 0.0, 1.0));
+}
+```
+
+```diffstatic {data-lang=kotlin}
+// A full-window fragment population is one value per pixel, so leave room for every one.
+val stats = fieldStatsHere(channels = 2, maxGraphicsValues = 16_777_216)
+val module = moduleHere {}
+val m = Mesh()
+module += "triangle" to m
+renderer += "fragment population" to module
+m.set(3, 0) {}
+module.tone = "input x zscore 0.25 * 0.5 + saturate"
+```
+
+These stages have no subgroup operations to lean on (Apple's drivers have none in a vertex shader),
+so each invocation appends its value to a buffer with one atomic, and after the render pass a
+compute pass folds the values into the block's statistics. A fragment's helper invocations, which
+exist only to give their neighbours derivatives, are left out. In a window 4112 by 2524 pixels the
+fragment population counted 10,378,688 values, exactly one per pixel, with a mean `x` of 2056.0.
+Over a million vertices the recording cost about 0.1 ms a frame on an Apple M1 Max.
+
 ### Limits, and what happens past them
 
 Each population takes a channel of the block. A slot measuring the same value several times uses
@@ -1489,11 +1526,12 @@ keeps drawing its previous program.
 | Channels | `fieldStatsHere(channels = …)` holds 1 to 64. Population words take them from the top down and skip any channel the shader names in its own `fieldStatsRecord(3u, …)` or `fieldStatsRecordVec4(0u, …)`. A channel the shader computes rather than writes out is not seen. |
 | Running out | The program is refused with an error naming every channel's holder, for example `7 ← stack.auto.a, 6 ← stack.auto.d, …, 0 ← the shader's own fieldStatsRecord`, and the two ways out. |
 | Giving back | A slot's channels return to the block when it is bound to a program that measures less, or to nothing. A refused program gives back whatever it took. |
-| Installing | The first program in the box to use a population word adds the block's two buffers to the shader, so the compute module reloads instead of updating in place; the last to stop removes them the same way. |
-| Stages | Compute shaders only. A slot in a vertex, fragment, mesh or task shader is refused: those stages record inside a render pass, and the block's reset and reduce passes are compute dispatches that run before and after the recording. |
+| Installing | The first program in the box to use a population word adds the block's buffers to the shader, so the module reloads instead of updating in place; the last to stop removes them the same way. |
+| Stages | Compute, vertex, fragment, mesh and task shaders. A slot in any other stage is refused with the stages that work. A headset draws each eye in its own pass, so a graphics population there is one eye's, and its statistics stay on the GPU: `stats.latest` is not updated. |
+| Graphics values | A vertex, fragment, mesh or task shader may append `maxGraphicsValues` values a channel in a frame: 1,048,576 by default. Past that the statistics come from the first values appended and the log says to raise `maxGraphicsValues`; a strobe also helps, since a skipped invocation appends nothing. |
 | No block | A slot in a box without `fieldStatsHere` is refused, with the call to add. |
 | Partials | Each channel holds `maxPartials` subgroup records a frame: 65,536 by default, about two million invocations at 32 to a subgroup. Past that the statistics come from a subset and the log says to raise `maxPartials`. |
-| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. |
+| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. Once a graphics shader records, it adds `channels × maxGraphicsValues × 4` bytes: 32 MiB at 8 channels and the default. |
 
 </div>
 

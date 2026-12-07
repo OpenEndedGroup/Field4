@@ -714,8 +714,8 @@ For long-term dynamics, think of RGBA as four memories. Use range vectors for ra
 
 ## Population statistics
 
-In a compute shader, a value can be compared with every value the same expression took on the
-previous frame. With one particle per invocation, this paints the fastest particles white and the
+In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the
+same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the
 rest black, and the threshold follows the speeds as they change:
 
 ```diffstatic {data-lang=stacksl}
@@ -751,9 +751,12 @@ spread speeds. The block's `sketchHalfLife` holds the percentiles still and its 
 spreads the recording over several frames; see
 [Settling](stacksl_examples.md#settling-smoothing-and-strobing).
 
-These words record and read in a compute shader only. Each population costs about as much as a
-`fieldStatsRecord` call written by hand: about 1 ms a frame over a million particles on an Apple
-M1 Max, nearly all of it the recording.
+These words record and read in compute, vertex, fragment, mesh and task shaders. In a compute shader
+each population costs about as much as a `fieldStatsRecord` call written by hand: about 1 ms a frame
+over a million particles on an Apple M1 Max, nearly all of it the recording. In the graphics stages
+each invocation appends its value and a compute pass after the render pass folds them in: about
+0.1 ms a frame over a million vertices; see
+[In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader).
 
 ## Copyable patterns
 

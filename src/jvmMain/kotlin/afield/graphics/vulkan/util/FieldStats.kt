@@ -16,16 +16,24 @@ import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.buffers.BufferParameters
 import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.buffers.buffer
+import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.render.ComputeMesh
 import afield.graphics.render.ComputeModule
 import afield.graphics.render.ComputeModulePointer
 import afield.graphics.render.Parameters
 import afield.graphics.render.computeMemoryBarrier
+import afield.graphics.render.graphicsMemoryBarrier
 import afield.graphics.render.pointer
+import afield.graphics.shader.ShaderKind
 import afield.app.diagnostics.logging.lprintln
 import afield.math.linalg.Rectanglef
 import afield.math.linalg.Vector4f
+import org.lwjgl.system.MemoryStack
+import org.lwjgl.vulkan.VK10
+import org.lwjgl.vulkan.VK13
+import org.lwjgl.vulkan.VkDependencyInfo
+import org.lwjgl.vulkan.VkMemoryBarrier2
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReferenceArray
@@ -56,6 +64,34 @@ const val FIELD_STATS_DEFAULT_PARTIAL_BINDING = 61
 /** Default binding for the result buffer, 62, next door to
  * [FIELD_STATS_DEFAULT_PARTIAL_BINDING]. */
 const val FIELD_STATS_DEFAULT_RESULT_BINDING = 62
+
+/** The name of the buffer a vertex, fragment, mesh or task shader appends the values it records to.
+ * Those stages record one value per invocation with an atomic, which needs no subgroup operations, and
+ * a compute pass after the render pass feeds the values through the ordinary recording. */
+const val FIELD_STATS_GRAPHICS_BUFFER_NAME = "FieldStatsGraphicsBuffer"
+
+/** Default binding for the graphics values buffer, 60, below [FIELD_STATS_DEFAULT_PARTIAL_BINDING]. */
+const val FIELD_STATS_DEFAULT_GRAPHICS_BINDING = 60
+
+/** The graphics stages that can record into a block: they append to [FIELD_STATS_GRAPHICS_BUFFER_NAME]
+ * rather than reduce over subgroups, and a block they record into is reset before the render pass and
+ * reduced after it. */
+val FIELD_STATS_GRAPHICS_STAGES = setOf(
+    ShaderKind.VERTEX_SHADER,
+    ShaderKind.FRAGMENT_SHADER,
+    ShaderKind.MESH_SHADER,
+    ShaderKind.TASK_SHADER
+)
+
+/**
+ * The blocks the graphics modules [modules] record into, each once, so a render pass can reset them
+ * before it begins and reduce them after it ends. A module counts when it is drawn and its shaders
+ * declare the graphics values buffer, which only a recording vertex, fragment, mesh or task shader does.
+ */
+internal fun graphicsFieldStatsProducers(modules: Iterable<Pair<Parameters, Collection<String>>>): List<ShaderFieldStats> =
+    modules.mapNotNull { (parameters, buffers) ->
+        parameters.fieldStats?.takeIf { it.producer && FIELD_STATS_GRAPHICS_BUFFER_NAME in buffers }?.stats
+    }.distinct()
 
 private val fieldStatsReadbackExecutor = Executors.newCachedThreadPool { runnable ->
     Thread(runnable, "field-stats-readback").apply { isDaemon = true }
@@ -272,7 +308,13 @@ class ShaderFieldStats(
      * up. */
     val partialBinding: Int = FIELD_STATS_DEFAULT_PARTIAL_BINDING,
     /** Binding for the result buffer. */
-    val resultBinding: Int = FIELD_STATS_DEFAULT_RESULT_BINDING
+    val resultBinding: Int = FIELD_STATS_DEFAULT_RESULT_BINDING,
+    /** How many values one channel may take from vertex, fragment, mesh and task shaders in a frame,
+     * past which the rest are dropped and the log says so. The buffer that holds them, 4 bytes a value
+     * per channel, is allocated only once a graphics shader records. */
+    val maxGraphicsValues: Int = 1 shl 20,
+    /** Binding for the graphics values buffer. */
+    val graphicsBinding: Int = FIELD_STATS_DEFAULT_GRAPHICS_BINDING
 ) {
     init {
         require(channels in 1..64) { "channels must be in 1..64" }
@@ -281,6 +323,7 @@ class ShaderFieldStats(
         }
         require(maxPartials >= sketchSize) { "maxPartials must be >= sketchSize" }
         require(stateSlots in 1..64) { "stateSlots must be in 1..64" }
+        require(maxGraphicsValues >= 1) { "maxGraphicsValues must be at least 1" }
     }
 
     private val partialHeaderBytes = 32L + channels.toLong() * 16L
@@ -298,9 +341,14 @@ class ShaderFieldStats(
             stateSlots * stateRecordBytes +
             2L * channels * sketchSize * centroidBytes
 
+    private val graphicsHeaderBytes = channels.toLong() * 4L
+    private val graphicsBufferBytes = graphicsHeaderBytes + channels.toLong() * maxGraphicsValues * 4L
+
     private var rendererRef: Renderer? = null
     private var partialParameters: BufferParameters? = null
     private var resultParameters: BufferParameters? = null
+    private var graphicsParameters: BufferParameters? = null
+    private var gatherModule: ComputeModulePointer? = null
     private var resetModule: ComputeModulePointer? = null
     private var resetMesh: ComputeMesh? = null
     private var reduceMesh: ComputeMesh? = null
@@ -429,6 +477,75 @@ class ShaderFieldStats(
         return resultParameters!!
     }
 
+    /** The buffer vertex, fragment, mesh and task shaders append their values to, made the first time
+     * one of them asks for it. */
+    internal fun graphicsBufferParameters(renderer: Renderer): BufferParameters {
+        ensureRenderer(renderer)
+        graphicsParameters?.let { return it }
+        hasGraphicsProducer = true
+        return buffer(from = null, name = FIELD_STATS_GRAPHICS_BUFFER_NAME) {
+            size = graphicsBufferBytes
+            storage()
+            dest()
+        }.also {
+            it.toBuffer(renderer)
+            graphicsParameters = it
+            gatherModule = buildGatherModule(renderer)
+        }
+    }
+
+    @Volatile
+    private var hasGraphicsProducer = false
+
+    /**
+     * Before a render pass whose vertex, fragment, mesh or task shaders record into this block: the
+     * reset pass, and the graphics values emptied. Recorded outside the pass, because a dispatch and a
+     * buffer fill cannot go inside one.
+     */
+    internal fun beforeGraphicsProducer(command: CommandBuffer, renderer: Renderer) {
+        beforeProducer(command, renderer)
+        val values = graphicsBufferParameters(renderer).toBuffer(renderer).getAt(0, write = false)
+        VK10.vkCmdFillBuffer(command.vkCommandBuffer, values.buffer, 0L, graphicsHeaderBytes, 0)
+        MemoryStack.stackPush().use { stack ->
+            val barrier = VkMemoryBarrier2.calloc(1, stack)
+            barrier[0]
+                .sType(VK13.VK_STRUCTURE_TYPE_MEMORY_BARRIER_2)
+                .srcStageMask(VK13.VK_PIPELINE_STAGE_2_TRANSFER_BIT or VK13.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT)
+                .srcAccessMask(VK13.VK_ACCESS_2_TRANSFER_WRITE_BIT or VK13.VK_ACCESS_2_SHADER_WRITE_BIT)
+                .dstStageMask(VK13.VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT)
+                .dstAccessMask(VK13.VK_ACCESS_2_SHADER_READ_BIT or VK13.VK_ACCESS_2_SHADER_WRITE_BIT)
+            val dependency = VkDependencyInfo.calloc(stack)
+                .sType(VK13.VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
+                .pMemoryBarriers(barrier)
+            BarrierRecorder.pipelineBarrier2(command.vkCommandBuffer, dependency, "FieldStats.beforeGraphicsProducer")
+        }
+    }
+
+    /**
+     * After that render pass: the gather pass reads back what the graphics shaders appended and records
+     * it a subgroup at a time, as a compute shader would have, then the usual reduce. The CPU read-back
+     * waits on the graphics frame's fence rather than the compute frame's.
+     */
+    internal fun afterGraphicsProducer(command: CommandBuffer, renderer: Renderer) {
+        MemoryStack.stackPush().use { stack ->
+            val barrier = VkMemoryBarrier2.calloc(1, stack)
+            barrier[0]
+                .sType(VK13.VK_STRUCTURE_TYPE_MEMORY_BARRIER_2)
+                .srcStageMask(VK13.VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT)
+                .srcAccessMask(VK13.VK_ACCESS_2_SHADER_WRITE_BIT)
+                .dstStageMask(VK13.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT)
+                .dstAccessMask(VK13.VK_ACCESS_2_SHADER_READ_BIT or VK13.VK_ACCESS_2_SHADER_WRITE_BIT)
+            val dependency = VkDependencyInfo.calloc(stack)
+                .sType(VK13.VK_STRUCTURE_TYPE_DEPENDENCY_INFO)
+                .pMemoryBarriers(barrier)
+            BarrierRecorder.pipelineBarrier2(command.vkCommandBuffer, dependency, "FieldStats.afterGraphicsProducer")
+        }
+        gatherModule!!.current.render(command, Rectanglef())
+        afterProducer(command, renderer, graphics = true)
+        // The next pass's shaders read what the reduce wrote, this frame or the next.
+        graphicsMemoryBarrier(command, resultBuffer())
+    }
+
     internal fun beforeProducer(command: CommandBuffer, renderer: Renderer) {
         ensureRenderer(renderer)
         val partial = partialBuffer()
@@ -449,7 +566,7 @@ class ShaderFieldStats(
         computeMemoryBarrier(command, result)
     }
 
-    internal fun afterProducer(command: CommandBuffer, renderer: Renderer) {
+    internal fun afterProducer(command: CommandBuffer, renderer: Renderer, graphics: Boolean = false) {
         ensureRenderer(renderer)
         computeMemoryBarrier(command, partialBuffer())
         computeMemoryBarrier(command, resultBuffer())
@@ -461,21 +578,30 @@ class ShaderFieldStats(
         reduceMesh?.push?.set("control", Vector4f(alpha, 0f, 0f, 0f))
         reduceModule!!.current.render(command, Rectanglef())
         computeMemoryBarrier(command, resultBuffer())
-        if (cpuSnapshotsEnabled) {
+        if (!cpuSnapshotsEnabled) return
+        fun readBack() {
+            runCatching {
+                val readback = readAll()
+                warnIfDropped(readback.snapshots)
+                readback.snapshots.forEachIndexed(latestSnapshots::set)
+                readback.states.forEachIndexed(latestStates::set)
+            }.onFailure {
+                lprintln(
+                    "error,graphics",
+                    "field stats readback failed for '${box.name}' (${box.id}): ${it.message}"
+                )
+            }
+        }
+        if (graphics) {
+            // A headset eye records into its own command buffer, outside the renderer's graphics frame,
+            // and has no completion to wait on here; its statistics stay on the GPU for the shaders.
+            if (renderer.isRecordingGraphicsFrame)
+                renderer.whenCurrentGraphicsFrameComplete { fieldStatsReadbackExecutor.submit { readBack() } }
+        } else {
             renderer.afterCurrentComputeFrameSubmitted { fence ->
                 fieldStatsReadbackExecutor.submit {
-                    runCatching {
-                        fence.fenceWait()
-                        val readback = readAll()
-                        warnIfDropped(readback.snapshots)
-                        readback.snapshots.forEachIndexed(latestSnapshots::set)
-                        readback.states.forEachIndexed(latestStates::set)
-                    }.onFailure {
-                        lprintln(
-                            "error,graphics",
-                            "field stats readback failed for '${box.name}' (${box.id}): ${it.message}"
-                        )
-                    }
+                    fence.fenceWait()
+                    readBack()
                 }
             }
         }
@@ -487,6 +613,17 @@ class ShaderFieldStats(
         if (dropping.isEmpty()) return
         droppedWarned = true
         val worst = dropping.maxOf { it.value.droppedPartials + maxPartials }
+        if (hasGraphicsProducer) {
+            lprintln(
+                "warning,graphics",
+                "fieldStats in '${box.name}': channel(s) ${dropping.joinToString { it.index.toString() }} recorded more " +
+                    "than the block holds in a frame, so their statistics come from a subset (counts too low; quantiles " +
+                    "still sampled fairly). A vertex, fragment, mesh or task shader may append maxGraphicsValues = " +
+                    "$maxGraphicsValues values a channel; raise fieldStatsHere(maxGraphicsValues = …), or maxPartials " +
+                    "if a compute shader records into the same channel."
+            )
+            return
+        }
         lprintln(
             "warning,graphics",
             "fieldStats in '${box.name}': channel(s) ${dropping.joinToString { it.index.toString() }} recorded more " +
@@ -633,6 +770,8 @@ class ShaderFieldStats(
         if (rendererRef === renderer && partialParameters != null) return
         rendererRef = renderer
         initialized = false
+        graphicsParameters = null
+        gatherModule = null
 
         partialParameters = buffer(from = null, name = FIELD_STATS_PARTIAL_BUFFER_NAME) {
             size = partialBufferBytes
@@ -657,6 +796,7 @@ class ShaderFieldStats(
         when (requested.name) {
             FIELD_STATS_PARTIAL_BUFFER_NAME -> partialBufferParameters(renderer)
             FIELD_STATS_RESULT_BUFFER_NAME -> resultBufferParameters(renderer)
+            FIELD_STATS_GRAPHICS_BUFFER_NAME -> graphicsBufferParameters(renderer)
             else -> null
         }
     }
@@ -920,6 +1060,123 @@ class ShaderFieldStats(
             }
         """.trimIndent()
 
+    /**
+     * The gather pass's GLSL, exposed so a test can compile it without a renderer: each channel's values
+     * from the graphics stages, recorded as compute recording would. Each lane folds its share of the
+     * values into exact counts, Kahan-summed moments, a minimum, a maximum and one value sampled
+     * uniformly from them; a subgroup then writes one partial, so a channel takes [gatherGroups] × 2
+     * partials a frame however many values there were. The stages already skipped the invocations a
+     * strobe leaves out, so this pass keeps everything.
+     */
+    internal fun gatherShaderSource(): String = """
+            #version 450
+            layout(local_size_x = 64) in;
+            ${includeSource(producer = true, stage = ShaderKind.COMPUTE_SHADER)}
+            ${graphicsBufferDeclaration()}
+
+            uint fieldStatsGatherHash(uint v) {
+                v ^= v >> 16u;
+                v *= 0x7feb352du;
+                v ^= v >> 15u;
+                v *= 0x846ca68bu;
+                v ^= v >> 16u;
+                return v;
+            }
+
+            void main() {
+                uint stride = gl_NumWorkGroups.x * gl_WorkGroupSize.x;
+                uint slot = fieldStatsPartial.activeSlot;
+                for (uint channel = 0u; channel < FIELD_STATS_CHANNELS; channel++) {
+                    uint appended = fieldStatsGraphics.graphicsCounts[channel];
+                    uint kept = min(appended, FIELD_STATS_MAX_GRAPHICS_VALUES);
+                    uint countIndex = slot * FIELD_STATS_CHANNELS + channel;
+                    // Values past the buffer's end were never stored; count them where dropped subgroup
+                    // partials go, a partial for every 32, so the log reports them.
+                    if (appended > kept && gl_GlobalInvocationID.x == 0u)
+                        atomicAdd(fieldStatsPartial.droppedPartials[countIndex], (appended - kept + 31u) / 32u);
+                    if (kept == 0u) continue;
+
+                    uint calls = 0u;
+                    uint finite = 0u;
+                    uint nonZero = 0u;
+                    float sum = 0.0;
+                    float sumCarry = 0.0;
+                    float sumSq = 0.0;
+                    float sumSqCarry = 0.0;
+                    float lowest = uintBitsToFloat(0x7f800000u);
+                    float highest = uintBitsToFloat(0xff800000u);
+                    float sampled = 0.0;
+                    for (uint i = gl_GlobalInvocationID.x; i < kept; i += stride) {
+                        float value = fieldStatsGraphics.graphicsValues[channel * FIELD_STATS_MAX_GRAPHICS_VALUES + i];
+                        calls++;
+                        if (isnan(value) || isinf(value)) continue;
+                        finite++;
+                        if (value != 0.0) nonZero++;
+                        float y = value - sumCarry;
+                        float t = sum + y;
+                        sumCarry = (t - sum) - y;
+                        sum = t;
+                        float ySq = value * value - sumSqCarry;
+                        float tSq = sumSq + ySq;
+                        sumSqCarry = (tSq - sumSq) - ySq;
+                        sumSq = tSq;
+                        lowest = min(lowest, value);
+                        highest = max(highest, value);
+                        // Reservoir of one: the n-th finite value replaces the sample with chance 1/n.
+                        if (fieldStatsGatherHash(i * 0x9E3779B9u + channel) % finite == 0u) sampled = value;
+                    }
+
+                    uint subgroupCalls = subgroupAdd(calls);
+                    uint subgroupFinite = subgroupAdd(finite);
+                    if (subgroupCalls == 0u) continue;
+                    // One lane's sample, chosen with chance in proportion to how many values it saw.
+                    uint before = subgroupExclusiveAdd(finite);
+                    uint target = subgroupFinite > 0u
+                        ? fieldStatsGatherHash(gl_WorkGroupID.x * 64u + gl_SubgroupID * 131u + channel * 7919u) % subgroupFinite
+                        : 0u;
+                    bool chosen = finite > 0u && target >= before && target < before + finite;
+                    float subgroupSample = subgroupMax(chosen ? sampled : uintBitsToFloat(0xff800000u));
+                    float subgroupSum = subgroupAdd(sum);
+                    float subgroupSumSq = subgroupAdd(sumSq);
+                    float subgroupLowest = subgroupMin(lowest);
+                    float subgroupHighest = subgroupMax(highest);
+                    uint subgroupNonZero = subgroupAdd(nonZero);
+
+                    if (subgroupElect()) {
+                        uint partialIndex = atomicAdd(fieldStatsPartial.partialCounts[countIndex], 1u);
+                        if (partialIndex >= FIELD_STATS_MAX_PARTIALS) {
+                            atomicAdd(fieldStatsPartial.droppedPartials[countIndex], 1u);
+                        } else {
+                            FieldStatsPartial partial;
+                            partial.counts = uvec4(subgroupCalls, subgroupFinite, subgroupCalls - subgroupFinite, subgroupNonZero);
+                            partial.moments = vec4(subgroupSum, subgroupSumSq, subgroupLowest, subgroupHighest);
+                            partial.sketchPoint = vec4(subgroupFinite > 0u ? subgroupSample : 0.0, float(subgroupFinite), 0.0, 0.0);
+                            uint base = (slot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_MAX_PARTIALS;
+                            fieldStatsPartial.partials[base + partialIndex] = partial;
+                        }
+                    }
+                }
+            }
+        """.trimIndent()
+
+    /** Workgroups the gather pass runs: at most 256, and few enough that their partials, two a
+     * workgroup at 32 lanes a subgroup, leave room in [maxPartials]. */
+    private val gatherGroups = (maxPartials / 4).coerceIn(1, 256)
+
+    private fun buildGatherModule(renderer: Renderer): ComputeModulePointer {
+        val module = ComputeModule(
+            Parameters(
+                renderer = renderer,
+                compute = gatherShaderSource(),
+                name = "FieldStats Gather",
+                ssboResolver = resolver(renderer)
+            )
+        ).pointer()
+        val mesh = ComputeMesh(renderer, module).apply { x = gatherGroups }
+        module += "gather" to mesh
+        return module
+    }
+
     private fun buildReduceModule(renderer: Renderer): ComputeModulePointer {
         val shader = reduceShaderSource()
 
@@ -943,18 +1200,29 @@ class ShaderFieldStats(
         renderer.runOnQueueThread {
             resetModule?.current?.cleanup()
             reduceModule?.current?.cleanup()
+            gatherModule?.current?.cleanup()
             partialParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
             resultParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
+            graphicsParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
             rendererRef = null
             partialParameters = null
             resultParameters = null
+            graphicsParameters = null
             resetModule = null
             reduceModule = null
+            gatherModule = null
             initialized = false
         }
     }
 
-    internal fun includeSource(producer: Boolean): String {
+    /**
+     * The `fieldStats` GLSL for a shader of [stage]. A producer in a compute shader, or one whose stage
+     * is not known, reduces over subgroups; a producer in a vertex, fragment, mesh or task shader appends
+     * each value to the graphics buffer instead, which needs no subgroup operations (Apple's drivers have
+     * none in vertex shaders), and the gather pass records them after the render pass.
+     */
+    internal fun includeSource(producer: Boolean, stage: ShaderKind? = null): String {
+        if (producer && stage in FIELD_STATS_GRAPHICS_STAGES) return graphicsIncludeSource(stage!!)
         val producerExtensions = if (producer) """
             #extension GL_KHR_shader_subgroup_basic : require
             #extension GL_KHR_shader_subgroup_arithmetic : require
@@ -1061,6 +1329,14 @@ class ShaderFieldStats(
         ${resultBufferDeclaration()}
         $producerSource
 
+        ${readerSource(configure = producer)}
+        #endif
+        """.trimIndent()
+    }
+
+    /** The functions that read the reduced statistics, the same in every stage. [configure] makes the
+     * smoothing readers set up their slot, which only a compute producer can do. */
+    private fun readerSource(configure: Boolean): String = """
         FieldScalarStats fieldStatsRead(uint channel) {
             uint slot = fieldStatsResult.readableSlot;
             return fieldStatsResult.stats[slot * FIELD_STATS_CHANNELS + channel];
@@ -1110,7 +1386,7 @@ class ShaderFieldStats(
             uint channel,
             float halfLife
         ) {
-            ${if (producer) "fieldStatsConfigureState(stateSlot, FIELD_STATS_STATE_MEAN, channel, 0.0, halfLife);" else ""}
+            ${if (configure) "fieldStatsConfigureState(stateSlot, FIELD_STATS_STATE_MEAN, channel, 0.0, halfLife);" else ""}
             return fieldStatsState(stateSlot);
         }
 
@@ -1120,7 +1396,7 @@ class ShaderFieldStats(
             float q,
             float halfLife
         ) {
-            ${if (producer) "fieldStatsConfigureState(stateSlot, FIELD_STATS_STATE_QUANTILE, channel, clamp(q, 0.0, 1.0), halfLife);" else ""}
+            ${if (configure) "fieldStatsConfigureState(stateSlot, FIELD_STATS_STATE_QUANTILE, channel, clamp(q, 0.0, 1.0), halfLife);" else ""}
             return fieldStatsState(stateSlot);
         }
 
@@ -1172,6 +1448,53 @@ class ShaderFieldStats(
             FieldScalarStats s = fieldStatsRead(channel);
             return s.standardDeviation > 0.0 ? (value - s.mean) / s.standardDeviation : 0.0;
         }
+    """.trimIndent()
+
+    /** The strobe slice an invocation of [stage] falls in by default: groups of invocations that run
+     * together, so whole groups skip a frame at once. */
+    private fun defaultGraphicsStrobeId(stage: ShaderKind): String = when (stage) {
+        ShaderKind.VERTEX_SHADER -> "(uint(gl_VertexIndex) / 64u + 7919u * uint(gl_InstanceIndex))"
+        ShaderKind.FRAGMENT_SHADER -> "(uint(gl_FragCoord.x) / 8u + 4099u * (uint(gl_FragCoord.y) / 8u))"
+        else -> "(gl_WorkGroupID.x + gl_NumWorkGroups.x * (gl_WorkGroupID.y + gl_NumWorkGroups.y * gl_WorkGroupID.z))"
+    }
+
+    private fun graphicsIncludeSource(stage: ShaderKind): String {
+        // A helper invocation only exists to give its neighbours derivatives; it is not a fragment drawn.
+        val skipHelper = if (stage == ShaderKind.FRAGMENT_SHADER) "if (gl_HelperInvocation) return;" else ""
+        return """
+        #ifndef FIELD_STATS_GLSL
+        #define FIELD_STATS_GLSL
+        ${statsConstants()}
+        ${resultBufferDeclaration()}
+        ${partialBufferDeclaration()}
+        ${graphicsBufferDeclaration()}
+
+        #ifndef FIELD_STATS_STROBE_ID
+        #define FIELD_STATS_STROBE_ID ${defaultGraphicsStrobeId(stage)}
+        #endif
+
+        void fieldStatsRecord(uint channel, float value) {
+            if (channel >= FIELD_STATS_CHANNELS) return;
+            $skipHelper
+            if (fieldStatsPartial.strobeFrames > 1u &&
+                uint(FIELD_STATS_STROBE_ID) % fieldStatsPartial.strobeFrames != fieldStatsPartial.strobePhase) return;
+            uint index = atomicAdd(fieldStatsGraphics.graphicsCounts[channel], 1u);
+            if (index < FIELD_STATS_MAX_GRAPHICS_VALUES)
+                fieldStatsGraphics.graphicsValues[channel * FIELD_STATS_MAX_GRAPHICS_VALUES + index] = value;
+        }
+
+        void fieldStatsRecord(int channel, float value) {
+            fieldStatsRecord(uint(channel), value);
+        }
+
+        void fieldStatsRecordVec4(uint firstChannel, vec4 value) {
+            fieldStatsRecord(firstChannel + 0u, value.x);
+            fieldStatsRecord(firstChannel + 1u, value.y);
+            fieldStatsRecord(firstChannel + 2u, value.z);
+            fieldStatsRecord(firstChannel + 3u, value.w);
+        }
+
+        ${readerSource(configure = false)}
         #endif
         """.trimIndent()
     }
@@ -1204,6 +1527,15 @@ class ShaderFieldStats(
             uint droppedPartials[${channels * 2}];
             FieldStatsPartial partials[];
         } fieldStatsPartial;
+    """.trimIndent()
+
+    private fun graphicsBufferDeclaration(): String = """
+        const uint FIELD_STATS_MAX_GRAPHICS_VALUES = ${maxGraphicsValues}u;
+
+        layout(set = $descriptorSet, binding = $graphicsBinding, std430) buffer $FIELD_STATS_GRAPHICS_BUFFER_NAME {
+            uint graphicsCounts[$channels];
+            float graphicsValues[];
+        } fieldStatsGraphics;
     """.trimIndent()
 
     private fun resultBufferDeclaration(): String = """

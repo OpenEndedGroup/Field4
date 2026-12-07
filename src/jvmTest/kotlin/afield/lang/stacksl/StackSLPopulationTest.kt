@@ -3,6 +3,7 @@ package afield.lang.stacksl
 import afield.document.graph.Box
 import afield.graphics.shader.Introspection
 import afield.graphics.shader.ShaderKind
+import afield.graphics.vulkan.util.FIELD_STATS_GRAPHICS_BUFFER_NAME
 import afield.graphics.vulkan.util.FIELD_STATS_PARTIAL_BUFFER_NAME
 import afield.graphics.vulkan.util.FIELD_STATS_RESULT_BUFFER_NAME
 import afield.graphics.vulkan.util.ShaderFieldStats
@@ -126,6 +127,77 @@ class StackSLPopulationTest {
         assertTrue(introspection.valid, "the population shader did not compile")
         val names = introspection.ssbo.map { it.name }.toSet()
         assertTrue(FIELD_STATS_PARTIAL_BUFFER_NAME in names && FIELD_STATS_RESULT_BUFFER_NAME in names, names.toString())
+    }
+
+    private fun graphicsProgram() = compile("black white input .x>p75 select")
+
+    @Test
+    fun `a vertex shader's slot records through the graphics buffer`() {
+        val stats = ShaderFieldStats(Box("population-vertex"), channels = 8, maxGraphicsValues = 4096)
+        val program = graphicsProgram()
+        assertTrue(program.ok, program.diagnostics.joinToString())
+        val source = """
+            #version 450
+            layout(location = 0) out vec4 color;
+            ${stats.includeSource(producer = true, stage = ShaderKind.VERTEX_SHADER)}
+            ${program.glsl}
+            void main() {
+                color = program(vec4(float(gl_VertexIndex)));
+                gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+            }
+        """.trimIndent()
+        val introspection = Introspection(source, ShaderKind.VERTEX_SHADER, sourceName = "population-vertex")
+        assertTrue(introspection.valid, "the vertex shader did not compile")
+        val names = introspection.ssbo.map { it.name }.toSet()
+        assertTrue(FIELD_STATS_GRAPHICS_BUFFER_NAME in names && FIELD_STATS_RESULT_BUFFER_NAME in names, names.toString())
+        assertFalse("GL_KHR_shader_subgroup" in stats.includeSource(producer = true, stage = ShaderKind.VERTEX_SHADER),
+            "a vertex shader on Apple's drivers has no subgroup operations")
+    }
+
+    @Test
+    fun `a fragment shader's slot records through the graphics buffer, skipping helper invocations`() {
+        val stats = ShaderFieldStats(Box("population-fragment"), channels = 8)
+        val program = graphicsProgram()
+        val include = stats.includeSource(producer = true, stage = ShaderKind.FRAGMENT_SHADER)
+        assertTrue("gl_HelperInvocation" in include)
+        val source = """
+            #version 450
+            layout(location = 0) out vec4 outColor;
+            $include
+            ${program.glsl}
+            void main() {
+                outColor = program(vec4(gl_FragCoord.xy, 0.0, 1.0));
+            }
+        """.trimIndent()
+        val introspection = Introspection(source, ShaderKind.FRAGMENT_SHADER, sourceName = "population-fragment")
+        assertTrue(introspection.valid, "the fragment shader did not compile")
+    }
+
+    @Test
+    fun `the gather pass compiles and records every graphics value`() {
+        val stats = ShaderFieldStats(Box("population-gather"), channels = 8)
+        val gather = Introspection(stats.gatherShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "gather")
+        assertTrue(gather.valid, "the gather pass did not compile")
+        val names = gather.ssbo.map { it.name }.toSet()
+        assertEquals(setOf(FIELD_STATS_GRAPHICS_BUFFER_NAME, FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME), names)
+    }
+
+    @Test
+    fun `no fieldStats buffer member shadows a member of the Structure box code gets for it`() {
+        // A box's preamble makes a Structure for each of its shader's buffers, with a property per
+        // member, so a member named like one of Structure's own (`values`) stops the box compiling.
+        val stats = ShaderFieldStats(Box("population-members"), channels = 8)
+        val gather = Introspection(stats.gatherShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "gather")
+        val structureMembers = afield.graphics.vulkan.buffers.Structure::class.members
+            .filter { it.visibility != kotlin.reflect.KVisibility.PRIVATE }
+            .map { it.name }.toSet()
+        val clashes = gather.ssbo.flatMap { b -> b.members.map { it.name } }.filter { it in structureMembers }
+        assertTrue(clashes.isEmpty(), "fieldStats buffer members shadow Structure members: $clashes")
+    }
+
+    @Test
+    fun `maxGraphicsValues refuses what it cannot hold`() {
+        assertFailsWith<IllegalArgumentException> { ShaderFieldStats(Box("population-graphics"), maxGraphicsValues = 0) }
     }
 
     @Test
