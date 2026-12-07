@@ -1447,18 +1447,6 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     }
 
     /**
-     * Read every registered target *right now* into a new [Key] — the snapshot call.
-     *
-     * A structure property is read binding-first and then by value — the same precedence `Structure.get`
-     * and the buffer writer use — so `structure["radius"] = 4f` snapshots just as well as
-     * `structure.bind("radius") { 4f }`. Applying the key writes each back the way it was held: a value as a value, a binding as a binding.
-     *
-     * Values are taken as they are, not copied, so a mutable `Vector3f` in a key is still the vector the
-     * structure is bound to; keep the key across frames only if you also stopped mutating that vector
-     * in place. A target that cannot currently be resolved contributes a null, which [interpolate] skips
-     * and `saveKey` drops.
-     */
-    /**
      * Register a key against a box's own shader [property] — `fragment` by default — so the GLSL a
      * module runs is part of the snapshot: capture reads it as a [GlslString], and applying a key writes
      * it back through [Box.updateShaderSource], which queues the interface-preserving pipeline update.
@@ -1480,6 +1468,18 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         targets.remove(keyName)
     }
 
+    /**
+     * Read every registered target *right now* into a new [Key] — the snapshot call.
+     *
+     * A structure property is read binding-first and then by value — the same precedence `Structure.get`
+     * and the buffer writer use — so `structure["radius"] = 4f` snapshots just as well as
+     * `structure.bind("radius") { 4f }`. Applying the key writes each back the way it was held: a value as a value, a binding as a binding.
+     *
+     * Values are taken as they are, not copied, so a mutable `Vector3f` in a key is still the vector the
+     * structure is bound to; keep the key across frames only if you also stopped mutating that vector
+     * in place. A target that cannot currently be resolved contributes a null, which [interpolate] skips
+     * and `saveKey` drops.
+     */
     fun capture() =
         Key((targets.keys + dynamicTargets.keys).map { k -> k to targetFor(k)?.get?.invoke() }
             .associate { it }.toMutableMap())

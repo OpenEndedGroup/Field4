@@ -2421,16 +2421,6 @@ Walkthrough: [Blending two programs](keyframer_examples.md#blending-two-programs
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframe_code_blend/metadata.edn)
 
-### keyframe_shader_mix
-
-**A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a
-blue disc for the same quad. Under `MIX` the key at t = 0.5 becomes one generated shader that runs
-both `main` bodies and mixes their output by the `keyframeBlend` push constant, so the native window
-shows both looks at half strength. A second box prints what `STATIC`, `RUNTIME` and `MIX` make of a
-numbers-only pair, a structural pair and a pair whose interfaces differ, which `MIX` refuses.
-
-Walkthrough: [A shader's GLSL as a code key](keyframer_examples.md#a-shaders-glsl-as-a-code-key).
-
 ### ordered_group_keyframes
 
 One look describes a whole ordered collection: each lane is a constant or a source-backed
@@ -4586,6 +4576,18 @@ here are captures of that window, taken by the docs capture pipeline from these 
 (`capture="native-window"`). Where an entry
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
+
+### keyframe_shader_mix
+
+**A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a
+blue disc for the same quad. Under `MIX` the key at t = 0.5 becomes one generated shader that runs
+both `main` bodies and mixes their output by the `keyframeBlend` push constant, so the native window
+shows both looks at half strength. A second box prints what `STATIC`, `RUNTIME` and `MIX` make of a
+numbers-only pair, a structural pair and a pair whose interfaces differ, which `MIX` refuses.
+
+Walkthrough: [A shader's GLSL as a code key](keyframer_examples.md#a-shaders-glsl-as-a-code-key).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/keyframe_shader_mix/metadata.edn)
 
 ### bonded_organisms
 
