@@ -990,6 +990,9 @@ object DemoTranscriptExecSmokeTest {
         // Real Vulkan/OpenXR rendering; binocular depth additionally requires HTC eye hardware.
         "openxr_eye_intersection",
         "afield_four_traditional_triangle",
+        // Shader code keys: a renderer parent and a draw box whose fragment a MIX keyframe rewrites;
+        // the native-window capture is in keyframer_examples.md.
+        "keyframe_shader_mix",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
         // A million particles coloured by StackSL population words; a compute box and a draw box beneath

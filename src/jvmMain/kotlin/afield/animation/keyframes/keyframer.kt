@@ -2,6 +2,7 @@
 
 package afield.animation.keyframes
 
+import afield.graphics.shader.updateShaderSource
 import afield.data.collections.r
 import afield.data.collections.times
 import afield.data.graph.main
@@ -265,6 +266,13 @@ sealed interface KValue {
     @Serializable @SerialName("stacksl")
     data class StackSL(val value: String) : KValue
 
+    /**
+     * A GLSL shader stage's source, tagged as code so that it reloads as a [GlslString] and a code
+     * blend can align it ([planGlslCodeBlend]) rather than stepping it as text.
+     */
+    @Serializable @SerialName("glsl")
+    data class Glsl(val value: String) : KValue
+
     /** A plain `String`. */
     @Serializable @SerialName("string")
     data class Str(val value: String) : KValue
@@ -315,6 +323,7 @@ sealed interface KValue {
             focusDistance
         )
         is StackSL -> StackSLString(value)
+        is Glsl -> GlslString(value)
         is Str -> value
         is SourceBlock -> SourceBackedBlock<Any?>(boxId, source)
         is SourceFunction -> SourceBackedFunction<Any?, Any?>(boxId, source)
@@ -365,6 +374,7 @@ sealed interface KValue {
                 v.focusDistance
             )
             is StackSLString -> StackSL(v.value)
+            is GlslString -> Glsl(v.value)
             is String -> Str(v)
             is SourceBackedBlock<*> -> SourceBlock(v.boxId, v.source)
             is SourceBackedFunction<*, *> -> SourceFunction(v.boxId, v.source)
@@ -442,6 +452,23 @@ data class StackSLString(val value: String) {
 
 /** [StackSLString] as a function, which is what `Key.updateCode` emits so its output can be pasted back. */
 fun stackSLString(value: String) = StackSLString(value)
+
+/**
+ * A string that a [KeyframeScope] should treat as *code*: a whole GLSL shader stage, such as a box's
+ * `fragment`. [KeyframeScope.shader] captures one.
+ *
+ * Like [StackSLString] the wrapper is what earns it code semantics: it persists as the `glsl`
+ * [KValue], assigning a bare `String` over one keeps the wrapper, and under a [KeyframeScope.codeBlend]
+ * mode two of them are blended by [planGlslCodeBlend] — numbers written in or mixed at run time, or
+ * (under [CodeBlendMode.MIX]) both shaders run and their outputs mixed — instead of stepping.
+ */
+data class GlslString(val value: String) {
+    /** The GLSL source itself, so a `GlslString` prints like the string it wraps. */
+    override fun toString(): String = value
+}
+
+/** [GlslString] as a function, which is what `Key.updateCode` emits so its output can be pasted back. */
+fun glslString(value: String) = GlslString(value)
 
 /**
  * A domain object that contributes its state to an existing [KeyframeScope].
@@ -617,6 +644,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         val plan = when (language) {
             CodeBlendLanguage.STACKSL -> planStackSLCodeBlend(left, right, codeBlend)
             CodeBlendLanguage.KOTLIN -> planKotlinCodeBlend(left, right, codeBlend)
+            CodeBlendLanguage.GLSL -> planGlslCodeBlend(left, right, codeBlend)
         }
         codeBlendCache[key] = plan
         return plan
@@ -648,6 +676,8 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             when {
                 va is StackSLString && vb is StackSLString ->
                     out[name] = codeBlendPlan(CodeBlendLanguage.STACKSL, va.value, vb.value)
+                va is GlslString && vb is GlslString ->
+                    out[name] = codeBlendPlan(CodeBlendLanguage.GLSL, va.value, vb.value)
                 va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> ->
                     out[name] = kotlinCodeBlendPlan(va.boxId, va.source, vb.boxId, vb.source)
                 va is SourceBackedFunction<*, *> && vb is SourceBackedFunction<*, *> ->
@@ -1021,6 +1051,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         when {
             previous is SourceBackedFunction<*, *> && next is String -> SourceBackedFunction<Any?, Any?>(previous.boxId, next)
             previous is StackSLString && next is String -> StackSLString(next)
+            previous is GlslString && next is String -> GlslString(next)
             previous is SourceBackedBlock<*> && next is String -> SourceBackedBlock<Any?>(previous.boxId, next)
             else -> next
         }
@@ -1416,6 +1447,28 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     }
 
     /**
+     * Register a key against a box's own shader [property] — `fragment` by default — so the GLSL a
+     * module runs is part of the snapshot: capture reads it as a [GlslString], and applying a key writes
+     * it back through [Box.updateShaderSource], which queues the interface-preserving pipeline update.
+     *
+     * Under a [codeBlend] mode two captured shaders blend rather than step ([planGlslCodeBlend]); a
+     * runtime or MIX blend reads `t` from the `keyframeBlend` push constant, so register that lane too
+     * (on a `moduleHere` mesh `quad`, `target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })`). As with [stackAuto], a
+     * compile failure is reported on the box and the old shader keeps drawing.
+     */
+    fun shader(box: afield.document.graph.Box, property: String = "fragment", keyName: String = property) {
+        dynamicTargets[keyName] = Target(
+            resolve = { null },
+            set = { value ->
+                val source = (value as? GlslString)?.value ?: value?.toString().orEmpty()
+                box.updateShaderSource(property, source)
+            },
+            get = { GlslString((box.getPropertyRaw(property, null) as? String).orEmpty()) }
+        )
+        targets.remove(keyName)
+    }
+
+    /**
      * Read every registered target *right now* into a new [Key] — the snapshot call.
      *
      * A structure property is read binding-first and then by value — the same precedence `Structure.get`
@@ -1490,6 +1543,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
                 va is DualQuaternionf && vb is DualQuaternionf -> DualQuaternionf(va).sclerp(vb, tf)
                 va is CameraPose && vb is CameraPose -> va.sclerp(vb, tf)
                 va is StackSLString && vb is StackSLString -> blendStackSLValue(va, vb, tEffective)
+                va is GlslString && vb is GlslString -> blendGlslValue(va, vb, tEffective)
                 va is String && vb is String -> if (tEffective >= 1.0) vb else va
                 va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> -> blendBlockValue(va, vb, tEffective)
 
@@ -1527,6 +1581,21 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             CodeBlendMode.STEP -> if (t >= 1.0) b else a
             CodeBlendMode.STATIC -> StackSLString(plan.bake(t))
             CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> StackSLString(plan.runtimeSource)
+        }
+    }
+
+    /**
+     * One GLSL slot's blended value — the same four modes as StackSL. The runtime and MIX programs are
+     * invariant in `t`, so [shader]'s setter sees the same text every frame and does not recompile;
+     * `t` arrives through the [CodeBlendOptions.blendKey] push constant.
+     */
+    private fun blendGlslValue(a: GlslString, b: GlslString, t: Double): Any {
+        if (codeBlend.mode == CodeBlendMode.STEP) return if (t >= 1.0) b else a
+        val plan = codeBlendPlan(CodeBlendLanguage.GLSL, a.value, b.value)
+        return when (plan.effectiveMode) {
+            CodeBlendMode.STEP -> if (t >= 1.0) b else a
+            CodeBlendMode.STATIC -> GlslString(plan.bake(t))
+            CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> GlslString(plan.runtimeSource)
         }
     }
 
@@ -2274,6 +2343,7 @@ private fun kotlinNumberLiteral(value: Number): String =
 private fun kotlinRecallLiteral(value: Any?): String =
     when (value) {
         is StackSLString -> "stackSLString(${kotlinRawStringLiteral(value.value)})"
+        is GlslString -> "glslString(${kotlinRawStringLiteral(value.value)})"
         is SourceBackedBlock<*> -> "afield.study.source.SourceBackedBlock<Any?>(" +
             "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
         is SourceBackedFunction<*, *> -> "afield.study.source.SourceBackedFunction<Any?, Any?>(" +
@@ -2286,6 +2356,7 @@ private fun kotlinValueLiteral(value: Any?): String =
         null -> "null"
         is Boolean -> value.toString()
         is StackSLString -> "stackSLString(${kotlinStringLiteral(value.value)})"
+        is GlslString -> "glslString(${kotlinStringLiteral(value.value)})"
         is SourceBackedFunction<*, *> -> kotlinRawStringLiteral(value.source)
         is SourceBackedBlock<*> -> kotlinRawStringLiteral(value.source)
         is String -> kotlinStringLiteral(value)
@@ -2333,12 +2404,14 @@ private fun keyframeValueHtml(v: Any?): String = when (v) {
     is SourceBackedFunction<*, *> -> keyframeSourceBlockHtml(SourceBackedBlock<Any?>(v.boxId, v.source))
     is SourceBackedBlock<*> -> keyframeSourceBlockHtml(v)
     is StackSLString -> v.value.h
+    is GlslString -> v.value.h
     else -> v.h
 }
 
 private fun keyframeValueText(v: Any?): String = when (v) {
     null -> "null"
     is StackSLString -> v.value
+    is GlslString -> v.value
     is SourceBackedFunction<*, *> -> "sourceFunction@${v.boxId} ${v.source}"
     is SourceBackedBlock<*> -> "sourceBlock@${v.boxId} { ${v.source.replace('\n', ' ')} }"
     is Vector2f -> "vec(${v.x}, ${v.y})"

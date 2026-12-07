@@ -182,7 +182,7 @@ import kotlin.math.roundToLong
  * } pc;
  * ```
  * ```kotlin
- * scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+ * scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
  * scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.RUNTIME)
  * ```
  *
@@ -203,6 +203,14 @@ enum class CodeBlendLanguage {
 
     /** A Kotlin expression, held in a keyframe as a `SourceBackedBlock`. */
     KOTLIN,
+
+    /**
+     * A whole GLSL shader stage — a box's `fragment`, say — held in a keyframe as a [GlslString].
+     * Numbers blend as in the other two; a structural difference has no fork (there is no type
+     * information to say a span can be mixed) and steps, and [CodeBlendMode.MIX] runs both shaders'
+     * `main` bodies and mixes their outputs — see [planGlslCodeBlend].
+     */
+    GLSL,
 }
 
 /** What [KeyframeScope.interpolate] should do when both sides of a slot are code. */
@@ -304,7 +312,7 @@ data class CodeBlendOptions(
     val mode: CodeBlendMode = CodeBlendMode.STEP,
     /** Which component of the blend vec4 a runtime-blended program reads. */
     val lane: CodeBlendLane = CodeBlendLane.RAW,
-    /** The GLSL expression a runtime-blended StackSL program reads the blend from. */
+    /** The GLSL expression a runtime-blended StackSL program, or a blended GLSL shader, reads the blend from. */
     val stackSLRead: String = keyframeBlendPushConstant,
     /** The keyframe lane [KeyframeScope.interpolate] writes [keyframeBlendVector] to, when registered. */
     val blendKey: String = keyframeBlendKey,
@@ -349,6 +357,12 @@ enum class CodeBlendSiteKind(
 
     /** A StackSL modifier chain such as `0.5s2` or `|n4p0.25`, likewise literal-only. */
     MODIFIER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A GLSL integer literal — a loop count, an array size, a `layout` location. GLSL's `mix` has no
+     * integer form, so only [CodeBlendMode.STATIC] can move one, rounding to the nearest integer.
+     */
+    INTEGER(CodeBlendInterpolation.LERP, false),
 }
 
 /**
@@ -494,6 +508,7 @@ class CodeBlendFork internal constructor(
     internal fun text(blend: String): String = when (language) {
         CodeBlendLanguage.KOTLIN -> "afield.animation.keyframes.kfFork($blend, { $leftText }, { $rightText })"
         CodeBlendLanguage.STACKSL -> stackSLForkText(inputs, leftText, rightText, "$blend mix")
+        CodeBlendLanguage.GLSL -> glslMixText(leftText, rightText, blend)
     }
 
     /** The line, then both sides on one line each. */
@@ -576,6 +591,9 @@ class CodeBlendPlan internal constructor(
         refusal != null -> refusal
         options.mode == CodeBlendMode.MIX && language == CodeBlendLanguage.STACKSL ->
             "a StackSL program with a definition in it, or one that does not compile as a fork, cannot be mixed whole; stepping instead"
+        !blendable && language == CodeBlendLanguage.GLSL ->
+            "the two shaders differ structurally in ${divergences.size} place(s), and GLSL text has no fork; " +
+                "stepping instead (MIX runs both shaders and mixes their outputs)"
         !blendable -> "the two sources differ structurally in ${divergences.size} place(s); stepping instead"
         else -> "${movingSites.count { !it.runtimeCapable }} moving site(s) can only be blended by " +
             "rewriting the source, so this recompiles per t"
@@ -618,9 +636,17 @@ class CodeBlendPlan internal constructor(
                     "${site.leftText} ${site.rightText} ?${options.stackSLRead} ${options.lane.swizzle} mix"
                 CodeBlendLanguage.KOTLIN ->
                     "afield.animation.keyframes.kfMix(${site.leftText}, ${site.rightText}, $amount)"
+                CodeBlendLanguage.GLSL ->
+                    "mix(${site.leftText}, ${site.rightText}, ${options.stackSLRead}${options.lane.swizzle})"
             }
         }) { fork ->
-            fork.text(if (language == CodeBlendLanguage.STACKSL) stackSLAmount else amount)
+            fork.text(
+                when (language) {
+                    CodeBlendLanguage.STACKSL -> stackSLAmount
+                    CodeBlendLanguage.GLSL -> "${options.stackSLRead}${options.lane.swizzle}"
+                    CodeBlendLanguage.KOTLIN -> amount
+                }
+            )
         }
     }
 
@@ -892,6 +918,44 @@ fun planKotlinCodeBlend(
 ): CodeBlendPlan =
     if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.KOTLIN, left, right, options)
     else buildPlan(CodeBlendLanguage.KOTLIN, left, right, options, kotlinBlendTokens(left), kotlinBlendTokens(right))
+
+/**
+ * Align two GLSL shader stages — two versions of a box's `fragment`, say — and report what a blend
+ * between them would do.
+ *
+ * [CodeBlendMode.STATIC] and [CodeBlendMode.RUNTIME] work as they do for Kotlin, over the same
+ * C-shaped lexer: a float literal is a site, written in per `t` or rewritten as
+ * `mix(left, right, pc.keyframeBlend.x)` (the read is [CodeBlendOptions.stackSLRead] and the lane's
+ * swizzle — the push-constant convention). An integer literal is a [CodeBlendSiteKind.INTEGER] site,
+ * which only STATIC can move, because GLSL's `mix` has no integer form. Anything else that differs
+ * steps the slot: GLSL text carries no types, so there is no telling that a span is a value `mix`
+ * accepts, and a wrong guess is a shader that does not compile.
+ *
+ * [CodeBlendMode.MIX] needs no alignment. Both shaders' `main` bodies become functions of their own,
+ * and a new `main` runs the left one, keeps every declared `out` (and `gl_Position` when a body writes
+ * it), runs the right one, and mixes each output against the blend read. It is refused — the plan
+ * steps and [CodeBlendPlan.refusal] says why — when the two shaders differ anywhere outside `main`
+ * (they must share one interface: inputs, outputs, uniforms, helper functions), when an output is
+ * not a `float` or `vecN`, when there is no output at all, or when the shared text never mentions the
+ * blend parameter, so the generated `main` could not read it.
+ */
+fun planGlslCodeBlend(
+    left: String,
+    right: String,
+    options: CodeBlendOptions = CodeBlendOptions()
+): CodeBlendPlan =
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.GLSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.GLSL, left, right, options, glslBlendTokens(left), glslBlendTokens(right))
+
+/** GLSL through the Kotlin lexer — the two agree on everything a blend looks at — with integers made literal-only. */
+private fun glslBlendTokens(source: String): List<BlendToken> =
+    foldKotlinSigns(rawKotlinTokens(source)).map { token ->
+        if (token.kind != CodeBlendSiteKind.NUMBER || token.integral.singleOrNull() != true) token
+        else BlendToken(
+            token.text, token.start, token.end, token.line, token.shape, token.numbers, token.skeleton,
+            token.integral, token.numberTexts, CodeBlendSiteKind.INTEGER,
+        )
+    }
 
 // ---------------------------------------------------------------------------------------------
 // Lexing
@@ -1392,6 +1456,7 @@ private fun buildPlan(
                 ForkSide(left, leftTokens), ForkSide(right, rightTokens), matches, gaps
             )
             CodeBlendLanguage.STACKSL -> stackSLForks(left, right, leftTokens, rightTokens, matches, gaps)
+            CodeBlendLanguage.GLSL -> null
         }
         if (forks != null) {
             val outside = sites.filter { site -> forks.none { site.start >= it.start && site.end <= it.end } }
@@ -1856,6 +1921,10 @@ private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, op
         CodeBlendLanguage.KOTLIN -> 0
         CodeBlendLanguage.STACKSL -> stackSLWholeForkInputs(left, right)
             ?: return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole))
+        CodeBlendLanguage.GLSL -> {
+            glslMixRefusal(left, right, options)?.let { return refusedCodeBlendPlan(language, left, right, options, it) }
+            0
+        }
     }
     val fork = CodeBlendFork(
         start = 0,
@@ -1870,6 +1939,114 @@ private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, op
         inputs = inputs,
     )
     return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole), listOf(fork))
+}
+
+// ---------------------------------------------------------------------------------------------
+// GLSL MIX: both main bodies run, every output mixed
+// ---------------------------------------------------------------------------------------------
+
+/** A GLSL stage cut at its `main`: the text before `void main() {`, the body inside, the text after `}`. */
+private class GlslMainSplit(val before: String, val body: String, val after: String) {
+    /** Everything outside `main`, comments and layout dropped — what two shaders must agree on to be mixed. */
+    val interfaceShape: String get() = glslBlankComments(before + "\n" + after).replace(Regex("\\s+"), " ").trim()
+}
+
+/** [source] with every comment replaced by spaces, newlines kept, so offsets into it are offsets into [source]. */
+private fun glslBlankComments(source: String): String {
+    val out = StringBuilder(source)
+    var i = 0
+    while (i < source.length) {
+        when {
+            source.startsWith("//", i) -> while (i < source.length && source[i] != '\n') out[i++] = ' '
+            source.startsWith("/*", i) -> {
+                val end = source.indexOf("*/", i + 2).let { if (it < 0) source.length else it + 2 }
+                while (i < end) {
+                    if (source[i] != '\n') out[i] = ' '
+                    i++
+                }
+            }
+            else -> i++
+        }
+    }
+    return out.toString()
+}
+
+private val glslMainHead = Regex("""\bvoid\s+main\s*\(\s*(?:void\s*)?\)\s*\{""")
+
+/** Cut [source] at its `void main() { … }`, or null when it has none outside a comment or its braces do not close. */
+private fun glslSplitMain(source: String): GlslMainSplit? {
+    val blank = glslBlankComments(source)
+    val head = glslMainHead.find(blank) ?: return null
+    var depth = 0
+    for (i in head.range.last until blank.length) {
+        when (blank[i]) {
+            '{' -> depth++
+            '}' -> if (--depth == 0) {
+                return GlslMainSplit(source.substring(0, head.range.first), source.substring(head.range.last + 1, i), source.substring(i + 1))
+            }
+        }
+    }
+    return null
+}
+
+private val glslOutDeclaration = Regex("""(?<![\w.])out\s+(?:(?:highp|mediump|lowp|flat|smooth|noperspective)\s+)*(\w+)\s+(\w+)\s*;""")
+private val glslMixableTypes = setOf("float", "vec2", "vec3", "vec4")
+
+/** The `out` declarations of a shader's text outside `main`, as type to name, in order. */
+private fun glslOutputs(split: GlslMainSplit): List<Pair<String, String>> =
+    glslOutDeclaration.findAll(glslBlankComments(split.before + "\n" + split.after)).map { it.groupValues[1] to it.groupValues[2] }.toList()
+
+/** What a MIX of [split] and its partner mixes: the declared outs, and `gl_Position` when either body writes it. */
+private fun glslMixedOutputs(split: GlslMainSplit, other: GlslMainSplit): List<Pair<String, String>> {
+    val declared = glslOutputs(split)
+    val position = Regex("""\bgl_Position\b""")
+    return if (position.containsMatchIn(glslBlankComments(split.body)) || position.containsMatchIn(glslBlankComments(other.body)))
+        declared + ("vec4" to "gl_Position") else declared
+}
+
+/** Why a [CodeBlendMode.MIX] of two GLSL stages cannot be built, or null when it can. */
+private fun glslMixRefusal(left: String, right: String, options: CodeBlendOptions): String? {
+    val l = glslSplitMain(left) ?: return "the left shader has no `void main() { … }` to run; stepping instead"
+    val r = glslSplitMain(right) ?: return "the right shader has no `void main() { … }` to run; stepping instead"
+    if (l.interfaceShape != r.interfaceShape) {
+        return "the two shaders differ outside main(), and MIX runs both bodies against one interface (the same " +
+            "inputs, outputs, uniforms and helper functions); stepping instead"
+    }
+    val outputs = glslMixedOutputs(l, r)
+    if (outputs.isEmpty()) return "the shaders declare no `out` for MIX to mix; stepping instead"
+    outputs.filter { it.first !in glslMixableTypes }.takeIf { it.isNotEmpty() }?.let { bad ->
+        return "MIX can only mix float and vecN outputs, and ${bad.joinToString { "`${it.first} ${it.second}`" }} is not; stepping instead"
+    }
+    val parameter = options.stackSLRead.substringAfterLast('.')
+    if (!Regex("""\b${Regex.escape(parameter)}\b""").containsMatchIn(glslBlankComments(l.before + l.after))) {
+        return "the shaders never declare `$parameter`, which a MIX reads its blend from — add `vec4 $parameter;` " +
+            "to the push-constant block; stepping instead"
+    }
+    return null
+}
+
+/**
+ * The one shader a GLSL [CodeBlendMode.MIX] runs: the shared interface, each `main` body as a function
+ * of its own, and a `main` that runs both and mixes every output by [blend] — a literal for a baked
+ * `t`, the push-constant read for a runtime one.
+ */
+internal fun glslMixText(left: String, right: String, blend: String): String {
+    val l = glslSplitMain(left) ?: return left
+    val r = glslSplitMain(right) ?: return left
+    val outputs = glslMixedOutputs(l, r)
+    return buildString {
+        append(l.before)
+        append("void kfMainLeft() {").append(l.body).append("}\n\n")
+        append("void kfMainRight() {").append(r.body).append("}\n\n")
+        append("// keyframe MIX: both bodies run, each output mixed by the blend\n")
+        append("void main() {\n")
+        append("    kfMainLeft();\n")
+        outputs.forEach { (type, name) -> append("    $type kfLeft_$name = $name;\n") }
+        append("    kfMainRight();\n")
+        outputs.forEach { (_, name) -> append("    $name = mix(kfLeft_$name, $name, $blend);\n") }
+        append("}")
+        append(l.after)
+    }
 }
 
 /**
