@@ -1645,8 +1645,10 @@ r.root.children.forEachIndexed { c, child -> child.indices.forEach { region[it] 
 val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4)
 
 showPlaneGrid(
-    "1. 60 sectors around the mean\nfarthest point per sector" to r.toFLines(maxDepth = 0, rayColor = vec(0.0, 0.0, 0.0, 0.0)) + grey,
-    "2. rays where neighbours differ\nby more than 0.25 R: ${r.root.boundaryEdges.size} rays" to r.toFLines(maxDepth = 0) + byRegion,
+    "1. 60 sectors around the mean\nfarthest point per sector" to
+        r.toFLines(maxDepth = 0, rayColor = vec(0.0, 0.0, 0.0, 0.0)) + grey,
+    "2. rays where neighbours differ\nby more than 0.25 R: ${r.root.boundaryEdges.size} rays" to
+        r.toFLines(maxDepth = 0) + byRegion,
     "3. each region again, 30 sectors\naround its own centroid" to
         r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
     "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4),
@@ -1725,10 +1727,11 @@ fun rows(lo: Double, hi: Double, xOf: (Double) -> Double) = pairs.flatMapIndexed
             moveTo(xOf(a), y, 0.0)
             lineTo(xOf(b), y, 0.0)
         }
-    }.also {
-        it.color = colors[k]
-        it.thickness = 7.0
     }
+        .also {
+            it.color = colors[k]
+            it.thickness = 7.0
+        }
     listOf(base, together)
 }
 fun ticks(lo: Double, hi: Double, step: Double, xOf: (Double) -> Double) = fline {
@@ -1738,10 +1741,11 @@ fun ticks(lo: Double, hi: Double, step: Double, xOf: (Double) -> Double) = fline
         lineTo(xOf(t), 12.0, 0.0)
         t += step
     }
-}.also {
-    it.color = vec(0.6, 0.7, 0.85, 0.35)
-    it.thickness = 0.6
 }
+    .also {
+        it.color = vec(0.6, 0.7, 0.85, 0.35)
+        it.thickness = 0.6
+    }
 
 // Right: zoomed onto the window where the missed pair parts, with the 0.01 grid as ticks.
 val (mi, mj) = missed
