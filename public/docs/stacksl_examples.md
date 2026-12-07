@@ -1292,7 +1292,7 @@ every colour equally, whatever shape the distribution has: histogram equalisatio
 top row is `input z palette saturate`, the bottom row `input z rank palette saturate`, across the
 same change as the first figure:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-equalize.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-equalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_equalize" alt="Two rows of six square noise images in a blue, white and orange palette. In the top row the colours shift to dark blue after the change and stay there. In the bottom row the frame at the change is blue, and from the next frame the full spread of blues, whites and oranges is back"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-equalize.png" scale="2" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-equalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_equalize" alt="Two rows of six square noise images in a blue, white and orange palette. In the top row the colours shift to dark blue after the change and stay there. In the bottom row the frame at the change is blue, and from the next frame the full spread of blues, whites and oranges is back"}
 // The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
 ```
 
@@ -1400,7 +1400,7 @@ is the particle's position in `xy` and its speed in `z`, and its program is
 Replace the program with `input z rank palette saturate` and the speeds spread evenly across the
 palette instead.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-particles.png" alt="A million grey particle dots filling a square in a native Vulkan window, with four white patches where they move fastest, round the drifting vortices; two are rings with a dark, slow centre" wait="2" timeout="240" capture="native-window" native-wait-frames="240" trim-native=true graphics-context=true embed=true hidden=true name="stacksl-population-particles" macro-file="../../dev_docs/agents/transcripts/stacksl_population_particles.yaml" capture-box="population_particles"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-particles.png" max-width=1024 alt="A million grey particle dots filling a square in a native Vulkan window, with four white patches where they move fastest, round the drifting vortices; two are rings with a dark, slow centre" wait="2" timeout="240" capture="native-window" native-wait-frames="240" trim-native=true graphics-context=true embed=true hidden=true name="stacksl-population-particles" macro-file="../../dev_docs/agents/transcripts/stacksl_population_particles.yaml" capture-box="population_particles"}
 // The transcript builds the compute box and its draw box beneath the docs renderer.
 ```
 

@@ -20,14 +20,14 @@ operations:
               vec4 a[];
           };
           layout(push_constant) uniform Step {
-              Vec4s shots;      // one width x height image per kept frame
+              Vec4s shots; // one width x height image per kept frame
               uint width;
               uint height;
-              uint frame;       // the renderer's frame number
-              uint change;      // the frame the signal changes on
-              vec4 before;      // signal scale and offset before the change
-              vec4 after;       // and after it
-              vec4 keepA;       // the frames to keep, as frame numbers (-1 for none)
+              uint frame; // the renderer's frame number
+              uint change; // the frame the signal changes on
+              vec4 before; // signal scale and offset before the change
+              vec4 after; // and after it
+              vec4 keepA; // the frames to keep, as frame numbers (-1 for none)
               vec4 keepB;
           } pc;
           {{ stack.auto.signal }}
@@ -92,14 +92,20 @@ operations:
           suspend fun Frames.row(r: Row, from: Vector4f, to: Vector4f): Pair<IntArray, List<Double>> {
               stats.sketchHalfLife = r.halfLife
               stats.strobeFrames = r.strobe
-              before = from; after = from; change = Int.MAX_VALUE; keep = IntArray(8) { -1 }
+              before = from
+              after = from
+              change = Int.MAX_VALUE
+              keep = IntArray(8) { -1 }
               compute.pixel = r.program
-              var t0 = System.nanoTime(); while (System.nanoTime() - t0 < 3e9) frame()
+              var t0 = System.nanoTime()
+              while (System.nanoTime() - t0 < 3e9) frame()
               val c0 = now() + 20
-              after = to; change = c0
+              after = to
+              change = c0
               keep = IntArray(8) { k -> if (k < offsets.size) c0 + offsets[k] else -1 }
               while (now() < c0 + offsets.last() + 6) frame()
-              t0 = System.nanoTime(); while (System.nanoTime() - t0 < 0.5e9) frame()
+              t0 = System.nanoTime()
+              while (System.nanoTime() - t0 < 0.5e9) frame()
               val px = IntArray(offsets.size * W * H)
               val white = mutableListOf<Double>()
               val rgb = FloatArray(offsets.size * W * H * 3)
@@ -107,23 +113,32 @@ operations:
                   for (k in offsets.indices) {
                       var lit = 0
                       for (i in 0 until W * H) {
-                          val r0 = get(); val g0 = get(); val b0 = get(); get()
+                          val r0 = get()
+                          val g0 = get()
+                          val b0 = get()
+                          get()
                           if (r0 > 0.5f) lit++
                           val o = (k * W * H + i) * 3
-                          rgb[o] = r0.coerceIn(0f, 1f); rgb[o + 1] = g0.coerceIn(0f, 1f); rgb[o + 2] = b0.coerceIn(0f, 1f)
+                          rgb[o] = r0.coerceIn(0f, 1f)
+                          rgb[o + 1] = g0.coerceIn(0f, 1f)
+                          rgb[o + 2] = b0.coerceIn(0f, 1f)
                           px[k * W * H + i] = (255 shl 24) or (ARGB(r0) shl 16) or (ARGB(g0) shl 8) or ARGB(b0)
                       }
                       white += lit.toDouble() / (W * H)
                   }
               }
               // How far each kept frame is from the one before the change, as a mean per-channel difference.
-              val apart = offsets.indices.map { k ->
-                  var d = 0.0
-                  for (j in 0 until W * H * 3) d += kotlin.math.abs(rgb[k * W * H * 3 + j] - rgb[j])
-                  d / (W * H * 3)
-              }
-              log += "${r.label} — red above half: " + white.joinToString(" ") { "%.3f".format(it) } +
-                  " — difference from frame -1: " + apart.joinToString(" ") { "%.3f".format(it) }
+              val apart =
+                  offsets.indices.map { k ->
+                      var d = 0.0
+                      for (j in 0 until W * H * 3) d += abs(rgb[k * W * H * 3 + j] - rgb[j])
+                      d / (W * H * 3)
+                  }
+              log +=
+                  "${r.label} — red above half: " +
+                      white.joinToString(" ") { "%.3f".format(it) } +
+                      " — difference from frame -1: " +
+                      apart.joinToString(" ") { "%.3f".format(it) }
               return px to white
           }
 
@@ -147,7 +162,7 @@ operations:
           }
 
           val plain = Vector4f(1f, 0f, 0f, 0f)
-          val shift = Vector4f(0.35f, 0.3f, 0f, 0f)  // the signal narrows and rises at frame 0
+          val shift = Vector4f(0.35f, 0.3f, 0f, 0f) // the signal narrows and rises at frame 0
           val flatten = Vector4f(0.08f, 0.0f, 0f, 0f) // the signal loses nearly all its spread
 
           frames {
@@ -187,25 +202,29 @@ operations:
       name: population cutoff
       frame: { x: 380, y: 1000, w: 300, h: 60 }
       properties:
-        code: "// population strips draws this figure"
+        code: |-
+          // population strips draws this figure
   - create:
       box: population_normalize
       name: population normalize
       frame: { x: 1780, y: 1000, w: 300, h: 60 }
       properties:
-        code: "// population strips draws this figure"
+        code: |-
+          // population strips draws this figure
   - create:
       box: population_equalize
       name: population equalize
       frame: { x: 3180, y: 1000, w: 300, h: 60 }
       properties:
-        code: "// population strips draws this figure"
+        code: |-
+          // population strips draws this figure
   - create:
       box: population_settle
       name: population settle
       frame: { x: 4580, y: 1000, w: 300, h: 60 }
       properties:
-        code: "// population strips draws this figure"
+        code: |-
+          // population strips draws this figure
   - connect: { parent: agent_graphics_context, child: population_strips }
   - connect: { parent: population_strips, child: population_cutoff }
   - connect: { parent: population_strips, child: population_normalize }

@@ -20,7 +20,7 @@ operations:
               vec4 a[];
           };
           layout(push_constant) uniform Step {
-              Vec4s particles;  // xy position, zw velocity
+              Vec4s particles; // xy position, zw velocity
               Vec4s colors;
               uint frame;
               uint count;
