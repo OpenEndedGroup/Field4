@@ -48,4 +48,22 @@ class SvgStreamTest {
         assertEquals(0, s.feed("</g></svg><path d=\"M0 0L1 1\"/>").size)
         assertTrue(s.finished)
     }
+
+    @Test
+    fun savedDecodeReplaysIntoTheStream() {
+        val f = kotlin.io.path.createTempFile("decode", ".jsonl").toFile()
+        f.writeText(
+            """[0.5, "<svg viewBox=\"0 0 4 4\"><path fill=\"#e60000\" d=\"M0 0"]
+            |[0.7, "H4V4Z\"/>\n</svg>"]
+            |{"stats": {"tokens": 2}}
+            |""".trimMargin(),
+        )
+        val chunks = UnlimitedSvg.read(f)
+        assertEquals(listOf(0.5, 0.7), chunks.map { it.seconds })
+        val s = SvgStream()
+        assertEquals(0, s.feed(chunks[0].text).size)
+        assertEquals(1, s.feed(chunks[1].text).size)
+        assertTrue(UnlimitedSvg.stats(f).contains("tokens"))
+        f.delete()
+    }
 }
