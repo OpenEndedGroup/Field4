@@ -747,7 +747,9 @@ The mean, standard deviation, minimum, maximum and count are exact. The percenti
 read from `fieldStats`'s sketch, which keeps 256 sampled values, so they are a few percentile
 points out either way. Over a million particles with randomly shuffled speeds, `.>p75` painted 26.4%
 of them white and `rank 0.9 >` painted 9.8%. `zscore 1 >` painted 21.1%, which is right for evenly
-spread speeds.
+spread speeds. The block's `sketchHalfLife` holds the percentiles still and its `strobeFrames`
+spreads the recording over several frames; see
+[Settling](stacksl_examples.md#settling-smoothing-and-strobing).
 
 These words record and read in a compute shader only. Each population costs about as much as a
 `fieldStatsRecord` call written by hand: about 1 ms a frame over a million particles on an Apple

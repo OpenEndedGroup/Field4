@@ -718,7 +718,10 @@ fun stackAutoShaderReport(
             includeHeader = false,
             declareSamplers = false,
             externalizeConstants = false,
-            sampleTextures = listOf(sampleTexture)
+            sampleTextures = listOf(sampleTexture),
+            // A report has no box, so no fieldStats block to bind population words to: it compiles them
+            // against stand-in channels. Binding the program to a slot is where a missing block is an error.
+            populations = StackSLPopulationOptions({ it })
         )
     )
     return stackAutoReportFor(name, result)
@@ -797,7 +800,35 @@ private fun stackAutoPopulations(box: Box?, slot: String, compute: Boolean?): St
         refusal = "population words record into fieldStats, which runs around compute dispatches; " +
             "use them in a compute shader's slot."
     )
-    return StackSLPopulationOptions({ ordinal -> binding.stats.populationChannel("$slot#$ordinal") })
+    val reserved = shaderRecordedChannels(box)
+    return StackSLPopulationOptions(
+        channel = { ordinal -> binding.stats.populationChannel(slot, ordinal, reserved) },
+        exhausted = { binding.stats.populationsExhaustedMessage(slot, reserved) }
+    )
+}
+
+private val literalRecordChannel = Regex("""\bfieldStatsRecord\s*\(\s*(\d+)\s*u?\s*,""")
+private val literalRecordVec4Channel = Regex("""\bfieldStatsRecordVec4\s*\(\s*(\d+)\s*u?\s*,""")
+
+/**
+ * The channels [box]'s compute shader records into itself, read off its `fieldStatsRecord(3u, …)` and
+ * `fieldStatsRecordVec4(0u, …)` calls, so population words never share one with it. A channel the
+ * shader computes rather than writes as a literal cannot be seen here.
+ */
+private fun shaderRecordedChannels(box: Box): Set<Int> {
+    val source = runCatching { shaderPropertyValue(box, "compute") }.getOrNull() ?: return emptySet()
+    return literalRecordChannel.findAll(source).map { it.groupValues[1].toInt() }.toSet() +
+        literalRecordVec4Channel.findAll(source).flatMap { m -> (0..3).map { m.groupValues[1].toInt() + it } }
+}
+
+/** Tell [box]'s stats block how many populations [slot]'s program now holds, or that its compile failed. */
+private fun stackAutoPopulationsSettled(box: Box?, slot: String, result: StackSLCompileResult?) {
+    val binding = box?._fieldStatsBinding?.takeIf { it.producer } ?: return
+    when {
+        result == null -> binding.stats.populationsCompiled(slot, 0)
+        result.ok -> binding.stats.populationsCompiled(slot, result.analysis.populations.size)
+        else -> binding.stats.populationsRolledBack(slot)
+    }
 }
 
 /** [glsl] with the box's `fieldStats` include in front when the program measures a population. The
@@ -824,7 +855,10 @@ private fun compileStackAutoShaderFunctionReporting(
     val name = target.name
     validateStackAutoShaderName(name)
     target.entrypoint?.let(::validateStackAutoEntrypointName)
-    if (source.isBlank()) return defaultStackAutoShaderFunction(name) to null
+    if (source.isBlank()) {
+        stackAutoPopulationsSettled(box, name, null)
+        return defaultStackAutoShaderFunction(name) to null
+    }
 
     val result = StackSLCompiler.compile(
         source,
@@ -841,6 +875,7 @@ private fun compileStackAutoShaderFunctionReporting(
         )
     )
 
+    stackAutoPopulationsSettled(box, name, result)
     if (result.ok) return withPopulationInclude(box, result, result.glsl) to stackAutoReportFor(name, result)
 
     val diagnostics = result.diagnostics
@@ -968,6 +1003,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     val block = StackAutoNumbers.block(name, binding)
     if (source.isBlank()) {
         StackAutoNumbers.baked(box, name, source)
+        stackAutoPopulationsSettled(box, name, null)
         return block + defaultStackAutoShaderFunction(name)
     }
     val compute = kind == ShaderKind.COMPUTE_SHADER
@@ -981,6 +1017,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
         return block + glsl
     }
     val (glsl, result) = live
+    stackAutoPopulationsSettled(box, name, result)
     if (!result.ok) {
         val diagnostics = result.diagnostics.filter { it.severity == StackSLSeverity.ERROR }.ifEmpty { result.diagnostics }.joinToString("\n") { it.toString() }
         throw IllegalArgumentException("Unable to compile stack.auto.${target.key}:\n$diagnostics")
