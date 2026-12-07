@@ -105,16 +105,14 @@ operations:
           }
         code: |
           // A quad over the whole window, drawn by this box's vertex and fragment.
-          val module = moduleHere {
-              primitiveType = triangles
-              +Mesh("quad") {
-                  set(4, 6) {
-                      pos.add(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0)
-                      tri.add(0, 1, 2, 0, 2, 3)
-                  }
-              }
-          }
+          val module = moduleHere { primitiveType = triangles }
+          val quad = Mesh()
+          module += "quad" to quad
           renderer += module
+          quad.set(4, 6) {
+              pos.add(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0)
+              tri.add(0, 1, 2, 0, 2, 3)
+          }
 
           // The two looks share everything outside main(): the same in, out and push constant.
           val head =
@@ -129,7 +127,8 @@ operations:
           // Key this box's fragment, and the push constant a MIX reads t from.
           val scope = KeyframeScope()
           scope.shader(thisBox, "fragment")
-          scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+          // The push constant is bound per mesh, so the blend lane writes the quad's binding.
+          scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
           scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
 
           val a = scope.Key("fragment" to GlslString(stripes))
@@ -137,6 +136,7 @@ operations:
           val half = scope.interpolate(a, b, 0.5)
           half()
           println(scope.codeBlendPlans(a, b).getValue("fragment").describe())
+          println("keyframeBlend = " + half["keyframeBlend"])
   - connect:
       parent: agent_graphics_context
       child: shader_mix

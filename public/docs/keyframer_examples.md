@@ -1734,8 +1734,8 @@ Under `MIX` the two shaders must share everything outside `main()`: the same inp
 constants and helper functions. Each `main` body becomes a function of its own, and a generated
 `main` runs the left one, keeps every output, runs the right one, and mixes each output by
 `pc.keyframeBlend.x`. That text is the same for every `t`, so the shader compiles once and `t`
-reaches it through the push constant. Register that lane as the [convention](#the-push-constant-convention)
-says.
+reaches it through the push constant. Register a `keyframeBlend` lane that writes it; on a `moduleHere`
+mesh the push constant is a binding on the mesh (`quad.keyframeBlend`).
 
 Below, the two keys are orange stripes and a blue disc, and the key at `t` = 0.5 is applied to the
 box drawing the window:
@@ -1743,7 +1743,8 @@ box drawing the window:
 ```diffstatic {data-lang=kotlin}
 val scope = KeyframeScope()
 scope.shader(thisBox, "fragment")
-scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+// The push constant is bound per mesh, so the blend lane writes the quad's binding.
+scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
 scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
 
 val a = scope.Key("fragment" to GlslString(stripes))
@@ -1751,7 +1752,9 @@ val b = scope.Key("fragment" to GlslString(disc))
 scope.interpolate(a, b, 0.5)()
 ```
 
-CAPTURE_PLACEHOLDER
+![A native Vulkan window: vertical stripes of dim orange and dark purple, with a large pale disc over the middle in which the stripes alternate light grey and blue, both looks at half strength](assets/keyframer_examples/shader_mix.png)
+
+Outside the disc the stripes are half their own colour and half the disc look's dark background; inside, half stripe and half disc. At `t` = 0 the window is the stripes alone, at `t` = 1 the disc alone.
 
 A structural difference between two shaders does not fork the way Kotlin and StackSL do. GLSL text
 carries no types, so nothing says a span is a value `mix` accepts, and a wrong guess gives a shader
