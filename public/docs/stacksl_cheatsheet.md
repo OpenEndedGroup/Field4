@@ -738,22 +738,27 @@ the whole box.
 | `pmean`, `psd` | `v -- s` | the mean and the standard deviation. |
 | `pmin`, `pmax` | `v -- s` | the smallest and the largest value. |
 | `pcount` | `v -- n` | how many finite values were recorded. |
+| `surprise` | `v -- bits` | how surprising a value this high is: `-log2` of the share of last frame's values at or above it. 1 at the median, 2 at `p75`, 3.3 at `p90`, and no more than 9, the rarest the sketch can tell apart. |
+| `lowsurprise` | `v -- bits` | the same for a value this low. |
+| `tailsurprise` | `v -- bits` | unusual in either direction: 0 at the median, 1 at `p25` and `p75`, at most 8. |
+| `gaussrank` | `v -- z` | the rank through the inverse normal CDF: a standard normal whatever shape the values have, out to about ±2.9. |
+| `rzscore` | `v -- z` | `(v.x - p50) / ((p75 - p25) / 1.349)`, a z-score that one far-out value cannot squash. |
+| `qscore` | `v -- q` | -1 at `p25`, 0 at the median, 1 at `p75`, each side scaled by its own quartile and straight on past them, so a value far beyond anything seen stays far out instead of stopping at a rank of 1. |
 | `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
 | `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
 
 </div>
 
-The mean, standard deviation, minimum, maximum and count are exact. The percentiles and `rank` are
-read from `fieldStats`'s sketch, which keeps 256 sampled values, so they are a few percentile
-points out either way. Over a million particles with randomly shuffled speeds, `.>p75` painted 26.4%
-of them white and `rank 0.9 >` painted 9.8%. `zscore 1 >` painted 21.1%, which is right for evenly
-spread speeds. The block's `sketchHalfLife` holds the percentiles still and its `strobeFrames`
-spreads the recording over several frames; see
-[Settling](stacksl_examples.md#settling-smoothing-and-strobing).
+The mean, standard deviation, minimum, maximum and count are exact. The percentiles, `rank` and the
+words built on them are read from `fieldStats`'s sketch, drawn from a sample of about 2,048 values,
+the same invocations every frame, so they are about a percentile point out at the quartiles and
+hold still when the values do. The block's `sketchHalfLife` and `sketchDeadband` hold them still
+when the values jitter, and its `strobeFrames` spreads the recording over several frames; see
+[Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband).
 
 These words record and read in compute, vertex, fragment, mesh and task shaders. In a compute shader
-each population costs about as much as a `fieldStatsRecord` call written by hand: about 1 ms a frame
-over a million particles on an Apple M1 Max, nearly all of it the recording. In the graphics stages
+each population costs about as much as a `fieldStatsRecord` call written by hand: eight populations
+over a million particles added 1.7 ms a frame on an Apple M1 Max, about 0.2 ms each. In the graphics stages
 each invocation appends its value and a compute pass after the render pass folds them in: about
 0.1 ms a frame over a million vertices; see
 [In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader).

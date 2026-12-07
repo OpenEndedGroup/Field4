@@ -73,6 +73,22 @@ const val FIELD_STATS_GRAPHICS_BUFFER_NAME = "FieldStatsGraphicsBuffer"
 /** Default binding for the graphics values buffer, 60, below [FIELD_STATS_DEFAULT_PARTIAL_BINDING]. */
 const val FIELD_STATS_DEFAULT_GRAPHICS_BINDING = 60
 
+/** The name of the buffer the quantile sketch is drawn from: the values of the invocations whose stable
+ * id hashes under a threshold, about 8 a centroid, the same invocations frame after frame. */
+const val FIELD_STATS_SAMPLE_BUFFER_NAME = "FieldStatsSampleBuffer"
+
+/** Default binding for the sample buffer, 59. */
+const val FIELD_STATS_DEFAULT_SAMPLE_BINDING = 59
+
+/** Every buffer a statistics block may bind into a shader, which a module resolves through
+ * [ShaderFieldStats.bufferFor]. */
+val FIELD_STATS_BUFFER_NAMES = setOf(
+    FIELD_STATS_PARTIAL_BUFFER_NAME,
+    FIELD_STATS_RESULT_BUFFER_NAME,
+    FIELD_STATS_GRAPHICS_BUFFER_NAME,
+    FIELD_STATS_SAMPLE_BUFFER_NAME
+)
+
 /** The graphics stages that can record into a block: they append to [FIELD_STATS_GRAPHICS_BUFFER_NAME]
  * rather than reduce over subgroups, and a block they record into is reset before the render pass and
  * reduced after it. */
@@ -160,9 +176,10 @@ data class FieldScalarStatsSnapshot(
     val droppedPartials: Long,
     /** The quantile sketch: value-and-weight pairs in ascending value order, weights summing to
      * [finiteCount], empty entries dropped. Read it through [quantile] and [cdf] rather than
-     * directly. A centroid's value is one recorded value, sampled from one subgroup, standing in for a
-     * whole span of subgroups, so the sketch is a sample of up to `sketchSize` individual values and
-     * its quantiles carry that sample's error: about ±3 percentile points at the quartiles with 256. */
+     * directly. The centroids are evenly spaced order statistics of a sample of about `8 × sketchSize`
+     * recorded values, taken from the invocations whose ids hash under a threshold, so the same
+     * invocations are sampled every frame. The quantiles carry that sample's error, about ±1 percentile
+     * point at the quartiles with 256 centroids, and it moves only as the sampled values move. */
     val centroids: List<Pair<Double, Double>>
 ) {
     /**
@@ -314,7 +331,9 @@ class ShaderFieldStats(
      * per channel, is allocated only once a graphics shader records. */
     val maxGraphicsValues: Int = 1 shl 20,
     /** Binding for the graphics values buffer. */
-    val graphicsBinding: Int = FIELD_STATS_DEFAULT_GRAPHICS_BINDING
+    val graphicsBinding: Int = FIELD_STATS_DEFAULT_GRAPHICS_BINDING,
+    /** Binding for the sample buffer the quantile sketch is drawn from. */
+    val sampleBinding: Int = FIELD_STATS_DEFAULT_SAMPLE_BINDING
 ) {
     init {
         require(channels in 1..64) { "channels must be in 1..64" }
@@ -341,6 +360,11 @@ class ShaderFieldStats(
             stateSlots * stateRecordBytes +
             2L * channels * sketchSize * centroidBytes
 
+    /** About how many values a channel samples a frame for its sketch, and how many it can hold. */
+    private val sampleTarget = 8 * sketchSize
+    private val sampleCapacity = 16 * sketchSize
+    private val sampleBufferBytes = channels.toLong() * 4L + channels.toLong() * sampleCapacity * 4L
+
     private val graphicsHeaderBytes = channels.toLong() * 4L
     private val graphicsBufferBytes = graphicsHeaderBytes + channels.toLong() * maxGraphicsValues * 4L
 
@@ -348,6 +372,7 @@ class ShaderFieldStats(
     private var partialParameters: BufferParameters? = null
     private var resultParameters: BufferParameters? = null
     private var graphicsParameters: BufferParameters? = null
+    private var sampleParameters: BufferParameters? = null
     private var gatherModule: ComputeModulePointer? = null
     private var resetModule: ComputeModulePointer? = null
     private var resetMesh: ComputeMesh? = null
@@ -450,16 +475,34 @@ class ShaderFieldStats(
      * How smoothly the quantile sketch follows the population, as a half-life counted in publications
      * (frames, or windows of [strobeFrames]); 0, the default, publishes each sketch as it is.
      *
-     * The sketch keeps one sampled value per centroid, so a single publication's p90 moves by a couple
-     * of percentile points from one frame to the next. With a half-life the reduce pass blends each new
-     * sorted sketch into the last — an average of quantile curves, which is itself a quantile curve —
-     * so `rank` and `p75` hold still at the cost of following a change in the population that many
-     * publications late. The exact statistics (mean, deviation, min, max, counts) are never smoothed.
+     * The sketch is read from a sample, so a publication's p90 is a percentile point or so out, and
+     * moves as the sampled values move. With a half-life the reduce pass blends each new sorted sketch
+     * into the last — an average of quantile curves, which is itself a quantile curve — so `rank` and
+     * `p75` hold still at the cost of following a change in the population that many publications
+     * late. The exact statistics (mean, deviation, min, max, counts) are never smoothed.
      */
     @Volatile
     var sketchHalfLife: Double = 0.0
         set(value) {
             require(value >= 0.0 && value.isFinite()) { "sketchHalfLife must be 0 or more publications, got $value" }
+            field = value
+        }
+
+    /**
+     * A deadband for the quantile sketch, in standard errors of a quantile read from the sample; 0, the
+     * default, has none.
+     *
+     * Each publication measures how far the new curve is from the published one: each centroid's move
+     * in standard errors of a quantile read from the sample, root-mean-squared over the curve, so about
+     * 1 when only sampling noise moved it. Within [sketchDeadband] the published curve stands, exactly; past three times it the new curve replaces it at once; in between it
+     * blends in at [sketchHalfLife], or replaces it when there is no half-life. So a stationary
+     * population's percentiles hold perfectly still and a real change goes through decisively, rather
+     * than everything arriving late. The whole curve moves by one amount, which keeps it sorted.
+     */
+    @Volatile
+    var sketchDeadband: Double = 0.0
+        set(value) {
+            require(value >= 0.0 && value.isFinite()) { "sketchDeadband must be 0 or more standard errors, got $value" }
             field = value
         }
 
@@ -475,6 +518,21 @@ class ShaderFieldStats(
     internal fun resultBufferParameters(renderer: Renderer): BufferParameters {
         ensureRenderer(renderer)
         return resultParameters!!
+    }
+
+    internal fun sampleBufferParameters(renderer: Renderer): BufferParameters {
+        ensureRenderer(renderer)
+        return sampleParameters!!
+    }
+
+    /** The block's buffer called [name], one of [FIELD_STATS_BUFFER_NAMES], for a module resolving its
+     * shader's storage buffers; null for any other name. */
+    fun bufferFor(name: String, renderer: Renderer): BufferParameters? = when (name) {
+        FIELD_STATS_PARTIAL_BUFFER_NAME -> partialBufferParameters(renderer)
+        FIELD_STATS_RESULT_BUFFER_NAME -> resultBufferParameters(renderer)
+        FIELD_STATS_GRAPHICS_BUFFER_NAME -> graphicsBufferParameters(renderer)
+        FIELD_STATS_SAMPLE_BUFFER_NAME -> sampleBufferParameters(renderer)
+        else -> null
     }
 
     /** The buffer vertex, fragment, mesh and task shaders append their values to, made the first time
@@ -553,6 +611,7 @@ class ShaderFieldStats(
         if (!initialized) {
             partial.zero(command)
             result.zero(command)
+            sampleParameters!!.toBuffer(renderer).getAt(0, write = false).zero(command)
             initialized = true
             windowPhase = 0
         }
@@ -575,7 +634,7 @@ class ShaderFieldStats(
         if (!publishing) return
         val halfLife = sketchHalfLife
         val alpha = if (halfLife <= 0.0) 1f else (1.0 - Math.pow(2.0, -1.0 / halfLife)).toFloat()
-        reduceMesh?.push?.set("control", Vector4f(alpha, 0f, 0f, 0f))
+        reduceMesh?.push?.set("control", Vector4f(alpha, sketchDeadband.toFloat(), 0f, 0f))
         reduceModule!!.current.render(command, Rectanglef())
         computeMemoryBarrier(command, resultBuffer())
         if (!cpuSnapshotsEnabled) return
@@ -788,17 +847,18 @@ class ShaderFieldStats(
             streamReads()
         }.also { it.toBuffer(renderer) }
 
+        sampleParameters = buffer(from = null, name = FIELD_STATS_SAMPLE_BUFFER_NAME) {
+            size = sampleBufferBytes
+            storage()
+            dest()
+        }.also { it.toBuffer(renderer) }
+
         resetModule = buildResetModule(renderer)
         reduceModule = buildReduceModule(renderer)
     }
 
     private fun resolver(renderer: Renderer): (BufferParameters) -> BufferParameters? = { requested ->
-        when (requested.name) {
-            FIELD_STATS_PARTIAL_BUFFER_NAME -> partialBufferParameters(renderer)
-            FIELD_STATS_RESULT_BUFFER_NAME -> resultBufferParameters(renderer)
-            FIELD_STATS_GRAPHICS_BUFFER_NAME -> graphicsBufferParameters(renderer)
-            else -> null
-        }
+        bufferFor(requested.name, renderer)
     }
 
     /** The reset pass's GLSL, exposed so a test can compile it without a renderer. */
@@ -809,6 +869,7 @@ class ShaderFieldStats(
             ${statsConstants()}
             ${partialBufferDeclaration()}
             ${resultBufferDeclaration()}
+            ${sampleBufferDeclaration()}
 
             // x: this pass's place in the window, y: the window's length, z: 1 when the window starts.
             layout(push_constant) uniform FieldStatsControl { vec4 control; } fieldStatsControl;
@@ -833,6 +894,7 @@ class ShaderFieldStats(
                     uint index = nextSlot * FIELD_STATS_CHANNELS + channel;
                     fieldStatsPartial.partialCounts[index] = 0u;
                     fieldStatsPartial.droppedPartials[index] = 0u;
+                    fieldStatsSamples.sampleCounts[channel] = 0u;
                 }
             }
         """.trimIndent()
@@ -861,7 +923,11 @@ class ShaderFieldStats(
             ${statsConstants()}
             ${partialBufferDeclaration()}
             ${resultBufferDeclaration()}
+            ${sampleBufferDeclaration()}
 
+            shared float sSamples[FIELD_STATS_SAMPLE_CAPACITY];
+            shared float sBefore[FIELD_STATS_SKETCH_SIZE];
+            shared float sDeviation[FIELD_STATS_SKETCH_SIZE];
             shared uint sCalls[FIELD_STATS_SKETCH_SIZE];
             shared uint sFinite[FIELD_STATS_SKETCH_SIZE];
             shared uint sInvalid[FIELD_STATS_SKETCH_SIZE];
@@ -876,6 +942,7 @@ class ShaderFieldStats(
             shared uint sFilledBefore;
 
             // x: how much of this sketch to blend into the last one published, 1 for none of the last.
+            // y: the deadband, in standard errors of the sketch; 0 for none.
             layout(push_constant) uniform FieldStatsReduceControl { vec4 control; } fieldStatsReduceControl;
 
             float fieldStatsReducedQuantile(float q) {
@@ -913,13 +980,10 @@ class ShaderFieldStats(
                 float sumSq = 0.0;
                 float minValue = uintBitsToFloat(0x7f800000u);
                 float maxValue = uintBitsToFloat(0xff800000u);
-                float centroidWeight = 0.0;
-                float sketchValue = uintBitsToFloat(0x7f800000u);
 
                 uint base = (slot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_MAX_PARTIALS;
                 uint rangeStart = lane * partialCount / FIELD_STATS_SKETCH_SIZE;
                 uint rangeEnd = (lane + 1u) * partialCount / FIELD_STATS_SKETCH_SIZE;
-                uint representative = rangeStart + (rangeEnd - rangeStart) / 2u;
                 for (uint i = rangeStart; i < rangeEnd; i++) {
                     FieldStatsPartial partial = fieldStatsPartial.partials[base + i];
                     calls += partial.counts.x;
@@ -930,10 +994,6 @@ class ShaderFieldStats(
                     sumSq += partial.moments.y;
                     minValue = min(minValue, partial.moments.z);
                     maxValue = max(maxValue, partial.moments.w);
-                    centroidWeight += partial.sketchPoint.y;
-                    if (i == representative) {
-                        sketchValue = partial.sketchPoint.x;
-                    }
                 }
 
                 sCalls[lane] = calls;
@@ -944,10 +1004,6 @@ class ShaderFieldStats(
                 sSumSq[lane] = sumSq;
                 sMin[lane] = minValue;
                 sMax[lane] = maxValue;
-                sCentroidValue[lane] = centroidWeight > 0.0
-                    ? sketchValue
-                    : uintBitsToFloat(0x7f800000u);
-                sCentroidWeight[lane] = centroidWeight;
                 barrier();
 
                 for (uint stride = FIELD_STATS_SKETCH_SIZE / 2u; stride > 0u; stride >>= 1u) {
@@ -964,26 +1020,45 @@ class ShaderFieldStats(
                     barrier();
                 }
 
-                for (uint size = 2u; size <= FIELD_STATS_SKETCH_SIZE; size <<= 1u) {
+                // The sketch: this channel's sampled values, sorted, read off at evenly spaced ranks. The
+                // sort covers only the smallest power of two that holds them; the rest are +inf already.
+                uint sampleCount = min(fieldStatsSamples.sampleCounts[channel], FIELD_STATS_SAMPLE_CAPACITY);
+                for (uint i = lane; i < FIELD_STATS_SAMPLE_CAPACITY; i += FIELD_STATS_SKETCH_SIZE)
+                    sSamples[i] = i < sampleCount
+                        ? fieldStatsSamples.sampleValues[channel * FIELD_STATS_SAMPLE_CAPACITY + i]
+                        : uintBitsToFloat(0x7f800000u);
+                barrier();
+                uint sortSize = 2u;
+                while (sortSize < sampleCount) sortSize <<= 1u;
+                for (uint size = 2u; size <= sortSize; size <<= 1u) {
                     for (uint stride = size >> 1u; stride > 0u; stride >>= 1u) {
-                        uint other = lane ^ stride;
-                        if (other > lane) {
-                            bool ascending = (lane & size) == 0u;
-                            bool swapValues = ascending
-                                ? sCentroidValue[lane] > sCentroidValue[other]
-                                : sCentroidValue[lane] < sCentroidValue[other];
-                            if (swapValues) {
-                                float value = sCentroidValue[lane];
-                                float weight = sCentroidWeight[lane];
-                                sCentroidValue[lane] = sCentroidValue[other];
-                                sCentroidWeight[lane] = sCentroidWeight[other];
-                                sCentroidValue[other] = value;
-                                sCentroidWeight[other] = weight;
+                        for (uint i = lane; i < sortSize; i += FIELD_STATS_SKETCH_SIZE) {
+                            uint other = i ^ stride;
+                            if (other > i) {
+                                bool ascending = (i & size) == 0u;
+                                float a = sSamples[i];
+                                float b = sSamples[other];
+                                if (ascending ? a > b : a < b) {
+                                    sSamples[i] = b;
+                                    sSamples[other] = a;
+                                }
                             }
                         }
                         barrier();
                     }
                 }
+                uint filled = min(sampleCount, FIELD_STATS_SKETCH_SIZE);
+                if (lane < filled) {
+                    uint index = sampleCount <= FIELD_STATS_SKETCH_SIZE
+                        ? lane
+                        : uint((float(lane) + 0.5) * float(sampleCount) / float(FIELD_STATS_SKETCH_SIZE));
+                    sCentroidValue[lane] = sSamples[min(index, sampleCount - 1u)];
+                    sCentroidWeight[lane] = float(sFinite[0]) / float(filled);
+                } else {
+                    sCentroidValue[lane] = uintBitsToFloat(0x7f800000u);
+                    sCentroidWeight[lane] = 0.0;
+                }
+                barrier();
 
                 uint resultIndex = slot * FIELD_STATS_CHANNELS + channel;
                 uint centroidIndex =
@@ -999,9 +1074,52 @@ class ShaderFieldStats(
                 if (before.y > 0.0) atomicAdd(sFilledBefore, 1u);
                 barrier();
                 float alpha = fieldStatsReduceControl.control.x;
+                float deadband = fieldStatsReduceControl.control.y;
+                bool comparable = sFilledNow == sFilledBefore && sFilledNow > 1u;
+
+                // The deadband: how far the new curve is from the published one, as the root mean square
+                // over its centroids of each one's move in standard errors of a quantile read from this many
+                // samples, so about 1 when only sampling noise moved it. Within the band the published curve
+                // stands; well outside it the new one replaces it at once; in between it blends in at the
+                // half-life. One gain for the whole curve keeps it sorted.
+                sBefore[lane] = before.x;
+                sDeviation[lane] = 0.0;
+                barrier();
+                if (deadband > 0.0 && comparable && sCentroidWeight[lane] > 0.0) {
+                    float value = sCentroidValue[lane];
+                    uint n = sFilledBefore;
+                    uint lo = 0u;
+                    uint hi = n;
+                    while (lo < hi) {
+                        uint mid = (lo + hi) / 2u;
+                        if (sBefore[mid] <= value) lo = mid + 1u; else hi = mid;
+                    }
+                    float position = lo == 0u ? -1.0 : lo >= n ? float(n) : float(lo - 1u) + (
+                        sBefore[lo] > sBefore[lo - 1u]
+                            ? clamp((value - sBefore[lo - 1u]) / (sBefore[lo] - sBefore[lo - 1u]), 0.0, 1.0)
+                            : 0.5
+                    );
+                    float r = (float(lane) + 0.5) / float(n);
+                    float samples = float(max(sampleCount, 1u));
+                    float standardError = sqrt(max(r * (1.0 - r), 1.0 / samples) / samples);
+                    float deviation = abs(position - float(lane)) / float(n) / standardError;
+                    sDeviation[lane] = deviation * deviation;
+                }
+                barrier();
+                for (uint stride = FIELD_STATS_SKETCH_SIZE / 2u; stride > 0u; stride >>= 1u) {
+                    if (lane < stride) sDeviation[lane] += sDeviation[lane + stride];
+                    barrier();
+                }
+
                 float published = sCentroidValue[lane];
-                if (alpha < 1.0 && sFilledNow == sFilledBefore && sCentroidWeight[lane] > 0.0)
-                    published = mix(before.x, published, alpha);
+                if (comparable && sCentroidWeight[lane] > 0.0) {
+                    float gain = alpha;
+                    if (deadband > 0.0) {
+                        float moved = sqrt(sDeviation[0] / float(max(sFilledNow, 1u)));
+                        gain = moved <= deadband ? 0.0 : moved > 3.0 * deadband ? 1.0 : alpha;
+                    }
+                    if (gain < 1.0) published = mix(before.x, published, gain);
+                }
                 fieldStatsResult.centroids[centroidIndex] = vec2(published, sCentroidWeight[lane]);
 
                 if (lane == 0u) {
@@ -1063,25 +1181,16 @@ class ShaderFieldStats(
     /**
      * The gather pass's GLSL, exposed so a test can compile it without a renderer: each channel's values
      * from the graphics stages, recorded as compute recording would. Each lane folds its share of the
-     * values into exact counts, Kahan-summed moments, a minimum, a maximum and one value sampled
-     * uniformly from them; a subgroup then writes one partial, so a channel takes [gatherGroups] × 2
-     * partials a frame however many values there were. The stages already skipped the invocations a
-     * strobe leaves out, so this pass keeps everything.
+     * values into exact counts, Kahan-summed moments, a minimum and a maximum; a subgroup then writes
+     * one partial, so a channel takes [gatherGroups] × 2 partials a frame however many values there
+     * were. The stages already skipped the invocations a strobe leaves out, and already put their
+     * sampled values in the sample buffer, so this pass only counts.
      */
     internal fun gatherShaderSource(): String = """
             #version 450
             layout(local_size_x = 64) in;
             ${includeSource(producer = true, stage = ShaderKind.COMPUTE_SHADER)}
             ${graphicsBufferDeclaration()}
-
-            uint fieldStatsGatherHash(uint v) {
-                v ^= v >> 16u;
-                v *= 0x7feb352du;
-                v ^= v >> 15u;
-                v *= 0x846ca68bu;
-                v ^= v >> 16u;
-                return v;
-            }
 
             void main() {
                 uint stride = gl_NumWorkGroups.x * gl_WorkGroupSize.x;
@@ -1105,7 +1214,6 @@ class ShaderFieldStats(
                     float sumSqCarry = 0.0;
                     float lowest = uintBitsToFloat(0x7f800000u);
                     float highest = uintBitsToFloat(0xff800000u);
-                    float sampled = 0.0;
                     for (uint i = gl_GlobalInvocationID.x; i < kept; i += stride) {
                         float value = fieldStatsGraphics.graphicsValues[channel * FIELD_STATS_MAX_GRAPHICS_VALUES + i];
                         calls++;
@@ -1122,20 +1230,11 @@ class ShaderFieldStats(
                         sumSq = tSq;
                         lowest = min(lowest, value);
                         highest = max(highest, value);
-                        // Reservoir of one: the n-th finite value replaces the sample with chance 1/n.
-                        if (fieldStatsGatherHash(i * 0x9E3779B9u + channel) % finite == 0u) sampled = value;
                     }
 
                     uint subgroupCalls = subgroupAdd(calls);
                     uint subgroupFinite = subgroupAdd(finite);
                     if (subgroupCalls == 0u) continue;
-                    // One lane's sample, chosen with chance in proportion to how many values it saw.
-                    uint before = subgroupExclusiveAdd(finite);
-                    uint target = subgroupFinite > 0u
-                        ? fieldStatsGatherHash(gl_WorkGroupID.x * 64u + gl_SubgroupID * 131u + channel * 7919u) % subgroupFinite
-                        : 0u;
-                    bool chosen = finite > 0u && target >= before && target < before + finite;
-                    float subgroupSample = subgroupMax(chosen ? sampled : uintBitsToFloat(0xff800000u));
                     float subgroupSum = subgroupAdd(sum);
                     float subgroupSumSq = subgroupAdd(sumSq);
                     float subgroupLowest = subgroupMin(lowest);
@@ -1150,7 +1249,7 @@ class ShaderFieldStats(
                             FieldStatsPartial partial;
                             partial.counts = uvec4(subgroupCalls, subgroupFinite, subgroupCalls - subgroupFinite, subgroupNonZero);
                             partial.moments = vec4(subgroupSum, subgroupSumSq, subgroupLowest, subgroupHighest);
-                            partial.sketchPoint = vec4(subgroupFinite > 0u ? subgroupSample : 0.0, float(subgroupFinite), 0.0, 0.0);
+                            partial.sketchPoint = vec4(0.0, float(subgroupFinite), 0.0, 0.0);
                             uint base = (slot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_MAX_PARTIALS;
                             fieldStatsPartial.partials[base + partialIndex] = partial;
                         }
@@ -1204,10 +1303,12 @@ class ShaderFieldStats(
             partialParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
             resultParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
             graphicsParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
+            sampleParameters?.toBuffer(renderer)?.buffers?.forEach { it.cleanup() }
             rendererRef = null
             partialParameters = null
             resultParameters = null
             graphicsParameters = null
+            sampleParameters = null
             resetModule = null
             reduceModule = null
             gatherModule = null
@@ -1231,6 +1332,7 @@ class ShaderFieldStats(
 
         val producerSource = if (producer) """
             ${partialBufferDeclaration()}
+            ${sampleRecorderSource(stage ?: ShaderKind.COMPUTE_SHADER)}
 
             void fieldStatsConfigureState(
                 uint stateSlot,
@@ -1260,6 +1362,7 @@ class ShaderFieldStats(
                 uint(FIELD_STATS_STROBE_ID) % fieldStatsPartial.strobeFrames != fieldStatsPartial.strobePhase) return;
 
             bool finiteValue = !isnan(value) && !isinf(value);
+            if (finiteValue) fieldStatsSample(channel, value);
             uint calls = subgroupBallotBitCount(subgroupBallot(true));
             uint finiteCount = subgroupAdd(finiteValue ? 1u : 0u);
             uint invalidCount = calls - finiteCount;
@@ -1275,18 +1378,6 @@ class ShaderFieldStats(
             if (subgroupElect()) partialIndex = atomicAdd(fieldStatsPartial.partialCounts[countIndex], 1u);
             partialIndex = subgroupBroadcastFirst(partialIndex);
 
-            // The sketch keeps one of this subgroup's own values, not its mean: a mean of 32 neighbours
-            // pulls every quantile toward the median whenever neighbours differ. Which finite lane is a
-            // hash of the partial's index, so a value repeating every 32 invocations is not sampled at
-            // the same lane every time.
-            uint pick = partialIndex * 0x9E3779B9u;
-            pick ^= pick >> 16u;
-            pick *= 0x7feb352du;
-            pick ^= pick >> 15u;
-            pick = finiteCount > 0u ? pick % finiteCount : 0u;
-            bool picked = finiteValue && subgroupBallotExclusiveBitCount(subgroupBallot(finiteValue)) == pick;
-            float sampled = subgroupMax(picked ? value : uintBitsToFloat(0xff800000u));
-
             if (subgroupElect()) {
                 if (partialIndex >= FIELD_STATS_MAX_PARTIALS) {
                     atomicAdd(fieldStatsPartial.droppedPartials[countIndex], 1u);
@@ -1296,12 +1387,8 @@ class ShaderFieldStats(
                 FieldStatsPartial partial;
                 partial.counts = uvec4(calls, finiteCount, invalidCount, nonZeroCount);
                 partial.moments = vec4(sum, sumSq, minValue, maxValue);
-                partial.sketchPoint = vec4(
-                    finiteCount > 0u ? sampled : 0.0,
-                    float(finiteCount),
-                    0.0,
-                    0.0
-                );
+                // The sketch is drawn from the sample buffer; a partial only carries its weight.
+                partial.sketchPoint = vec4(0.0, float(finiteCount), 0.0, 0.0);
                 uint base = (slot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_MAX_PARTIALS;
                 fieldStatsPartial.partials[base + partialIndex] = partial;
             }
@@ -1402,8 +1489,8 @@ class ShaderFieldStats(
 
         // The readers below are for asking per invocation — once per particle — so each is a binary
         // search over the sorted sketch rather than the walk fieldStatsQuantile and fieldStatsCdf make.
-        // They treat the filled centroids as equal-weight, which they nearly are: each is one sampled
-        // value standing for an equal share of the frame's subgroup partials.
+        // They treat the filled centroids as equal-weight, which they are: each is an evenly spaced order
+        // statistic of the frame's sample.
 
         uint fieldStatsSketchCount(uint channel) {
             uint base = (fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel) * FIELD_STATS_SKETCH_SIZE;
@@ -1448,6 +1535,57 @@ class ShaderFieldStats(
             FieldScalarStats s = fieldStatsRead(channel);
             return s.standardDeviation > 0.0 ? (value - s.mean) / s.standardDeviation : 0.0;
         }
+
+        // The rarest tail the sketch can speak for: half a centroid's share. Rarer than that it cannot
+        // tell apart, so the surprises below stop growing there, at log2(2n) bits: 9 at 256 centroids.
+        float fieldStatsTailFloor(uint channel) {
+            return 0.5 / float(max(fieldStatsSketchCount(channel), 1u));
+        }
+
+        // Bits of surprise at a value this high: -log2 of the share of last frame's values at or above it.
+        float fieldStatsSurprise(uint channel, float value) {
+            return -log2(max(1.0 - fieldStatsRank(channel, value), fieldStatsTailFloor(channel)));
+        }
+
+        // The same for a value this low.
+        float fieldStatsLowSurprise(uint channel, float value) {
+            return -log2(max(fieldStatsRank(channel, value), fieldStatsTailFloor(channel)));
+        }
+
+        // Unusual in either direction: -log2 of the two-sided tail share, 0 at the median.
+        float fieldStatsTailSurprise(uint channel, float value) {
+            float r = fieldStatsRank(channel, value);
+            return -log2(max(2.0 * min(r, 1.0 - r), 2.0 * fieldStatsTailFloor(channel)));
+        }
+
+        // The rank mapped through the inverse normal CDF (Abramowitz and Stegun 26.2.23, within
+        // 4.5e-4): a standard normal whatever the population's shape, within the sketch's tails.
+        float fieldStatsGaussRank(uint channel, float value) {
+            float f = fieldStatsTailFloor(channel);
+            float r = clamp(fieldStatsRank(channel, value), f, 1.0 - f);
+            float q = min(r, 1.0 - r);
+            float t = sqrt(-2.0 * log(q));
+            float z = t - (2.515517 + 0.802853 * t + 0.010328 * t * t) /
+                (1.0 + 1.432788 * t + 0.189269 * t * t + 0.001308 * t * t * t);
+            return r < 0.5 ? -z : z;
+        }
+
+        // (value - median) / (interquartile range / 1.349): a z-score for a normal population, but one
+        // an outlier cannot squash, because the quartiles hardly move when it arrives.
+        float fieldStatsRobustZScore(uint channel, float value) {
+            float iqr = fieldStatsQuantileFast(channel, 0.75) - fieldStatsQuantileFast(channel, 0.25);
+            return iqr > 0.0 ? (value - fieldStatsQuantileFast(channel, 0.5)) * 1.349 / iqr : 0.0;
+        }
+
+        // p25 is -1, the median 0 and p75 1, each side scaled by its own quartile, and straight on past
+        // them: a value a hundred times the usual stays a hundred times out instead of stopping at rank 1.
+        float fieldStatsQScore(uint channel, float value) {
+            float median = fieldStatsQuantileFast(channel, 0.5);
+            float span = value >= median
+                ? fieldStatsQuantileFast(channel, 0.75) - median
+                : median - fieldStatsQuantileFast(channel, 0.25);
+            return span > 0.0 ? (value - median) / span : 0.0;
+        }
     """.trimIndent()
 
     /** The strobe slice an invocation of [stage] falls in by default: groups of invocations that run
@@ -1468,6 +1606,7 @@ class ShaderFieldStats(
         ${resultBufferDeclaration()}
         ${partialBufferDeclaration()}
         ${graphicsBufferDeclaration()}
+        ${sampleRecorderSource(stage)}
 
         #ifndef FIELD_STATS_STROBE_ID
         #define FIELD_STATS_STROBE_ID ${defaultGraphicsStrobeId(stage)}
@@ -1478,6 +1617,7 @@ class ShaderFieldStats(
             $skipHelper
             if (fieldStatsPartial.strobeFrames > 1u &&
                 uint(FIELD_STATS_STROBE_ID) % fieldStatsPartial.strobeFrames != fieldStatsPartial.strobePhase) return;
+            if (!isnan(value) && !isinf(value)) fieldStatsSample(channel, value);
             uint index = atomicAdd(fieldStatsGraphics.graphicsCounts[channel], 1u);
             if (index < FIELD_STATS_MAX_GRAPHICS_VALUES)
                 fieldStatsGraphics.graphicsValues[channel * FIELD_STATS_MAX_GRAPHICS_VALUES + index] = value;
@@ -1504,6 +1644,8 @@ class ShaderFieldStats(
         const uint FIELD_STATS_SKETCH_SIZE = ${sketchSize}u;
         const uint FIELD_STATS_MAX_PARTIALS = ${maxPartials}u;
         const uint FIELD_STATS_STATE_SLOTS = ${stateSlots}u;
+        const uint FIELD_STATS_SAMPLE_TARGET = ${sampleTarget}u;
+        const uint FIELD_STATS_SAMPLE_CAPACITY = ${sampleCapacity}u;
         const uint FIELD_STATS_STATE_UNUSED = 0u;
         const uint FIELD_STATS_STATE_MEAN = 1u;
         const uint FIELD_STATS_STATE_QUANTILE = 2u;
@@ -1528,6 +1670,56 @@ class ShaderFieldStats(
             FieldStatsPartial partials[];
         } fieldStatsPartial;
     """.trimIndent()
+
+    private fun sampleBufferDeclaration(): String = """
+        layout(set = $descriptorSet, binding = $sampleBinding, std430) buffer $FIELD_STATS_SAMPLE_BUFFER_NAME {
+            uint sampleCounts[$channels];
+            float sampleValues[];
+        } fieldStatsSamples;
+    """.trimIndent()
+
+    /**
+     * The GLSL that puts an invocation's value in its channel's sample when its id is one of the sampled
+     * ones. The id hashes under a threshold set from last frame's count, so about [sampleTarget] values a
+     * frame are kept, and the same invocations are kept every frame: the sketch's error then moves only
+     * when the values do. [stage] gives the id when the shader does not define `FIELD_STATS_SAMPLE_ID`.
+     */
+    private fun sampleRecorderSource(stage: ShaderKind): String = """
+        ${sampleBufferDeclaration()}
+
+        #ifndef FIELD_STATS_SAMPLE_ID
+        #define FIELD_STATS_SAMPLE_ID ${defaultSampleId(stage)}
+        #endif
+
+        uint fieldStatsSampleHash(uint v) {
+            v ^= v >> 16u;
+            v *= 0x7feb352du;
+            v ^= v >> 15u;
+            v *= 0x846ca68bu;
+            v ^= v >> 16u;
+            return v;
+        }
+
+        void fieldStatsSample(uint channel, float value) {
+            uint seen = fieldStatsResult.stats[fieldStatsResult.readableSlot * FIELD_STATS_CHANNELS + channel].finiteCount;
+            if (seen > FIELD_STATS_SAMPLE_TARGET) {
+                uint h = fieldStatsSampleHash(uint(FIELD_STATS_SAMPLE_ID) * 0x9E3779B9u ^ (channel + 1u) * 0x85ebca6bu);
+                if (float(h) > 4294967295.0 * (float(FIELD_STATS_SAMPLE_TARGET) / float(seen))) return;
+            }
+            uint index = atomicAdd(fieldStatsSamples.sampleCounts[channel], 1u);
+            if (index < FIELD_STATS_SAMPLE_CAPACITY)
+                fieldStatsSamples.sampleValues[channel * FIELD_STATS_SAMPLE_CAPACITY + index] = value;
+        }
+    """.trimIndent()
+
+    /** An invocation's id when the shader does not say: stable from frame to frame for a fixed dispatch
+     * or draw, which is what keeps the sample on the same invocations. */
+    private fun defaultSampleId(stage: ShaderKind): String = when (stage) {
+        ShaderKind.VERTEX_SHADER -> "(uint(gl_VertexIndex) + 1000003u * uint(gl_InstanceIndex))"
+        ShaderKind.FRAGMENT_SHADER -> "(uint(gl_FragCoord.x) + 65537u * uint(gl_FragCoord.y))"
+        else -> "(gl_GlobalInvocationID.x + gl_NumWorkGroups.x * gl_WorkGroupSize.x * " +
+            "(gl_GlobalInvocationID.y + gl_NumWorkGroups.y * gl_WorkGroupSize.y * gl_GlobalInvocationID.z))"
+    }
 
     private fun graphicsBufferDeclaration(): String = """
         const uint FIELD_STATS_MAX_GRAPHICS_VALUES = ${maxGraphicsValues}u;

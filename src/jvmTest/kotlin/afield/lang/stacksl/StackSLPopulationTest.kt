@@ -3,6 +3,7 @@ package afield.lang.stacksl
 import afield.document.graph.Box
 import afield.graphics.shader.Introspection
 import afield.graphics.shader.ShaderKind
+import afield.graphics.vulkan.util.FIELD_STATS_BUFFER_NAMES
 import afield.graphics.vulkan.util.FIELD_STATS_GRAPHICS_BUFFER_NAME
 import afield.graphics.vulkan.util.FIELD_STATS_PARTIAL_BUFFER_NAME
 import afield.graphics.vulkan.util.FIELD_STATS_RESULT_BUFFER_NAME
@@ -107,6 +108,7 @@ class StackSLPopulationTest {
             ?pc.speed >s
             black white <s .>p75 select
             <s rank <s zscore + <s pmean + <s psd + <s pcount + <s .<=p10 + +
+            <s surprise <s lowsurprise + <s tailsurprise + <s gaussrank + <s rzscore + <s qscore + +
             """.trimIndent()
         )
         assertTrue(program.ok, program.diagnostics.joinToString())
@@ -179,7 +181,7 @@ class StackSLPopulationTest {
         val gather = Introspection(stats.gatherShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "gather")
         assertTrue(gather.valid, "the gather pass did not compile")
         val names = gather.ssbo.map { it.name }.toSet()
-        assertEquals(setOf(FIELD_STATS_GRAPHICS_BUFFER_NAME, FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME), names)
+        assertEquals(FIELD_STATS_BUFFER_NAMES, names)
     }
 
     @Test
@@ -260,6 +262,28 @@ class StackSLPopulationTest {
         val reduce = Introspection(stats.reduceShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "reduce")
         assertTrue(reduce.valid, "the reduce pass did not compile")
         assertTrue(reduce.pushConstants.flatMap { b -> b.members.map { it.name } }.contains("control"))
+    }
+
+    @Test
+    fun `sketchDeadband refuses what it cannot do`() {
+        val stats = ShaderFieldStats(Box("population-deadband"), channels = 1)
+        stats.sketchDeadband = 2.0
+        assertEquals(2.0, stats.sketchDeadband)
+        assertFailsWith<IllegalArgumentException> { stats.sketchDeadband = -1.0 }
+        assertFailsWith<IllegalArgumentException> { stats.sketchDeadband = Double.NaN }
+    }
+
+    @Test
+    fun `every buffer a block binds is one bufferFor resolves`() {
+        val stats = ShaderFieldStats(Box("population-buffers"), channels = 2)
+        val compute = Introspection(
+            "#version 450\nlayout(local_size_x = 64) in;\n${stats.includeSource(producer = true)}\nvoid main() { fieldStatsRecord(0u, 1.0); }",
+            ShaderKind.COMPUTE_SHADER, sourceName = "buffers"
+        )
+        assertTrue(compute.valid)
+        assertTrue(compute.ssbo.map { it.name }.toSet().all { it in FIELD_STATS_BUFFER_NAMES })
+        assertTrue(afield.graphics.vulkan.util.FIELD_STATS_SAMPLE_BUFFER_NAME in compute.ssbo.map { it.name },
+            "the compute recorder samples into the sample buffer")
     }
 
     @Test

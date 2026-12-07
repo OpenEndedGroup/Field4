@@ -2484,9 +2484,7 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
         val previousResolver = parameters.ssboResolver
         parameters.ssboResolver = { requested ->
             when (requested.name) {
-                FIELD_STATS_PARTIAL_BUFFER_NAME -> binding.stats.partialBufferParameters(parameters.renderer)
-                FIELD_STATS_RESULT_BUFFER_NAME -> binding.stats.resultBufferParameters(parameters.renderer)
-                FIELD_STATS_GRAPHICS_BUFFER_NAME -> binding.stats.graphicsBufferParameters(parameters.renderer)
+                in FIELD_STATS_BUFFER_NAMES -> binding.stats.bufferFor(requested.name, parameters.renderer)
                 else -> previousResolver(requested)
             }
         }
@@ -4324,7 +4322,7 @@ fun reloadComputeShader(box: Box): Boolean {
 
 /** [fieldStatsBuffersChanged] over a pipeline's stages together: the buffers any stage declares. */
 private fun fieldStatsBuffersChangedAcross(before: List<Introspection>, after: List<Introspection>): Boolean {
-    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME, FIELD_STATS_GRAPHICS_BUFFER_NAME)
+    val statsBuffers = FIELD_STATS_BUFFER_NAMES
     fun declared(stages: List<Introspection>) = stages.map { stage -> stage.ssbo.map { it.name }.toSet() }
     val a = declared(before)
     val b = declared(after)
@@ -4334,7 +4332,7 @@ private fun fieldStatsBuffersChangedAcross(before: List<Introspection>, after: L
 
 /** True when the storage buffers [before] and [after] declare differ, and differ only by fieldStats's. */
 private fun fieldStatsBuffersChanged(before: Introspection, after: Introspection): Boolean {
-    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME, FIELD_STATS_GRAPHICS_BUFFER_NAME)
+    val statsBuffers = FIELD_STATS_BUFFER_NAMES
     val a = before.ssbo.map { it.name }.toSet()
     val b = after.ssbo.map { it.name }.toSet()
     val changed = (a - b) + (b - a)

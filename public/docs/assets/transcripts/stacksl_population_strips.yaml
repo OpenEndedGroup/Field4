@@ -4,7 +4,7 @@ description: >
   (agent_graphics_context, launched by graphics-context=true) that runs a 192x192 grid of pixels
   through two stack.auto slots, signal and pixel, changes the signal's level and spread at a chosen
   frame, and keeps the frames around that change. Each figure is one row per program, the frames
-  read back from the GPU after the run and drawn as a strip into one of the four figure boxes
+  read back from the GPU after the run and drawn as a strip into one of the five figure boxes
   beneath it, which the page captures one at a time.
 operations:
   - create:
@@ -190,6 +190,13 @@ operations:
                   row(Row(".>p75, strobeFrames 4", "black white input .z>p75 select", strobe = 4), plain, shift).first,
               )
               show("settle", strip(smooth))
+
+              val words = listOf(
+                  row(Row("rank", "input z rank"), plain, shift).first,
+                  row(Row("surprise", "input z surprise 9 /"), plain, shift).first,
+                  row(Row("qscore", "input z qscore 0.25 * 0.5 + saturate"), plain, shift).first,
+              )
+              show("words", strip(words))
               stats.sketchHalfLife = 0.0
               stats.strobeFrames = 1
               markdown("white", log.joinToString("\n\n"))
@@ -225,13 +232,22 @@ operations:
       properties:
         code: |-
           // population strips draws this figure
+  - create:
+      box: population_words
+      name: population words
+      frame: { x: 5980, y: 1000, w: 300, h: 60 }
+      properties:
+        code: |-
+          // population strips draws this figure
   - connect: { parent: agent_graphics_context, child: population_strips }
   - connect: { parent: population_strips, child: population_cutoff }
   - connect: { parent: population_strips, child: population_normalize }
   - connect: { parent: population_strips, child: population_equalize }
   - connect: { parent: population_strips, child: population_settle }
+  - connect: { parent: population_strips, child: population_words }
   - execute: { box: population_cutoff }
   - execute: { box: population_normalize }
   - execute: { box: population_equalize }
   - execute: { box: population_settle }
+  - execute: { box: population_words }
   - launch: { box: population_strips, property: code }
