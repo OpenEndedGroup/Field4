@@ -2597,6 +2597,20 @@ same shape through Field's own `marchingCubes` and names the difference.
 
 [Open →](offline.html?file=assets/agent_transcripts/manifold_solids/metadata.edn)
 
+### support_free_printing
+
+**Print without supports.** Two boxes from [Printing without supports](manifold.md#printing-without-supports).
+*A gyroid sheet, trimmed to an overhang angle* slices a gyroid sheet into 0.5 mm layers and trims
+each layer so it steps out no further past the layer below than an overhang angle allows, drawing
+the sheet as designed beside the trimmed stack in 3D. Drag the slider to change the angle; the box
+prints the measured worst overhang and how many layers exceed the limit (none). *One spiral
+toolpath through a flaring vase* trims a twisted star vase the same way and threads every trimmed
+layer into one continuous spiral. Both need Manifold (`brew install manifold`).
+
+![Two blocks of stacked layer contours in 3D: the gyroid sheet as designed in pale blue, and the trimmed sheet in orange](assets/manifold/support_free_gyroid.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/support_free_printing/metadata.edn)
+
 ### solidcraft_intro
 
 **One design, two evaluations.** The box from [SolidCraft: edit the design, then see the part](solidcraft.md)

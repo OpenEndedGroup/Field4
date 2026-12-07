@@ -606,6 +606,188 @@ part.close()
 [A polytope, canonicalised, and sliced into layers](chain_ceres_manifold_contours.md) slices a
 Conway polytope into a stack of layers and checks that their areas add up to the solid's volume.
 
+## Printing without supports
+
+A printer lays each layer on top of the last, and the part of a layer that sticks out past the layer
+below by more than about a layer height has nothing to rest on. `supportFreeLayers` slices a solid
+and trims every layer back until it does not: going up one layer at a time, each slice is
+intersected with the trimmed layer below grown by an overhang limit. What comes out is a stack of
+closed outlines, every one within the limit of material that has already been printed, so the part
+prints with no support structure at all. The method is from Zhi and Akbarzadeh,
+[Support-free planar shell printing](https://arxiv.org/abs/2611.00371).
+
+The limit is a distance per layer. `overhangLimitForAngle(layerHeight, degrees)` turns the usual
+rule of thumb, "nothing shallower than so many degrees from vertical", into one. The example
+slices a gyroid sheet, which overhangs at every angle there is, at a 30 degree limit:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold/support_free_gyroid.png" alt="an output panel headed 'left: the gyroid sliced as it is, right: trimmed to 0.29 mm per 0.5 mm layer', showing two blocks of stacked horizontal contours side by side in 3D, seen from slightly above. The left block, in pale blue, is the full gyroid sheet: its wavy layers sweep out in long overhanging lips and cantilevered tongues. The right block, in orange, is the same sheet after trimming: the same tunnels and saddles, but the lips are cut back and the sheet builds up in steeper, stepped terraces. The caption reads 'worst overhang 4.77 mm before, 0.277 mm after'" wait="8" capture="box" open-outputs="true" padding="20" requires="manifold" name="support_free_gyroid" embed=true}
+:::static
+import afield.geometry.solid.manifold.*
+
+// A gyroid sheet about 0.8 mm thick, filling a 24 mm block: overhangs at every angle.
+val s = 2.0 * PI / 12.0
+val gyroid = Solid.levelSet(boundsOf(vec(-13.0, -13.0, 0.0), vec(13.0, 13.0, 16.0)), edgeLength = 0.4) { x, y, z ->
+    val g = sin(s * x) * cos(s * y) + sin(s * y) * cos(s * z) + sin(s * z) * cos(s * x)
+    min(0.3 - abs(g), min(min(12.0 - abs(x), 12.0 - abs(y)), min(z - 0.3, 15.7 - z)))
+}
+
+// 0.5 mm layers, and no layer may step out more than 30 degrees from vertical past the one below.
+val limit = overhangLimitForAngle(layerHeight = 0.5, degrees = 30.0)
+val stack = gyroid.supportFreeLayers(layerHeight = 0.5, overhangLimit = limit, minFeature = 0.1)
+
+:::fold draw the layers before and after, side by side
+println("${stack.layers.size} layers, limit ${limit.f3} mm")
+println("before trimming: worst overhang ${stack.maxSlicedOverhang.f3} mm")
+println("after trimming:  worst overhang ${stack.maxOverhang.f3} mm, ${(stack.keptFraction * 100).f1}% of the area kept")
+
+// Three's y axis is up, so a layer at height z is drawn at y = z.
+fun drawn(rings: List<List<Pair<Double, Double>>>, z: Double, dx: Double, rgba: Vec4) = rings.map { ring ->
+    fline {
+        ring.forEachIndexed { i, p ->
+            if (i == 0) moveTo(p.first + dx, z, -p.second) else lineTo(p.first + dx, z, -p.second)
+        }
+        lineTo(ring[0].first + dx, z, -ring[0].second)
+        color = rgba
+        thickness = 1.0
+    }
+}
+
+val before = stack.layers.flatMap { drawn(it.sliced, it.z, -14.0, vec(0.62, 0.72, 0.85, 0.8)) }
+val after = stack.layers.flatMap { drawn(it.trimmed, it.z, 14.0, vec(1.0, 0.68, 0.3, 0.95)) }
+three(name = "gyroid-trim", width = 820, height = 420) {
+    lines(before + after)
+    camera(yaw = 0.0, pitch = 28.0)
+    title("left: the gyroid sliced as it is · right: trimmed to ${limit.f2} mm per ${stack.layerHeight} mm layer")
+    caption("worst overhang ${stack.maxSlicedOverhang.f2} mm before, ${stack.maxOverhang.f3} mm after")
+}
+gyroid.close()
+```
+
+The trimmed sheet is a different part: wherever the gyroid leaned out faster than the limit,
+the printed sheet leans out at the limit instead, and anything that only hung off that lip is gone
+from every layer above it too. `keptFraction` says how much of the area survived.
+
+Each layer's overhang is measured afterwards, not taken on trust: `PrintLayer.overhang` is the
+largest distance from any point on the layer's outline to the trimmed layer below it, and
+`slicedOverhang` is the same measurement for the slices before trimming.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold/support_free_overhang.png" alt="two plots against layer height z from 0 to 15 mm. The first, 'worst overhang of each layer over the one below, measured', has a flat limit line at 0.29 mm, the trimmed curve lying along it, and the untrimmed slices' curve above it almost everywhere, between 0.4 and 1.6 mm with two spikes to 4.8 mm at z = 6 and z = 12. The second, 'the trimmed layers alone', zooms to 0 to 0.3 mm: the limit is a straight line at 0.289 and the trimmed curve runs just under it, at about 0.27 to 0.28 mm, on every layer after the first" wait="6" capture="box" open-outputs="true" padding="20" requires="manifold" name="support_free_overhang" embed=true}
+:::static
+import afield.geometry.solid.manifold.*
+
+val s = 2.0 * PI / 12.0
+val gyroid = Solid.levelSet(boundsOf(vec(-13.0, -13.0, 0.0), vec(13.0, 13.0, 16.0)), edgeLength = 0.4) { x, y, z ->
+    val g = sin(s * x) * cos(s * y) + sin(s * y) * cos(s * z) + sin(s * z) * cos(s * x)
+    min(0.3 - abs(g), min(min(12.0 - abs(x), 12.0 - abs(y)), min(z - 0.3, 15.7 - z)))
+}
+val limit = overhangLimitForAngle(layerHeight = 0.5, degrees = 30.0)
+val stack = gyroid.supportFreeLayers(layerHeight = 0.5, overhangLimit = limit, minFeature = 0.1)
+
+:::fold plot every layer
+// A layer whose slice has nothing under it at all has an infinite overhang; leave a gap there.
+fun gap(values: List<Double>) = values.map { if (it.isFinite()) it else Double.NaN }
+
+val z = stack.layers.map { it.z }
+showSignals(
+    "limit" to stack.layers.map { limit },
+    "trimmed" to stack.layers.map { it.overhang },
+    "sliced, no trimming" to gap(stack.layers.map { it.slicedOverhang }),
+    x = z,
+    title = "worst overhang of each layer over the one below, measured",
+    xTitle = "layer height z (mm)",
+    yTitle = "overhang (mm)",
+    width = 760,
+    height = 320,
+)
+// The same two lower curves on their own scale: the trimmed layers sit just under the limit.
+showSignals(
+    "limit" to stack.layers.map { limit },
+    "trimmed" to stack.layers.map { it.overhang },
+    x = z,
+    channel = "close up",
+    title = "the trimmed layers alone",
+    xTitle = "layer height z (mm)",
+    yTitle = "overhang (mm)",
+    width = 760,
+    height = 260,
+)
+println("trimmed layers over the limit: ${stack.layers.count { it.overhang > limit + 1e-9 }} of ${stack.layers.size}")
+println("untrimmed layers over the limit: ${stack.layers.count { it.slicedOverhang > limit }} of ${stack.layers.size}")
+gyroid.close()
+```
+
+The untrimmed spikes are layers where a new piece of the sheet starts in mid-air, at the bottom of
+a gyroid tunnel. The trimmed curve sits a little under the limit rather than on it: each layer is
+simplified to within `tolerance` so that the vertex count does not grow from one layer to the next,
+and the offset is shrunk by three times that amount to pay for it.
+
+### One continuous toolpath
+
+Every trimmed layer is a set of closed contours wound the usual way, outlines counter-clockwise and
+holes clockwise (`PrintLayer.isConsistentlyOriented` checks). `toolpath()` threads one `FLine`
+through all of them, starting each loop at the point nearest to where the last one ended, so the
+seams line up from layer to layer. With `spiral = true`, a layer that is a single loop climbs
+steadily to the next layer's height as it goes round, the way a printer's vase mode prints, and the
+whole part becomes one helix. The example is a twisted star vase that flares too fast for a
+30 degree limit:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manifold/support_free_toolpath.png" alt="an output panel headed 'one continuous toolpath, climbing 0.4 mm per turn', showing a five-lobed vase in 3D: faint blue contours of the designed vase flare out and twist to a wide rim, and inside them a dense orange spiral climbs from the base. The orange spiral follows the twist but flares more slowly, so near the top it sits well inside the faint blue rim. The caption reads 'orange: the trimmed spiral, faint blue: the vase as designed, which flares faster than 0.23 mm a layer'" wait="6" capture="box" open-outputs="true" padding="20" requires="manifold" name="support_free_toolpath" embed=true}
+:::static
+import afield.geometry.solid.manifold.*
+
+// A five-pointed vase that twists a quarter turn and flares to three times its width in 16 mm.
+val star = (0 until 10).map { i ->
+    val r = if (i % 2 == 0) 9.0 else 5.0
+    val a = i * PI / 5.0
+    r * cos(a) to r * sin(a)
+}
+val vase = Section.ofDoublePolygon(star).offset(1.5, JoinType.ROUND, circularSegments = 48)
+    .extruded(16.0, slices = 64, twistDegrees = 90.0, scaleTop = 2.2)
+
+val limit = overhangLimitForAngle(layerHeight = 0.4, degrees = 30.0)
+val stack = vase.supportFreeLayers(layerHeight = 0.4, overhangLimit = limit)
+val path = stack.toolpath(spiral = true)
+val jumps = stack.toolpathJumps(spiral = true)
+
+:::fold check the path, then draw it
+println("${stack.layers.size} layers, every one a single closed loop: ${stack.layers.all { it.trimmed.size == 1 && it.isConsistentlyOriented }}")
+println("worst overhang ${stack.maxSlicedOverhang.f3} mm before trimming, ${stack.maxOverhang.f3} mm after (limit ${limit.f3})")
+println("one path, ${jumps.size} moves between loops, the longest ${jumps.maxOrNull()?.f3} mm")
+
+// Draw it with y up, coloured from blue at the bed to orange at the top.
+val height = stack.layers.last().z
+val drawnPath = fline {
+    path.nodes.forEachIndexed { i, n ->
+        if (i == 0) moveTo(n.to.x, n.to.z, -n.to.y) else lineTo(n.to.x, n.to.z, -n.to.y)
+    }
+    thickness = 1.2
+    color = vec(1.0, 0.68, 0.3, 1.0)
+}
+val ghost = stack.layers.filterIndexed { i, _ -> i % 2 == 0 }.flatMap { layer ->
+    layer.sliced.map { ring ->
+        fline {
+            ring.forEachIndexed { i, p -> if (i == 0) moveTo(p.first + 0.0, layer.z, -p.second) else lineTo(p.first, layer.z, -p.second) }
+            lineTo(ring[0].first, layer.z, -ring[0].second)
+            color = vec(0.62, 0.72, 0.85, 0.35)
+        }
+    }
+}
+three(name = "vase-path", width = 820, height = 460) {
+    lines(ghost + drawnPath)
+    camera(yaw = 20.0, pitch = 24.0)
+    title("one continuous toolpath, climbing ${stack.layerHeight} mm per turn")
+    caption("orange: the trimmed spiral · faint blue: the vase as designed, which flares faster than ${limit.f2} mm a layer")
+}
+vase.close()
+```
+
+`toolpathJumps` lists the length of every move between loops. On a part whose layers are each a
+single loop these are all short, and the nozzle never has to lift; on the gyroid, with several
+pieces per layer, some of them are travel moves.
+
+The [support_free_printing](agent_transcripts.md) starting point has the gyroid with the overhang
+limit on a slider, redrawing the trimmed stack in 3D as you drag it.
+
 ## The bridges, both ways
 
 Manifold does not replace Field's mesh family; a `Solid` converts to and from a `TriMesh`:
