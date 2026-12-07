@@ -110,22 +110,22 @@ data class KnownMachine(val name: String, val notation: String, val steps: Long?
 /** The busy beaver champions for two to five states, and two machines nobody has settled. */
 object BusyBeavers {
     /** BB(2) = 6 steps, 4 ones. */
-    val bb2 = KnownMachine("BB(2) champion", "1RB1LB_1LA1RZ", 6, 4)
+    val bb2 = KnownMachine("BB(2)", "1RB1LB_1LA1RZ", 6, 4)
 
     /** BB(3) = 21 steps, 5 ones. */
-    val bb3 = KnownMachine("BB(3) champion", "1RB1RZ_1LB0RC_1LC1LA", 21, 5)
+    val bb3 = KnownMachine("BB(3)", "1RB1RZ_1LB0RC_1LC1LA", 21, 5)
 
     /** BB(4) = 107 steps, 13 ones (Brady, 1983). */
-    val bb4 = KnownMachine("BB(4) champion", "1RB1LB_1LA0LC_1RZ1LD_1RD0RA", 107, 13)
+    val bb4 = KnownMachine("BB(4)", "1RB1LB_1LA0LC_1RZ1LD_1RD0RA", 107, 13)
 
     /** BB(5) = 47,176,870 steps, 4098 ones (Marxen and Buntrock, 1989; proved maximal in 2024). */
-    val bb5 = KnownMachine("BB(5) champion", "1RB1LC_1RC1RB_1RD0LE_1LA1LD_1RZ0LA", 47_176_870, 4098)
+    val bb5 = KnownMachine("BB(5)", "1RB1LC_1RC1RB_1RD0LE_1LA1LD_1RZ0LA", 47_176_870, 4098)
 
     /**
      * Antihydra, a six-state machine whose halting is a Collatz-like question about iterating
      * `n -> floor(3n / 2) + 2`; nobody knows whether it halts.
      */
-    val antihydra = KnownMachine("Antihydra (6 states, open)", "1RB1RA_0LC1LE_1LD1LC_1LA0LB_1LF1RE_---0RA", null, null)
+    val antihydra = KnownMachine("Antihydra", "1RB1RA_0LC1LE_1LD1LC_1LA0LB_1LF1RE_---0RA", null, null)
 
     /** The four champions, smallest first. */
     val champions: List<KnownMachine> get() = listOf(bb2, bb3, bb4, bb5)
