@@ -1676,11 +1676,11 @@ Holds the two simulation templates to the pixels: a Stam stable fluid and a jump
 
 ### FieldStatsSmokeTest { #fieldstatssmoketest-kt-fieldstatssmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L18)
+[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L16)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L21) |  |
+| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L19) |  |
 
 ## GpuNeighbourGridSmoke.kt { #gpuneighbourgridsmoke-kt }
 
