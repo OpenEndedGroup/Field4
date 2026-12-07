@@ -30,8 +30,7 @@ operations:
                   .toSortedMap()
                   .entries
                   .joinToString("\n") { "| ${it.key} | ${it.value} |" }
-          val dropped =
-              corpus.rejectionCounts().entries.take(12).joinToString("\n") { "| ${it.key} | ${it.value} |" }
+          val dropped = corpus.rejectionCounts().entries.take(12).joinToString("\n") { "| ${it.key} | ${it.value} |" }
           markdown(
               "main",
               "| kind / split | tasks |\n|---|---|\n$rows\n\n| dropped because | boxes |\n|---|---|\n$dropped",
