@@ -1,12 +1,35 @@
 name: stacksl_population_particles
 description: >
-  A million particles in a drifting vortex flow, coloured by one line of StackSL that compares each
-  particle's speed with every other particle's: a compute box with fieldStatsHere and a stack.auto
-  slot, and a draw box beneath it. Needs the agent_graphics_context renderer parent.
+  A million particles in a drifting vortex flow, drawn twice side by side: on the left coloured by
+  speed, on the right by one line of StackSL that compares each particle's speed with every other
+  particle's. A renderer with a wide window, a compute box beneath it with fieldStatsHere and two
+  stack.auto slots, and a draw box beneath that.
 docs:
   - page: "stacksl_examples.md#a-million-particles"
     why: "The page's particle example: change the slot's program and the colouring recalibrates itself."
 operations:
+  - create:
+      box: population_renderer
+      name: renderer
+      frame: { x: 40, y: 40, w: 300, h: 100 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          // The particles move a 60th of a second each frame, so hold the loop to 60 frames a second.
+          Options.maxFrameRate = 60.0
+          // once: re-running this box keeps the existing window and renderer
+          once.renderer {
+              window = Window("Population particles", initialDimensions = Rect(80.0, 80.0, 640.0, 320.0))
+              Renderer(window)
+          }
+          println("renderer ready")
+          // the frame loop runs as this box's coroutine; stopping the box stops rendering
+          start(renderer::run)
   - create:
       box: population_particles
       name: population particles
@@ -21,10 +44,12 @@ operations:
           };
           layout(push_constant) uniform Step {
               Vec4s particles; // xy position, zw velocity
-              Vec4s colors;
+              Vec4s speeds; // the left picture's colours
+              Vec4s colors; // the right picture's
               uint frame;
               uint count;
           } pc;
+          {{ stack.auto.speed }}
           {{ stack.auto.color }}
 
           // PCG: chained, so successive draws are independent of each other.
@@ -60,21 +85,26 @@ operations:
               // A few particles a frame, and any that leave, start again somewhere at random, which keeps
               // the field evenly filled.
               if (unit(h1) < 0.002 || abs(x.x) > 1.0 || abs(x.y) > 1.0) x = vec2(unit(h2), unit(h3)) * 2.0 - 1.0;
-              vec2 v = flow(x, float(pc.frame) / 240.0);
-              x += v / 240.0;
+              // A frame is a 60th of a second.
+              vec2 v = flow(x, float(pc.frame) / 60.0);
+              x += v / 60.0;
               pc.particles.a[i] = vec4(x, v);
-              // The slot sees position in xy and speed in z.
-              pc.colors.a[i] = color(vec4(x, length(v), unit(pcg(i))));
+              // Both slots see position in xy and speed in z.
+              vec4 seen = vec4(x, length(v), unit(pcg(i)));
+              pc.speeds.a[i] = speed(seen);
+              pc.colors.a[i] = color(seen);
           }
         code: |
           val N = 1_000_000
 
           // Before computeModuleHere, so the module records into this block.
           val stats = fieldStatsHere(channels = 8)
-          // Blend each frame's percentiles into the last two frames', so the cutoff holds still.
-          stats.sketchHalfLife = 2.0
+          // Blend each frame's percentiles into the earlier ones with a half-life of 20 seconds (1200
+          // frames at 60 a second), so the cutoff holds still while the vortices drift.
+          stats.sketchHalfLife = 20.0 * 60
 
           val particles = defaultBuffer { size = N.vec4s }.buffer
+          val speeds = defaultBuffer { size = N.vec4s }.buffer
           val colors = defaultBuffer { size = N.vec4s }.buffer
           particles.write {
               for (i in 0 until N) put(vec(Math.random() * 2 - 1, Math.random() * 2 - 1, 0.0, 0.0))
@@ -85,6 +115,7 @@ operations:
           module += "step" to step
           renderer += "population particles" to module
           step.particles = { particles }
+          step.speeds = { speeds }
           step.colors = { colors }
           step.frame = { renderer.frameCounter.toInt() }
           step.count = { N }
@@ -92,12 +123,15 @@ operations:
           step.y = 1
           step.z = 1
 
-          // Publish both buffers to the draw box beneath this one.
+          // Publish the buffers to the draw box beneath this one.
           prop<FrameBufferGroup>(particleBuffer) = particles
+          prop<FrameBufferGroup>(speedBuffer) = speeds
           prop<FrameBufferGroup>(colorBuffer) = colors
           prop<Int>(particleCount) = N
 
-          // The fastest tenth white, the rest dim. Try "input z rank palette" or "input z zscore 0.3 * 0.5 + saturate".
+          // Left: speed, spread evenly over the palette by its rank among all the speeds.
+          module.speed = "input z rank palette saturate"
+          // Right: the fastest tenth white, the rest dim. Try ".z>p50" or "input z zscore 0.3 * 0.5 + saturate".
           module.color = "0.08 white input .z>p90 select"
   - create:
       box: population_particles_draw
@@ -115,6 +149,7 @@ operations:
               Vec4s colors;
               float aspectRatio;
               float pointSize;
+              float offset; // where this copy sits, left or right
           } pc;
           layout(location = 0) out vec4 color;
 
@@ -123,7 +158,7 @@ operations:
           void main() {
               uint i = gl_VertexIndex;
               vec2 p = pc.particles.a[i].xy * 0.92;
-              gl_Position = vec4(p.x / pc.aspectRatio, p.y, 0.0, 1.0);
+              gl_Position = vec4(p.x / pc.aspectRatio + pc.offset, p.y, 0.0, 1.0);
               gl_PointSize = pc.pointSize;
               color = vec4(pc.colors.a[i].rgb, 0.5);
           }
@@ -138,20 +173,29 @@ operations:
           val module = moduleHere {
               primitiveType = points
           }
-          val m = Mesh()
-          module += "particles" to m
           renderer += "population particles draw" to module
 
-          // Both buffers come from the compute box above, which published them with `prop`.
-          m.particles = { particleBuffer }
-          m.colors = { colorBuffer }
-          m.aspectRatio = { window.width / window.height.toFloat() }
-          m.pointSize = { 2f }
-          // One vertex per particle and no index buffer.
-          m.set(particleCount, 0) {}
-          m
-  - connect: { parent: agent_graphics_context, child: population_particles }
+          // The same particles twice, coloured by the two slots; the buffers come from the compute box
+          // above, which published them with `prop`.
+          fun copy(name: String, colors: () -> FrameBufferGroup, offset: Float): Mesh {
+              val m = Mesh()
+              module += name to m
+              m.particles = { particleBuffer }
+              m.colors = colors
+              m.aspectRatio = { window.width / window.height.toFloat() }
+              m.pointSize = { 2f }
+              m.offset = { offset }
+              // One vertex per particle and no index buffer.
+              m.set(particleCount, 0) {}
+              return m
+          }
+          copy("speed", { speedBuffer }, -0.5f)
+          copy("top tenth", { colorBuffer }, 0.5f)
+  - connect: { parent: population_renderer, child: population_particles }
   - connect: { parent: population_particles, child: population_particles_draw }
+  - launch: { box: population_renderer, property: code, strand: renderer } # renderer first: it owns the loop
+  - await: { wait: pending }
+  - wait: { frames: 3 }
   - launch: { box: population_particles, property: code }
   - await: { wait: pending }
   - wait: { frames: 5 }
