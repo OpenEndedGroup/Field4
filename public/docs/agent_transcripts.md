@@ -6304,7 +6304,7 @@ fastest tenth white whatever the vortices are doing. Replayed alone it has no re
 [A million particles](stacksl_examples.md#a-million-particles) is these boxes given the
 `agent_graphics_context` parent.
 
-![A million grey particle dots filling a square in a native Vulkan window, with five white blobs where they move fastest, around the cores of the drifting vortices](assets/stacksl/population-particles.png)
+![A million grey particle dots filling a square in a native Vulkan window, with four white patches where they move fastest, round the drifting vortices; two are rings with a dark, slow centre](assets/stacksl/population-particles.png)
 
 ### variable_width_strokes_gpu
 

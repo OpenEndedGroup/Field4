@@ -179,13 +179,40 @@ operations:
               stats.strobeFrames = 1
               markdown("white", log.joinToString("\n\n"))
           }
-  - create: { box: population_cutoff, name: population cutoff, frame: { x: 380, y: 200, w: 300, h: 60 } }
-  - create: { box: population_normalize, name: population normalize, frame: { x: 380, y: 300, w: 300, h: 60 } }
-  - create: { box: population_equalize, name: population equalize, frame: { x: 380, y: 400, w: 300, h: 60 } }
-  - create: { box: population_settle, name: population settle, frame: { x: 380, y: 500, w: 300, h: 60 } }
+  # Each figure box runs once before the strips box draws into it: a box that has never run has
+  # nowhere to send display output, and drops it. They sit side by side, well below the strips
+  # box's own panels, so each figure's capture holds only its strip.
+  - create:
+      box: population_cutoff
+      name: population cutoff
+      frame: { x: 380, y: 1000, w: 300, h: 60 }
+      properties:
+        code: "// population strips draws this figure"
+  - create:
+      box: population_normalize
+      name: population normalize
+      frame: { x: 1780, y: 1000, w: 300, h: 60 }
+      properties:
+        code: "// population strips draws this figure"
+  - create:
+      box: population_equalize
+      name: population equalize
+      frame: { x: 3180, y: 1000, w: 300, h: 60 }
+      properties:
+        code: "// population strips draws this figure"
+  - create:
+      box: population_settle
+      name: population settle
+      frame: { x: 4580, y: 1000, w: 300, h: 60 }
+      properties:
+        code: "// population strips draws this figure"
   - connect: { parent: agent_graphics_context, child: population_strips }
   - connect: { parent: population_strips, child: population_cutoff }
   - connect: { parent: population_strips, child: population_normalize }
   - connect: { parent: population_strips, child: population_equalize }
   - connect: { parent: population_strips, child: population_settle }
+  - execute: { box: population_cutoff }
+  - execute: { box: population_normalize }
+  - execute: { box: population_equalize }
+  - execute: { box: population_settle }
   - launch: { box: population_strips, property: code }

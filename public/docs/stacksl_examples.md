@@ -1296,6 +1296,9 @@ same change as the first figure:
 // The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
 ```
 
+The plain palette sinks into its dark blue end and stays there. The ranked one is muddy for the
+frame that still uses the old ranks, then uses the whole palette again, from deep blue to cream.
+
 ### Setting it up in a box
 
 The numbers come from a [`fieldStats`](field_probes.md#fieldstats-the-gpu-stats-probe) block, so
@@ -1397,9 +1400,12 @@ is the particle's position in `xy` and its speed in `z`, and its program is
 Replace the program with `input z rank palette saturate` and the speeds spread evenly across the
 palette instead.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-particles.png" alt="A million grey particle dots filling a square in a native Vulkan window, with five white blobs where they move fastest, around the cores of the drifting vortices" wait="2" timeout="240" capture="native-window" native-wait-frames="240" trim-native=true graphics-context=true embed=true hidden=true name="stacksl-population-particles" macro-file="../../dev_docs/agents/transcripts/stacksl_population_particles.yaml" capture-box="population_particles"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-particles.png" alt="A million grey particle dots filling a square in a native Vulkan window, with four white patches where they move fastest, round the drifting vortices; two are rings with a dark, slow centre" wait="2" timeout="240" capture="native-window" native-wait-frames="240" trim-native=true graphics-context=true embed=true hidden=true name="stacksl-population-particles" macro-file="../../dev_docs/agents/transcripts/stacksl_population_particles.yaml" capture-box="population_particles"}
 // The transcript builds the compute box and its draw box beneath the docs renderer.
 ```
+
+The white gathers round each vortex; at a vortex's very centre the flow is slow, which leaves the dark
+hole in the two rings.
 
 The two boxes are in the [particle transcript](agent_transcripts.md#stacksl_population_particles);
 replay it beneath a renderer box. The compute box sets `sketchHalfLife = 2.0`, which keeps the
