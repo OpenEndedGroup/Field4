@@ -435,6 +435,25 @@ uv 8 * >coord
 palette
 ```
 
+## Population statistics
+
+In a compute shader, a value can be compared with every value the same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the rest black, and the threshold follows the speeds as they change:
+
+```stacksl
+black white input length .>p75 select
+```
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `rank` | `v -- r` | where `v.x` falls among last frame's values, in `0..1`. |
+| `zscore` | `v -- z` | `(v.x - mean) / sd`. |
+| `p25`, `p50`, `p75` | `v -- q` | the value at that percentile; any of `p0` to `p100`. `p0` and `p100` are the smallest and largest value. |
+| `pmean`, `psd` | `v -- s` | the mean and the standard deviation. |
+| `pmin`, `pmax` | `v -- s` | the smallest and the largest value. |
+| `pcount` | `v -- n` | how many finite values were recorded. |
+| `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
+| `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
+
 ## Copyable patterns
 
 Centered soft ring:
