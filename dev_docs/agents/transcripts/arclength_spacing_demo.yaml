@@ -152,7 +152,7 @@ operations:
                   ticks come out as a fan hundreds of units long.
                   */
                   val n = c.normal2D()
-                  val len = kotlin.math.hypot(n?.x ?: 0f, n?.y ?: 1f).coerceAtLeast(1e-6f)
+                  val len = hypot(n?.x ?: 0f, n?.y ?: 1f).coerceAtLeast(1e-6f)
                   val nx = (n?.x ?: 0f) / len
                   val ny = (n?.y ?: 1f) / len
                   out.add(
@@ -209,7 +209,7 @@ operations:
               val ptSeg = { p: Vec3 ->
                   afield.geometry.path.java2d.FLinesAndJavaShapes.ptSegDistSq3(a.x, a.y, a.z, b.x, b.y, b.z, p.x, p.y, p.z)
               }
-              val flatness = kotlin.math.sqrt(maxOf(ptSeg(n.c1), ptSeg(n.c2)))
+              val flatness = sqrt(maxOf(ptSeg(n.c1), ptSeg(n.c2)))
               val mid = vec(
                   0.125 * (a.x + 3 * n.c1.x + 3 * n.c2.x + b.x),
                   0.125 * (a.y + 3 * n.c1.y + 3 * n.c2.y + b.y),

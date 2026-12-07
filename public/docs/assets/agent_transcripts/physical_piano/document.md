@@ -65,7 +65,7 @@ string, so the struck notes ring on and the unstruck strings answer them. The th
 keeps the pedal down but turns the sympathetic strings off (coupling = 0).
 
 ```edn [field-box id="piano_pedal" role="properties"]
-{"id" "piano_pedal" "index" 1 "name" "pedal" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pedal" "_tombstone" false "frame" #afield/rect [760.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_pedal_code_.kt" "lines" 26 "characters" 1224 "sha256" "7f994e31f2032fe8c1228e3edeaf8736d6fe9f30a08c7636e56e6820da6d3856"}]}
+{"id" "piano_pedal" "index" 1 "name" "pedal" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pedal" "_tombstone" false "frame" #afield/rect [760.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_pedal_code_.kt" "lines" 26 "characters" 1212 "sha256" "9a4d52f3a0ab606dbb11efca0443f320cfffd437da8dd491f521303b6b153773"}]}
 ```
 
 ```kotlin [field-property box="piano_pedal" name="code" path="piano_pedal_code_.kt"]
@@ -82,7 +82,7 @@ fun tailDb(r: PianoRender): Double {
     val x = r.mono
     val from = (2.5 * r.sampleRate).toInt()
     val e = (from until x.size).sumOf { x[it].toDouble() * x[it] } / (x.size - from)
-    return 10 * kotlin.math.log10(e + 1e-30)
+    return 10 * log10(e + 1e-30)
 }
 val up = take(0f, 1f)
 val down = take(1f, 1f)
@@ -220,7 +220,7 @@ so it answers "how hard must this string pull to sound A3?". Change B7 to
 =B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
 
 ```edn [field-box id="piano_string_sheet" role="properties"]
-{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 35 "characters" 1360 "sha256" "a0a8b1552e9ea02b5e6f65dd5a646e6cb749f01346d2b56c238e5e39cf547aa3"}]}
+{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 35 "characters" 1348 "sha256" "e02fd83d79e716e26282d2177c69ab0a2d104b10e7ddc3d50f379b44ccc69707"}]}
 ```
 
 ```kotlin [field-property box="piano_string_sheet" name="code" path="piano_string_sheet_code_.kt"]
@@ -255,7 +255,7 @@ sheet(height = 470) {
 // The box reads the solved sheet back, and plays the note it was tuned to.
 val hz = sheetCell("B6").d
 markdown("A3 needs **${sheetCell("B3").d.f1} N** of tension: the pull of ${sheetCell("B8").d.f1} kg hanging from it.")
-check(kotlin.math.abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
+check(abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
 val r = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(57, 0.6, 0) }
 showPianoAudio(r, "a3")
 displayOpen("a3")

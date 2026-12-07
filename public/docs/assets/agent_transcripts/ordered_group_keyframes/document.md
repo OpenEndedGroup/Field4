@@ -17,7 +17,7 @@ From `code`
 An inherited property stays dynamic after source-only rehydration.
 
 ```edn [field-box id="ordered_group_demo" role="properties"]
-{"id" "ordered_group_demo" "index" 0 "name" "Ordered group keyframes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ordered group keyframes" "_tombstone" false "frame" #afield/rect [40.0 40.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ordered_group_demo_code_.kt" "lines" 56 "characters" 2356 "sha256" "ed73a9051f31202a5fc8e76ef2f501239ce8d0b0dad01ce18d9c25c659dd99a3"}]}
+{"id" "ordered_group_demo" "index" 0 "name" "Ordered group keyframes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ordered group keyframes" "_tombstone" false "frame" #afield/rect [40.0 40.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ordered_group_demo_code_.kt" "lines" 56 "characters" 2308 "sha256" "135c6a2d62ac72d0f94689fe2ed002ff7b6314fe977a9227ecfa391f48c9745e"}]}
 ```
 
 ```kotlin [field-property box="ordered_group_demo" name="code" path="ordered_group_demo_code_.kt"]
@@ -38,15 +38,15 @@ val directory = FileManager.current().path("%document/keys/ordered-demo")
 b.save(directory.resolve("wave"))
 val restored = group.scope.loadKey(directory.resolve("wave"))
 group.apply(restored)
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .26) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .26) < 1e-9)
 ruleOffset = .2
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .36) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .36) < 1e-9)
 
 // Blend outputs at each index, not the syntax of their programs. Save the midpoint too.
 val middle = group.blend(a, restored) { .5 }
 middle.save(directory.resolve("midpoint"))
 val reloadedMiddle = group.scope.loadKey(directory.resolve("midpoint"))
-check(kotlin.math.abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
+check(abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
 val stagger = group.transition(a, b, seconds = .75, durationSeconds = 1.0, staggerSeconds = .25)
 group.apply(stagger)
 check(group.resolve()["cooling", 4] == 0.0)
@@ -59,7 +59,7 @@ val other = SourceBackedFunction<Int, Double>(
 val crossContext = group.blend(restored, group.scope.Key("cooling" to other)) { .5 }
 crossContext.save(directory.resolve("cross-context"))
 check(
-    kotlin.math.abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
+    abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
 )
 
 // All indices validate before any writes. Keep the previous rules on failure.

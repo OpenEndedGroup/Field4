@@ -17,7 +17,7 @@ From `code`
 The checked-in corpus: tasks by kind and split, and the reasons boxes were not mined.
 
 ```edn [field-box id="corpus_summary" role="properties"]
-{"id" "corpus_summary" "index" 0 "name" "What was mined" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What was mined" "_tombstone" false "frame" #afield/rect [60.0 40.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "corpus_summary_code_.kt" "lines" 17 "characters" 767 "sha256" "7e4d0d8f99961a9d244ca9510423c051638b4befd6c6bfb65c422007caba2ce8"}]}
+{"id" "corpus_summary" "index" 0 "name" "What was mined" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What was mined" "_tombstone" false "frame" #afield/rect [60.0 40.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "corpus_summary_code_.kt" "lines" 15 "characters" 675 "sha256" "93d78a9eaf0eb144aaac7339abd183a0cc3f49ac29cb688635c7304659ff567c"}]}
 ```
 
 ```kotlin [field-property box="corpus_summary" name="code" path="corpus_summary_code_.kt"]
@@ -30,13 +30,11 @@ val rows =
         .eachCount()
         .toSortedMap()
         .entries
-        .joinToString("") { "<tr><td>${it.key}</td><td>${it.value}</td></tr>" }
-val dropped =
-    corpus.rejectionCounts().entries.take(12).joinToString("") { "<tr><td>${it.key}</td><td>${it.value}</td></tr>" }
-display(
+        .joinToString("\n") { "| ${it.key} | ${it.value} |" }
+val dropped = corpus.rejectionCounts().entries.take(12).joinToString("\n") { "| ${it.key} | ${it.value} |" }
+markdown(
     "main",
-    "<table><tr><th>kind / split</th><th>tasks</th></tr>$rows</table>" +
-        "<table><tr><th>dropped because</th><th>boxes</th></tr>$dropped</table>",
+    "| kind / split | tasks |\n|---|---|\n$rows\n\n| dropped because | boxes |\n|---|---|\n$dropped",
 )
 ```
 

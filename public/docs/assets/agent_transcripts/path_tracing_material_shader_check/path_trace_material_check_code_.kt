@@ -27,7 +27,7 @@ val owner = ownerForTest()
 val verify: suspend () -> Unit = {
     PathTraceGpuSmoke.awaitSamples(tracer, 8)
     tracer.paused = true
-    check(kotlin.math.abs(tracer.readLinear()[0] - 2f) < 1e-5) { "Initial box material hook was not evaluated" }
+    check(abs(tracer.readLinear()[0] - 2f) < 1e-5) { "Initial box material hook was not evaluated" }
     val original = tracer.materialModule.current
     owner.setPropertyRaw("pathTracePaint", "invalid GLSL")
     check(!reloadComputeShader(owner))
@@ -50,7 +50,7 @@ val verify: suspend () -> Unit = {
     delay(100)
     PathTraceGpuSmoke.awaitSamples(tracer, 4)
     tracer.paused = true
-    check(kotlin.math.abs(tracer.readLinear()[0] - 3f) < 1e-5) {
+    check(abs(tracer.readLinear()[0] - 3f) < 1e-5) {
         "Reload retained old accumulation or failed to preserve push values"
     }
     println(

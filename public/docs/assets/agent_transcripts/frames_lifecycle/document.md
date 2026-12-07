@@ -72,7 +72,7 @@ An animate { } with no end condition. It runs until you press stop, or until you
 re-run this box. The running indicator on the box stays lit the whole time.
 
 ```edn [field-box id="frames_lifecycle_forever" role="properties"]
-{"id" "frames_lifecycle_forever" "index" 1 "name" "1 · runs until you stop it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · runs until you stop it" "_tombstone" false "frame" #afield/rect [60.0 60.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_forever_code_.kt" "lines" 58 "characters" 1724 "sha256" "0a5e718f1080349852796506a5ae5d658eececf7cce8cb77ff7d224e59b9ff3e"}]}
+{"id" "frames_lifecycle_forever" "index" 1 "name" "1 · runs until you stop it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · runs until you stop it" "_tombstone" false "frame" #afield/rect [60.0 60.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_forever_code_.kt" "lines" 58 "characters" 1688 "sha256" "101f246c91788ea1c2e4416b67d7f87b29ea0395ee46e7f272fe929ac6f67111"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_forever" name="code" path="frames_lifecycle_forever_code_.kt"]
@@ -100,12 +100,12 @@ fun border(rgba: Vec4) = fline {
     filled = false
 }
 
-fun atX(s: Double) = 280.0 + 230.0 * kotlin.math.cos(s * 1.1)
-fun atY(s: Double) = 160.0 + 120.0 * kotlin.math.sin(s * 1.7)
+fun atX(s: Double) = 280.0 + 230.0 * cos(s * 1.1)
+fun atY(s: Double) = 160.0 + 120.0 * sin(s * 1.7)
 
 val draw: (Double) -> Unit = { t ->
     val trail = fline {
-        var s = kotlin.math.max(0.0, t - trailSeconds)
+        var s = max(0.0, t - trailSeconds)
         breakNext() // The first sample starts the trail; later samples extend it.
         while (s <= t) {
             lineTo(atX(s), atY(s))
@@ -299,7 +299,7 @@ After six seconds, end() cancels this animation. Its .end block paints the red
 final frame before the loop stops.
 
 ```edn [field-box id="frames_lifecycle_stops" role="properties"]
-{"id" "frames_lifecycle_stops" "index" 5 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2267 "sha256" "c681f8682e866f7f7602c2b103070cd22581e0aa9a550f1e0ad28f00ab9e4ea0"}]}
+{"id" "frames_lifecycle_stops" "index" 5 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2255 "sha256" "2c69e3ba93a4ab8eb596f4a543d748fb71cee915f120ecab63064efde0067a12"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_stops" name="code" path="frames_lifecycle_stops_code_.kt"]
@@ -349,7 +349,7 @@ val draw: (Double, Boolean) -> Unit = { elapsed, stopped ->
     }
     // Position from the clock, not from frameNumber — so it moves at the same speed
     // whatever rate this machine's Runloop happens to be ticking at.
-    val x = 60.0 + 480.0 * (0.5 - 0.5 * kotlin.math.cos(elapsed * 0.55))
+    val x = 60.0 + 480.0 * (0.5 - 0.5 * cos(elapsed * 0.55))
     lines(
         border,
         track,

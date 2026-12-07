@@ -224,7 +224,7 @@ lines(
 <!-- field-box id="fline-measure-locate" index="4" -->
 
 ```edn [field-box id="fline-measure-locate" role="properties"]
-{"id" "fline-measure-locate" "index" 4 "name" "1 - Locations along a line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Locations along a line" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-measure-locate_code_.kt" "lines" 32 "characters" 987 "sha256" "fc713c531d9270fc28367cbbfd8ebad8ea9a7d849fce1affec4cbb78a21c7f99"}]}
+{"id" "fline-measure-locate" "index" 4 "name" "1 - Locations along a line" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Locations along a line" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-measure-locate_code_.kt" "lines" 32 "characters" 975 "sha256" "a47ba06cd30dbb60b06c90a619a5f09a49cce57f597a92817e7f2bda53dcd4db"}]}
 ```
 
 ```kotlin [field-property box="fline-measure-locate" name="code" path="fline-measure-locate_code_.kt"]
@@ -253,7 +253,7 @@ val bends =
     [stops[3], stops[7], stops[10]].map { loc ->
         val r = 1.0 / loc.signedCurvature2D
         fline {
-            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, kotlin.math.abs(r))
+            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, abs(r))
             thickness = 1.0
             color = vec(1.0, 0.6, 0.2, 0.8)
         }

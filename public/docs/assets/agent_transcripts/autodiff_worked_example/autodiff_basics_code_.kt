@@ -10,11 +10,11 @@ val taylor = xs.map { x -> taylor2(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val reverse = xs.map { x -> derivative(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val oracle = xs.map { x ->
     val h = 1e-6
-    val plain = { u: Double -> kotlin.math.exp(-u * u) * kotlin.math.sin(6.0 * u) }
+    val plain = { u: Double -> exp(-u * u) * sin(6.0 * u) }
     (plain(x + h) - plain(x - h)) / (2.0 * h)
 }
-val worstReverseVsForward = xs.indices.maxOf { kotlin.math.abs(taylor[it].first - reverse[it]) }
-val worstVsOracle = xs.indices.maxOf { kotlin.math.abs(reverse[it] - oracle[it]) }
+val worstReverseVsForward = xs.indices.maxOf { abs(taylor[it].first - reverse[it]) }
+val worstVsOracle = xs.indices.maxOf { abs(reverse[it] - oracle[it]) }
 
 // f'' comes free with the forward pass, so all three curves are one sweep.
 showSignals(

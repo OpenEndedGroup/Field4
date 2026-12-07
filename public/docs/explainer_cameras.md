@@ -1282,9 +1282,9 @@ fun hit(px: Double, py: Double, dx: Double, dy: Double, a: DoubleArray, b: Doubl
 }
 
 fun prism() {
-    val a = doubleArrayOf(320.0, 50.0)
-    val b = doubleArrayOf(190.0, 275.0)
-    val c = doubleArrayOf(450.0, 275.0)
+    val a: DoubleArray = [320.0, 50.0]
+    val b: DoubleArray = [190.0, 275.0]
+    val c: DoubleArray = [450.0, 275.0]
     val parts = mutableListOf(
         fline {
             moveTo(a[0], a[1])

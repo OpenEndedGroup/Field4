@@ -69,7 +69,7 @@ frames {
         ownedLab.parameter = if (learn) {
             (phase % trainingSampleCount) / ((trainingSampleCount - 1) / 2f) - 1
         } else {
-                kotlin.math.sin(phase * previewAngularStep)
+                sin(phase * previewAngularStep)
             }
         if (save) {
             save = false

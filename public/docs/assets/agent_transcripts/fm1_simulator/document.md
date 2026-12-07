@@ -22,7 +22,7 @@ Each project gets its own simulator, closed at the end, so nothing here touches 
 one the box to the left plays.
 
 ```edn [field-box id="fm1_offline" role="properties"]
-{"id" "fm1_offline" "index" 0 "name" "offline, four projects" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "offline, four projects" "_tombstone" false "frame" #afield/rect [480.0 80.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fm1_offline_code_.kt" "lines" 25 "characters" 968 "sha256" "0363ad4476bc0df7ed323deaff150361603b51061c30ed4e25f66c2d5bdcca9c"}]}
+{"id" "fm1_offline" "index" 0 "name" "offline, four projects" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "offline, four projects" "_tombstone" false "frame" #afield/rect [480.0 80.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fm1_offline_code_.kt" "lines" 25 "characters" 956 "sha256" "d9f88a67ba24552f7c42eeef92761a686d08ab3592f448a3ac29d9dd494e87d0"}]}
 ```
 
 ```kotlin [field-property box="fm1_offline" name="code" path="fm1_offline_code_.kt"]
@@ -45,7 +45,7 @@ for (slot in 0 until 4) {
         sim.start()
         val levels = (0 until 30).map {
             sim.render(l, r, 4800, 48000f)
-            kotlin.math.sqrt(l.indices.sumOf { i -> (l[i] * l[i] + r[i] * r[i]).toDouble() } / (2 * l.size))
+            sqrt(l.indices.sumOf { i -> (l[i] * l[i] + r[i] * r[i]).toDouble() } / (2 * l.size))
         }
         val trace = levels.joinToString("") { bars[(it / 0.14 * 8).toInt().coerceIn(0, 8)].toString() }
         println("project $slot  playing=${sim.isPlaying}  $trace")

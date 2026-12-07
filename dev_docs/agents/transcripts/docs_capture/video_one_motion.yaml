@@ -178,7 +178,7 @@ operations:
             screen.center.set(head).fma(screenDistance, forward)
             screen.rotationDegrees.set(
                 0f,
-                Math.toDegrees(kotlin.math.atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
+                Math.toDegrees(atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
                 0f,
             )
 
@@ -554,11 +554,11 @@ operations:
         loop {
             val t = (System.nanoTime() - demoPoseStart) / 1e9
             stereo.stereoCamera.base.at.set(
-                (.16 * kotlin.math.sin(t * 1.1)).toFloat(),
-                (.045 * kotlin.math.sin(t * .7)).toFloat(),
-                (.10 * kotlin.math.sin(t * .9)).toFloat(),
+                (.16 * sin(t * 1.1)).toFloat(),
+                (.045 * sin(t * .7)).toFloat(),
+                (.10 * sin(t * .9)).toFloat(),
             )
-            stereo.stereoCamera.base.target.set((.12 * kotlin.math.sin(t * .8)).toFloat(), 0f, -2.5f)
+            stereo.stereoCamera.base.target.set((.12 * sin(t * .8)).toFloat(), 0f, -2.5f)
             renderer.windows.forEach { it.pollEvents() }
             renderer.render()
 

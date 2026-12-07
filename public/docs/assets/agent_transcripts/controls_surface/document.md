@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="surface" index="0" -->
 
 ```edn [field-box id="surface" role="properties"]
-{"id" "surface" "index" 0 "name" "1 - A performer's surface" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A performer's surface" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "surface_code_.kt" "lines" 55 "characters" 1460 "sha256" "2966b5c607705c173e031789a825a3f0381c97be87b091067d87b48f816c0351"}]}
+{"id" "surface" "index" 0 "name" "1 - A performer's surface" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - A performer's surface" "_tombstone" false "frame" #afield/rect [60.0 60.0 260.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "surface_code_.kt" "lines" 55 "characters" 1448 "sha256" "b55f4649fa717d2f33e9f2f881f4eb33df4ae18f58ffeb6f87160ea3d6145ef5"}]}
 ```
 
 ```kotlin [field-property box="surface" name="code" path="surface_code_.kt"]
@@ -21,7 +21,7 @@ var armed = true
 var title = "orbit"
 var tint = Vector4f(0.05f, 0.78f, 0.93f, 1f)
 fun draw() {
-    val radius = 10 + 40 * kotlin.math.log10(cutoff / 20.0) / 3.0
+    val radius = 10 + 40 * log10(cutoff / 20.0) / 3.0
     val x = 150 + orbit.x * 120
     val y = 150 - orbit.y * 120
     val arm = fline {

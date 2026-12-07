@@ -898,7 +898,7 @@ void main()
 <!-- field-box id="path_trace" index="7" -->
 
 ```edn [field-box id="path_trace" role="properties"]
-{"id" "path_trace" "index" 7 "name" "3 - The refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0] "preamble" "" "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 51 "characters" 2076 "sha256" "013f4b30bac7f4229c30bbacb094f44226a821fa2ad95f7f194f3580d0c8175c"}]}
+{"id" "path_trace" "index" 7 "name" "3 - The refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0] "preamble" "" "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 51 "characters" 2028 "sha256" "dd2239437599b0ae6d041cb4c232727f1dd8f3b23a95f85857c82df45123ada6"}]}
 ```
 
 ```kotlin [field-property box="path_trace" name="code" path="path_trace_code_.kt"]
@@ -943,10 +943,10 @@ println(
     "max |difference| = %.7f"
         .format(
             maxOf(
-                kotlin.math.abs(cpu.min.x - bentImport.boundsMin.x),
-                kotlin.math.abs(cpu.max.x - bentImport.boundsMax.x),
-                kotlin.math.abs(cpu.min.y - bentImport.boundsMin.y),
-                kotlin.math.abs(cpu.max.y - bentImport.boundsMax.y),
+                abs(cpu.min.x - bentImport.boundsMin.x),
+                abs(cpu.max.x - bentImport.boundsMax.x),
+                abs(cpu.min.y - bentImport.boundsMin.y),
+                abs(cpu.max.y - bentImport.boundsMax.y),
             ),
         ),
 )

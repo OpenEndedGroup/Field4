@@ -23,7 +23,7 @@ val bends =
     [stops[3], stops[7], stops[10]].map { loc ->
         val r = 1.0 / loc.signedCurvature2D
         fline {
-            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, kotlin.math.abs(r))
+            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, abs(r))
             thickness = 1.0
             color = vec(1.0, 0.6, 0.2, 0.8)
         }

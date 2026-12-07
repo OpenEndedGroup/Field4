@@ -645,7 +645,7 @@ drag(
     (m[1] + m[3]) / 2 - 10,
     "mover to left's edge",
 )
-check(kotlin.math.abs(rect("mover")[0] - l[0]) < 1.0) { "mover did not snap to left's edge" }
+check(abs(rect("mover")[0] - l[0]) < 1.0) { "mover did not snap to left's edge" }
 // Even spacing: into the gap, a little off centre and a little low.
 m = rect("mover")
 val r = rect("right")
@@ -659,11 +659,11 @@ drag(
     "mover into the gap",
 )
 m = rect("mover")
-check(kotlin.math.abs((m[0] - l[2]) - (r[0] - m[2])) < 1.0) { "mover is not evenly spaced: $m" }
+check(abs((m[0] - l[2]) - (r[0] - m[2])) < 1.0) { "mover is not evenly spaced: $m" }
 // Resize: narrow's right edge out to just short of mover's.
 val n = rect("narrow")
 drag(n[2] - 3, (n[1] + n[3]) / 2, m[2] - 5, (n[1] + n[3]) / 2, "narrow's right edge")
-check(kotlin.math.abs(rect("narrow")[2] - m[2]) < 1.0) { "narrow's right edge did not snap to mover's" }
+check(abs(rect("narrow")[2] - m[2]) < 1.0) { "narrow's right edge did not snap to mover's" }
 ui.pause(800)
 ```
 

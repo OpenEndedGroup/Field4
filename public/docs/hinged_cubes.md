@@ -189,7 +189,7 @@ val cube = MagicPhotoCube.cells()
 val routes = [MagicPhotoCube.redGreenBlue(cube), MagicPhotoCube.blueRedGreen(cube)]
 var route = 0
 // How far each stage of the chosen route is made, 0 to 1.
-val made = doubleArrayOf(1.0, 0.5, 0.0)
+val made: DoubleArray = [1.0, 0.5, 0.0]
 
 // One polished metal cube per cell, each tinted so a reader can follow it through the folds.
 val block = boxMesh(0.96, 0.96, 0.96)

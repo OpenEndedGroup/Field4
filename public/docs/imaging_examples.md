@@ -171,7 +171,7 @@ val src =
         if (x in 120..185 && y in 30..95) v = 0.68f
         val tx = x - 210.0
         val ty = y - 40.0
-        if (ty in 0.0..60.0 && kotlin.math.abs(tx) <= ty * 0.5) v = 0.95f
+        if (ty in 0.0..60.0 && abs(tx) <= ty * 0.5) v = 0.95f
         v
     }
 
@@ -368,7 +368,7 @@ a single level cannot recover comes back to within half a pixel with four.
 // Two frames related by a transform we choose, so the answer is known in advance.
 val a =
     Img.generate(200, 200) { x, y ->
-        (0.5 + 0.24 * kotlin.math.sin(x * 0.21) * kotlin.math.cos(y * 0.17) + 0.16 * kotlin.math.sin((x + y) * 0.11))
+        (0.5 + 0.24 * sin(x * 0.21) * cos(y * 0.17) + 0.16 * sin((x + y) * 0.11))
             .toFloat()
             .coerceIn(0f, 1f)
     }

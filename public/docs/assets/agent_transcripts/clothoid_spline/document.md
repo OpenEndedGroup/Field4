@@ -46,7 +46,7 @@ them, drawn in their cells; C reads their widths. Edit a point and both curves f
 B4 reads box 1's knots by name, and B5 is a clothoid through those.
 
 ```edn [field-box id="clothoid-spline-sheet" role="properties"]
-{"id" "clothoid-spline-sheet" "index" 1 "name" "7 - Splines in a spreadsheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Splines in a spreadsheet" "_tombstone" false "frame" #afield/rect [1500.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-sheet_code_.kt" "lines" 46 "characters" 1627 "sha256" "6a35cd6137c037b87649657c287c6b7719ac1ce9dbe5b24ad62dc9f4ec6f0497"}]}
+{"id" "clothoid-spline-sheet" "index" 1 "name" "7 - Splines in a spreadsheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Splines in a spreadsheet" "_tombstone" false "frame" #afield/rect [1500.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-sheet_code_.kt" "lines" 46 "characters" 1615 "sha256" "26079db9ff24afa6369cde86479858066a9b828cd58ff74c1d30d58370e772b6"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-sheet" name="code" path="clothoid-spline-sheet_code_.kt"]
@@ -95,7 +95,7 @@ lines(
     fitToSize = true,
 )
 check(sheetCellValue("B5") is FLine) { "B5 should be a spline through box 1's knots: ${sheetCell("B5")}" }
-check(kotlin.math.abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
+check(abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
 ```
 
 ## 3. 3 - A closed round shape
@@ -134,11 +134,11 @@ lines(fill, comb, shape, dots, w = 420.0, h = 320.0, fitToSize = true)
 <!-- field-box id="clothoid-spline-vs-cubic" index="3" -->
 
 ```edn [field-box id="clothoid-spline-vs-cubic" role="properties"]
-{"id" "clothoid-spline-vs-cubic" "index" 3 "name" "1 - Clothoid vs cubic, with combs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Clothoid vs cubic, with combs" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-vs-cubic_code_.kt" "lines" 32 "characters" 1119 "sha256" "5169463402a8e919386de90203a5df634f4e92e3b715e6e5c2c70dd530a615a4"}]}
+{"id" "clothoid-spline-vs-cubic" "index" 3 "name" "1 - Clothoid vs cubic, with combs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Clothoid vs cubic, with combs" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-vs-cubic_code_.kt" "lines" 32 "characters" 1107 "sha256" "dd45b65adcd202f44babb1fc8bf561178cddbeeb231f1a3289ba5653308b91d1"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-vs-cubic" name="code" path="clothoid-spline-vs-cubic_code_.kt"]
-val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * kotlin.math.sin(i * 0.9)) }
+val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * sin(i * 0.9)) }
 
 val cubic = cubicSplineFrom(knots).apply {
     thickness = 3.0
@@ -206,14 +206,14 @@ lines(dComb, sComb, d, s, w = 420.0, h = 320.0, fitToSize = true)
 <!-- field-box id="clothoid-spline-circle" index="5" -->
 
 ```edn [field-box id="clothoid-spline-circle" role="properties"]
-{"id" "clothoid-spline-circle" "index" 5 "name" "2 - Points on a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Points on a circle" "_tombstone" false "frame" #afield/rect [540.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-circle_code_.kt" "lines" 17 "characters" 604 "sha256" "f82082576d7ac113539742206e3e032181c0d05202065cec9e56b92ffb390ec5"}]}
+{"id" "clothoid-spline-circle" "index" 5 "name" "2 - Points on a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Points on a circle" "_tombstone" false "frame" #afield/rect [540.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-circle_code_.kt" "lines" 17 "characters" 556 "sha256" "4b38d54631ebae26584309014d4cc76a0f88a85db0517b7057929288c987683f"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-circle" name="code" path="clothoid-spline-circle_code_.kt"]
 val knots =
     (0 until 7).map { i ->
-        val a = 2 * kotlin.math.PI * i / 7 + 0.3 * kotlin.math.sin(i * 1.7)
-        vec(200 + 100 * kotlin.math.cos(a), 150 + 100 * kotlin.math.sin(a))
+        val a = 2 * PI * i / 7 + 0.3 * sin(i * 1.7)
+        vec(200 + 100 * cos(a), 150 + 100 * sin(a))
     }
 
 val round = clothoidSplineFrom(knots, closed = true).apply {

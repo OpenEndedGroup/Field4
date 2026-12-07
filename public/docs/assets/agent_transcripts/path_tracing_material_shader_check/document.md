@@ -32,7 +32,7 @@ start(renderer::run)
 <!-- field-box id="path_trace_material_check" index="1" -->
 
 ```edn [field-box id="path_trace_material_check" role="properties"]
-{"id" "path_trace_material_check" "index" 1 "name" "editable-material-check" "parents" ["root" "path_trace_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "path_trace_renderer"} "name" "editable-material-check" "_tombstone" false "frame" #afield/rect [320.0 180.0 360.0 120.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "path_trace_material_check_compute_.glsl" "lines" 3 "characters" 112 "sha256" "f84237973383a2b88ee8701b1b0aa3f83cdad1cc9729d6e3bc29e03819860561"} {"name" "code" "language" "kotlin" "path" "path_trace_material_check_code_.kt" "lines" 61 "characters" 2339 "sha256" "7dd505f973da96d7ea7fba78f04a3132fed7b0e0ff787079c60e25a8b13ee11b"}]}
+{"id" "path_trace_material_check" "index" 1 "name" "editable-material-check" "parents" ["root" "path_trace_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "path_trace_renderer"} "name" "editable-material-check" "_tombstone" false "frame" #afield/rect [320.0 180.0 360.0 120.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "path_trace_material_check_compute_.glsl" "lines" 3 "characters" 112 "sha256" "f84237973383a2b88ee8701b1b0aa3f83cdad1cc9729d6e3bc29e03819860561"} {"name" "code" "language" "kotlin" "path" "path_trace_material_check_code_.kt" "lines" 61 "characters" 2315 "sha256" "3a8d4d2df808bfaa6b401762ba01ba7860b0a2aca3f29a1d531a0d692a8ad96d"}]}
 ```
 
 ```glsl [field-property box="path_trace_material_check" name="compute" path="path_trace_material_check_compute_.glsl"]
@@ -71,7 +71,7 @@ val owner = ownerForTest()
 val verify: suspend () -> Unit = {
     PathTraceGpuSmoke.awaitSamples(tracer, 8)
     tracer.paused = true
-    check(kotlin.math.abs(tracer.readLinear()[0] - 2f) < 1e-5) { "Initial box material hook was not evaluated" }
+    check(abs(tracer.readLinear()[0] - 2f) < 1e-5) { "Initial box material hook was not evaluated" }
     val original = tracer.materialModule.current
     owner.setPropertyRaw("pathTracePaint", "invalid GLSL")
     check(!reloadComputeShader(owner))
@@ -94,7 +94,7 @@ val verify: suspend () -> Unit = {
     delay(100)
     PathTraceGpuSmoke.awaitSamples(tracer, 4)
     tracer.paused = true
-    check(kotlin.math.abs(tracer.readLinear()[0] - 3f) < 1e-5) {
+    check(abs(tracer.readLinear()[0] - 3f) < 1e-5) {
         "Reload retained old accumulation or failed to preserve push values"
     }
     println(

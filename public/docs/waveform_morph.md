@@ -1505,7 +1505,7 @@ val inside = extrapolationRow(0.65, 1.0)
 val outside = extrapolationRow(2.5, 2.2)
 fun normalized(table: FloatArray): FloatArray {
     val limited = limitHarmonics(table, 16)
-    val scale = 0.19 / kotlin.math.sqrt(limited.sumOf { it.toDouble() * it } / limited.size)
+    val scale = 0.19 / sqrt(limited.sumOf { it.toDouble() * it } / limited.size)
     return FloatArray(limited.size) { (limited[it] * scale).toFloat() }
 }
 val low = normalized(inside)

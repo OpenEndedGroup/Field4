@@ -79,7 +79,7 @@ val ends =
 ends.forEach { (t, want) ->
     val got = rasters.getValue(t)
     var worst = 0.0f
-    for (i in want.indices) worst = maxOf(worst, kotlin.math.abs(want[i] - got[i]))
+    for (i in want.indices) worst = maxOf(worst, abs(want[i] - got[i]))
     println("at blend %.1f the one program differs from the keyframe it should be by %.4f".format(t, worst))
 }
 println()

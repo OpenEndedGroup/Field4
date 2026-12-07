@@ -7,7 +7,7 @@ for (e in score.events) {
     val kind = e.mark.kind
     if (kind == MarkType.TEXT || kind == MarkType.FRAME || kind == MarkType.ARROW) continue // labels, not notes
     if (e.end <= e.start) continue // no width, no time
-    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && kotlin.math.abs(e.endValue - e.value) > 0.5
+    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && abs(e.endValue - e.value) > 0.5
     if (!moving) { // a rectangle, or a level line: one note
         notes += TimedNote(e.start, e.end, e.value)
         continue

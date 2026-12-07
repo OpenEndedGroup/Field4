@@ -1,7 +1,7 @@
 val knots =
     (0 until 7).map { i ->
-        val a = 2 * kotlin.math.PI * i / 7 + 0.3 * kotlin.math.sin(i * 1.7)
-        vec(200 + 100 * kotlin.math.cos(a), 150 + 100 * kotlin.math.sin(a))
+        val a = 2 * PI * i / 7 + 0.3 * sin(i * 1.7)
+        vec(200 + 100 * cos(a), 150 + 100 * sin(a))
     }
 
 val round = clothoidSplineFrom(knots, closed = true).apply {

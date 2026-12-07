@@ -2097,7 +2097,7 @@ fun point(fraction: Double): Pair<Double, Double> {
 fun value(): Double =
     ui.eval("return document.querySelector('.field-slider').dataset.value").toString().trim('"').toDouble()
 
-check(kotlin.math.abs(value() - 0.35) < 0.001)
+check(abs(value() - 0.35) < 0.001)
 val from = point(0.35)
 val to = point(0.75)
 val firstHit =
@@ -2143,7 +2143,7 @@ val hit =
 check("true" in hit) { "slider track occluded at $reset: $hit" }
 ui.doubleClickAt(reset.first, reset.second)
 ui.pause(200)
-check(kotlin.math.abs(value() - 0.35) < 0.001) {
+check(abs(value() - 0.35) < 0.001) {
     "double-click did not restore the starting value: value=${value()}, default=${ui.eval("return document.querySelector('.field-slider').dataset.default")}"
 }
 ui.moveMouse(790.0, 420.0, 8)
@@ -2230,7 +2230,7 @@ repeat(5) {
     ui.pause(120)
 }
 val nudged = xy()
-check(kotlin.math.abs(nudged[0] - (pressed[0] - 0.05)) < 0.006) { "arrows did not nudge: $pressed -> $nudged" }
+check(abs(nudged[0] - (pressed[0] - 0.05)) < 0.006) { "arrows did not nudge: $pressed -> $nudged" }
 
 val start = at(0.3, 0.7)
 ui.moveMouse(start.first, start.second, 6)
@@ -2238,14 +2238,14 @@ ui.down("Shift")
 ui.mouseDown()
 for (step in 1..30) {
     val a = step / 30.0 * Math.PI
-    ui.moveMouse(start.first + 60 * kotlin.math.sin(a), start.second - 60 * (1 - kotlin.math.cos(a)) / 2, 1)
+    ui.moveMouse(start.first + 60 * sin(a), start.second - 60 * (1 - cos(a)) / 2, 1)
     ui.pause(60)
 }
 ui.mouseUp()
 ui.up("Shift")
 ui.pause(600)
 val fine = xy()
-check(kotlin.math.abs(fine[0] - nudged[0]) < 0.12 && kotlin.math.abs(fine[1] - nudged[1]) < 0.12 && fine != nudged) {
+check(abs(fine[0] - nudged[0]) < 0.12 && abs(fine[1] - nudged[1]) < 0.12 && fine != nudged) {
     "shift-drag was not fine and relative: $nudged -> $fine"
 }
 ui.moveMouse(900.0, 700.0, 4)
@@ -2612,7 +2612,7 @@ check("true" in hit) { "slider start is covered at $start: $hit" }
 ui.moveMouse(start.first, start.second, 8)
 ui.mouseDown()
 for (step in 0..60) {
-    val f = 0.33 + 0.55 * kotlin.math.sin(step / 60.0 * 1.5 * Math.PI).let { it * it }
+    val f = 0.33 + 0.55 * sin(step / 60.0 * 1.5 * Math.PI).let { it * it }
     val p = point(f)
     ui.moveMouse(p.first, p.second, 1)
     ui.pause(40)

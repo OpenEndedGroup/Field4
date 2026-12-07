@@ -119,7 +119,7 @@ val ukf = UnscentedKalmanFilter(
 val trueX = mutableListOf<Double>()
 val measuredX = mutableListOf<Double>()
 val estimatedX = mutableListOf<Double>()
-var truth = doubleArrayOf(1.12, 1.05, 0.98)
+var truth: DoubleArray = [1.12, 1.05, 0.98]
 
 repeat(360) { i ->
     val forcing = 0.020 * sin(i * 0.045)
@@ -410,7 +410,7 @@ val betaSigma = mutableListOf<Double>()
 val particleSnapshots = mutableListOf<ParticleSnapshot>()
 val snapshotSteps = setOf(0, 350, 700, 1055, 1200, 1600, 2200, 2800, 3199)
 
-var truth = doubleArrayOf(1.10, 1.08, 1.05)
+var truth: DoubleArray = [1.10, 1.08, 1.05]
 var lastMeasurement = truth[1]
 var olderMeasurement = truth[2]
 repeat(3200) { i ->

@@ -178,7 +178,7 @@ run {
 <!-- field-box id="fillet_ladder" index="2" -->
 
 ```edn [field-box id="fillet_ladder" role="properties"]
-{"id" "fillet_ladder" "index" 2 "name" "How round can it go" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "How round can it go" "_tombstone" false "frame" #afield/rect [2080.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fillet_ladder_code_.kt" "lines" 155 "characters" 6458 "sha256" "bb5e1b8d838ff768eaf73b52e8fd4a3290a2e9de752a308ee69c5e67e6a09118"}]}
+{"id" "fillet_ladder" "index" 2 "name" "How round can it go" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "How round can it go" "_tombstone" false "frame" #afield/rect [2080.0 80.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fillet_ladder_code_.kt" "lines" 155 "characters" 6434 "sha256" "6eb5f588fd40d7e2688279c8fdce1064a2f8a7c625a0312cd073871587f263a5"}]}
 ```
 
 ```kotlin [field-property box="fillet_ladder" name="code" path="fillet_ladder_code_.kt"]
@@ -212,7 +212,7 @@ val parts = [
         val r = 10.0
         val hexagon =
             (0 until 6).flatMap { k ->
-                [r * kotlin.math.cos(k * Math.PI / 3), r * kotlin.math.sin(k * Math.PI / 3)]
+                [r * cos(k * Math.PI / 3), r * sin(k * Math.PI / 3)]
             }
         extrude(sketch { polygon(*hexagon.toDoubleArray()) }, "8")
         extrude(sketch { circle(0.0, 0.0, 5.0) }, "40", SolidCraftOperation.CUT, symmetric = true)

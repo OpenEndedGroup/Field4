@@ -145,7 +145,7 @@ operations:
                   val r = 10.0
                   val hexagon =
                       (0 until 6).flatMap { k ->
-                          [r * kotlin.math.cos(k * Math.PI / 3), r * kotlin.math.sin(k * Math.PI / 3)]
+                          [r * cos(k * Math.PI / 3), r * sin(k * Math.PI / 3)]
                       }
                   extrude(sketch { polygon(*hexagon.toDoubleArray()) }, "8")
                   extrude(sketch { circle(0.0, 0.0, 5.0) }, "40", SolidCraftOperation.CUT, symmetric = true)

@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="inverse" index="0" -->
 
 ```edn [field-box id="inverse" role="properties"]
-{"id" "inverse" "index" 0 "name" "2 - Inverse design - let a gradient find the numbers" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Inverse design - let a gradient find the numbers" "_tombstone" false "frame" #afield/rect [780.0 40.0 700.0 470.0] "preamble" ""} "blockProperties" [{"name" "code" "language" "kotlin" "path" "inverse_code_.kt" "lines" 84 "characters" 3427 "sha256" "cdec1cd178f71d7c36590289ed7c99746f0969fbd7526be03f1fc9b84872245b"}]}
+{"id" "inverse" "index" 0 "name" "2 - Inverse design - let a gradient find the numbers" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Inverse design - let a gradient find the numbers" "_tombstone" false "frame" #afield/rect [780.0 40.0 700.0 470.0] "preamble" ""} "blockProperties" [{"name" "code" "language" "kotlin" "path" "inverse_code_.kt" "lines" 84 "characters" 3403 "sha256" "8ed7df55b672061c8614fd38d4601e627608fde8c5659bd56c3401e8f6ffbbac"}]}
 ```
 
 ```kotlin [field-property box="inverse" name="code" path="inverse_code_.kt"]
@@ -49,7 +49,7 @@ println("is the seed's loss, not a number somebody wrote down last week.")
 println()
 println("truth was  ${truth.joinToString(", ")}")
 println("recovered  ${fit.values.joinToString(", ") { it.f9 }}")
-println("error      ${truth.indices.joinToString(", ") { "%.2e".format(kotlin.math.abs(fit.values[it] - truth[it])) }}")
+println("error      ${truth.indices.joinToString(", ") { "%.2e".format(abs(fit.values[it] - truth[it])) }}")
 println()
 
 // The fitted answer is an ordinary SolidExpr again — not a bag of numbers — so it goes
@@ -61,7 +61,7 @@ println()
 
 // Log scale, because the descent covers twenty orders of magnitude and a linear axis
 // would be a vertical line at iteration 0 followed by a flat one.
-showSignals("ln(loss)" to fit.run.losses.map { kotlin.math.ln(it + 1e-30) })
+showSignals("ln(loss)" to fit.run.losses.map { ln(it + 1e-30) })
 
 val view = MeshView(yawDegrees = 32.0, pitchDegrees = 22.0, width = 660, height = 430)
 showMesh(

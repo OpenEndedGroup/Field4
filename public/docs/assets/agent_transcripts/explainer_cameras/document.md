@@ -2157,7 +2157,7 @@ loop {
 <!-- field-box id="ec_dispersion" index="25" -->
 
 ```edn [field-box id="ec_dispersion" role="properties"]
-{"id" "ec_dispersion" "index" 25 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "238d4e8192257c06900b81fc30877011dde0372090d6a9a55d4a96cea2a1c439"}]}
+{"id" "ec_dispersion" "index" 25 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "e94e848a153e706f3f62f61394842e1490d43c5519e494bd63b5ac8c5ba35701"}]}
 ```
 
 ```kotlin [field-property box="ec_dispersion" name="code" path="ec_dispersion_code_.kt"]
@@ -2185,9 +2185,9 @@ fun hit(px: Double, py: Double, dx: Double, dy: Double, a: DoubleArray, b: Doubl
 }
 
 fun prism() {
-    val a = doubleArrayOf(320.0, 50.0)
-    val b = doubleArrayOf(190.0, 275.0)
-    val c = doubleArrayOf(450.0, 275.0)
+    val a: DoubleArray = [320.0, 50.0]
+    val b: DoubleArray = [190.0, 275.0]
+    val c: DoubleArray = [450.0, 275.0]
     val parts = mutableListOf(
         fline {
             moveTo(a[0], a[1])

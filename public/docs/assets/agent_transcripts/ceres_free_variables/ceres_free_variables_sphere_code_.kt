@@ -137,11 +137,11 @@ if (backend == null) {
             return det(c) / d
         }
         val c = Vec3(column(0), column(1), column(2))
-        return c to kotlin.math.sqrt(n2(Vec3(data[0].x - c.x, data[0].y - c.y, data[0].z - c.z)))
+        return c to sqrt(n2(Vec3(data[0].x - c.x, data[0].y - c.y, data[0].z - c.z)))
     }
 
     val (trueCentre, trueRadius) = closedForm()
-    val centreError = kotlin.math.sqrt(
+    val centreError = sqrt(
         (centre.x - trueCentre.x) * (centre.x - trueCentre.x) +
             (centre.y - trueCentre.y) * (centre.y - trueCentre.y) +
             (centre.z - trueCentre.z) * (centre.z - trueCentre.z),
@@ -152,7 +152,7 @@ if (backend == null) {
         ${data.size} fixed points, two free variables, no point unknowns at all
         ceres       centre (${centre.x.f9}, ${centre.y.f9}, ${centre.z.f9})  radius ${radius.f9}
         closed form centre (${trueCentre.x.f9}, ${trueCentre.y.f9}, ${trueCentre.z.f9})  radius ${trueRadius.f9}
-        centre off by ${"%.2e".format(centreError)}, radius off by ${"%.2e".format(kotlin.math.abs(radius - trueRadius))}
+        centre off by ${"%.2e".format(centreError)}, radius off by ${"%.2e".format(abs(radius - trueRadius))}
         ${result.summary}""".trimIndent(),
     )
 
@@ -175,11 +175,11 @@ if (backend == null) {
     val shell = buildList {
         for (k in 1..7) {
             val phi = Math.PI * k / 8.0
-            val z = radius * kotlin.math.cos(phi)
-            val ring = radius * kotlin.math.sin(phi)
+            val z = radius * cos(phi)
+            val ring = radius * sin(phi)
             add(
                 circle { t ->
-                    Vec3(centre.x + ring * kotlin.math.cos(t), centre.y + ring * kotlin.math.sin(t), centre.z + z)
+                    Vec3(centre.x + ring * cos(t), centre.y + ring * sin(t), centre.z + z)
                 },
             )
         }
@@ -187,11 +187,11 @@ if (backend == null) {
             val theta = Math.PI * k / 8.0
             add(
                 circle { t ->
-                    val ring = radius * kotlin.math.sin(t)
+                    val ring = radius * sin(t)
                     Vec3(
-                        centre.x + ring * kotlin.math.cos(theta),
-                        centre.y + ring * kotlin.math.sin(theta),
-                        centre.z + radius * kotlin.math.cos(t),
+                        centre.x + ring * cos(theta),
+                        centre.y + ring * sin(theta),
+                        centre.z + radius * cos(t),
                     )
                 },
             )

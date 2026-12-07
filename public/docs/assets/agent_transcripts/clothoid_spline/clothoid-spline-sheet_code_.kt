@@ -43,4 +43,4 @@ lines(
     fitToSize = true,
 )
 check(sheetCellValue("B5") is FLine) { "B5 should be a spline through box 1's knots: ${sheetCell("B5")}" }
-check(kotlin.math.abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
+check(abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }

@@ -88,7 +88,7 @@ val evenOdd = rasterizeText(layout, 900, 460, window = window, fillRule = TextFi
 :::fold measure the ink and the worst per-pixel disagreement, then draw the three cells
 var worst = 0.0
 for (y in 0 until withConvention.height) for (x in 0 until withConvention.width) {
-    worst = maxOf(worst, kotlin.math.abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
+    worst = maxOf(worst, abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
 }
 // Captions are drawn by montage's own 5x7 bitmap table and are clipped to the cell, so keep
 // them short enough to survive.
@@ -255,7 +255,7 @@ val onWave = layoutText("a rolling line of type", face, tracking = 2.0).onCurve(
 showImgGrid(
     "circumference %.1f vs width %.1f".format(circle.arcLength(), ring.advanceWidth) to
         rasterizeText(onCircle, 620, 620),
-    "%d of %d glyphs turned".format(onWave.glyphs.count { kotlin.math.abs(it.rotation) > 0.05 }, onWave.glyphs.size) to
+    "%d of %d glyphs turned".format(onWave.glyphs.count { abs(it.rotation) > 0.05 }, onWave.glyphs.size) to
         rasterizeText(onWave, 620, 620),
     channel = "rasters",
     columns = 2,
@@ -335,10 +335,10 @@ animate {
     val elapsed = AnimationClock.nowSeconds() - started
     layout.eachGlyph { i ->
         val w = waveAt(elapsed, i)
-        rotation = 0.42 * kotlin.math.sin(w)
-        val s = 1.0 + 0.22 * kotlin.math.cos(w)
+        rotation = 0.42 * sin(w)
+        val s = 1.0 + 0.22 * cos(w)
         scale = vec(s, s)
-        offset = vec(0.0, 30.0 * kotlin.math.sin(w * 1.3))
+        offset = vec(0.0, 30.0 * sin(w * 1.3))
     }
     showImgGrid(
         "t = %.1fs".format(elapsed) to rasterizeText(layout, 1100, 420, window = window),
@@ -402,7 +402,7 @@ showMesh(
     title = "extruded from the same contours the raster filled",
     caption =
         "'o': ink area × depth = %.0f, mesh volume %.0f, relative difference %.2e"
-            .format(expected, measured, kotlin.math.abs(expected - measured) / expected),
+            .format(expected, measured, abs(expected - measured) / expected),
 )
 :::endfold
 ```

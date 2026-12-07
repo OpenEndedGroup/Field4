@@ -47,7 +47,7 @@ mixed.cells.forEach { cell ->
         val p = piece.samplePoint()
         val own = score(sites[cell.siteIndex], p)
         val other = score(sites[piece.neighborSite], p)
-        worstTie = maxOf(worstTie, kotlin.math.abs(own - other) / maxOf(1.0, own))
+        worstTie = maxOf(worstTie, abs(own - other) / maxOf(1.0, own))
     }
 }
 println()

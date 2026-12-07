@@ -298,12 +298,12 @@ go {
 
         // Scaling: a 60 × 60 plate with N holes, cut one after another.
         fun centres(n: Int): List<Pair<Double, Double>> {
-            val k = kotlin.math.sqrt(n.toDouble()).toInt()
+            val k = sqrt(n.toDouble()).toInt()
             return (0 until n).map { i -> (-30.0 + 60.0 * (i % k + 0.5) / k) to (-30.0 + 60.0 * (i / k + 0.5) / k) }
         }
         for (n in ns) {
             val holes = centres(n)
-            val d = 24.0 / kotlin.math.sqrt(n.toDouble())
+            val d = 24.0 / sqrt(n.toDouble())
             val sr = bench(warm = 1, runs = 10) {
                 var part = Brep.extrudeRect(60, 60, 8, feature = "plate")
                 holes.forEachIndexed { i, (x, y) ->

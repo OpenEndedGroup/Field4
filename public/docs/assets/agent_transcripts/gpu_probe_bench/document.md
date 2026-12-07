@@ -51,7 +51,7 @@ gradient is a backward difference, so the two are exact adjoints and div.grad is
 precisely the 5-point Laplacian the Jacobi sweeps invert.
 
 ```edn [field-box id="probe_chain" role="properties"]
-{"id" "probe_chain" "index" 1 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 230 "characters" 8455 "sha256" "c63348a7d82ad446a8718570166428bed2813398b4119c2178383bf04a83765b"}]}
+{"id" "probe_chain" "index" 1 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 230 "characters" 8359 "sha256" "58ff348bd3ab591cc97bf56fe0a60112a0e11a7364546bb83d8a5f024388d16f"}]}
 ```
 
 ```kotlin [field-property box="probe_chain" name="code" path="probe_chain_code_.kt"]
@@ -146,12 +146,12 @@ for (j in 0 until N) for (i in 0 until N) {
     val y = (j + 0.5) / N
     val o = (j * N + i) * 4
     seeded[o] =
-        (kotlin.math.sin(2 * Math.PI * x * 3) * kotlin.math.cos(2 * Math.PI * y * 2) +
-                0.5 * kotlin.math.sin(2 * Math.PI * x * 9))
+        (sin(2 * Math.PI * x * 3) * cos(2 * Math.PI * y * 2) +
+                0.5 * sin(2 * Math.PI * x * 9))
             .toFloat()
     seeded[o + 1] =
-        (kotlin.math.cos(2 * Math.PI * x * 2) * kotlin.math.sin(2 * Math.PI * y * 3) +
-                0.5 * kotlin.math.sin(2 * Math.PI * y * 7))
+        (cos(2 * Math.PI * x * 2) * sin(2 * Math.PI * y * 3) +
+                0.5 * sin(2 * Math.PI * y * 7))
             .toFloat()
 }
 probe.upload(velocity, seeded)
@@ -175,7 +175,7 @@ fun divergenceOf(f: FloatArray): FloatArray {
 
 fun maxAbs(a: FloatArray): Float {
     var m = 0f
-    for (v in a) if (v.isFinite()) m = maxOf(m, kotlin.math.abs(v))
+    for (v in a) if (v.isFinite()) m = maxOf(m, abs(v))
     return m
 }
 
@@ -228,7 +228,7 @@ frames {
         var worstErr = 0f
         var worstAt = -1
         for (id in 0 until CELLS) {
-            val e = kotlin.math.abs(gpuDiv[id * 4] - cpuDiv[id])
+            val e = abs(gpuDiv[id * 4] - cpuDiv[id])
             if (e > worstErr) {
                 worstErr = e
                 worstAt = id

@@ -422,7 +422,7 @@ val drawn =
             b.y + b.h <= top + (n + 1) * cell
     }
 // The demonstration: a1 b3 c5 e4 c3 d5 — the last move crosses the third.
-val demoCells = intArrayOf(0, 13, 26, 22, 14, 27)
+val demoCells: IntArray = [0, 13, 26, 22, 14, 27]
 notation("board") {
     stroke = "#5c7cfa"
     for (i in 0 until n) for (j in 0 until n) if ((i + j) % 2 == 0) {

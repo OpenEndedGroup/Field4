@@ -21,7 +21,7 @@ val minHz = 120.0
 val maxHz = 3900.0
 val freqs =
     FloatArray(numRes) { i ->
-        kotlin.math.exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
+        exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
     }
 val alphas = resonatorAlphaHeuristics(freqs, sampleRate)
 val hop = 256
@@ -32,7 +32,7 @@ fun ampAt(s: Int, kk: Int): Float {
     val base = s * 2 * numRes
     val re = flat[base + kk]
     val im = flat[base + numRes + kk]
-    return kotlin.math.sqrt(re * re + im * im)
+    return sqrt(re * re + im * im)
 }
 var maxA = 1e-9f
 for (s in 0 until slices) for (kk in 0 until numRes) {

@@ -1,7 +1,7 @@
 // Marching squares has exactly two decisions in it, and both are places where a plausible
 // implementation is quietly wrong. Each input below has an answer you already know.
 val plane: ScalarField2D = { x, _ -> x }
-val circle: ScalarField2D = { x, y -> kotlin.math.hypot(x, y) - 1.0 }
+val circle: ScalarField2D = { x, y -> hypot(x, y) - 1.0 }
 val saddle: ScalarField2D = { x, y -> x * y }
 
 /*
@@ -21,7 +21,7 @@ fun perimeter(loop: List<Vec2>): Double {
     for (i in loop.indices) {
         val a = loop[i]
         val b = loop[(i + 1) % loop.size]
-        total += kotlin.math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
+        total += hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
     }
     return total
 }

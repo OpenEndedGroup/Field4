@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="imaging_perf_boxblur" index="0" -->
 
 ```edn [field-box id="imaging_perf_boxblur" role="properties"]
-{"id" "imaging_perf_boxblur" "index" 0 "name" "boxBlur — running sum vs the box kernel, two independent definitions" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "boxBlur — running sum vs the box kernel, two independent definitions" "_tombstone" false "frame" #afield/rect [80.0 540.0 550.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_boxblur_code_.kt" "lines" 62 "characters" 2748 "sha256" "002fe5795affb9320b535fe45c1043a52a8aa9f6f1f0f1282d946aa27f19ff56"}]}
+{"id" "imaging_perf_boxblur" "index" 0 "name" "boxBlur — running sum vs the box kernel, two independent definitions" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "boxBlur — running sum vs the box kernel, two independent definitions" "_tombstone" false "frame" #afield/rect [80.0 540.0 550.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_boxblur_code_.kt" "lines" 62 "characters" 2736 "sha256" "42f03e0981415f2f4204f48ca68a84df896788151e1051c26f91f9685f07fffe"}]}
 ```
 
 ```kotlin [field-property box="imaging_perf_boxblur" name="code" path="imaging_perf_boxblur_code_.kt"]
@@ -40,7 +40,7 @@ val tRunning = bestTimeMs(repetitions = 5, warmup = 2) { src.boxBlur(r) }
 val tKernel = bestTimeMs(repetitions = 5, warmup = 2) { src.convolveSeparable(boxKernel1D(r), boxKernel1D(r)) }
 
 var worst = 0f
-for (i in running.data.indices) worst = maxOf(worst, kotlin.math.abs(running.data[i] - kernelled.data[i]))
+for (i in running.data.indices) worst = maxOf(worst, abs(running.data[i] - kernelled.data[i]))
 
 // Compare two radii on this machine. Running sums do constant work per pixel;
 // a separable kernel visits more taps as its radius grows.
@@ -84,7 +84,7 @@ println("across taps. Compare the timings at both radii before choosing an imple
 <!-- field-box id="imaging_perf_bilateral" index="1" -->
 
 ```edn [field-box id="imaging_perf_bilateral" role="properties"]
-{"id" "imaging_perf_bilateral" "index" 1 "name" "bilateral — a tabulated range weight instead of 169 exp() per pixel" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bilateral — a tabulated range weight instead of 169 exp() per pixel" "_tombstone" false "frame" #afield/rect [80.0 1000.0 550.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_bilateral_code_.kt" "lines" 52 "characters" 2468 "sha256" "bf515991330e39258b7be4007d680721dad4eb982b623beb932b4c7fc869dadf"}]}
+{"id" "imaging_perf_bilateral" "index" 1 "name" "bilateral — a tabulated range weight instead of 169 exp() per pixel" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bilateral — a tabulated range weight instead of 169 exp() per pixel" "_tombstone" false "frame" #afield/rect [80.0 1000.0 550.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_bilateral_code_.kt" "lines" 52 "characters" 2444 "sha256" "0fa17e529cea131c8a54d3b701be72eb71e7cfd5e4fb616f4a58c091e446c1c4"}]}
 ```
 
 ```kotlin [field-property box="imaging_perf_bilateral" name="code" path="imaging_perf_bilateral_code_.kt"]
@@ -127,7 +127,7 @@ showImgGrid(
     columns = 2,
     cellSide = 300,
 )
-val win = 2 * kotlin.math.max(1, kotlin.math.ceil(sigmaSpace * 2.0).toInt()) + 1
+val win = 2 * max(1, ceil(sigmaSpace * 2.0).toInt()) + 1
 println("bilateral ${noisy.width}x${noisy.height}, window ${win}x$win = ${win * win} taps per pixel")
 println("  bilateral                  ${tBil.f2} ms")
 println("  gaussianBlur (same sigma)  ${tGauss.f2} ms  — separable kernel")
@@ -147,7 +147,7 @@ println("distance — no abs, no sqrt — read with linear interpolation, worth 
 <!-- field-box id="imaging_perf_pyrdown" index="2" -->
 
 ```edn [field-box id="imaging_perf_pyrdown" role="properties"]
-{"id" "imaging_perf_pyrdown" "index" 2 "name" "pyrDown — fused decimation vs blur-then-throw-away" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pyrDown — fused decimation vs blur-then-throw-away" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_pyrdown_code_.kt" "lines" 60 "characters" 2555 "sha256" "1ffe5dc11126f6533a2041ee02930bccd5ea2597b7e481d9cd2f030b4c6bb47e"}]}
+{"id" "imaging_perf_pyrdown" "index" 2 "name" "pyrDown — fused decimation vs blur-then-throw-away" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pyrDown — fused decimation vs blur-then-throw-away" "_tombstone" false "frame" #afield/rect [80.0 80.0 440.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_perf_pyrdown_code_.kt" "lines" 60 "characters" 2471 "sha256" "96e0744493b374137e146af3896ef59441a66432335118fe5ca280a0e2bfc8c7"}]}
 ```
 
 ```kotlin [field-property box="imaging_perf_pyrdown" name="code" path="imaging_perf_pyrdown_code_.kt"]
@@ -161,9 +161,9 @@ visible as moire rather than hiding in a smooth gradient.
 val src =
     Img.generate(1280, 720) { x, y ->
         (0.5 +
-                0.22 * kotlin.math.sin(x * 0.018) * kotlin.math.cos(y * 0.015) +
-                0.16 * kotlin.math.sin((x + y) * 0.009) +
-                0.12 * kotlin.math.sin(x * 0.31) * kotlin.math.cos(y * 0.27))
+                0.22 * sin(x * 0.018) * cos(y * 0.015) +
+                0.16 * sin((x + y) * 0.009) +
+                0.12 * sin(x * 0.31) * cos(y * 0.27))
             .toFloat()
             .coerceIn(0f, 1f)
     }
@@ -193,13 +193,13 @@ vertical-then-horizontal, the naive one horizontal-then-vertical. Those commute 
 in real arithmetic, including at the borders, because the x and y clamps are independent.
 */
 var worst = 0f
-for (i in fused.data.indices) worst = maxOf(worst, kotlin.math.abs(fused.data[i] - naive.data[i]))
+for (i in fused.data.indices) worst = maxOf(worst, abs(fused.data[i] - naive.data[i]))
 
 showImgGrid(
     "source ${src.width}x${src.height}" to src,
     "pyrDown -> ${fused.width}x${fused.height}" to fused,
     "blur, then subsample" to naive,
-    "|fused - naive|, x2000" to fused.zip(naive) { a, b -> kotlin.math.abs(a - b) * 2000f },
+    "|fused - naive|, x2000" to fused.zip(naive) { a, b -> abs(a - b) * 2000f },
     columns = 2,
     cellSide = 300,
 )

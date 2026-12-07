@@ -232,7 +232,7 @@ is checkable, and this box checks it: one program, five draws, and the two ends
 compared pixel for pixel against the programs they are supposed to be.
 
 ```edn [field-box id="kfb_runtime" role="properties"]
-{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3261 "sha256" "d0c2e7b64a4714a1cd18a025c82f8aecc8efb4b08f02da37ba520a329383348f"}]}
+{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3249 "sha256" "28437345fda4e077e1f9e070e29fcb27955ac74afabb8bf07e40c9351d9e5be6"}]}
 ```
 
 ```kotlin [field-property box="kfb_runtime" name="code" path="kfb_runtime_code_.kt"]
@@ -317,7 +317,7 @@ val ends =
 ends.forEach { (t, want) ->
     val got = rasters.getValue(t)
     var worst = 0.0f
-    for (i in want.indices) worst = maxOf(worst, kotlin.math.abs(want[i] - got[i]))
+    for (i in want.indices) worst = maxOf(worst, abs(want[i] - got[i]))
     println("at blend %.1f the one program differs from the keyframe it should be by %.4f".format(t, worst))
 }
 println()

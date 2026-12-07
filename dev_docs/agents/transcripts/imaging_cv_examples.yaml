@@ -137,7 +137,7 @@ operations:
                   if (x in 1200..1850 && y in 300..950) v = 0.68f
                   val tx = x - 2100.0
                   val ty = y - 400.0
-                  if (ty in 0.0..600.0 && kotlin.math.abs(tx) <= ty * 0.5) v = 0.95f
+                  if (ty in 0.0..600.0 && abs(tx) <= ty * 0.5) v = 0.95f
                   v
               }
 
@@ -194,8 +194,8 @@ operations:
           }
           for (i in 0 until 3600) {
               val a = 2.0 * PI * i / 3600
-              val x = (600 + 220 * kotlin.math.cos(a)).toInt()
-              val y = (1500 + 220 * kotlin.math.sin(a)).toInt()
+              val x = (600 + 220 * cos(a)).toInt()
+              val y = (1500 + 220 * sin(a)).toInt()
               if (x in 0..1999 && y in 0..1999) lineMask.set(x, y, 0, 1f)
           }
           // threshold is a vote count, so it scales with the number of edge pixels on a line.
@@ -293,10 +293,10 @@ operations:
           val a =
               Img.generate(2000, 2000) { x, y ->
                   (0.5 +
-                          0.20 * kotlin.math.sin(x * 0.021) * kotlin.math.cos(y * 0.017) +
-                          0.14 * kotlin.math.sin((x + y) * 0.011) +
-                          0.10 * kotlin.math.sin(x * 0.21) * kotlin.math.cos(y * 0.17) +
-                          0.06 * kotlin.math.cos((x - 2.0 * y) * 0.07))
+                          0.20 * sin(x * 0.021) * cos(y * 0.017) +
+                          0.14 * sin((x + y) * 0.011) +
+                          0.10 * sin(x * 0.21) * cos(y * 0.17) +
+                          0.06 * cos((x - 2.0 * y) * 0.07))
                       .toFloat()
                       .coerceIn(0f, 1f)
               }

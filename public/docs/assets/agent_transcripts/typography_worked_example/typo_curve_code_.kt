@@ -13,7 +13,7 @@ val circle = textCircle(radius = ring.advanceWidth / (2 * Math.PI))
 val onCircle = ring.onCurve(circle, align = TextAlign.CENTER)
 println("circle circumference ${circle.arcLength().f1} vs layout width ${ring.advanceWidth.f1}")
 println(
-    "${onCircle.glyphs.count { kotlin.math.abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
+    "${onCircle.glyphs.count { abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
 )
 
 val wave = fline {

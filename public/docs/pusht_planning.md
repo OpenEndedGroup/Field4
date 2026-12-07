@@ -124,7 +124,7 @@ import afield.ai.planning.*
 
 // A T at rest, the pusher below it, and a goal up and to the right, turned 70 degrees.
 val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
-val goal = doubleArrayOf(0.62, 0.62, 1.2)
+val goal: DoubleArray = [0.62, 0.62, 1.2]
 val planner = CemPlanner(PlanningModel.Exact)
 
 // Twelve decisions, each executed in the simulation; the last one keeps its rollouts for drawing.
@@ -191,7 +191,7 @@ showChart(
 )
 
 val world = PushT.at(0.38, 0.4, 0.0, 0.38, 0.22)
-val goal = doubleArrayOf(0.62, 0.62, 1.2)
+val goal: DoubleArray = [0.62, 0.62, 1.2]
 val planner = CemPlanner(PlanningModel.Learned(model))
 val trail = arrayListOf(world.state.copyOf())
 repeat(12) { i ->

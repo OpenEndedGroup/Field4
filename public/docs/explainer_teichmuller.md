@@ -296,7 +296,7 @@ val square = planeMesh(24, 24, 2.0, 2.0)
 val planar = square.toPlanarMesh()
 val disc =
     planar.boundary.associateWith { i ->
-        val r = kotlin.math.hypot(planar.x[i], planar.y[i])
+        val r = hypot(planar.x[i], planar.y[i])
         doubleArrayOf(planar.x[i] / r, planar.y[i] / r)
     }
 val map = harmonicMap(planar, disc)
@@ -310,7 +310,7 @@ for (i in 0 until square.vertexCount) {
 }
 val mapped = TriMesh(positions, square.indices.copyOf())
 val checker =
-    DoubleArray(square.vertexCount) { i -> kotlin.math.sin(6.0 * square.x(i)) * kotlin.math.sin(6.0 * square.y(i)) }
+    DoubleArray(square.vertexCount) { i -> sin(6.0 * square.x(i)) * sin(6.0 * square.y(i)) }
 val top = ThreeCameraSpec(yawDegrees = 0.0, pitchDegrees = 0.0)
 three(height = 340) {
     columns(2)

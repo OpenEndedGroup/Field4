@@ -46,7 +46,7 @@ val shaded = Solid.scope {
     )
     println(
         "   Field says volume ${plain.signedVolume().f4}, " +
-            "differing by ${"%.2e".format(kotlin.math.abs(plain.signedVolume() - solid.volume))}",
+            "differing by ${"%.2e".format(abs(plain.signedVolume() - solid.volume))}",
     )
 
     /*

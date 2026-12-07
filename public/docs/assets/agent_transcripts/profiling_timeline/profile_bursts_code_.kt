@@ -4,7 +4,7 @@ val quietMillis = 240
 var checksum = 0.0
 frames {
     while (frame()) {
-        repeat(iterations) { checksum += kotlin.math.cos(it.toDouble()) }
+        repeat(iterations) { checksum += cos(it.toDouble()) }
         delay(quietMillis)
     }
 }

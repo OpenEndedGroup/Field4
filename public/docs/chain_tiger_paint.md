@@ -117,7 +117,7 @@ fun knifed() = PaintCanvas(420, ground = PaintGround.Oil, view = view, sizeMm = 
 // Dabs of an upright brush, bigger in bigger shapes.
 fun dotted() = PaintCanvas(420, view = view, seed = 9).apply {
     for (l in doc.lines) if (l.filled)
-        stipple(l, l.color, size = (kotlin.math.sqrt(area(l)) / 12).coerceIn(3.0, 12.0), coverage = 0.8)
+        stipple(l, l.color, size = (sqrt(area(l)) / 12).coerceIn(3.0, 12.0), coverage = 0.8)
 }
 
 go {
@@ -179,7 +179,7 @@ fun washed() = PaintCanvas.paper(420, aspect = 1.0, sizeMm = 300.0, seed = 11, v
 // Painted quickly, then blown with a straw along every whisker and outline.
 fun blown() = PaintCanvas(420, view = view, seed = 12).apply {
     for (l in doc.lines) if (l.filled) {
-        val w = (kotlin.math.sqrt(area(l)) / 6).coerceIn(2.0, 24.0)
+        val w = (sqrt(area(l)) / 6).coerceIn(2.0, 24.0)
         work(
             l,
             l.color,

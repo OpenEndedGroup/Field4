@@ -138,7 +138,7 @@ operations:
               println(
                   "  volume      ${mesh.signedVolume().f3}   " +
                       "(Manifold said ${part.volume.f3}, differing by " +
-                      "${"%.2e".format(kotlin.math.abs(mesh.signedVolume() - part.volume))})",
+                      "${"%.2e".format(abs(mesh.signedVolume() - part.volume))})",
               )
               println(
                   "  and the shaded mesh: ${shaded.vertexCount} vertices against ${mesh.vertexCount}, " +
@@ -219,7 +219,7 @@ operations:
                   val tube = minorRadius - sqrt(q * q + z * z)
                   val s = 0.32
                   val g = sin(s * x) * cos(s * y) + sin(s * y) * cos(s * z) + sin(s * z) * cos(s * x)
-                  return tube - gyroid * minorRadius * kotlin.math.abs(g) * 0.5
+                  return tube - gyroid * minorRadius * abs(g) * 0.5
               }
               // ----------------------------------------------------------------------------------
 
