@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  */
 class SvgStreamTest {
 
-    private fun signature(f: FLine) = f.nodes.joinToString(";") { "${it::class.simpleName} ${it.to.x},${it.to.y}" } + "|${f.color}|${f.filled}"
+    private fun signature(f: FLine) = f.nodes.joinToString(";") { "${it::class.simpleName} ${it.toOrNull}" } + "|${f.color}|${f.filled}"
 
     @Test
     fun tigerInRandomChunksMatchesWholeParse() {
@@ -44,7 +44,7 @@ class SvgStreamTest {
         assertEquals(10.0, s.viewBox!![2])
         val got = s.feed("\"/><!-- a > b --><defs><path d=\"M9 9\"/></defs>")
         assertEquals(1, got.size)
-        assertEquals(5.0, got[0].nodes[0].to.x, 1e-9)
+        assertEquals(5.0, got[0].nodes[0].to.x.toDouble(), 1e-6)
         assertEquals(0, s.feed("</g></svg><path d=\"M0 0L1 1\"/>").size)
         assertTrue(s.finished)
     }
