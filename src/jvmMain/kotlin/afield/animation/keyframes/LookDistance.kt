@@ -239,6 +239,7 @@ private fun KValue.components(): DoubleArray? = when (this) {
 
 private fun KValue.sourceText(): String? = when (this) {
     is KValue.StackSL -> value
+    is KValue.Glsl -> value
     is KValue.SourceBlock -> source
     is KValue.SourceFunction -> source
     else -> null

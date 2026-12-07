@@ -66,7 +66,10 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
 import afield.lang.stacksl.compileStackSL
+import afield.graphics.shader.ShaderKind
+import afield.graphics.shader.ShaderSPIRVUtils
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -1212,5 +1215,144 @@ class KeyframeCodeBlendTest {
         assertEquals(4.0 * 1.5, mixed(4))
         val forked = kfFork(0.5, { left }, { right })
         assertEquals(2.0 * 2.0, kfCall(forked, 2), "a fork of two lambdas mixes their results instead of stepping")
+    }
+
+    // ---- GLSL shader keys ----------------------------------------------------------------------
+
+    /** A fragment shader with the blend push constant: [body] fills `outColor` from `fragUV`. */
+    private fun glslLook(body: String, extra: String = ""): String =
+        """
+        #version 450
+        layout(location = 0) in vec2 fragUV;
+        layout(location = 0) out vec4 outColor;
+        layout(push_constant) uniform Controls {
+            vec4 keyframeBlend;
+        } pc;
+        $extra
+        void main() {
+        $body
+        }
+        """.trimIndent()
+
+    private val stripes = glslLook("    float s = step(0.5, fract(fragUV.x * 4.0));\n    outColor = vec4(s * 1.0, s * 0.2, 0.1, 1.0);")
+    private val wider = glslLook("    float s = step(0.5, fract(fragUV.x * 2.0));\n    outColor = vec4(s * 0.2, s * 0.6, 0.9, 1.0);")
+    private val disc = glslLook("    float d = length(fragUV - vec2(0.5));\n    outColor = vec4(vec3(1.0 - smoothstep(0.2, 0.25, d)), 1.0);")
+
+    private fun glslRender(source: String, t: Double): CpuRaster {
+        val v = keyframeBlendVector(t)
+        return StackSLCpu.renderFragment(source, 16, 16, uniforms = mapOf("pc.keyframeBlend" to GlslValue.vec4(v.x, v.y, v.z, v.w)), parallel = false)
+    }
+
+    private fun assertCompiles(source: String) {
+        try {
+            ShaderSPIRVUtils.compileShader("keyframe_blend.frag", source, ShaderKind.FRAGMENT_SHADER)
+        } catch (t: Throwable) {
+            throw AssertionError("did not compile: ${t.message}\n$source", t)
+        }
+    }
+
+    private fun assertRastersClose(expected: CpuRaster, actual: CpuRaster, what: String) {
+        expected.rgba.indices.forEach { i ->
+            assertTrue(abs(expected.rgba[i] - actual.rgba[i]) < 1e-4f, "$what differs at channel $i: ${expected.rgba[i]} vs ${actual.rgba[i]}")
+        }
+    }
+
+    @Test
+    fun aGlslStepKeepsTheLeftShaderUntilOne() {
+        val scope = KeyframeScope()
+        val a = scope.Key(mutableMapOf("fragment" to GlslString(stripes)))
+        val b = scope.Key(mutableMapOf("fragment" to GlslString(wider)))
+        assertEquals(GlslString(stripes), scope.interpolate(a, b, 0.5)["fragment"])
+        assertEquals(GlslString(wider), scope.interpolate(a, b, 1.0)["fragment"])
+        assertEquals(CodeBlendLanguage.GLSL, scope.codeBlendPlans(a, b).getValue("fragment").language)
+    }
+
+    @Test
+    fun aGlslStaticBlendWritesTheNumbersIn() {
+        val plan = planGlslCodeBlend(stripes, wider, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertTrue(plan.divergences.isEmpty(), plan.describe())
+        val half = plan.bake(0.5)
+        assertTrue("fragUV.x * 3.0" in half, half)
+        assertTrue("vec4(s * 0.6, s * 0.4, 0.5, 1.0)" in half, half)
+        assertTrue("#version 450" in half && "location = 0" in half, "integers that agree are left as written")
+        assertCompiles(half)
+        assertEquals(stripes.replace(" ", ""), plan.bake(0.0).replace(" ", ""))
+    }
+
+    @Test
+    fun aGlslRuntimeBlendIsOneShaderThatIsBothEndpoints() {
+        val plan = planGlslCodeBlend(stripes, wider, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode, plan.describe())
+        val program = plan.runtimeSource
+        assertTrue("mix(4.0, 2.0, pc.keyframeBlend.x)" in program, program)
+        assertCompiles(program)
+        assertRastersClose(glslRender(stripes, 0.0), glslRender(program, 0.0), "runtime program at t = 0")
+        assertRastersClose(glslRender(wider, 1.0), glslRender(program, 1.0), "runtime program at t = 1")
+    }
+
+    @Test
+    fun aMovingGlslIntegerTurnsRuntimeIntoStatic() {
+        val loop = { n: Int -> glslLook("    float a = 0.0;\n    for (int i = 0; i < $n; i++) a += 0.1;\n    outColor = vec4(a);") }
+        val plan = planGlslCodeBlend(loop(2), loop(8), CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertEquals(CodeBlendSiteKind.INTEGER, plan.movingSites.single().kind)
+        assertTrue("i < 5;" in plan.bake(0.5), plan.bake(0.5))
+    }
+
+    @Test
+    fun aStructuralGlslDifferenceStepsAndPointsAtMix() {
+        val plan = planGlslCodeBlend(stripes, disc, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("MIX" in plan.downgradeReason, plan.downgradeReason)
+    }
+
+    @Test
+    fun aGlslMixRunsBothShadersAndMixesTheirOutputs() {
+        val plan = planGlslCodeBlend(stripes, disc, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        val program = plan.runtimeSource
+        assertTrue("outColor = mix(kfLeft_outColor, outColor, pc.keyframeBlend.x);" in program, program)
+        assertCompiles(program)
+        val l = glslRender(stripes, 0.0)
+        val r = glslRender(disc, 0.0)
+        assertRastersClose(l, glslRender(program, 0.0), "MIX at t = 0")
+        assertRastersClose(r, glslRender(program, 1.0), "MIX at t = 1")
+        val half = glslRender(program, 0.5)
+        half.rgba.indices.forEach { i ->
+            assertTrue(abs((l.rgba[i] + r.rgba[i]) / 2f - half.rgba[i]) < 1e-4f, "MIX at t = 0.5 is the average at channel $i")
+        }
+        assertCompiles(plan.bake(0.25))
+    }
+
+    @Test
+    fun aGlslMixIsRefusedWhenTheInterfacesDiffer() {
+        val other = glslLook("    outColor = vec4(1.0);", extra = "layout(location = 1) in vec3 normal;")
+        val plan = planGlslCodeBlend(stripes, other, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertNotNull(plan.refusal)
+        assertTrue("outside main()" in plan.refusal!!, plan.refusal)
+
+        val noBlend = { body: String -> "#version 450\nlayout(location = 0) out vec4 outColor;\nvoid main() { $body }" }
+        val unread = planGlslCodeBlend(noBlend("outColor = vec4(1.0);"), noBlend("outColor = vec4(0.0);"), CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertTrue("keyframeBlend" in unread.refusal.orEmpty(), unread.refusal)
+
+        val ints = { body: String -> "#version 450\nlayout(location = 0) out ivec4 id;\nlayout(push_constant) uniform C { vec4 keyframeBlend; } pc;\nvoid main() { $body }" }
+        val intOut = planGlslCodeBlend(ints("id = ivec4(1);"), ints("id = ivec4(2);"), CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertTrue("ivec4 id" in intOut.refusal.orEmpty(), intOut.refusal)
+    }
+
+    @Test
+    fun aGlslKeyPersistsAsCodeAndBlendsThroughTheScope() {
+        assertEquals(KValue.Glsl("void main(){}"), KValue.fromAny(GlslString("void main(){}")))
+        assertEquals(GlslString("x"), KValue.Glsl("x").toAny())
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+        val a = scope.Key(mutableMapOf("fragment" to GlslString(stripes)))
+        val b = scope.Key(mutableMapOf("fragment" to GlslString(disc)))
+        val at25 = scope.interpolate(a, b, 0.25)["fragment"]
+        val at75 = scope.interpolate(a, b, 0.75)["fragment"]
+        assertEquals(at25, at75, "a MIX shader does not depend on t, so the slot never recompiles")
+        assertFalse(at25 == a["fragment"])
     }
 }

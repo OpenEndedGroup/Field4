@@ -2788,6 +2788,30 @@ private fun stackAutoShaderTypeLabel(type: ShaderReloadType): String =
  */
 val stackAutoShaderUpdated = java.util.concurrent.CopyOnWriteArrayList<(box: Box, success: Boolean) -> Unit>()
 
+/**
+ * Write [source] into this box's own shader [property] (`fragment`, `vertex`, `compute`, `task`,
+ * `mesh`, or a ray-tracing stage) and queue the pipeline update that picks it up — the same coalesced,
+ * ABI-preserving background update a `stack.auto` assignment queues, so a source that keeps the
+ * shader's interface swaps in without rebuilding the module.
+ *
+ * This is the setter behind `KeyframeScope.shader`, and the reason a keyframed shader recompiles at
+ * all: assigning [Box.fragment] alone reloads nothing. Writing the text the box already holds is a
+ * no-op, which is what keeps a runtime code blend — the same text every frame — from recompiling.
+ * A compile error is reported on the property the way any shader error is, and the old pipeline keeps
+ * drawing. A source that changes the interface is refused by the update path; use *Reload Shader*.
+ */
+fun Box.updateShaderSource(property: String, source: String) {
+    if ((getPropertyRaw(property, null) as? String) == source) return
+    setPropertyRaw(property, source)
+    val type = when (baseShaderProperty(property)) {
+        "compute" -> ShaderReloadType.COMPUTE
+        "task", "mesh" -> ShaderReloadType.MESH
+        "vertex", "fragment" -> if (hasShaderSource(this, "mesh")) ShaderReloadType.MESH else ShaderReloadType.GRAPHICS
+        else -> ShaderReloadType.RAY_TRACING
+    }
+    requestStackAutoShaderUpdate(this, type)
+}
+
 private fun requestStackAutoShaderUpdate(box: Box, type: ShaderReloadType) {
     val updateKey = ShaderReloadKey(System.identityHashCode(box), type)
     val state = stackAutoShaderUpdateStates.computeIfAbsent(updateKey) {
