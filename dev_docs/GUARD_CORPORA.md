@@ -91,7 +91,7 @@ property that makes a page like this checkable by a person at all.
 | demos shipping a `build.yaml` | 15 | `git ls-files 'dev_docs/agents/demos/*/build.yaml'` | the population `test_demo_build_scripts.py` diffs against its `_code_.kt` sidecars |
 | entries on `public/docs/agent_transcripts.md` | 448 | `grep -oE '^### [a-z0-9_]+$' public/docs/agent_transcripts.md` | the top-level transcripts plus the bundled saved documents, both directions: `guard_corpora.py --check` fails on an entry that is neither and a transcript with no entry |
 | bundled saved documents | 4 | `sed -n '/^val BUNDLED_DOCUMENT_STARTING_POINTS/,/^)/p' src/jvmMain/kotlin/afield/document/workspace/dir.kt \| grep -oE '^ +"[a-z0-9_]+" to' \| cut -d'"' -f2` | the keys of `BUNDLED_DOCUMENT_STARTING_POINTS`, the registry the index's `<!-- transcript-index: bundled -->` section is held to: starting points that ship as saved documents, not transcripts. Read from the registry, not the page, so an entry added to that section with no document behind it is still an orphan. Until 2026-12-03 the index row said it must equal the transcript count, and these made it 4 larger |
-| materialized starting-point bundles | 436 | `ls -1d public/docs/assets/agent_transcripts/*/` | transcripts minus `AgentTranscriptMaterializer.EXCLUDE` |
+| materialized starting-point bundles | 437 | `ls -1d public/docs/assets/agent_transcripts/*/` | transcripts minus `AgentTranscriptMaterializer.EXCLUDE` |
 
 The two transcript counts are both right and they are not the same measurement: 546 = 444 + 102 under `docs_capture/`. If you quote one of them, say which.
 
