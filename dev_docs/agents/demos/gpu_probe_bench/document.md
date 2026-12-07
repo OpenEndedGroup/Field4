@@ -58,7 +58,7 @@ val Once.renderer by Onceing<Renderer>() /**/
 <!-- field-box id="probe_chain" index="2" -->
 
 ```edn [field-box id="probe_chain" role="properties"]
-{"id" "probe_chain" "index" 2 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0] "preamble" "" "nested" #{}} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 230 "characters" 8359 "sha256" "58ff348bd3ab591cc97bf56fe0a60112a0e11a7364546bb83d8a5f024388d16f"}]}
+{"id" "probe_chain" "index" 2 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0] "preamble" "" "nested" #{}} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 224 "characters" 8285 "sha256" "1153add037599d3a5da611bb9f0f75091e716a59219b0f8b28f1aa40b3085012"}]}
 ```
 
 ```kotlin [field-property box="probe_chain" name="code" path="probe_chain_code_.kt"]
@@ -152,14 +152,8 @@ for (j in 0 until N) for (i in 0 until N) {
     val x = (i + 0.5) / N
     val y = (j + 0.5) / N
     val o = (j * N + i) * 4
-    seeded[o] =
-        (sin(2 * Math.PI * x * 3) * cos(2 * Math.PI * y * 2) +
-                0.5 * sin(2 * Math.PI * x * 9))
-            .toFloat()
-    seeded[o + 1] =
-        (cos(2 * Math.PI * x * 2) * sin(2 * Math.PI * y * 3) +
-                0.5 * sin(2 * Math.PI * y * 7))
-            .toFloat()
+    seeded[o] = (sin(2 * Math.PI * x * 3) * cos(2 * Math.PI * y * 2) + 0.5 * sin(2 * Math.PI * x * 9)).toFloat()
+    seeded[o + 1] = (cos(2 * Math.PI * x * 2) * sin(2 * Math.PI * y * 3) + 0.5 * sin(2 * Math.PI * y * 7)).toFloat()
 }
 probe.upload(velocity, seeded)
 probe.fill(pressureA, 0f)

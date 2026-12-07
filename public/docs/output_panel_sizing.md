@@ -234,9 +234,11 @@ it comes back down to the short line:
 ```diffstatic_runner {data-lang=kotlin video="assets/output_panel_sizing/follow-down.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="10" timeout="180" w="1040" embed=true name="output-panel-sizing-follow-down" alt="One output panel labelled main. A fourteen-line list fills it, then a single short line replaces the list and the panel shrinks to fit a moment later, then a three-row table twelve columns wide widens the panel, then the short line returns and the panel shrinks back."}
 import kotlinx.coroutines.delay
 
-// One panel, three contents in turn: tall, then short, then a wide table, then short again.
-// A clock line at the top re-renders the panel five times a second.
-// The wide content is an HTML table on purpose: it is what is being sized (idiom-ok: html-table).
+/*
+One panel, three contents in turn: tall, then short, then a wide table, then short again.
+A clock line at the top re-renders the panel five times a second.
+The wide content is an HTML table on purpose: it is what is being sized (idiom-ok: html-table).
+*/
 val tall = (1..14).joinToString("") { "<div>line $it of a tall list</div>" }
 val short = "<div>one short line</div>"
 val wide =
