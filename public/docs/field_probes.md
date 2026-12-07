@@ -294,6 +294,7 @@ fun Box.fieldStatsHere(
     partialBinding: Int = 61,
     resultBinding: Int = 62,
     stateSlots: Int = 8, // GPU-side smoothed/EMA slots
+    maxGraphicsValues: Int = 1 shl 20, // values a channel may take from vertex/fragment/mesh/task shaders a frame
 ): ShaderFieldStats
 ```
 
@@ -360,6 +361,12 @@ void fieldStatsRecordVec4(uint firstChannel, vec4 value); // 4 consecutive chann
 // in main(), after computing the new velocity:
 fieldStatsRecord(0u, length(vel));
 ```
+
+A vertex, fragment, mesh or task shader can record too, with the same calls. Those stages cannot
+rely on subgroup operations, so there the recorder appends each value to a buffer with one atomic,
+and Field resets the block before the render pass and, after it, runs a compute pass that folds the
+values in. A channel takes up to `maxGraphicsValues` values a frame that way; the smoothing slots
+(`fieldStatsSmoothedMean`, `fieldStatsSmoothedQuantile`) are configured only from a compute shader.
 
 ### GLSL side: reading on the GPU
 

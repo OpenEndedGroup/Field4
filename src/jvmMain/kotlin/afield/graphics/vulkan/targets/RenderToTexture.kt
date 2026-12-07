@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.util.graphicsFieldStatsProducers
 import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.texture.endImageBarrierBatch
@@ -1731,6 +1732,14 @@ open class RenderToTexture(
                 }
             }
 
+            // Statistics blocks the pass's vertex, fragment, mesh and task shaders record into: reset
+            // before the pass and reduced after it, since a dispatch cannot go inside one.
+            val statsProducers = graphicsFieldStatsProducers(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            statsProducers.forEach { it.beforeGraphicsProducer(command, renderer) }
+
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
                 // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
@@ -1765,6 +1774,7 @@ open class RenderToTexture(
                 command.flushDeferredGraphicsHostReadBarriers()
                 probe?.endStatistics(command)
             }
+            statsProducers.forEach { it.afterGraphicsProducer(command, renderer) }
 
             CPUSpan.time(cpuFinish) {
                 // --- Automatic color mipmap recompute (if requested & supported) ---

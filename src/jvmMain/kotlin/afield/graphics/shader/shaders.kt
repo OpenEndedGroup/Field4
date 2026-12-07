@@ -784,21 +784,21 @@ private fun compileStackAutoShaderFunction(target: StackAutoShaderTarget, source
 /**
  * Where [box]'s slot [slot] records its population words (`rank`, `p75`, `.>p75`, …): channels of the
  * box's own `fieldStatsHere` block, or a refusal saying what is missing. Null when the box has no block
- * at all, which the compiler reports as "call fieldStatsHere". [compute] is false for a slot in a
- * graphics or mesh stage, which a block cannot record from: its reset and reduce passes run around a
- * compute module's dispatches.
+ * at all, which the compiler reports as "call fieldStatsHere". [stage] is the slot's shader stage, or
+ * null when it is not known yet: compute, vertex, fragment, mesh and task shaders can record, and the
+ * others cannot, because nothing resets and reduces the block around them.
  */
-private fun stackAutoPopulations(box: Box?, slot: String, compute: Boolean?): StackSLPopulationOptions? {
+private fun stackAutoPopulations(box: Box?, slot: String, stage: ShaderKind?): StackSLPopulationOptions? {
     val binding = box?._fieldStatsBinding ?: return null
     if (!binding.producer) return StackSLPopulationOptions(
         { null },
         refusal = "this box reads another box's fieldStats (useFieldStats), and population words record; " +
             "call fieldStatsHere(...) in the box that builds the compute module instead."
     )
-    if (compute == false) return StackSLPopulationOptions(
+    if (stage != null && stage != ShaderKind.COMPUTE_SHADER && stage !in FIELD_STATS_GRAPHICS_STAGES) return StackSLPopulationOptions(
         { null },
-        refusal = "population words record into fieldStats, which runs around compute dispatches; " +
-            "use them in a compute shader's slot."
+        refusal = "population words record into fieldStats from compute, vertex, fragment, mesh and task shaders, " +
+            "not from a ${stage.name.lowercase().removeSuffix("_shader").replace('_', ' ')} shader."
     )
     val reserved = shaderRecordedChannels(box)
     return StackSLPopulationOptions(
@@ -831,12 +831,13 @@ private fun stackAutoPopulationsSettled(box: Box?, slot: String, result: StackSL
     }
 }
 
-/** [glsl] with the box's `fieldStats` include in front when the program measures a population. The
- * include is guarded, so a shader that includes `fieldStats` itself as well still compiles. */
-private fun withPopulationInclude(box: Box?, result: StackSLCompileResult, glsl: String): String {
+/** [glsl] with the box's `fieldStats` include for [stage] in front when the program measures a
+ * population. The include is guarded, so a shader that includes `fieldStats` itself as well still
+ * compiles. */
+private fun withPopulationInclude(box: Box?, result: StackSLCompileResult, glsl: String, stage: ShaderKind?): String {
     if (result.analysis.populations.isEmpty()) return glsl
     val stats = box?._fieldStatsBinding?.stats ?: return glsl
-    return stats.includeSource(producer = true) + "\n" + glsl
+    return stats.includeSource(producer = true, stage = stage) + "\n" + glsl
 }
 
 /**
@@ -850,7 +851,7 @@ private fun compileStackAutoShaderFunctionReporting(
     target: StackAutoShaderTarget,
     source: String,
     box: Box? = null,
-    compute: Boolean? = null
+    stage: ShaderKind? = null
 ): Pair<String, StackAutoReport?> {
     val name = target.name
     validateStackAutoShaderName(name)
@@ -871,12 +872,12 @@ private fun compileStackAutoShaderFunctionReporting(
             declareSamplers = false,
             externalizeConstants = false,
             sampleTextures = listOf(target.sampleTexture),
-            populations = stackAutoPopulations(box, name, compute)
+            populations = stackAutoPopulations(box, name, stage)
         )
     )
 
     stackAutoPopulationsSettled(box, name, result)
-    if (result.ok) return withPopulationInclude(box, result, result.glsl) to stackAutoReportFor(name, result)
+    if (result.ok) return withPopulationInclude(box, result, result.glsl, stage) to stackAutoReportFor(name, result)
 
     val diagnostics = result.diagnostics
         .filter { it.severity == StackSLSeverity.ERROR }
@@ -946,7 +947,7 @@ private fun stackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarget, 
     if (kind != null && kind in STACK_AUTO_LIVE_STAGES && stackAutoLiveNumbersEnabled())
         return withMetalSafeName(target.name, liveStackAutoShaderFunctionFor(box, target, kind))
     val (glsl, report) = compileStackAutoShaderFunctionReporting(
-        target, box.stackAutoShaderSources[target.name] ?: "", box, kind?.let { it == ShaderKind.COMPUTE_SHADER }
+        target, box.stackAutoShaderSources[target.name] ?: "", box, kind
     )
     // Also here, not only on the live-coding setter: a slot bound before its shader existed is compiled
     // for the first time during preprocessing, and that is the compile whose warnings matter most.
@@ -1006,12 +1007,11 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
         stackAutoPopulationsSettled(box, name, null)
         return block + defaultStackAutoShaderFunction(name)
     }
-    val compute = kind == ShaderKind.COMPUTE_SHADER
-    val populations = stackAutoPopulations(box, name, compute)
+    val populations = stackAutoPopulations(box, name, kind)
     val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations)
     if (live == null) {
         // More numbers than the block holds: compiled as it always was, numbers baked in.
-        val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source, box, compute)
+        val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source, box, kind)
         StackAutoNumbers.baked(box, name, source)
         publishStackAutoReport(box, report?.let { it.copy(notes = it.notes + "more than ${StackAutoNumbers.CAPACITY} numbers, so they are compiled in rather than live") })
         return block + glsl
@@ -1024,7 +1024,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     }
     StackAutoNumbers.compiled(box, name, source, target.entrypoint, result.analysis.danglingWires)
     publishStackAutoReport(box, stackAutoReportFor(name, result))
-    return block + withPopulationInclude(box, result, glsl)
+    return block + withPopulationInclude(box, result, glsl, kind)
 }
 
 private val stackAutoSlotLine = Regex("""^[ \t]*\{\{\s*stack\.auto\.[^}]*\}\}[ \t]*$""")
@@ -1147,9 +1147,12 @@ private fun setStackAutoShaderSource(module: Any, name: String, source: String, 
     val compiled = try {
         compileStackAutoShaderFunctionReporting(
             StackAutoShaderTarget(name), source, box,
-            compute = when (reloadType) {
-                ShaderReloadType.COMPUTE -> true
-                ShaderReloadType.GRAPHICS, ShaderReloadType.MESH -> false
+            // Only checked here: each stage compiles the slot again, with its own include, when the
+            // shader updates. A graphics module's slot may sit in its vertex or fragment shader.
+            stage = when (reloadType) {
+                ShaderReloadType.COMPUTE -> ShaderKind.COMPUTE_SHADER
+                ShaderReloadType.GRAPHICS -> ShaderKind.VERTEX_SHADER
+                ShaderReloadType.MESH -> ShaderKind.MESH_SHADER
                 else -> null
             }
         )
@@ -1597,6 +1600,9 @@ fun Box.fieldProbeHere(
  * @param partialBinding SSBO binding of the partial (per-invocation) buffer
  * @param resultBinding SSBO binding of the reduced result buffer
  * @param stateSlots GPU-side smoothed/EMA slots, 1..64
+ * @param maxGraphicsValues per-channel capacity for values recorded from vertex, fragment, mesh and task
+ *   shaders in a frame, 4 bytes each, allocated only once one of them records; a full-window fragment
+ *   population is one value per pixel
  */
 fun Box.fieldStatsHere(
     channels: Int = 1,
@@ -1605,7 +1611,8 @@ fun Box.fieldStatsHere(
     descriptorSet: Int = 0,
     partialBinding: Int = FIELD_STATS_DEFAULT_PARTIAL_BINDING,
     resultBinding: Int = FIELD_STATS_DEFAULT_RESULT_BINDING,
-    stateSlots: Int = 8
+    stateSlots: Int = 8,
+    maxGraphicsValues: Int = 1 shl 20
 ): ShaderFieldStats = _fieldStatsHere(
     channels = channels,
     sketchSize = sketchSize,
@@ -1613,7 +1620,8 @@ fun Box.fieldStatsHere(
     descriptorSet = descriptorSet,
     partialBinding = partialBinding,
     resultBinding = resultBinding,
-    stateSlots = stateSlots
+    stateSlots = stateSlots,
+    maxGraphicsValues = maxGraphicsValues
 )
 
 /**
@@ -1633,7 +1641,8 @@ fun Box._fieldStatsHere(
     descriptorSet: Int = 0,
     partialBinding: Int = FIELD_STATS_DEFAULT_PARTIAL_BINDING,
     resultBinding: Int = FIELD_STATS_DEFAULT_RESULT_BINDING,
-    stateSlots: Int = 8
+    stateSlots: Int = 8,
+    maxGraphicsValues: Int = 1 shl 20
 ): ShaderFieldStats {
     _fieldStatsBinding?.stats?.takeIf {
         it.box === this &&
@@ -1643,7 +1652,8 @@ fun Box._fieldStatsHere(
             it.descriptorSet == descriptorSet &&
             it.partialBinding == partialBinding &&
             it.resultBinding == resultBinding &&
-            it.stateSlots == stateSlots
+            it.stateSlots == stateSlots &&
+            it.maxGraphicsValues == maxGraphicsValues
     }?.let { existing ->
         _fieldStatsBinding = ShaderFieldStatsBinding(existing, producer = true)
         return existing
@@ -1657,7 +1667,8 @@ fun Box._fieldStatsHere(
         stateSlots = stateSlots,
         descriptorSet = descriptorSet,
         partialBinding = partialBinding,
-        resultBinding = resultBinding
+        resultBinding = resultBinding,
+        maxGraphicsValues = maxGraphicsValues
     )
     _fieldStatsBinding = ShaderFieldStatsBinding(stats, producer = true)
     return stats
@@ -1683,7 +1694,8 @@ fun Box.macro_fieldStatsHere(args: List<String>): Insert {
         "descriptorSet" to 0,
         "partialBinding" to FIELD_STATS_DEFAULT_PARTIAL_BINDING,
         "resultBinding" to FIELD_STATS_DEFAULT_RESULT_BINDING,
-        "stateSlots" to 8
+        "stateSlots" to 8,
+        "maxGraphicsValues" to (1 shl 20)
     )
     val positionalNames = defaults.keys.toList()
     var positionalIndex = 0
@@ -1714,7 +1726,8 @@ fun Box.macro_fieldStatsHere(args: List<String>): Insert {
         descriptorSet = defaults.getValue("descriptorSet"),
         partialBinding = defaults.getValue("partialBinding"),
         resultBinding = defaults.getValue("resultBinding"),
-        stateSlots = defaults.getValue("stateSlots")
+        stateSlots = defaults.getValue("stateSlots"),
+        maxGraphicsValues = defaults.getValue("maxGraphicsValues")
     )
 
     return Insert(here = "_fieldStatsHere$call")
@@ -2371,11 +2384,13 @@ private fun Box.ensureFieldProbe(): ShaderFieldProbe {
     return ShaderFieldProbe(this).also { _fieldProbe = it }
 }
 
-private fun builtInShaderInclude(inside: Box, includePath: String): String? {
+/** A built-in include's text, for a shader of [kind]: `fieldStats` records differently in a compute
+ * shader than in a vertex, fragment, mesh or task shader. */
+private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderKind? = null): String? {
     return when (includePath.trim()) {
         FIELD_PROBE_INCLUDE_NAME -> inside.ensureFieldProbe().includeSource()
         FIELD_STATS_INCLUDE_NAME -> inside._fieldStatsBinding?.let {
-            it.stats.includeSource(producer = it.producer)
+            it.stats.includeSource(producer = it.producer, stage = kind)
         }
             ?: throw IllegalStateException(
                 "Include '$FIELD_STATS_INCLUDE_NAME' requires fieldStatsHere(...) or useFieldStats(...)."
@@ -2419,7 +2434,7 @@ private fun builtInShaderInclude(inside: Box, includePath: String): String? {
 private fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): ShaderIncludeResolver = ShaderIncludeResolver { request ->
     val includePath = request.requestedPath.trim()
 
-    builtInShaderInclude(inside, includePath)?.let { builtIn ->
+    builtInShaderInclude(inside, includePath, shaderKindForProperty(defaultProperty, ShaderKind.COMPUTE_SHADER))?.let { builtIn ->
         return@ShaderIncludeResolver ShaderIncludeResolution(
             resolvedPath = "field/include/$includePath.glsl",
             source = builtIn
@@ -2471,6 +2486,7 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
             when (requested.name) {
                 FIELD_STATS_PARTIAL_BUFFER_NAME -> binding.stats.partialBufferParameters(parameters.renderer)
                 FIELD_STATS_RESULT_BUFFER_NAME -> binding.stats.resultBufferParameters(parameters.renderer)
+                FIELD_STATS_GRAPHICS_BUFFER_NAME -> binding.stats.graphicsBufferParameters(parameters.renderer)
                 else -> previousResolver(requested)
             }
         }
@@ -2494,7 +2510,7 @@ private fun preprocess(
     )
 
     val includeResolver = IncludeResolver { includePath, line, _ ->
-        builtInShaderInclude(inside, includePath)?.let { builtIn ->
+        builtInShaderInclude(inside, includePath, kind)?.let { builtIn ->
             return@IncludeResolver buildString {
                 append(builtIn)
                 if (!builtIn.endsWith('\n')) append('\n')
@@ -3837,6 +3853,19 @@ private suspend fun updateShader(box: Box, key: ShaderReloadKey, generation: Lon
             vi,
             fi
         )
+        if (!abiCheck.compatible && box._fieldStatsBinding?.producer == true &&
+            fieldStatsBuffersChangedAcross(
+                listOf(current.parameters.vertexIntrospection ?: current.vi, current.parameters.fragmentIntrospection ?: current.fi),
+                listOf(vi, fi)
+            )
+        ) {
+            // As for a compute shader: a slot's population words bring the fieldStats buffers with them,
+            // and adding or removing storage buffers is a reload, not an in-place update.
+            lprintln("graphics", "stack.auto in '${box.name}' installs or removes its fieldStats buffers; reloading the shader.")
+            return withContext(Runloop.runLoop.main) {
+                isCurrentShaderGeneration(key, generation) && box._shader === pointer && reloadShader(box)
+            }
+        }
         if (!abiCheck.compatible) {
             val transition = runCatching {
                 graphicsShaderInterfaceTransition(
@@ -4293,9 +4322,19 @@ fun reloadComputeShader(box: Box): Boolean {
     return true
 }
 
-/** True when the storage buffers [before] and [after] declare differ, and differ only by fieldStats's two. */
+/** [fieldStatsBuffersChanged] over a pipeline's stages together: the buffers any stage declares. */
+private fun fieldStatsBuffersChangedAcross(before: List<Introspection>, after: List<Introspection>): Boolean {
+    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME, FIELD_STATS_GRAPHICS_BUFFER_NAME)
+    fun declared(stages: List<Introspection>) = stages.map { stage -> stage.ssbo.map { it.name }.toSet() }
+    val a = declared(before)
+    val b = declared(after)
+    val changed = a.zip(b).flatMap { (x, y) -> (x - y) + (y - x) }
+    return changed.isNotEmpty() && changed.all { it in statsBuffers }
+}
+
+/** True when the storage buffers [before] and [after] declare differ, and differ only by fieldStats's. */
 private fun fieldStatsBuffersChanged(before: Introspection, after: Introspection): Boolean {
-    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME)
+    val statsBuffers = setOf(FIELD_STATS_PARTIAL_BUFFER_NAME, FIELD_STATS_RESULT_BUFFER_NAME, FIELD_STATS_GRAPHICS_BUFFER_NAME)
     val a = before.ssbo.map { it.name }.toSet()
     val b = after.ssbo.map { it.name }.toSet()
     val changed = (a - b) + (b - a)
