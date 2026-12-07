@@ -4598,6 +4598,8 @@ native window shows five purple bars half way between the two. A second box prin
 
 Walkthrough: [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
 
+[Open ↗](offline.html?file=assets/agent_transcripts/keyframe_rectsl_scene/metadata.edn)
+
 ### bonded_organisms
 
 [Bonded-particle organisms](alife_examples.md#13-bonded-particle-organisms) after

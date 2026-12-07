@@ -1784,7 +1784,11 @@ at `t` = 0.5. The setter compiles whatever scene it is handed:
 ```diffstatic {data-lang=kotlin}
 var program = RectAnimationOracle.compile(narrow).program!!
 val scope = KeyframeScope()
-scope.target("scene", get = { null }, set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! })
+scope.target(
+    "scene",
+    get = { null },
+    set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! },
+)
 scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
 
 val a = scope.Key("scene" to RectSLString(narrow))

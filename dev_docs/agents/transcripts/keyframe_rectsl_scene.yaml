@@ -57,15 +57,18 @@ operations:
           val moon = wide + "\"moon\" rect 5 3 ->xy 1 ->square ;\n"
 
           val modes = [CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
-          val text =
-              [Triple("narrow / wide", narrow, wide), Triple("narrow / wide + moon", narrow, moon)].joinToString("\n") { (label, a, b) ->
-                  label + "\n" +
-                      modes.joinToString("") { mode ->
-                          val plan = planRectSLCodeBlend(a, b, CodeBlendOptions(mode = mode))
-                          "  " + plan.describe().lines().first() + "\n" +
-                              (if (plan.downgraded) "    " + plan.downgradeReason + "\n" else "")
-                      }
-              }
+          val text = [Triple("narrow / wide", narrow, wide), Triple("narrow / wide + moon", narrow, moon)].joinToString("\n") {
+              (label, a, b) ->
+              label +
+                  "\n" +
+                  modes.joinToString("") { mode ->
+                      val plan = planRectSLCodeBlend(a, b, CodeBlendOptions(mode = mode))
+                      "  " +
+                          plan.describe().lines().first() +
+                          "\n" +
+                          (if (plan.downgraded) "    " + plan.downgradeReason + "\n" else "")
+                  }
+          }
           val half = planRectSLCodeBlend(narrow, wide, CodeBlendOptions(mode = CodeBlendMode.STATIC)).bake(0.5)
           markdown("plans", "~~~\n$text~~~\n\nthe STATIC scene at t = 0.5:\n\n~~~\n$half~~~")
   - execute:
@@ -93,7 +96,11 @@ operations:
           // The scene this box draws, as a keyframe slot holding RectSL code.
           var program = RectAnimationOracle.compile(narrow).program!!
           val scope = KeyframeScope()
-          scope.target("scene", get = { null }, set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! })
+          scope.target(
+              "scene",
+              get = { null },
+              set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! },
+          )
           scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
           val a = scope.Key("scene" to RectSLString(narrow))
           val b = scope.Key("scene" to RectSLString(wide))
