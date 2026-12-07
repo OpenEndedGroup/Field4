@@ -91,7 +91,7 @@ animate {
 <!-- field-box id="lp_routes" index="1" -->
 
 ```edn [field-box id="lp_routes" role="properties"]
-{"id" "lp_routes" "index" 1 "name" "every route to the same vertex" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "every route to the same vertex" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "lp_routes_code_.kt" "lines" 42 "characters" 2320 "sha256" "4fb0947e8d9be5ee5985b7a3f076da25d04b964bdbdee8fd55531aa074bebd01"}]}
+{"id" "lp_routes" "index" 1 "name" "every route to the same vertex" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "every route to the same vertex" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 120.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "lp_routes_code_.kt" "lines" 42 "characters" 2308 "sha256" "be1841d9d75d5ff2762492b7f25a9db395e0a22ed0fc63fe9dd4f045ad3de601"}]}
 ```
 
 ```kotlin [field-property box="lp_routes" name="code" path="lp_routes_code_.kt"]
@@ -119,7 +119,7 @@ showPlaneGrid(
         [outline, pd.toFLine(vec(0.55, 0.9, 0.6, 0.95)), dots(pd), answer],
     "pdhg, tau = sigma = 0.3\n${spiral.trajectory.samples.count { it.violation > 0.0 }} of ${spiral.trajectory.samples.size} iterates outside" to
         [outline, spiral.trajectory.toFLine(vec(1.0, 0.55, 0.85, 0.85), 1.0), answer],
-    "ellipsoid\n${ellipsoid.ellipses.size} ellipses, each ${(kotlin.math.sqrt(ellipsoid.ellipses[1].determinant / ellipsoid.ellipses[0].determinant)).f2} of the last's area" to
+    "ellipsoid\n${ellipsoid.ellipses.size} ellipses, each ${(sqrt(ellipsoid.ellipses[1].determinant / ellipsoid.ellipses[0].determinant)).f2} of the last's area" to
         [outline] +
             ellipsoid.ellipses.take(16).map { it.toFLine() } +
             ellipsoid.trajectory.toFLine(vec(1.0, 1.0, 1.0, 0.6), 0.8),

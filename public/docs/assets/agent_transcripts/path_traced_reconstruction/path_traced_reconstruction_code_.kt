@@ -48,7 +48,7 @@ frames {
         tracer.samplesPerFrame = samples
         if (move) {
             phase += .015
-            camera.at.x = (3.5 + kotlin.math.sin(phase) * 1.2).toFloat()
+            camera.at.x = (3.5 + sin(phase) * 1.2).toFloat()
         }
         if (cut) {
             camera.at.z = if (camera.at.z > 7) 6f else 7.5f

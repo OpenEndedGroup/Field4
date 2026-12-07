@@ -101,7 +101,7 @@ structure, so the same net always draws the same way.
 <!-- field-box id="petri_tala_status" index="2" -->
 
 ```edn [field-box id="petri_tala_status" role="properties"]
-{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 99 "characters" 4348 "sha256" "124d993f2c6070a3260a226c463e8b4dbb06343b4df9e7f3cfc036e5be89dc1e"}]}
+{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 95 "characters" 3615 "sha256" "515e6049829359a9411e7542db0305638820a80590e5af93a3d7bf788c39dda9"}]}
 ```
 
 ```kotlin [field-property box="petri_tala_status" name="code" path="petri_tala_status_code_.kt"]
@@ -173,33 +173,29 @@ go {
 
     val detail =
         if (D2Layout.available)
-            "The two drawings differ: <b>$differ</b>. False here would mean TALA fell back silently."
+            "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
         else
-            "differ = <b>$differ</b>, which is the fallback working. Build it with " +
-                "<code>(cd native/field-d2-layout &amp;&amp; go build -o build/field-d2-layout .)</code> — " +
-                "Field prints that line itself, with an install hint when <code>go</code> is not on PATH."
+            "differ = **$differ**, which is the fallback working. Build it with " +
+                "`(cd native/field-d2-layout && go build -o build/field-d2-layout .)` — " +
+                "Field prints that line itself, with an install hint when `go` is not on PATH."
+    val talaHow = if (D2Layout.available) "subprocess, 3 seeds, best kept" else "FORCE fallback; same measurement"
 
     // Rendered rather than returned as a string, so the demo is something to look at.
-    display(
+    markdown(
         "main",
         """
-      <div style="font:13px/1.55 ui-monospace,SFMono-Regular,monospace;background:#0d0d0d;
-                  color:#dcdcdc;border:1px solid #2b2b2b;padding:14px 16px;max-width:720px">
-        <div style="font-size:15px;color:#7fd7c4;margin-bottom:8px">$headline</div>
-        <div style="margin-bottom:10px">$detail</div>
-        <table style="border-collapse:collapse">
-          <tr><td style="padding:2px 18px 2px 0;color:#8a8a8a">FORCE</td>
-              <td style="text-align:right">${forceMs} ms</td>
-              <td style="padding-left:14px;color:#8a8a8a">48 seeded restarts, scored</td></tr>
-          <tr><td style="padding:2px 18px 2px 0;color:#8a8a8a">TALA</td>
-              <td style="text-align:right">${talaMs} ms</td>
-              <td style="padding-left:14px;color:#8a8a8a">${if (D2Layout.available) "subprocess, 3 seeds, best kept" else "FORCE fallback; same measurement"}</td></tr>
-        </table>
-        <div style="margin-top:10px;color:#8a8a8a">best of 3, both warmed first —
-          timing them once each in order flatters whichever runs second</div>
-        <div style="margin-top:8px;color:#8a8a8a">TALA is never chosen by
-          <code>PetriLayout.AUTO</code>, so nothing already drawn changes.</div>
-      </div>""".trimIndent(),
+        |### $headline
+        |
+        |$detail
+        |
+        || layout | best of 3 | how |
+        ||:---|---:|:---|
+        || FORCE | $forceMs ms | 48 seeded restarts, scored |
+        || TALA | $talaMs ms | $talaHow |
+        |
+        |Best of 3, both warmed first: timing them once each in order flatters whichever runs second.
+        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.
+        """.trimMargin(),
     )
 }
 

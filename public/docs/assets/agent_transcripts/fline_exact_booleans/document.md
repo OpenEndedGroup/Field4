@@ -65,7 +65,7 @@ lines(out, w = 460.0, h = 380.0, fitToSize = true)
 <!-- field-box id="fline-exact-offsets" index="1" -->
 
 ```edn [field-box id="fline-exact-offsets" role="properties"]
-{"id" "fline-exact-offsets" "index" 1 "name" "2 - Offsets, sampled (left) and exact (right)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Offsets, sampled (left) and exact (right)" "_tombstone" false "frame" #afield/rect [560.0 60.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-exact-offsets_code_.kt" "lines" 47 "characters" 1553 "sha256" "53225276e60f5895f99105b560d892dc8bd6e8f6d52127959432f06c17c3e572"}]}
+{"id" "fline-exact-offsets" "index" 1 "name" "2 - Offsets, sampled (left) and exact (right)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Offsets, sampled (left) and exact (right)" "_tombstone" false "frame" #afield/rect [560.0 60.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-exact-offsets_code_.kt" "lines" 47 "characters" 1517 "sha256" "6816bd81e2a44eb2258ccf3f4a7a90af0be4974d9571f0aa9791512a2f77b064"}]}
 ```
 
 ```kotlin [field-property box="fline-exact-offsets" name="code" path="fline-exact-offsets_code_.kt"]
@@ -73,8 +73,8 @@ fun star(cx: Double, cy: Double) = fline {
     breakNext()
     for (i in 0 until 10) {
         val r = if (i % 2 == 0) 70.0 else 32.0
-        val a = kotlin.math.PI * i / 5
-        lineTo(cx + r * kotlin.math.cos(a), cy + r * kotlin.math.sin(a))
+        val a = PI * i / 5
+        lineTo(cx + r * cos(a), cy + r * sin(a))
     }
     close()
 }

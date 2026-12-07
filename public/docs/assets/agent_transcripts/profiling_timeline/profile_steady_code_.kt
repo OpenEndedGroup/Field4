@@ -2,6 +2,6 @@
 val iterations = 18000
 var checksum = 0.0
 loop {
-    repeat(iterations) { checksum += kotlin.math.sin(it.toDouble()) }
+    repeat(iterations) { checksum += sin(it.toDouble()) }
     delay(16) // suspension should be a gap, not charged CPU time
 }

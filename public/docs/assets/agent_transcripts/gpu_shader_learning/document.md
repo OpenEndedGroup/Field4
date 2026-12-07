@@ -39,7 +39,7 @@ start(renderer::run)
 <!-- field-box id="gpu_shader_learning" index="1" -->
 
 ```edn [field-box id="gpu_shader_learning" role="properties"]
-{"id" "gpu_shader_learning" "index" 1 "name" "gpu shader learning" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "gpu shader learning" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_shader_learning_code_.kt" "lines" 91 "characters" 3242 "sha256" "aefff1144c3b07e9c2984a9d7c98bd68c6387581c469c34bf7966af37cb79190"} {"name" "vertex" "language" "glsl" "path" "gpu_shader_learning_vertex_.glsl" "lines" 5 "characters" 118 "sha256" "2c4898fc058df3cf38956a49514876c2d2a6f58ae15647ab35962039df25c828"} {"name" "fragment" "language" "glsl" "path" "gpu_shader_learning_fragment_.glsl" "lines" 18 "characters" 690 "sha256" "cb2424db2082218243876ffaa2f8d764aceb600141e527320ee3fbb1afefba4d"}]}
+{"id" "gpu_shader_learning" "index" 1 "name" "gpu shader learning" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "gpu shader learning" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_shader_learning_code_.kt" "lines" 91 "characters" 3230 "sha256" "f0ee3ad45b8e9fb9f518a80e6fd818797bd2c40d0d0246e70630a8bf386c3d35"} {"name" "vertex" "language" "glsl" "path" "gpu_shader_learning_vertex_.glsl" "lines" 5 "characters" 118 "sha256" "2c4898fc058df3cf38956a49514876c2d2a6f58ae15647ab35962039df25c828"} {"name" "fragment" "language" "glsl" "path" "gpu_shader_learning_fragment_.glsl" "lines" 18 "characters" 690 "sha256" "cb2424db2082218243876ffaa2f8d764aceb600141e527320ee3fbb1afefba4d"}]}
 ```
 
 ```kotlin [field-property box="gpu_shader_learning" name="code" path="gpu_shader_learning_code_.kt"]
@@ -108,7 +108,7 @@ frames {
         ownedLab.learning = learn
         ownedLab.iterationsPerFrame = iterations
         ownedLab.view = view
-        ownedLab.parameter = if (learn) (phase % 13) / 6f - 1 else kotlin.math.sin(phase * .018f)
+        ownedLab.parameter = if (learn) (phase % 13) / 6f - 1 else sin(phase * .018f)
         if (save) {
             save = false
             runCatching {

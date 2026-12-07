@@ -2,8 +2,8 @@ fun star(cx: Double, cy: Double) = fline {
     breakNext()
     for (i in 0 until 10) {
         val r = if (i % 2 == 0) 70.0 else 32.0
-        val a = kotlin.math.PI * i / 5
-        lineTo(cx + r * kotlin.math.cos(a), cy + r * kotlin.math.sin(a))
+        val a = PI * i / 5
+        lineTo(cx + r * cos(a), cy + r * sin(a))
     }
     close()
 }

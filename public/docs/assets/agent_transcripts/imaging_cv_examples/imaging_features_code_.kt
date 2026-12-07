@@ -17,8 +17,8 @@ for (t in 0 until 2400) {
 }
 for (i in 0 until 3600) {
     val a = 2.0 * PI * i / 3600
-    val x = (600 + 220 * kotlin.math.cos(a)).toInt()
-    val y = (1500 + 220 * kotlin.math.sin(a)).toInt()
+    val x = (600 + 220 * cos(a)).toInt()
+    val y = (1500 + 220 * sin(a)).toInt()
     if (x in 0..1999 && y in 0..1999) lineMask.set(x, y, 0, 1f)
 }
 // threshold is a vote count, so it scales with the number of edge pixels on a line.

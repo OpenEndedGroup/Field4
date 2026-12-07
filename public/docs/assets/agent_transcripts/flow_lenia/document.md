@@ -111,7 +111,7 @@ animateEvolution(
 <!-- field-box id="flow_lenia_conservation" index="3" -->
 
 ```edn [field-box id="flow_lenia_conservation" role="properties"]
-{"id" "flow_lenia_conservation" "index" 3 "name" "0 — Flow Lenia: mass conserved over 200 steps" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "0 — Flow Lenia: mass conserved over 200 steps" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "flow_lenia_conservation_code_.kt" "lines" 14 "characters" 390 "sha256" "748be56c87e8b46b86bb764a6543cd9de4b568c83746f1de8dad53a365af4be2"}]}
+{"id" "flow_lenia_conservation" "index" 3 "name" "0 — Flow Lenia: mass conserved over 200 steps" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "0 — Flow Lenia: mass conserved over 200 steps" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "flow_lenia_conservation_code_.kt" "lines" 14 "characters" 378 "sha256" "48adc8ca264724d3afc4f9fcf7af7563c3180c914d653aa828a0ff1ee98d8016"}]}
 ```
 
 ```kotlin [field-property box="flow_lenia_conservation" name="code" path="flow_lenia_conservation_code_.kt"]
@@ -125,7 +125,7 @@ val m0 = world.totalMass()
 var worst = 0.0
 repeat(200) {
     world.step()
-    worst = maxOf(worst, kotlin.math.abs(world.totalMass() - m0) / m0)
+    worst = maxOf(worst, abs(world.totalMass() - m0) / m0)
 }
 println(world)
 println("worst relative change in total mass over 200 steps: " + worst)

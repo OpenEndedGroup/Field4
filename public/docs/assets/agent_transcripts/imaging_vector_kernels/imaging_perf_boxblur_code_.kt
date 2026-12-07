@@ -23,7 +23,7 @@ val tRunning = bestTimeMs(repetitions = 5, warmup = 2) { src.boxBlur(r) }
 val tKernel = bestTimeMs(repetitions = 5, warmup = 2) { src.convolveSeparable(boxKernel1D(r), boxKernel1D(r)) }
 
 var worst = 0f
-for (i in running.data.indices) worst = maxOf(worst, kotlin.math.abs(running.data[i] - kernelled.data[i]))
+for (i in running.data.indices) worst = maxOf(worst, abs(running.data[i] - kernelled.data[i]))
 
 // Compare two radii on this machine. Running sums do constant work per pixel;
 // a separable kernel visits more taps as its radius grows.

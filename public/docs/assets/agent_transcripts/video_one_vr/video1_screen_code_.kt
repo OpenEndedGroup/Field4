@@ -36,7 +36,7 @@ fun recenterScreen() {
     screen.center.set(head).fma(screenDistance, forward)
     screen.rotationDegrees.set(
         0f,
-        Math.toDegrees(kotlin.math.atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
+        Math.toDegrees(atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
         0f,
     )
 

@@ -150,6 +150,8 @@ space, nodes carrying their `type` and `value`, so it chains into the other geom
 ## See also
 
 For critical points and separatrices of a vector field, see [Vector field topology](vector_field_topology.md).
+For a real height field drawn as contours, hachures and [shaded relief](engraved_atlas.md#light-and-shadow),
+see [Engraved maps from heightmaps](engraved_atlas.md).
 
 ## API reference
 

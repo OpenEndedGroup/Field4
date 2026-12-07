@@ -42,9 +42,9 @@ frames {
             val at = render.key["camera.at"] as afield.math.linalg.Vector3f
             val a = (t - 0.5) * 0.5
             ownedBundle.scene.camera.at.set(
-                (at.x * kotlin.math.cos(a) - at.z * kotlin.math.sin(a)).toFloat(),
+                (at.x * cos(a) - at.z * sin(a)).toFloat(),
                 at.y,
-                (at.x * kotlin.math.sin(a) + at.z * kotlin.math.cos(a)).toFloat(),
+                (at.x * sin(a) + at.z * cos(a)).toFloat(),
             )
             r.awaitFrames(2)
         }

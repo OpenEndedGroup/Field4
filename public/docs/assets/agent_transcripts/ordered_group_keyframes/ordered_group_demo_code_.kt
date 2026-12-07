@@ -15,15 +15,15 @@ val directory = FileManager.current().path("%document/keys/ordered-demo")
 b.save(directory.resolve("wave"))
 val restored = group.scope.loadKey(directory.resolve("wave"))
 group.apply(restored)
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .26) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .26) < 1e-9)
 ruleOffset = .2
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .36) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .36) < 1e-9)
 
 // Blend outputs at each index, not the syntax of their programs. Save the midpoint too.
 val middle = group.blend(a, restored) { .5 }
 middle.save(directory.resolve("midpoint"))
 val reloadedMiddle = group.scope.loadKey(directory.resolve("midpoint"))
-check(kotlin.math.abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
+check(abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
 val stagger = group.transition(a, b, seconds = .75, durationSeconds = 1.0, staggerSeconds = .25)
 group.apply(stagger)
 check(group.resolve()["cooling", 4] == 0.0)
@@ -36,7 +36,7 @@ val other = SourceBackedFunction<Int, Double>(
 val crossContext = group.blend(restored, group.scope.Key("cooling" to other)) { .5 }
 crossContext.save(directory.resolve("cross-context"))
 check(
-    kotlin.math.abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
+    abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
 )
 
 // All indices validate before any writes. Keep the previous rules on failure.

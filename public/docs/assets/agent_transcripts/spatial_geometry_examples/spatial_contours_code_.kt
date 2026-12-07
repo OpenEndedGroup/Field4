@@ -12,7 +12,7 @@ val sites = [
     vec(0.4, -0.1),
 ]
 val gap: ScalarField2D = { x, y ->
-    val d = sites.map { s -> kotlin.math.hypot(x - s.x, y - s.y) }.sorted()
+    val d = sites.map { s -> hypot(x - s.x, y - s.y) }.sorted()
     d[1] - d[0]
 }
 

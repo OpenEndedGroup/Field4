@@ -32,7 +32,7 @@ start(renderer::run)
 <!-- field-box id="polytope_manifold_trace" index="1" -->
 
 ```edn [field-box id="polytope_manifold_trace" role="properties"]
-{"id" "polytope_manifold_trace" "index" 1 "name" "polytope, eroded into a shell, cut open, traced" "parents" ["root" "chain_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "chain_renderer"} "name" "polytope, eroded into a shell, cut open, traced" "_tombstone" false "frame" #afield/rect [320.0 140.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "polytope_manifold_trace_code_.kt" "lines" 125 "characters" 5316 "sha256" "31a7d9797da983d00b1aafca06a17bb6b19925215e925a3c8eb731ddba9cfd46"}]}
+{"id" "polytope_manifold_trace" "index" 1 "name" "polytope, eroded into a shell, cut open, traced" "parents" ["root" "chain_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "chain_renderer"} "name" "polytope, eroded into a shell, cut open, traced" "_tombstone" false "frame" #afield/rect [320.0 140.0 300.0 70.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "polytope_manifold_trace_code_.kt" "lines" 125 "characters" 5304 "sha256" "5dd07c3f04d20be8775348aadb10b6426370e5517dd143875a39c0d5d0309ae6"}]}
 ```
 
 ```kotlin [field-property box="polytope_manifold_trace" name="code" path="polytope_manifold_trace_code_.kt"]
@@ -84,7 +84,7 @@ val shaded = Solid.scope {
     )
     println(
         "   Field says volume ${plain.signedVolume().f4}, " +
-            "differing by ${"%.2e".format(kotlin.math.abs(plain.signedVolume() - solid.volume))}",
+            "differing by ${"%.2e".format(abs(plain.signedVolume() - solid.volume))}",
     )
 
     /*

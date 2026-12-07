@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T05:49:25.908Z",
+  "capturedAt": "2026-12-07T14:55:23.314Z",
   "documentName": "vector_scenes",
   "outputs": [
     {
@@ -45,8 +45,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 250,
-      "height": 120,
+      "width": 214,
+      "height": 101,
       "path": "outputs/3.html"
     },
     {
@@ -79,8 +79,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 480,
-      "height": 136,
+      "width": 409,
+      "height": 101,
       "path": "outputs/6.html"
     }
   ]

@@ -56,7 +56,7 @@ val pictures = [
         }
 lines(pictures, channel = "track", w = 480.0, h = 300.0)
 
-fun rms(ps: List<Pair<Double, Double>>) = kotlin.math.sqrt(
+fun rms(ps: List<Pair<Double, Double>>) = sqrt(
     ps.indices.sumOf { k ->
         val dx = ps[k].first - truth[k].first
         val dy = ps[k].second - truth[k].second

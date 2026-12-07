@@ -141,7 +141,7 @@ loop { frame() }
 <!-- field-box id="video1_screen" index="1" -->
 
 ```edn [field-box id="video1_screen" role="properties"]
-{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3472 "sha256" "c3139ba6efcb73b0e5171a33dc6b05f74d2877f68a973a43709a67bf946aa7f3"}]}
+{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3460 "sha256" "7aa18cd976d088149e530b575ef1759db1c13278c5a0948455e13e18a4c5b3f6"}]}
 ```
 
 ```kotlin [field-property box="video1_screen" name="code" path="video1_screen_code_.kt"]
@@ -183,7 +183,7 @@ fun recenterScreen() {
     screen.center.set(head).fma(screenDistance, forward)
     screen.rotationDegrees.set(
         0f,
-        Math.toDegrees(kotlin.math.atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
+        Math.toDegrees(atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
         0f,
     )
 

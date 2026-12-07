@@ -116,7 +116,7 @@ run {
     println(
         "  volume      ${mesh.signedVolume().f3}   " +
             "(Manifold said ${part.volume.f3}, differing by " +
-            "${"%.2e".format(kotlin.math.abs(mesh.signedVolume() - part.volume))})",
+            "${"%.2e".format(abs(mesh.signedVolume() - part.volume))})",
     )
     println(
         "  and the shaded mesh: ${shaded.vertexCount} vertices against ${mesh.vertexCount}, " +

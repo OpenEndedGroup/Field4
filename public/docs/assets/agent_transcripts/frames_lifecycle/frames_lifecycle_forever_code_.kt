@@ -22,12 +22,12 @@ fun border(rgba: Vec4) = fline {
     filled = false
 }
 
-fun atX(s: Double) = 280.0 + 230.0 * kotlin.math.cos(s * 1.1)
-fun atY(s: Double) = 160.0 + 120.0 * kotlin.math.sin(s * 1.7)
+fun atX(s: Double) = 280.0 + 230.0 * cos(s * 1.1)
+fun atY(s: Double) = 160.0 + 120.0 * sin(s * 1.7)
 
 val draw: (Double) -> Unit = { t ->
     val trail = fline {
-        var s = kotlin.math.max(0.0, t - trailSeconds)
+        var s = max(0.0, t - trailSeconds)
         breakNext() // The first sample starts the trail; later samples extend it.
         while (s <= t) {
             lineTo(atX(s), atY(s))

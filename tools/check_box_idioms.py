@@ -679,7 +679,7 @@ def fix_block(lines: list[str], start: int, end: int, literals: bool = False, he
             continue
         if helpers:
             line = _fix_helpers(line, makes_push)
-        if "qualified-math" not in exempt and (qm := qualified_math(line, math_shadowed, own)) and qm[1]:
+        if helpers and "qualified-math" not in exempt and (qm := qualified_math(line, math_shadowed, own)) and qm[1]:
             line = qm[0]
         if literals and "array-literal" not in exempt and (arr := array_literal(line)) and arr[1]:
             line = arr[0]
@@ -738,6 +738,9 @@ def exempt_rules(text: str, path: str = "", whole: str = "") -> set[str]:
     return rules | REFERENCE_EXEMPT if _under(path, GENERATED_REFERENCE) else rules
 
 
+# A quoted listing shows recorded bytes (and an excerpt can lose the `with(Functions)` around it).
+RECORDED_EXEMPT = {"qualified-math", "array-literal", "html-table"}
+
 RECORDED_OPEN = re.compile(r"^<!-- (?P<marker>[\w-]+-source):(?P<name>[\w-]+) -->\s*$")
 
 
@@ -771,7 +774,8 @@ def process(path: str, root: Path, fix: bool, collection_literals: bool = False)
     findings = [
         Finding(path, i + 1, rule, message, fixable, blocking=fixable or rule not in NOTE_RULES)
         for start, end in blocks
-        for exempt in [exempt_rules("\n".join(lines[start:end]), path, original)]
+        for exempt in [exempt_rules("\n".join(lines[start:end]), path, original)
+                       | (RECORDED_EXEMPT if quoted(start) else set())]
         for i, rule, message, fixable in check_block(lines, start, end, spelled(start), not quoted(start))
         if rule not in exempt
     ]

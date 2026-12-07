@@ -104,7 +104,7 @@ if (backend == null) {
     val expressed = solve(PlaneFormulation.HESSE_EXPRESSION)
     val opcode = solve(PlaneFormulation.HESSE)
     val agreement = expressed.points.values.indices.maxOf {
-        kotlin.math.abs(expressed.points.values[it] - opcode.points.values[it])
+        abs(expressed.points.values[it] - opcode.points.values[it])
     }
 
     val solved = seed.copy(
@@ -126,7 +126,7 @@ if (backend == null) {
             expressed.variables[2 * f].vec3() to expressed.variables[2 * f + 1].scalar
         }
     val worstUnit = planes.maxOf { (n, _) ->
-        kotlin.math.abs(kotlin.math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z) - 1.0)
+        abs(sqrt(n.x * n.x + n.y * n.y + n.z * n.z) - 1.0)
     }
     val diagnostics = solved.canonicalDiagnostics()
 
@@ -153,7 +153,7 @@ if (backend == null) {
         val corners = solved.realization!!.vertexCoordinates
         val worst = cycle.maxOf { vertexValue ->
             val p = corners[index.getValue(vertexValue)]
-            kotlin.math.abs(p.x * n.x + p.y * n.y + p.z * n.z - d)
+            abs(p.x * n.x + p.y * n.y + p.z * n.z - d)
         }
         line.filled = true
         line.stroked = true
@@ -169,7 +169,7 @@ if (backend == null) {
 
                 - normal `n` = `(${n.x.f6}, ${n.y.f6}, ${n.z.f6})`, on a sphere manifold
                 - offset `d` = `${d.f6}`
-                - `|n|` = `${"%.15f".format(kotlin.math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z))}`
+                - `|n|` = `${"%.15f".format(sqrt(n.x * n.x + n.y * n.y + n.z * n.z))}`
                 - worst corner off this plane: `${"%.3e".format(worst)}`
 
                 The residual is just `corner . n - d`, written in Kotlin and differentiated by

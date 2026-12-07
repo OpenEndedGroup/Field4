@@ -8,7 +8,9 @@ import afield.graphics.vulkan.util.FIELD_STATS_RESULT_BUFFER_NAME
 import afield.graphics.vulkan.util.ShaderFieldStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -124,5 +126,74 @@ class StackSLPopulationTest {
         assertTrue(introspection.valid, "the population shader did not compile")
         val names = introspection.ssbo.map { it.name }.toSet()
         assertTrue(FIELD_STATS_PARTIAL_BUFFER_NAME in names && FIELD_STATS_RESULT_BUFFER_NAME in names, names.toString())
+    }
+
+    @Test
+    fun `channels come back when a slot stops asking, and running out names who holds them`() {
+        val stats = ShaderFieldStats(Box("population-churn"), channels = 4)
+        val reserved = setOf(0)
+        assertEquals(3, stats.populationChannel("a", 0, reserved))
+        assertEquals(2, stats.populationChannel("b", 0, reserved))
+        assertEquals(1, stats.populationChannel("c", 0, reserved))
+        assertNull(stats.populationChannel("d", 0, reserved), "channel 0 is the shader's own")
+
+        val message = stats.populationsExhaustedMessage("d", reserved)
+        assertTrue("1 ← stack.auto.c" in message, message)
+        assertTrue("0 ← the shader's own fieldStatsRecord" in message, message)
+        assertTrue("fieldStatsHere(channels = 8)" in message, message)
+
+        stats.populationsCompiled("b", 0)
+        stats.populationsCompiled("c", 0)
+        assertEquals(2, stats.populationChannel("d", 0, reserved))
+        assertEquals(3, stats.populationChannel("a", 0, reserved), "a slot that keeps asking keeps its channel")
+
+        stats.populationsCompiled("d", 1)
+        assertEquals(1, stats.populationChannel("d", 1, reserved))
+        stats.populationsRolledBack("d")
+        assertEquals(mapOf("a#0" to 3, "d#0" to 2), stats.populationChannels(), "a failed compile gives back what it took")
+    }
+
+    @Test
+    fun `a channel the shader starts recording into itself is taken back from StackSL`() {
+        val stats = ShaderFieldStats(Box("population-reserve"), channels = 4)
+        assertEquals(3, stats.populationChannel("a", 0))
+        assertEquals(2, stats.populationChannel("a", 0, reserved = setOf(3)))
+    }
+
+    @Test
+    fun `the host's exhaustion message is the compile error`() {
+        val result = StackSLCompiler.compile(
+            "input x rank",
+            StackSLCompileOptions(populations = StackSLPopulationOptions({ null }, exhausted = { "who holds what" }))
+        )
+        assertFalse(result.ok)
+        assertTrue(result.diagnostics.any { "'rank': who holds what" in it.message }, result.diagnostics.joinToString())
+    }
+
+    @Test
+    fun `strobeFrames refuses what it cannot do`() {
+        val stats = ShaderFieldStats(Box("population-strobe"), channels = 1)
+        stats.strobeFrames = 8
+        assertEquals(8, stats.strobeFrames)
+        val error = assertFailsWith<IllegalArgumentException> { stats.strobeFrames = 0 }
+        assertTrue("1..1024" in (error.message ?: ""))
+    }
+
+    @Test
+    fun `the reset and reduce passes compile, with their window and smoothing controls`() {
+        val stats = ShaderFieldStats(Box("population-passes"), channels = 8)
+        val reset = Introspection(stats.resetShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "reset")
+        assertTrue(reset.valid, "the reset pass did not compile")
+        assertTrue(reset.pushConstants.flatMap { b -> b.members.map { it.name } }.contains("control"))
+        val reduce = Introspection(stats.reduceShaderSource(), ShaderKind.COMPUTE_SHADER, sourceName = "reduce")
+        assertTrue(reduce.valid, "the reduce pass did not compile")
+        assertTrue(reduce.pushConstants.flatMap { b -> b.members.map { it.name } }.contains("control"))
+    }
+
+    @Test
+    fun `sketchHalfLife refuses what it cannot do`() {
+        val stats = ShaderFieldStats(Box("population-halflife"), channels = 1)
+        stats.sketchHalfLife = 8.0
+        assertFailsWith<IllegalArgumentException> { stats.sketchHalfLife = -1.0 }
     }
 }

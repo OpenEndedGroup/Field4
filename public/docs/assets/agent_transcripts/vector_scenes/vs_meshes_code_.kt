@@ -1,8 +1,8 @@
 // The carved boss from the mesh page, with its geodesic spiral toolpath.
 val relief =
     heightfieldMesh(28, 28, 2.0, 2.0) { x, z ->
-        val r = kotlin.math.sqrt(x * x + z * z)
-        0.5f * kotlin.math.exp(-r * r * 2.2f) + 0.05f * kotlin.math.cos(r * 14f) * kotlin.math.exp(-r * 1.5f)
+        val r = sqrt(x * x + z * z)
+        0.5f * exp(-r * r * 2.2f) + 0.05f * cos(r * 14f) * exp(-r * 1.5f)
     }
 val fromEdge = relief.geodesicDistanceFromBoundary()
 val spiral = spiralFromRings(relief.evenIsolines(fromEdge, 0.08).map { level -> level.maxBy { it.size } })

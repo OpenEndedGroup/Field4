@@ -36,7 +36,7 @@ run {
         val tube = minorRadius - sqrt(q * q + z * z)
         val s = 0.32
         val g = sin(s * x) * cos(s * y) + sin(s * y) * cos(s * z) + sin(s * z) * cos(s * x)
-        return tube - gyroid * minorRadius * kotlin.math.abs(g) * 0.5
+        return tube - gyroid * minorRadius * abs(g) * 0.5
     }
     // ----------------------------------------------------------------------------------
 

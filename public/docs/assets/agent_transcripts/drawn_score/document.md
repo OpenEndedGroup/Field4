@@ -68,7 +68,7 @@ From `code`
 The same drawing read another way: every note snapped to C minor pentatonic.
 
 ```edn [field-box id="ds_pentatonic" role="properties"]
-{"id" "ds_pentatonic" "index" 2 "name" "pentatonic" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pentatonic" "_tombstone" false "frame" #afield/rect [580.0 500.0 190.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ds_pentatonic_code_.kt" "lines" 24 "characters" 1097 "sha256" "959d2dbdc1522c7f6bb691a832014f1725ec25a5011c5ed1270424ac10987f48"}]}
+{"id" "ds_pentatonic" "index" 2 "name" "pentatonic" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pentatonic" "_tombstone" false "frame" #afield/rect [580.0 500.0 190.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ds_pentatonic_code_.kt" "lines" 24 "characters" 1085 "sha256" "994cf6d3c7fd6d7441f4a3de08e472669742c749801ad9b1555204196b397249"}]}
 ```
 
 ```kotlin [field-property box="ds_pentatonic" name="code" path="ds_pentatonic_code_.kt"]
@@ -77,7 +77,7 @@ val notes = DrawnScoreDocs.interpret(notation.space("score", x = 0.0..8.0, y = 8
 
 val minorPentatonic = setOf(0, 3, 5, 7, 10) // C Eb F G Bb
 val inScale = (24..108).filter { it % 12 in minorPentatonic }
-val snap = { midi: Double -> inScale.minBy { kotlin.math.abs(it - midi) }.toDouble() }
+val snap = { midi: Double -> inScale.minBy { abs(it - midi) }.toDouble() }
 val tuned = mutableListOf<TimedNote>()
 for (n in notes.map { it.copy(note = snap(it.note)) }) {
     val last = tuned.lastOrNull()
@@ -179,7 +179,7 @@ From `code`
 What each mark means as music is decided here, and you can change it.
 
 ```edn [field-box id="ds_play" role="properties"]
-{"id" "ds_play" "index" 4 "name" "play" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "play" "_tombstone" false "frame" #afield/rect [300.0 500.0 190.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ds_play_code_.kt" "lines" 32 "characters" 1432 "sha256" "1f4a132b6d100a5047bbb100365503ad8c565a117eda98438f6f92346d806cb7"}]}
+{"id" "ds_play" "index" 4 "name" "play" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "play" "_tombstone" false "frame" #afield/rect [300.0 500.0 190.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ds_play_code_.kt" "lines" 32 "characters" 1420 "sha256" "3ca13e277a0446eac01408433c91aa616149e80facd35815703c4e86d00920de"}]}
 ```
 
 ```kotlin [field-property box="ds_play" name="code" path="ds_play_code_.kt"]
@@ -192,7 +192,7 @@ for (e in score.events) {
     val kind = e.mark.kind
     if (kind == MarkType.TEXT || kind == MarkType.FRAME || kind == MarkType.ARROW) continue // labels, not notes
     if (e.end <= e.start) continue // no width, no time
-    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && kotlin.math.abs(e.endValue - e.value) > 0.5
+    val moving = (kind == MarkType.STROKE || kind == MarkType.LINE) && abs(e.endValue - e.value) > 0.5
     if (!moving) { // a rectangle, or a level line: one note
         notes += TimedNote(e.start, e.end, e.value)
         continue

@@ -49,10 +49,10 @@ frames {
                 budget.measure("Vectors") {
                     if (reuse) for (i in points.indices) points[i].set(i.toFloat(), phase.toFloat(), 0f)
                     else points = Array(points.size) { vec(it.toFloat(), phase.toFloat(), 0f) }
-                    repeat(12000) { checksum += kotlin.math.sin(it.toDouble()) }
+                    repeat(12000) { checksum += sin(it.toDouble()) }
                 }
-                val x = 200 + 110 * kotlin.math.cos(phase)
-                val y = 125 + 70 * kotlin.math.sin(phase)
+                val x = 200 + 110 * cos(phase)
+                val y = 125 + 70 * sin(phase)
                 display(
                     "main",
                     """

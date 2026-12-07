@@ -16,7 +16,7 @@ Solid.scope {
     println("union %.9f + meet %.9f = %.9f".format(union.volume, meet.volume, union.volume + meet.volume))
     println("plaque %.9f + frame %.9f = %.9f".format(plaque.volume, frame.volume, plaque.volume + frame.volume))
     println(
-        "inclusion-exclusion holds to ${"%.2e".format(kotlin.math.abs((union.volume + meet.volume) - (plaque.volume + frame.volume)))}",
+        "inclusion-exclusion holds to ${"%.2e".format(abs((union.volume + meet.volume) - (plaque.volume + frame.volume)))}",
     )
 }
 

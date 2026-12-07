@@ -36,7 +36,7 @@ for (t in onsets.drop(1)) {
     predicted += post.E(beat + period).value
     post.evolve(beat to beat + period + normal(0, 0.004), period to period * normal(0, 0.03).exp())
     post.observe(normal(beat, 0.015), t)
-    tempo += Triple(t, post.E(60 / period).value, kotlin.math.sqrt(post.Var(60 / period).value))
+    tempo += Triple(t, post.E(60 / period).value, sqrt(post.Var(60 / period).value))
 }
 
 // 4. An accompaniment on the predicted beats: it can only follow what it has already heard
@@ -96,7 +96,7 @@ val grid =
     }
 lines(grid + band + truth + followed + heardAt, channel = "tempo", w = 660.0, h = 250.0)
 
-val errors = onsets.drop(1).indices.map { kotlin.math.abs(predicted[it] - onsets[it + 1]) * 1000 }
+val errors = onsets.drop(1).indices.map { abs(predicted[it] - onsets[it + 1]) * 1000 }
 val now = tempo.last()
 println("${onsets.size} onsets heard; tempo now ${now.second.f1} bpm, give or take ${now.third.f1} (played: 108)")
 fun median(xs: List<Double>) = xs.sorted()[xs.size / 2].toInt()

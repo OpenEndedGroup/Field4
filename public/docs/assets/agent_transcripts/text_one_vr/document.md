@@ -1545,7 +1545,7 @@ prop<ReadingExample>(exampleTwelve) = ReadingExample(
 <!-- field-box id="text1_frustum_two_faces" index="15" -->
 
 ```edn [field-box id="text1_frustum_two_faces" role="properties"]
-{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2620 "sha256" "77c72d37f59bc7e8930650142d5f1f0c5f109ec3c59d7bb24e77dec15779386d"}]}
+{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2608 "sha256" "056b5cc24fa9b3088d5cca334036219498f7dac4c5fcbf7a4d9dc02bed3d61b4"}]}
 ```
 
 ```kotlin [field-property box="text1_frustum_two_faces" name="code" path="text1_frustum_two_faces_code_.kt"]
@@ -1568,7 +1568,7 @@ val graph = readingDiagram {
         italic = true
         scale = .4f
         // The second end reads from outside the back. Corner matching keeps the cage untwisted.
-        orientation.rotateY(-.12f + kotlin.math.PI.toFloat())
+        orientation.rotateY(-.12f + PI.toFloat())
         blurCapacity = .9f
     }
     textFrustum("holder", front, back, standoff = .025f) {

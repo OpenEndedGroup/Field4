@@ -18,7 +18,7 @@ Same two curves, ticked instead of dashed, so you can see the spacing itself rat
 than its effect on a dash.
 
 ```edn [field-box id="arclength_ticks" role="properties"]
-{"id" "arclength_ticks" "index" 0 "name" "where the mechanism actually is" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where the mechanism actually is" "_tombstone" false "frame" #afield/rect [80.0 720.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "arclength_ticks_code_.kt" "lines" 104 "characters" 3859 "sha256" "4e72e4dd7cefb45b001dd6473c739e8239c77db255a08a5ecd883d1725290d88"}]}
+{"id" "arclength_ticks" "index" 0 "name" "where the mechanism actually is" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "where the mechanism actually is" "_tombstone" false "frame" #afield/rect [80.0 720.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "arclength_ticks_code_.kt" "lines" 104 "characters" 3835 "sha256" "c90877111dce5ef51daea4deeb689dbe61565e5fd0357528fd8757f8ac99be72"}]}
 ```
 
 ```kotlin [field-property box="arclength_ticks" name="code" path="arclength_ticks_code_.kt"]
@@ -51,7 +51,7 @@ val ticks = { line: FLine, byArcLength: Boolean ->
         ticks come out as a fan hundreds of units long.
         */
         val n = c.normal2D()
-        val len = kotlin.math.hypot(n?.x ?: 0f, n?.y ?: 1f).coerceAtLeast(1e-6f)
+        val len = hypot(n?.x ?: 0f, n?.y ?: 1f).coerceAtLeast(1e-6f)
         val nx = (n?.x ?: 0f) / len
         val ny = (n?.y ?: 1f) / len
         out.add(
@@ -108,7 +108,7 @@ val report = { name: String, line: FLine ->
     val ptSeg = { p: Vec3 ->
         afield.geometry.path.java2d.FLinesAndJavaShapes.ptSegDistSq3(a.x, a.y, a.z, b.x, b.y, b.z, p.x, p.y, p.z)
     }
-    val flatness = kotlin.math.sqrt(maxOf(ptSeg(n.c1), ptSeg(n.c2)))
+    val flatness = sqrt(maxOf(ptSeg(n.c1), ptSeg(n.c2)))
     val mid = vec(
         0.125 * (a.x + 3 * n.c1.x + 3 * n.c2.x + b.x),
         0.125 * (a.y + 3 * n.c1.y + 3 * n.c2.y + b.y),

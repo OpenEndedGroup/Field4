@@ -94,7 +94,7 @@ println("bundle ready: " + bundle.postStack.names() + ", " + balls.size + " ball
 <!-- field-box id="rp_chain" index="2" -->
 
 ```edn [field-box id="rp_chain" role="properties"]
-{"id" "rp_chain" "index" 2 "name" "reprojected accumulation" "parents" ["root" "rp_bundle"] "children" ["rp_modes"] "properties" {"children" #{#afield/box "rp_modes"} "parents" #{#afield/box "root" #afield/box "rp_bundle"} "name" "reprojected accumulation" "_tombstone" false "frame" #afield/rect [60.0 2040.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rp_chain_code_.kt" "lines" 85 "characters" 3306 "sha256" "50eb79057887670681e3812f6cd8fb85e5921aecb26409c068499b28dbe3cd90"}]}
+{"id" "rp_chain" "index" 2 "name" "reprojected accumulation" "parents" ["root" "rp_bundle"] "children" ["rp_modes"] "properties" {"children" #{#afield/box "rp_modes"} "parents" #{#afield/box "root" #afield/box "rp_bundle"} "name" "reprojected accumulation" "_tombstone" false "frame" #afield/rect [60.0 2040.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "rp_chain_code_.kt" "lines" 85 "characters" 3294 "sha256" "988853b4d547507c658fed71e74654bc97ea0d08469dfddedc99a7bc08ebf0b7"}]}
 ```
 
 ```kotlin [field-property box="rp_chain" name="code" path="rp_chain_code_.kt"]
@@ -172,7 +172,7 @@ frames {
         val dolly = sin(time * dollySpeed) * dollyAmplitude
         val yaw = sin(time * yawSpeed) * yawAmplitude
         camera.at.set(initialEye).add(0f, 0f, dolly.toFloat())
-        val cosYaw = kotlin.math.cos(yaw)
+        val cosYaw = cos(yaw)
         val sinYaw = sin(yaw)
         direction.set(
             (initialDirection.x * cosYaw + initialDirection.z * sinYaw).toFloat(),

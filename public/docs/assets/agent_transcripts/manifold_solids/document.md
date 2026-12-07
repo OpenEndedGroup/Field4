@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="manifold_bracket" index="0" -->
 
 ```edn [field-box id="manifold_bracket" role="properties"]
-{"id" "manifold_bracket" "index" 0 "name" "Manifold — a part, and whether it is manufacturable" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Manifold — a part, and whether it is manufacturable" "_tombstone" false "frame" #afield/rect [80.0 80.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "manifold_bracket_code_.kt" "lines" 155 "characters" 7014 "sha256" "90b60897a6baa0765693910fd3e7a96d22d0391252c446d178ca684bd41d85b0"}]}
+{"id" "manifold_bracket" "index" 0 "name" "Manifold — a part, and whether it is manufacturable" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Manifold — a part, and whether it is manufacturable" "_tombstone" false "frame" #afield/rect [80.0 80.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "manifold_bracket_code_.kt" "lines" 155 "characters" 7002 "sha256" "6cd39e5bc663a27c9f858211e5dcddf83ca2474240ab15d8c995c6550ae14878"}]}
 ```
 
 ```kotlin [field-property box="manifold_bracket" name="code" path="manifold_bracket_code_.kt"]
@@ -133,7 +133,7 @@ run {
     println(
         "  volume      ${mesh.signedVolume().f3}   " +
             "(Manifold said ${part.volume.f3}, differing by " +
-            "${"%.2e".format(kotlin.math.abs(mesh.signedVolume() - part.volume))})",
+            "${"%.2e".format(abs(mesh.signedVolume() - part.volume))})",
     )
     println(
         "  and the shaded mesh: ${shaded.vertexCount} vertices against ${mesh.vertexCount}, " +
@@ -177,7 +177,7 @@ run {
 <!-- field-box id="manifold_levelset_slices" index="1" -->
 
 ```edn [field-box id="manifold_levelset_slices" role="properties"]
-{"id" "manifold_levelset_slices" "index" 1 "name" "Manifold — a Kotlin lambda as a level set, then sliced" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Manifold — a Kotlin lambda as a level set, then sliced" "_tombstone" false "frame" #afield/rect [80.0 230.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "manifold_levelset_slices_code_.kt" "lines" 122 "characters" 5176 "sha256" "e0c3a43486575f86323ccc81ad71d05f685a2c0edb8ea79903dbdec5403ea27f"}]}
+{"id" "manifold_levelset_slices" "index" 1 "name" "Manifold — a Kotlin lambda as a level set, then sliced" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Manifold — a Kotlin lambda as a level set, then sliced" "_tombstone" false "frame" #afield/rect [80.0 230.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "manifold_levelset_slices_code_.kt" "lines" 122 "characters" 5164 "sha256" "30be1b22fd9e4f733441ee59209b228963d74156cd6af6217e692ddd2bc999d4"}]}
 ```
 
 ```kotlin [field-property box="manifold_levelset_slices" name="code" path="manifold_levelset_slices_code_.kt"]
@@ -219,7 +219,7 @@ run {
         val tube = minorRadius - sqrt(q * q + z * z)
         val s = 0.32
         val g = sin(s * x) * cos(s * y) + sin(s * y) * cos(s * z) + sin(s * z) * cos(s * x)
-        return tube - gyroid * minorRadius * kotlin.math.abs(g) * 0.5
+        return tube - gyroid * minorRadius * abs(g) * 0.5
     }
     // ----------------------------------------------------------------------------------
 

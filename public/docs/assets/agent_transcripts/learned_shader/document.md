@@ -38,7 +38,7 @@ start(renderer::run)
 <!-- field-box id="learned_shader" index="1" -->
 
 ```edn [field-box id="learned_shader" role="properties"]
-{"id" "learned_shader" "index" 1 "name" "learned shader" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "learned shader" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "learned_shader_code_.kt" "lines" 52 "characters" 1910 "sha256" "90b66fcb61d829270f16d20d3e7e0a7ea587cf230568f22773b36b4112639d43"}]}
+{"id" "learned_shader" "index" 1 "name" "learned shader" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "learned shader" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "learned_shader_code_.kt" "lines" 52 "characters" 1898 "sha256" "5079e4bc61bdc86302fcc47d8a6338beb2f7309f78217a6ae6e4f58a548fcf75"}]}
 ```
 
 ```kotlin [field-property box="learned_shader" name="code" path="learned_shader_code_.kt"]
@@ -90,7 +90,7 @@ frames {
         }
         ownedLab.view = requestedView
         if (animate) time += .01
-        ownedLab.time = kotlin.math.sin(time).toFloat()
+        ownedLab.time = sin(time).toFloat()
         frame()
     }
 }.end { ownedLab.close() }

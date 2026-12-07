@@ -29,7 +29,7 @@ sheet(height = 470) {
 // The box reads the solved sheet back, and plays the note it was tuned to.
 val hz = sheetCell("B6").d
 markdown("A3 needs **${sheetCell("B3").d.f1} N** of tension: the pull of ${sheetCell("B8").d.f1} kg hanging from it.")
-check(kotlin.math.abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
+check(abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
 val r = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(57, 0.6, 0) }
 showPianoAudio(r, "a3")
 displayOpen("a3")

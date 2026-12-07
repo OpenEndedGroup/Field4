@@ -162,10 +162,10 @@ These are excerpts from the saved source, inside its `with(Functions)` block.
 <!-- function-study-source:background -->
 ```diffstatic {data-lang=kotlin}
 fun background(seconds: Double, channel: Int): Double {
-    val drift = phaseExcursionRadians * sin(2.0 * PI * seconds / relativePhasePeriodSeconds)
+    val drift = phaseExcursionRadians * kotlin.math.sin(2.0 * PI * seconds / relativePhasePeriodSeconds)
     val phase = 2.0 * PI * seconds / carrierPeriodSeconds + (channel - 1) * drift
-    return backgroundCenter + backgroundAmplitude * sin(phase) +
-        slowAmplitude * sin(2.0 * PI * seconds / slowPeriodSeconds)
+    return backgroundCenter + backgroundAmplitude * kotlin.math.sin(phase) +
+        slowAmplitude * kotlin.math.sin(2.0 * PI * seconds / slowPeriodSeconds)
 }
 ```
 <!-- /function-study-source:background -->

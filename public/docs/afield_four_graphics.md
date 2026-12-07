@@ -3285,6 +3285,7 @@ For experimental area lights, Vulkan ray-query shadows and optional RTXDI resamp
 - [CUDA Beside the Renderer](cuda.md): particles moved by a CUDA kernel in the renderer's own buffer, on Linux with an NVIDIA GPU.
 - [WebRTC Streams](webrtc.md): publishing a render as a live video stream, and sampling other streams as textures.
 - [Stereo RTT composite](stereo_rtt_composite.md): a small scene you can change while wearing a headset.
+- [Engraved maps in three dimensions](engraved_atlas.md#in-three-dimensions): a terrain block textured with a CPU-computed shaded relief through a `StreamingTexture`.
 
 These examples cover the low-level pieces: modules, meshes, buffers, cameras, compute dispatch,
 textures, offscreen targets, shader includes and templating, and the debugging tools. Once that

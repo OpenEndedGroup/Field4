@@ -39,7 +39,7 @@ start(renderer::run)
 <!-- field-box id="path_traced_reconstruction" index="1" -->
 
 ```edn [field-box id="path_traced_reconstruction" role="properties"]
-{"id" "path_traced_reconstruction" "index" 1 "name" "path traced reconstruction" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "path traced reconstruction" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_traced_reconstruction_code_.kt" "lines" 60 "characters" 2623 "sha256" "c3e35afab4a5d8372bfc349e0ccf9e5b5f6b6b0d25849de04197546aa3195904"}]}
+{"id" "path_traced_reconstruction" "index" 1 "name" "path traced reconstruction" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "path traced reconstruction" "_tombstone" false "frame" #afield/rect [400.0 160.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_traced_reconstruction_code_.kt" "lines" 60 "characters" 2611 "sha256" "d29337ed70b32e5240d63f7b2d81efcf21efc7659168c4b05c1ffb890d6a3075"}]}
 ```
 
 ```kotlin [field-property box="path_traced_reconstruction" name="code" path="path_traced_reconstruction_code_.kt"]
@@ -93,7 +93,7 @@ frames {
         tracer.samplesPerFrame = samples
         if (move) {
             phase += .015
-            camera.at.x = (3.5 + kotlin.math.sin(phase) * 1.2).toFloat()
+            camera.at.x = (3.5 + sin(phase) * 1.2).toFloat()
         }
         if (cut) {
             camera.at.z = if (camera.at.z > 7) 6f else 7.5f

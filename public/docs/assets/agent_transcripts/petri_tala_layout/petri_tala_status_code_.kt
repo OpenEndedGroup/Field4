@@ -66,33 +66,29 @@ go {
 
     val detail =
         if (D2Layout.available)
-            "The two drawings differ: <b>$differ</b>. False here would mean TALA fell back silently."
+            "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
         else
-            "differ = <b>$differ</b>, which is the fallback working. Build it with " +
-                "<code>(cd native/field-d2-layout &amp;&amp; go build -o build/field-d2-layout .)</code> — " +
-                "Field prints that line itself, with an install hint when <code>go</code> is not on PATH."
+            "differ = **$differ**, which is the fallback working. Build it with " +
+                "`(cd native/field-d2-layout && go build -o build/field-d2-layout .)` — " +
+                "Field prints that line itself, with an install hint when `go` is not on PATH."
+    val talaHow = if (D2Layout.available) "subprocess, 3 seeds, best kept" else "FORCE fallback; same measurement"
 
     // Rendered rather than returned as a string, so the demo is something to look at.
-    display(
+    markdown(
         "main",
         """
-      <div style="font:13px/1.55 ui-monospace,SFMono-Regular,monospace;background:#0d0d0d;
-                  color:#dcdcdc;border:1px solid #2b2b2b;padding:14px 16px;max-width:720px">
-        <div style="font-size:15px;color:#7fd7c4;margin-bottom:8px">$headline</div>
-        <div style="margin-bottom:10px">$detail</div>
-        <table style="border-collapse:collapse">
-          <tr><td style="padding:2px 18px 2px 0;color:#8a8a8a">FORCE</td>
-              <td style="text-align:right">${forceMs} ms</td>
-              <td style="padding-left:14px;color:#8a8a8a">48 seeded restarts, scored</td></tr>
-          <tr><td style="padding:2px 18px 2px 0;color:#8a8a8a">TALA</td>
-              <td style="text-align:right">${talaMs} ms</td>
-              <td style="padding-left:14px;color:#8a8a8a">${if (D2Layout.available) "subprocess, 3 seeds, best kept" else "FORCE fallback; same measurement"}</td></tr>
-        </table>
-        <div style="margin-top:10px;color:#8a8a8a">best of 3, both warmed first —
-          timing them once each in order flatters whichever runs second</div>
-        <div style="margin-top:8px;color:#8a8a8a">TALA is never chosen by
-          <code>PetriLayout.AUTO</code>, so nothing already drawn changes.</div>
-      </div>""".trimIndent(),
+        |### $headline
+        |
+        |$detail
+        |
+        || layout | best of 3 | how |
+        ||:---|---:|:---|
+        || FORCE | $forceMs ms | 48 seeded restarts, scored |
+        || TALA | $talaMs ms | $talaHow |
+        |
+        |Best of 3, both warmed first: timing them once each in order flatters whichever runs second.
+        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.
+        """.trimMargin(),
     )
 }
 
