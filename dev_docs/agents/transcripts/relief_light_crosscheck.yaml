@@ -1,0 +1,150 @@
+name: relief_light_crosscheck
+description: >
+  Shaded relief checked by ray casting. A zoom-12 tile of the mountains round Monte Cinto, Corsica,
+  is lit by `Relief` (a skyline march toward a 2-degree sun, and 16-direction ambient occlusion),
+  then built as a `reliefBlock` mesh and handed to Field's GPU path tracer with its integrator
+  swapped by `reliefLightIntegrator` for a visibility probe: one ray straight down per grid sample,
+  then a shadow ray to a random point of the same sun disc and a ray into a random direction of the
+  sky. The traced sun and sky visibility are compared with `relief.shadows` and
+  `relief.ambientOcclusion` sample by sample, with difference maps. A second box sweeps the sun's
+  altitude and the ambient-occlusion settings against the same trace. Needs a live renderer parent.
+docs:
+  - page: chain_relief_light.md
+    why: "Walks through this shaded-relief-against-the-path-tracer chain."
+operations:
+  - create:
+      box: rl_renderer
+      name: path tracing renderer
+      frame: { x: 40.0, y: 40.0, w: 220.0, h: 60.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          once.renderer {
+              window = Window("Field · Relief light check")
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: rl_trace
+      name: "relief against the tracer"
+      frame: { x: 320.0, y: 140.0, w: 280.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.geometry.terrain.*
+          import afield.graphics.scene.fabricated.PathTraceEnvironment
+          import afield.graphics.scene.fabricated.PathTraceMaterial
+          import afield.graphics.scene.fabricated.PathTraceScene
+          import afield.graphics.scene.fabricated.PathTracingRenderer
+          import afield.graphics.scene.fabricated.importTriMesh
+
+          prop<PathTracingRenderer>(reliefTracer)
+          prop<Relief>(checkedRelief)
+
+          val targetSamples = 1024
+
+          // the mountains round Monte Cinto at zoom 12, about 28 m a sample
+          val hills =
+              Heightmap.terrariumArea(zoom = 12, west = 8.80, south = 42.33, east = 9.00, north = 42.47)
+                  .withSeaLevel(0.5)
+                  .floored(-20.0)
+                  .normalized()
+          // three times as steep as they are, a sun 25 degrees up in the north-west
+          val relief = Relief(
+              hills,
+              ReliefStyle(sunAzimuth = 315.0, sunAltitude = 25.0, zScale = hills.trueZScale(3.0), aoRadius = 80.0),
+          )
+          checkedRelief = relief
+          println("map ${hills.width} x ${hills.height}, zScale %.3f, sun ${relief.style.sunSize} degrees wide".format(relief.style.zScale))
+
+          // the same terrain as triangles, one vertex per sample
+          val scene = PathTraceScene()
+          val ground = scene.material(PathTraceMaterial.plastic(0.6f, 0.6f, 0.6f, 0.8f))
+          val added = scene.importTriMesh(hills.reliefBlock(relief.style.zScale), ground)
+          println("mesh: ${added.triangleCount} triangles, top at y = %.2f".format(added.boundsMax.y))
+
+          // one tracer pixel per map sample; the integrator casts straight down, so no camera to set
+          reliefTracer = PathTracingRenderer(renderer, scene, PathTraceEnvironment.constant(1f), hills.width, hills.height).install()
+          reliefTracer.samplesPerFrame = 8
+          val reload = reliefTracer.reloadIntegrator(
+              reliefLightIntegrator(reliefTracer.integratorSource(), relief, top = added.boundsMax.y + 10.0),
+          )
+          println("integrator: $reload")
+          reliefTracer.blitToScreen()
+
+          frames {
+              while (reliefTracer.samples < targetSamples) frame()
+              val traced = relief.tracedLight(reliefTracer.readLinear())
+              val w = hills.width
+              val h = hills.height
+              val shadow = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
+              val sky = compareLight(relief.ambientOcclusion, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
+              println("traced ${reliefTracer.samples} rays per sample")
+              println("shadows vs traced sun: $shadow")
+              println("ambient occlusion vs traced sky: $sky")
+              val picture = besides(
+                  greyImage(relief.shadows, w, h),
+                  greyImage(traced.sun, w, h),
+                  lightDifferenceImage(relief.shadows, traced.sun, w, h),
+                  greyImage(relief.ambientOcclusion, w, h),
+                  greyImage(traced.sky, w, h),
+                  lightDifferenceImage(relief.ambientOcclusion, traced.sky, w, h, full = 0.2),
+              ).scaledTo(1824)
+              showImage(picture.pixels, picture.width, picture.height, "relief light")
+              println("relief light check done")
+          }
+  - create:
+      box: rl_sweep
+      name: "sweep the sun and the sky"
+      frame: { x: 320.0, y: 260.0, w: 280.0, h: 70.0 }
+      properties:
+        code: |
+          import afield.geometry.terrain.*
+          import afield.graphics.scene.fabricated.PathTracingRenderer
+
+          prop<PathTracingRenderer>(reliefTracer)
+          prop<Relief>(checkedRelief)
+
+          val samplesPerSun = 512
+          val base = checkedRelief
+          val w = base.map.width
+          val h = base.map.height
+          val tracer = reliefTracer
+          val top = (base.map.data.max() - base.map.seaLevel) * base.style.zScale + 10.0
+
+          frames {
+              val rows = mutableListOf("| sun altitude | sun width | shadow mean abs diff | bias | same side of 0.5 |", "|---|---|---|---|---|")
+              var last: ReliefTracedLight? = null
+              for ((altitude, width) in listOf(10.0 to 2.0, 25.0 to 0.0, 25.0 to 2.0, 25.0 to 8.0, 45.0 to 2.0)) {
+                  val relief = Relief(base.map, base.style.copy(sunAltitude = altitude, sunSize = width), base.ambientOcclusion)
+                  tracer.reloadIntegrator(reliefLightIntegrator(tracer.integratorSource(), relief, top))
+                  frame()
+                  while (tracer.samples < samplesPerSun) frame()
+                  val traced = relief.tracedLight(tracer.readLinear())
+                  last = traced
+                  val a = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
+                  rows += "| $altitude° | $width° | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.classAgreement * 100)
+              }
+              markdown("sun sweep", rows.joinToString("\n"))
+              val traced = last!!
+              val aoRows = mutableListOf("| directions | radius | mean abs diff | bias | within 0.05 |", "|---|---|---|---|---|")
+              for ((directions, radius) in listOf(16 to 30.0, 16 to 80.0, 16 to 400.0, 64 to 400.0)) {
+                  val ao = Relief(base.map, base.style.copy(aoDirections = directions, aoRadius = radius)).ambientOcclusion
+                  val a = compareLight(ao, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
+                  aoRows += "| $directions | $radius | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.within * 100)
+              }
+              markdown("sky sweep", aoRows.joinToString("\n"))
+              println("relief sweep done")
+          }
+  - connect: { parent: rl_renderer, child: rl_trace }
+  - connect: { parent: rl_renderer, child: rl_sweep }
+  - launch: { box: rl_renderer, property: code, strand: renderer }
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: rl_trace, property: code }
+  - await: { wait: pending }
+  - launch: { box: rl_sweep, property: code }
+  - await: { wait: pending }

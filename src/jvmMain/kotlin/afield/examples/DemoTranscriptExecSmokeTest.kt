@@ -1104,6 +1104,8 @@ object DemoTranscriptExecSmokeTest {
         "engraved_terrain_3d",
         // Corsica as a textured relief block on the Vulkan renderer; needs a Window and a GPU.
         "shaded_relief_3d",
+        // Shaded relief against the GPU path tracer's visibility probe; needs a Window and a GPU.
+        "relief_light_crosscheck",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",

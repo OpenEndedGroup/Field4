@@ -112,6 +112,7 @@ nav:
     - A Tracked Body, Measured and Heard: chain_tracked_body.md
     - A Drawn Outline, Repaired and Offset: chain_squircle_offsets.md
     - A Rhino File, Path Traced: chain_rhino_render.md
+    - Shaded Relief, Checked by a Path Tracer: chain_relief_light.md
     - "Kirigami: a Sheet That Opens Into a Shape, Cut and Counted": chain_kirigami_solid.md
     - A Creature's Footfalls, Heard: chain_creature_footfalls.md
     # Last in Long Way Round, after the chain pages and grouped: the explainer talks, which chains.md

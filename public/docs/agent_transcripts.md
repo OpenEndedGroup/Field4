@@ -5646,6 +5646,16 @@ dodecahedron's own faces, edges and vertices. See
 
 [Open →](offline.html?file=assets/agent_transcripts/polytope_path_trace_lineage/metadata.edn)
 
+### relief_light_crosscheck
+
+A Corsican mountain tile lit two ways: by `Relief`'s skyline marches, and by the GPU path tracer
+running a visibility probe on the same terrain as a mesh, one traced pixel per map sample. Prints
+the agreement of cast shadows with the traced sun and of ambient occlusion with the traced sky,
+shows difference maps, and sweeps the sun and the occlusion settings. See
+[the walkthrough](chain_relief_light.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/relief_light_crosscheck/metadata.edn)
+
 ### rhino_path_trace
 
 **A Rhino `.3dm` file, path traced.** The Save Small sample's Breps and SubDs are tessellated on
