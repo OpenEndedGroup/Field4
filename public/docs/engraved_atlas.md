@@ -455,7 +455,7 @@ does, in three passes, each a number from 0 to 1 per sample:
   steepest skyline it passes. A skyline above the sun is shadow, and because the sun has a size
   (`sunSize`, in degrees) a skyline that cuts across its disc gives a soft edge;
 - **ambient occlusion** (`relief.ambientOcclusion`): how much sky a sample sees, from the skyline
-  in 16 directions, so valleys darken and ridges stay bright whatever the sun does.
+  in `aoDirections` directions (16 by default) out to `aoRadius` grid units, so valleys darken and ridges stay bright whatever the sun does.
 
 Light shows every wrinkle of the ground, so it wants far more samples than the engraving's strokes.
 `Heightmap.terrariumArea(zoom, west, south, east, north)` fetches every tile over a box of
@@ -492,7 +492,7 @@ showImage(shown.pixels, shown.width, shown.height, "relief")
 
 Each pass runs on the CPU, a row of samples to a core. Measured in a box on a 10-core Apple
 silicon laptop, on the whole island at 802 × 1691 samples with the JIT warm: slope light 2 ms,
-the shadows about 200 ms, ambient occlusion about 1.6 s (16 directions, 40 samples out). The 28
+the shadows about 200 ms, ambient occlusion about 1.6 s (16 directions). The 28
 tiles take about 9 s to download the first time. Ambient occlusion does not depend on the sun, so
 `relief.withSun(azimuth)` keeps it, but a new sun on the whole island still takes about a second.
 
@@ -818,6 +818,8 @@ where the tone of a photograph, not a heightmap, sets how close the engraved lin
   follow the picture's edges and swell in its shadows.
 - [A changing list of FLines](afield_four_graphics.md#fline-layers) is the GPU layer the draped
   plate is drawn with.
+- [Field 4 Graphics](afield_four_graphics.md) is the renderer contract the relief block and the
+  draped terrain are boxes beneath.
 - [Merge Trees & Contour Trees](contour_trees.md) describes how the level sets of a height field
   split and merge as the level rises.
 - The source is
