@@ -1585,7 +1585,7 @@ fun splits(tau: Double): Pair<String, List<FLine>> {
 showPlaneGrid(splits(0.10), splits(0.25), splits(0.50), columns = 3, cellWidth = 340, cellHeight = 340, window = window)
 ```
 
-![Three panels of five blobs of points coloured by cluster, with grey sector roses and orange boundary rays from the centre: at threshold 0.10 many rays fan out and the cloud is cut into 25 clusters, at 0.25 eight rays leave 9 clusters, and at 0.50 fewer rays remain](assets/spatial_geometry_examples/vmeans_splits.png)
+![Three panels of five blobs of points coloured by cluster, with grey sector roses and orange boundary rays from the centre: at threshold 0.10 many rays fan out and the cloud is cut into 37 clusters, at 0.25 eight rays leave 9 clusters, and at 0.50 fewer rays leave 6](assets/spatial_geometry_examples/vmeans_splits.png)
 
 `VMeansOptions` has the three settings: `sectors` (60), `threshold` (0.25) and `maxDepth` (1:
 the root's regions are split once more, and below that a region is a cluster). The threshold is
