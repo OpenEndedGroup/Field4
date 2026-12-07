@@ -2899,17 +2899,19 @@ class VMeansResult internal constructor(
      * rays from the centre out to the root radius; deeper nodes are drawn thinner. Draw the points with
      * [asLayer] and `toFLines(points)` beneath them.
      *
-     * @param maxDepth Draw nodes no deeper than this.
+     * @param minDepth Draw nodes no shallower than this: 1 leaves the root out.
+     * @param maxDepth Draw nodes no deeper than this: 0 draws the root alone.
      */
     fun toFLines(
         roseColor: Vec4 = vec(0.62, 0.70, 0.82, 0.55),
         rayColor: Vec4 = vec(1.0, 0.62, 0.30, 0.95),
         thickness: Double = 1.6,
+        minDepth: Int = 0,
         maxDepth: Int = Int.MAX_VALUE,
     ): List<FLine> {
         val out = ArrayList<FLine>()
         for (n in nodes()) {
-            if (n.sectorCount == 0 || n.depth > maxDepth) continue
+            if (n.sectorCount == 0 || n.depth < minDepth || n.depth > maxDepth) continue
             val cx = n.center.x.toDouble()
             val cy = n.center.y.toDouble()
             val w = 2 * Math.PI / n.sectorCount

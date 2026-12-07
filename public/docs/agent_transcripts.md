@@ -1589,6 +1589,22 @@ seeding and re-run.
 
 [Open →](offline.html?file=assets/agent_transcripts/kmeans_emeans/metadata.edn)
 
+### vmeans_clustering
+
+The [v-Means](spatial_geometry_examples.md#explainable-clustering-v-means) part of the
+clustering examples as four boxes, after Shan and Laramee's
+[v-Means](https://arxiv.org/abs/2612.02951). *v-Means splits at three thresholds* draws each
+node's sector reaches and orange boundary rays over 240 points at τ = 0.10, 0.25 and 0.50.
+*v-Means on a threshold slider* does the same for one τ you drag. *v-Means step by step* shows the
+root's sectors, its rays, each region's own sectors and the clusters. *v-Means pair atlas* builds
+every distinct clustering with `vec2VMeansAtlas`, draws three pairs across the threshold axis, and
+zooms onto a pair that a 0.01 threshold grid never sees part. Change `sectors`, `maxDepth` or the
+data and re-run.
+
+![Three panels of five blobs of points with orange boundary rays from the centre, cut into 25, 9 and fewer clusters as the threshold rises](assets/spatial_geometry_examples/vmeans_splits.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/vmeans_clustering/metadata.edn)
+
 ### alife_evolution
 
 The other half of [spatial artificial life](alife_examples.md): four boxes that

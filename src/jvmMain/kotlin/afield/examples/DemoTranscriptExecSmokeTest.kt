@@ -441,6 +441,8 @@ object DemoTranscriptExecSmokeTest {
         "spatial_geometry_examples",
         // Two independent pure-CPU k-means boxes (Lloyd vs e-means), drawn with showPlaneGrid.
         "kmeans_emeans",
+        // Four independent pure-CPU v-Means boxes drawn with showPlaneGrid; one mounts a slider.
+        "vmeans_clustering",
         // Ten independent pure-CPU spatial-ALife boxes; nothing opens a Window or a Renderer.
         "alife_evolution",
         "alife_grains",
