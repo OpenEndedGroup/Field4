@@ -65,8 +65,7 @@ go {
     }
 
     val detail =
-        if (D2Layout.available)
-            "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
+        if (D2Layout.available) "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
         else
             "differ = **$differ**, which is the fallback working. Build it with " +
                 "`(cd native/field-d2-layout && go build -o build/field-d2-layout .)` — " +
@@ -87,8 +86,7 @@ go {
         || TALA | $talaMs ms | $talaHow |
         |
         |Best of 3, both warmed first: timing them once each in order flatters whichever runs second.
-        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.
-        """.trimMargin(),
+        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.""".trimMargin(),
     )
 }
 

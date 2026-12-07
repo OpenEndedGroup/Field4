@@ -5235,12 +5235,12 @@
     },
     "assets/agent_transcripts/petri_tala_layout/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-07T14:57:48.335Z",
+      "capturedAt": "2026-12-07T15:31:01.829Z",
       "channels": 5,
       "file": "assets/web_publications/petri_tala_layout/document/metadata.edn",
       "files": {
-        "assets/web_publications/petri_tala_layout/document/metadata.edn": "508f245fdb6ab1b12c8c9dcdcedbc7b1c5122b138be2458047f6cb7f162ad476",
-        "assets/web_publications/petri_tala_layout/document/outputs.json": "4af4e0b999de2f10f6dac606b9d5af35709d4bacddb2a1c7f4f32a22714e5b9f",
+        "assets/web_publications/petri_tala_layout/document/metadata.edn": "26b9d1353e265ba455210369d4cb6b9ad22c64c5162ed83241f577e092db7bfe",
+        "assets/web_publications/petri_tala_layout/document/outputs.json": "a88003cf554adb3e0bff402180771d02f075e74a6ac74c99e2321e3b20827244",
         "assets/web_publications/petri_tala_layout/outputs/0.html": "6e164de40acdcb9cee1bc038581c30bad09db84d2d5cbf9a15e37641c5b8c75b",
         "assets/web_publications/petri_tala_layout/outputs/1.html": "88588c5cca86f2b955da114cf0f1fd4cff05e5e1ef28179b2d37cb965edefe4f",
         "assets/web_publications/petri_tala_layout/outputs/2.html": "6e164de40acdcb9cee1bc038581c30bad09db84d2d5cbf9a15e37641c5b8c75b",
@@ -5252,11 +5252,11 @@
       ],
       "outputs": "assets/web_publications/petri_tala_layout/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/petri_tala_layout.yaml": "d45689fb82264551b3a6272cd6a356fbb4ff1d9273218e52c638ea0215b98eb6",
+        "dev_docs/agents/transcripts/petri_tala_layout.yaml": "a70974bc20e5a71cbad1738826d3e0d35be3325fb1efa62fb81e5930038c2169",
         "public/docs/assets/agent_transcripts/petri_tala_layout/guides/petri_nets-drawing-a-net.md": "65700f2cea3f4119f0d876587b617b53eeb090a8c634a4a944b2e2aa58058e8c",
-        "public/docs/assets/agent_transcripts/petri_tala_layout/metadata.edn": "3e63ca439922fb0bd0d8d61cdcc4ae4900b66c90abb48b46f91d22c63f0301f6",
+        "public/docs/assets/agent_transcripts/petri_tala_layout/metadata.edn": "f902531632598970f2d80e8a0d22c6364871b833c4fc6f0dbdf9bf8d1ba5e342",
         "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_force_code_.kt": "abba907ee7bac65e16804eb6ca73fbb30d1ac5524249b631a45d02620e4a3400",
-        "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_status_code_.kt": "515e6049829359a9411e7542db0305638820a80590e5af93a3d7bf788c39dda9",
+        "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_status_code_.kt": "3c3193892c085116b8c3775b848cbaab1b4dba4cac8d7f2ad9ff887339b645a7",
         "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_tala_code_.kt": "8bfb5305ba1e24bb163b30b13656f22a08e75c71f023cf15afb264e02dd7adf7"
       }
     },

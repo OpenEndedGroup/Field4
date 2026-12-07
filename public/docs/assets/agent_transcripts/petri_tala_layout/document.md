@@ -101,7 +101,7 @@ structure, so the same net always draws the same way.
 <!-- field-box id="petri_tala_status" index="2" -->
 
 ```edn [field-box id="petri_tala_status" role="properties"]
-{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 95 "characters" 3615 "sha256" "515e6049829359a9411e7542db0305638820a80590e5af93a3d7bf788c39dda9"}]}
+{"id" "petri_tala_status" "index" 2 "name" "3 — which engine drew it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 — which engine drew it" "_tombstone" false "frame" #afield/rect [60.0 700.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "petri_tala_status_code_.kt" "lines" 93 "characters" 3594 "sha256" "3c3193892c085116b8c3775b848cbaab1b4dba4cac8d7f2ad9ff887339b645a7"}]}
 ```
 
 ```kotlin [field-property box="petri_tala_status" name="code" path="petri_tala_status_code_.kt"]
@@ -172,8 +172,7 @@ go {
     }
 
     val detail =
-        if (D2Layout.available)
-            "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
+        if (D2Layout.available) "The two drawings differ: **$differ**. False here would mean TALA fell back silently."
         else
             "differ = **$differ**, which is the fallback working. Build it with " +
                 "`(cd native/field-d2-layout && go build -o build/field-d2-layout .)` — " +
@@ -194,8 +193,7 @@ go {
         || TALA | $talaMs ms | $talaHow |
         |
         |Best of 3, both warmed first: timing them once each in order flatters whichever runs second.
-        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.
-        """.trimMargin(),
+        |TALA is never chosen by `PetriLayout.AUTO`, so nothing already drawn changes.""".trimMargin(),
     )
 }
 
