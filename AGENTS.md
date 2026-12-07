@@ -109,9 +109,11 @@ timeouts come from each `FIELD_TEST` annotation's `timeoutSec`. Runner details a
 verification lock held by ...`; `AFIELD_VERIFICATION_LOCK=fail` to stop instead, `=off` to opt
 out). Two builds in one checkout corrupt shared Kotlin class output.
 
-**One heavy job at a time per machine.** A check, test or guard build, and the smoke, UI and docs
+**Two load slots per machine.** A check, test or guard build, and the smoke, UI and docs
 wrappers, also wait for a machine-wide load slot (`tools/machine_loads.py`; `AFIELD_MACHINE_SLOTS`,
-default 1; the lander is served first). Each holder is named by routine, branch and checkout:
+default 2; the lander is served first). The heaviest (`checkBoxCodeCompiles`, the smoke catalog, a
+full `always` docs recapture) take both, so two never coincide; a routine's `AFIELD_MACHINE_SLOT=off`
+is refused. Each holder is named by routine, branch and checkout:
 `python3 tools/machine_loads.py status`, or "loads" in `land.py status --watch`, which also lists
 large JVMs running outside the queue. Leave the heaviest guards (`checkBoxCodeCompiles`, the smoke
 suite) to the lander: enqueue and let a bounce report.

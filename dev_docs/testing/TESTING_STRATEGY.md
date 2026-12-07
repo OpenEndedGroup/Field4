@@ -112,12 +112,19 @@ lander's own `test_docs_notes` timed out. Since then heavy jobs also take a **ma
 slot** (`tools/machine_loads.py`): the smoke, UI and docs wrappers inside `verification_lock`
 (after the checkout lock), and any Gradle build that asks for a `check*`, `*Test(s)`, `*Gates` or
 `build` task (`settings.gradle.kts`, after the build lock, through `machine_loads.py hold`).
-`AFIELD_MACHINE_SLOTS` (default 1) is how many run at once; waiters are served by priority, then
-arrival, and the lander runs with `AFIELD_LOAD_PRIORITY=0`. A slot is a kernel lock on
+`AFIELD_MACHINE_SLOTS` (default 2) is how many slots the machine has, and a job takes as many as
+its weight (`machine_loads.weight_for`): `checkBoxCodeCompiles`, the smoke catalog and a full
+`FIELD_DOCS_RUNNER_MODE=always` docs build (no `--page`) take two, so two 8 GiB jobs never run
+together; everything else takes one (`AFIELD_LOAD_WEIGHT` / `hold --weight` overrides). Until
+2026-12-08 there was one slot, and nightly-ci's two-hour recapture starved every agent two nights
+running. Waiters are served strictly by priority, then arrival: nobody takes a slot a waiter ahead
+of it still needs, so later light jobs never overtake a waiting heavy one, and the lander runs with
+`AFIELD_LOAD_PRIORITY=0`. A slot is a kernel lock on
 `~/.afield/loads/slot-<n>.lock`, so a dead holder frees it; its text names the holder (label,
 checkout, branch, `FIELD_ROUTINE_NAME`, agent). A waiter prints `WAIT machine slot: N min, held by
 <routine> · <label> · <branch> in <checkout>` every minute. Jobs a holder starts carry
-`AFIELD_MACHINE_SLOT_TOKEN` and run inside its slot; `AFIELD_MACHINE_SLOT=off` skips it.
+`AFIELD_MACHINE_SLOT_TOKEN` and run inside its slot; `AFIELD_MACHINE_SLOT=off` skips it, except under a routine
+(`FIELD_ROUTINE_NAME` set), where it prints `REFUSED ...` and takes the slot anyway.
 `machine_loads.py status` lists holders and waiters, and the lander's `status --watch` shows them
 under "loads", with the JVMs over 1 GiB that run outside any slot. `run_python_tests.py` gives the
 suites a private loads directory, so a test never waits on the machine's real slot.

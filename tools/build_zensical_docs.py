@@ -1890,7 +1890,10 @@ def run(args: argparse.Namespace) -> int:
 def main() -> int:
     args = parse_args()
     repo_root = Path(__file__).resolve().parent.parent
-    with verification_lock(repo_root, label="Zensical docs build", progress=lambda message: print(message, flush=True)):
+    # A full recapture runs for hours and takes every machine slot (machine_loads.HEAVY_LABELS).
+    full = os.environ.get("FIELD_DOCS_RUNNER_MODE", "incremental") == "always" and not args.page
+    label = "Zensical docs build (full recapture)" if full else "Zensical docs build"
+    with verification_lock(repo_root, label=label, progress=lambda message: print(message, flush=True)):
         return run(args)
 
 
