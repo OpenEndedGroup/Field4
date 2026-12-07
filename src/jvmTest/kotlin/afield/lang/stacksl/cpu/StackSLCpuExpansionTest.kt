@@ -91,7 +91,7 @@ class StackSLCpuExpansionTest {
 
         assertEquals(
             setOf("prefix", "entrypoint", "useEntrypointAsRoot", "tolerant", "includeHeader",
-                "declareSamplers", "externalizeConstants", "sampleTextures"),
+                "declareSamplers", "externalizeConstants", "sampleTextures", "populations"),
             production.keys,
             "the production stack.auto option set changed; StackSLCpu.stackAutoOptions must follow it"
         )
@@ -105,6 +105,12 @@ class StackSLCpuExpansionTest {
         assertEquals(false, mine.declareSamplers)
         assertEquals("false", production.getValue("externalizeConstants"))
         assertEquals(false, mine.externalizeConstants)
+
+        // `populations` (c34b3d61fb) is per-call too: production allocates the box's fieldStats
+        // channels for population words. The CPU backend has no box and no fieldStats block, so it
+        // passes none; a population word is therefore not a CPU-backend feature yet.
+        assertTrue("stackAutoPopulations(" in production.getValue("populations"), production.getValue("populations"))
+        assertEquals(null, mine.populations)
 
         // And the per-call ones are shaped the same way: one sampler name, `main` as the root.
         assertTrue("listOf(" in production.getValue("sampleTextures"), production.getValue("sampleTextures"))

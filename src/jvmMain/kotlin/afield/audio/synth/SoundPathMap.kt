@@ -667,6 +667,9 @@ object SoundPathMap {
                 "src/jvmMain/kotlin/afield/audio/synth/LpcDocs.kt" to "signal-graph",
                 // Piano is a StereoNode: the same graph, rendered offline a block at a time.
                 "src/jvmMain/kotlin/afield/audio/synth/PianoDocs.kt" to "signal-graph",
+                // waveform_morph.md's studies: every clip is renderSignalsOffline over a Signal voice.
+                // Landed 12-02 (be0f153c0b) without a declaration; caught by this marker on 12-07.
+                "src/jvmMain/kotlin/afield/examples/audio/WaveformMorphStudies.kt" to "signal-graph",
                 "src/jvmMain/kotlin/afield/audio/synth/TrackedBodyDocs.kt" to "pat-stand-in",
                 "src/jvmMain/kotlin/afield/audio/synth/CreatureFootfallSoundDocs.kt" to "pat-stand-in",
                 // Five pattern scenes on patVoice; held-pitch is a SineOsc graph (DocsAudioProvenance.originOf).
