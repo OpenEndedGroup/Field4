@@ -273,6 +273,13 @@ sealed interface KValue {
     @Serializable @SerialName("glsl")
     data class Glsl(val value: String) : KValue
 
+    /**
+     * A RectSL scene's source, tagged as code so that it reloads as a [RectSLString] and a code blend
+     * can align it ([planRectSLCodeBlend]) rather than stepping it as text.
+     */
+    @Serializable @SerialName("rectsl")
+    data class RectSL(val value: String) : KValue
+
     /** A plain `String`. */
     @Serializable @SerialName("string")
     data class Str(val value: String) : KValue
@@ -324,6 +331,7 @@ sealed interface KValue {
         )
         is StackSL -> StackSLString(value)
         is Glsl -> GlslString(value)
+        is RectSL -> RectSLString(value)
         is Str -> value
         is SourceBlock -> SourceBackedBlock<Any?>(boxId, source)
         is SourceFunction -> SourceBackedFunction<Any?, Any?>(boxId, source)
@@ -375,6 +383,7 @@ sealed interface KValue {
             )
             is StackSLString -> StackSL(v.value)
             is GlslString -> Glsl(v.value)
+            is RectSLString -> RectSL(v.value)
             is String -> Str(v)
             is SourceBackedBlock<*> -> SourceBlock(v.boxId, v.source)
             is SourceBackedFunction<*, *> -> SourceFunction(v.boxId, v.source)
@@ -469,6 +478,23 @@ data class GlslString(val value: String) {
 
 /** [GlslString] as a function, which is what `Key.updateCode` emits so its output can be pasted back. */
 fun glslString(value: String) = GlslString(value)
+
+/**
+ * A string that a [KeyframeScope] should treat as *code*: a RectSL scene, such as a box's `rectSL`.
+ * [KeyframeScope.rectSL] captures one.
+ *
+ * Like [GlslString] the wrapper is what earns it code semantics: it persists as the `rectsl` [KValue],
+ * assigning a bare `String` over one keeps the wrapper, and under a [KeyframeScope.codeBlend] mode two
+ * of them are blended by [planRectSLCodeBlend] — the scenes' numbers and colours written in per `t` —
+ * instead of stepping.
+ */
+data class RectSLString(val value: String) {
+    /** The RectSL source itself, so a `RectSLString` prints like the string it wraps. */
+    override fun toString(): String = value
+}
+
+/** [RectSLString] as a function, which is what `Key.updateCode` emits so its output can be pasted back. */
+fun rectSLString(value: String) = RectSLString(value)
 
 /**
  * A domain object that contributes its state to an existing [KeyframeScope].
@@ -645,6 +671,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             CodeBlendLanguage.STACKSL -> planStackSLCodeBlend(left, right, codeBlend)
             CodeBlendLanguage.KOTLIN -> planKotlinCodeBlend(left, right, codeBlend)
             CodeBlendLanguage.GLSL -> planGlslCodeBlend(left, right, codeBlend)
+            CodeBlendLanguage.RECTSL -> planRectSLCodeBlend(left, right, codeBlend)
         }
         codeBlendCache[key] = plan
         return plan
@@ -678,6 +705,8 @@ class KeyframeScope(val schemaVersion: Int = 0) {
                     out[name] = codeBlendPlan(CodeBlendLanguage.STACKSL, va.value, vb.value)
                 va is GlslString && vb is GlslString ->
                     out[name] = codeBlendPlan(CodeBlendLanguage.GLSL, va.value, vb.value)
+                va is RectSLString && vb is RectSLString ->
+                    out[name] = codeBlendPlan(CodeBlendLanguage.RECTSL, va.value, vb.value)
                 va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> ->
                     out[name] = kotlinCodeBlendPlan(va.boxId, va.source, vb.boxId, vb.source)
                 va is SourceBackedFunction<*, *> && vb is SourceBackedFunction<*, *> ->
@@ -1052,6 +1081,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             previous is SourceBackedFunction<*, *> && next is String -> SourceBackedFunction<Any?, Any?>(previous.boxId, next)
             previous is StackSLString && next is String -> StackSLString(next)
             previous is GlslString && next is String -> GlslString(next)
+            previous is RectSLString && next is String -> RectSLString(next)
             previous is SourceBackedBlock<*> && next is String -> SourceBackedBlock<Any?>(previous.boxId, next)
             else -> next
         }
@@ -1469,6 +1499,22 @@ class KeyframeScope(val schemaVersion: Int = 0) {
     }
 
     /**
+     * Register a key against a box's RectSL scene, its `rectSL` [property] by default — the property a
+     * RectSL main-language scene box edits — so capture reads it as a [RectSLString] and applying a key
+     * writes the source back. Under [CodeBlendMode.STATIC] (or RUNTIME, which a scene delivers as
+     * STATIC) two captured scenes blend their numbers and colours ([planRectSLCodeBlend]); whatever
+     * draws the scene recompiles what it is handed, once per `t`.
+     */
+    fun rectSL(box: afield.document.graph.Box, property: String = "rectSL", keyName: String = property) {
+        dynamicTargets[keyName] = Target(
+            resolve = { null },
+            set = { value -> box.setPropertyRaw(property, (value as? RectSLString)?.value ?: value?.toString().orEmpty()) },
+            get = { RectSLString((box.getPropertyRaw(property, null) as? String).orEmpty()) }
+        )
+        targets.remove(keyName)
+    }
+
+    /**
      * Read every registered target *right now* into a new [Key] — the snapshot call.
      *
      * A structure property is read binding-first and then by value — the same precedence `Structure.get`
@@ -1544,6 +1590,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
                 va is CameraPose && vb is CameraPose -> va.sclerp(vb, tf)
                 va is StackSLString && vb is StackSLString -> blendStackSLValue(va, vb, tEffective)
                 va is GlslString && vb is GlslString -> blendGlslValue(va, vb, tEffective)
+                va is RectSLString && vb is RectSLString -> blendRectSLValue(va, vb, tEffective)
                 va is String && vb is String -> if (tEffective >= 1.0) vb else va
                 va is SourceBackedBlock<*> && vb is SourceBackedBlock<*> -> blendBlockValue(va, vb, tEffective)
 
@@ -1596,6 +1643,20 @@ class KeyframeScope(val schemaVersion: Int = 0) {
             CodeBlendMode.STEP -> if (t >= 1.0) b else a
             CodeBlendMode.STATIC -> GlslString(plan.bake(t))
             CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> GlslString(plan.runtimeSource)
+        }
+    }
+
+    /**
+     * One RectSL slot's blended value. Only STATIC delivers anything ([planRectSLCodeBlend]): a
+     * RUNTIME plan with moving sites has already downgraded to it, and a MIX or a structural
+     * difference steps. A plan with nothing moving hands back the left scene in every mode.
+     */
+    private fun blendRectSLValue(a: RectSLString, b: RectSLString, t: Double): Any {
+        if (codeBlend.mode == CodeBlendMode.STEP) return if (t >= 1.0) b else a
+        val plan = codeBlendPlan(CodeBlendLanguage.RECTSL, a.value, b.value)
+        return when (plan.effectiveMode) {
+            CodeBlendMode.STEP -> if (t >= 1.0) b else a
+            CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> RectSLString(plan.bake(t))
         }
     }
 
@@ -2344,6 +2405,7 @@ private fun kotlinRecallLiteral(value: Any?): String =
     when (value) {
         is StackSLString -> "stackSLString(${kotlinRawStringLiteral(value.value)})"
         is GlslString -> "glslString(${kotlinRawStringLiteral(value.value)})"
+        is RectSLString -> "rectSLString(${kotlinRawStringLiteral(value.value)})"
         is SourceBackedBlock<*> -> "afield.study.source.SourceBackedBlock<Any?>(" +
             "${kotlinStringLiteral(value.boxId)}, ${kotlinRawStringLiteral(value.source)})"
         is SourceBackedFunction<*, *> -> "afield.study.source.SourceBackedFunction<Any?, Any?>(" +
@@ -2357,6 +2419,7 @@ private fun kotlinValueLiteral(value: Any?): String =
         is Boolean -> value.toString()
         is StackSLString -> "stackSLString(${kotlinStringLiteral(value.value)})"
         is GlslString -> "glslString(${kotlinStringLiteral(value.value)})"
+        is RectSLString -> "rectSLString(${kotlinStringLiteral(value.value)})"
         is SourceBackedFunction<*, *> -> kotlinRawStringLiteral(value.source)
         is SourceBackedBlock<*> -> kotlinRawStringLiteral(value.source)
         is String -> kotlinStringLiteral(value)
@@ -2405,6 +2468,7 @@ private fun keyframeValueHtml(v: Any?): String = when (v) {
     is SourceBackedBlock<*> -> keyframeSourceBlockHtml(v)
     is StackSLString -> v.value.h
     is GlslString -> v.value.h
+    is RectSLString -> v.value.h
     else -> v.h
 }
 
@@ -2412,6 +2476,7 @@ private fun keyframeValueText(v: Any?): String = when (v) {
     null -> "null"
     is StackSLString -> v.value
     is GlslString -> v.value
+    is RectSLString -> v.value
     is SourceBackedFunction<*, *> -> "sourceFunction@${v.boxId} ${v.source}"
     is SourceBackedBlock<*> -> "sourceBlock@${v.boxId} { ${v.source.replace('\n', ' ')} }"
     is Vector2f -> "vec(${v.x}, ${v.y})"

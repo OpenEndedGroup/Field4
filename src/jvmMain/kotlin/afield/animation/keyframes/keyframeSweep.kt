@@ -1070,7 +1070,7 @@ class KeyframeSweep(
     }
 
     private fun isDiscrete(value: Any?): Boolean =
-        value is String || value is StackSLString || value is GlslString || value is SourceBackedBlock<*>
+        value is String || value is StackSLString || value is GlslString || value is RectSLString || value is SourceBackedBlock<*>
 
     // ---- budget, identity and bookkeeping ------------------------------------------------------
 
