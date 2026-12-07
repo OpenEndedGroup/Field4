@@ -19,6 +19,15 @@ for review, rather than silently changing their semantics.
   receiver, so `thisBox.foo` is `foo`; it cannot be spelled `this`), and the spaced `// %-`
   marker. A box alias (`val owner = thisBox`) and a renderer copy in a box that starts coroutines
   are printed as notes: judgement calls for the pass below, not failures.
+- Since 2026-12-07 it also enforces three of Marc's standing preferences:
+  `qualified-math` (`kotlin.math.cos(x)` is `cos(x)`; skipped for non-constants in a block naming
+  `Functions`, `FnRangeMath` or `SpreadsheetEvalHelpers`, whose members shadow the math names),
+  `array-literal` (docs pages only, like `list-literal`: a one-line `val xs = doubleArrayOf(..)` is
+  `val xs: DoubleArray = [..]`; argument positions are not reported), and `html-table` (a `<table`
+  string fails; `idiom-ok: <rule>` in a block exempts it). The KDoc-generated `public/docs/reference`
+  pages are exempt from all three. The whole-tree sweep that introduced them went from 349 / 43
+  (+5 multi-line declarations converted by hand) / 8 findings to 0 / 0 / 0, across 133 files;
+  nine swept boxes from different pages were re-run through the backdoor and all succeeded.
 - It reads what git tracks: transcripts, each demo's sidecars, `build.yaml` / `verify.yaml` and
   `document.md` mirror, lessons, and docs fences. A demo's `backups/` and `operations.yaml` are
   history and are skipped. `--fix` on a demo also rewrites its `document.md` fences and digests;
