@@ -1792,7 +1792,7 @@ val b = scope.Key("scene" to RectSLString(wide))
 scope.interpolate(a, b, 0.5)()
 ```
 
-![A native Vulkan window showing five purple bars side by side, each half way between the narrow red bars and the wide blue bars in width, spacing and colour](assets/keyframer_examples/rectsl_scene_keys.png)
+![A native Vulkan window showing five lilac bars side by side on the left half of a black wall, each half way between the narrow red bars and the wide blue bars in width, spacing and colour](assets/keyframer_examples/rectsl_scene_keys.png)
 
 At `t` = 0.5 there are five bars, half way between three and seven, and they are purple, half way
 between red and blue. The whole demo, with a `t` slider and the plans for every mode, is the

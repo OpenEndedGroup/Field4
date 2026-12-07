@@ -141,8 +141,10 @@ operations:
   - connect:
       parent: agent_graphics_context
       child: rectsl_scene
-  - execute:
+  - launch:
       box: rectsl_scene
       property: code
+      type: code
+      strand: rectsl_scene
   - wait:
       seconds: 2
