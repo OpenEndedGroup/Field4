@@ -266,16 +266,6 @@ macro run nile_gezira_svg
 
 [Open →](offline.html?file=assets/agent_transcripts/nile_gezira_svg/metadata.edn)
 
-### unlimited_svg_strokes
-
-**An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG decodes it.** The first
-box replays a real decode of the model card's logo, recorded on an M-series Mac, through
-`SvgStream` at its recorded pace; the second cuts the same decode into a six-frame stroke-order
-filmstrip; the third decodes the image live, which needs the model's own Python environment
-(`python/fieldsvg/README.md`) and a few minutes.
-
-[Open →](offline.html?file=assets/agent_transcripts/unlimited_svg_strokes/metadata.edn)
-
 ### knight_tour_workshop
 
 **Knight tours, many ways of drawing a move.** Five connected CPU-only FLine boxes:
@@ -3680,6 +3670,16 @@ reduced, beside its one-edge extension that can. Plain Kotlin, no optional libra
 These boxes are all compiled through Field's real Kotlin/preamble path, but not evaluated by CI:
 they use external services, optional native libraries, or audio and capture devices that the
 lightweight build does not provision.
+
+### unlimited_svg_strokes
+
+**An image redrawn as FLines, element by element, as Baidu's Unlimited-SVG decodes it.** The first
+box replays a real decode of the model card's logo, recorded on an M-series Mac, through
+`SvgStream` at its recorded pace; the second cuts the same decode into a six-frame stroke-order
+filmstrip; the third decodes the image live, which needs the model's own Python environment
+(`python/fieldsvg/README.md`) and a few minutes.
+
+[Open →](offline.html?file=assets/agent_transcripts/unlimited_svg_strokes/metadata.edn)
 
 ### evieve_filters
 
