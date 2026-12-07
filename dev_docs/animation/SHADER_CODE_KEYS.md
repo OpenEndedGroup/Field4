@@ -15,10 +15,7 @@ alone reloads nothing.
   `float`/`vecN` out (and `gl_Position` when a body writes it). It is refused if the shaders differ
   outside `main`, have a non-float output, have no output, or never declare `keyframeBlend`.
 
-Gotcha found on the GPU: on a `moduleHere` mesh the push constant is a per-mesh binding
-(`quad.keyframeBlend = { v }`). Writing `module.current.liveUniformStructures["pc"]`, as the
-StackSL convention text suggests, left `t` at 0 in the live window. That docs line has not been
-re-checked for StackSL.
+Writing the lane: `moduleHere` adds the shader's push constants to the box's preamble as properties of the mesh, so the lane writes `quad.keyframeBlend = { v }`. The earlier docs line `module.current.liveUniformStructures["pc"]` never reached the mesh's push constant on the GPU (t stayed 0); all three places that taught it (keyframer_examples.md, keyframeCodeBlend.kt and keyframer.kt KDoc) now use the mesh binding.
 
 Not done: RectSL source keys; forks for GLSL STATIC/RUNTIME.
 Demo: `dev_docs/agents/transcripts/keyframe_shader_mix.yaml`. Tests: `KeyframeCodeBlendTest` (`aGlsl*`).

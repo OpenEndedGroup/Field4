@@ -1453,7 +1453,7 @@ class KeyframeScope(val schemaVersion: Int = 0) {
      *
      * Under a [codeBlend] mode two captured shaders blend rather than step ([planGlslCodeBlend]); a
      * runtime or MIX blend reads `t` from the `keyframeBlend` push constant, so register that lane too
-     * (`target("keyframeBlend") { module.current.liveUniformStructures["pc"] }`). As with [stackAuto], a
+     * (on a `moduleHere` mesh `quad`, `target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })`). As with [stackAuto], a
      * compile failure is reported on the box and the old shader keeps drawing.
      */
     fun shader(box: afield.document.graph.Box, property: String = "fragment", keyName: String = property) {

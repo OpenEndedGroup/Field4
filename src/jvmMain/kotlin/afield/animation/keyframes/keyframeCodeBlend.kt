@@ -182,7 +182,7 @@ import kotlin.math.roundToLong
  * } pc;
  * ```
  * ```kotlin
- * scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+ * scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
  * scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.RUNTIME)
  * ```
  *

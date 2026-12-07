@@ -1616,7 +1616,8 @@ markdown("plan", "~~~\n${plan.describe()}\n~~~\n\nthe one program:\n\n~~~\n${pla
 
 A `stack.auto` slot cannot declare a uniform of its own, so the blend parameter arrives by
 agreement: a `vec4` called `keyframeBlend` in the shader's push-constant block, and a keyframe lane
-of the same name for the scope to write.
+of the same name for the scope to write. `moduleHere` adds the shader's push constants to the box
+as properties of the mesh, so the lane writes `quad.keyframeBlend` like any other uniform:
 
 ```diffstatic {data-lang=glsl}
 layout(push_constant) uniform Controls {
@@ -1625,7 +1626,7 @@ layout(push_constant) uniform Controls {
 ```
 
 ```diffstatic {data-lang=kotlin}
-scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
 scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.RUNTIME)
 ```
 
