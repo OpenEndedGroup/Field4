@@ -820,6 +820,7 @@ where the tone of a photograph, not a heightmap, sets how close the engraved lin
   plate is drawn with.
 - [Merge Trees & Contour Trees](contour_trees.md) describes how the level sets of a height field
   split and merge as the level rises.
+- [Shaded relief, checked by a path tracer](chain_relief_light.md) measures the shadows and occlusion against ray casting.
 - The source is
   [`Engraving.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/terrain/Engraving.kt).
 

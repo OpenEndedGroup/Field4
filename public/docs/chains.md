@@ -39,6 +39,12 @@ These chains end in the GPU path tracer, and each starts somewhere a renderer wo
     is tessellated from its NURBS surfaces and traced object by object, each in the colour Rhino
     shows it in.
 
+-   ![Mountains of Corsica in black and white shadow beside the same shadows traced by rays, and a nearly white map of their difference](assets/chain_relief_light/compare.png)
+
+    **[Shaded Relief, Checked by a Path Tracer](chain_relief_light.md).** The atlas's skyline
+    shadows and ambient occlusion, measured sample by sample against rays cast through the same
+    terrain as a mesh.
+
 -   ![Dozens of small blue faceted lumps floating over a pale floor, one larger lump in gold](assets/chain_life3d_render/clusters.png)
 
     **[Three-Dimensional Life, Counted and Traced](chain_life3d_render.md).** The question you

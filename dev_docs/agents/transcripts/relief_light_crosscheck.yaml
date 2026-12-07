@@ -81,25 +81,40 @@ operations:
               val w = hills.width
               val h = hills.height
               val shadow = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
-              val sky = compareLight(relief.ambientOcclusion, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
+              val skyAgreement = compareLight(relief.ambientOcclusion, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
               println("traced ${reliefTracer.samples} rays per sample")
               println("shadows vs traced sun: $shadow")
-              println("ambient occlusion vs traced sky: $sky")
-              val picture = besides(
+              println("ambient occlusion vs traced sky: $skyAgreement")
+              fun row(name: String, a: ReliefAgreement) =
+                  "| $name | %.4f | %+.4f | %.1f%% | %.1f%% |".format(a.meanAbsolute, a.bias, a.within * 100, a.classAgreement * 100)
+              markdown(
+                  channel = "agreement",
+                  text = listOf(
+                      "| ${reliefTracer.samples} rays a sample | mean abs diff | bias | within tolerance | same side of 0.5 |",
+                      "|---|---|---|---|---|",
+                      row("shadows vs traced sun (tolerance 0.1)", shadow),
+                      row("occlusion vs traced sky (tolerance 0.05)", skyAgreement),
+                  ).joinToString("\n"),
+              )
+              // three panels a row, each about 600 pixels: the relief, the trace, and where they differ
+              val shadows = besides(
                   greyImage(relief.shadows, w, h),
                   greyImage(traced.sun, w, h),
                   lightDifferenceImage(relief.shadows, traced.sun, w, h),
+              ).scaledTo(1824)
+              showImage(shadows.pixels, shadows.width, shadows.height, "shadows")
+              val sky = besides(
                   greyImage(relief.ambientOcclusion, w, h),
                   greyImage(traced.sky, w, h),
                   lightDifferenceImage(relief.ambientOcclusion, traced.sky, w, h, full = 0.2),
               ).scaledTo(1824)
-              showImage(picture.pixels, picture.width, picture.height, "relief light")
+              showImage(sky.pixels, sky.width, sky.height, "sky")
               println("relief light check done")
           }
   - create:
       box: rl_sweep
       name: "sweep the sun and the sky"
-      frame: { x: 320.0, y: 260.0, w: 280.0, h: 70.0 }
+      frame: { x: 2300.0, y: 140.0, w: 280.0, h: 70.0 }
       properties:
         code: |
           import afield.geometry.terrain.*
@@ -110,8 +125,8 @@ operations:
 
           val samplesPerSun = 512
           val base = checkedRelief
-          val w = base.map.width
-          val h = base.map.height
+          val cols = base.map.width
+          val rowsOfMap = base.map.height
           val tracer = reliefTracer
           val top = (base.map.data.max() - base.map.seaLevel) * base.style.zScale + 10.0
 
@@ -125,22 +140,22 @@ operations:
                   while (tracer.samples < samplesPerSun) frame()
                   val traced = relief.tracedLight(tracer.readLinear())
                   last = traced
-                  val a = compareLight(relief.shadows, traced.sun, w, h, margin = 2, hit = traced.hit)
+                  val a = compareLight(relief.shadows, traced.sun, cols, rowsOfMap, margin = 2, hit = traced.hit)
                   rows += "| $altitude° | $width° | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.classAgreement * 100)
               }
-              markdown("sun sweep", rows.joinToString("\n"))
+              markdown(channel = "sun sweep", text = rows.joinToString("\n"))
               val traced = last!!
               val aoRows = mutableListOf("| directions | radius | mean abs diff | bias | within 0.05 |", "|---|---|---|---|---|")
               for ((directions, radius) in listOf(16 to 30.0, 16 to 80.0, 16 to 400.0, 64 to 400.0)) {
                   val ao = Relief(base.map, base.style.copy(aoDirections = directions, aoRadius = radius)).ambientOcclusion
-                  val a = compareLight(ao, traced.sky, w, h, tolerance = 0.05, margin = 2, hit = traced.hit)
+                  val a = compareLight(ao, traced.sky, cols, rowsOfMap, tolerance = 0.05, margin = 2, hit = traced.hit)
                   aoRows += "| $directions | $radius | %.4f | %+.4f | %.1f%% |".format(a.meanAbsolute, a.bias, a.within * 100)
               }
-              markdown("sky sweep", aoRows.joinToString("\n"))
+              markdown(channel = "sky sweep", text = aoRows.joinToString("\n"))
               println("relief sweep done")
           }
   - connect: { parent: rl_renderer, child: rl_trace }
-  - connect: { parent: rl_renderer, child: rl_sweep }
+  - connect: { parent: rl_trace, child: rl_sweep }
   - launch: { box: rl_renderer, property: code, strand: renderer }
   - await: { wait: pending }
   - wait: { frames: 3 }
