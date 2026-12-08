@@ -970,6 +970,32 @@
         "public/docs/visualizers.md#capture-box=bpg_renderer"
       ]
     },
+    "assets/agent_transcripts/busy_beaver/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-08T11:37:55.297Z",
+      "channels": 4,
+      "file": "assets/web_publications/busy_beaver/document/metadata.edn",
+      "files": {
+        "assets/web_publications/busy_beaver/document/metadata.edn": "d158970a05f5e024a0143187982af0a4128901cb01236ab33fc73c4d92f21e29",
+        "assets/web_publications/busy_beaver/document/outputs.json": "856411561ac672af417312aab9e6d81010a979d13199933eb48d9d3c0ce8c1e9",
+        "assets/web_publications/busy_beaver/outputs/0.html": "291772465bb05dc33dcfd29aa4865425b8f1d92d881c3db7b2a5a733d4a008f1",
+        "assets/web_publications/busy_beaver/outputs/1.html": "256807088a97f73ee97ac4aea2cb86791caafb4cff5b62a1a09db29bb4de0b58",
+        "assets/web_publications/busy_beaver/outputs/2.html": "45a309471daf5ce8c981eae9c75a54b9dc5d69295f283f76b7041a99e040331d",
+        "assets/web_publications/busy_beaver/outputs/3.html": "b176385ee3860133c7f43c6877c7ba39a3d820f9d06c414ef2b9dafae65f9054"
+      },
+      "kinds": [],
+      "outputs": "assets/web_publications/busy_beaver/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/busy_beaver.yaml": "91e52f9633e5c49f11a1df952a7bb001a58795e21d7bd70b0cc96204caa629ee",
+        "public/docs/assets/agent_transcripts/busy_beaver/bb_champions_code_.kt": "33d819c08b56efae37670ae888418437a887e381444cc475b2b0a8ee9e470948",
+        "public/docs/assets/agent_transcripts/busy_beaver/bb_edit_code_.kt": "d89ec349eeb35cf3fb5f27755838780a34650aede63db939ab6b69ea90bc70c2",
+        "public/docs/assets/agent_transcripts/busy_beaver/bb_five_code_.kt": "2250ff1d8387b67695093627d08a46e462c7ebd823e2b2d5e0eda03c2954894e",
+        "public/docs/assets/agent_transcripts/busy_beaver/guides/busy_beaver-edit-the-table.md": "56bb15e41a31f58bd3c336c996cffc0c2439cf7488b1aa4957fece8430f2d730",
+        "public/docs/assets/agent_transcripts/busy_beaver/guides/busy_beaver-five-states-47-million-steps.md": "65c3860c91652bff5e10e7090e99671258fe2365ed20f2baf0e9202fc7ec63f8",
+        "public/docs/assets/agent_transcripts/busy_beaver/guides/busy_beaver-writing-a-machine-down.md": "39ee280082ba4c33e6150d02e85bea4bac7f2c486595820257cc808cc9412297",
+        "public/docs/assets/agent_transcripts/busy_beaver/metadata.edn": "ff7ab7790459af6e4ac6db3f6524ed53a01d8b4e4e427ec16e7508af1a1d4f9e"
+      }
+    },
     "assets/agent_transcripts/ceres_free_variables/metadata.edn": {
       "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
       "capturedAt": "2026-12-07T15:02:37.889Z",
@@ -7231,6 +7257,32 @@
         "public/docs/assets/agent_transcripts/studies_rings/rings_try_code_.kt": "186c66080a56feae10f6ff39da277cb3e5a1c21e6c8ba6a79e26f703ba5b0aa1"
       }
     },
+    "assets/agent_transcripts/support_free_printing/metadata.edn": {
+      "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
+      "capturedAt": "2026-12-08T11:38:05.463Z",
+      "channels": 4,
+      "file": "assets/web_publications/support_free_printing/document/metadata.edn",
+      "files": {
+        "assets/web_publications/support_free_printing/document/metadata.edn": "3e1770a199f930bc2e4e09294daceb5e3132648f8bf1e39f33526e287746853a",
+        "assets/web_publications/support_free_printing/document/outputs.json": "76fe05fc869c1f2a6fd5329b4c27d3dd0b43b6d9ce431c0b95a700e3eb42b33c",
+        "assets/web_publications/support_free_printing/outputs/0.html": "bbc5a43829d2fe3a10de1015e04e200de196511698359c4095eb21734847ae8e",
+        "assets/web_publications/support_free_printing/outputs/1.html": "f75a3631be5f45b9b728a0c704c1241043503bec313fbb827c4b7d9a44ade019",
+        "assets/web_publications/support_free_printing/outputs/2.html": "5e07de2628b757febfb22a54a72e7f34ecb43f612c20094223ebf5f6f97689f8",
+        "assets/web_publications/support_free_printing/outputs/3.html": "043a1b84c66756e4c377049f859edb5dc1b949812df979e11fca0b52a7fc78fc"
+      },
+      "kinds": [
+        "svg",
+        "three"
+      ],
+      "outputs": "assets/web_publications/support_free_printing/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/support_free_printing.yaml": "6cb25f48bebe2400c953fdcb3ffa7d9c55d3a83c879314a74052d7cc3dbab467",
+        "public/docs/assets/agent_transcripts/support_free_printing/guides/manifold.md": "079c153d95542c23396373dfb658f44ffa55d9339103fd81d4f6a5c3b0695f74",
+        "public/docs/assets/agent_transcripts/support_free_printing/metadata.edn": "972a58a3da2f57cbd25d2b5e77423d51439989cbf9a548caf3875371ba03ddcb",
+        "public/docs/assets/agent_transcripts/support_free_printing/support_free_gyroid_code_.kt": "1bb35eb40a745a5fb19558269ef50b40adb39ca8413d624e1e7f11e6d0327ea5",
+        "public/docs/assets/agent_transcripts/support_free_printing/support_free_vase_code_.kt": "5b1916be9a75f3a4af16c0fde28e18e90776bc6f310a3f313c84fd81bf9404b4"
+      }
+    },
     "assets/agent_transcripts/teaching_a_pen/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:33:01.746Z",
@@ -7559,6 +7611,34 @@
         "public/docs/assets/agent_transcripts/viz_showheatmap/heatmap_image_code_.kt": "2ae6e7f9138a07db2cc3a4dbc92f9139fe600aca4485d7eda96dabd0107f9607",
         "public/docs/assets/agent_transcripts/viz_showheatmap/heatmap_spectrogram_code_.kt": "558855dcb3ec5b9279153780d913b884e91e8072cd5d0a9772528e93681a2435",
         "public/docs/assets/agent_transcripts/viz_showheatmap/metadata.edn": "d4141b2d7fe35d7c7adeda28efe6db334c8555c2deecf25190905062b45edc1e"
+      }
+    },
+    "assets/agent_transcripts/vmeans_clustering/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-08T11:38:01.325Z",
+      "channels": 5,
+      "file": "assets/web_publications/vmeans_clustering/document/metadata.edn",
+      "files": {
+        "assets/web_publications/vmeans_clustering/document/metadata.edn": "d0976ae30c2352c3cdf0985ddb099912f54ef2279ca8c36e94c194fd28d9f683",
+        "assets/web_publications/vmeans_clustering/document/outputs.json": "d4972a69896e5e9e93767bad624e59e23851a57c652bf2decee241b78c7914d8",
+        "assets/web_publications/vmeans_clustering/outputs/0.html": "7e62f9aa2d9916d54682fce91ecde6ba3b53d714161ffd78de29230bff5fbe14",
+        "assets/web_publications/vmeans_clustering/outputs/1.html": "a3f2b6f897bd5235967104d48b34cabc49f6ce06f8e8684480873a77d7c8dfd7",
+        "assets/web_publications/vmeans_clustering/outputs/2.html": "c4f58040b5d4eb735a4c195a173ab9376398b6da94641088dc4f9cbff95898e1",
+        "assets/web_publications/vmeans_clustering/outputs/3.html": "f8f6259b08dc5b814c181bc5b5c19037f99e90ab7d44cb865f04792cf2cb28e4",
+        "assets/web_publications/vmeans_clustering/outputs/4.html": "c8edfbe63f315141681c03d10fac12525fb100c946f92447c35ab2dc273ec7ad"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/vmeans_clustering/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/vmeans_clustering.yaml": "76fae2df9a069ffdde25241b58e1cb69b9b86bbad7f273860d8bedf6718f22fa",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/guides/spatial_geometry_examples.md": "5b0c2765c6ebca65ecdc42c1790291c730cb0699e85c302fe4c2216ff05c996c",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/metadata.edn": "6ef8255de66fd964e66d90aca9d79eb96bc5636eb9c64460c12939a78e6a362c",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_atlas_code_.kt": "5159a12e8fd857ab1359167e248af3b0d69cb9de66567f380df13c4cc284db71",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_slider_code_.kt": "eac77a920ee72a0a1dc5c5725c63950eca2fc86ebbc87a523b3a62a669cac47a",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_splits_code_.kt": "72e9bd5603b62468efce998073c36779c9e923bffc26647aac51ab7c967606e9",
+        "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_steps_code_.kt": "bcd56844c29bdfe66a71ea6097ae24a00ca9dc48fa92b6acb07203b366359e2c"
       }
     },
     "assets/agent_transcripts/waveform_morph_studies/metadata.edn": {

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-08T11:37:55.297Z",
+  "documentName": "busy_beaver",
+  "outputs": [
+    {
+      "uid": "bb_champions",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 436,
+      "height": 921,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "bb_five",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 912,
+      "height": 632,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "bb_edit",
+      "channel": "Table",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 536,
+      "height": 188,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "bb_edit",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 353,
+      "height": 680,
+      "path": "outputs/3.html"
+    }
+  ]
+}
