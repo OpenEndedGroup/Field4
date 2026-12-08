@@ -13,7 +13,7 @@ fun show(tau: Double) {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     showPlaneGrid(
         "τ = %.3f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper) to
-            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4)),
+            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)),
         columns = 1,
         cellWidth = 460,
         cellHeight = 460,

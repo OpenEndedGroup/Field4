@@ -126,7 +126,7 @@ From `code`
 Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
 
 ```edn [field-box id="vmeans_slider" role="properties"]
-{"id" "vmeans_slider" "index" 1 "name" "v-Means on a threshold slider" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means on a threshold slider" "_tombstone" false "frame" #afield/rect [80.0 400.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_slider_code_.kt" "lines" 25 "characters" 1012 "sha256" "172c2d57d2f859628e9fd6370936a1ee8a2d5c67c7b83b8ee05bccf2a1579f73"}]}
+{"id" "vmeans_slider" "index" 1 "name" "v-Means on a threshold slider" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means on a threshold slider" "_tombstone" false "frame" #afield/rect [80.0 400.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_slider_code_.kt" "lines" 25 "characters" 1032 "sha256" "eac77a920ee72a0a1dc5c5725c63950eca2fc86ebbc87a523b3a62a669cac47a"}]}
 ```
 
 ```kotlin [field-property box="vmeans_slider" name="code" path="vmeans_slider_code_.kt"]
@@ -145,7 +145,7 @@ fun show(tau: Double) {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     showPlaneGrid(
         "τ = %.3f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper) to
-            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4)),
+            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)),
         columns = 1,
         cellWidth = 460,
         cellHeight = 460,
@@ -168,7 +168,7 @@ From `code`
 Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
 
 ```edn [field-box id="vmeans_splits" role="properties"]
-{"id" "vmeans_splits" "index" 2 "name" "v-Means splits at three thresholds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means splits at three thresholds" "_tombstone" false "frame" #afield/rect [80.0 80.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_splits_code_.kt" "lines" 19 "characters" 1019 "sha256" "fef8ba6b4b3d1c1f601f0c36197ff89cbe04293513116b5bddefe67f0b64f156"}]}
+{"id" "vmeans_splits" "index" 2 "name" "v-Means splits at three thresholds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means splits at three thresholds" "_tombstone" false "frame" #afield/rect [80.0 80.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_splits_code_.kt" "lines" 20 "characters" 1047 "sha256" "72e9bd5603b62468efce998073c36779c9e923bffc26647aac51ab7c967606e9"}]}
 ```
 
 ```kotlin [field-property box="vmeans_splits" name="code" path="vmeans_splits_code_.kt"]
@@ -187,7 +187,8 @@ val window = Rect(-4.0, -4.0, 18.0, 18.0)
 fun splits(tau: Double): Pair<String, List<FLine>> {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     val title = "τ = %.2f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper)
-    return title to (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4))
+    return title to
+        (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f))
 }
 
 showPlaneGrid(splits(0.10), splits(0.25), splits(0.50), columns = 3, cellWidth = 340, cellHeight = 340, window = window)
@@ -204,7 +205,7 @@ From `code`
 Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
 
 ```edn [field-box id="vmeans_steps" role="properties"]
-{"id" "vmeans_steps" "index" 3 "name" "v-Means step by step" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means step by step" "_tombstone" false "frame" #afield/rect [80.0 720.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_steps_code_.kt" "lines" 31 "characters" 1535 "sha256" "c40e9439f564b36453c5d740f2aeaffaa6fce156bb8e7aefba91c2a466e8f10c"}]}
+{"id" "vmeans_steps" "index" 3 "name" "v-Means step by step" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "v-Means step by step" "_tombstone" false "frame" #afield/rect [80.0 720.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "vmeans_steps_code_.kt" "lines" 32 "characters" 1583 "sha256" "bcd56844c29bdfe66a71ea6097ae24a00ca9dc48fa92b6acb07203b366359e2c"}]}
 ```
 
 ```kotlin [field-property box="vmeans_steps" name="code" path="vmeans_steps_code_.kt"]
@@ -224,7 +225,7 @@ val grey = pointCloudFLine(points, color = vec(0.75, 0.8, 0.9, 0.7), pointSize =
 // Which of the root's regions each point fell in.
 val region = IntArray(points.size)
 r.root.children.forEachIndexed { c, child -> child.indices.forEach { region[it] = c } }
-val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4)
+val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)
 
 showPlaneGrid(
     "1. 60 sectors around the mean\nfarthest point per sector" to
@@ -233,7 +234,8 @@ showPlaneGrid(
         r.toFLines(maxDepth = 0) + byRegion,
     "3. each region again, 30 sectors\naround its own centroid" to
         r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
-    "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4),
+    "4. the leaves\n${r.leafCount} clusters" to
+        r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
     columns = 4,
     cellWidth = 280,
     cellHeight = 280,

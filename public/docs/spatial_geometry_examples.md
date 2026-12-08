@@ -1579,7 +1579,8 @@ val window = Rect(-4.0, -4.0, 18.0, 18.0)
 fun splits(tau: Double): Pair<String, List<FLine>> {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     val title = "τ = %.2f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper)
-    return title to (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f))
+    return title to
+        (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f))
 }
 
 showPlaneGrid(splits(0.10), splits(0.25), splits(0.50), columns = 3, cellWidth = 340, cellHeight = 340, window = window)
@@ -1651,7 +1652,8 @@ showPlaneGrid(
         r.toFLines(maxDepth = 0) + byRegion,
     "3. each region again, 30 sectors\naround its own centroid" to
         r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
-    "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
+    "4. the leaves\n${r.leafCount} clusters" to
+        r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
     columns = 4,
     cellWidth = 280,
     cellHeight = 280,

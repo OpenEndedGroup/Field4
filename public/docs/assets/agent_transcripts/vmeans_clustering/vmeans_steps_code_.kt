@@ -14,7 +14,7 @@ val grey = pointCloudFLine(points, color = vec(0.75, 0.8, 0.9, 0.7), pointSize =
 // Which of the root's regions each point fell in.
 val region = IntArray(points.size)
 r.root.children.forEachIndexed { c, child -> child.indices.forEach { region[it] = c } }
-val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4)
+val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)
 
 showPlaneGrid(
     "1. 60 sectors around the mean\nfarthest point per sector" to
@@ -23,7 +23,8 @@ showPlaneGrid(
         r.toFLines(maxDepth = 0) + byRegion,
     "3. each region again, 30 sectors\naround its own centroid" to
         r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
-    "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4),
+    "4. the leaves\n${r.leafCount} clusters" to
+        r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
     columns = 4,
     cellWidth = 280,
     cellHeight = 280,
