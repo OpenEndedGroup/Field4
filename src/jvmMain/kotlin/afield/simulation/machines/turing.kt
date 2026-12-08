@@ -11,7 +11,8 @@
  * [TuringRun] runs a machine one step at a time on an unbounded tape. [MacroRun] runs the same
  * machine on a tape of k-cell blocks held as run lengths, so it crosses a run of identical blocks
  * in one move; that is how the five-state champion reaches its halt after 47,176,870 steps in a
- * fraction of a second. [spaceTimeDiagram] and [spaceTimeHistory] draw the tape against time.
+ * fraction of a second. [spaceTimeDiagram] and [spaceTimeHistory] draw the tape against time;
+ * [spaceTimeZoom] draws any length of run into a fixed frame, for zooming out.
  *
  * The champions and holdouts in [BusyBeavers] are public facts; the framing follows Scott
  * Aaronson, "The Busy Beaver Frontier" (SIGACT News, 2020).
@@ -496,6 +497,82 @@ class TuringHistory(val machine: TuringMachine, val steps: Long, val rows: Int, 
 /** The whole of a long run as one picture; see [TuringHistory]. */
 fun spaceTimeHistory(machine: TuringMachine, steps: Long, rows: Int = 600, columns: Int = 800): TuringHistory =
     TuringHistory(machine, steps, rows, columns)
+
+/**
+ * The first [steps] steps of [machine] drawn into exactly [width] by [height] pixels, at whatever
+ * scale that takes, so a sequence of growing [steps] is a continuous zoom out of one run.
+ *
+ * Time runs down: row `y` is the tape after `y * steps / (height - 1)` steps. Across, the picture
+ * spans every cell the head visits in those steps, or [minCells] cells centred on them when that is
+ * wider, so a zoom can keep its cells near square while the run is still narrow. When a pixel covers less than a cell (close in)
+ * each cell is a crisp block of whole pixels, never blended; when it covers several (far out) its
+ * brightness is their fraction of 1s, as in [TuringHistory]. Rows repeat a step when there are more
+ * rows than steps.
+ *
+ * The head is drawn in its state's [turingPalette] colour over the cells it sits on, but never smaller
+ * than [headSide] pixels square, so the head's path stays visible as the run shrinks to a few pixels
+ * per thousand steps.
+ *
+ * ```
+ * val hydra = BusyBeavers.antihydra.machine
+ * showImg(spaceTimeZoom(hydra, 300, 720, 720))          // single cells
+ * showImg(spaceTimeZoom(hydra, 10_000_000, 720, 720))   // the whole first ten million steps
+ * ```
+ */
+fun spaceTimeZoom(machine: TuringMachine, steps: Long, width: Int, height: Int, headSide: Int = 3, minCells: Long = 0): Img {
+    require(width >= 1 && height >= 2) { "need width >= 1 and height >= 2" }
+    require(steps >= 1) { "steps must be >= 1" }
+    val probe = TuringRun(machine)
+    probe.run(steps)
+    val taken = probe.steps
+    val visited = (probe.maxHead - probe.minHead + 1).toLong()
+    val span = maxOf(visited, minCells)
+    val lo = probe.minHead - ((span - visited) / 2).toInt()
+    val palette = turingPalette(machine.states)
+    val out = FloatArray(width * height * 3)
+    // Pixel column x covers cells [first[x], first[x + 1]), at least one cell wide.
+    val first = IntArray(width + 1) { (it * span / width).toInt() }
+    val run = TuringRun(machine)
+    val heads = IntArray(height)
+    val states = IntArray(height)
+    for (y in 0 until height) {
+        run.run(taken * y / (height - 1))
+        for (x in 0 until width) {
+            val a = first[x]
+            val b = maxOf(a + 1, first[x + 1])
+            var ones = 0
+            for (c in a until b) ones += run.read(c + lo)
+            val v = 0.07f + 0.83f * ones / (b - a)
+            val o = (y * width + x) * 3
+            out[o] = v; out[o + 1] = v; out[o + 2] = v * 0.95f
+        }
+        heads[y] = run.head - lo
+        states[y] = run.state
+    }
+    for (y in 0 until height) {
+        if (states[y] < 0) continue
+        val c = palette[2 + states[y]]
+        // The pixels of the head's cell, widened about their centre to headSide.
+        var x0 = ((heads[y].toLong() * width + span - 1) / span).toInt()
+        var x1 = maxOf(x0 + 1, (((heads[y] + 1L) * width + span - 1) / span).toInt())
+        if (x1 - x0 < headSide) {
+            val mid = (x0 + x1) / 2
+            x0 = mid - headSide / 2
+            x1 = x0 + headSide
+        }
+        // Rows that already repeat this step need no vertical widening.
+        val rowsPerStep = height.toDouble() / taken
+        val tall = if (rowsPerStep >= headSide) 1 else headSide
+        for (yy in (y - tall / 2) until (y - tall / 2 + tall)) {
+            if (yy !in 0 until height) continue
+            for (xx in x0.coerceAtLeast(0) until x1.coerceAtMost(width)) {
+                val o = (yy * width + xx) * 3
+                out[o] = c.first; out[o + 1] = c.second; out[o + 2] = c.third
+            }
+        }
+    }
+    return Img(width, height, 3, out)
+}
 
 /**
  * The [MacroRun] of [machine] drawn in macro time: row `r` is the tape after

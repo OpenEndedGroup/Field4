@@ -85,4 +85,18 @@ class TuringMachineTest {
         assertEquals(90, img.width)
         assertEquals(40, img.height)
     }
+
+    @Test fun zoomFillsItsFrameAtEveryScale() {
+        // bb2 halts after 6 steps on a 4-cell span: close in, each cell is a 10-pixel block, and the
+        // halted last row is four pale blocks with no head.
+        val close = spaceTimeZoom(BusyBeavers.bb2.machine, 6, width = 40, height = 70)
+        assertEquals(40, close.width)
+        assertEquals(70, close.height)
+        val last = (0 until 40).map { close.data[(69 * 40 + it) * 3] }
+        assertTrue(last.all { it > 0.85f }, "last row $last")
+        // Far out, ten million Antihydra steps still fit the same frame and the head is drawn.
+        val far = spaceTimeZoom(BusyBeavers.antihydra.machine, 10_000_000, width = 60, height = 40)
+        assertEquals(60, far.width)
+        assertTrue((0 until 60 * 40).any { kotlin.math.abs(far.data[it * 3] - far.data[it * 3 + 1]) > 0.1f })
+    }
 }

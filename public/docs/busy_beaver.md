@@ -186,6 +186,40 @@ showImg(history.img)
 
 ![Antihydra's first ten million steps, time downward: a pale block of 1s anchored at the left that widens to the right in a series of scalloped arches, each arch larger than the last, crossed by faint diagonal lines and a scatter of coloured head positions](assets/busy_beaver/antihydra.png)
 
+Between the two scales the picture changes character, and it is worth watching the change
+happen. This clip starts on the first hundred steps, where every cell is a block of pixels and the
+head's zigzags are coloured strokes, and zooms out until the frame holds all ten million. Time and
+tape scale separately: the run gets longer far faster than it gets wider, so the cells start square
+and the steps are squeezed harder than the cells from there on. The head stays a three-pixel dot in
+its state's colour at every scale:
+
+```diffstatic_runner {data-lang=kotlin video="assets/busy_beaver/antihydra_zoom.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="20" timeout="600" w="1040" embed=true name="antihydra-zoom" alt="A zoom out of Antihydra, time downward. It opens on its first hundred or so steps as a narrow pale column of cells in the middle of a dark frame, the head a chain of red, green and purple strokes zigzagging inside it. As the count in the corner climbs into the thousands the zigzags fill the column as fine diagonal hatching under a growing staircase edge; by tens of thousands the column has become a row of scalloped arches leaning right, full of scattered red and green head dots; the last frames hold the first ten million steps, a few huge arches filling the frame"}
+:::static
+import afield.simulation.machines.*
+
+val hydra = BusyBeavers.antihydra.machine
+val w = 960
+val h = 720
+
+// Frame f of 280 shows the first 100 * 100000^p steps, p = f / 280: a hundred steps to ten million.
+// Cells start square; the square constraint fades as p grows, until the tape fills the width.
+animateEvolution(
+    0,
+    totalSteps = 280,
+    seconds = 14.0,
+    framesTarget = 280,
+    cellSide = w,
+    step = { it + 1 },
+    panels = { _, f ->
+        val p = f / 280.0
+        val steps = (100.0 * 100_000.0.pow(p)).toLong()
+        val square = steps.toDouble() * w / h
+        val view = spaceTimeZoom(hydra, steps, w, h, minCells = square.pow(1 - p).toLong())
+        ["steps 0-" + steps to view]
+    },
+)
+```
+
 ## Where to go next
 
 * Open the [busy_beaver](agent_transcripts.md#busy_beaver) starting point for the champions, the
