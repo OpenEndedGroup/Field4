@@ -265,6 +265,17 @@ class PhysicalDevice private constructor(
 
     companion object {
         /**
+         * Every device the loader lists on [instance], in enumeration order. The caller owns them and
+         * calls [cleanup] on each; for opening one, [createPhysicalDevice] is the call.
+         */
+        fun enumerate(instance: Instance): List<PhysicalDevice> = MemoryStack.stackPush().use { stack ->
+            val pPhysicalDevices = getPhysicalDevices(instance, stack)
+            (0 until pPhysicalDevices.capacity()).map { i ->
+                PhysicalDevice(VkPhysicalDevice(pPhysicalDevices[i], instance.vkInstance), i)
+            }
+        }
+
+        /**
          * Open the device a renderer will use. In order: the device OpenXR names when VR is on, then
          * [choice], then [prefferredDeviceName] (the older, forgiving name match of
          * [Options.preferredDevice]), then the default — on macOS the device of the requested driver,
@@ -276,12 +287,7 @@ class PhysicalDevice private constructor(
         fun createPhysicalDevice(instance: Instance, prefferredDeviceName: String?, choice: GpuChoice? = null): PhysicalDevice {
             val xrPreferredPhys = if (Options.enableVR) Instance.peekOpenXRBootstrapPhys()
                 ?: Instance.getOpenXRRuntimePhysicalDevice(instance.vkInstance) else null
-            val all = MemoryStack.stackPush().use { stack ->
-                val pPhysicalDevices = getPhysicalDevices(instance, stack)
-                (0 until pPhysicalDevices.capacity()).map { i ->
-                    PhysicalDevice(VkPhysicalDevice(pPhysicalDevices[i], instance.vkInstance), i)
-                }
-            }
+            val all = enumerate(instance)
             if (all.isEmpty()) throw RuntimeException("No physical devices found")
 
             val usable = all.filter { it.hasGraphicsQueueFamily() && it.hasKHRSwapChainExtension() }

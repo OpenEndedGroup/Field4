@@ -539,6 +539,15 @@ object Options {
     var gpu: afield.graphics.vulkan.device.GpuChoice? =
         System.getenv("AFIELD_VULKAN_GPU")?.takeIf { it.isNotBlank() }?.let(afield.graphics.vulkan.device.GpuChoice::parse)
 
+    /**
+     * Ask every renderer's device for `VK_NV_present_barrier` and put every swapchain that can take
+     * part into it, so that their presents are released together: two eyes on two frame-locked
+     * cards flip on the same vblank. Off by default; `AFIELD_PRESENT_BARRIER=1` turns it on. Set it
+     * before the renderers are made. A device or surface that cannot take part says so and presents
+     * as usual ([afield.graphics.vulkan.device.SwapChain.presentBarrierEnabled]).
+     */
+    var presentBarrier: Boolean = System.getenv("AFIELD_PRESENT_BARRIER") == "1"
+
     /** Ask the device for the ray-tracing pipeline and acceleration-structure extensions. On, and skipped on a device that does not offer them, so the cost of leaving it on is a feature query. */
     var enableRayTracing: Boolean = true
 

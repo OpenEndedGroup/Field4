@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-255 source file(s), 829 public symbol(s), 374 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+257 source file(s), 833 public symbol(s), 376 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1602,6 +1602,20 @@ That a [`BoidSketch`](simulation.md#boidsketch-kt-boidsketch) step on the GPU is
 | --- | --- |
 | <a id="dualquaternionfsmoketest-kt--dualquaternionfsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/DualQuaternionfSmokeTest/#L29) |  |
 
+## EyeDisplaySmoke.kt { #eyedisplaysmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/EyeDisplaySmoke.kt` — [read the source](source/jvmMain/afield/examples/four/EyeDisplaySmoke/)
+
+### EyeDisplaySmoke { #eyedisplaysmoke-kt-eyedisplaysmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">EyeDisplaySmoke</span></code>](source/jvmMain/afield/examples/four/EyeDisplaySmoke/#L43)
+
+What the one-card-per-eye rig offers for presenting, and, when asked, whether two eyes on two cards' own displays flip together.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="eyedisplaysmoke-kt--eyedisplaysmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/EyeDisplaySmoke/#L47) |  |
+
 ## FabricatePassChainDemo.kt { #fabricatepasschaindemo-kt }
 
 `src/jvmMain/kotlin/afield/examples/four/FabricatePassChainDemo.kt` — [read the source](source/jvmMain/afield/examples/four/FabricatePassChainDemo/)
@@ -1695,6 +1709,20 @@ Two renderers in one JVM, each on the GPU it names with a [`GpuChoice`](graphics
 | Declaration | Summary |
 | --- | --- |
 | <a id="gpuchoicesmoke-kt--gpuchoicesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuChoiceSmoke/#L44) |  |
+
+## GpuLinkSmoke.kt { #gpulinksmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/GpuLinkSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/GpuLinkSmoke/)
+
+### GpuLinkSmoke { #gpulinksmoke-kt-gpulinksmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">GpuLinkSmoke</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L47)
+
+That a [`GpuLink`](graphics.md#gpulink-kt-gpulink) mirror really carries each frame of renderer A to renderer B, in order, and how fast: the rig test for one card per eye.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gpulinksmoke-kt--gpulinksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L53) |  |
 
 ## GpuNeighbourGridSmoke.kt { #gpuneighbourgridsmoke-kt }
 

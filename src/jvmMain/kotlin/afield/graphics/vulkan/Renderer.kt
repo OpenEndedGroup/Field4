@@ -862,7 +862,7 @@ class Renderer @JvmOverloads constructor(
         // and on a fresh machine this is the first place the user meets Vulkan. The welcome page's
         // Vulkan panel says which of those it is and how to install what is missing.
         try {
-            instance = Instance(Options.validate)
+            instance = Instance(Options.validate, directDisplays = windows.any { it.directDisplay != null })
             physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice, gpu)
             device = Device(physicalDevice, instance)
         } catch (t: Throwable) {
@@ -877,7 +877,7 @@ class Renderer @JvmOverloads constructor(
             instance.dumpToolingInfo(instance.vkInstance, physicalDevice.vkPhysicalDevice)
         }
         graphQueue = GraphicsQueue(device, 0)
-        val primarySurface = Surface(physicalDevice, window.windowHandle)
+        val primarySurface = Surface(physicalDevice, window)
         // Prefer a different queue index for present to avoid contending with the graphics queue (which XR/runtime may also touch).
         val gfxFamily = graphQueue.queueFamilyIndex
         val gfxQueueCount = physicalDevice.vkQueueFamilyProps[gfxFamily].queueCount()
@@ -1987,7 +1987,7 @@ class Renderer @JvmOverloads constructor(
     private fun createWindowContext(window: Window, index: Int, surfaceOverride: Surface? = null): WindowContext {
         lateinit var ctxRef: WindowContext
         val ctxProvider = { ctxRef }
-        val surface = surfaceOverride ?: Surface(physicalDevice, window.windowHandle)
+        val surface = surfaceOverride ?: Surface(physicalDevice, window)
         val swapChain = SwapChain(
             device,
             surface,
