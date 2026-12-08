@@ -154,7 +154,7 @@ red going one way and green the other, between two walls that drift a cell at a 
 a long purple diagonal carries the head across the block and the zigzag starts again with wider
 swings. Each strip has fewer, longer zigzags than the one before:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/antihydra_close.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="Antihydra's first 1500 steps as five side-by-side strips of 300 steps, time downward. Each strip is a pale block of 1s with dark vertical lines marking 0 cells. The head traces red and green diagonals that zigzag between a drifting dark wall and the block's edge, and long purple diagonals cross the block between runs of zigzags. From strip to strip the zigzags get fewer and longer"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/antihydra_close.png" capture="box" open-outputs="true" wait="4.0" padding="8" alt="Antihydra's first 1500 steps as five side-by-side strips of 300 steps, time downward. Each strip is a pale block of 1s with dark vertical lines marking 0 cells. The head traces red and green diagonals that zigzag between a drifting dark wall and the block's edge, and long purple diagonals cross the block between runs of zigzags. From strip to strip the zigzags get fewer and longer"}
 :::static
 import afield.simulation.machines.*
 

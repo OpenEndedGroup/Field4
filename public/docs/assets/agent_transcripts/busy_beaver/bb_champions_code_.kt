@@ -8,8 +8,10 @@ for (k in champions) {
 
 showImg(
     montage(
-        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 10) },
+        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 8) },
         columns = 3,
-        cellSide = 420,
+        cellSide = 900,
+        textScale = 3,
     ),
+    maxSide = 1000,
 )

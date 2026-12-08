@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="bb_champions" index="0" -->
 
 ```edn [field-box id="bb_champions" role="properties"]
-{"id" "bb_champions" "index" 0 "name" "BB(2), BB(3), BB(4)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "BB(2), BB(3), BB(4)" "_tombstone" false "frame" #afield/rect [40.0 200.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bb_champions_code_.kt" "lines" 15 "characters" 428 "sha256" "1dd7089adfe384d635fccbdbe0b1eda1711b2e30ecae25d10f7909fe466de76c"}]}
+{"id" "bb_champions" "index" 0 "name" "BB(2), BB(3), BB(4)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "BB(2), BB(3), BB(4)" "_tombstone" false "frame" #afield/rect [40.0 200.0 320.0 110.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "bb_champions_code_.kt" "lines" 17 "characters" 470 "sha256" "33d819c08b56efae37670ae888418437a887e381444cc475b2b0a8ee9e470948"}]}
 ```
 
 ```kotlin [field-property box="bb_champions" name="code" path="bb_champions_code_.kt"]
@@ -25,10 +25,12 @@ for (k in champions) {
 
 showImg(
     montage(
-        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 10) },
+        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 8) },
         columns = 3,
-        cellSide = 420,
+        cellSide = 900,
+        textScale = 3,
     ),
+    maxSide = 1000,
 )
 ```
 
