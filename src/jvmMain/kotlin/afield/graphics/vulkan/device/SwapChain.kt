@@ -120,6 +120,31 @@ class SwapChain(
         private set
 
     /**
+     * This swapchain joined NVIDIA's present barrier (`VK_NV_present_barrier`): the device enabled
+     * it ([Device.presentBarrierEnabled]) and the surface said it can take part. Every present then
+     * waits for the other swapchains in the barrier. False with the reason printed when it was asked
+     * for and the surface could not.
+     */
+    val presentBarrierEnabled: Boolean
+
+    /** This swapchain counts its display's vblanks; read them with [vblankCount]. Direct displays only. */
+    val vblankCounterEnabled: Boolean
+
+    /**
+     * The display's vblank count (`vkGetSwapchainCounterEXT`), or null without
+     * [vblankCounterEnabled] or when the driver will not say. Two eyes that flip together show
+     * counts that stay a fixed distance apart frame after frame.
+     */
+    fun vblankCount(): Long? {
+        if (!vblankCounterEnabled) return null
+        return MemoryStack.stackPush().use { s ->
+            val out = s.mallocLong(1)
+            val rc = EXTDisplayControl.vkGetSwapchainCounterEXT(device.vkDevice, vkSwapChain, EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT, out)
+            if (rc == VK10.VK_SUCCESS) out[0] else null
+        }
+    }
+
+    /**
      * Which [syncSemaphoresList] pair the next acquisition will use, advanced by [presentImage]
      * rather than by acquisition. It counts presents modulo the image count, so it is not the
      * image index Vulkan hands back and not a frame number.
@@ -173,6 +198,35 @@ class SwapChain(
                 .clipped(true)
             presentMode = calcPresentMode(physicalDevice, surface, vsync)
             vkSwapchainCreateInfo.presentMode(presentMode)
+
+            // NVIDIA's present barrier, when the device enabled it and this surface can take part.
+            val pd = physicalDevice.vkPhysicalDevice
+            presentBarrierEnabled = device.presentBarrierEnabled && run {
+                if (pd.capabilities.vkGetPhysicalDeviceSurfaceCapabilities2KHR == 0L) {
+                    println("WARNING: present barrier: no VK_KHR_get_surface_capabilities2 to ask the surface"); return@run false
+                }
+                val barrierCaps = VkSurfaceCapabilitiesPresentBarrierNV.calloc(stack).`sType$Default`()
+                val caps2 = VkSurfaceCapabilities2KHR.calloc(stack).`sType$Default`().pNext(barrierCaps.address())
+                val info = VkPhysicalDeviceSurfaceInfo2KHR.calloc(stack).`sType$Default`().surface(surface.vkSurface)
+                KHRGetSurfaceCapabilities2.vkGetPhysicalDeviceSurfaceCapabilities2KHR(pd, info, caps2)
+                barrierCaps.presentBarrierSupported().also { if (!it) println("WARNING: present barrier: this surface cannot join it") }
+            }
+            if (presentBarrierEnabled) {
+                val barrier = VkSwapchainPresentBarrierCreateInfoNV.calloc(stack).`sType$Default`().presentBarrierEnable(true)
+                barrier.pNext(vkSwapchainCreateInfo.pNext()); vkSwapchainCreateInfo.pNext(barrier.address())
+            }
+
+            // A vblank counter, on a direct display whose device enabled display control.
+            vblankCounterEnabled = device.displayControlEnabled && surface.display != null && run {
+                val caps2 = VkSurfaceCapabilities2EXT.calloc(stack).`sType$Default`()
+                EXTDisplaySurfaceCounter.vkGetPhysicalDeviceSurfaceCapabilities2EXT(pd, surface.vkSurface, caps2) == VK10.VK_SUCCESS &&
+                    (caps2.supportedSurfaceCounters() and EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT) != 0
+            }
+            if (vblankCounterEnabled) {
+                val counter = VkSwapchainCounterCreateInfoEXT.calloc(stack).`sType$Default`()
+                    .surfaceCounters(EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT)
+                counter.pNext(vkSwapchainCreateInfo.pNext()); vkSwapchainCreateInfo.pNext(counter.address())
+            }
 
             val numQueues = concurrentQueues?.size ?: 0
             val indices: MutableList<Int> = ArrayList()

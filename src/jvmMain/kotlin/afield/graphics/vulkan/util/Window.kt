@@ -119,7 +119,18 @@ private object FieldWindowIcon {
     }
 }
 
-class Window(val title : String, val fullscreen : Boolean = false, initialDimensions : Rect? = null) {
+class Window @JvmOverloads constructor(
+    val title : String,
+    val fullscreen : Boolean = false,
+    initialDimensions : Rect? = null,
+    /**
+     * Present straight to a display wired to the renderer's GPU instead of into this window, past
+     * the window system and compositor (`VK_KHR_display`). The window itself stays, small, as the
+     * thing that takes the keyboard and can be closed; its size no longer sizes anything. [width]
+     * and [height] become the display mode's once the renderer has opened the display. Linux only.
+     */
+    val directDisplay: afield.graphics.vulkan.device.DirectDisplay? = null,
+) {
     /** The `GLFWwindow*` this wraps, for GLFW calls this class does not cover. [cleanup] destroys it, after which it is stale. */
     @JvmField
     val windowHandle: Long
@@ -209,6 +220,11 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
             width = it.w.i
             height = it.h.i
         }
+        // A direct-display window is only the control surface: keep it small.
+        if (directDisplay != null && initialDimensions == null) {
+            width = 480
+            height = 160
+        }
 
         GLFW.glfwDefaultWindowHints()
         GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_NO_API)
@@ -227,7 +243,7 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
             GLFW.glfwSetWindowSize(windowHandle, it.w.i, it.h.i)
         }
 
-        if (initialDimensions == null && !fullscreen) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
+        if (initialDimensions == null && !fullscreen && directDisplay == null) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
 
         // Ensure initial width/height reflect framebuffer pixels (HiDPI / Retina).
         // The framebuffer callback may not fire until the first event poll, but swapchain/RTT sizing
@@ -422,9 +438,21 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
     }
 
     fun resize(width: Int, height: Int) {
+        // On a direct display the control window's size is nobody's business; the display mode is.
+        if (directDisplay != null && displaySized) return
         isResized = true
         this.width = width
         this.height = height
+    }
+
+    private var displaySized = false
+
+    /** Take the size of the display mode a direct-display surface was opened with. */
+    internal fun adoptDisplaySize(width: Int, height: Int, refreshHz: Int) {
+        this.width = width
+        this.height = height
+        if (refreshHz > 0) refreshRateHz = refreshHz
+        displaySized = true
     }
 
     fun setShouldClose() {
