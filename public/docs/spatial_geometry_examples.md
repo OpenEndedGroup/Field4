@@ -1579,7 +1579,7 @@ val window = Rect(-4.0, -4.0, 18.0, 18.0)
 fun splits(tau: Double): Pair<String, List<FLine>> {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     val title = "τ = %.2f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper)
-    return title to (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4))
+    return title to (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f))
 }
 
 showPlaneGrid(splits(0.10), splits(0.25), splits(0.50), columns = 3, cellWidth = 340, cellHeight = 340, window = window)
@@ -1608,7 +1608,7 @@ fun show(tau: Double) {
     val r = vec2VMeans(points, VMeansOptions(threshold = tau))
     showPlaneGrid(
         "τ = %.3f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper) to
-            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4)),
+            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)),
         columns = 1,
         cellWidth = 460,
         cellHeight = 460,
@@ -1642,7 +1642,7 @@ val grey = pointCloudFLine(points, color = vec(0.75, 0.8, 0.9, 0.7), pointSize =
 // Which of the root's regions each point fell in.
 val region = IntArray(points.size)
 r.root.children.forEachIndexed { c, child -> child.indices.forEach { region[it] = c } }
-val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4)
+val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)
 
 showPlaneGrid(
     "1. 60 sectors around the mean\nfarthest point per sector" to
@@ -1651,7 +1651,7 @@ showPlaneGrid(
         r.toFLines(maxDepth = 0) + byRegion,
     "3. each region again, 30 sectors\naround its own centroid" to
         r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
-    "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4),
+    "4. the leaves\n${r.leafCount} clusters" to r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
     columns = 4,
     cellWidth = 280,
     cellHeight = 280,

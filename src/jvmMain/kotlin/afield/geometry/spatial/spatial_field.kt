@@ -331,6 +331,8 @@ fun CircularDirichlet.Diagram.toFLines(
  *   and is only a visual aid.
  * @param drawSpokes spokes make the assignment legible when clusters interleave, and unreadable
  *   when they do not.
+ * @param pointAlpha multiplies each dot's alpha; below 1, dense clusters build up colour where dots
+ *   overlap instead of hiding how many sit underneath.
  */
 fun ClusterLayer.toFLines(
     points: List<Vec2>,
@@ -340,6 +342,7 @@ fun ClusterLayer.toFLines(
     centerSize: Double = 3.0,
     drawSpokes: Boolean = true,
     spokeAlpha: Float = 0.18f,
+    pointAlpha: Float = 1f,
     z: Number = 0,
 ): List<FLine> {
     require(points.size == sampleCount) {
@@ -353,7 +356,7 @@ fun ClusterLayer.toFLines(
         if (members.isEmpty()) continue
         out += pointCloudFLine(
             members.map { points[it] },
-            color = palette[cluster % palette.size],
+            color = palette[cluster % palette.size].let { vec(it.x, it.y, it.z, it.w * pointAlpha) },
             pointSize = pointSize,
             z = z,
         )
