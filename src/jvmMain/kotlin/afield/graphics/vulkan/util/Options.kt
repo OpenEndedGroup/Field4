@@ -529,6 +529,16 @@ object Options {
      */
     var preferredDevice: String? = null
 
+    /**
+     * The GPU a [afield.graphics.vulkan.Renderer] opens when its constructor is given none. Read from
+     * `AFIELD_VULKAN_GPU` through [afield.graphics.vulkan.device.GpuChoice.parse]: an index (`1`), a
+     * UUID (as `vulkaninfo` or `nvidia-smi -L` prints it) or a name. Unlike [preferredDevice] it is
+     * strict, and a choice that matches no device stops the renderer with the list of devices.
+     * Field's startup log lists them whenever there is more than one.
+     */
+    var gpu: afield.graphics.vulkan.device.GpuChoice? =
+        System.getenv("AFIELD_VULKAN_GPU")?.takeIf { it.isNotBlank() }?.let(afield.graphics.vulkan.device.GpuChoice::parse)
+
     /** Ask the device for the ray-tracing pipeline and acceleration-structure extensions. On, and skipped on a device that does not offer them, so the cost of leaving it on is a feature query. */
     var enableRayTracing: Boolean = true
 

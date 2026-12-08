@@ -180,9 +180,15 @@ object CPUSpan {
     fun version(): Long = version.get()
 }
 
-class Renderer(
+class Renderer @JvmOverloads constructor(
     private val mainWindow: Window,
-    additionalWindows: List<Window> = emptyList()
+    additionalWindows: List<Window> = emptyList(),
+    /**
+     * Which GPU to open, on a machine with more than one: `GpuChoice.Index(1)`, a UUID or a name.
+     * Defaults to [Options.gpu] (`AFIELD_VULKAN_GPU`), and with neither set to the usual rule. Two
+     * renderers in one process on two cards each pass their own.
+     */
+    val gpu: afield.graphics.vulkan.device.GpuChoice? = Options.gpu
 ) {
     // First, so it precedes every other initializer: [run] measures construction to first frame from it.
     private val constructedAtNanos = System.nanoTime()
@@ -857,7 +863,7 @@ class Renderer(
         // Vulkan panel says which of those it is and how to install what is missing.
         try {
             instance = Instance(Options.validate)
-            physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice)
+            physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice, gpu)
             device = Device(physicalDevice, instance)
         } catch (t: Throwable) {
             throw IllegalStateException(
