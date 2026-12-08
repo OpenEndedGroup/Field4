@@ -11,7 +11,7 @@ val star =
     }
 val vase =
     Section.ofDoublePolygon(star)
-        .offset(1.5, JoinType.ROUND, circularSegments = 48)
+        .offset(1.5, JoinType.ROUND, circularSegments = 16)
         .extruded(16.0, slices = 64, twistDegrees = 90.0, scaleTop = 2.2)
 
 val redraw = { degrees: Double ->
@@ -28,7 +28,7 @@ val redraw = { degrees: Double ->
     }
     val ghost =
         stack.layers
-            .filterIndexed { i, _ -> i % 2 == 0 }
+            .filterIndexed { i, _ -> i % 4 == 0 }
             .flatMap { layer ->
                 layer.sliced.map { ring ->
                     fline {

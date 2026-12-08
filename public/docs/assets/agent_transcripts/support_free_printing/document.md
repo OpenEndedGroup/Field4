@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="support_free_vase" index="0" -->
 
 ```edn [field-box id="support_free_vase" role="properties"]
-{"id" "support_free_vase" "index" 0 "name" "Support-free layers — one spiral toolpath through a flaring vase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Support-free layers — one spiral toolpath through a flaring vase" "_tombstone" false "frame" #afield/rect [80.0 230.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "support_free_vase_code_.kt" "lines" 56 "characters" 2252 "sha256" "482f009190c29617724fe9636e20a8f196e6d51ccad47221f4bcc9956ddaf481"}]}
+{"id" "support_free_vase" "index" 0 "name" "Support-free layers — one spiral toolpath through a flaring vase" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Support-free layers — one spiral toolpath through a flaring vase" "_tombstone" false "frame" #afield/rect [80.0 230.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "support_free_vase_code_.kt" "lines" 56 "characters" 2252 "sha256" "5b1916be9a75f3a4af16c0fde28e18e90776bc6f310a3f313c84fd81bf9404b4"}]}
 ```
 
 ```kotlin [field-property box="support_free_vase" name="code" path="support_free_vase_code_.kt"]
@@ -28,7 +28,7 @@ val star =
     }
 val vase =
     Section.ofDoublePolygon(star)
-        .offset(1.5, JoinType.ROUND, circularSegments = 48)
+        .offset(1.5, JoinType.ROUND, circularSegments = 16)
         .extruded(16.0, slices = 64, twistDegrees = 90.0, scaleTop = 2.2)
 
 val redraw = { degrees: Double ->
@@ -45,7 +45,7 @@ val redraw = { degrees: Double ->
     }
     val ghost =
         stack.layers
-            .filterIndexed { i, _ -> i % 2 == 0 }
+            .filterIndexed { i, _ -> i % 4 == 0 }
             .flatMap { layer ->
                 layer.sliced.map { ring ->
                     fline {
@@ -78,7 +78,7 @@ redraw(30.0)
 <!-- field-box id="support_free_gyroid" index="1" -->
 
 ```edn [field-box id="support_free_gyroid" role="properties"]
-{"id" "support_free_gyroid" "index" 1 "name" "Support-free layers — a gyroid sheet, trimmed to an overhang angle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Support-free layers — a gyroid sheet, trimmed to an overhang angle" "_tombstone" false "frame" #afield/rect [80.0 80.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "support_free_gyroid_code_.kt" "lines" 48 "characters" 2263 "sha256" "35efd6426e47b03504181ec8fa6802cd6e216660e714bb84bc4e7e44aca1a762"}]}
+{"id" "support_free_gyroid" "index" 1 "name" "Support-free layers — a gyroid sheet, trimmed to an overhang angle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Support-free layers — a gyroid sheet, trimmed to an overhang angle" "_tombstone" false "frame" #afield/rect [80.0 80.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "support_free_gyroid_code_.kt" "lines" 56 "characters" 2736 "sha256" "1bb35eb40a745a5fb19558269ef50b40adb39ca8413d624e1e7f11e6d0327ea5"}]}
 ```
 
 ```kotlin [field-property box="support_free_gyroid" name="code" path="support_free_gyroid_code_.kt"]
@@ -94,14 +94,20 @@ val gyroid =
         min(0.3 - abs(g), min(min(12.0 - abs(x), 12.0 - abs(y)), min(z - 0.3, 15.7 - z)))
     }
 
-// Three's y axis is up, so a layer at height z is drawn at y = z.
+// Three's y axis is up, so a layer at height z is drawn at y = z. Rings are thinned to points
+// at least 0.35 mm apart for drawing only; the trim and its numbers use the full slices.
 val drawn = { rings: List<List<Pair<Double, Double>>>, z: Double, dx: Double, rgba: Vec4 ->
     rings.map { ring ->
+        val kept = ArrayList<Pair<Double, Double>>()
+        for (p in ring) {
+            val last = kept.lastOrNull()
+            if (last == null || hypot(p.first - last.first, p.second - last.second) >= 0.35) kept += p
+        }
         fline {
-            ring.forEachIndexed { i, p ->
+            kept.forEachIndexed { i, p ->
                 if (i == 0) moveTo(p.first + dx, z, -p.second) else lineTo(p.first + dx, z, -p.second)
             }
-            lineTo(ring[0].first + dx, z, -ring[0].second)
+            lineTo(kept[0].first + dx, z, -kept[0].second)
             color = rgba
             thickness = 1.0
         }
@@ -111,8 +117,10 @@ val drawn = { rings: List<List<Pair<Double, Double>>>, z: Double, dx: Double, rg
 val redraw = { degrees: Double ->
     val limit = overhangLimitForAngle(layerHeight, degrees)
     val stack = gyroid.supportFreeLayers(layerHeight, overhangLimit = limit, minFeature = 0.1)
-    val before = stack.layers.flatMap { drawn(it.sliced, it.z, -14.0, vec(0.62, 0.72, 0.85, 0.55)) }
-    val after = stack.layers.flatMap { drawn(it.trimmed, it.z, 14.0, vec(1.0, 0.68, 0.3, 0.95)) }
+    // Every other layer is drawn, which is enough to read the shape.
+    val shown = stack.layers.filterIndexed { i, _ -> i % 2 == 0 }
+    val before = shown.flatMap { drawn(it.sliced, it.z, -14.0, vec(0.62, 0.72, 0.85, 0.55)) }
+    val after = shown.flatMap { drawn(it.trimmed, it.z, 14.0, vec(1.0, 0.68, 0.3, 0.95)) }
     three(name = "support-free", width = 820, height = 440) {
         lines(before + after)
         camera(yaw = 0.0, pitch = 28.0)
