@@ -35,10 +35,12 @@ for (k in champions) {
 
 showImg(
     montage(
-        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 10) },
+        champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 8) },
         columns = 3,
-        cellSide = 420,
+        cellSide = 900,
+        textScale = 3,
     ),
+    maxSide = 1000,
 )
 ```
 
@@ -144,7 +146,32 @@ With six states the problem runs into mathematics nobody knows how to do. Antihy
 so it halts if it ever gets there. Whether it does turns out to be a question about iterating
 `n → ⌊3n/2⌋ + 2`: it halts only if, counting along that sequence, the odd values ever come
 to outnumber twice the even ones. That is a cousin of the Collatz problem, and like it, the numbers
-look random and nobody can prove which way it goes. Here are its first ten million steps:
+look random and nobody can prove which way it goes.
+
+Close up, the run has a clear rhythm. Here are its first 1500 steps at one block per cell, cut
+into five strips of 300 steps that read left to right. Inside a pale block of 1s the head zigzags,
+red going one way and green the other, between two walls that drift a cell at a time. Every so often
+a long purple diagonal carries the head across the block and the zigzag starts again with wider
+swings. Each strip has fewer, longer zigzags than the one before:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/antihydra_close.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="Antihydra's first 1500 steps as five side-by-side strips of 300 steps, time downward. Each strip is a pale block of 1s with dark vertical lines marking 0 cells. The head traces red and green diagonals that zigzag between a drifting dark wall and the block's edge, and long purple diagonals cross the block between runs of zigzags. From strip to strip the zigzags get fewer and longer"}
+:::static
+import afield.simulation.machines.*
+
+val hydra = BusyBeavers.antihydra.machine
+val cell = 3
+val perStrip = 300
+val whole = hydra.spaceTimeImg(5 * perStrip, cellPixels = cell)
+val strips = (0 until 5).map { i ->
+    val from = i * perStrip
+    "steps " + from + "-" + (from + perStrip) to whole.crop(0, from * cell, whole.width, perStrip * cell)
+}
+showImg(montage(strips, columns = 5, cellSide = 920, textScale = 2), maxSide = 1000)
+```
+
+![Antihydra's first 1500 steps as five side-by-side strips of 300 steps, time downward. Each strip is a pale block of 1s with dark vertical lines marking 0 cells. The head traces red and green diagonals that zigzag between a drifting dark wall and the block's edge, and long purple diagonals cross the block between runs of zigzags. From strip to strip the zigzags get fewer and longer](assets/busy_beaver/antihydra_close.png)
+
+From further away, here are its first ten million steps:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/antihydra.png" capture="box" open-outputs="true" wait="8.0" timeout="180" padding="20" alt="Antihydra's first ten million steps, time downward: a pale block of 1s anchored at the left that widens to the right in a series of scalloped arches, each arch larger than the last, crossed by faint diagonal lines and a scatter of coloured head positions"}
 :::static
