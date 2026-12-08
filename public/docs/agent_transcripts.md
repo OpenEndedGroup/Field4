@@ -94,6 +94,17 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### busy_beaver
+
+**The busy beaver champions as space-time diagrams.** BB(2), BB(3) and BB(4) side by side, the
+five-state champion's 47,176,870 steps drawn whole and reached in milliseconds by a run-length
+macro simulation, and a transition table you can edit while the diagram redraws.
+See [Busy Beavers](busy_beaver.md).
+
+![The five-state busy beaver champion's whole run as two tall pictures, a widening pale triangle of 1s over time in steps and in macro moves](assets/busy_beaver/bb5.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
+
 ### pinwheel_calculator
 
 A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples

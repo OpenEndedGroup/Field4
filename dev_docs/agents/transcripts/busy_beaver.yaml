@@ -1,0 +1,91 @@
+name: busy_beaver
+description: Busy beaver Turing machines - the BB(2), BB(3) and BB(4) champions as space-time diagrams, the five-state champion's 47,176,870 steps drawn whole and reached in milliseconds by a run-length macro simulation, and an editable transition table that redraws.
+docs:
+  - page: busy_beaver.md#writing-a-machine-down
+    why: "The champion space-time diagrams this document draws."
+  - page: busy_beaver.md#five-states-47-million-steps
+    why: "The accelerated five-state run and its whole-history picture."
+  - page: busy_beaver.md#edit-the-table
+    why: "The editable transition table this document builds."
+operations:
+  - create:
+      box: bb_champions
+      name: BB(2), BB(3), BB(4)
+      frame: { x: 40.0, y: 200.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.simulation.machines.*
+
+          val champions = [BusyBeavers.bb2, BusyBeavers.bb3, BusyBeavers.bb4]
+          for (k in champions) {
+              val r = runTuring(k.machine)
+              println(k.notation + ": halts after " + r.steps + " steps with " + r.ones + " ones")
+          }
+
+          showImg(
+              montage(
+                  champions.map { it.name to it.machine.spaceTimeImg(it.steps!!.toInt(), cellPixels = 8) },
+                  columns = 3,
+                  cellSide = 900,
+                  textScale = 3,
+              ),
+              maxSide = 1000,
+          )
+  - execute: { box: bb_champions, property: code }
+  - create:
+      box: bb_five
+      name: BB(5), 47,176,870 steps
+      frame: { x: 40.0, y: 360.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.simulation.machines.*
+
+          val bb5 = BusyBeavers.bb5.machine
+          val fast = runTuringAccelerated(bb5, blockSize = 3)
+          println("macro run: " + fast.steps + " steps, " + fast.ones + " ones, in " + fast.macroSteps + " moves")
+
+          val history = spaceTimeHistory(bb5, 50_000_000, rows = 700, columns = 520)
+          showImg(
+              montage(
+                  [
+                      "47,176,870 steps" to history.img,
+                      "26,528 macro moves" to macroHistory(bb5, blockSize = 3, rows = 700, columns = 520),
+                  ],
+                  columns = 2,
+                  cellSide = 700,
+              ),
+          )
+  - execute: { box: bb_five, property: code }
+  - create:
+      box: bb_edit
+      name: edit the table
+      frame: { x: 40.0, y: 520.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.simulation.machines.*
+
+          // Paste any machine in bbchallenge notation here, or edit a state's field below.
+          var machine = turingMachine("1RB1LB_1LA0LC_1RZ1LD_1RD0RA")
+
+          fun draw() {
+              val r = runTuring(machine, 2000)
+              val shown = minOf(r.steps, 300).toInt()
+              val verdict =
+                  if (r.halted) "halts after " + r.steps + " steps with " + r.ones + " ones" else "still running after 2000 steps"
+              showImg(machine.spaceTimeImg(shown, cellPixels = 6), caption = machine.notation + ": " + verdict)
+          }
+
+          controlGroup("Table") {
+              for (s in 0 until machine.states) {
+                  val label = "" + ('A' + s)
+                  text(label, machine.transitionText(s, 0) + machine.transitionText(s, 1)) { v ->
+                      if (v.length == 6) {
+                          machine = machine.withTransition(s, 0, v.substring(0, 3)).withTransition(s, 1, v.substring(3))
+                          draw()
+                      }
+                  }
+              }
+          }
+          displayOpen("Table")
+          draw()
+  - execute: { box: bb_edit, property: code }

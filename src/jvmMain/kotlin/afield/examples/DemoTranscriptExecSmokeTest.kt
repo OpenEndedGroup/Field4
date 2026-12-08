@@ -105,6 +105,8 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
+        "busy_beaver",
         // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
         "pinwheel_calculator",
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
