@@ -1505,8 +1505,9 @@ frame 8.
 
 ### A million particles
 
-The same words colour a million particles moving through six drifting vortices. The compute shader
-has two slots, and both are handed the particle's position in `xy` and its speed in `z`. The draw
+The same words colour a million particles moving through six drifting vortices, a compute step and a
+draw box laid out like [Compute particles, then draw them](afield_four_graphics.md#compute-particles-then-draw-them).
+The compute shader has two slots, and both are handed the particle's position in `xy` and its speed in `z`. The draw
 box draws the particles twice. On the left they are coloured by the `speed` slot, which spreads the
 speeds evenly over the palette:
 
@@ -1541,8 +1542,9 @@ starting point on Field's welcome page.
 
 ### In a vertex or fragment shader
 
-The words work the same in a slot in a graphics module's vertex or fragment shader, and in a mesh
-module's mesh or task shader; the box still calls `fieldStatsHere(...)` before it builds the module.
+The words work the same in a slot in a graphics module's vertex or fragment shader
+([Hello triangle](afield_four_graphics.md#hello-triangle-first-attempt)), and in a mesh module's mesh
+or task shader ([With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders)); the box still calls `fieldStatsHere(...)` before it builds the module.
 What changes is what "the population" is. In a vertex shader it is every vertex the draw shades,
 and in a fragment shader every fragment, overdraw included. This fragment shader shades a
 full-window triangle by how far each pixel's `x` is from the mean `x`, in standard deviations, so
@@ -1587,7 +1589,7 @@ keeps drawing its previous program.
 
 | Limit | What happens |
 | --- | --- |
-| Channels | `fieldStatsHere(channels = …)` holds 1 to 64. Population words take them from the top down and skip any channel the shader names in its own `fieldStatsRecord(3u, …)` or `fieldStatsRecordVec4(0u, …)`. A channel the shader computes rather than writes out is not seen. |
+| Channels | `fieldStatsHere(channels = …)` holds 1 to 64. Population words take them from the top down and skip any channel the box's `compute` shader names in its own `fieldStatsRecord(3u, …)` or `fieldStatsRecordVec4(0u, …)`. A channel the shader computes rather than writes out is not seen, and neither is a call in the box's vertex, fragment, mesh or task shader: give a hand-written record there a low channel, since population words start from the top. |
 | Running out | The program is refused with an error naming every channel's holder, for example `7 ← stack.auto.a, 6 ← stack.auto.d, …, 0 ← the shader's own fieldStatsRecord`, and the two ways out. |
 | Giving back | A slot's channels return to the block when it is bound to a program that measures less, or to nothing. A refused program gives back whatever it took. |
 | Installing | The first program in the box to use a population word adds the block's buffers to the shader, so the module reloads instead of updating in place; the last to stop removes them the same way. |

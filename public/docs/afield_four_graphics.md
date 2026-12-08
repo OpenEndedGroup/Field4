@@ -618,6 +618,12 @@ v.xy += particleShapeForce2D(b, 0.1, 0.02, false);
 For a rotated or moved shape, transform the particle into the shape's frame first and rotate the
 returned force back.
 
+To colour particles by where each one's speed falls among all of them, rather than against a speed
+you picked, give the compute shader a StackSL slot: `input z rank palette` ranks each particle
+against last frame's speeds, and `.z>p90` picks out the fastest tenth however fast that is.
+[A million particles](stacksl_examples.md#a-million-particles) runs that scene; the box needs a
+`fieldStatsHere(...)` block before `computeModuleHere`.
+
 ## Texturing
 
 Textures add another reflected resource. The shader declares a sampler named `bbc`; Kotlin creates a `LoadedTexture` property with the same name and transfers it before drawing.
@@ -3185,6 +3191,11 @@ at 12. The task shader makes the cut again every frame, so moving the camera or 
 nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
 which is how the box prints it when the slider moves.
 
+A task or mesh shader can also measure what it handles: a StackSL slot in either stage records into
+the box's `fieldStats` block like a compute shader does, one value per invocation, and its population
+words compare each value with last frame's
+([In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader)).
+
 ### A billion triangles { #cluster-lod-billion }
 
 The rock field at the top of this section is one DAG shared by many instances.
@@ -3281,7 +3292,7 @@ For experimental area lights, Vulkan ray-query shadows and optional RTXDI resamp
 - [Compute your ray-traced geometry](computed_ray_geometry.md): a compute shader writes the triangles the ray tracer sees.
 - [Ray Reconstruction](ray_reconstruction.md): denoising RTXDI samples into a stable image.
 - [Classic GPU tech demos](gpu_tech_demos.md): shell fur, hatching by tone, layered car paint and shading taken apart into six steps, each one box beneath a renderer.
-- [Field Probes](field_probes.md): instrumenting shaders that have no `println`.
+- [Field Probes](field_probes.md): instrumenting shaders that have no `println`; StackSL's [population statistics](stacksl_examples.md#population-statistics) use the same `fieldStats` block from compute, vertex, fragment, mesh and task shaders.
 - [CUDA Beside the Renderer](cuda.md): particles moved by a CUDA kernel in the renderer's own buffer, on Linux with an NVIDIA GPU.
 - [WebRTC Streams](webrtc.md): publishing a render as a live video stream, and sampling other streams as textures.
 - [Stereo RTT composite](stereo_rtt_composite.md): a small scene you can change while wearing a headset.
