@@ -460,6 +460,8 @@ picture. The full tables, the other kernels and the corpus survey are in
 ## See also
 
 Build a forward model first with the [RectSL examples](rectsl_examples.md).
+To blend between two authored scenes instead of fitting one, key the scene itself:
+[A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
 
 ## API reference
 

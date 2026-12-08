@@ -2165,3 +2165,7 @@ Use `includeFinalFrame = false` when you want a looping sequence without duplica
 
 [RectSL Inverse Animation](rectsl_inverse_animation.md) shows how to fit a scene's
 parameters to a target animation.
+
+A whole scene can also be a keyframe. Key a scene box's `rectSL` with `scope.rectSL(box)` and two
+scenes with the same rects blend their numbers and hex colours between the keys; see
+[A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
