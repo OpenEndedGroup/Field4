@@ -35,7 +35,7 @@ it are three sections:
 - **recent**: what has landed (✓) or bounced, with the `Land ...` commit on `main`, how long it
   took, and which guard ran: the full Gradle `guard`, or `no gradle` when nothing the guard cares
   about changed.
-- **loads**: the machine's heavy jobs, by name (see [One heavy job at a time](#one-heavy-job-at-a-time)).
+- **loads**: the machine's heavy jobs, by name (see [Heavy jobs take turns](#heavy-jobs-take-turns)).
   A line names who holds the load slot and for how long, and who waits for it. Below them come the
   Java processes over 1 GiB that hold no slot, each with its checkout and branch: a build an agent
   started outside the queue shows up here.
@@ -44,12 +44,15 @@ Press `h` to ask what is going on, which sends the queue's state and logs to [th
 prints the answer (`land.py huh` does the same from the command line, and `huh --context` shows
 what it would send without asking). Press `q` to quit.
 
-## One heavy job at a time
+## Heavy jobs take turns
 
 The lander runs one landing at a time, but agents also build and test in their own worktrees. So
 every heavy job on the machine waits for a **load slot** first: any Gradle build that asks for a
-check, test or guard task, and the smoke, UI-regression and docs runs. There is one slot by
-default, and the lander's own guard is always served first. A job that is waiting prints whose
+check, test or guard task, and the smoke, UI-regression and docs runs. There are two slots by
+default. The heaviest jobs (`checkBoxCodeCompiles`, the smoke suite, a full docs recapture) take
+both, so they run alone; the rest take one, so two ordinary checks run side by side. Jobs are served
+in order of arrival, and a later small job never jumps ahead of a heavy one that is waiting. The
+lander's own guard is always served first. A job that is waiting prints whose
 slot it is waiting for and how long it has waited, for example
 `WAIT machine slot: 3 min, held by self-improve · gradle checkBoxCodeCompiles · nightly/… in …`.
 Compiles, generators and running Field never take a slot.
@@ -59,9 +62,10 @@ Compiles, generators and running Field never take a slot.
 python3 tools/machine_loads.py status
 ```
 
-lists who holds the slot and who waits, as the **loads** section of `status --watch` does.
-`AFIELD_MACHINE_SLOTS=2` lets two run at once (set it where every shell and the lander see it);
-`AFIELD_MACHINE_SLOT=off` runs one job without waiting. The heaviest checks, such as
+lists who holds the slots and who waits, as the **loads** section of `status --watch` does.
+`AFIELD_MACHINE_SLOTS=3` gives the machine three slots (set it where every shell and the lander see
+it); `AFIELD_MACHINE_SLOT=off` runs one job without waiting, though not inside a routine, where it is
+refused. The heaviest checks, such as
 `checkBoxCodeCompiles` and the smoke suite, are the lander's to run: enqueue and let a bounce tell
 you, rather than running them in your own worktree first.
 

@@ -46,7 +46,7 @@ speculative and usually wants another round, so each leaves branches, a recommen
 (merge, continue or delete) and a preview of its docs or a demo Field for you to look at first.
 Their `ROUTINE.md` says `lands: no`, and `land.py enqueue` refuses inside their runs. Their heavy
 builds and tests, like everyone's, wait for the machine's
-[load slot](landing_queue.md#one-heavy-job-at-a-time), so three agents at once take turns rather
+[load slot](landing_queue.md#heavy-jobs-take-turns), so three agents at once take turns rather
 than filling the machine. The
 details, and the rules each run must follow, are in that routine's `ROUTINE.md` (for example [`routines/nightly-ci/ROUTINE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/nightly-ci/ROUTINE.md)).
 

@@ -233,7 +233,8 @@ run {
 // their heaviest guards at once: on 2026-12-03 five `checkBoxCodeCompiles` JVMs (8 GiB heaps), one per
 // worktree, ran beside an 11 GiB Kotlin daemon, 25 GiB went to swap and load reached 150. A build that
 // asks for a check, test or guard task now holds one of the machine's load slots for its length
-// (tools/machine_loads.py; AFIELD_MACHINE_SLOTS, default 1), taken after this checkout's build lock.
+// (tools/machine_loads.py; AFIELD_MACHINE_SLOTS, default 2), taken after this checkout's build lock.
+// A heavy build (checkBoxCodeCompiles) takes every slot; the helper weighs the label (`weight_for`).
 //
 // - The helper (`machine_loads.py hold`) waits, printing who holds the slot, then holds it until this
 //   build closes its stdin; it lets go by itself if the daemon dies. The slot is a kernel lock.
@@ -242,7 +243,7 @@ run {
 // - Processes the build forks carry AFIELD_MACHINE_SLOT_TOKEN, and a build started inside a slot
 //   (by a wrapper, or a nested ./gradlew) goes straight through.
 // - The lander runs with AFIELD_LOAD_PRIORITY=0 and is served first. AFIELD_MACHINE_SLOT=off skips
-//   the slot; compiles, generators and app runs never take one; IDE sync never does.
+//   the slot, except under a routine (FIELD_ROUTINE_NAME), where the helper refuses it; compiles, generators and app runs never take one; IDE sync never does.
 abstract class MachineLoadSlot : org.gradle.api.services.BuildService<org.gradle.api.services.BuildServiceParameters.None>, AutoCloseable {
     @Volatile var process: Process? = null
 
@@ -256,7 +257,10 @@ abstract class MachineLoadSlot : org.gradle.api.services.BuildService<org.gradle
 }
 
 run {
-    val mode = providers.environmentVariable("AFIELD_MACHINE_SLOT").orNull?.trim()?.lowercase() ?: "wait"
+    val routine = providers.environmentVariable("FIELD_ROUTINE_NAME").orNull?.trim().orEmpty()
+    // A routine may not opt out: the helper says so loudly and takes the slot anyway.
+    val mode = (providers.environmentVariable("AFIELD_MACHINE_SLOT").orNull?.trim()?.lowercase() ?: "wait")
+        .let { if (it == "off" && routine.isNotEmpty()) "wait" else it }
     val ideSync = System.getProperty("idea.sync.active") == "true"
     val heavyTask = Regex("^(check\\w*|build|\\w*[Tt]ests?|\\w*Gates)$")
     val requested = gradle.startParameter.taskNames.filter { !it.startsWith("-") }
@@ -268,7 +272,8 @@ run {
         val builder = ProcessBuilder("python3", helper.path, "hold", "--label", label, "--checkout", settingsDir.path)
             .redirectErrorStream(true)
         // The client's variables, which name the load and its priority, whatever the daemon's own are.
-        for (name in listOf("AFIELD_MACHINE_SLOT_TOKEN", "AFIELD_MACHINE_SLOTS", "AFIELD_LOAD_PRIORITY", "AFIELD_LOADS_DIR",
+        for (name in listOf("AFIELD_MACHINE_SLOT", "AFIELD_MACHINE_SLOT_TOKEN", "AFIELD_MACHINE_SLOTS", "AFIELD_LOAD_PRIORITY",
+                "AFIELD_LOAD_WEIGHT", "AFIELD_LOADS_DIR",
                 "FIELD_ROUTINE_NAME", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_SANDBOX", "HOME", "PATH")) {
             providers.environmentVariable(name).orNull?.let { builder.environment()[name] = it }
         }

@@ -1021,7 +1021,8 @@ def _loads_section(rule, st, width: int) -> None:
     held, waiting = machine_loads.holders(), machine_loads.waiters()
     stray = machine_loads.outside(_primary(Path.cwd()))
     home = str(Path.home()) + "/"
-    rule(f"loads \u00b7 {len(held)} of {machine_loads.slot_count()} slot{'s' if machine_loads.slot_count() != 1 else ''}"
+    used, total = sum(len(h.get("slots", [1])) for h in held), machine_loads.slot_count()
+    rule(f"loads \u00b7 {used} of {total} slot{'s' if total != 1 else ''} held"
          + (f" \u00b7 {len(waiting)} waiting" if waiting else ""))
     now = time.time()
     running, queued_mark = st.yellow("\u25b6"), st.cyan("\u2026")
