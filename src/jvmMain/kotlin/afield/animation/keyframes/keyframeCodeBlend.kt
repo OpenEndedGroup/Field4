@@ -211,6 +211,15 @@ enum class CodeBlendLanguage {
      * `main` bodies and mixes their outputs — see [planGlslCodeBlend].
      */
     GLSL,
+
+    /**
+     * A RectSL scene — a box's `rectSL`, or a `#rectsl` program — held in a keyframe as a
+     * [RectSLString]. Its numbers and hex colours are the scene's knobs ([afield.lang.rectsl.rectSLKnobs]),
+     * which the scene compiler reads on the CPU, so [CodeBlendMode.STATIC] is the one mode that moves
+     * them: [CodeBlendMode.RUNTIME] writes them in per `t` too, [CodeBlendMode.MIX] is refused, and a
+     * structural difference steps — see [planRectSLCodeBlend].
+     */
+    RECTSL,
 }
 
 /** What [KeyframeScope.interpolate] should do when both sides of a slot are code. */
@@ -363,6 +372,20 @@ enum class CodeBlendSiteKind(
      * integer form, so only [CodeBlendMode.STATIC] can move one, rounding to the nearest integer.
      */
     INTEGER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A number in a RectSL scene. The scene compiler reads it on the CPU when it builds the rects, so
+     * nothing reads a blend parameter at run time and only [CodeBlendMode.STATIC] can move it. A count
+     * (`16 '( … ) repeat`, `10 5 '( … ) grid`) is written back rounded to an integer.
+     */
+    SCENE_NUMBER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A RectSL hex colour, `0xff8800` (or eight digits with alpha): blended channel by channel in the
+     * values as typed and written back as hex with the same number of digits. Literal-only, as
+     * [SCENE_NUMBER] is.
+     */
+    COLOUR(CodeBlendInterpolation.LERP, false),
 }
 
 /**
@@ -420,6 +443,9 @@ class CodeBlendSite internal constructor(
      */
     fun staticText(t: Double): String {
         val values = blend(t)
+        if (kind == CodeBlendSiteKind.COLOUR && values.size == left.size && left.size == right.size) {
+            return "0x" + values.joinToString("") { "%02x".format(it.roundToLong().coerceIn(0, 255)) }
+        }
         return buildString {
             skeleton.forEachIndexed { i, piece ->
                 append(piece)
@@ -509,6 +535,8 @@ class CodeBlendFork internal constructor(
         CodeBlendLanguage.KOTLIN -> "afield.animation.keyframes.kfFork($blend, { $leftText }, { $rightText })"
         CodeBlendLanguage.STACKSL -> stackSLForkText(inputs, leftText, rightText, "$blend mix")
         CodeBlendLanguage.GLSL -> glslMixText(leftText, rightText, blend)
+        // planRectSLCodeBlend never builds a fork: a MIX is refused and a structural difference steps.
+        CodeBlendLanguage.RECTSL -> leftText
     }
 
     /** The line, then both sides on one line each. */
@@ -591,6 +619,11 @@ class CodeBlendPlan internal constructor(
         refusal != null -> refusal
         options.mode == CodeBlendMode.MIX && language == CodeBlendLanguage.STACKSL ->
             "a StackSL program with a definition in it, or one that does not compile as a fork, cannot be mixed whole; stepping instead"
+        !blendable && language == CodeBlendLanguage.RECTSL ->
+            "the two scenes differ structurally in ${divergences.size} place(s), and RectSL has no fork; stepping instead"
+        language == CodeBlendLanguage.RECTSL ->
+            "a RectSL scene is compiled to rects on the CPU, so nothing reads a blend parameter at run time; " +
+                "the ${movingSites.size} moving site(s) are written in per t instead"
         !blendable && language == CodeBlendLanguage.GLSL ->
             "the two shaders differ structurally in ${divergences.size} place(s), and GLSL text has no fork; " +
                 "stepping instead (MIX runs both shaders and mixes their outputs)"
@@ -638,12 +671,14 @@ class CodeBlendPlan internal constructor(
                     "afield.animation.keyframes.kfMix(${site.leftText}, ${site.rightText}, $amount)"
                 CodeBlendLanguage.GLSL ->
                     "mix(${site.leftText}, ${site.rightText}, ${options.stackSLRead}${options.lane.swizzle})"
+                // Unreached: every RectSL site is literal-only, so a RUNTIME plan with a moving site is STATIC.
+                CodeBlendLanguage.RECTSL -> site.leftText
             }
         }) { fork ->
             fork.text(
                 when (language) {
                     CodeBlendLanguage.STACKSL -> stackSLAmount
-                    CodeBlendLanguage.GLSL -> "${options.stackSLRead}${options.lane.swizzle}"
+                    CodeBlendLanguage.GLSL, CodeBlendLanguage.RECTSL -> "${options.stackSLRead}${options.lane.swizzle}"
                     CodeBlendLanguage.KOTLIN -> amount
                 }
             )
@@ -956,6 +991,78 @@ private fun glslBlendTokens(source: String): List<BlendToken> =
             token.integral, token.numberTexts, CodeBlendSiteKind.INTEGER,
         )
     }
+
+/**
+ * Align two RectSL scenes and report what a blend between them would do.
+ *
+ * The numeric sites are the scene's knobs, found by the RectSL tokenizer ([afield.lang.rectsl.rectSLKnobs]):
+ * every number and hex colour, including the StackSL numbers of a `material` quote, but not numbers
+ * inside a `{{ … }}` Kotlin escape, which are opaque text. Everything between knobs is split at
+ * whitespace, `#` comments dropped, and compared word for word.
+ *
+ * Only [CodeBlendMode.STATIC] moves anything. The scene compiler reads every number on the CPU when it
+ * builds the rects, so there is no run-time blend parameter for [CodeBlendMode.RUNTIME] to read; it
+ * downgrades to STATIC and says so. [CodeBlendMode.MIX] is refused: a scene is a set of rects, not a
+ * value two runs could be mixed into. A structural difference — a rect only one scene has, a different
+ * word — steps the slot, as GLSL's does, because RectSL has no fork.
+ *
+ * A count (the number before `repeat`, `times`, `array`, `radial`, `grid`, `range`, `split`, `linspace`
+ * or `data-at`, and `->fps`) written as an integer on both sides is written back rounded, since the
+ * compiler truncates it. A hex colour blends per channel, in the values as typed.
+ */
+fun planRectSLCodeBlend(
+    left: String,
+    right: String,
+    options: CodeBlendOptions = CodeBlendOptions()
+): CodeBlendPlan =
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.RECTSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.RECTSL, left, right, options, rectSLBlendTokens(left), rectSLBlendTokens(right))
+
+/** The RectSL words that read a count, which the compiler truncates with `toInt()`. */
+private val rectSLCountWords = setOf("times", "repeat", "range", "array", "radial", "grid", "split", "linspace", "data-at", "->fps")
+
+/** A RectSL scene as blend tokens: each knob a site, the text between knobs split at whitespace. */
+private fun rectSLBlendTokens(source: String): List<BlendToken> {
+    val tokens = mutableListOf<BlendToken>()
+    fun opaque(from: Int, to: Int) {
+        var i = from
+        while (i < to) {
+            val c = source[i]
+            when {
+                c.isWhitespace() -> i++
+                c == '#' -> while (i < to && source[i] != '\n') i++
+                else -> {
+                    val start = i
+                    while (i < to && !source[i].isWhitespace()) i++
+                    val text = source.substring(start, i)
+                    tokens += BlendToken(text, start, i, lineOf(source, start), text)
+                }
+            }
+        }
+    }
+    var cursor = 0
+    afield.lang.rectsl.rectSLKnobs(source).forEach { knob ->
+        opaque(cursor, knob.start)
+        val line = lineOf(source, knob.start)
+        if (knob.text.startsWith("0x", ignoreCase = true)) {
+            val digits = knob.text.drop(2)
+            val channels = digits.chunked(2).map { it.toInt(16).toDouble() }
+            tokens += BlendToken(
+                knob.text, knob.start, knob.end, line, "<colour ${digits.length}>", channels,
+                List(channels.size + 1) { "" }, List(channels.size) { true }, digits.chunked(2), CodeBlendSiteKind.COLOUR,
+            )
+        } else {
+            val count = knob.role.split(' ', '(').any { it in rectSLCountWords } && knob.text.none { it == '.' || it == 'e' || it == 'E' }
+            tokens += BlendToken(
+                knob.text, knob.start, knob.end, line, "<number>", listOf(knob.value),
+                listOf("", ""), listOf(count), listOf(knob.text), CodeBlendSiteKind.SCENE_NUMBER,
+            )
+        }
+        cursor = knob.end
+    }
+    opaque(cursor, source.length)
+    return tokens
+}
 
 // ---------------------------------------------------------------------------------------------
 // Lexing
@@ -1456,7 +1563,7 @@ private fun buildPlan(
                 ForkSide(left, leftTokens), ForkSide(right, rightTokens), matches, gaps
             )
             CodeBlendLanguage.STACKSL -> stackSLForks(left, right, leftTokens, rightTokens, matches, gaps)
-            CodeBlendLanguage.GLSL -> null
+            CodeBlendLanguage.GLSL, CodeBlendLanguage.RECTSL -> null
         }
         if (forks != null) {
             val outside = sites.filter { site -> forks.none { site.start >= it.start && site.end <= it.end } }
@@ -1925,6 +2032,12 @@ private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, op
             glslMixRefusal(left, right, options)?.let { return refusedCodeBlendPlan(language, left, right, options, it) }
             0
         }
+        CodeBlendLanguage.RECTSL -> return refusedCodeBlendPlan(
+            language, left, right, options,
+            "a RectSL scene is a set of rects, not a value: two scenes cannot be run and mixed without " +
+                "compositing their pictures, which RectSL does not do; stepping instead (STATIC blends " +
+                "two scenes with one structure)",
+        )
     }
     val fork = CodeBlendFork(
         start = 0,

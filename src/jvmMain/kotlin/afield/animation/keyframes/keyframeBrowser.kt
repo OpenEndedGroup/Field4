@@ -757,6 +757,7 @@ private fun kValueKind(v: KValue): String = when (v) {
     is KValue.CameraPoseValue -> "cameraPose"
     is KValue.StackSL -> "stacksl"
     is KValue.Glsl -> "glsl"
+    is KValue.RectSL -> "rectsl"
     is KValue.Str -> "string"
     is KValue.SourceBlock -> "sourceBlock"
     is KValue.SourceFunction -> "sourceFunction"
@@ -809,6 +810,7 @@ private fun variantsOf(present: List<Pair<Int, KValue>>): List<SlotVariant> {
         is KValue.Str -> v.value
         is KValue.StackSL -> v.value
         is KValue.Glsl -> v.value
+        is KValue.RectSL -> v.value
         is KValue.SourceBlock -> v.source
         is KValue.SourceFunction -> v.source
         else -> v.toString()

@@ -4589,6 +4589,17 @@ Walkthrough: [A shader's GLSL as a code key](keyframer_examples.md#a-shaders-gls
 
 [Open ↗](offline.html?file=assets/agent_transcripts/keyframe_shader_mix/metadata.edn)
 
+### keyframe_rectsl_scene
+
+**A RectSL scene as a code key.** Two keys hold three narrow red bars and seven wide blue bars. Under
+`STATIC` the key at the `t` slider is the scene with its numbers and colours written in, so the
+native window shows five purple bars half way between the two. A second box prints what `STATIC`,
+`RUNTIME` and `MIX` make of a numbers-only pair and of a pair where one scene has an extra rect.
+
+Walkthrough: [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/keyframe_rectsl_scene/metadata.edn)
+
 ### bonded_organisms
 
 [Bonded-particle organisms](alife_examples.md#13-bonded-particle-organisms) after

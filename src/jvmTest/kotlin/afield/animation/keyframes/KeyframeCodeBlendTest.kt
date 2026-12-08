@@ -1355,4 +1355,102 @@ class KeyframeCodeBlendTest {
         assertEquals(at25, at75, "a MIX shader does not depend on t, so the slot never recompiles")
         assertFalse(at25 == a["fragment"])
     }
+
+    // ---- RectSL scenes as code keys ------------------------------------------------------------
+
+    private fun rectScene(x: String, w: String, colour: String, count: String = "4") = """
+        #rectsl
+        ->wall 16 9 meters
+        "bar" rect
+          $x 0 ->xy
+          $w 1 ->wh
+          $colour solid ->fill
+        ;
+        $count '(
+          "bar" ->select clone
+            i 1.5 * 0 ->xy
+        ) repeat
+    """.trimIndent()
+
+    private val leftScene = rectScene("-4", "1", "0xff0000")
+    private val rightScene = rectScene("4", "3.0", "0x0000ff")
+
+    private fun bar(source: String) =
+        afield.lang.rectsl.RectAnimationOracle.compile(source).program!!.sample(0.0).rects.first { it.id == "bar" }
+
+    @Test
+    fun aRectSLStaticBlendWritesTheScenesNumbersIn() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendLanguage.RECTSL, plan.language)
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertEquals(3, plan.movingSites.size, plan.describe())
+        val half = plan.bake(0.5)
+        assertTrue("0.0 0 ->xy" in half, half)
+        assertTrue("2.0 1 ->wh" in half, half)
+        val b = bar(half)
+        assertEquals(0.0, b.center.x, 1e-9)
+        assertEquals(2.0, b.size.x, 1e-9)
+        assertEquals(-4.0, bar(plan.bake(0.0)).center.x, 1e-9)
+        assertEquals(4.0, bar(plan.bake(1.0)).center.x, 1e-9)
+    }
+
+    @Test
+    fun aRectSLColourBlendsPerChannelAndStaysHex() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        val colour = plan.movingSites.single { it.kind == CodeBlendSiteKind.COLOUR }
+        assertEquals("0x800080", colour.staticText(0.5))
+        assertTrue("0x800080 solid" in plan.bake(0.5))
+        afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.25)).program!!
+    }
+
+    @Test
+    fun aRectSLCountIsWrittenBackAsAnInteger() {
+        val plan = planRectSLCodeBlend(rectScene("0", "1", "0xffffff", "4"), rectScene("0", "1", "0xffffff", "9"),
+            CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        val count = plan.movingSites.single()
+        assertEquals("7", count.staticText(0.5), plan.describe())
+        val copies = afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.5)).program!!.sample(0.0).rects.size
+        assertEquals(8, copies, "the bar and seven clones")
+    }
+
+    @Test
+    fun aRectSLRuntimeBlendIsDeliveredAsStaticWithAReason() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        assertTrue("on the CPU" in plan.downgradeReason, plan.downgradeReason)
+        assertTrue(plan.movingSites.none { it.runtimeCapable })
+    }
+
+    @Test
+    fun aRectSLMixIsRefused() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertNotNull(plan.refusal)
+        assertTrue("not a value" in plan.refusal!!, plan.refusal)
+    }
+
+    @Test
+    fun aStructuralRectSLDifferenceSteps() {
+        val extra = rightScene + "\n\"moon\" rect 2 2 ->xy 1 ->square ;"
+        val plan = planRectSLCodeBlend(leftScene, extra, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("RectSL has no fork" in plan.downgradeReason, plan.downgradeReason)
+        val escaped = { n: String -> "\"a\" rect {{ $n }} 0 ->xy 1 ->square ;" }
+        val opaque = planRectSLCodeBlend(escaped("1.0"), escaped("2.0"), CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, opaque.effectiveMode, "numbers inside a {{ }} escape are text, not sites")
+    }
+
+    @Test
+    fun aRectSLKeyPersistsAsCodeAndBlendsThroughTheScope() {
+        assertEquals(KValue.RectSL("\"a\" rect ;"), KValue.fromAny(RectSLString("\"a\" rect ;")))
+        assertEquals(RectSLString("x"), KValue.RectSL("x").toAny())
+        val scope = KeyframeScope()
+        val a = scope.Key(mutableMapOf("scene" to RectSLString(leftScene)))
+        val b = scope.Key(mutableMapOf("scene" to RectSLString(rightScene)))
+        assertEquals(RectSLString(leftScene), scope.interpolate(a, b, 0.5)["scene"], "no codeBlend: the scene steps")
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
+        val half = scope.interpolate(a, b, 0.5)["scene"] as RectSLString
+        assertEquals(0.0, bar(half.value).center.x, 1e-9)
+        assertEquals(CodeBlendLanguage.RECTSL, scope.codeBlendPlans(a, b).getValue("scene").language)
+    }
 }

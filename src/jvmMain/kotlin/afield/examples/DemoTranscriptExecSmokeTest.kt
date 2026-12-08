@@ -993,6 +993,9 @@ object DemoTranscriptExecSmokeTest {
         // Shader code keys: a renderer parent and a draw box whose fragment a MIX keyframe rewrites;
         // the native-window capture is in keyframer_examples.md.
         "keyframe_shader_mix",
+        // RectSL scene code keys: a renderer parent and a draw box whose scene a STATIC keyframe rewrites;
+        // the native-window capture is in keyframer_examples.md.
+        "keyframe_rectsl_scene",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
         // A million particles coloured by StackSL population words, in their own Window + Renderer; its

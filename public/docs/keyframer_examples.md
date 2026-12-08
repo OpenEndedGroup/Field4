@@ -1676,6 +1676,8 @@ A mode cannot always be delivered, and the plan then says why in `downgradeReaso
   GLSL's `mix` has no integer form.
 - A GLSL `MIX` is refused when the two shaders differ outside `main()`, have an output that is not
   a `float` or `vecN`, or never declare `keyframeBlend`.
+- A RectSL scene ([below](#a-rectsl-scene-as-a-code-key)) blends only under `STATIC`: `RUNTIME`
+  is delivered as `STATIC`, `MIX` is refused, and a structural difference steps.
 
 Plain strings are not code to the keyframer: they step.
 
@@ -1762,6 +1764,43 @@ carries no types, so nothing says a span is a value `mix` accepts, and a wrong g
 that does not compile. Under `STATIC` or `RUNTIME` such a pair steps, and `downgradeReason` points
 at `MIX`. The whole demo, with the plans for every mode, is the
 [`keyframe_shader_mix`](agent_transcripts.md#keyframe_shader_mix) transcript.
+
+### A RectSL scene as a code key
+
+A RectSL scene is code too. Hold it as a `RectSLString`, or key a scene box's `rectSL` with
+`scope.rectSL(box)`, and two scenes with the same rects blend their numbers and hex colours. A
+colour blends channel by channel in the values as typed. A count, such as the number before
+`repeat` or `grid`, is written back as a whole number.
+
+Only `STATIC` moves anything. The scene compiler reads every number on the CPU when it builds the
+rects, so nothing in a scene can read `t` at run time: `RUNTIME` is delivered as `STATIC` and the
+plan says why. `MIX` is refused, because a scene is a set of rects and not a value two runs could
+be mixed into. A scene with a rect, word or `{{ … }}` escape the other lacks steps, because
+RectSL has no fork.
+
+Below, two keys hold three narrow red bars and seven wide blue bars, and the window draws the key
+at `t` = 0.5. The setter compiles whatever scene it is handed:
+
+```diffstatic {data-lang=kotlin}
+var program = RectAnimationOracle.compile(narrow).program!!
+val scope = KeyframeScope()
+scope.target(
+    "scene",
+    get = { null },
+    set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! },
+)
+scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
+
+val a = scope.Key("scene" to RectSLString(narrow))
+val b = scope.Key("scene" to RectSLString(wide))
+scope.interpolate(a, b, 0.5)()
+```
+
+![A native Vulkan window showing five lilac bars side by side on the left half of a black wall, each half way between the narrow red bars and the wide blue bars in width, spacing and colour](assets/keyframer_examples/rectsl_scene_keys.png)
+
+At `t` = 0.5 there are five bars, half way between three and seven, and they are purple, half way
+between red and blue. The whole demo, with a `t` slider and the plans for every mode, is the
+[`keyframe_rectsl_scene`](agent_transcripts.md#keyframe_rectsl_scene) transcript.
 
 ### Seeing what it decided
 
