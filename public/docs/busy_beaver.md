@@ -20,8 +20,8 @@ Machines are written in bbchallenge's text notation: one group per state (A, B, 
 by underscores, each group the transition on reading 0 followed by the one on reading 1. A
 transition is the symbol to write, `L` or `R`, and the next state, with `Z` meaning halt. So
 `1RB1LB_1LA1RZ` says: in state A reading 0, write 1, move right, go to B; in A reading 1, write 1,
-move left, go to B; and so on. [`turingMachine`](reference/simulation.md#turing-kt) parses it, and
-`runTuring` runs it to a halt:
+move left, go to B; and so on. [`turingMachine`](reference/simulation.md#turing-kt--turingmachine) parses it, and
+[`runTuring`](reference/simulation.md#turing-kt--runturing) runs it to a halt:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/champions.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="Three space-time diagrams side by side, labelled BB(2), BB(3) and BB(4), time downward. Dark cells are 0s, pale cells 1s, and the head is a coloured square whose colour is its state. BB(2) is a seven-row staircase of 1s, BB(3) a taller column that widens to five cells, and BB(4) a tall, narrow diagram whose head zigzags back and forth across a block of 1s that shifts left as it grows"}
 :::static
@@ -44,7 +44,7 @@ showImg(
 
 ![Three space-time diagrams side by side, labelled BB(2), BB(3) and BB(4), time downward. Dark cells are 0s, pale cells 1s, and the head is a coloured square whose colour is its state. BB(2) is a seven-row staircase of 1s, BB(3) a taller column that widens to five cells, and BB(4) a tall, narrow diagram whose head zigzags back and forth across a block of 1s that shifts left as it grows](assets/busy_beaver/champions.png)
 
-In [`spaceTimeDiagram`](reference/simulation.md#turing-kt) each row is the tape at one moment,
+In [`spaceTimeDiagram`](reference/simulation.md#turing-kt--spacetimediagram) each row is the tape at one moment,
 over just the cells the head ever visits, and the head's cell is coloured by its state, so you
 can read the table off the picture: every time the four-state machine's head reaches the right end
 of its block of 1s in one colour, it turns back in another.
@@ -53,11 +53,11 @@ of its block of 1s in one colour, it turns back in another.
 
 The five-state champion, found by Heiner Marxen and Jürgen Buntrock in 1989, runs for 47,176,870
 steps and leaves 4098 ones. Run one step at a time that takes Field about a third of a second, but
-one row per step would be a picture 47 million rows tall. [`spaceTimeHistory`](reference/simulation.md#turing-kt)
+one row per step would be a picture 47 million rows tall. [`spaceTimeHistory`](reference/simulation.md#turing-kt--spacetimehistory)
 draws the whole run anyway, by sampling it: each row is the tape at an evenly spaced moment, and
 each pixel's brightness is the fraction of 1s among the cells it covers.
 
-The second picture is the same run in **macro time**. [`runTuringAccelerated`](reference/simulation.md#turing-kt)
+The second picture is the same run in **macro time**. [`runTuringAccelerated`](reference/simulation.md#turing-kt--runturingaccelerated)
 cuts the tape into blocks of three cells and stores it as runs, "37 copies of block 110, then 1 of
 block 000, ...". Entering a block, it runs the machine until the head leaves the block, and
 remembers the answer for that state and block. When the head leaves from the far side in the state
@@ -76,7 +76,7 @@ val bb5 = BusyBeavers.bb5.machine
 val t0 = System.nanoTime()
 val fast = runTuringAccelerated(bb5, blockSize = 3)
 val ms = (System.nanoTime() - t0) / 1e6
-println("macro run: " + fast.steps + " steps, " + fast.ones + " ones, in " + fast.macroSteps + " moves, " + "%.0f".format(ms) + " ms")
+println("macro run: " + fast.steps + " steps, " + fast.ones + " ones, in " + fast.macroSteps + " moves, " + ms.f0 + " ms")
 
 val history = spaceTimeHistory(bb5, 50_000_000, rows = 700, columns = 520)
 println("tape span " + (history.maxCell - history.minCell + 1) + " cells")
@@ -115,7 +115,8 @@ var machine = BusyBeavers.bb4.machine
 fun draw() {
     val r = runTuring(machine, 2000)
     val shown = minOf(r.steps, 300).toInt()
-    val verdict = if (r.halted) "halts after " + r.steps + " steps with " + r.ones + " ones" else "still running after 2000 steps"
+    val verdict =
+        if (r.halted) "halts after " + r.steps + " steps with " + r.ones + " ones" else "still running after 2000 steps"
     showImg(machine.spaceTimeImg(shown, cellPixels = 6), caption = machine.notation + ": " + verdict)
 }
 

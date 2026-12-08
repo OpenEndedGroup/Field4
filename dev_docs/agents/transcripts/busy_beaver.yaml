@@ -68,7 +68,8 @@ operations:
           fun draw() {
               val r = runTuring(machine, 2000)
               val shown = minOf(r.steps, 300).toInt()
-              val verdict = if (r.halted) "halts after " + r.steps + " steps with " + r.ones + " ones" else "still running after 2000 steps"
+              val verdict =
+                  if (r.halted) "halts after " + r.steps + " steps with " + r.ones + " ones" else "still running after 2000 steps"
               showImg(machine.spaceTimeImg(shown, cellPixels = 6), caption = machine.notation + ": " + verdict)
           }
 

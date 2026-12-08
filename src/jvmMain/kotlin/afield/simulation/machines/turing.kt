@@ -31,8 +31,8 @@ const val TM_UNDEFINED = -2
 
 /**
  * A Turing machine with [states] states over the symbols 0 and 1. Transition `i = state * 2 + read`
- * writes [write]`[i]`, moves right when [moveRight]`[i]` and enters [next]`[i]` ([TM_HALT] or
- * [TM_UNDEFINED] to stop).
+ * writes `write[i]`, moves right when `moveRight[i]` is true and enters state `next[i]`
+ * ([TM_HALT] or [TM_UNDEFINED] to stop).
  */
 class TuringMachine(val states: Int, val write: IntArray, val moveRight: BooleanArray, val next: IntArray) {
     init {
@@ -500,8 +500,8 @@ fun spaceTimeHistory(machine: TuringMachine, steps: Long, rows: Int = 600, colum
 /**
  * The [MacroRun] of [machine] drawn in macro time: row `r` is the tape after
  * `r * moves / (rows - 1)` macro moves, where `moves` is how many the run takes to halt (or
- * [maxMoves]). Long sweeps over runs of identical blocks take one move each, so this view spends its
- * rows on the irregular work between them. Tape cells are binned into [columns] as in
+ * [maxMoves]). A long sweep over a run of identical blocks takes one move, so each sweep shrinks to
+ * a single row and the history's repeating structure shows at every scale. Tape cells are binned into [columns] as in
  * [TuringHistory], aligned to the cells the run ever writes.
  */
 fun macroHistory(machine: TuringMachine, blockSize: Int = 3, rows: Int = 600, columns: Int = 800, maxMoves: Long = 10_000_000): Img {
