@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-254 source file(s), 827 public symbol(s), 373 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+255 source file(s), 829 public symbol(s), 374 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1681,6 +1681,20 @@ Holds the two simulation templates to the pixels: a Stam stable fluid and a jump
 | Declaration | Summary |
 | --- | --- |
 | <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L19) |  |
+
+## GpuChoiceSmoke.kt { #gpuchoicesmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/GpuChoiceSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/GpuChoiceSmoke/)
+
+### GpuChoiceSmoke { #gpuchoicesmoke-kt-gpuchoicesmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">GpuChoiceSmoke</span></code>](source/jvmMain/afield/examples/four/GpuChoiceSmoke/#L40)
+
+Two renderers in one JVM, each on the GPU it names with a [`GpuChoice`](graphics.md#physicaldevice-kt-gpuchoice), drawing frames in turn.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gpuchoicesmoke-kt--gpuchoicesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuChoiceSmoke/#L44) |  |
 
 ## GpuNeighbourGridSmoke.kt { #gpuneighbourgridsmoke-kt }
 
