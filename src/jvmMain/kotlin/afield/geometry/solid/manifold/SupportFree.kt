@@ -199,11 +199,20 @@ fun overhangLimitForAngle(layerHeight: Double, degrees: Double): Double = layerH
  *   joins of every offset pile onto the next layer's boundary and the vertex count roughly doubles
  *   per layer: a gyroid sheet went from 1,400 to 52,000 vertices in six layers. The offset is
  *   shrunk by three times this amount to pay for the simplification, so the bound still holds.
+ * @param shellThickness when positive, treat the part as a thin shell of about this horizontal wall
+ *   thickness. A wall that flares out faster than the limit is then not cut away but leaned back:
+ *   wherever a piece of the slice overhangs, the band of the reachable region (the layer below grown
+ *   by the limit) that lies within [shellThickness] of that region's edge, on the side facing the
+ *   piece, is printed in its place. The printed wall keeps its thickness and climbs at the limit
+ *   angle instead of thinning to nothing within a few layers. Everything printed still lies inside
+ *   the reachable region, so the overhang bound holds; a layer can then hold material that is not in
+ *   the designed slice. This stands in for the curve-level shell treatment of the paper.
  */
 fun Solid.supportFreeLayers(
     layerHeight: Double,
     overhangLimit: Double,
     minFeature: Double = 0.0,
+    shellThickness: Double = 0.0,
     circularSegments: Int = 64,
     tolerance: Double = 0.02 * min(layerHeight, overhangLimit),
 ): SupportFreeLayers {
@@ -212,6 +221,7 @@ fun Solid.supportFreeLayers(
     }
     require(layerHeight > 0.0) { "layerHeight must be positive, got $layerHeight" }
     require(overhangLimit >= 0.0) { "overhangLimit must not be negative, got $overhangLimit" }
+    require(shellThickness >= 0.0) { "shellThickness must not be negative, got $shellThickness" }
     val zMin = bounds.min.z.toDouble()
     val height = bounds.max.z.toDouble() - zMin
     val count = max(1, floor(height / layerHeight).toInt())
@@ -232,6 +242,13 @@ fun Solid.supportFreeLayers(
                 val grown = offset.simplified(tolerance)
                 offset.close()
                 var raw = cut and grown
+                if (shellThickness > 0.0) {
+                    val leaned = leanedShell(cut, grown, shellThickness, max(tolerance, 1e-6), circularSegments)
+                    val joined = raw + leaned
+                    leaned.close()
+                    raw.close()
+                    raw = joined
+                }
                 grown.close()
                 if (minFeature > 0.0) {
                     val shrunk = raw.offset(-minFeature, JoinType.ROUND, circularSegments = circularSegments)
@@ -263,6 +280,40 @@ fun Solid.supportFreeLayers(
         below?.close()
     }
     return SupportFreeLayers(layerHeight, overhangLimit, layers)
+}
+
+/**
+ * The material a thin shell prints in place of the parts of [cut] that lie outside [grown]: for each
+ * overhanging piece, the rim of [grown] (its points within [thickness] of its edge) that lies within
+ * the piece's distance to [grown] plus [thickness] of the piece. Always inside [grown].
+ */
+private fun leanedShell(cut: Section, grown: Section, thickness: Double, tolerance: Double, circularSegments: Int): Section {
+    val grownRings = grown.toDoublePolygons()
+    if (grownRings.isEmpty()) return Section.empty()
+    val overhanging = cut - grown
+    val pieces = overhanging.decompose()
+    overhanging.close()
+    val inner = grown.offset(-thickness, JoinType.ROUND, circularSegments = circularSegments)
+    val rim = grown - inner
+    inner.close()
+    val region = RegionDistance(grownRings)
+    val bands = ArrayList<Section>()
+    for (piece in pieces) {
+        val rings = piece.toDoublePolygons()
+        // Slivers left by polygon rounding along a boundary that does not really overhang.
+        if (rings.sumOf { signedArea(it) } > tolerance * thickness) {
+            val gap = rings.minOf { ring -> ring.minOf { p -> region.distance(p.first, p.second) } }
+            val reach = piece.offset(gap + thickness, JoinType.ROUND, circularSegments = circularSegments)
+            bands += rim and reach
+            reach.close()
+        }
+        piece.close()
+    }
+    rim.close()
+    if (bands.isEmpty()) return Section.empty()
+    val all = Section.union(bands)
+    bands.forEach { it.close() }
+    return all
 }
 
 /**

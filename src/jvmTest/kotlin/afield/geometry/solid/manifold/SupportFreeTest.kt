@@ -62,6 +62,37 @@ class SupportFreeTest {
         }
     }
 
+    @Test fun flaredShellLeansBackInsteadOfVanishing() {
+        assume()
+        // The same 60 degree cone, 1.2 mm wall. Plain trimming keeps a few percent of it; as a
+        // shell, every layer keeps a full-thickness wall that climbs at the limit instead.
+        val shell = Solid.scope {
+            val outer = Solid.cylinder(10.0, 5.0, 5.0 + 10.0 * 1.732, segments = 96)
+            val inner = Solid.cylinder(10.02, 3.8, 3.8 + 10.02 * 1.732, segments = 96)
+            (outer - inner).copy()
+        }
+        shell.use {
+            val plain = it.supportFreeLayers(layerHeight = 0.5, overhangLimit = 0.3)
+            val leaned = it.supportFreeLayers(layerHeight = 0.5, overhangLimit = 0.3, shellThickness = 1.2)
+            println("support-free shell: plain kept ${plain.keptFraction}, shell kept ${leaned.keptFraction}, max overhang ${leaned.maxOverhang}")
+            assertTrue(plain.keptFraction < 0.1, "plain trimming kept ${plain.keptFraction}; the test needs a shell that vanishes")
+            assertTrue(leaned.keptFraction > 0.4, "shell kept ${leaned.keptFraction}")
+            leaned.layers.forEachIndexed { i, layer ->
+                assertTrue(layer.overhang <= leaned.overhangLimit + tolerance, "layer $i: overhang ${layer.overhang}")
+                assertTrue(layer.isConsistentlyOriented, "layer $i: contours not consistently wound")
+                val radii = layer.trimmed.flatten().map { p -> hypot(p.first, p.second) }
+                assertTrue(radii.isNotEmpty(), "layer $i is empty")
+                val wall = radii.max() - radii.min()
+                assertTrue(abs(wall - 1.2) < 0.15, "layer $i at z=${layer.z}: wall ${wall}, not 1.2")
+                // One annulus per layer: an outline and its hole.
+                assertEquals(2, layer.trimmed.size, "layer $i: ${layer.trimmed.size} contours")
+            }
+            // The outer radius climbs by the limit per layer, not by the cone's 0.87 mm.
+            val outer = leaned.layers.map { l -> l.trimmed.flatten().maxOf { p -> hypot(p.first, p.second) } }
+            outer.zipWithNext().drop(1).forEach { (a, b) -> assertEquals(0.3, b - a, 0.05, "outer radius step") }
+        }
+    }
+
     @Test fun cantileverIsTrimmedToA45DegreeRamp() {
         assume()
         val limit = overhangLimitForAngle(0.4, 45.0)

@@ -27,5 +27,15 @@ arXiv:2611.00371 (CC BY-NC-SA; no figures reused).
 - Without the per-layer simplify, round-join vertices compound: gyroid layer vertices went
   1,400 -> 52,000 in six layers; the first test run sat 13 minutes inside Clipper offset.
 - Untrimmed spikes (~4.8 mm on the gyroid) are new sheet pieces starting mid-air at tunnel bottoms.
-- Thin-walled shells flaring faster than the limit lose almost everything (cone shell keeps 3%):
-  trimming a region is not the paper's curve-level shell treatment; a mid-surface curve mode is future work.
+- Thin-walled shells flaring faster than the limit lose almost everything under the plain trim
+  (cone shell keeps 3%): each layer loses `step - d` of its wall.
+
+## Shell mode (`shellThickness`)
+- Not the paper's curve-level treatment; a region-level stand-in. Per layer, M = slice - grown;
+  for each component c (decompose; slivers under tol*w dropped), gap = min vertex distance of c
+  to grown; band = rim(grown, w) and (c offset (gap + w)), rim = grown - grown.offset(-w).
+  Layer = (slice and grown) + bands. Always inside grown, so the overhang bound is unchanged.
+- 60 deg cone, 1.2 mm wall, h 0.5, d 0.3: plain kept 2.97%, shell kept 57.7%, every layer one
+  annulus 1.2 +- 0.15 wide, outer radius steps 0.3/layer, worst overhang 0.282
+  (`SupportFreeTest.flaredShellLeansBackInsteadOfVanishing`).
+- Can add material outside the design (by intent); `trimmedArea <= slicedArea` does not hold.
