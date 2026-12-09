@@ -260,7 +260,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     from field_python_env import ensure_repo_python
 
-    # Conversation packagers render Markdown after Gradle regeneration. Resolve their environment
-    # before doing that expensive work, including on a fresh checkout with only backdoor deps.
-    ensure_repo_python(("markdown", "yaml"), group="docs")
+    # Conversation packagers need Markdown, but landing does not build the docs site.
+    ensure_repo_python(("markdown", "yaml"), group="landing")
     raise SystemExit(main())

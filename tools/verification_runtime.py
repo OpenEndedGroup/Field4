@@ -26,8 +26,7 @@ def pinned_graalvm_args(repo: Path) -> list[str]:
 
     The toolchain spec can only say "GraalVM, Java 25". This finds the same cached
     exact build as field.sh and the wrappers, and supplies it explicitly for tool launches.
-    Nothing is downloaded here: with no provisioned JDK the build's exact-version
-    check rejects a mismatched auto-detected JDK.
+    Without a launcher-provisioned JDK, Gradle selects an available GraalVM 25.
     """
     if os.environ.get("AFIELD_SKIP_TOOLCHAIN_PROVISION") == "1":
         return []

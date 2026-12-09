@@ -149,15 +149,13 @@ object AgentTranscriptMaterializer {
                 System.err.println("[error] $msg")
                 t.printStackTrace(System.err)
             } finally {
-                // Defensive for any future structural op that explicitly reaches a Kotlin engine.
-                // Ordinary create ops skip KI initialization in materializeOne: pristine starting
-                // points need box state, not hundreds of asynchronously bootstrapped compilers.
-                thisSessionInfo.get()?.boxes?.values?.forEach { box ->
-                    if (box.id != "root" && box.id != METAROOT_ID) {
-                        box.disposeKi()
-                    }
+                // Saving starts a file watcher even in a scratch session. Close it before
+                // materializing the next transcript, along with any engines the graph opened.
+                try {
+                    thisSessionInfo.get()?.cleanup()
+                } finally {
+                    thisSessionInfo.remove()
                 }
-                thisSessionInfo.remove()
             }
         }
 

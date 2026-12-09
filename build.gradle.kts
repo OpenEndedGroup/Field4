@@ -712,42 +712,16 @@ java {
 //   "Error: VM option 'EnableJVMCI' is experimental and must be enabled via
 //    -XX:+UnlockExperimentalVMOptions"
 // — so the task dies before main(). Pin the vendor at the launcher too.
-//
-// A spec cannot name the build, though: any GraalVM 25 matches, and a stale foojay download in
-// ~/.gradle/jdks wins whenever the pinned one is not passed with -Dorg.gradle.java.installations.paths
-// (the wrappers now discover the cached pin too). Reject mismatches before compiling or running
-// Field, so the polyglot jars and their JDK cannot silently drift apart.
-fun requirePinnedGraalvm(metadata: org.gradle.jvm.toolchain.JavaInstallationMetadata) {
-    val home = metadata.installationPath.asFile
-    val found = home.resolve("release").takeIf { it.isFile }?.readLines()
-        ?.firstNotNullOfOrNull { Regex("^GRAALVM_VERSION=\"?([^\"]+)\"?").find(it)?.groupValues?.get(1) }
-    if (found == graalvmVersion) return
-    throw GradleException(
-        "field: GraalVM toolchain mismatch: build.gradle.kts pins $graalvmVersion but Gradle chose " +
-            "${found ?: "an unversioned GraalVM"} at $home. Run ./field.sh once to provision the pinned JDK, " +
-            "or pass -Dorg.gradle.java.installations.paths=<its home>."
-    )
-}
 fun JavaToolchainService.fieldLauncher(): Provider<JavaLauncher> = launcherFor {
     languageVersion.set(JavaLanguageVersion.of(javaToolchainVersion))
     vendor.set(JvmVendorSpec.GRAAL_VM)
-}.map { launcher -> requirePinnedGraalvm(launcher.metadata); launcher }
-// Test tasks (jvmTest above all) take the java.toolchain default rather than fieldLauncher().
-tasks.withType<Test>().configureEach {
-    doFirst { requirePinnedGraalvm(javaLauncher.get().metadata) }
-}
-tasks.withType<JavaCompile>().configureEach {
-    doFirst { requirePinnedGraalvm(javaCompiler.get().metadata) }
-}
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
-    doFirst { javaToolchains.fieldLauncher().get() }
 }
 tasks.register("verifyFieldToolchain") {
     group = "verification"
-    description = "Verify the exact pinned GraalVM used to compile and run Field."
+    description = "Report the GraalVM toolchain used to compile and run Field."
     doLast {
         val metadata = javaToolchains.fieldLauncher().get().metadata
-        logger.lifecycle("Field GraalVM $graalvmVersion / Java ${metadata.javaRuntimeVersion} at ${metadata.installationPath}")
+        logger.lifecycle("Field GraalVM / Java ${metadata.javaRuntimeVersion} at ${metadata.installationPath}")
     }
 }
 
@@ -883,8 +857,10 @@ configurations.matching { it.name !in configurationsExemptFromVersionRules }.con
 
 repositories {
     mavenCentral()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
-    maven("https://central.sonatype.com/repository/maven-snapshots")
+    maven("https://packages.jetbrains.team/maven/p/compose/dev")
+    maven("https://central.sonatype.com/repository/maven-snapshots") {
+        mavenContent { snapshotsOnly() }
+    }
     maven("https://repo.kotlin.link")
     maven(url = "https://repo.clojars.org/")
 //    maven("https://jogamp.org/deployment/maven")
