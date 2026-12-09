@@ -67,12 +67,11 @@ fun RenderToTexture.packPixels(into: () -> VulkanBuffer): Target {
         compute = PACK_PIXELS
         textures("image" to this@packPixels)
     }).pointer()
-    ComputeMesh(renderer).apply {
+    module += "pack" to ComputeMesh(renderer, module).apply {
         x = (w + 15) / 16; y = (h + 15) / 16; z = 1
         push.bind("pixels") { into() }
         push.bind("width") { w }
         push.bind("height") { h }
-        module.current.meshes["pack"] = this
     }
     val bounds = Rectanglef(0f, 0f, 0f, 0f)
     return Target { command, _ ->
