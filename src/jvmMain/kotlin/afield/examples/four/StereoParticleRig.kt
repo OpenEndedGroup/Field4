@@ -107,7 +107,7 @@ object StereoParticleRig {
     private const val STATE_BYTES = 32L
     private const val HISTORY_HEADER = 16L
     private const val SAMPLED = 32
-    private const val LEFT_RING = 5
+    private const val LEFT_RING = 6
 
     /** Runs `frames` frame pairs, checks the last one, and exits 0 if everything held. */
     @JvmStatic
@@ -157,6 +157,12 @@ object StereoParticleRig {
          * composite goes to a 10-bit swapchain when the screen offers one (under X: depth 30).
          */
         val tenBit = opts["tenBit"].let { it == "1" || it == "true" }
+        /**
+         * How many frames behind each link's receiver draws: A to B (`lagToB`, 1) and B to A
+         * (`lagToA`, 2). Two on the way back means card A never waits for card B's newest eye.
+         */
+        val lagToB: Int = opts["lagToB"]?.toInt() ?: 1
+        val lagToA: Int = opts["lagToA"]?.toInt() ?: 2
         val ipd: Float = opts["ipd"]?.toFloat() ?: 0.064f
         val ringRadius: Float = opts["ring"]?.toFloat() ?: 3f
         private val defines = if (!ods) "" else {
@@ -254,7 +260,7 @@ object StereoParticleRig {
                     val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c), presents = false) }
                         .onFailure { e -> report("no renderer on GPU $c: ${e.message}") }.getOrNull()
                     val l = r?.let {
-                        runCatching { GpuLink.between(a, it) to GpuLink.between(it, a) }
+                        runCatching { GpuLink.between(a, it, lag = lagToB) to GpuLink.between(it, a, lag = lagToA) }
                             .onFailure { e -> report("no link with ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
                     }
                     if (l != null) { foundWindow = w; foundRenderer = r; foundLinks = l; break }
