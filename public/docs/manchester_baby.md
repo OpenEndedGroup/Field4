@@ -18,7 +18,7 @@ the next instruction when the accumulator is negative, `JMP n` jumps to the addr
 instruction is incremented before each fetch, so a program starts at line 1, and `JMP 23` with 0
 in line 23 goes back to line 1. This one counts line 20 down from 5 until it goes negative:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/countdown.png" capture="box" open-outputs="true" wait="3.0" padding="20" alt="The Baby's store as a 32 by 32 grid of green dots on a dark background, bright where a bit is set and faint where it is clear. The program's instructions fill rows 1 to 8, row 20 holds minus one as a full row of bright dots, and the accumulator is drawn as a separate row underneath"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/countdown.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="The Baby's store as a 32 by 32 grid of green dots on a dark background, bright where a bit is set and faint where it is clear. The program's instructions fill rows 1 to 8, row 20 holds minus one as a full row of bright dots, and the accumulator is drawn as a separate row underneath"}
 :::static
 import afield.lang.emu.*
 
@@ -53,7 +53,7 @@ remainder is zero. It takes about as many instructions as the original's 3.5 mil
 runs them in a fraction of a second. `lastWriteTo(28)` says which instruction last wrote the
 answer, and `listing()` prints the store with each word's disassembly:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/factor.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="The Baby's CRT after the highest-factor search: the program fills rows 1 to 23, and row 28 holds 131072 as a single bright dot at bit 17"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/factor.png" capture="box" open-outputs="true" wait="4.0" padding="20" embed=true alt="The Baby's CRT after the highest-factor search: the program fills rows 1 to 23, and row 28 holds 131072 as a single bright dot at bit 17"}
 :::static
 import afield.lang.emu.*
 
@@ -150,7 +150,7 @@ Every `STO` is recorded in `writes`, so for any store line you can ask which ins
 wrote it and when. Pass that write to `crt(trace = ...)` and the picture outlines the written row
 and the `STO` that wrote it, joined by a bracket on the right:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/trace.png" capture="box" open-outputs="true" wait="3.0" padding="20" alt="The Baby's CRT after the search for 36 has stopped, with two rows outlined in blue: line 20, the STO 28 instruction, and line 28, which holds 18, joined by a bracket on the right with an arrow pointing into row 28"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/trace.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="The Baby's CRT after the search for 36 has stopped, with two rows outlined in blue: line 20, the STO 28 instruction, and line 28, which holds 18, joined by a bracket on the right with an arrow pointing into row 28"}
 :::static
 import afield.lang.emu.*
 
@@ -196,7 +196,7 @@ lines(baby.crt(trace = w), w = 370.0, h = 360.0)
 board on ports 0 and 1. Waiting on the status port and writing to the data port is how an Altair
 program talks to its terminal, and what it writes collects in `terminal`:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/altair_hello.png" capture="box" open-outputs="true" wait="3.0" padding="20" alt="A dark terminal panel in the box output reading HELLO, WORLD and, on the next line, THIS IS AN 8080 IN A FIELD BOX"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/altair_hello.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="A dark terminal panel in the box output reading HELLO, WORLD and, on the next line, THIS IS AN 8080 IN A FIELD BOX"}
 :::static
 import afield.lang.emu.*
 
