@@ -94,6 +94,10 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     private val timers = List(4) { Timer(cudaA.context.event(), cudaA.context.event(), cudaA.context.event(), cudaA.context.event()) }
     private val pendingTimers = ArrayDeque<Pair<Int, Long>>()
 
+    // Per link, so a renderer can send over one link and receive over another (both directions of a pair).
+    private val sendKey = "gpulink:send:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
+    private val receiveKey = "gpulink:receive:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
+
     private val lock = Any()
     private val mirrors = ConcurrentHashMap<String, Mirror>()
     @Volatile private var closed = false
@@ -147,8 +151,8 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             }
             else -> "staged"
         }
-        a.renderList.preTargets[SEND] = Send()
-        b.renderList.preTargets[RECEIVE] = Receive()
+        a.renderList.preTargets[sendKey] = Send()
+        b.renderList.preTargets[receiveKey] = Receive()
         println("GpuLink: ${devA.name} (GPU-${devA.uuidString}) -> ${devB.name} (GPU-${devB.uuidString}), path $path, lag $lag")
     }
 
@@ -272,8 +276,8 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     override fun close() {
         if (closed) return
         closed = true
-        a.renderList.preTargets.remove(SEND)
-        b.renderList.preTargets.remove(RECEIVE)
+        a.renderList.preTargets.remove(sendKey)
+        b.renderList.preTargets.remove(receiveKey)
         drain()
         // The mirrors' shared buffers belong to the two CudaVulkan sessions, which close with their
         // renderers; the slots are the link's own.
@@ -287,8 +291,6 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     }
 
     companion object {
-        private const val SEND = "gpulink:send"
-        private const val RECEIVE = "gpulink:receive"
         private const val SLOTS = 2
         private val links = ConcurrentHashMap<Pair<Renderer, Renderer>, GpuLink>()
 
