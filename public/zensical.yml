@@ -384,6 +384,7 @@ nav:
     - Wave Function Collapse Examples: wfc_examples.md
     - Spatial Artificial Life: alife_examples.md
     - Busy Beavers: busy_beaver.md
+    - The Manchester Baby: manchester_baby.md
     - Growing Neural Cellular Automata: growing_nca.md
     - Particle Lenia: particle_lenia.md
     - Braitenberg Vehicles with Memory: braitenberg_vehicles.md
