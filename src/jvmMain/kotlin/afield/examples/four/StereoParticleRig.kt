@@ -141,6 +141,8 @@ object StereoParticleRig {
         /** Sprite diameter in pixels (4 on a 2048-tall eye by default) and opacity (0.4). */
         val pointSize: Float = opts["pointSize"]?.toFloat() ?: (eyeSize[1] / 512f)
         val pointBrightness: Float = opts["pointBrightness"]?.toFloat() ?: 0.4f
+        /** Trail opacity at the particle's end of the trail (0.35); it fades to nothing along the trail. */
+        val lineBrightness: Float = opts["lineBrightness"]?.toFloat() ?: 0.35f
         private val historyBytes = HISTORY_HEADER + particles.toLong() * historyLength * 16
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
@@ -262,7 +264,7 @@ object StereoParticleRig {
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
-            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness)
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness)
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
                 val slot = frameA % LEFT_RING
@@ -282,7 +284,7 @@ object StereoParticleRig {
                 }
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
-            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness)
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness)
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
                 rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
@@ -333,8 +335,6 @@ object StereoParticleRig {
         fun frame() {
             check(!closed) { "This rig is closed" }
             windowsA.first().pollEvents(); a.render()
-            // On the wall, NVIDIA flips only a swapchain made after the first: rebuild it once, early.
-            if (frames == 30L && opts["window"] != null) windowsA.forEach { it.isResized = true }
             b?.render()
             frames++
             if (frames % 120 == 0L) {
@@ -448,7 +448,7 @@ object StereoParticleRig {
 
     /** One eye: a texture with trails (`LINES`) and point sprites drawn into it, additively. */
     private fun eye(r: Renderer, which: String, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int,
-                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float): RenderToTexture {
+                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float): RenderToTexture {
         val rtt = RenderToTexture(r) {
             width = w; height = h
             format = VK_FORMAT_R8G8B8A8_UNORM
@@ -476,6 +476,7 @@ object StereoParticleRig {
             resize(n * (length - 1) * 2, 0, trails)
             push.bind("history") { history }
             push.bind("state") { state }
+            push.bind("brightness") { lineBrightness }
             camera()
             trails.current.meshes["rig-trails"] = this
         }
@@ -790,7 +791,7 @@ vec4 project(vec3 p, float eyeSign, float aspect) {
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(std430, buffer_reference) buffer History { uint head; uint filled; uint frame; uint len; vec4 p[]; };
-layout(push_constant) uniform P { History history; State state; float eyeSign; float aspect; uint count; } pc;
+layout(push_constant) uniform P { History history; State state; float brightness; float eyeSign; float aspect; uint count; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
 void main() {
@@ -809,7 +810,7 @@ void main() {
     vec3 p = pc.history.p[particle * len + slot].xyz;
     gl_Position = project(p, pc.eyeSign, pc.aspect);
     float fade = 1.0 - float(age) / float(len);
-    color = vec4(vec3(0.25, 0.55, 1.0) * fade, 0.35 * fade);
+    color = vec4(vec3(0.25, 0.55, 1.0) * fade, pc.brightness * fade);
 }
 """
 
