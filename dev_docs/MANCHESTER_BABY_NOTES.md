@@ -22,9 +22,14 @@ From scout card f03b894fe615 (emuStudio, approved 2026-12-07). Nightly 2026-12-1
   instructions (Kilburn's 1948 run: about 3.5 million).
 - Page `public/docs/manchester_baby.md`, transcript `dev_docs/agents/transcripts/manchester_baby.yaml`.
 
+- `src/jvmMain/kotlin/afield/lang/emu/I8080.kt`: `I8080.assemble` (labels, EQU, ORG, DB/DW) and
+  `I8080Machine` with an 88-SIO on ports 0/1 (`terminal`, `input`) and a memory write trace. All
+  documented opcodes except `DAA`; no auxiliary-carry flag. Tested in `I8080Test.kt`.
+- `SsemMachine.crt(trace = write)` outlines the written row and the STO row and joins them.
+- The page's animation is a `frames {}` loop launched by the runner (`running.mp4`, 8 s at 20 fps);
+  in 8 s the N = 36 search does not quite reach its STP.
+
 ## Open
 
-- Animated CRT while running (redraw `crt()` between `step()` batches from a frame loop).
-- Altair 8800 / 8080 + terminal, ZX Spectrum screen, AY into the audio engine: not started. A
-  Field-native 8080 core is a few hundred lines; the emuStudio route needs the jar-vendoring
-  decision above first.
+- ZX Spectrum screen as an image, AY into the audio engine, CP/M: not started.
+- The 8080 has no `DAA`/aux carry, so BCD programs and CP/M BIOS code that rely on them will fail.
