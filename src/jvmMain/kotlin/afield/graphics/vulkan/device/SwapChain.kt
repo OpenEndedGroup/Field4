@@ -152,10 +152,37 @@ class SwapChain(
     var currentFrame: Int = 0
         private set
 
+    /**
+     * Images this swapchain allocated itself because it has no surface ([Surface.none]): a
+     * renderer that never presents still records into per-image slots of the window's size.
+     * Null for an ordinary swapchain.
+     */
+    private val ownImages: List<Attachment>?
+
+    /** True when there is no surface behind this swapchain, so nothing can be acquired or presented. */
+    val offscreen: Boolean get() = ownImages != null
+
     init {
         this.device = device
         this.surface = surface
-        MemoryStack.stackPush().use { stack ->
+        if (surface.vkSurface == 0L) MemoryStack.stackPush().use { _ ->
+            val width = maxOf(1, window.width)
+            val height = maxOf(1, window.height)
+            val count = maxOf(2, requestedImages)
+            surfaceFormat = SurfaceFormat(VK10.VK_FORMAT_B8G8R8A8_UNORM, KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+            swapChainExtent = VkExtent2D.calloc().set(width, height)
+            supportsTransferSrc = true
+            presentBarrierEnabled = false
+            vblankCounterEnabled = false
+            ownImages = List(count) {
+                Attachment(device, width, height, surfaceFormat.imageFormat,
+                    VK10.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT or VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT)
+            }
+            imageViews = ownImages.map { it.imageView }.toTypedArray()
+            syncSemaphoresList = (0 until count).map { SyncSemaphores(device) }.toTypedArray()
+            currentFrame = 0
+        } else MemoryStack.stackPush().use { stack ->
+            ownImages = null
             val physicalDevice = device.physicalDevice
             // Get surface capabilities
             val surfCapabilities = VkSurfaceCapabilitiesKHR.calloc(stack)
@@ -261,11 +288,11 @@ class SwapChain(
         }
 
         // VK_EXT_present_timing post-create setup.
-        presentTimingEnabled = device.usesPresentTiming && initPresentTiming()
+        presentTimingEnabled = !offscreen && device.usesPresentTiming && initPresentTiming()
 
         // On macOS, tell the CAMetalLayer backing the window to enable Extended Dynamic Range so
         // the OS compositor delivers HDR headroom when an HDR Vulkan surface format is selected.
-        if (Options.enableHDR && Options.isMac) {
+        if (Options.enableHDR && Options.isMac && !offscreen) {
             MacHdrActivator.activate(window.windowHandle)
         }
     }
@@ -390,6 +417,7 @@ class SwapChain(
      * blocking the frame.
      */
     fun acquireNextImage() = logTime("ani") {
+        check(!offscreen) { "This swapchain has no surface: its renderer does not present (Renderer.presents = false)" }
         var imageIndex: Int
         MemoryStack.stackPush().use { stack ->
             // Drain any completed scanout-timing entries before we block on the next acquire.
@@ -655,9 +683,11 @@ class SwapChain(
      */
     fun cleanup() {
         swapChainExtent.free()
-        Arrays.asList(*imageViews).forEach(Consumer { obj: ImageView -> obj.cleanup() })
+        val own = ownImages
+        if (own != null) own.forEach { it.cleanup() }
+        else Arrays.asList(*imageViews).forEach(Consumer { obj: ImageView -> obj.cleanup() })
         Arrays.asList(*syncSemaphoresList).forEach(Consumer { obj: SyncSemaphores -> obj.cleanup() })
-        KHRSwapchain.vkDestroySwapchainKHR(device.vkDevice, vkSwapChain, null)
+        if (vkSwapChain != 0L) KHRSwapchain.vkDestroySwapchainKHR(device.vkDevice, vkSwapChain, null)
     }
 
     private fun createImageViews(stack: MemoryStack, device: Device, swapChain: Long, format: Int): Array<ImageView> {

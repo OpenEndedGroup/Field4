@@ -12,6 +12,7 @@ import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.device.CommandBuffer
+import afield.graphics.vulkan.device.DirectDisplay
 import afield.graphics.vulkan.device.GpuChoice
 import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.targets.RenderToTexture
@@ -61,7 +62,7 @@ expect:
  *    history rings. With `rings=rebuild` (the default) card B runs the same history pass on the
  *    copied state instead, which builds the same rings without sending them.
  * 5. **Compositor** (card B's window): left eye from the copied image, right eye from its own
- *    texture, side by side.
+ *    texture, side by side, or one above the other (`layout=over-under`, left eye on top).
  *
  * Every 120 frames it reports the frame rate, the trip time between the cards, its bandwidth, and
  * how long card A waited for its snapshot. [Rig.finish] checks that card B's history rings hold
@@ -71,7 +72,14 @@ expect:
  *
  * Arguments, as `key=value`: `particles` (100000), `history` (16), `eye` (`3072x512`, the size of
  * each eye's image; the rig's is `12288x2048`), `frames` (300, for [main]), `rings=rebuild|copy`,
- * `gpuA` and `gpuB` (a [GpuChoice]: index, UUID or name). Without CUDA, or with one GPU, both eyes
+ * `gpuA` and `gpuB` (a [GpuChoice]: index, UUID or name), `layout=side-by-side|over-under`,
+ * `outputs=DP-6,DP-0,DP-2,DP-4` (card B's displays, left to right, opened directly with no window
+ * manager: both eyes go into one wall texture as wide as all of them and each display shows its
+ * slice, with the present barrier on), and `window=x,y,w,h` / `windowA=x,y,w,h` to place the
+ * ordinary windows when there are no `outputs`. With two cards, card A makes no window surface at
+ * all (`Renderer(presents = false)`), since under X a card that drives no screen cannot present.
+ * On the residency rig: `eye=12816x2048 layout=over-under outputs=DP-6,DP-0,DP-2,DP-4`, with
+ * `gpuA` the 03:00 card and `gpuB` the 01:00 card. Without CUDA, or with one GPU, both eyes
  * are drawn on card A and the composite reads A's buffers in place: the same passes, with no link.
  *
  * From a box, keep it running until the box stops:
@@ -121,9 +129,14 @@ object StereoParticleRig {
         private val historyBytes = HISTORY_HEADER + particles.toLong() * historyLength * 16
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
-        val windowA = Window("stereo rig: card A (left eye)")
-        val a = Renderer(windowA, gpu = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu)
-        val windowB: Window?
+        val overUnder = opts["layout"] == "over-under"
+        /** Card B's outputs as direct displays, left to right (`outputs=DP-6,DP-0,...`); empty for one ordinary window. */
+        val outputs: List<String> = opts["outputs"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+        val windowA = placedWindow("stereo rig: card A (left eye)", opts["windowA"], borderless = false)
+        /** Card A's renderer. With a second card it never presents: it only simulates, draws the left eye offscreen, and sends. */
+        val a: Renderer
+        /** Card B's windows: one per output, or one ordinary window. Empty with one card. */
+        val windowsB: List<Window>
         /** Card B's renderer, or null when both eyes are on card A. */
         val b: Renderer?
         /** The link from A to B, or null with one card. */
@@ -135,7 +148,7 @@ object StereoParticleRig {
         /** The latest report line. */
         var status = ""; private set
         /** False once a window is closed or [close] has run. */
-        val open: Boolean get() = !closed && !windowA.shouldClose() && windowB?.shouldClose() != true
+        val open: Boolean get() = !closed && !windowA.shouldClose() && windowsB.none { it.shouldClose() }
         private var closed = false
 
         private var frameA = 0
@@ -151,26 +164,42 @@ object StereoParticleRig {
         private var tLast = System.nanoTime()
 
         init {
+            // Card A first, without a surface when a second card may present: under X a card that
+            // drives no screen cannot present at all.
+            val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
+            val gpuA = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu
+            var firstA = Renderer(windowA, gpu = gpuA, presents = noLink != null)
+
             // Card B, when there is CUDA and a second GPU it can link to.
-            var foundWindow: Window? = null
+            var foundWindows: List<Window> = emptyList()
             var foundRenderer: Renderer? = null
             var foundLink: GpuLink? = null
-            val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
             if (noLink == null) {
+                // Every output's swapchain joins NVIDIA's present barrier, so the four flip together.
+                if (outputs.isNotEmpty() && opts["presentBarrier"] != "false") Options.presentBarrier = true
                 val candidates = opts["gpuB"]?.let { listOf(it) }
-                    ?: GpuLink.partnerCandidates(a).filter { it != a.physicalDevice.enumerationIndex }.map { "$it" }
+                    ?: GpuLink.partnerCandidates(firstA).filter { it != firstA.physicalDevice.enumerationIndex }.map { "$it" }
                 for (c in candidates) {
-                    val w = Window("stereo rig: card B (right eye, composite)")
-                    val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c)) }.getOrNull()
+                    val ws = if (outputs.isEmpty()) listOf(placedWindow("stereo rig: card B (right eye, composite)", opts["window"], borderless = true))
+                        else outputs.map { Window("stereo rig: $it", directDisplay = DirectDisplay(it)) }
+                    val r = runCatching { Renderer(ws.first(), ws.drop(1), gpu = GpuChoice.parse(c)) }
+                        .onFailure { e -> report("no renderer on GPU $c: ${e.message}") }.getOrNull()
                     val l = r?.let {
-                        runCatching { GpuLink.between(a, it) }
+                        runCatching { GpuLink.between(firstA, it) }
                             .onFailure { e -> report("no link to ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
                     }
-                    if (l != null) { foundWindow = w; foundRenderer = r; foundLink = l; break }
-                    runCatching { r?.cleanup() }; w.cleanup()
+                    if (l != null) { foundWindows = ws; foundRenderer = r; foundLink = l; break }
+                    runCatching { r?.cleanup() }; ws.forEach { runCatching { it.cleanup() } }
                 }
             }
-            windowB = foundWindow
+            // One card after all: card A has to present, so make it again with a surface.
+            if (foundRenderer == null && !firstA.presents) {
+                runCatching { firstA.cleanup() }
+                firstA = Renderer(windowA, gpu = gpuA)
+            }
+            if (!firstA.presents) org.lwjgl.glfw.GLFW.glfwHideWindow(windowA.windowHandle)
+            a = firstA
+            windowsB = foundWindows
             b = foundRenderer
             link = foundLink
             right = b ?: a
@@ -219,7 +248,8 @@ object StereoParticleRig {
             val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f)
             right.renderList.preTargets["rig:right-eye"] = rightEye
             right.renderList.preTargets["rig:right-eye-barrier"] = barrier()
-            compositor(right, leftPixelsB, rightEye, eyeW, eyeH)
+            if (b != null && outputs.isNotEmpty()) report(wall(b, leftPixelsB, rightEye, eyeW, eyeH, overUnder))
+            else compositor(right, leftPixelsB, rightEye, eyeW, eyeH, overUnder)
 
             // Readbacks for the last frame: both eyes as B sees them, and 32 particles' rings on each card.
             ringReadA = hostBuffer(a, HISTORY_HEADER + SAMPLED * ringBytes)
@@ -243,7 +273,7 @@ object StereoParticleRig {
         fun frame() {
             check(!closed) { "This rig is closed" }
             windowA.pollEvents(); a.render()
-            if (b != null) { windowB!!.pollEvents(); b.render() }
+            if (b != null) { windowsB.firstOrNull()?.pollEvents(); b.render() }
             frames++
             if (frames % 120 == 0L) {
                 val now = System.nanoTime()
@@ -284,8 +314,24 @@ object StereoParticleRig {
             runCatching { a.graphQueue.waitIdle() }; runCatching { b?.graphQueue?.waitIdle() }
             readbacks.forEach { runCatching { it.cleanup() } }
             runCatching { b?.cleanup() }; runCatching { a.cleanup() }
-            runCatching { windowB?.cleanup() }; runCatching { windowA.cleanup() }
+            windowsB.forEach { runCatching { it.cleanup() } }; runCatching { windowA.cleanup() }
         }
+    }
+
+    /**
+     * A window at `x,y,w,h` in desktop pixels when [placement] gives one (borderless when asked:
+     * the output window covers its displays exactly), otherwise Field's default window.
+     */
+    private fun placedWindow(title: String, placement: String?, borderless: Boolean): Window {
+        val r = placement?.split(",")?.map { it.trim().toDouble() }?.takeIf { it.size == 4 }
+            ?: return Window(title)
+        val w = Window(title, initialDimensions = afield.app.protocol.Rect(r[0], r[1], r[2], r[3]))
+        if (borderless) {
+            org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w.windowHandle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE)
+            org.lwjgl.glfw.GLFW.glfwSetWindowPos(w.windowHandle, r[0].toInt(), r[1].toInt())
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.windowHandle, r[2].toInt(), r[3].toInt())
+        }
+        return w
     }
 
     private fun storage(r: Renderer, bytes: Long) = VulkanBuffer(r, bytes,
@@ -371,8 +417,11 @@ object StereoParticleRig {
         return rtt
     }
 
-    /** The window: left half from the left eye's pixels (a buffer, as copied), right half from the right eye's texture. */
-    private fun compositor(r: Renderer, leftPixels: VulkanBuffer, rightEye: RenderToTexture, w: Int, h: Int) {
+    /**
+     * The window: the left eye from its pixels (a buffer, as copied), the right eye from its
+     * texture, side by side or, with [overUnder], left above right.
+     */
+    private fun compositor(r: Renderer, leftPixels: VulkanBuffer, rightEye: RenderToTexture, w: Int, h: Int, overUnder: Boolean) {
         val module = Module(parameters(r) {
             name = "rig-compositor"
             depthTest = false
@@ -385,9 +434,70 @@ object StereoParticleRig {
             push.bind("left") { leftPixels }
             push.bind("width") { w }
             push.bind("height") { h }
+            push.bind("overUnder") { if (overUnder) 1 else 0 }
             module.current.meshes["rig-compositor"] = this
         }
         r.renderList += "rig-compositor" to module
+    }
+
+    /**
+     * Card B's outputs as one wall: both eyes are composited (side by side, or over-under) into one
+     * texture as wide as all the outputs together, before any output draws, and each output then
+     * shows its own slice of it, pixel for pixel. The composite happens in the first window's frame,
+     * where the link's own waits cover the copied left eye; the outputs read only card B's texture.
+     */
+    private fun wall(r: Renderer, leftPixels: VulkanBuffer, rightEye: RenderToTexture, w: Int, h: Int, overUnder: Boolean): String {
+        val extents = r.windows.indices.map { i -> r.windowContext(i).swapChain.swapChainExtent.let { it.width() to it.height() } }
+        val wallW = extents.sumOf { it.first }
+        val wallH = extents.maxOf { it.second }
+        val wall = RenderToTexture(r) {
+            width = wallW; height = wallH
+            format = VK_FORMAT_R8G8B8A8_UNORM
+            useDepth = false
+            clearFirst = true
+            clearColor = vec(0.0, 0.0, 0.0, 1.0)
+        }
+        wall.setDefaultSampler(anisotropyEnable = false, filter = VK_FILTER_NEAREST)
+        val composite = Module(parameters(r) {
+            name = "rig-wall-composite"; +wall
+            depthTest = false
+            vertex = FULLSCREEN_VERTEX
+            fragment = COMPOSITOR_FRAGMENT
+            textures("rightEye" to rightEye)
+        }).pointer()
+        Mesh(r, composite).apply {
+            resize(3, 0, composite)
+            push.bind("left") { leftPixels }
+            push.bind("width") { w }
+            push.bind("height") { h }
+            push.bind("overUnder") { if (overUnder) 1 else 0 }
+            composite.current.meshes["rig-wall-composite"] = this
+        }
+        wall += "composite" to composite
+        r.renderList.preTargets["rig:wall"] = wall
+        r.renderList.preTargets["rig:wall-barrier"] = barrier()
+        var x0 = 0
+        extents.forEachIndexed { i, (ew, _) ->
+            val left = x0
+            val slice = Module(parameters(r) {
+                name = "rig-slice-$i"
+                depthTest = false
+                vertex = FULLSCREEN_VERTEX
+                fragment = SLICE_FRAGMENT
+                textures("wall" to wall)
+            }).pointer()
+            Mesh(r, slice).apply {
+                resize(3, 0, slice)
+                push.bind("x0") { left }
+                slice.current.meshes["rig-slice-$i"] = this
+            }
+            r.renderTargetFor(i) += "rig-slice" to slice
+            x0 += ew
+        }
+        return "wall ${wallW}x$wallH over ${extents.size} outputs (" + r.windows.indices.joinToString(", ") { i ->
+            val sc = r.windowContext(i).swapChain
+            "${extents[i].first}x${extents[i].second}, present barrier ${sc.presentBarrierEnabled}"
+        } + "), eyes ${if (overUnder) "over-under" else "side by side"}"
     }
 
     private fun barrier() = Target { command, _ ->
@@ -619,19 +729,33 @@ void main() {
 }
 """
 
+    // One output's slice of the wall, pixel for pixel.
+    private const val SLICE_FRAGMENT = """#version 460
+layout(push_constant) uniform P { uint x0; } pc;
+layout(set = 0, binding = 0) uniform sampler2D wall;
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 outColor;
+void main() {
+    outColor = vec4(texelFetch(wall, ivec2(int(pc.x0) + int(gl_FragCoord.x), int(gl_FragCoord.y)), 0).rgb, 1.0);
+}
+"""
+
     private const val COMPOSITOR_FRAGMENT = """#version 460
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer Pixels { uint px[]; };
-layout(push_constant) uniform P { Pixels left; uint width; uint height; } pc;
+layout(push_constant) uniform P { Pixels left; uint width; uint height; uint overUnder; } pc;
 layout(set = 0, binding = 0) uniform sampler2D rightEye;
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 outColor;
 void main() {
-    if (uv.x < 0.5) {
-        uvec2 q = uvec2(min(uv.x * 2.0, 0.9999) * float(pc.width), min(uv.y, 0.9999) * float(pc.height));
+    // Which eye this pixel shows, and where in that eye: left half / right half, or top / bottom.
+    bool leftEye = pc.overUnder == 1u ? uv.y < 0.5 : uv.x < 0.5;
+    vec2 e = pc.overUnder == 1u ? vec2(uv.x, fract(uv.y * 2.0)) : vec2(fract(uv.x * 2.0), uv.y);
+    if (leftEye) {
+        uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
         outColor = vec4(unpackUnorm4x8(pc.left.px[q.y * pc.width + q.x]).rgb, 1.0);
     } else {
-        outColor = vec4(texture(rightEye, vec2(uv.x * 2.0 - 1.0, uv.y)).rgb, 1.0);
+        outColor = vec4(texture(rightEye, e).rgb, 1.0);
     }
 }
 """
