@@ -18,6 +18,8 @@ import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
+import afield.graphics.vulkan.util.bypassWindowManager
+import afield.graphics.vulkan.util.useX11Display
 import afield.math.linalg.Rectanglef
 import afield.math.linalg.vec
 import afield.media.image.saveRgbPng
@@ -82,7 +84,9 @@ expect:
  * `outputs=DP-6,DP-0,DP-2,DP-4` (card B's displays, left to right, opened directly with no window
  * manager: both eyes go into one wall texture as wide as all of them and each display shows its
  * slice, with the present barrier on), and `window=x,y,w,h` / `windowA=x,y,w,h` to place the
- * ordinary windows when there are no `outputs`. With two cards, card A makes no window surface at
+ * ordinary windows when there are no `outputs`, `display=:0.1` to open the windows on that X
+ * screen (the wall's) whatever display Field started on; a placed `window=` bypasses the window
+ * manager there, so it covers the whole screen instead of one monitor. With two cards, card A makes no window surface at
  * all (`Renderer(presents = false)`), since under X a card that drives no screen cannot present.
  * On the residency rig: `eye=12816x2048 layout=over-under outputs=DP-6,DP-0,DP-2,DP-4`, with
  * `gpuA` the 03:00 card and `gpuB` the 01:00 card. Without CUDA, or with one GPU, both eyes
@@ -138,6 +142,8 @@ object StereoParticleRig {
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
         val overUnder = opts["layout"] == "over-under"
+        // `display=:0.1`: Field's native windows on that X screen (the wall's), whatever display Field started on.
+        private val previousDisplay = opts["display"]?.let { useX11Display(it) }
         /** Card A's outputs as direct displays, left to right (`outputs=DP-6,DP-0,...`); empty for one ordinary window. */
         val outputs: List<String> = opts["outputs"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
         /** Card A's windows, which show the composite: one per output, or one window (`window=x,y,w,h`, borderless). */
@@ -383,9 +389,11 @@ object StereoParticleRig {
             ?: return Window(title)
         val w = Window(title, initialDimensions = afield.app.protocol.Rect(r[0], r[1], r[2], r[3]))
         if (borderless) {
+            // Under X, out of the window manager, which would fit it to one monitor; elsewhere just undecorated.
             org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w.windowHandle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE)
             org.lwjgl.glfw.GLFW.glfwSetWindowPos(w.windowHandle, r[0].toInt(), r[1].toInt())
             org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.windowHandle, r[2].toInt(), r[3].toInt())
+            w.bypassWindowManager(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt())
         }
         return w
     }
