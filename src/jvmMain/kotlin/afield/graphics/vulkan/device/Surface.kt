@@ -29,7 +29,10 @@ import org.lwjgl.vulkan.KHRDisplay.*
  * Under X11 the display is leased from the X server (`VK_EXT_acquire_xlib_display`), which the
  * server only does for an output it is not using for the desktop (`xrandr --output DP-6 --off`).
  * There [display] names the RandR output (`DP-6`, as `xrandr` prints it): NVIDIA lists no displays
- * through `VK_KHR_display` while X runs, so the display is found from its output instead; with no window system on those
+ * through `VK_KHR_display` while X runs, so the display is found from its output instead. A card
+ * the X server does not drive at all (X confined to another GPU) lists its own displays, and they
+ * need no lease: that is how NVIDIA drives ordinary monitors directly, since under X it leases only
+ * headsets; with no window system on those
  * outputs at all (a text console) nothing needs acquiring. NVIDIA Mosaic, set up in the driver, makes
  * several outputs of one card one display, which is how a 12k-wide eye is a single swapchain.
  */
@@ -121,8 +124,11 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
             return
         }
         val named = choice.display?.takeIf { it.isNotEmpty() && !it.all { c -> c.isDigit() } }
-        val (info, mode) = if (named != null && isX11()) acquireRandROutput(named).let { it to choice.chooseMode(it) }
-            else choice.resolve(physicalDevice).also { acquire(it.first) }
+        // Under X, a display on a card X drives is leased from X, found by its RandR name. A card X
+        // does not drive lists its displays itself and they need no lease.
+        val viaX = if (named != null && isX11() && xDrivesThisGpu()) acquireRandROutput(named) else null
+        val (info, mode) = viaX?.let { it to choice.chooseMode(it) }
+            ?: choice.resolve(physicalDevice).also { acquire(it.first) }
         vkSurface = createDisplaySurface(info, mode)
         display = info to mode
         window.adoptDisplaySize(mode.width, mode.height, kotlin.math.round(mode.refreshHz).toInt())
@@ -137,9 +143,18 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
 
     private fun isX11() = runCatching { GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11 }.getOrDefault(false)
 
+    // Whether the X server drives this GPU: only then can the GPU present to an X window, and only
+    // then does X own its outputs. With X on another card (`AutoAddGPU` off), it owns none of them.
+    private fun xDrivesThisGpu(): Boolean = runCatching {
+        val pd = physicalDevice.vkPhysicalDevice
+        val props = physicalDevice.vkQueueFamilyProps
+        val family = (0 until props.capacity()).first { (props[it].queueFlags() and VK10.VK_QUEUE_GRAPHICS_BIT) != 0 }
+        GLFWVulkan.glfwGetPhysicalDevicePresentationSupport(pd.instance, pd, family)
+    }.getOrDefault(true)
+
     // Under X the display behind a RandR output, leased from the X server. The output has to be off
     // the desktop; an output wired to another GPU has no display on this one.
-    private fun acquireRandROutput(name: String): DirectDisplay.Info = MemoryStack.stackPush().use { s ->
+    private fun acquireRandROutput(name: String): DirectDisplay.Info? = MemoryStack.stackPush().use { s ->
         val pd = physicalDevice.vkPhysicalDevice
         check(pd.capabilities.vkGetRandROutputDisplayEXT != 0L) {
             "Running under X11, but the instance has no VK_EXT_acquire_xlib_display to find output '$name'"
@@ -150,7 +165,7 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
         val out = s.mallocLong(1)
         afield.graphics.vulkan.util.vkCheck(EXTAcquireXlibDisplay.vkGetRandROutputDisplayEXT(pd, dpy, output, out), "vkGetRandROutputDisplayEXT($name)")
         val handle = out[0]
-        check(handle != 0L) { "Output '$name' is not wired to ${physicalDevice.describe()}" }
+        if (handle == 0L) return null // not this GPU's output: look in its own list instead
         val rc = EXTAcquireXlibDisplay.vkAcquireXlibDisplayEXT(pd, dpy, handle)
         check(rc == VK10.VK_SUCCESS) {
             "The X server would not lease output '$name' (vkAcquireXlibDisplayEXT returned $rc). It leases only an output it " +
@@ -165,6 +180,10 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
     private fun acquire(info: DirectDisplay.Info) {
         val pd = physicalDevice.vkPhysicalDevice
         if (!isX11()) return
+        if (!xDrivesThisGpu()) {
+            println("INFO: X does not drive ${physicalDevice.describe()}, so '${info.name}' needs no lease")
+            return
+        }
         check(pd.capabilities.vkAcquireXlibDisplayEXT != 0L) {
             "Running under X11, but the instance has no VK_EXT_acquire_xlib_display to lease '${info.name}' from the X server"
         }
