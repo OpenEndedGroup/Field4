@@ -52,7 +52,10 @@ expect:
  * window. Every frame:
  *
  * 1. **Physics** (compute, card A): damped Verlet over a 3D gradient-noise force field, held inside
- *    a wide ellipsoid. Each particle is two `vec4`s, position and previous position.
+ *    a wide ellipsoid. Each particle is two `vec4`s, position and previous position, with the frame
+ *    its trail starts at in the second one's `w`. A teleport (`respawn=` of them each frame, at
+ *    random) moves a particle with no velocity and sets that frame to now; [Rig.resetTrails] sets
+ *    it for every particle. It travels with the state, so card B's trails restart on the same frame.
  * 2. **History** (compute): each particle's position goes into its own ring of `history` points, at
  *    one shared ring position recorded in a 16-byte header (`head`, `filled`, `frame`, `length`).
  * 3. **Eyes** (render to texture, one per card): point sprites per particle, and each particle's
@@ -70,7 +73,8 @@ expect:
  * the copies, their order and the lag together, and writes both eyes as B saw them to
  * `build/stereo-particle-rig/`.
  *
- * Arguments, as `key=value`: `particles` (100000), `history` (16), `eye` (`3072x512`, the size of
+ * Arguments, as `key=value`: `particles` (100000), `history` (16), `respawn` (0.0005, the fraction
+ * of particles teleported each frame), `eye` (`3072x512`, the size of
  * each eye's image; the rig's is `12288x2048`), `frames` (300, for [main]), `rings=rebuild|copy`,
  * `gpuA` and `gpuB` (a [GpuChoice]: index, UUID or name), `layout=side-by-side|over-under`,
  * `outputs=DP-6,DP-0,DP-2,DP-4` (card B's displays, left to right, opened directly with no window
@@ -105,7 +109,8 @@ object StereoParticleRig {
         val frames = args.firstNotNullOfOrNull { it.removePrefix("frames=").takeIf { v -> v != it }?.toInt() } ?: 300
         val ok = runCatching {
             Rig(args.toList()).use { rig ->
-                repeat(frames - 1) { rig.frame() }
+                // A scene cut a third of the way in: every trail restarts, on both cards.
+                repeat(frames - 1) { if (it == frames / 3) rig.resetTrails(); rig.frame() }
                 rig.finish()
             }
         }.onFailure { println("stereo particle rig: ${it.message}"); it.printStackTrace() }.getOrDefault(false)
@@ -153,6 +158,12 @@ object StereoParticleRig {
         private var closed = false
 
         private var frameA = 0
+        /** Each frame this fraction of the particles teleports somewhere new, and its trail restarts there. */
+        val respawn: Float = opts["respawn"]?.toFloat() ?: 0.0005f
+        @Volatile private var resetFrame = 0
+
+        /** Restarts every particle's trail from the next frame on: a scene cut. Card B sees it with the particles. */
+        fun resetTrails() { resetFrame = frameA + 1 }
         private var lastFrame = false
         private var headA = -1
         private val ringBytes = historyLength * 16L
@@ -160,6 +171,8 @@ object StereoParticleRig {
         private val readbacks: List<VulkanBuffer>
         private val ringReadA: VulkanBuffer
         private val ringReadB: VulkanBuffer
+        private val startReadA: VulkanBuffer
+        private val startReadB: VulkanBuffer
         private val leftRead: VulkanBuffer
         private val rightRead: VulkanBuffer
         private var tLast = System.nanoTime()
@@ -224,7 +237,7 @@ object StereoParticleRig {
 
             // Card A: count frames in a target (push lambdas may run more than once a dispatch), then physics, history, left eye.
             a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
-            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n) { frameA }
+            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n, respawn, { frameA }, { resetFrame })
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
@@ -257,13 +270,20 @@ object StereoParticleRig {
             ringReadB = hostBuffer(right, HISTORY_HEADER + SAMPLED * ringBytes)
             leftRead = hostBuffer(right, eyeBytes)
             rightRead = hostBuffer(right, eyeBytes)
-            readbacks = listOf(ringReadA, ringReadB, leftRead, rightRead)
+            startReadA = hostBuffer(a, SAMPLED * STATE_BYTES)
+            startReadB = hostBuffer(right, SAMPLED * STATE_BYTES)
+            readbacks = listOf(ringReadA, ringReadB, leftRead, rightRead, startReadA, startReadB)
             a.renderList.preTargets["rig:readback-a"] = Target { command, _ ->
-                if (lastFrame) { copyRings(command, historyA, ringReadA, sampledParticles, ringBytes); headA = frameA }
+                if (lastFrame) {
+                    copyRings(command, historyA, ringReadA, sampledParticles, ringBytes)
+                    copyParticles(command, stateA, startReadA, sampledParticles)
+                    headA = frameA
+                }
             }
             right.renderList.preTargets["rig:readback-b"] = Target { command, _ ->
                 if (!lastFrame) return@Target
                 copyRings(command, historyB, ringReadB, sampledParticles, ringBytes)
+                copyParticles(command, stateB, startReadB, sampledParticles)
                 copyBuffer(command, leftPixelsB, leftRead, eyeBytes)
                 rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightRead, eyeW, eyeH) }
                 hostBarrier(command)
@@ -306,7 +326,9 @@ object StereoParticleRig {
             savePng(rightRead, eyeW, eyeH, File(out, "right.png"))
             val lit = litFraction(leftRead, eyeBytes) to litFraction(rightRead, eyeBytes)
             report("$frames frame pairs; eyes written to ${out.absolutePath}: left %.1f%% lit, right %.1f%% lit".format(lit.first * 100, lit.second * 100))
-            return ringOk && lit.first > 0.001 && lit.second > 0.001
+            val (startsOk, startsReport) = compareStarts(startReadA, startReadB, headA, lag, resetFrame)
+            report(startsReport)
+            return ringOk && startsOk && lit.first > 0.001 && lit.second > 0.001
         }
 
         override fun close() {
@@ -341,7 +363,7 @@ object StereoParticleRig {
 
     private val bounds = Rectanglef(0f, 0f, 0f, 0f)
 
-    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, frame: () -> Int): Target {
+    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, respawn: Float, frame: () -> Int, resetFrame: () -> Int): Target {
         val module = ComputeModule(parameters(r) { name = "rig-physics"; compute = PHYSICS }).pointer()
         ComputeMesh(r, module).apply {
             x = (n + 255) / 256; y = 1; z = 1
@@ -352,6 +374,8 @@ object StereoParticleRig {
             push.bind("damping") { 0.985f }
             push.bind("noiseScale") { 0.9f }
             push.bind("strength") { 6f }
+            push.bind("respawn") { respawn }
+            push.bind("resetFrame") { resetFrame() }
             module.current.meshes["rig-physics"] = this
         }
         return Target { command, _ -> module.render(command, bounds) }
@@ -400,6 +424,7 @@ object StereoParticleRig {
         Mesh(r, trails).apply {
             resize(n * (length - 1) * 2, 0, trails)
             push.bind("history") { history }
+            push.bind("state") { state }
             camera()
             trails.current.meshes["rig-trails"] = this
         }
@@ -531,6 +556,35 @@ object StereoParticleRig {
     }
 
     // The header, then each sampled particle's whole ring.
+    // Each sampled particle's two vec4s: position, and previous position with the trail start in w.
+    private fun copyParticles(command: CommandBuffer, state: VulkanBuffer, dst: VulkanBuffer, particles: List<Int>) =
+        MemoryStack.stackPush().use { s ->
+            val regions = VkBufferCopy.calloc(particles.size, s)
+            particles.forEachIndexed { i, p -> regions[i].srcOffset(p * STATE_BYTES).dstOffset(i * STATE_BYTES).size(STATE_BYTES) }
+            vkCmdCopyBuffer(command.vkCommandBuffer, state.buffer, dst.buffer, regions)
+            hostBarrier(command)
+        }
+
+    /**
+     * Card B's trail starts are card A's a frame earlier: equal, except a particle A teleported in
+     * its newest frame (start = that frame), which B has not been sent yet. After a reset, every start
+     * is at least the reset frame.
+     */
+    private fun compareStarts(ra: VulkanBuffer, rb: VulkanBuffer, frameA: Int, lag: Int, resetFrame: Int): Pair<Boolean, String> {
+        val wa = MemoryUtil.memIntBuffer(ra.map(), (ra.requestedSize / 4).toInt())
+        val wb = MemoryUtil.memIntBuffer(rb.map(), (rb.requestedSize / 4).toInt())
+        val startsA = (0 until SAMPLED).map { wa[it * 8 + 7] }
+        val startsB = (0 until SAMPLED).map { wb[it * 8 + 7] }
+        val newest = startsA.indices.count { startsA[it] == frameA && lag > 0 }
+        val differ = startsA.indices.count { startsA[it] != startsB[it] && !(lag > 0 && startsA[it] == frameA) }
+        val teleported = startsA.count { it > maxOf(1, resetFrame) }
+        val belowReset = if (resetFrame > 0) startsA.count { it < resetFrame } else 0
+        val ok = differ == 0 && belowReset == 0
+        return ok to "trail starts: $teleported of $SAMPLED sampled particles teleported since " +
+            (if (resetFrame > 0) "the reset at frame $resetFrame" else "the start") + ", $newest in A's newest frame; " +
+            "$differ differ between the cards" + (if (resetFrame > 0) ", $belowReset start before the reset" else "")
+    }
+
     private fun copyRings(command: CommandBuffer, history: VulkanBuffer, dst: VulkanBuffer, particles: List<Int>, ringBytes: Long) =
         MemoryStack.stackPush().use { s ->
             val regions = VkBufferCopy.calloc(particles.size + 1, s)
@@ -603,9 +657,14 @@ float gnoise(vec3 p) {
 #extension GL_EXT_buffer_reference : require
 layout(local_size_x = 256) in;
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
-layout(push_constant) uniform P { State state; uint count; uint frame; float dt; float damping; float noiseScale; float strength; } pc;
+layout(push_constant) uniform P { State state; uint count; uint frame; float dt; float damping; float noiseScale; float strength; float respawn; uint resetFrame; } pc;
 $NOISE
 $DOMAIN
+// An integer hash (lowbias32): an even roll per particle and frame.
+uint mix32(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+// The second vec4 is the previous position, and in w (as uint bits) the frame this particle's trail
+// starts at: the history before it is not this particle's. It crosses to card B with the rest of the
+// state, so B's rebuilt rings and drawn trails restart on exactly the frame A's do.
 void main() {
     uint i = gl_GlobalInvocationID.x;
     if (i >= pc.count) return;
@@ -614,11 +673,22 @@ void main() {
         vec3 r = hash3(vec3(float(i) * 0.013, float(i % 977u) * 0.17, 3.7));
         vec3 p = r * DOMAIN * 0.9;
         pc.state.s[2u * i] = vec4(p, 1.0);
-        pc.state.s[2u * i + 1u] = vec4(p, 0.0);
+        pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(pc.frame));
+        return;
+    }
+    // Teleport: a fraction of the particles jump somewhere new each frame, with no velocity and a new trail.
+    float roll = float(mix32(i * 0x9E3779B9u ^ mix32(pc.frame))) / 4294967296.0;
+    if (roll < pc.respawn) {
+        vec3 np = hash3(vec3(float(i) * 0.013, float(pc.frame) * 0.71, 9.1)) * DOMAIN * 0.9;
+        pc.state.s[2u * i] = vec4(np, 1.0);
+        pc.state.s[2u * i + 1u] = vec4(np, uintBitsToFloat(pc.frame));
         return;
     }
     vec3 p = pc.state.s[2u * i].xyz;
-    vec3 prev = pc.state.s[2u * i + 1u].xyz;
+    vec4 prev4 = pc.state.s[2u * i + 1u];
+    vec3 prev = prev4.xyz;
+    // resetFrame restarts every trail from that frame on.
+    uint start = max(floatBitsToUint(prev4.w), pc.resetFrame);
     float t = float(pc.frame) * pc.dt * 0.2;
     vec3 q = p * pc.noiseScale;
     vec3 a = vec3(gnoise(q + vec3(0.0, 0.0, t)), gnoise(q + vec3(31.4, 0.0, t)), gnoise(q + vec3(0.0, 47.2, t))) * pc.strength;
@@ -627,7 +697,7 @@ void main() {
     if (out_ > 0.0) a -= normalize(p / (DOMAIN * DOMAIN)) * out_ * 40.0;
     vec3 next = p + (p - prev) * pc.damping + a * pc.dt * pc.dt;
     pc.state.s[2u * i] = vec4(next, 1.0);
-    pc.state.s[2u * i + 1u] = vec4(p, 0.0);
+    pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(start));
 }
 """
 
@@ -666,8 +736,9 @@ vec4 project(vec3 p, float eyeSign, float aspect) {
 
     private const val TRAIL_VERTEX = """#version 460
 #extension GL_EXT_buffer_reference : require
+layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(std430, buffer_reference) buffer History { uint head; uint filled; uint frame; uint len; vec4 p[]; };
-layout(push_constant) uniform P { History history; float eyeSign; float aspect; uint count; } pc;
+layout(push_constant) uniform P { History history; State state; float eyeSign; float aspect; uint count; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
 void main() {
@@ -677,7 +748,10 @@ void main() {
     uint k = uint(gl_VertexIndex) % perParticle;
     uint segment = k / 2u;           // 0 is the newest
     uint age = segment + (k & 1u);   // this end's age in frames
-    uint filled = pc.history.filled;
+    // How much of this particle's ring is its own: since its trail last started (a teleport, a reset).
+    uint start = particle < pc.count ? floatBitsToUint(pc.state.s[2u * particle + 1u].w) : 0u;
+    uint frame = pc.history.frame;
+    uint filled = frame >= start ? min(frame - start + 1u, pc.history.filled) : 0u;
     if (particle >= pc.count || segment + 1u >= filled) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); color = vec4(0.0); return; }
     uint slot = (pc.history.head + len - age) % len;
     vec3 p = pc.history.p[particle * len + slot].xyz;
