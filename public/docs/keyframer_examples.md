@@ -1194,6 +1194,12 @@ much as one in intensity. Pass `standardize = false` to compare raw units, or se
 [`look_families`](agent_transcripts.md#look_families) demo splits this into a box that saves the
 looks and a box beneath it that reads them.
 
+The tree is `distanceMatrixAgglomerative` from `clustering.kt` with `AVERAGE` linkage, the
+hierarchical clustering on
+[Points into structure](spatial_geometry_examples.md#partitioning-the-cloud-instead-of-the-plane)
+built from distances instead of coordinates. The k-means, k-medoids and v-Means functions on that
+page take coordinates, which looks do not have.
+
 ## Blending two programs, not just two numbers
 
 A slot can hold code as well as numbers. Two kinds of code can go in a key:

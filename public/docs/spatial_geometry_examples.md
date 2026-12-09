@@ -888,6 +888,13 @@ Each of `Float`, `Vec2`, `Vec3` and `Vec4` has all three (`floatKMedoids`, `vec3
 and every result converts to a `ClusterLayer`, a name plus one integer label per sample, which is
 the form the visualisers take.
 
+When the samples are not points at all (saved looks, programs, strings) and all you have is how far
+apart each pair is, `distanceMatrixAgglomerative(distances)` builds the same `AgglomerativeClustering`
+from a square matrix. Its default linkage is `AVERAGE`, the one that reads correctly on an arbitrary
+distance; `WARD`, `CENTROID` and `MEDIAN` expect squared Euclidean entries. The keyframer's
+[look families](keyframer_examples.md#look-families-from-a-box) are this call on the distances
+between saved looks.
+
 On three well-separated Gaussian blobs every strategy below gives the same answer, so the example
 adds one complication: three tight blobs of 28 points, plus a single 85th point nine units away from
 all of them. Watch what each strategy does with that one point.
@@ -1782,6 +1789,9 @@ same on its eight datasets: 36 of 118 111 changing pairs missed. `VMeansTest` ch
 intervals against 4 424 directly built thresholds, including both sides of every interval edge,
 and checks that the grid misses on this seed.
 
+v-Means works only on 2-D points, because its decisions are directions from a centre. For samples
+that have only pairwise distances, use [`distanceMatrixAgglomerative`](#partitioning-the-cloud-instead-of-the-plane).
+
 Three things to know when reading the pictures. A blob that holds the root's centre is cut by
 the rays that pass through it, because v-Means decides by direction from a centre, not by
 distance between points. A boundary can only fall on a sector edge, so fewer `sectors`
@@ -2138,6 +2148,7 @@ Partition observations into groups. Hierarchical linkage gives nested cuts; medo
 | `fun vec2Agglomerative(points: List<Vec2>, linkage: AgglomerativeLinkage = AgglomerativeLinkage.WARD): AgglomerativeClustering` | Hierarchical clustering of 2-D points: build the whole merge tree now, choose where to cut later. [API](reference/data.md#clustering-kt). |
 | `fun vec3Agglomerative(points: List<Vec3>, linkage: AgglomerativeLinkage = AgglomerativeLinkage.WARD): AgglomerativeClustering` | Hierarchical clustering of 3-D points: build the whole merge tree now, choose where to cut later. [API](reference/data.md#clustering-kt). |
 | `fun vec4Agglomerative(points: List<Vec4>, linkage: AgglomerativeLinkage = AgglomerativeLinkage.WARD): AgglomerativeClustering` | Hierarchical clustering of 4-D points: build the whole merge tree now, choose where to cut later. [API](reference/data.md#clustering-kt). |
+| `fun distanceMatrixAgglomerative(distances: Array<DoubleArray>, linkage: AgglomerativeLinkage = AgglomerativeLinkage.AVERAGE): AgglomerativeClustering` | Hierarchical clustering from a precomputed, symmetric distance matrix, for samples that are not points; the keyframer's look families use it. [API](reference/data.md#clustering-kt). |
 | `AgglomerativeClustering` | A whole merge hierarchy, not one clustering — the answer the `…Agglomerative` functions return. [API](reference/data.md#clustering-kt). |
 | `fun partition(k: Int, name: String = "k=$k"): ClusterLayer` | Cut the hierarchy into exactly `k` clusters. `k` must be within `1..sampleCount`. [API](reference/data.md#clustering-kt). |
 | `fun partitionByHeight(height: Double, name: String = "h=$height"): ClusterLayer` | Cut every branch taller than `height`, letting the data decide how many clusters that is. [API](reference/data.md#clustering-kt). |
@@ -2223,7 +2234,10 @@ and `clustering.kt`, and the JTS-backed corner of `afield/data/graph/graph_conne
   Lloyd relaxation in `stippling.kt`.
 - Open the starting points to try these boxes in your own document:
   [the plane-geometry boxes](agent_transcripts.md#spatial_geometry_examples) and
-  [Lloyd vs e-means](agent_transcripts.md#kmeans_emeans).
+  [Lloyd vs e-means](agent_transcripts.md#kmeans_emeans) and
+  [v-Means](agent_transcripts.md#vmeans_clustering).
+- [Look families](keyframer_examples.md#look-families-from-a-box) cut an average-linkage tree over
+  saved keyframer looks, built by `distanceMatrixAgglomerative` from this page's `clustering.kt`.
 - Source: [`clustering.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/math/statistics/clustering.kt),
   [`dirichlet.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/math/statistics/dirichlet.kt),
   [`voronoi.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/spatial/voronoi.kt),
