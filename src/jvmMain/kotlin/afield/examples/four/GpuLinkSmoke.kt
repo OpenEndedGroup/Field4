@@ -63,12 +63,8 @@ object GpuLinkSmoke {
 
         val windowA = Window("GPU link A")
         val a = Renderer(windowA)
-        val count = MemoryStack.stackPush().use { s ->
-            val n = s.mallocInt(1); vkEnumeratePhysicalDevices(a.instance.vkInstance, n, null); n[0]
-        }
         val windowB = Window("GPU link B")
-        val aIndex = a.physicalDevice.enumerationIndex
-        val b = (0 until count).filter { it != aIndex }.plus(aIndex).firstNotNullOfOrNull { i ->
+        val b = GpuLink.partnerCandidates(a).firstNotNullOfOrNull { i ->
             runCatching { Renderer(windowB, gpu = GpuChoice.Index(i)) }.getOrNull()
         } ?: run { println("gpu link smoke FAILED: no second renderer"); exitProcess(1) }
         println("A on ${a.physicalDevice.describe()}")

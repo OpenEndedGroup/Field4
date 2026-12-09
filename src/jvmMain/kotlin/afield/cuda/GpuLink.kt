@@ -293,6 +293,24 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         private val links = ConcurrentHashMap<Pair<Renderer, Renderer>, GpuLink>()
 
         /**
+         * The Vulkan device indices a renderer B could use to pair with [a], best first: devices
+         * other than [a]'s that CUDA also sees (matched by UUID), then the rest, then [a]'s own as
+         * the one-GPU rehearsal. Vulkan lists every GPU, a CPU's built-in one included and often
+         * first, so "the next device" is not a safe partner. Pass one to `GpuChoice.Index`.
+         */
+        fun partnerCandidates(a: Renderer): List<Int> {
+            val cuda = CudaDriver.loaded.getOrNull()?.devices?.map { it.uuidString }?.toSet() ?: emptySet()
+            val all = afield.graphics.vulkan.device.PhysicalDevice.enumerate(a.instance)
+            try {
+                val own = a.physicalDevice.enumerationIndex
+                val others = all.filter { it.enumerationIndex != own }
+                return (others.filter { it.deviceUuid in cuda } + others.filter { it.deviceUuid !in cuda }).map { it.enumerationIndex } + own
+            } finally {
+                all.forEach { runCatching { it.cleanup() } }
+            }
+        }
+
+        /**
          * The link from [a] to [b], made on first use and closed with either renderer, with B drawing
          * [lag] frames behind A (see [GpuLink]). Throws with the reason where there is no CUDA, or a
          * renderer's GPU is one CUDA cannot see, or the link already exists with another lag.
