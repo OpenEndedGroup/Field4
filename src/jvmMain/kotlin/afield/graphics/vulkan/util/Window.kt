@@ -165,6 +165,14 @@ class Window @JvmOverloads constructor(
     @Volatile
     var associatedRenderer: Renderer? = null
 
+    /**
+     * Ask for a 10-bit swapchain (`A2B10G10R10` or `A2R10G10B10`, unorm, sRGB colour space) when the
+     * surface offers one, which under X means a depth-30 screen. Such a swapchain does not apply the
+     * sRGB curve the default `B8G8R8A8_SRGB` one does: a shader writes encoded values. Set before the
+     * window's renderer is made.
+     */
+    var tenBit: Boolean = false
+
     /** Stop submitting this window while retaining its swapchain, for an optional preview. */
     @Volatile
     var presentationEnabled: Boolean = true
