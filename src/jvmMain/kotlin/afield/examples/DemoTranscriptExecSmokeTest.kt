@@ -967,6 +967,11 @@ object DemoTranscriptExecSmokeTest {
         // cuda.md: a CUDA kernel moving particles in a Vulkan buffer that a mesh draws. Needs a
         // window and Linux with an NVIDIA GPU; the CUDA side is checked by cuda.interop.smoke.
         "cuda_particles",
+        // multi_gpu.md: the residency wall's test card, and its particles drawn one GPU per eye. Both
+        // need the wall's NVIDIA cards (chosen by UUID) under X; the link itself is checked by
+        // four.gpu-link.smoke.
+        "wall_test_card",
+        "stereo_particle_wall",
         "path_tracing_material_shader_check",
         // The cross-subsystem chains that end at the same tracer. Each one's CPU half — the Conway
         // operators, the Manifold Booleans, the cloth solve — is covered by its own tests; what is

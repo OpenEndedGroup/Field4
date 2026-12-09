@@ -187,6 +187,15 @@ class DocumentedApiEvaluationTest {
      * and "no cheap evaluator exists" are different sentences.
      */
     private val COMPILE_ONLY_REMAINDER: Map<String, String> = mapOf(
+        // multi_gpu.md (2026-12-10): wall_test_card and stereo_particle_wall drive the residency stereo
+        // wall, two NVIDIA cards chosen by UUID under X, so both transcripts are COMPILE_ONLY in CI; they
+        // were run on that machine, whose docs captures use the residency-wall profile.
+        "useX11Display" to "multi_gpu.md wall transcripts; moves Field's native windows to the wall's X screen, which only exists on the residency rig (Linux, X); run there",
+        "bypassWindowManager" to "multi_gpu.md wall transcripts; takes an X window out of the window manager, X only; run on the residency rig, where the window covers the wall",
+        "glfwHideWindow" to "multi_gpu.md stereo_particle_wall; hides card B's handle window, which the transcript makes on a GPU chosen by UUID; run on the residency rig",
+        "pixelBuffer" to "multi_gpu.md stereo_particle_wall; card A's ring of packed eyes, allocated on the wall's card; run on the residency rig",
+        "pixelBytes" to "multi_gpu.md stereo_particle_wall; sizes the B-to-A eye mirror of a GpuLink, which needs CUDA and two NVIDIA cards; run on the residency rig",
+        "zeroInitialized" to "multi_gpu.md stereo_particle_wall; the history rings on both cards, made by toBuffer(cardA/cardB) on GPUs chosen by UUID; run on the residency rig",
         "readStats" to "nanite_cluster_lod_field transcript; reads counters the task shader writes, so it needs a live Renderer and a GPU with VK_EXT_mesh_shader; the transcript is COMPILE_ONLY and was run on a Linux/NVIDIA host",
         "drawnTriangles" to "nanite_cluster_lod_mesh transcript; ClusterLodView needs a live Renderer for its buffers and window height, so the transcript is COMPILE_ONLY; the cut it counts is ClusterGpu.selected, graded against cutView by ClusterLodTest",
         "meshModuleHere" to "nanite_cluster_lod_mesh transcript; a task/mesh-shader module needs a GPU with VK_EXT_mesh_shader, so the transcript is COMPILE_ONLY in CI; it was run on a Linux/NVIDIA host with the docs runner's linux-nvidia profile",

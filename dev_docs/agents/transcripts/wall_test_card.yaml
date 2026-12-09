@@ -46,8 +46,10 @@ operations:
               Renderer(window, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
           }
 
-          println("wall: ${renderer.physicalDevice.describe()}, ${window.width}x${window.height}, " +
-              if (renderer.swapChain.tenBit) "10-bit" else "8-bit (the wall's X screen is not at depth 30)")
+          println(
+              "wall: ${renderer.physicalDevice.describe()}, ${window.width}x${window.height}, " +
+                  if (renderer.swapChain.tenBit) "10-bit" else "8-bit (the wall's X screen is not at depth 30)",
+          )
           start(renderer::run)
   - create:
       box: wall_test_card_card
@@ -67,7 +69,14 @@ operations:
           }
         fragment: |
           #version 460
-          layout(push_constant) uniform P { float width; float height; float outputs; float time; uint frame; uint tenBit; } pc;
+          layout(push_constant) uniform P {
+              float width;
+              float height;
+              float outputs;
+              float time;
+              uint frame;
+              uint tenBit;
+          } pc;
           layout(location = 0) out vec4 outColor;
 
           // One seven-segment glyph in a 1 x 2 box: bits a b c d e f g = 1 2 4 8 16 32 64.
@@ -89,7 +98,9 @@ operations:
               return min(s, 1.0);
           }
           const int DIGITS[10] = int[10](0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F);
-          float digit(vec2 p, int d) { return glyph(p, DIGITS[d]); }
+          float digit(vec2 p, int d) {
+              return glyph(p, DIGITS[d]);
+          }
           // A number of up to 6 digits, right-aligned at p.x = 0, each digit 1.5 wide.
           float number(vec2 p, uint n) {
               float s = 0.0;
@@ -102,12 +113,12 @@ operations:
           }
 
           void main() {
-              vec2 f = gl_FragCoord.xy;                       // pixels, y down
+              vec2 f = gl_FragCoord.xy; // pixels, y down
               float outW = pc.width / pc.outputs;
               float eyeH = pc.height * 0.5;
               int out_ = int(f.x / outW);
-              bool leftEye = f.y < eyeH;                      // over-under: left eye on top
-              vec2 local = vec2(f.x - float(out_) * outW, f.y - (leftEye ? 0.0 : eyeH));   // within this output's eye
+              bool leftEye = f.y < eyeH; // over-under: left eye on top
+              vec2 local = vec2(f.x - float(out_) * outW, f.y - (leftEye ? 0.0 : eyeH)); // within this output's eye
 
               vec3 tint = leftEye ? vec3(0.10, 0.55, 0.65) : vec3(0.65, 0.20, 0.55);
               vec3 c = tint * 0.18;
