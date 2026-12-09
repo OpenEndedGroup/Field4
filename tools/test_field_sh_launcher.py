@@ -713,6 +713,25 @@ class FieldShLauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sandbox.backend_argv(), ["--workspace", str(sandbox.workspace)])
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux Electron sandbox")
+    def test_unusable_electron_sandbox_is_reported_before_starting_backend(self) -> None:
+        sandbox = self.sandbox
+        launch = sandbox.checkout / "build" / "field-launch"
+        electron = launch / "electron-bin"
+        electron.write_text("#!/bin/sh\nexit 99\n")
+        electron.chmod(0o755)
+        (launch / "electron").write_text(f"{electron}\n")
+        # The sandbox PATH excludes unshare and this fixture has no setuid helper.
+        result = sandbox.run(_resolved_shells()["sh"], str(sandbox.workspace))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Electron needs a Linux sandbox", result.stderr)
+        self.assertIn("--server-only", result.stderr)
+        self.assertEqual(sandbox.backend_argv(), [])
+
+        result = sandbox.run(_resolved_shells()["sh"], "--server-only", str(sandbox.workspace))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sandbox.backend_argv(), ["--workspace", str(sandbox.workspace)])
+
     def test_a_document_that_does_not_exist_is_rejected_before_gradle(self) -> None:
         """The document flag's own reason to be parsed out here. A missing workspace is at least an
         error later on; a missing *document* is not — Field creates one on save (dir.kt mkdirs its
