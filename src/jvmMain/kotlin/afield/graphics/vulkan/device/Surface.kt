@@ -174,8 +174,17 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
         out[0]
     }
 
+    companion object {
+        /**
+         * No surface: for a renderer that never presents ([afield.graphics.vulkan.Renderer.presents]
+         * false), whose swapchain then allocates its own images. A GPU that drives no display (under
+         * X, one the X server does not use) can still render, simulate and share buffers this way.
+         */
+        fun none(physicalDevice: PhysicalDevice): Surface = Surface(physicalDevice)
+    }
+
     fun cleanup() {
-        KHRSurface.vkDestroySurfaceKHR(physicalDevice.vkPhysicalDevice.instance, vkSurface, null)
+        if (vkSurface != 0L) KHRSurface.vkDestroySurfaceKHR(physicalDevice.vkPhysicalDevice.instance, vkSurface, null)
         val d = display
         if (acquired && d != null) runCatching { EXTDirectModeDisplay.vkReleaseDisplayEXT(physicalDevice.vkPhysicalDevice, d.first.handle) }
     }
