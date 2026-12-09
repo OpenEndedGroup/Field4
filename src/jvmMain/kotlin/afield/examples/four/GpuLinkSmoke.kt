@@ -35,14 +35,15 @@ expect:
  * Every frame, renderer A fills the whole of a mirror's buffer [a][GpuLink.Mirror.a] with a value
  * unique to that frame. Every frame, renderer B copies three 4 KiB slices of [b][GpuLink.Mirror.b]
  * (start, middle, end) into memory the CPU can read, and once that frame has finished the CPU checks
- * every word against the value of the A frame that B's frame was promised. A stale copy, a torn copy
- * (part old, part new), or a copy that landed after B drew from it all show up as a wrong word. The
- * smoke then prints the copy path (`peer` is one DMA between the cards, `staged` is through host
- * memory, `same-device` is one GPU) and the measured copy time and bandwidth.
+ * every word against the value of the A frame that B's frame was promised ([GpuLink.frameSeenByB]).
+ * A stale copy, a torn copy (part old, part new), or a copy that landed after B drew from it all show
+ * up as a wrong word. The smoke then prints the copy path (`peer` is one DMA between the cards,
+ * `staged` is through host memory, `same-device` is one GPU), the trip's time and bandwidth, and the
+ * snapshot's time, which is all A's next frame waits for.
  *
  * Without CUDA (macOS, no NVIDIA driver) it prints `gpu link smoke SKIPPED` with the reason and
- * exits 0. With one NVIDIA GPU both renderers open it, which still exercises every semaphore. Argument:
- * the mirror size in MiB, 256 by default.
+ * exits 0. With one NVIDIA GPU both renderers open it, which still exercises every semaphore.
+ * Arguments: the mirror size in MiB (256 by default), then the lag, 0 or 1 (1 by default).
  */
 object GpuLinkSmoke {
     private const val TICKS = 240
@@ -57,22 +58,19 @@ object GpuLinkSmoke {
             exitProcess(0)
         }
         val mib = args.firstOrNull()?.toLongOrNull() ?: 256L
+        val lag = args.getOrNull(1)?.toIntOrNull() ?: 1
         val size = mib * 1024 * 1024
 
         val windowA = Window("GPU link A")
         val a = Renderer(windowA)
-        val count = MemoryStack.stackPush().use { s ->
-            val n = s.mallocInt(1); vkEnumeratePhysicalDevices(a.instance.vkInstance, n, null); n[0]
-        }
         val windowB = Window("GPU link B")
-        val aIndex = a.physicalDevice.enumerationIndex
-        val b = (0 until count).filter { it != aIndex }.plus(aIndex).firstNotNullOfOrNull { i ->
+        val b = GpuLink.partnerCandidates(a).firstNotNullOfOrNull { i ->
             runCatching { Renderer(windowB, gpu = GpuChoice.Index(i)) }.getOrNull()
         } ?: run { println("gpu link smoke FAILED: no second renderer"); exitProcess(1) }
         println("A on ${a.physicalDevice.describe()}")
         println("B on ${b.physicalDevice.describe()}")
 
-        val link = runCatching { GpuLink.between(a, b) }.getOrElse {
+        val link = runCatching { GpuLink.between(a, b, lag) }.getOrElse {
             println("gpu link smoke SKIPPED: ${it.message}")
             exitProcess(0)
         }
@@ -95,7 +93,7 @@ object GpuLinkSmoke {
         var bFrame = 0
         b.renderList.preTargets["probe:readback"] = Target { command, _ ->
             val slot = slots[bFrame++ % slots.size]
-            val promised = link.copies
+            val promised = link.frameSeenByB
             if (promised == 0L) return@Target
             MemoryStack.stackPush().use { s ->
                 val regions = VkBufferCopy.calloc(3, s)
@@ -114,7 +112,7 @@ object GpuLinkSmoke {
                 for (i in 0 until words.capacity()) if (words[i] != expected) bad++
                 if (bad == 0) verified++ else {
                     mismatched++
-                    if (firstMismatch == null) firstMismatch = "B frame promised copy $promised saw ${"%08x".format(words[0])}.. " +
+                    if (firstMismatch == null) firstMismatch = "B frame promised A's frame $promised saw ${"%08x".format(words[0])}.. " +
                         "where ${"%08x".format(expected)} was expected ($bad of ${words.capacity()} words wrong)"
                 }
             }
@@ -133,8 +131,10 @@ object GpuLinkSmoke {
         a.graphQueue.waitIdle(); b.graphQueue.waitIdle()
 
         val stats = link.stats
-        println("path ${link.path}; ${stats.copies} copies of ${mib} MiB; copy %.2f ms mean, %.2f ms last; %.1f GB/s; %d frame pairs in %.1f s (%.1f per second)"
+        println("path ${link.path}, lag $lag; ${stats.copies} copies of ${mib} MiB; trip %.2f ms mean, %.2f ms last, %.1f GB/s; %d frame pairs in %.1f s (%.1f per second)"
             .format(stats.meanCopyMs, stats.lastCopyMs, stats.gigabytesPerSecond, drawn, seconds, drawn / seconds))
+        println("A waits for its snapshot: %.2f ms mean, %.2f ms last (the trip overlaps A's next frame)"
+            .format(stats.meanSnapshotMs, stats.lastSnapshotMs))
         println("B frames checked: $verified correct, $mismatched wrong" + (firstMismatch?.let { "; first: $it" } ?: ""))
 
         val ok = drawn == TICKS && mismatched == 0 && verified >= TICKS - 20

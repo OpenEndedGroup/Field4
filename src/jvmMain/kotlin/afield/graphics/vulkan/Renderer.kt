@@ -1487,7 +1487,10 @@ class Renderer @JvmOverloads constructor(
                                         ctx.computeCommandBuffers[imageIndex],
                                         ctx.computeFences[imageIndex],
                                         ctx.computeFinishedSemaphores[imageIndex],
-                                        graphQueue
+                                        graphQueue,
+                                        // The frame's interop waits hold back its compute too: a
+                                        // compute pass may write what another GPU is still copying.
+                                        externalFrameSync[ctx.commandBuffers[imageIndex].vkCommandBuffer.address()]?.waits?.toList() ?: emptyList()
                                     )
                                 }
                                 if (recordedComputeProbes.isNotEmpty())
@@ -1919,7 +1922,8 @@ class Renderer @JvmOverloads constructor(
         commandBuffer: CommandBuffer,
         currentComputeFence: Fence,
         signalSemaphore: Semaphore,
-        queue: Queue
+        queue: Queue,
+        externalWaits: List<ExternalSemaphorePoint> = emptyList()
     ) {
         runOnQueueThread {
             MemoryStack.stackPush().use { stack ->
@@ -1929,7 +1933,13 @@ class Renderer @JvmOverloads constructor(
                     .commandBuffer(commandBuffer.vkCommandBuffer)
                     .deviceMask(0)
 
-                // No waits; just signal on completion of the compute work
+                // Waits only for interop points (another GPU's copy); signal on completion of the compute work
+                val waits = if (externalWaits.isEmpty()) null else VkSemaphoreSubmitInfo.calloc(externalWaits.size, stack).also { w ->
+                    externalWaits.forEachIndexed { i, point ->
+                        w[i].sType(VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO)
+                            .semaphore(point.semaphore).value(point.value).stageMask(VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT)
+                    }
+                }
                 val signals = VkSemaphoreSubmitInfo.calloc(1, stack)
                 signals[0].sType(VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO)
                     .semaphore(signalSemaphore.vkSemaphore)
@@ -1942,6 +1952,7 @@ class Renderer @JvmOverloads constructor(
                 submit2[0]
                     .pCommandBufferInfos(cbInfo)
                     .pSignalSemaphoreInfos(signals)
+                if (waits != null) submit2[0].pWaitSemaphoreInfos(waits)
 
                 synchronized(queueLock) {
                     currentComputeFence.reset()
