@@ -944,6 +944,26 @@ class FieldShLauncherTests(unittest.TestCase):
         finally:
             flag.write_text(current)
 
+    def test_offline_reuses_a_compatible_gradle_graalvm(self) -> None:
+        sandbox = self.sandbox
+        gradle_home = sandbox.root / "gradle-home"
+        jdk = gradle_home / "jdks" / "graalvm_community-25"
+        java = jdk / "bin" / "java"
+        java.parent.mkdir(parents=True)
+        java.write_text("#!/bin/sh\n")
+        java.chmod(0o755)
+        (jdk / "release").write_text('JAVA_VERSION="25.0.5.1"\nGRAALVM_VERSION="25.6.5.1"\n')
+        result = sandbox.run(
+            _resolved_shells()["sh"], "--offline", str(sandbox.workspace),
+            extra_env={
+                "AFIELD_SKIP_BUILD": "0",
+                "AFIELD_SKIP_TOOLCHAIN_PROVISION": "0",
+                "GRADLE_USER_HOME": str(gradle_home),
+            },
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"-Dorg.gradle.java.installations.paths={jdk}", result.stdout)
+
     def test_without_the_flag_gradle_is_not_offline(self) -> None:
         """Offline is opt-in only: no flag, no --offline, and nothing said about it."""
         sandbox = self.sandbox

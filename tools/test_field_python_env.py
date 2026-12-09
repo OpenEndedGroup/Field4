@@ -35,6 +35,7 @@ class FieldPythonEnvironmentTest(unittest.TestCase):
         argv = execve.call_args.args[1]
         self.assertTrue(argv[1].endswith("tools/example.py"), argv)
         self.assertEqual("--flag", argv[2])
+        self.assertFalse(execve.call_args.args[2].get("FIELD_BACKDOOR_REEXEC"))
 
     def test_a_second_hop_with_missing_dependencies_reports_the_repair(self):
         with (
@@ -44,10 +45,11 @@ class FieldPythonEnvironmentTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Run: uv sync --group backdoor"):
                 field_python_env.ensure_repo_python()
 
-    def test_the_uv_fallback_uses_the_entrypoints_dependency_group(self):
+    def test_a_repo_venv_missing_dependencies_falls_back_to_uv(self):
         with (
             mock.patch.object(importlib.util, "find_spec", return_value=None),
-            mock.patch.object(field_python_env.Path, "exists", return_value=False),
+            mock.patch.object(field_python_env.Path, "exists", return_value=True),
+            mock.patch.object(field_python_env, "_is_running_interpreter", return_value=True),
             mock.patch.object(field_python_env.shutil, "which", return_value="/usr/bin/uv"),
             mock.patch.object(os, "execvpe", side_effect=RuntimeError("execvpe called")) as execvpe,
             mock.patch.dict(os.environ, {"FIELD_BACKDOOR_REEXEC": ""}),

@@ -16,10 +16,8 @@ from typing import Iterable
 
 
 def _is_running_interpreter(candidate: Path) -> bool:
-    try:
-        return os.path.samefile(str(candidate), sys.executable)
-    except OSError:
-        return False
+    # Virtual environments can share the same interpreter binary via symlinks.
+    return candidate.parent.parent.resolve() == Path(sys.prefix).resolve()
 
 
 def ensure_repo_python(
@@ -44,7 +42,8 @@ def ensure_repo_python(
     env = {**os.environ, "FIELD_BACKDOOR_REEXEC": "1"}
     venv_python = repo_root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python3")
     if venv_python.exists() and not _is_running_interpreter(venv_python):
-        os.execve(str(venv_python), [str(venv_python), entry, *sys.argv[1:]], env)
+        # An existing venv may only have the base dependencies. Let it fall back to uv.
+        os.execve(str(venv_python), [str(venv_python), entry, *sys.argv[1:]], dict(os.environ))
 
     uv = shutil.which("uv")
     if uv:

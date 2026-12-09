@@ -13,6 +13,10 @@ backdoor = [
     "pyyaml>=6.0.0",
     "websockets>=15.0.0",
 ]
+landing = [
+    {include-group = "backdoor"},
+    "markdown>=3.10",
+]
 docs = [
     "jedi>=0.19.2",
     "jep==4.3.1",
