@@ -30,11 +30,13 @@
  * holds a card up if it takes longer than a frame. A mirrored eye image and the particles that drew
  * it travel together, so B shows both eyes of the same simulation step.
  *
- * Neither CPU waits. Four timeline semaphores order the GPUs, each with one signaller: A's frame
- * signals that it has written, the snapshot signals that A may write again, the landing signals that
- * B may read, and B's frame signals that it has finished reading, so no step overwrites what another
- * is still reading. Field's compute submission waits on the same semaphores as the frame's graphics,
- * so a compute pass may write [a][GpuLink.Mirror.a] too.
+ * No GPU waits on the other API's unfinished work. Two threads per link drive the copies: a sender
+ * that waits (on the CPU) for each frame of A to finish, then queues its snapshot and its trip, and
+ * a receiver that waits for each trip to arrive, and for B to finish the frame that last read
+ * [b][GpuLink.Mirror.b], then queues the landing. The frames themselves only wait on what CUDA
+ * signals: A's next frame on the snapshot, B's frame on the landing it is due. (A CUDA stream that
+ * waited on a Vulkan frame still running on the same card competed with it for the card once frames
+ * ran long, and the rig fell from 60 to 1 fps.)
  *
  * The two renderers must take turns, one frame of A then one of B, as a loop that calls
  * `a.render(); b.render()` does. Linux with NVIDIA GPUs only, through [CudaVulkan]; elsewhere
@@ -54,8 +56,14 @@ import java.util.concurrent.ConcurrentHashMap
  * A copy path from renderer [a] to renderer [b]. Get it with [between].
  *
  * [lag] is how many frames behind A renderer B draws: 1 (the default) lets the trip between the cards
- * overlap both cards' next frames; 0 shows B the frame A has just drawn, and B's frame then waits
- * for the whole trip.
+ * overlap both cards' next frames; 2 also keeps B's frame from ever waiting on the trip of A's
+ * latest frame; 0 shows B the frame A has just drawn, and B's frame then waits for the whole trip.
+ *
+ * The copies are driven from two threads, never by CUDA waiting on Vulkan: a sender that waits (on
+ * the CPU) for each frame of A to finish and then queues its snapshot and its trip, and a receiver
+ * that waits for each trip to finish, and for B to finish the frame that last read the buffer, and
+ * then queues the landing. A CUDA stream that waited on unfinished Vulkan work on the same card
+ * competed with that work for the card once frames ran long: the rig went from 60 to 1 fps.
  */
 class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int) : AutoCloseable {
     private val cudaA = CudaVulkan.forRenderer(a)
@@ -73,49 +81,45 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     private val landStream = cudaB.context.stream()   // on B: landing slot -> b
 
     // One signaller each, so every timeline's values are submitted in increasing order.
-    private val aWritten = ExportedTimelineSemaphore(a)   // signalled by A's frames
+    private val aWritten = ExportedTimelineSemaphore(a)   // signalled by A's frames, waited by the sender (CPU)
     private val aSnapped = ExportedTimelineSemaphore(a)   // signalled by the snapshot, waited by A's frames
     private val bLanded = ExportedTimelineSemaphore(b)    // signalled by the landing, waited by B's frames
-    private val bRead = ExportedTimelineSemaphore(b)      // signalled by B's frames
-    private val cudaAWritten = cudaA.context.importSemaphore(aWritten.exportFd())
+    private val bRead = ExportedTimelineSemaphore(b)      // signalled by B's frames, waited by the receiver (CPU)
     private val cudaASnapped = cudaA.context.importSemaphore(aSnapped.exportFd())
     private val cudaBLanded = cudaB.context.importSemaphore(bLanded.exportFd())
-    private val cudaBRead = cudaB.context.importSemaphore(bRead.exportFd())
 
-    // Per slot: the snapshot in it is complete, the trip out of it is complete (so the landing slot
-    // is full and the snapshot slot free), the landing out of it is complete (so it may be refilled).
-    // Waiting on an event never recorded does not wait, which is what the first two copies need.
-    private val snapped = List(SLOTS) { cudaA.context.event(timing = false) }
-    private val tripped = List(SLOTS) { cudaA.context.event(timing = false) }
-    private val landed = List(SLOTS) { cudaB.context.event(timing = false) }
+    // Slots: copy c uses slot c % slots for its snapshot (on A) and its landing (on B).
+    private val slots = maxOf(2, lag + 1)
+    private val snapped = List(slots) { cudaA.context.event(timing = false) }
+    private val tripped = List(slots) { cudaA.context.event(timing = false) }
+    private val landed = List(slots) { cudaB.context.event(timing = false) }
 
     private class Timer(val snapStart: CudaDriver.CudaEvent, val snapEnd: CudaDriver.CudaEvent,
                         val tripStart: CudaDriver.CudaEvent, val tripEnd: CudaDriver.CudaEvent)
     private val timers = List(4) { Timer(cudaA.context.event(), cudaA.context.event(), cudaA.context.event(), cudaA.context.event()) }
     private val pendingTimers = ArrayDeque<Pair<Int, Long>>()
 
-    // Per link, so a renderer can send over one link and receive over another (both directions of a pair).
-    private val sendKey = "gpulink:send:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
-    private val receiveKey = "gpulink:receive:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
-
-    private val lock = Any()
+    private val lock = Object()
     private val mirrors = ConcurrentHashMap<String, Mirror>()
     @Volatile private var closed = false
+    @Volatile private var failure: Throwable? = null
+
+    // A's frames to copy, in order, for the sender; copies whose trip is queued, for the receiver.
+    private val toSend = java.util.concurrent.LinkedBlockingQueue<Long>()
+    private val toLand = java.util.concurrent.LinkedBlockingQueue<Long>()
+    private var lastQueued = 0L          // the last A frame queued for a copy
+    @Volatile private var landedCopies = 0L
 
     /** A's frames so far, the value A's latest frame signals on its "written" timeline. */
     var framesA = 0L; private set
     /** B's frames so far. */
     var framesB = 0L; private set
-    /** Copies started so far: one at the end of every frame of A once there is a mirror. */
-    var copies = 0L; private set
-    /** The copy renderer B's latest frame draws from: [copies] minus [lag], once B has caught up. */
+    /** Copies whose trip has been queued so far. A copy is numbered by the frame of A it copies. */
+    @Volatile var copies = 0L; private set
+    /** The copy (the frame of A) renderer B's latest frame draws from: A's frames minus [lag], once there is one. */
     var copySeenByB = 0L; private set
-    private val frameOfCopy = LongArray(8)
-    /**
-     * The frame of A whose contents renderer B's latest frame draws from (0 before the first): its
-     * [framesA] at the time. A smoke checks against this, and an inspector can show it.
-     */
-    val frameSeenByB: Long get() = synchronized(lock) { if (copySeenByB == 0L) 0L else frameOfCopy[(copySeenByB % frameOfCopy.size).toInt()] }
+    /** The frame of A whose contents renderer B's latest frame draws from (0 before the first). */
+    val frameSeenByB: Long get() = copySeenByB
 
     /**
      * Timings measured on A's streams by CUDA events. The snapshot is what A's next frame waits for;
@@ -138,8 +142,11 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             lastSnapMs, if (timedCopies > 0) snapMsTotal / timedCopies else 0.0)
     }
 
+    private val sender: Thread
+    private val receiver: Thread
+
     init {
-        require(lag == 0 || lag == 1) { "GpuLink lag is 0 or 1 frames, not $lag" }
+        require(lag in 0..3) { "GpuLink lag is 0 to 3 frames, not $lag" }
         val devA = cudaA.device
         val devB = cudaB.device
         path = when {
@@ -153,15 +160,21 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         }
         a.renderList.preTargets[sendKey] = Send()
         b.renderList.preTargets[receiveKey] = Receive()
+        sender = Thread({ pump { sendLoop() } }, "gpulink-send ${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}").apply { isDaemon = true; start() }
+        receiver = Thread({ pump { landLoop() } }, "gpulink-land ${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}").apply { isDaemon = true; start() }
         println("GpuLink: ${devA.name} (GPU-${devA.uuidString}) -> ${devB.name} (GPU-${devB.uuidString}), path $path, lag $lag")
     }
+
+    // Per link, so a renderer can send over one link and receive over another (both directions of a pair).
+    private val sendKey get() = "gpulink:send:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
+    private val receiveKey get() = "gpulink:receive:${a.physicalDevice.enumerationIndex}->${b.physicalDevice.enumerationIndex}:${System.identityHashCode(this)}"
 
     /**
      * A buffer pair of [bytes], [Mirror.a] on renderer A and [Mirror.b] on renderer B, with [b]
      * [Mirror.b] following [a][Mirror.a] [lag] frames behind. The same [name] returns the same pair
      * until [bytes] changes. Both are device-local storage buffers with device addresses, usable as
-     * vertex buffers and as copy sources and destinations. Each mirror also holds two snapshot slots
-     * on A and two landing slots on B of the same size.
+     * vertex buffers and as copy sources and destinations. Each mirror also holds snapshot slots on
+     * A and landing slots on B of the same size. Make mirrors before the frames that use them.
      */
     fun mirror(name: String, bytes: Long): Mirror {
         check(!closed) { "This GpuLink is closed" }
@@ -170,8 +183,8 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             mirrors.remove(name)?.let { old -> drain(); old.closeSlots() }
             val sharedA = cudaA.sharedBuffer("gpulink:$name", bytes)
             val sharedB = cudaB.sharedBuffer("gpulink:$name", bytes)
-            val snaps = List(SLOTS) { cudaA.context.allocate(bytes) }
-            val landings = List(SLOTS) { cudaB.context.allocate(bytes) }
+            val snaps = List(slots) { cudaA.context.allocate(bytes) }
+            val landings = List(slots) { cudaB.context.allocate(bytes) }
             return Mirror(name, bytes, sharedA, sharedB, snaps, landings).also { mirrors[name] = it }
         }
     }
@@ -187,68 +200,108 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         internal fun closeSlots() { (snaps + landings).forEach { runCatching { it.close() } } }
     }
 
-    /** Recorded into each of A's frames: wait for the last snapshot, then start this frame's copy. */
+    /** Recorded into each of A's frames: wait for the last snapshot, say when this frame is done, queue its copy. */
     private inner class Send : Target {
         override fun render(command: CommandBuffer, index: Int) {
             if (closed) return
+            failure?.let { throw IllegalStateException("GpuLink stopped: $it", it) }
             synchronized(lock) {
                 // Do not overwrite A's buffers until the last snapshot has read them; say when this frame is done.
-                a.externalGraphicsSync(command, aSnapped.handle, copies, wait = true)
+                a.externalGraphicsSync(command, aSnapped.handle, lastQueued, wait = true)
                 framesA++
                 a.externalGraphicsSync(command, aWritten.handle, framesA, wait = false)
                 if (mirrors.isEmpty()) return
-
-                val copy = copies + 1
-                val slot = (copy % SLOTS).toInt()
-                val timer = timers[(copy % timers.size).toInt()]
-
-                // Snapshot, once this frame has written and the trip two copies ago has left the slot.
-                cudaAWritten.wait(snapStream, framesA)
-                snapStream.waitFor(tripped[slot])
-                timer.snapStart.record(snapStream)
-                for (m in mirrors.values) snapStream.copyPeer(m.snaps[slot].pointer, cudaA.context, m.sharedA.pointer, cudaA.context, m.bytes)
-                timer.snapEnd.record(snapStream)
-                cudaASnapped.signal(snapStream, copy)
-                snapped[slot].record(snapStream)
-
-                // The trip, once the snapshot is in and B has landed what last used this landing slot.
-                tripStream.waitFor(snapped[slot])
-                tripStream.waitFor(landed[slot])
-                timer.tripStart.record(tripStream)
-                for (m in mirrors.values) tripStream.copyPeer(m.landings[slot].pointer, cudaB.context, m.snaps[slot].pointer, cudaA.context, m.bytes)
-                timer.tripEnd.record(tripStream)
-                tripped[slot].record(tripStream)
-
-                copies = copy
-                frameOfCopy[(copy % frameOfCopy.size).toInt()] = framesA
-                pendingTimers.addLast((copy % timers.size).toInt() to copy)
-                collectTimings()
+                lastQueued = framesA
+                toSend.put(framesA)
             }
         }
     }
 
-    /** Recorded into each of B's frames: land the copy this frame is due, and wait for it. */
+    /** Recorded into each of B's frames: wait for the copy this frame is due, and say when the frame is done. */
     private inner class Receive : Target {
         override fun render(command: CommandBuffer, index: Int) {
             if (closed) return
+            failure?.let { throw IllegalStateException("GpuLink stopped: $it", it) }
             synchronized(lock) {
-                val due = copies - lag
-                if (due > copySeenByB && mirrors.isNotEmpty()) {
-                    val slot = (due % SLOTS).toInt()
-                    // Once the trip has filled the slot and B's frames so far are done reading b.
-                    landStream.waitFor(tripped[slot])
-                    cudaBRead.wait(landStream, framesB)
-                    for (m in mirrors.values) landStream.copyPeer(m.sharedB.pointer, cudaB.context, m.landings[slot].pointer, cudaB.context, m.bytes)
-                    cudaBLanded.signal(landStream, due)
-                    landed[slot].record(landStream)
-                    copySeenByB = due
-                }
+                val due = lastQueued - lag
+                if (due > copySeenByB) copySeenByB = due
                 if (copySeenByB > 0) b.externalGraphicsSync(command, bLanded.handle, copySeenByB, wait = true)
                 framesB++
                 b.externalGraphicsSync(command, bRead.handle, framesB, wait = false)
             }
         }
     }
+
+    // The sender: for each frame of A, once it has finished, its snapshot and then its trip.
+    private fun sendLoop() {
+        while (!closed) {
+            val k = toSend.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
+            if (!waitTimeline(a, aWritten, k)) return
+            val slot = (k % slots).toInt()
+            // The slot's previous copy has to have left it: its trip, and its landing on B.
+            if (k > slots) {
+                synchronized(lock) { while (landedCopies < k - slots && !closed) lock.wait(100) }
+                if (closed) return
+                tripped[slot].synchronize()
+                landed[slot].synchronize()
+            }
+            val current = synchronized(lock) { mirrors.values.toList() }
+            val timer = timers[(k % timers.size).toInt()]
+            timer.snapStart.record(snapStream)
+            for (m in current) snapStream.copyPeer(m.snaps[slot].pointer, cudaA.context, m.sharedA.pointer, cudaA.context, m.bytes)
+            timer.snapEnd.record(snapStream)
+            cudaASnapped.signal(snapStream, k)
+            snapped[slot].record(snapStream)
+            tripStream.waitFor(snapped[slot])
+            timer.tripStart.record(tripStream)
+            for (m in current) tripStream.copyPeer(m.landings[slot].pointer, cudaB.context, m.snaps[slot].pointer, cudaA.context, m.bytes)
+            timer.tripEnd.record(tripStream)
+            tripped[slot].record(tripStream)
+            synchronized(lock) {
+                copies = k
+                pendingTimers.addLast((k % timers.size).toInt() to k)
+                collectTimings()
+            }
+            toLand.put(k)
+        }
+    }
+
+    // The receiver: for each trip, once it has arrived and B has finished the frame that last read b, the landing.
+    private fun landLoop() {
+        while (!closed) {
+            val k = toLand.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
+            val slot = (k % slots).toInt()
+            tripped[slot].synchronize()
+            // B's frames take their copy lag frames behind A (the renderers take turns): copy k-1 was read by B's frame k-1+lag.
+            if (k - 1 + lag > 0 && !waitTimeline(b, bRead, k - 1 + lag)) return
+            val current = synchronized(lock) { mirrors.values.toList() }
+            for (m in current) landStream.copyPeer(m.sharedB.pointer, cudaB.context, m.landings[slot].pointer, cudaB.context, m.bytes)
+            cudaBLanded.signal(landStream, k)
+            landed[slot].record(landStream)
+            synchronized(lock) { landedCopies = k; lock.notifyAll() }
+        }
+    }
+
+    private fun pump(body: () -> Unit) {
+        try { body() } catch (t: Throwable) {
+            if (!closed) { failure = t; System.err.println("GpuLink stopped: $t") }
+        }
+    }
+
+    // Waits on the CPU until [semaphore] reaches [value]; false if the link closed first.
+    private fun waitTimeline(r: Renderer, semaphore: ExportedTimelineSemaphore, value: Long): Boolean =
+        org.lwjgl.system.MemoryStack.stackPush().use { s ->
+            val info = org.lwjgl.vulkan.VkSemaphoreWaitInfo.calloc(s).`sType$Default`()
+                .semaphoreCount(1).pSemaphores(s.longs(semaphore.handle)).pValues(s.longs(value))
+            while (!closed) {
+                when (val rc = org.lwjgl.vulkan.VK12.vkWaitSemaphores(r.device.vkDevice, info, 100_000_000L)) {
+                    org.lwjgl.vulkan.VK10.VK_SUCCESS -> return@use true
+                    org.lwjgl.vulkan.VK10.VK_TIMEOUT -> {}
+                    else -> throw IllegalStateException("vkWaitSemaphores returned $rc")
+                }
+            }
+            false
+        }
 
     // Read every finished timing, oldest first. A timer is reused after timers.size copies, so a
     // timing still pending then is dropped rather than read from re-recorded events.
@@ -276,6 +329,9 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     override fun close() {
         if (closed) return
         closed = true
+        synchronized(lock) { lock.notifyAll() }
+        runCatching { sender.join(2000) }
+        runCatching { receiver.join(2000) }
         a.renderList.preTargets.remove(sendKey)
         b.renderList.preTargets.remove(receiveKey)
         drain()
@@ -284,7 +340,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         mirrors.values.forEach { it.closeSlots() }
         timers.forEach { t -> listOf(t.snapStart, t.snapEnd, t.tripStart, t.tripEnd).forEach { runCatching { it.close() } } }
         (snapped + tripped + landed).forEach { runCatching { it.close() } }
-        listOf(cudaAWritten, cudaASnapped, cudaBLanded, cudaBRead).forEach { runCatching { it.close() } }
+        listOf(cudaASnapped, cudaBLanded).forEach { runCatching { it.close() } }
         listOf(snapStream, tripStream, landStream).forEach { runCatching { it.close() } }
         listOf(aWritten, aSnapped, bLanded, bRead).forEach { runCatching { it.close() } }
         links.remove(a to b, this)

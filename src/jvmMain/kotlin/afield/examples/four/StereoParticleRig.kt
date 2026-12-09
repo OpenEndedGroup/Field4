@@ -107,7 +107,7 @@ object StereoParticleRig {
     private const val STATE_BYTES = 32L
     private const val HISTORY_HEADER = 16L
     private const val SAMPLED = 32
-    private const val LEFT_RING = 5
+    private const val LEFT_RING = 6
 
     /** Runs `frames` frame pairs, checks the last one, and exits 0 if everything held. */
     @JvmStatic
@@ -157,6 +157,12 @@ object StereoParticleRig {
          * composite goes to a 10-bit swapchain when the screen offers one (under X: depth 30).
          */
         val tenBit = opts["tenBit"].let { it == "1" || it == "true" }
+        /**
+         * How many frames behind each link's receiver draws: A to B (`lagToB`, 1) and B to A
+         * (`lagToA`, 2). Two on the way back means card A never waits for card B's newest eye.
+         */
+        val lagToB: Int = opts["lagToB"]?.toInt() ?: 1
+        val lagToA: Int = opts["lagToA"]?.toInt() ?: 2
         val ipd: Float = opts["ipd"]?.toFloat() ?: 0.064f
         val ringRadius: Float = opts["ring"]?.toFloat() ?: 3f
         private val defines = if (!ods) "" else {
@@ -228,6 +234,9 @@ object StereoParticleRig {
         private val leftRead: VulkanBuffer
         private val rightRead: VulkanBuffer
         private var tLast = System.nanoTime()
+        // Each eye's render pass, timed on its own card (sampled every 60 frames).
+        private var leftEyeTarget: RenderToTexture? = null
+        private var rightEyeTarget: RenderToTexture? = null
 
         init {
             // Card A presents. With outputs, every one of its swapchains joins NVIDIA's present barrier.
@@ -251,7 +260,7 @@ object StereoParticleRig {
                     val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c), presents = false) }
                         .onFailure { e -> report("no renderer on GPU $c: ${e.message}") }.getOrNull()
                     val l = r?.let {
-                        runCatching { GpuLink.between(a, it) to GpuLink.between(it, a) }
+                        runCatching { GpuLink.between(a, it, lag = lagToB) to GpuLink.between(it, a, lag = lagToA) }
                             .onFailure { e -> report("no link with ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
                     }
                     if (l != null) { foundWindow = w; foundRenderer = r; foundLinks = l; break }
@@ -291,6 +300,8 @@ object StereoParticleRig {
             a.renderList.preTargets["rig:history-barrier"] = barrier()
             var packSlot = 0
             val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery, tenBit)
+            leftEye.profileGpu = true
+            leftEyeTarget = leftEye
             val packLeft = if (tenBit) packPass(a, leftEye, eyeW, eyeH) { leftRing[packSlot] } else null
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
@@ -314,6 +325,8 @@ object StereoParticleRig {
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
             val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery, tenBit)
+            rightEye.profileGpu = true
+            rightEyeTarget = rightEye
             val packRight = if (tenBit) packPass(right, rightEye, eyeW, eyeH) { rightPixelsB } else null
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
@@ -378,7 +391,9 @@ object StereoParticleRig {
                     "; $name %d MB in %.2f ms (%.1f GB/s), $waiter waits %.2f ms"
                         .format(it.bytesPerCopy / 1_000_000, it.meanCopyMs, it.gigabytesPerSecond, it.meanSnapshotMs)
                 } ?: ""
-                status = "frame $frames: %.1f frame pairs/s".format(fps) + leg("A→B", toB, "A") + leg("B→A", toA, "B") +
+                val eyeMs = listOf(leftEyeTarget, rightEyeTarget).map { t -> t?.gpuSample?.milliseconds?.let { "%.1f".format(it) } ?: "?" }
+                status = "frame $frames: %.1f frame pairs/s".format(fps) + "; eye GPU ms: left (A) ${eyeMs[0]}, right (B) ${eyeMs[1]}" +
+                    leg("A→B", toB, "A") + leg("B→A", toA, "B") +
                     (if (b != null) "; composite shows step ${frameA - compositeStep} frames old${if (pairedExactly) "" else " (not yet paired)"}" else "")
                 report(status)
             }
