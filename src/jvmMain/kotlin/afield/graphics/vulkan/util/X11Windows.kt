@@ -65,7 +65,8 @@ fun useX11Display(display: String): String? {
 /**
  * Takes this window away from the window manager and puts it at [x], [y], [width] x [height] in
  * its X screen's pixels: it is unmapped, moved out of the window manager's frame onto the root,
- * marked override-redirect and mapped again. The window manager then neither decorates it nor fits
+ * marked override-redirect and mapped again, and Field holds it at that size from then on (a
+ * resize the window manager made on the way, and reported, is undone). The window manager then neither decorates it nor fits
  * it to one monitor, so it can cover a whole multi-output screen exactly. It also takes no keyboard
  * focus from the window manager: control it from Field's editor. Give the window the same size as its
  * `initialDimensions` and do this before making its renderer, so the swapchain is made at that size.
@@ -88,4 +89,8 @@ fun Window.bypassWindowManager(x: Int, y: Int, width: Int, height: Int) {
         x11("XMoveResizeWindow", JAVA_INT, ADDRESS, JAVA_LONG, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT).invokeWithArguments(dpy, win, x, y, width, height)
         sync.invokeWithArguments(dpy, 0)
     }
+    // The window manager may already have resized the window (fitted it to one monitor) and GLFW
+    // reported that: take those reports now, then hold the size this window really has.
+    GLFW.glfwPollEvents()
+    fixSize(width, height)
 }
