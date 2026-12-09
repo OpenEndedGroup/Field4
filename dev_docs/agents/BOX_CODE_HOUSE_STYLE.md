@@ -43,6 +43,9 @@ For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PAS
   in scope already. The exception is inside `with(Functions) { … }`, where bare `sin(t)` is the
   `Fn` oscillator and `kotlin.math.sin(t)` is what you mean. `checkBoxIdioms` enforces this
   (`qualified-math`) and leaves those blocks alone.
+- **Do not name a local after a math function you also call.** `val floor = fline { … floor(x) … }`
+  leaves the reader (and, for a lambda or a local `fun` whose parameters fit, the compiler) to guess
+  which `floor` is meant; call the line `ground`. `checkBoxIdioms` fails on it (`math-name-shadow`).
 - **Tables and code listings in output are `markdown(…)`, not hand-built HTML.** Use a heading per
   row, a fenced `~~~kotlin` block per program, and `:::row` … `---` … `:::end` for side-by-side
   columns. Do not use a `pre()` helper or inline `style=` colours. `Box.markdown`

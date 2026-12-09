@@ -601,7 +601,7 @@ loop {
     if (i != shown) {
         val c = crawler.frames[i].center
         // A tick every unit, so the floor slides past as the view follows.
-        val floor = fline {
+        val ground = fline {
             moveTo(c.x - 5f, 0f)
             lineTo(c.x + 5f, 0f)
             for (x in floor(c.x - 5f).toInt()..ceil(c.x + 5f).toInt()) {
@@ -611,7 +611,7 @@ loop {
         }
             .apply { color = vec(0.5, 0.45, 0.4, 1.0) }
         showPlane(
-            [floor] + crawler.frameLines(i, trailLength = crawler.frames.size, alignNetMotionToPositiveX = false),
+            [ground] + crawler.frameLines(i, trailLength = crawler.frames.size, alignNetMotionToPositiveX = false),
             title =
                 "cycle %d of 24: %.1f along the floor"
                     .format(i * 24 / crawler.frames.size + 1, c.x - crawler.frames[0].center.x),
