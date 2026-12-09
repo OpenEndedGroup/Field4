@@ -211,10 +211,14 @@ class Window @JvmOverloads constructor(
 
         check(GLFWVulkan.glfwVulkanSupported()) { "Cannot find a compatible Vulkan installable client driver (ICD)" }
 
-        val vidMode = requirePrimaryVideoMode(GLFW::glfwGetPrimaryMonitor, GLFW::glfwGetVideoMode)
-        width = vidMode.width()
-        vidMode.refreshRate().takeIf { it > 0 }?.let { refreshRateHz = it }
-        height = vidMode.height()
+        // A window that is never shown on a monitor (a direct display's control surface) or is given
+        // its size does not need one, so a rig whose only monitors are its own displays still opens.
+        val needsMonitor = directDisplay == null && initialDimensions == null
+        val vidMode = if (needsMonitor) requirePrimaryVideoMode(GLFW::glfwGetPrimaryMonitor, GLFW::glfwGetVideoMode)
+            else GLFW.glfwGetPrimaryMonitor().takeIf { it != MemoryUtil.NULL }?.let { GLFW.glfwGetVideoMode(it) }
+        width = vidMode?.width() ?: 640
+        vidMode?.refreshRate()?.takeIf { it > 0 }?.let { refreshRateHz = it }
+        height = vidMode?.height() ?: 360
 
         initialDimensions?.let {
             width = it.w.i
@@ -243,7 +247,7 @@ class Window @JvmOverloads constructor(
             GLFW.glfwSetWindowSize(windowHandle, it.w.i, it.h.i)
         }
 
-        if (initialDimensions == null && !fullscreen && directDisplay == null) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
+        if (vidMode != null && initialDimensions == null && !fullscreen && directDisplay == null) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
 
         // Ensure initial width/height reflect framebuffer pixels (HiDPI / Retina).
         // The framebuffer callback may not fire until the first event poll, but swapchain/RTT sizing
