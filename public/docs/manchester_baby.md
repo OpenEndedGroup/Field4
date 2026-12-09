@@ -101,7 +101,7 @@ the same search for the highest factor of 36, four instructions to a frame: the 
 instruction the Baby is on, rows 28 and 29 count down as `b` and `r`, and it stops on line 15
 with 18 in row 28.
 
-```diffstatic_runner {data-lang=kotlin video="assets/manchester_baby/running.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="180" embed=true name="baby-running-video" alt="The Baby's CRT store animated while the highest-factor search for 36 runs: the amber current-instruction row hops between the program's lines while the rows holding b and r below change, until it stops on line 15 with 18 in row 28"}
+```diffstatic_runner {data-lang=kotlin video="assets/manchester_baby/running.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="180" embed=true name="baby-running-video" alt="The Baby's CRT store animated while the highest-factor search for 36 runs: the amber current-instruction row hops between the program's lines while the rows holding b and r below change as the search runs"}
 :::static
 import afield.lang.emu.*
 
