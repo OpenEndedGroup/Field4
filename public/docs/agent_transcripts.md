@@ -109,7 +109,8 @@ See [Busy Beavers](busy_beaver.md).
 
 **The Manchester Baby in a box.** A countdown and the 1948 highest-factor search assembled from a
 string, run on a Field-native SSEM core, listed word by word, drawn as the 32×32 CRT store, and
-asked which instruction last wrote a store line. See [The Manchester Baby](manchester_baby.md).
+asked which instruction last wrote a store line; then the CRT animated while it runs, and an
+8080 Altair printing hello world to its terminal. See [The Manchester Baby](manchester_baby.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/manchester_baby/metadata.edn)
 

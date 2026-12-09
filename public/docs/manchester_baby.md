@@ -94,18 +94,153 @@ println(baby.listing())
 lines(baby.crt(), w = 340.0, h = 360.0)
 ```
 
+## Watching it run
+
+`step()` runs one instruction, so a `frames` loop can redraw the store every few of them. This is
+the same search for the highest factor of 36, four instructions to a frame: the amber row is the
+instruction the Baby is on, rows 28 and 29 count down as `b` and `r`, and it stops on line 15
+with 18 in row 28.
+
+```diffstatic_runner {data-lang=kotlin video="assets/manchester_baby/running.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="8" fps="20" timeout="180" embed=true name="baby-running-video" alt="The Baby's CRT store animated while the highest-factor search for 36 runs: the amber current-instruction row hops between the program's lines while the rows holding b and r below change, until it stops on line 15 with 18 in row 28"}
+:::static
+import afield.lang.emu.*
+
+val source = """
+    01 LDN 27   ; r = N
+    02 STO 31
+    03 LDN 31
+    04 STO 29
+    05 LDN 29   ; r = r - b, until r < 0
+    06 STO 31
+    07 LDN 31
+    08 SUB 28
+    09 STO 29
+    10 CMP
+    11 JMP 23
+    12 LDN 29   ; A = -(r + b), the remainder negated
+    13 SUB 28
+    14 CMP
+    15 STP      ; remainder 0: b divides N
+    16 LDN 28   ; b = b - 1, start again
+    17 STO 31
+    18 LDN 31
+    19 SUB 30
+    20 STO 28
+    21 JMP 22
+    22 NUM 0
+    23 NUM 4
+    27 NUM 36
+    28 NUM 35
+    30 NUM 1
+"""
+val baby = SsemMachine(Ssem.assemble(source))
+println("running the highest-factor search for 36")
+frames {
+    while (!baby.stopped) {
+        repeat(4) { baby.step() }
+        lines(baby.crt(), w = 340.0, h = 360.0)
+        delay(50)
+    }
+}
+```
+
+## Where a value came from
+
+Every `STO` is recorded in `writes`, so for any store line you can ask which instruction last
+wrote it and when. Pass that write to `crt(trace = ...)` and the picture outlines the written row
+and the `STO` that wrote it, joined by a bracket on the right:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/trace.png" capture="box" open-outputs="true" wait="3.0" padding="20" alt="The Baby's CRT after the search for 36 has stopped, with two rows outlined in blue: line 20, the STO 28 instruction, and line 28, which holds 18, joined by a bracket on the right with an arrow pointing into row 28"}
+:::static
+import afield.lang.emu.*
+
+val source = """
+    01 LDN 27   ; r = N
+    02 STO 31
+    03 LDN 31
+    04 STO 29
+    05 LDN 29   ; r = r - b, until r < 0
+    06 STO 31
+    07 LDN 31
+    08 SUB 28
+    09 STO 29
+    10 CMP
+    11 JMP 23
+    12 LDN 29   ; A = -(r + b), the remainder negated
+    13 SUB 28
+    14 CMP
+    15 STP      ; remainder 0: b divides N
+    16 LDN 28   ; b = b - 1, start again
+    17 STO 31
+    18 LDN 31
+    19 SUB 30
+    20 STO 28
+    21 JMP 22
+    22 NUM 0
+    23 NUM 4
+    27 NUM 36
+    28 NUM 35
+    30 NUM 1
+"""
+val baby = SsemMachine(Ssem.assemble(source))
+baby.run()
+val w = baby.lastWriteTo(28)!!
+println("store[28] = " + baby.store[28] + ", written by the STO on line " + w.fromLine + " at step " + w.step + " (was " + w.old + ")")
+lines(baby.crt(trace = w), w = 370.0, h = 360.0)
+```
+
+## An 8080 and the Altair terminal
+
+`I8080` is the same idea for the Intel 8080 in an Altair 8800: `I8080.assemble` takes ordinary
+8080 assembly with labels, `EQU`, `ORG` and `DB`, and `I8080Machine` runs it with an 88-SIO serial
+board on ports 0 and 1. Waiting on the status port and writing to the data port is how an Altair
+program talks to its terminal, and what it writes collects in `terminal`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/altair_hello.png" capture="box" open-outputs="true" wait="3.0" padding="20" alt="A dark terminal panel in the box output reading HELLO, WORLD and, on the next line, THIS IS AN 8080 IN A FIELD BOX"}
+:::static
+import afield.lang.emu.*
+
+val source = """
+            LXI H, msg
+    next:   MOV A, M
+            ORA A
+            JZ done
+    wait:   IN 0          ; 88-SIO status: bit 7 low when the terminal can take a byte
+            ANI 80h
+            JNZ wait
+            MOV A, M
+            OUT 1         ; 88-SIO data: one character to the terminal
+            INX H
+            JMP next
+    done:   HLT
+    msg:    DB "HELLO, WORLD", 13, 10, "THIS IS AN 8080 IN A FIELD BOX", 13, 10, 0
+"""
+val altair = I8080Machine(I8080.assemble(source))
+println("halted after " + altair.run() + " instructions")
+display(
+    "terminal",
+    "<pre style='background:#101010;color:#f0f0f0;font:16px monospace;padding:14px;margin:0'>" +
+        altair.terminal.toString().replace("\r", "") + "</pre>",
+)
+println(altair.dump(0, 64))
+```
+
+The core covers every documented 8080 instruction except `DAA`, and does not keep the auxiliary
+carry flag; `writes` records every memory write the way the Baby's does. `input` holds characters
+for the program to read with `IN 1`.
+
 ??? aside "Why not emuStudio"
     This page came from a plan to host [emuStudio](https://www.emustudio.net/) 0.50 (GPL-3.0) in
     process. Only its plugin API, `net.emustudio:emulib`, is on Maven Central; the CPU, memory and
     assembler plugins ship inside the release zip and are wired together by emuStudio's own
     application context, so hosting them would mean vendoring unpinned jars. The Baby's
-    instruction set is small enough to write from the 1948 description instead, and no emuStudio
-    code is copied here. An 8080 Altair and a ZX Spectrum are still open.
+    instruction set is small enough to write from the 1948 description instead, and the 8080 from
+    Intel's; no emuStudio code is copied here. A ZX Spectrum and its AY chip are still open.
 
 ## Where to go next
 
 * Open the [manchester_baby](agent_transcripts.md#manchester_baby) starting point for both programs
-  in one document.
+  and the Altair in one document.
 * [Busy Beavers](busy_beaver.md) for another very small computer, run to the end and drawn whole.
 * The [University of Manchester's Baby pages](https://www.cs.manchester.ac.uk/about/history/baby/)
   for the machine's history and the reconstruction.
