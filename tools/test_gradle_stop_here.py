@@ -1,6 +1,7 @@
 """`./gradlew --stop` stops this checkout's JVMs only (tools/gradle_stop_here.py)."""
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -63,17 +64,35 @@ class GradlewTest(unittest.TestCase):
         self.assertEqual(seen.read_text().split(), [str(REPO / "tools" / "gradle_stop_here.py"), "--checkout", str(REPO)])
 
     def test_a_private_gradle_home_gets_gradles_own_stop(self):
-        # The lander stops its own daemons with GRADLE_USER_HOME=~/.field4/lander-gradle-home ./gradlew --stop.
-        bin_dir = Path(tempfile.mkdtemp())
-        seen = bin_dir / "seen"
-        fake = bin_dir / "python3"
-        fake.write_text(f"#!/bin/sh\necho called > {seen}\n")
-        fake.chmod(0o755)
-        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
-                   GRADLE_USER_HOME=str(bin_dir / "private-gradle-home"))
-        env.pop("AFIELD_GRADLE_STOP_ALL", None)
-        subprocess.run([str(REPO / "gradlew"), "--stop"], env=env, timeout=600, capture_output=True)
-        self.assertFalse(seen.exists())
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            bin_dir = home / "bin"
+            bin_dir.mkdir()
+            helper = bin_dir / "python3"
+            helper.write_text("#!/bin/sh\nexit 99\n")
+            helper.chmod(0o755)
+
+            # Run the real wrapper with a stand-in for its provisioned JVM. Testing
+            # delegation to Gradle does not require a Gradle distribution.
+            wrapper = REPO / "gradlew"
+            targets = re.findall(r"JVM_URL=(\S+)\s+JVM_TARGET_DIR=\$BUILD_DIR/(\S+)", wrapper.read_text())
+            self.assertTrue(targets)
+            for url, directory in targets:
+                jdk = home / ".field4" / "gradle-jvm" / directory
+                java = jdk / "bin" / "java"
+                java.parent.mkdir(parents=True)
+                java.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+                java.chmod(0o755)
+                (jdk / ".flag").write_text(url + "\n")
+
+            env = dict(os.environ, HOME=str(home),
+                       PATH=f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+                       GRADLE_USER_HOME=str(home / "private-gradle-home"))
+            env.pop("AFIELD_GRADLE_STOP_ALL", None)
+            result = subprocess.run([str(wrapper), "--stop"], env=env, check=True,
+                                    timeout=10, capture_output=True, text=True)
+            self.assertIn(str(REPO / "gradle" / "wrapper" / "gradle-wrapper.jar"), result.stdout.splitlines())
+            self.assertEqual(result.stdout.splitlines()[-1], "--stop")
 
 
 if __name__ == "__main__":
