@@ -27,7 +27,12 @@ import org.lwjgl.vulkan.KHRDisplay.*
  * closest refresh rate among those; otherwise the highest.
  *
  * Under X11 the display is leased from the X server (`VK_EXT_acquire_xlib_display`), which the
- * server only does for an output it is not using for the desktop; with no window system on those
+ * server only does for an output it is not using for the desktop (`xrandr --output DP-6 --off`).
+ * There [display] names the RandR output (`DP-6`, as `xrandr` prints it): NVIDIA lists no displays
+ * through `VK_KHR_display` while X runs, so the display is found from its output instead. A card
+ * the X server does not drive at all (X confined to another GPU) lists its own displays, and they
+ * need no lease: that is how NVIDIA drives ordinary monitors directly, since under X it leases only
+ * headsets; with no window system on those
  * outputs at all (a text console) nothing needs acquiring. NVIDIA Mosaic, set up in the driver, makes
  * several outputs of one card one display, which is how a 12k-wide eye is a single swapchain.
  */
@@ -52,12 +57,16 @@ data class DirectDisplay(val display: String? = null, val width: Int = 0, val he
             display.all { it.isDigit() } -> all.getOrNull(display.toInt())
             else -> all.firstOrNull { it.name.contains(display, ignoreCase = true) }
         } ?: throw IllegalStateException("Direct display ${display ?: "(first)"} not found on ${device.describe()}. Displays there:\n${listing()}")
+        return info to chooseMode(info)
+    }
+
+    /** The mode of [info] that [width], [height] and [refreshHz] pick. */
+    fun chooseMode(info: Info): Mode {
         val sized = info.modes.filter { (width == 0 || it.width == width) && (height == 0 || it.height == height) }
         if (sized.isEmpty()) throw IllegalStateException("Display '${info.name}' has no ${width}x$height mode. It offers:\n  $info")
         val largest = sized.maxOf { it.width.toLong() * it.height }
         val candidates = if (width == 0 && height == 0) sized.filter { it.width.toLong() * it.height == largest } else sized
-        val mode = if (refreshHz > 0) candidates.minBy { kotlin.math.abs(it.refreshHz - refreshHz) } else candidates.maxBy { it.refreshHz }
-        return info to mode
+        return if (refreshHz > 0) candidates.minBy { kotlin.math.abs(it.refreshHz - refreshHz) } else candidates.maxBy { it.refreshHz }
     }
 
     companion object {
@@ -74,15 +83,21 @@ data class DirectDisplay(val display: String? = null, val width: Int = 0, val he
             vkGetPhysicalDeviceDisplayPropertiesKHR(pd, n, props)
             (0 until props.capacity()).map { i ->
                 val p = props[i]
-                val m = s.mallocInt(1)
-                vkGetDisplayModePropertiesKHR(pd, p.display(), m, null)
-                val modes = VkDisplayModePropertiesKHR.calloc(m[0], s)
-                vkGetDisplayModePropertiesKHR(pd, p.display(), m, modes)
                 Info(i, p.displayNameString() ?: "display $i", p.display(), p.physicalResolution().width(), p.physicalResolution().height(),
-                    (0 until modes.capacity()).map { j ->
-                        val mp = modes[j]
-                        Mode(mp.displayMode(), mp.parameters().visibleRegion().width(), mp.parameters().visibleRegion().height(), mp.parameters().refreshRate() / 1000.0)
-                    })
+                    modesOf(device, p.display()))
+            }
+        }
+
+        /** The modes the display [handle] on [device] offers. */
+        fun modesOf(device: PhysicalDevice, handle: Long): List<Mode> = MemoryStack.stackPush().use { s ->
+            val pd = device.vkPhysicalDevice
+            val m = s.mallocInt(1)
+            vkGetDisplayModePropertiesKHR(pd, handle, m, null)
+            val modes = VkDisplayModePropertiesKHR.calloc(m[0], s)
+            vkGetDisplayModePropertiesKHR(pd, handle, m, modes)
+            (0 until modes.capacity()).map { j ->
+                val mp = modes[j]
+                Mode(mp.displayMode(), mp.parameters().visibleRegion().width(), mp.parameters().visibleRegion().height(), mp.parameters().refreshRate() / 1000.0)
             }
         }
     }
@@ -108,8 +123,12 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
             vkSurface = glfwSurface(window.windowHandle)
             return
         }
-        val (info, mode) = choice.resolve(physicalDevice)
-        acquire(info)
+        val named = choice.display?.takeIf { it.isNotEmpty() && !it.all { c -> c.isDigit() } }
+        // Under X, a display on a card X drives is leased from X, found by its RandR name. A card X
+        // does not drive lists its displays itself and they need no lease.
+        val viaX = if (named != null && isX11() && xDrivesThisGpu()) acquireRandROutput(named) else null
+        val (info, mode) = viaX?.let { it to choice.chooseMode(it) }
+            ?: choice.resolve(physicalDevice).also { acquire(it.first) }
         vkSurface = createDisplaySurface(info, mode)
         display = info to mode
         window.adoptDisplaySize(mode.width, mode.height, kotlin.math.round(mode.refreshHz).toInt())
@@ -122,12 +141,49 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
         pSurface[0]
     }
 
+    private fun isX11() = runCatching { GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11 }.getOrDefault(false)
+
+    // Whether the X server drives this GPU: only then can the GPU present to an X window, and only
+    // then does X own its outputs. With X on another card (`AutoAddGPU` off), it owns none of them.
+    private fun xDrivesThisGpu(): Boolean = runCatching {
+        val pd = physicalDevice.vkPhysicalDevice
+        val props = physicalDevice.vkQueueFamilyProps
+        val family = (0 until props.capacity()).first { (props[it].queueFlags() and VK10.VK_QUEUE_GRAPHICS_BIT) != 0 }
+        GLFWVulkan.glfwGetPhysicalDevicePresentationSupport(pd.instance, pd, family)
+    }.getOrDefault(true)
+
+    // Under X the display behind a RandR output, leased from the X server. The output has to be off
+    // the desktop; an output wired to another GPU has no display on this one.
+    private fun acquireRandROutput(name: String): DirectDisplay.Info? = MemoryStack.stackPush().use { s ->
+        val pd = physicalDevice.vkPhysicalDevice
+        check(pd.capabilities.vkGetRandROutputDisplayEXT != 0L) {
+            "Running under X11, but the instance has no VK_EXT_acquire_xlib_display to find output '$name'"
+        }
+        val dpy = GLFWNativeX11.glfwGetX11Display()
+        val output = XRandROutputs.find(dpy, name) ?: throw IllegalStateException(
+            "X has no output named '$name'. It has: ${XRandROutputs.names(dpy).joinToString(", ")}")
+        val out = s.mallocLong(1)
+        afield.graphics.vulkan.util.vkCheck(EXTAcquireXlibDisplay.vkGetRandROutputDisplayEXT(pd, dpy, output, out), "vkGetRandROutputDisplayEXT($name)")
+        val handle = out[0]
+        if (handle == 0L) return null // not this GPU's output: look in its own list instead
+        val rc = EXTAcquireXlibDisplay.vkAcquireXlibDisplayEXT(pd, dpy, handle)
+        check(rc == VK10.VK_SUCCESS) {
+            "The X server would not lease output '$name' (vkAcquireXlibDisplayEXT returned $rc). It leases only an output it " +
+                "is not using for the desktop: xrandr --output $name --off"
+        }
+        acquired = true
+        DirectDisplay.Info(-1, name, handle, 0, 0, DirectDisplay.modesOf(physicalDevice, handle))
+    }
+
     // Under X11 the server owns every output it knows; lease this one. With no window system on the
     // output there is no owner and nothing to acquire.
     private fun acquire(info: DirectDisplay.Info) {
         val pd = physicalDevice.vkPhysicalDevice
-        val x11 = runCatching { GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11 }.getOrDefault(false)
-        if (!x11) return
+        if (!isX11()) return
+        if (!xDrivesThisGpu()) {
+            println("INFO: X does not drive ${physicalDevice.describe()}, so '${info.name}' needs no lease")
+            return
+        }
         check(pd.capabilities.vkAcquireXlibDisplayEXT != 0L) {
             "Running under X11, but the instance has no VK_EXT_acquire_xlib_display to lease '${info.name}' from the X server"
         }
@@ -188,4 +244,47 @@ class Surface private constructor(private val physicalDevice: PhysicalDevice) {
         val d = display
         if (acquired && d != null) runCatching { EXTDirectModeDisplay.vkReleaseDisplayEXT(physicalDevice.vkPhysicalDevice, d.first.handle) }
     }
+}
+
+/**
+ * The X server's RandR outputs, by name, over FFM (`libXrandr`): what `xrandr` lists, so that a
+ * direct display can be named the way `xrandr` names it.
+ */
+internal object XRandROutputs {
+    private val linker = java.lang.foreign.Linker.nativeLinker()
+    private val x11 by lazy { java.lang.foreign.SymbolLookup.libraryLookup("libX11.so.6", java.lang.foreign.Arena.global()) }
+    private val xrandr by lazy { java.lang.foreign.SymbolLookup.libraryLookup("libXrandr.so.2", java.lang.foreign.Arena.global()) }
+    private fun h(lib: java.lang.foreign.SymbolLookup, name: String, d: java.lang.foreign.FunctionDescriptor) =
+        linker.downcallHandle(lib.find(name).orElseThrow { UnsatisfiedLinkError("no $name") }, d)
+    private val L = java.lang.foreign.ValueLayout.JAVA_LONG
+    private val A = java.lang.foreign.ValueLayout.ADDRESS
+    private val rootWindow by lazy { h(x11, "XDefaultRootWindow", java.lang.foreign.FunctionDescriptor.of(L, A)) }
+    private val screenResources by lazy { h(xrandr, "XRRGetScreenResourcesCurrent", java.lang.foreign.FunctionDescriptor.of(A, A, L)) }
+    private val outputInfo by lazy { h(xrandr, "XRRGetOutputInfo", java.lang.foreign.FunctionDescriptor.of(A, A, A, L)) }
+    private val freeOutputInfo by lazy { h(xrandr, "XRRFreeOutputInfo", java.lang.foreign.FunctionDescriptor.ofVoid(A)) }
+    private val freeScreenResources by lazy { h(xrandr, "XRRFreeScreenResources", java.lang.foreign.FunctionDescriptor.ofVoid(A)) }
+
+    /** Every output's XID and name. */
+    fun all(display: Long): List<Pair<Long, String>> {
+        val dpy = java.lang.foreign.MemorySegment.ofAddress(display)
+        val root = rootWindow.invokeExact(dpy) as Long
+        // XRRScreenResources: timestamp, configTimestamp, int ncrtc, RRCrtc *crtcs, int noutput, RROutput *outputs, ...
+        val res = (screenResources.invokeExact(dpy, root) as java.lang.foreign.MemorySegment).reinterpret(64)
+        try {
+            val n = res.get(java.lang.foreign.ValueLayout.JAVA_INT, 32)
+            val outputs = res.get(A, 40).reinterpret(8L * n)
+            return (0 until n).map { i ->
+                val xid = outputs.getAtIndex(L, i.toLong())
+                // XRROutputInfo: timestamp, RRCrtc crtc, char *name, int nameLen, ...
+                val info = (outputInfo.invokeExact(dpy, res, xid) as java.lang.foreign.MemorySegment).reinterpret(32)
+                try {
+                    val len = info.get(java.lang.foreign.ValueLayout.JAVA_INT, 24)
+                    xid to String(info.get(A, 16).reinterpret(len.toLong()).toArray(java.lang.foreign.ValueLayout.JAVA_BYTE))
+                } finally { freeOutputInfo.invokeExact(info) }
+            }
+        } finally { freeScreenResources.invokeExact(res) }
+    }
+
+    fun find(display: Long, name: String): Long? = all(display).firstOrNull { it.second == name }?.first
+    fun names(display: Long): List<String> = all(display).map { it.second }
 }
