@@ -132,7 +132,8 @@ object StereoParticleRig {
         val overUnder = opts["layout"] == "over-under"
         /** Card B's outputs as direct displays, left to right (`outputs=DP-6,DP-0,...`); empty for one ordinary window. */
         val outputs: List<String> = opts["outputs"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-        val windowA = placedWindow("stereo rig: card A (left eye)", opts["windowA"], borderless = false)
+        // A small window at a given size, which needs no monitor: card A's is hidden when it does not present.
+        val windowA = placedWindow("stereo rig: card A (left eye)", opts["windowA"] ?: "0,0,640,360", borderless = false)
         /** Card A's renderer. With a second card it never presents: it only simulates, draws the left eye offscreen, and sends. */
         val a: Renderer
         /** Card B's windows: one per output, or one ordinary window. Empty with one card. */
