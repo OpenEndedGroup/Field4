@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-502 source file(s), 12193 public symbol(s), 7894 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+503 source file(s), 12195 public symbol(s), 7896 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -27151,6 +27151,37 @@ The pointer and the window's size **in points** (the cursor's units, half the fr
 | <a id="windowpointer-kt--windowpointer--inside"></a>[<code class="highlight"><span class="k">var</span> <span class="n">inside</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/graphics/vulkan/util/WindowPointer/#L53) | The window is under the pointer and the pointer is within it. |
 | <a id="windowpointer-kt--windowpointer--down"></a>[<code class="highlight"><span class="k">var</span> <span class="n">down</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/graphics/vulkan/util/WindowPointer/#L58) | The left button is held. |
 | <a id="windowpointer-kt--windowpointer--polled"></a>[<code class="highlight"><span class="k">var</span> <span class="n">polled</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/graphics/vulkan/util/WindowPointer/#L67) | Whether the window has been polled yet. Until it has, [`width`](graphics.md#windowpointer-kt--windowpointer--width) and [`height`](graphics.md#windowpointer-kt--windowpointer--height) are the framebuffer's pixels, twice the points on a Retina display, so a sketch that places things by the window's size waits for this. |
+
+## X11Windows.kt { #x11windows-kt }
+
+Native windows on a chosen X screen, and windows the window manager leaves alone: what a video
+wall driven from Field needs under X.
+
+A machine with a control monitor and a wall runs one X server with two screens, the control
+monitor as `:0.0` and the wall as `:0.1`, and Field (with its Electron editor) starts on `:0`.
+[`useX11Display`](graphics.md#x11windows-kt--usex11display) sends Field's native windows to the wall's screen anyway, before the first one
+opens; the editor, a separate process, stays where it is. [`bypassWindowManager`](graphics.md#x11windows-kt--bypasswindowmanager) then takes a
+window out of the window manager, which would otherwise frame it and fit it to one monitor, and
+puts it at an exact geometry: one window covering the whole wall, which NVIDIA flips straight to
+the outputs.
+
+```diffstatic {data-lang=kotlin}
+useX11Display(":0.1")
+val window = Window("wall", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
+window.bypassWindowManager(0, 0, 12816, 4096)
+val renderer = Renderer(window)
+```
+
+Linux with X11 only; elsewhere both do nothing.
+
+`src/jvmMain/kotlin/afield/graphics/vulkan/util/X11Windows.kt` — [read the source](source/jvmMain/afield/graphics/vulkan/util/X11Windows/)
+
+### Top-level functions { #x11windows-kt-functions }
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="x11windows-kt--usex11display"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">useX11Display</span><span class="p">(</span><span class="n">display</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span><span class="o">?</span></code>](source/jvmMain/afield/graphics/vulkan/util/X11Windows/#L50) | Opens Field's native windows on X display `display` (`":0.1"`, the wall's screen) from now on, whatever display Field itself started on. GLFW reads `DISPLAY` when it starts, so this sets it in Field's own process first; if GLFW already started on another display, it starts again there, which it can only do with no native windows open (throws otherwise, naming the display they are on). Returns the display GLFW was on before, or null if it had not started. |
+| <a id="x11windows-kt--bypasswindowmanager"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Window</span><span class="p">.</span><span class="nf">bypassWindowManager</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">y</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="n">height</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/vulkan/util/X11Windows/#L73) | Takes this window away from the window manager and puts it at `x`, `y`, `width` x `height` in its X screen's pixels: it is unmapped, moved out of the window manager's frame onto the root, marked override-redirect and mapped again. The window manager then neither decorates it nor fits it to one monitor, so it can cover a whole multi-output screen exactly. It also takes no keyboard focus from the window manager: control it from Field's editor. Give the window the same size as its `initialDimensions` and do this before making its renderer, so the swapchain is made at that size. |
 
 ## fmchirp.kt { #fmchirp-kt }
 
