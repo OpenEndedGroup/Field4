@@ -92,4 +92,11 @@ class SsemTest {
         assertEquals(15, lines[3].nodes.size)
         assertTrue(m.listing().startsWith(">00 1110000"))
     }
+
+    @Test
+    fun traceAddsOutlinesAndABracket() {
+        val m = SsemMachine(Ssem.assemble(countdown))
+        m.run()
+        assertEquals(7, m.crt(trace = m.lastWriteTo(20)).size)
+    }
 }

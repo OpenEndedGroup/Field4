@@ -6,6 +6,7 @@ import afield.geometry.path.FLine
 import afield.graphics.render.color
 import afield.graphics.render.filled
 import afield.graphics.render.stroked
+import afield.graphics.render.thickness
 import afield.math.linalg.vec
 
 /**
@@ -166,10 +167,15 @@ class SsemMachine(program: IntArray = IntArray(32)) {
      * The store as the CRT showed it: a dot per set bit on a 32×32 grid, rows top to bottom, bit 0
      * at the left, with the row [ci] points at tinted, plus the accumulator as a row beneath.
      * Pass the result to `lines(...)`.
+     *
+     * With a [trace] (one of [writes], for example `lastWriteTo(28)`), the written row and the
+     * `STO` row that wrote it are outlined in blue and joined by a bracket to the right of the
+     * store, so a read can be followed back to its write.
      */
-    fun crt(cell: Double = 10.0): List<FLine> {
+    fun crt(cell: Double = 10.0, trace: SsemWrite? = null): List<FLine> {
+        val right = if (trace != null) 36 * cell else 33 * cell
         val bg = FLine().apply {
-            moveTo(-cell, -cell).lineTo(33 * cell, -cell).lineTo(33 * cell, 35 * cell).lineTo(-cell, 35 * cell).close()
+            moveTo(-cell, -cell).lineTo(right, -cell).lineTo(right, 35 * cell).lineTo(-cell, 35 * cell).close()
             filled = true; stroked = false; color = vec(0.02, 0.06, 0.03, 1.0)
         }
         val on = FLine().apply { filled = true; stroked = false; color = vec(0.45, 1.0, 0.55, 1.0) }
@@ -188,6 +194,22 @@ class SsemMachine(program: IntArray = IntArray(32)) {
             val set = (a ushr b) and 1 == 1
             dot(if (set) on else off, b, 33.0, set)
         }
-        return listOf(bg, off, on, cur)
+        val dots = listOf(bg, off, on, cur)
+        if (trace == null) return dots
+        val blue = vec(0.4, 0.75, 1.0, 1.0)
+        fun outline(row: Int) = FLine().apply {
+            moveTo(0.0, row * cell).lineTo(32 * cell, row * cell).lineTo(32 * cell, (row + 1) * cell)
+                .lineTo(0.0, (row + 1) * cell).close()
+            color = blue; thickness = 1.5
+        }
+        val y0 = (trace.fromLine + 0.5) * cell
+        val y1 = (trace.line + 0.5) * cell
+        val bracket = FLine().apply {
+            moveTo(32 * cell, y0).lineTo(34 * cell, y0).lineTo(34 * cell, y1).lineTo(32 * cell, y1)
+            // arrowhead pointing into the written row
+            moveTo(32.8 * cell, y1 - 0.5 * cell).lineTo(32 * cell, y1).lineTo(32.8 * cell, y1 + 0.5 * cell)
+            color = blue; thickness = 1.5
+        }
+        return dots + listOf(outline(trace.fromLine), outline(trace.line), bracket)
     }
 }
