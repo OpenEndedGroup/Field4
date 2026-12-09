@@ -6333,6 +6333,32 @@ GPU only; elsewhere the CUDA box stops with the reason. See
 
 [Open →](offline.html?file=assets/agent_transcripts/cuda_particles/metadata.edn)
 
+### wall_test_card
+
+**A test card for a stereo LED wall**: four 3204x4096 outputs in a row, the two eyes over-under.
+Two boxes: one opens a window covering the wall's whole X screen, past the window manager, with a
+renderer on the GPU that drives it; the other draws the card with one fragment shader. Each output
+shows its number and eye, a pixel grid, borders, a circle, grey ramps that tell an 8-bit path from
+a 10-bit one, colour bars, a stereo cross, and a bar sweeping across all four outputs. Linux, X and
+the residency rig's GPU (chosen by UUID); see
+[Multi-GPU](multi_gpu.md#a-test-card-for-the-wall).
+
+[Open →](offline.html?file=assets/agent_transcripts/wall_test_card/metadata.edn)
+
+### stereo_particle_wall
+
+**A million particles in stereo, one GPU per eye.** Card A simulates the particles, keeps each
+one's trail in a ring, draws the left eye and shows both eyes on the wall; card B is sent the
+particles, rebuilds the rings, draws the right eye and sends it back. Eleven boxes, every shader in
+a property: the two renderers, a `GpuLink` each way, the eyes, physics, history, trails, points, the
+composite and a report of each card's time and each direction's bandwidth. Linux with two NVIDIA
+GPUs (chosen by UUID) under X; see
+[Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye).
+
+- The link between the cards: [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink).
+
+[Open →](offline.html?file=assets/agent_transcripts/stereo_particle_wall/metadata.edn)
+
 ### stacksl_population_particles
 
 **A million particles that colour themselves by how they rank.** Three boxes: a renderer that opens a

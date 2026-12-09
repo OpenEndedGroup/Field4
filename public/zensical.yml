@@ -471,6 +471,9 @@ nav:
       # renderer's own buffers, the particle scene being lesson 3b with CUDA in place of the
       # compute shader.
       - CUDA Beside the Renderer: cuda.md
+      # After CUDA, which GpuLink's copies run on: several renderers, one per GPU, and buffers
+      # between them, worked through the residency stereo wall (one card per eye).
+      - Multi-GPU: multi_gpu.md
       # The worked example of the two pages above it, and here rather than under "Working in a
       # Document" where it first landed: nothing on it is about working in a document. It is an
       # eight-box render-to-texture graph — four light bands, two reductions, two aperture filters

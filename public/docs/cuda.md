@@ -195,6 +195,8 @@ on the same pointers.
 
 - [Field 4 Graphics](afield_four_graphics.md): the renderer, modules and meshes the draw box uses,
   and lesson 3b, which does the particle motion in a compute shader instead.
+- [Multi-GPU](multi_gpu.md): a renderer on each of several GPUs, and `GpuLink`, which copies
+  buffers between them every frame with the same CUDA session.
 - [Progressive Path Tracing](path_tracing.md#denoising-a-still): the denoiser native Open Image
   Denoise stands in for.
 - The starting point: `cuda_particles` in the [agent transcripts](agent_transcripts.md#cuda_particles),

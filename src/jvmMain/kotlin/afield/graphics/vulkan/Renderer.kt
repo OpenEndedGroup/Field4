@@ -191,8 +191,9 @@ class Renderer @JvmOverloads constructor(
     val gpu: afield.graphics.vulkan.device.GpuChoice? = Options.gpu,
     /**
      * False for a renderer that never shows anything: it makes no window surface and its swapchain
-     * allocates its own images ([Surface.none]), and frames record only the pre-targets (compute,
-     * render-to-textures, interop) with [desktopPresentationEnabled] off. This is how a GPU that
+     * allocates its own images ([Surface.none]), and frames record the pre-targets and the targets
+     * chained after the window (`renderList += "eye" to target`: compute, render-to-textures,
+     * interop) but no window pass, with [desktopPresentationEnabled] off. This is how a GPU that
      * drives no display, such as the simulation card of a one-card-per-eye rig under X, renders.
      * One window only.
      */
@@ -1817,7 +1818,11 @@ class Renderer @JvmOverloads constructor(
                 }
 
                 if (offscreen) {
-                    afield.graphics.vulkan.targets.renderTargetsCarrying(cmd, ctx.renderTarget.preTargets.values, imageIndex)
+                    // A renderer that never presents still draws its render-to-textures (`renderList += "eye" to
+                    // target`): they are what it is for. One whose presentation was only switched off does not.
+                    val targets = if (presents) ctx.renderTarget.preTargets.values
+                        else ctx.renderTarget.preTargets.values + ctx.renderTarget.othersInOrder()
+                    afield.graphics.vulkan.targets.renderTargetsCarrying(cmd, targets, imageIndex)
                 } else {
                     ctx.renderTarget.render(cmd, imageIndex)
                     recordedWindowCaptures = recordPendingWindowCaptures(ctx, ctxIndex, imageIndex, cmd)

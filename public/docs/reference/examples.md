@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-258 source file(s), 836 public symbol(s), 379 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+257 source file(s), 833 public symbol(s), 376 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1352) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1357) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2504,21 +2504,6 @@ Checks the first packed-image sampling, eye draw count, and eye aspect on a non-
 | Declaration | Summary |
 | --- | --- |
 | <a id="stereopackingsmoketest-kt--stereopackingsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/StereoPackingSmokeTest/#L35) |  |
-
-## StereoParticleRig.kt { #stereoparticlerig-kt }
-
-`src/jvmMain/kotlin/afield/examples/four/StereoParticleRig.kt` — [read the source](source/jvmMain/afield/examples/four/StereoParticleRig/)
-
-### StereoParticleRig { #stereoparticlerig-kt-stereoparticlerig }
-
-[<code class="highlight"><span class="k">object</span> <span class="nc">StereoParticleRig</span></code>](source/jvmMain/afield/examples/four/StereoParticleRig/#L106)
-
-The one-card-per-eye pipeline with nothing else in it: a self-contained rig test that has the same shape as a stereo particle piece, so the two-GPU plumbing can be measured and broken on its own.
-
-| Declaration | Summary |
-| --- | --- |
-| <a id="stereoparticlerig-kt--stereoparticlerig--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/StereoParticleRig/#L114) | Runs `frames` frame pairs, checks the last one, and exits 0 if everything held. |
-| <a id="stereoparticlerig-kt--stereoparticlerig--rig"></a>[<code class="highlight"><span class="k">class</span> <span class="nf">Rig</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">,</span> <span class="k">private</span> <span class="k">val</span> <span class="n">report</span><span class="p">:</span> <span class="p">(</span><span class="nc">String</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nc">Unit</span> <span class="o">=</span> <span class="p">:</span><span class="p">:</span><span class="n">println</span><span class="p">)</span> <span class="p">:</span> <span class="nc">AutoCloseable</span></code>](source/jvmMain/afield/examples/four/StereoParticleRig/#L133) | The two cards, their windows, the link and every pass, built from `args`; [`frame`](visualization.md#petrivisual-kt--frame) draws one frame on each card, `finish` draws a last one and checks it, [`close`](imaging.md#imaging-features-kt--close) releases everything. Reports go to `report`, `println` by default. |
 
 ## StereoVideoCarouselSmoke.kt { #stereovideocarouselsmoke-kt }
 
