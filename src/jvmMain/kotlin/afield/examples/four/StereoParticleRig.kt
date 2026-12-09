@@ -143,6 +143,20 @@ object StereoParticleRig {
         val pointBrightness: Float = opts["pointBrightness"]?.toFloat() ?: 0.4f
         /** Trail opacity at the particle's end of the trail (0.35); it fades to nothing along the trail. */
         val lineBrightness: Float = opts["lineBrightness"]?.toFloat() ?: 0.35f
+        /**
+         * `camera=ods`: 360 degrees in x with push-broom stereo (omnidirectional stereo on a
+         * cylinder), the particles on a ring of radius `ring=` (3) around the viewer, eyes `ipd=`
+         * (0.064) apart. Otherwise a flat stereo pair looking at an ellipsoid.
+         */
+        val ods = opts["camera"] == "ods"
+        val ipd: Float = opts["ipd"]?.toFloat() ?: 0.064f
+        val ringRadius: Float = opts["ring"]?.toFloat() ?: 3f
+        private val defines = if (!ods) "" else {
+            // The ring as high as the eye sees at its radius (tan of half the vertical view is pi / aspect), a little less.
+            val ringHeight = ringRadius * Math.PI.toFloat() / (eyeSize[0].toFloat() / eyeSize[1]) * 0.8f
+            listOf("ODS" to "1", "HALF_IPD" to ipd / 2, "RING_R" to ringRadius, "RING_W" to ringRadius * 0.4f, "RING_H" to ringHeight)
+                .joinToString("") { (k, v) -> "#define $k ${if (v is Float) "%.6f".format(java.util.Locale.ROOT, v) else v}\n" }
+        }
         private val historyBytes = HISTORY_HEADER + particles.toLong() * historyLength * 16
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
@@ -260,11 +274,11 @@ object StereoParticleRig {
 
             // Card A: count frames in a target (push lambdas may run more than once a dispatch), then physics, history, left eye.
             a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
-            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n, respawn, { frameA }, { resetFrame })
+            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n, respawn, { frameA }, { resetFrame }, defines)
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
-            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness)
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines)
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
                 val slot = frameA % LEFT_RING
@@ -284,7 +298,7 @@ object StereoParticleRig {
                 }
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
-            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness)
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines)
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
                 rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
@@ -414,8 +428,11 @@ object StereoParticleRig {
 
     private val bounds = Rectanglef(0f, 0f, 0f, 0f)
 
-    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, respawn: Float, frame: () -> Int, resetFrame: () -> Int): Target {
-        val module = ComputeModule(parameters(r) { name = "rig-physics"; compute = PHYSICS }).pointer()
+    // A shader with [defines] (`#define` lines) after its #version line.
+    private fun withDefines(source: String, defines: String) = if (defines.isEmpty()) source else source.replaceFirst("\n", "\n$defines")
+
+    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, respawn: Float, frame: () -> Int, resetFrame: () -> Int, defines: String): Target {
+        val module = ComputeModule(parameters(r) { name = "rig-physics"; compute = withDefines(PHYSICS, defines) }).pointer()
         ComputeMesh(r, module).apply {
             x = (n + 255) / 256; y = 1; z = 1
             push.bind("state") { state }
@@ -448,7 +465,7 @@ object StereoParticleRig {
 
     /** One eye: a texture with trails (`LINES`) and point sprites drawn into it, additively. */
     private fun eye(r: Renderer, which: String, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int,
-                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float): RenderToTexture {
+                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float, defines: String): RenderToTexture {
         val rtt = RenderToTexture(r) {
             width = w; height = h
             format = VK_FORMAT_R8G8B8A8_UNORM
@@ -470,7 +487,7 @@ object StereoParticleRig {
             push.bind("count") { n }
         }
         val trails = Module(additive(parameters(r) {
-            name = "rig-trails-$which"; +rtt; primitiveType = lines; vertex = TRAIL_VERTEX; fragment = COLOR_FRAGMENT
+            name = "rig-trails-$which"; +rtt; primitiveType = lines; vertex = withDefines(TRAIL_VERTEX, defines); fragment = COLOR_FRAGMENT
         })).pointer()
         Mesh(r, trails).apply {
             resize(n * (length - 1) * 2, 0, trails)
@@ -481,7 +498,7 @@ object StereoParticleRig {
             trails.current.meshes["rig-trails"] = this
         }
         val sprites = Module(additive(parameters(r) {
-            name = "rig-sprites-$which"; +rtt; primitiveType = points; vertex = SPRITE_VERTEX; fragment = SPRITE_FRAGMENT
+            name = "rig-sprites-$which"; +rtt; primitiveType = points; vertex = withDefines(SPRITE_VERTEX, defines); fragment = SPRITE_FRAGMENT
         })).pointer()
         Mesh(r, sprites).apply {
             resize(n, 0, sprites)
@@ -713,6 +730,28 @@ layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(push_constant) uniform P { State state; uint count; uint frame; float dt; float damping; float noiseScale; float strength; float respawn; uint resetFrame; } pc;
 $NOISE
 $DOMAIN
+#ifdef ODS
+// A ring around the viewer: radius RING_R, RING_W deep and RING_H high each way.
+vec3 seedPoint(vec3 r) {
+    float angle = r.x * 3.14159265, radius = RING_R + r.y * RING_W * 0.9;
+    return vec3(sin(angle) * radius, r.z * RING_H * 0.9, -cos(angle) * radius);
+}
+vec3 contain(vec3 p) {
+    vec2 outward = p.xz / max(length(p.xz), 1e-4);
+    float radial = length(p.xz) - RING_R;
+    vec3 back = vec3(0.0);
+    if (abs(radial) > RING_W) back -= vec3(outward.x, 0.0, outward.y) * (radial - sign(radial) * RING_W);
+    if (abs(p.y) > RING_H) back.y -= p.y - sign(p.y) * RING_H;
+    return back * 40.0;
+}
+#else
+// The ellipsoid in front of the flat camera.
+vec3 seedPoint(vec3 r) { return r * DOMAIN * 0.9; }
+vec3 contain(vec3 p) {
+    float out_ = length(p / DOMAIN) - 1.0;
+    return out_ > 0.0 ? -normalize(p / (DOMAIN * DOMAIN)) * out_ * 40.0 : vec3(0.0);
+}
+#endif
 // An integer hash (lowbias32): an even roll per particle and frame.
 uint mix32(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 // The second vec4 is the previous position, and in w (as uint bits) the frame this particle's trail
@@ -723,8 +762,7 @@ void main() {
     if (i >= pc.count) return;
     if (pc.frame <= 1u) {
         // Seed inside the domain from the particle's index.
-        vec3 r = hash3(vec3(float(i) * 0.013, float(i % 977u) * 0.17, 3.7));
-        vec3 p = r * DOMAIN * 0.9;
+        vec3 p = seedPoint(hash3(vec3(float(i) * 0.013, float(i % 977u) * 0.17, 3.7)));
         pc.state.s[2u * i] = vec4(p, 1.0);
         pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(pc.frame));
         return;
@@ -732,7 +770,7 @@ void main() {
     // Teleport: a fraction of the particles jump somewhere new each frame, with no velocity and a new trail.
     float roll = float(mix32(i * 0x9E3779B9u ^ mix32(pc.frame))) / 4294967296.0;
     if (roll < pc.respawn) {
-        vec3 np = hash3(vec3(float(i) * 0.013, float(pc.frame) * 0.71, 9.1)) * DOMAIN * 0.9;
+        vec3 np = seedPoint(hash3(vec3(float(i) * 0.013, float(pc.frame) * 0.71, 9.1)));
         pc.state.s[2u * i] = vec4(np, 1.0);
         pc.state.s[2u * i + 1u] = vec4(np, uintBitsToFloat(pc.frame));
         return;
@@ -745,9 +783,8 @@ void main() {
     float t = float(pc.frame) * pc.dt * 0.2;
     vec3 q = p * pc.noiseScale;
     vec3 a = vec3(gnoise(q + vec3(0.0, 0.0, t)), gnoise(q + vec3(31.4, 0.0, t)), gnoise(q + vec3(0.0, 47.2, t))) * pc.strength;
-    // A soft wall: pull back in, harder the further outside the ellipsoid.
-    float out_ = length(p / DOMAIN) - 1.0;
-    if (out_ > 0.0) a -= normalize(p / (DOMAIN * DOMAIN)) * out_ * 40.0;
+    // A soft wall: pull back in, harder the further outside the domain.
+    a += contain(p);
     vec3 next = p + (p - prev) * pc.damping + a * pc.dt * pc.dt;
     pc.state.s[2u * i] = vec4(next, 1.0);
     pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(start));
@@ -775,9 +812,24 @@ void main() {
 }
 """
 
-    // Two parallel cameras, ±0.03 apart, converging on z = 0 by shifting the image.
+    // camera=ods: omnidirectional (push-broom) stereo on a cylinder. Otherwise two parallel cameras,
+    // 0.06 apart, converging on z = 0 by shifting the image.
     private const val PROJECT = """
 $DOMAIN
+#ifdef ODS
+// x is 360 degrees of azimuth around the vertical axis (0 = straight ahead, -z; the wrap point is
+// directly behind), each column seen by an eye on a circle of radius HALF_IPD looking along it:
+// left eye at phi + asin(r/d), right eye at phi - asin(r/d). y is the cylinder's perspective, scaled
+// so the eye's height is what its aspect gives (12816 x 2048: about 53 degrees).
+vec4 project(vec3 p, float eyeSign, float aspect) {
+    const float PI = 3.14159265;
+    float d = max(length(p.xz), HALF_IPD * 1.001);
+    float theta = atan(p.x, -p.z) - eyeSign * asin(HALF_IPD / d);
+    theta = mod(theta + PI, 2.0 * PI) - PI;
+    float rho = sqrt(d * d - HALF_IPD * HALF_IPD);
+    return vec4(theta / PI, -p.y * aspect / (rho * PI), 0.5, 1.0);
+}
+#else
 vec4 project(vec3 p, float eyeSign, float aspect) {
     const float distance = 2.6, f = 2.1, separation = 0.06;
     vec3 v = p - vec3(eyeSign * separation * 0.5, 0.0, distance);
@@ -785,6 +837,7 @@ vec4 project(vec3 p, float eyeSign, float aspect) {
     float x = v.x * f / (z * aspect) + eyeSign * f * separation * 0.5 / (distance * aspect);
     return vec4(x * aspect / DOMAIN.x * 1.2, -v.y * f / z, 0.5, 1.0);
 }
+#endif
 """
 
     private const val TRAIL_VERTEX = """#version 460
@@ -809,6 +862,14 @@ void main() {
     uint slot = (pc.history.head + len - age) % len;
     vec3 p = pc.history.p[particle * len + slot].xyz;
     gl_Position = project(p, pc.eyeSign, pc.aspect);
+#ifdef ODS
+    // A segment across the wrap point: put its older end on the newer end's side, past the edge.
+    if ((k & 1u) == 1u) {
+        uint newerSlot = (pc.history.head + len - (age - 1u)) % len;
+        float xn = project(pc.history.p[particle * len + newerSlot].xyz, pc.eyeSign, pc.aspect).x;
+        if (gl_Position.x - xn > 1.0) gl_Position.x -= 2.0; else if (gl_Position.x - xn < -1.0) gl_Position.x += 2.0;
+    }
+#endif
     float fade = 1.0 - float(age) / float(len);
     color = vec4(vec3(0.25, 0.55, 1.0) * fade, pc.brightness * fade);
 }
