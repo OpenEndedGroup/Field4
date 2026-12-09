@@ -738,20 +738,20 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46395 public symbols across 2050 source files**, 28140 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46400 public symbols across 2051 source files**, 28144 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 257 | 833 | 376 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 258 | 835 | 377 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
 | [Math](math.md) | 66 | 2805 | 2158 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
-| [Graphics](graphics.md) | 502 | 12185 | 7886 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
+| [Graphics](graphics.md) | 502 | 12188 | 7889 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
@@ -1496,7 +1496,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>math/<wbr>gp/<wbr></small> [GpSmile.kt](math.md#gpsmile-kt) | Math | 7 | 7 | Bridges from the Smile library into Field's Gaussian processes: a Smile kernel as a `GpKernel`, and Smile's bounded L-BFGS optimizer for fitting hyperparameters. | [Drawing with Gaussian processes](../gaussian_processes.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [GpuChoiceSmoke.kt](examples.md#gpuchoicesmoke-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [GpuImageCapture.kt](graphics.md#gpuimagecapture-kt) | Graphics | 0 | 0 |  |  |
-| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>cuda/<wbr></small> [GpuLink.kt](graphics.md#gpulink-kt) | Graphics | 11 | 10 | Buffers that one renderer writes and another renderer, on another GPU, reads the same frame: the particle state of a one-card-per-eye rig, simulated on card A and drawn by both. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>cuda/<wbr></small> [GpuLink.kt](graphics.md#gpulink-kt) | Graphics | 14 | 13 | Buffers that one renderer writes and another renderer, on another GPU, reads: the particle state of a one-card-per-eye rig, simulated on card A and drawn by both, or card A's finished eye image, shown through card B's outputs. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [GpuLinkSmoke.kt](examples.md#gpulinksmoke-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [GpuNeighbourGrid.kt](graphics.md#gpuneighbourgrid-kt) | Graphics | 21 | 19 | A uniform spatial grid over a particle buffer, rebuilt on the GPU each frame with `GpuRadixSort`, so a compute shader can find a particle's neighbours by visiting nearby cells. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [GpuNeighbourGridSmoke.kt](examples.md#gpuneighbourgridsmoke-kt) | Examples | 2 | 1 |  |  |
@@ -2569,6 +2569,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>reading/<wbr></small> [StereoDiagramRenderer.kt](graphics.md#stereodiagramrenderer-kt) | Graphics | 47 | 6 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [StereoEyeCopy.kt](graphics.md#stereoeyecopy-kt) | Graphics | 0 | 0 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [StereoPackingSmokeTest.kt](examples.md#stereopackingsmoketest-kt) | Examples · internal | 2 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [StereoParticleRig.kt](examples.md#stereoparticlerig-kt) | Examples | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [StereoPoseSource.kt](graphics.md#stereoposesource-kt) | Graphics | 9 | 9 | The interface for a stereo head pose that arrives from somewhere other than OpenXR, such as a remote headset. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr>video/<wbr></small> [StereoVideoCarousel.kt](graphics.md#stereovideocarousel-kt) | Graphics | 14 | 4 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [StereoVideoCarouselSmoke.kt](examples.md#stereovideocarouselsmoke-kt) | Examples | 2 | 1 |  |  |
