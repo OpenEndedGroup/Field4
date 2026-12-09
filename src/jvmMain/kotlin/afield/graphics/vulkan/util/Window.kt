@@ -444,12 +444,27 @@ class Window @JvmOverloads constructor(
     fun resize(width: Int, height: Int) {
         // On a direct display the control window's size is nobody's business; the display mode is.
         if (directDisplay != null && displaySized) return
+        if (sizeFixed) return
         isResized = true
         this.width = width
         this.height = height
     }
 
     private var displaySized = false
+    private var sizeFixed = false
+
+    /**
+     * Fix this window's size at [width] x [height]: later resizes from the window system are
+     * ignored. For a window taken out of the window manager ([bypassWindowManager]), whose size the
+     * window manager may have changed on the way; a renderer already made for it rebuilds its
+     * swapchain at this size.
+     */
+    internal fun fixSize(width: Int, height: Int) {
+        this.width = width
+        this.height = height
+        if (associatedRenderer != null) isResized = true
+        sizeFixed = true
+    }
 
     /** Take the size of the display mode a direct-display surface was opened with. */
     internal fun adoptDisplaySize(width: Int, height: Int, refreshHz: Int) {

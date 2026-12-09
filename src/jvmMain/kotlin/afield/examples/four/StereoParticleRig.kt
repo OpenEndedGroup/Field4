@@ -389,11 +389,16 @@ object StereoParticleRig {
             ?: return Window(title)
         val w = Window(title, initialDimensions = afield.app.protocol.Rect(r[0], r[1], r[2], r[3]))
         if (borderless) {
-            // Under X, out of the window manager, which would fit it to one monitor; elsewhere just undecorated.
-            org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w.windowHandle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE)
-            org.lwjgl.glfw.GLFW.glfwSetWindowPos(w.windowHandle, r[0].toInt(), r[1].toInt())
-            org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.windowHandle, r[2].toInt(), r[3].toInt())
-            w.bypassWindowManager(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt())
+            val x11 = runCatching { org.lwjgl.glfw.GLFW.glfwGetPlatform() == org.lwjgl.glfw.GLFW.GLFW_PLATFORM_X11 }.getOrDefault(false)
+            if (x11) {
+                // Straight out of the window manager: anything asked of it first (undecorate, move,
+                // resize) lets it fit the window to one monitor, and the swapchain would follow.
+                w.bypassWindowManager(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt())
+            } else {
+                org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w.windowHandle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE)
+                org.lwjgl.glfw.GLFW.glfwSetWindowPos(w.windowHandle, r[0].toInt(), r[1].toInt())
+                org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.windowHandle, r[2].toInt(), r[3].toInt())
+            }
         }
         return w
     }
