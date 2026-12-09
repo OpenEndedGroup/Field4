@@ -138,6 +138,9 @@ object StereoParticleRig {
         val eyeW = eyeSize[0]
         val eyeH = eyeSize[1]
         val copyRings = opts["rings"] == "copy"
+        /** Sprite diameter in pixels (4 on a 2048-tall eye by default) and opacity (0.4). */
+        val pointSize: Float = opts["pointSize"]?.toFloat() ?: (eyeSize[1] / 512f)
+        val pointBrightness: Float = opts["pointBrightness"]?.toFloat() ?: 0.4f
         private val historyBytes = HISTORY_HEADER + particles.toLong() * historyLength * 16
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
@@ -259,7 +262,7 @@ object StereoParticleRig {
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
-            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f)
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness)
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
                 val slot = frameA % LEFT_RING
@@ -279,7 +282,7 @@ object StereoParticleRig {
                 }
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
-            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f)
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness)
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
                 rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
@@ -330,6 +333,8 @@ object StereoParticleRig {
         fun frame() {
             check(!closed) { "This rig is closed" }
             windowsA.first().pollEvents(); a.render()
+            // On the wall, NVIDIA flips only a swapchain made after the first: rebuild it once, early.
+            if (frames == 30L && opts["window"] != null) windowsA.forEach { it.isResized = true }
             b?.render()
             frames++
             if (frames % 120 == 0L) {
@@ -443,7 +448,7 @@ object StereoParticleRig {
 
     /** One eye: a texture with trails (`LINES`) and point sprites drawn into it, additively. */
     private fun eye(r: Renderer, which: String, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int,
-                    w: Int, h: Int, eyeSign: Float): RenderToTexture {
+                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float): RenderToTexture {
         val rtt = RenderToTexture(r) {
             width = w; height = h
             format = VK_FORMAT_R8G8B8A8_UNORM
@@ -480,7 +485,8 @@ object StereoParticleRig {
         Mesh(r, sprites).apply {
             resize(n, 0, sprites)
             push.bind("state") { state }
-            push.bind("pointSize") { 3f * h / 512f }
+            push.bind("pointSize") { pointSize }
+            push.bind("brightness") { pointBrightness }
             camera()
             sprites.current.meshes["rig-sprites"] = this
         }
@@ -816,7 +822,7 @@ void main() { outColor = color; }
     private const val SPRITE_VERTEX = """#version 460
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
-layout(push_constant) uniform P { State state; float pointSize; float eyeSign; float aspect; uint count; } pc;
+layout(push_constant) uniform P { State state; float pointSize; float brightness; float eyeSign; float aspect; uint count; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
 void main() {
@@ -826,7 +832,7 @@ void main() {
     gl_Position = project(p, pc.eyeSign, pc.aspect);
     gl_PointSize = pc.pointSize;
     float speed = clamp(length(v) * 60.0, 0.0, 1.0);
-    color = vec4(mix(vec3(1.0, 0.85, 0.6), vec3(1.0, 0.4, 0.2), speed), 0.8);
+    color = vec4(mix(vec3(1.0, 0.85, 0.6), vec3(1.0, 0.4, 0.2), speed), pc.brightness);
 }
 """
 
