@@ -1716,13 +1716,13 @@ Two renderers in one JVM, each on the GPU it names with a [`GpuChoice`](graphics
 
 ### GpuLinkSmoke { #gpulinksmoke-kt-gpulinksmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">GpuLinkSmoke</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L47)
+[<code class="highlight"><span class="k">object</span> <span class="nc">GpuLinkSmoke</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L48)
 
 That a [`GpuLink`](graphics.md#gpulink-kt-gpulink) mirror really carries each frame of renderer A to renderer B, in order, and how fast: the rig test for one card per eye.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="gpulinksmoke-kt--gpulinksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L53) |  |
+| <a id="gpulinksmoke-kt--gpulinksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L54) |  |
 
 ## GpuNeighbourGridSmoke.kt { #gpuneighbourgridsmoke-kt }
 
