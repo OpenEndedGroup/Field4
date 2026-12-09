@@ -2,6 +2,8 @@
 
 package afield.media.image
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.document.workspace.loaderFile
 import afield.runtime.completion.CompletesPath
 import afield.ui.visualization.ToHTML
@@ -811,8 +813,8 @@ fun Img.normalizedPercentile(pLow: Double = 0.01, pHigh: Double = 0.99): Img {
     }
     val sorted = data.copyOf()
     sorted.sort()
-    val lo = sorted[((sorted.size - 1) * pLow).toInt().coerceIn(0, sorted.size - 1)]
-    val hi = sorted[((sorted.size - 1) * pHigh).toInt().coerceIn(0, sorted.size - 1)]
+    val lo = sortedQuantile(sorted.size, pLow, QuantileMethod.LOWER) { sorted[it].toDouble() }.toFloat()
+    val hi = sortedQuantile(sorted.size, pHigh, QuantileMethod.LOWER) { sorted[it].toDouble() }.toFloat()
     if (hi - lo < 1e-12f) return map { 0.5f }
     val k = 1f / (hi - lo)
     return map { ((it - lo) * k).coerceIn(0f, 1f) }

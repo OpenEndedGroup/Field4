@@ -1,5 +1,7 @@
 package afield.graphics.vulkan
 
+import afield.math.statistics.median
+import afield.math.statistics.QuantileMethod
 import afield.graphics.vulkan.util.GpuProbe
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
@@ -173,7 +175,7 @@ void main() {
         while (System.nanoTime() < end) Thread.onSpinWait()
     }
 
-    private fun median(a: DoubleArray) = a.sorted().let { if (it.isEmpty()) 0.0 else it[it.size / 2] }
+    private fun median(a: DoubleArray) = if (a.isEmpty()) 0.0 else a.median(QuantileMethod.HIGHER)
 
     private fun report(label: String, ms: DoubleArray, periodMs: Double) {
         val q = ms.map { (it / periodMs).roundToInt().coerceAtLeast(0) }

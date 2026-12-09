@@ -24,6 +24,8 @@
 
 package afield.cuda
 
+import afield.math.statistics.median
+import afield.math.statistics.QuantileMethod
 import afield.document.graph.Box
 import afield.graphics.scene.fabricated.*
 import afield.graphics.vulkan.Renderer
@@ -126,7 +128,7 @@ object CudaInteropProof {
     """.trimIndent()
 
     private fun ms(t0: Long) = (System.nanoTime() - t0) / 1e6
-    private fun median(v: List<Double>) = v.sorted()[v.size / 2]
+    private fun median(v: List<Double>) = v.median(QuantileMethod.HIGHER)
     private fun srgb(x: Float): Float { val c = x.coerceIn(0f, 1f); return if (c <= .0031308f) c * 12.92f else 1.055f * c.toDouble().pow(1 / 2.4).toFloat() - .055f }
     private fun psnr(a: FloatArray, b: FloatArray): Double { var sum = 0.0; var n = 0
         for (i in a.indices) if (i % 4 != 3) { val d = (srgb(a[i]) - srgb(b[i])).toDouble(); sum += d * d; n++ }; return 10 * log10(1 / (sum / n)) }
