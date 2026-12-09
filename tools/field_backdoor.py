@@ -696,10 +696,9 @@ class FieldBackdoor:
         self.box_aliases: dict[str, str] = {}
         self.playwright_state: dict[str, Any] | None = None
         self.playwright_electron = False
-        # Per box: what the page could see when it last ran. A browser that attaches after a run
-        # cannot recreate the output DOM that run produced, and an inline editor visualizer only
-        # exists if the editor was open before the run -- so a capture of such a box shows
-        # nothing, and used to say nothing about why. See `capture_warnings`.
+        # Per box: what the page could see when it last ran. Retained panels replay to a late
+        # browser, but transient state may not, and inline visualizers need the editor open during
+        # the run. See `capture_warnings`.
         self.execution_context: dict[str, dict[str, Any]] = {}
         self.editor_opened: set[str] = set()
         self._page_dpr: float | None = None

@@ -425,10 +425,9 @@ object SpreadsheetEvalHelpers {
     /** An assertion between two values; see [SpreadsheetScalar.eq]. */
     @JvmStatic
     fun assertThat(relation: SpreadsheetRelation, left: Any?, right: Any?): SpreadsheetAssertion {
-        val (lv, le) = spreadsheetTracedOperand(left)
-            ?: error("${relation.name.lowercase()} needs numbers, found '${SpreadsheetScalar(left)}'")
-        val (rv, re) = spreadsheetTracedOperand(right)
-            ?: error("${relation.name.lowercase()} needs numbers, found '${SpreadsheetScalar(right)}'")
+        val (l, r) = spreadsheetAssertionOperands(relation, left, right)
+        val (lv, le) = l
+        val (rv, re) = r
         val assertion = SpreadsheetAssertion(relation, lv, rv, le, re)
         currentRuntime.get()?.registerAssertion(assertion)
         return assertion
@@ -438,7 +437,7 @@ object SpreadsheetEvalHelpers {
     @JvmStatic
     fun total(values: Any?): SpreadsheetScalar {
         val flat = flattenAny(values).filterNot { it == null || it == "" }
-        if (flat.none { unwrapSpreadsheetValue(it) is SpreadsheetTraced }) return SpreadsheetScalar(sum(values))
+        if (flat.none { unwrapSpreadsheetValue(it).let { v -> v is SpreadsheetTraced || v is SpreadsheetTracedQuantity } }) return SpreadsheetScalar(sum(values))
         return SpreadsheetScalar(flat.fold(0.0 as Any?) { acc, v -> SpreadsheetDynamicRegistry.binary(SpreadsheetBinaryOp.ADD, acc, v) })
     }
 
@@ -446,8 +445,13 @@ object SpreadsheetEvalHelpers {
 
     // The math a formula can call. Each keeps the trace when its argument comes from a variable cell,
     // so an assertion over `sqrt(A1)` can still move A1; over plain numbers it is plain arithmetic.
-    @JvmStatic fun sqrt(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.sqrt(it) }, { afield.math.optimization.ceres.sqrt(it) })
-    @JvmStatic fun abs(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.abs(it) }, { afield.math.optimization.ceres.abs(it) })
+    // sqrt, pow and abs keep units: sqrt of a value in m²/s² is in m/s.
+    @JvmStatic fun sqrt(x: Any?): SpreadsheetScalar =
+        spreadsheetUnitPower(x, 0.5) { afield.math.optimization.ceres.sqrt(it) }?.let { SpreadsheetScalar(it) }
+            ?: spreadsheetTracedUnary(x, { kotlin.math.sqrt(it) }, { afield.math.optimization.ceres.sqrt(it) })
+    @JvmStatic fun abs(x: Any?): SpreadsheetScalar =
+        spreadsheetUnitAbs(x)?.let { SpreadsheetScalar(it) }
+            ?: spreadsheetTracedUnary(x, { kotlin.math.abs(it) }, { afield.math.optimization.ceres.abs(it) })
     @JvmStatic fun exp(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.exp(it) }, { afield.math.optimization.ceres.exp(it) })
     @JvmStatic fun ln(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.ln(it) }, { afield.math.optimization.ceres.ln(it) })
     @JvmStatic fun sin(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.sin(it) }, { afield.math.optimization.ceres.sin(it) })
@@ -455,8 +459,16 @@ object SpreadsheetEvalHelpers {
     @JvmStatic fun tan(x: Any?): SpreadsheetScalar = spreadsheetTracedUnary(x, { kotlin.math.tan(it) }, { afield.math.optimization.ceres.tan(it) })
     @JvmStatic fun atan2(y: Any?, x: Any?): SpreadsheetScalar =
         spreadsheetTracedBinaryFn(y, x, { a, b -> kotlin.math.atan2(a, b) }, { a, b -> afield.math.optimization.ceres.atan2(a, b) })
-    @JvmStatic fun pow(x: Any?, p: Any?): SpreadsheetScalar =
-        spreadsheetTracedBinaryFn(x, p, { a, b -> Math.pow(a, b) }, { a, b -> afield.math.optimization.ceres.pow(a, b) })
+    @JvmStatic fun pow(x: Any?, p: Any?): SpreadsheetScalar {
+        // A unit can be raised to a fixed power only: `pow(A1, 2)` over metres is m², but a power
+        // that a variable cell moves would move the unit with it.
+        val power = unwrapSpreadsheetValue(p).takeUnless { it is SpreadsheetTraced }?.let { scalarOrNull(it) }
+        if (power != null) {
+            spreadsheetUnitPower(x, power) { afield.math.optimization.ceres.pow(it, afield.math.optimization.ceres.constant(power)) }
+                ?.let { return SpreadsheetScalar(it) }
+        }
+        return spreadsheetTracedBinaryFn(x, p, { a, b -> Math.pow(a, b) }, { a, b -> afield.math.optimization.ceres.pow(a, b) })
+    }
 
     @JvmStatic
     val self: SpreadsheetBoxBinding
@@ -693,6 +705,16 @@ private object SpreadsheetDynamicRegistry {
     // come back here per element.
     private fun registerTracedRules() {
         registerScalar("traced") { value -> (value as? SpreadsheetTraced)?.value }
+        registerScalar("traced-quantity") { value -> (value as? SpreadsheetTracedQuantity)?.quantity?.displayValue }
+        // Before "traced": a traced value meeting a unit keeps both.
+        SpreadsheetBinaryOp.entries.forEach { op ->
+            registerBinary(
+                op,
+                "traced-quantity",
+                { left, right -> spreadsheetIsTracedQuantityPair(left, right) },
+                { left, right -> spreadsheetTracedQuantityBinary(op, left, right) ?: fallbackBinary(op, left, right) }
+            )
+        }
         SpreadsheetBinaryOp.entries.forEach { op ->
             registerBinary(
                 op,
@@ -1139,6 +1161,9 @@ class SpreadsheetScalar internal constructor(val raw: Any?) : Comparable<Any?> {
     operator fun unaryMinus(): SpreadsheetScalar {
         val value = unwrapSpreadsheetValue(raw)
         if (value is SpreadsheetTraced) return SpreadsheetScalar(SpreadsheetTraced(-value.value, -value.expr))
+        if (value is SpreadsheetTracedQuantity) {
+            return SpreadsheetScalar(SpreadsheetTracedQuantity(SpreadsheetTraced(-value.traced.value, -value.traced.expr), value.dimensions, value.displayUnit))
+        }
         return when (spreadsheetActualVectorDimension(value)) {
             2 -> SpreadsheetScalar(Vec2(SpreadsheetDynamicRegistry.requireVec2(value)).mul(-1f))
             3 -> SpreadsheetScalar(Vec3(SpreadsheetDynamicRegistry.requireVec3(value)).mul(-1f))
@@ -1148,6 +1173,18 @@ class SpreadsheetScalar internal constructor(val raw: Any?) : Comparable<Any?> {
     }
 
     operator fun unaryPlus(): SpreadsheetScalar = this
+
+    /**
+     * `A1 | N`: this value in [unit]. A cell computed from a variable keeps its trace, so a sheet can
+     * still solve for it; without this member `| N` turned a variable into a fixed number.
+     */
+    fun withUnit(unit: Expression): SpreadsheetScalar = SpreadsheetScalar(spreadsheetWithUnit(raw, unit))
+
+    /** `A1.to(Hz)`: the same quantity shown in another unit of the same kind. */
+    fun to(unit: Expression): SpreadsheetScalar = SpreadsheetScalar(spreadsheetInUnit(raw, unit))
+
+    /** The same as [to]. */
+    fun `in`(unit: Expression): SpreadsheetScalar = to(unit)
 
     /** Assert `this == other`. In a cell: `=A3 eq 10`. Over a variable cell, the sheet solves for it. */
     infix fun eq(other: Any?): SpreadsheetAssertion = SpreadsheetEvalHelpers.assertThat(SpreadsheetRelation.EQ, raw, otherValue(other))
@@ -1445,6 +1482,9 @@ private class SpreadsheetEvaluator(private val cachePrefix: String) {
             infix fun Number.eq(other: Any?) = afield.data.table.spreadsheetValue(this).eq(other)
             infix fun Number.le(other: Any?) = afield.data.table.spreadsheetValue(this).le(other)
             infix fun Number.ge(other: Any?) = afield.data.table.spreadsheetValue(this).ge(other)
+            infix fun afield.math.units.Quantity.eq(other: Any?) = afield.data.table.spreadsheetValue(this).eq(other)
+            infix fun afield.math.units.Quantity.le(other: Any?) = afield.data.table.spreadsheetValue(this).le(other)
+            infix fun afield.math.units.Quantity.ge(other: Any?) = afield.data.table.spreadsheetValue(this).ge(other)
             val formula: () -> Any? = {
                 val self = afield.data.table.SpreadsheetEvalHelpers.self
                 try {
@@ -1515,6 +1555,7 @@ private class SpreadsheetDocument(
             return when (val value = cachedEvalCells["${coord.row}:${coord.col}"]?.value) {
                 null -> ""
                 is SpreadsheetTraced -> value.value
+                is SpreadsheetTracedQuantity -> value.quantity
                 else -> value
             }
         }
@@ -2479,6 +2520,8 @@ private fun parseCellRefAt(source: String, start: Int): ParsedCellRef? {
 
     val colEnd = if (rowStart > colStart && source[rowStart - 1] == '$') rowStart - 1 else rowStart
     val colText = source.substring(colStart, colEnd)
+    // `Vec2`, `Mat4`: a Kotlin name in mixed case, not column VEC. Cells are `B2` or `b2`.
+    if (colText != colText.uppercase() && colText != colText.lowercase()) return null
     val rowDigits = source.substring(rowStart, index)
     val row = rowDigits.toIntOrNull()?.minus(1) ?: return null
     if (row < 0) return null
@@ -2492,7 +2535,8 @@ private fun parseCellRefAt(source: String, start: Int): ParsedCellRef? {
 private fun isRefBoundaryBefore(source: String, index: Int): Boolean {
     if (index <= 0) return true
     val prev = source[index - 1]
-    return !(prev.isLetterOrDigit() || prev == '_' || prev == ']')
+    // After a dot it is a member: `A1.v2` reads A1's vector, not cell V2.
+    return !(prev.isLetterOrDigit() || prev == '_' || prev == ']' || prev == '.')
 }
 
 private fun isRefBoundaryAfter(source: String, index: Int): Boolean {
@@ -2562,6 +2606,7 @@ private fun fingerprintSpreadsheetDependencyValue(value: Any?): String = when (v
 private fun formatSpreadsheetValue(value: Any?): String = when (value) {
     is SpreadsheetScalar -> formatSpreadsheetValue(value.raw)
     is SpreadsheetTraced -> formatNumber(value.value)
+    is SpreadsheetTracedQuantity -> formatSpreadsheetValue(value.quantity)
     is SpreadsheetAssertion -> formatAssertion(value)
     null -> ""
     is Unit -> ""
@@ -2601,7 +2646,7 @@ private fun isSpreadsheetScalarDisplay(value: Any?): Boolean {
     val raw = unwrapSpreadsheetValue(value)
     return when (raw) {
         null, is Unit -> true
-        is Number, is Boolean, is SpreadsheetTraced -> true
+        is Number, is Boolean, is SpreadsheetTraced, is SpreadsheetTracedQuantity -> true
         is Quantity, is Expression -> true
         is String -> raw.length <= 120
         else -> false

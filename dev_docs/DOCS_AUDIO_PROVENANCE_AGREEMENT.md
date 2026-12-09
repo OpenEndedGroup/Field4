@@ -50,65 +50,31 @@ drives over the backdoor, and correlates the result against the committed bytes.
 
 - **Nothing ships unclassified.** `EXPECTED_FENCE_COUNT` is pinned, so a new clip fails the build
   until somebody states which family it belongs to.
-- **Every committed clip still matches what its producer renders today** — bit-stable through
-  peak normalisation and 16-bit quantisation. This is the assertion that catches a published
-  figure whose producing code changed underneath it. `56b124131` is the last time two of them had
-  to be repaired by hand.
+- **Auditable committed clips must reproduce above the guard's correlation floor** when their
+  producer can run under the applicable capture profile. This catches changes in the producing
+  code; it does not assert bit-identical output. Skips and cross-platform restrictions are tracked
+  separately in the test.
 - **The undeliverable list is pinned by key and by reason**, so it cannot become a place to put
   problems unnoticed. An entry needs a reason over 40 characters, and its asset must still exist.
   It holds `assets/banner.mp4`.
 
 The corpus audit prints its whole table: `run_field_tests.py --id synth.docs.audio.provenance`.
 
-### The family counts, and the only place they are written down
+### Family counts and historical drift
 
-`DocsAudioProvenanceGuardTest` asserts both the total and the per-family split:
+`DocsAudioProvenanceGuardTest` pins the total and per-family split. Read its
+`EXPECTED_FENCE_COUNT` and `expected` map for the current population. A former table here repeated
+those numbers and fell behind as the corpus grew; it listed 62 when the test counted 218. Earlier
+copies on `sound.md` had also repeatedly drifted. Do not infer the current mix from those historical
+measurements.
 
-| family | pinned count |
-|---|---|
-| `STAND_IN_SYNTH` | 41 |
-| `DIRT_SAMPLES` | 6 |
-| `MIXED_SAMPLES_AND_STAND_IN` | 1 |
-| `DOUGH_DSP` | 9 |
-| `FAUST` | 3 |
-| `DOUGH_WASM` | 2 |
-| **total (`EXPECTED_FENCE_COUNT`)** | **62** |
+The reported correlations above are measurements, not fixed expected values: the guard asserts a
+reproducibility floor. The guard checks whether sample-backed output differs from the fallback synth;
+it does not establish which sample library produced the clip.
 
-This table is a transcription of the assertion and has itself been stale: it read 37 and 51 from
-2026-09-16 until 2026-09-21, while the guard asserted 40 and 54, and read 7 and 54 again after
-`chain_fn_sound_roundtrip.md` moved the guard to 9 and 56 (corrected 2026-09-29, with
-`chain_drawn_score.md`'s clips), and moved to 6 and 62 on 2026-10-01, when the
-`sound_paths.md` comparison's input and the four new `boolean_network_music_examples.md` clips
-became real Dirt-Samples. Read the test, not this table,
-when the two disagree.
-
-`sound.md` no longer restates any of it. It states the one thing a reader listening to the site
-acts on — that two thirds of the audio is the stand-in — and cites this note for the rest.
-
-## Open
-
-- **The census went stale three times on `sound.md` and once here**, and nothing catches it. It was
-  re-measured on 2026-09-16 by `bd64dcdad` against 51 across eight pages, having read "forty-three
-  clips across five pages" — and a concurrent pass that same night independently corrected it to 49
-  across seven, which was *also* wrong by the time it was written, because `pat_spatial.md` had just
-  added the `DOUGH_WASM` family. Two passes, one night, two different wrong answers to a question
-  the guard already knows the answer to. The table above then sat at 51 for five more days.
-
-    **The guard does not read those numbers off any page**, so a copy anywhere goes stale the next
-    time `EXPECTED_FENCE_COUNT` moves. On 2026-09-21 the copy on `sound.md` was deleted rather than
-    re-synchronised, which removes the recurrence there; this note's table is the remaining copy and
-    is marked as a transcription above. An assertion that scrapes it against the family map is still
-    the cheap fix.
-- **"All of them currently score 1.0000" is printed, not asserted.** The page carried this as a
-  count — "all forty-one", corrected to "all fifty-one" by `bd64dcdad` — and the count was the
-  third number in the same paragraph with nothing behind it. The assertion is against
-  `REPRODUCIBILITY_FLOOR`; the tally of how many currently sit at 1.0000 is output. The sentence is
-  gone from the page rather than corrected again.
-- **`marf.md` has no clip, and the figures on it are geometry.** A `MarfReader`'s output is a
-  control signal rather than a note stream, so the clip worth having is one voice whose gain, pan
-  and filter are three readers over one bank. That needs a registered offline renderer for the
-  control-signal path, which does not exist. Moved here from the page on 2026-09-20: which
-  renderers the docs build happens to have is not something a reader of `marf.md` acts on.
+A 2026 proposal for `marf.md` was to render one voice whose gain, pan and filter are driven by
+three readers over one bank. At the time no offline renderer for that control-signal path existed;
+check the current renderer before treating this as outstanding work.
 
 ## Soundtracks in docs videos (`video-audio-spec`)
 

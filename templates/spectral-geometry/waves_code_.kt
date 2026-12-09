@@ -105,7 +105,7 @@ frames {
                 }
             val active = if (showSingle) [waves[waveIndex]] else waves
             val field = PlaneWaveField(source.offset, active).lowPass(band).rotate(turn)
-            val level = if (animate) 1.0 + 0.32 * kotlin.math.sin(tick) else iso
+            val level = if (animate) 1.0 + 0.32 * sin(tick) else iso
             val body = field.extractSurface(bounds, resolution = 31, isoValue = level, positiveOutside = false)
             if (animate && body.vertexCount > 0) {
                 if (particles.isEmpty()) {

@@ -278,8 +278,10 @@ def tip(text: str, history: list[Landing]) -> int:
 # The page is authored as plain markdown (marker, heading, italic date line, body). The docs build
 # (`tools/build_zensical_docs.py`) passes it through `render`, which puts the date and a link to
 # the range's last commit on the heading's line and adds a strip cropped from the first picture on
-# the first linked page that has one, behind the heading. `<!-- changelog-image: assets/x.png -->` (or `none`) inside
-# an entry overrides the choice.
+# the first linked page that has one, behind the heading. No picture serves two entries: one an
+# entry above already took is passed over for the next picture in the section, then the next
+# linked page. `<!-- changelog-image: assets/x.png -->` (or `none`) inside an entry overrides the
+# choice.
 
 COMMIT_URL = "https://github.com/OpenEndedGroup/Field4/commit/"
 IMAGE_OVERRIDE = re.compile(r"<!--\s*changelog-image:\s*(\S+)\s*-->")
@@ -288,13 +290,17 @@ IMAGE_REF = re.compile(r"""(?:\]\(|screenshot=["']|src=["'])([^)"'\s]+\.(?:png|j
 HEADING_LINE = re.compile(r"^(#{1,6})\s+(.*)$")
 
 
-def first_image(page: Path, fragment: str, docs_root: Path) -> str | None:
-    """First picture on ``page`` (from the heading ``fragment`` onward, when given), as a path
-    relative to the docs root, or None. Only images that exist on disk count."""
+EXPLICIT_ANCHOR = re.compile(r"\{\s*#([\w-]+)[^}]*\}\s*$")
+
+
+def page_images(page: Path, fragment: str, docs_root: Path) -> list[str]:
+    """Pictures on ``page`` in order (from the heading ``fragment`` onward, when given), as
+    paths relative to the docs root. Only images that exist on disk count. A heading matches
+    the fragment by its explicit ``{ #id }`` when it has one, else by its slug."""
     try:
         lines = page.read_text(encoding="utf-8").splitlines()
     except OSError:
-        return None
+        return []
     start = 0
     if fragment:
         sys.path.insert(0, str(REPO_ROOT / "tools" / "docs_voice"))
@@ -304,9 +310,14 @@ def first_image(page: Path, fragment: str, docs_root: Path) -> str | None:
             sys.path.pop(0)
         for number, line in enumerate(lines):
             m = HEADING_LINE.match(line)
-            if m and slugify(strip_inline(m.group(2))) == fragment:
+            if not m:
+                continue
+            explicit = EXPLICIT_ANCHOR.search(m.group(2))
+            anchor = explicit.group(1) if explicit else slugify(strip_inline(m.group(2)))
+            if anchor == fragment:
                 start = number
                 break
+    found: list[str] = []
     for line in lines[start:]:
         for ref in IMAGE_REF.findall(line):
             if "://" in ref:
@@ -316,9 +327,9 @@ def first_image(page: Path, fragment: str, docs_root: Path) -> str | None:
                 relative = candidate.relative_to(docs_root.resolve())
             except ValueError:
                 continue
-            if candidate.is_file():
-                return relative.as_posix()
-    return None
+            if candidate.is_file() and relative.as_posix() not in found:
+                found.append(relative.as_posix())
+    return found
 
 
 STRIP_ASPECT = 12.0  # column width over header-row height, as the CSS draws it
@@ -375,6 +386,7 @@ def render(text: str, history: list[Landing] | None = None, docs_root: Path = DO
         published = published_commits() or set()
     lines = text.splitlines()
     out: list[str] = []
+    used: set[str] = set()  # pictures already behind an entry above
     i = 0
     while i < len(lines):
         marker = MARKER.search(lines[i])
@@ -403,9 +415,12 @@ def render(text: str, history: list[Landing] | None = None, docs_root: Path = DO
         if override and override != "none":
             image = override
         elif override is None:
-            for link, fragment in (l for line in body for l in PAGE_LINK.findall(line)):
-                if image := first_image(docs_root / link, fragment, docs_root):
-                    break
+            image = next((candidate
+                          for link, fragment in (l for line in body for l in PAGE_LINK.findall(line))
+                          for candidate in page_images(docs_root / link, fragment, docs_root)
+                          if candidate not in used), None)
+        if image:
+            used.add(image)
         meta = ['<div class="changelog-meta">']
         if date:
             meta.append(f'<span class="changelog-date">{date}</span>')

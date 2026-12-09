@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T22:31:25.617Z",
+  "capturedAt": "2026-12-07T15:01:58.514Z",
   "documentName": "agent_eval_corpus",
   "outputs": [
     {
@@ -10,7 +10,7 @@
       "warnings": [],
       "kinds": [],
       "width": 200,
-      "height": 352,
+      "height": 484,
       "path": "outputs/0.html"
     }
   ]

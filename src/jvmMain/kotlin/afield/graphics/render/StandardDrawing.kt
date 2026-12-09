@@ -357,6 +357,20 @@ var FLine.hoverColor by Delegation<Vec4?>()
 var FLine.key by Delegation<String?>()
 
 /**
+ * Which part of an assembly this line belongs to when a 3D view explodes it.
+ *
+ * In `three { … }` with an `inspect(groups = …)` toolbar, a line comes apart with the group of that
+ * name, and so with every `mesh(…, group = i)` whose index names the same group; a name not in
+ * `groups` becomes a group of its own. `threeInspect` groups lines by it before their [label]. Unset,
+ * the line stays where it is while the parts around it move.
+ *
+ * ```kotlin
+ * corner.explodeGroup = "R02-01"   // a mark on panel R02-01 travels with it
+ * ```
+ */
+var FLine.explodeGroup by Delegation<String?>()
+
+/**
  * Text drawn with this line in an interactive `lines(...)` output, as SVG text rather than glyph outlines.
  * It is cheap enough to label hundreds of shapes in a display that redraws.
  *

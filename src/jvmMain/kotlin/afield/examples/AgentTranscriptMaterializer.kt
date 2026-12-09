@@ -149,15 +149,13 @@ object AgentTranscriptMaterializer {
                 System.err.println("[error] $msg")
                 t.printStackTrace(System.err)
             } finally {
-                // Defensive for any future structural op that explicitly reaches a Kotlin engine.
-                // Ordinary create ops skip KI initialization in materializeOne: pristine starting
-                // points need box state, not hundreds of asynchronously bootstrapped compilers.
-                thisSessionInfo.get()?.boxes?.values?.forEach { box ->
-                    if (box.id != "root" && box.id != METAROOT_ID) {
-                        box.disposeKi()
-                    }
+                // Saving starts a file watcher even in a scratch session. Close it before
+                // materializing the next transcript, along with any engines the graph opened.
+                try {
+                    thisSessionInfo.get()?.cleanup()
+                } finally {
+                    thisSessionInfo.remove()
                 }
-                thisSessionInfo.remove()
             }
         }
 
@@ -336,7 +334,12 @@ object AgentTranscriptMaterializer {
             fun slug(heading: String) = java.text.Normalizer.normalize(heading, java.text.Normalizer.Form.NFKD)
                 .replace(Regex("\\p{M}"), "").lowercase()
                 .replace(Regex("[^\\p{L}\\p{N}\\s_-]"), "").trim().replace(Regex("\\s+"), "-")
-            val section = if (anchor.isEmpty()) null else headings.firstOrNull { slug(it) == anchor }
+            // A heading may carry an explicit id, `## Title {#id}`, which the site uses in place of
+            // the slug; the title shown is the text before it.
+            val explicitId = Regex("\\s*\\{#([^}\\s]+)\\}\\s*$")
+            fun idOf(heading: String) = explicitId.find(heading)?.groupValues?.get(1) ?: slug(heading)
+            val section = if (anchor.isEmpty()) null else headings.firstOrNull { idOf(it) == anchor }
+                ?.replace(explicitId, "")
                 ?: throw IllegalArgumentException("docs page '${entry.page}' has no heading with id '$anchor'")
             val title = if (section == null) pageTitle else "$pageTitle · $section"
             var file = pagePath.removeSuffix(".md").replace('/', '-') + if (anchor.isEmpty()) "" else "-$anchor"

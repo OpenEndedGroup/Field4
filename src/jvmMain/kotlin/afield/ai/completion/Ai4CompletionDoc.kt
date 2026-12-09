@@ -68,7 +68,7 @@ private const val INDEX_TREE_PROBE_FILES = 200
 object Ai4CompletionDoc {
     private fun model(): String = Ai4ModelDefaults.envOrDefault(
         "AFIELD_COMPLETION_DOC_MODEL",
-        Ai4ModelDefaults.FAST_MODEL
+        Ai4ModelDefaults.modelFor("ai4.autocomplete")
     )
     @Volatile private var bridgeRevision = -1L
     @Volatile private var activeBridge: LlmBridge? = null
@@ -81,7 +81,8 @@ object Ai4CompletionDoc {
         return createLlmBridge(
             model = model(),
             log = SilentLog,
-            reasoningEffort = LlmReasoningEffort.LOW
+            reasoningEffort = LlmReasoningEffort.LOW,
+            use = "ai4.autocomplete"
         ).also {
             threadByKey.clear()
             activeBridge = it

@@ -144,7 +144,7 @@ Solid.scope {
     val wall = solid - solid.minkowskiDifference(ball)
     val cut = wall.trimByPlane(0.0, -1.0, 0.0, 0.0).checked("cut shell")
 
-    val volumeGap = kotlin.math.abs(plain.signedVolume() - solid.volume)
+    val volumeGap = abs(plain.signedVolume() - solid.volume)
     val ratio = wall.volume / (solid.surfaceArea * thickness)
 
     // Content at column zero, because `$censusRows` is several lines that begin there: an indented

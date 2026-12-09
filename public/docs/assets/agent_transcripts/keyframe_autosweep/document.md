@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. renderer
@@ -340,7 +340,7 @@ The whole of it. Twelve renders here so the box finishes while you watch; set `c
 to 5000 and `maxDurationMs` to whatever "stop at 7am" is, and walk away.
 
 ```edn [field-box id="ks_sweep" role="properties"]
-{"id" "ks_sweep" "index" 3 "name" "the sweep" "parents" ["root" "ks_rig"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "ks_rig"} "name" "the sweep" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ks_sweep_code_.kt" "lines" 59 "characters" 2460 "sha256" "e66d03bf6e8ccd9961658cc52e1b69ee59c0c4c2afecde56502b3b0622d40ef7"}]}
+{"id" "ks_sweep" "index" 3 "name" "the sweep" "parents" ["root" "ks_rig"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "ks_rig"} "name" "the sweep" "_tombstone" false "frame" #afield/rect [40.0 360.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ks_sweep_code_.kt" "lines" 59 "characters" 2412 "sha256" "4d6d03590683673f2e629f403f9843973579b724521ff09b6d3026b5e831889b"}]}
 ```
 
 ```kotlin [field-property box="ks_sweep" name="code" path="ks_sweep_code_.kt"]
@@ -388,9 +388,9 @@ frames {
             val at = render.key["camera.at"] as afield.math.linalg.Vector3f
             val a = (t - 0.5) * 0.5
             ownedBundle.scene.camera.at.set(
-                (at.x * kotlin.math.cos(a) - at.z * kotlin.math.sin(a)).toFloat(),
+                (at.x * cos(a) - at.z * sin(a)).toFloat(),
                 at.y,
-                (at.x * kotlin.math.sin(a) + at.z * kotlin.math.cos(a)).toFloat(),
+                (at.x * sin(a) + at.z * cos(a)).toFloat(),
             )
             r.awaitFrames(2)
         }

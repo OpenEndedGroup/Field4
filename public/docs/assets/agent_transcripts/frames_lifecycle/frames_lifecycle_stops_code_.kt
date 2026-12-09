@@ -44,7 +44,7 @@ val draw: (Double, Boolean) -> Unit = { elapsed, stopped ->
     }
     // Position from the clock, not from frameNumber — so it moves at the same speed
     // whatever rate this machine's Runloop happens to be ticking at.
-    val x = 60.0 + 480.0 * (0.5 - 0.5 * kotlin.math.cos(elapsed * 0.55))
+    val x = 60.0 + 480.0 * (0.5 - 0.5 * cos(elapsed * 0.55))
     lines(
         border,
         track,

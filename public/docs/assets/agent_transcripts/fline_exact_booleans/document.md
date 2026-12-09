@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 1 - Booleans, Area (left) and exact (right)
@@ -65,7 +65,7 @@ lines(out, w = 460.0, h = 380.0, fitToSize = true)
 <!-- field-box id="fline-exact-offsets" index="1" -->
 
 ```edn [field-box id="fline-exact-offsets" role="properties"]
-{"id" "fline-exact-offsets" "index" 1 "name" "2 - Offsets, sampled (left) and exact (right)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Offsets, sampled (left) and exact (right)" "_tombstone" false "frame" #afield/rect [560.0 60.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-exact-offsets_code_.kt" "lines" 47 "characters" 1553 "sha256" "53225276e60f5895f99105b560d892dc8bd6e8f6d52127959432f06c17c3e572"}]}
+{"id" "fline-exact-offsets" "index" 1 "name" "2 - Offsets, sampled (left) and exact (right)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Offsets, sampled (left) and exact (right)" "_tombstone" false "frame" #afield/rect [560.0 60.0 460.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fline-exact-offsets_code_.kt" "lines" 47 "characters" 1517 "sha256" "6816bd81e2a44eb2258ccf3f4a7a90af0be4974d9571f0aa9791512a2f77b064"}]}
 ```
 
 ```kotlin [field-property box="fline-exact-offsets" name="code" path="fline-exact-offsets_code_.kt"]
@@ -73,8 +73,8 @@ fun star(cx: Double, cy: Double) = fline {
     breakNext()
     for (i in 0 until 10) {
         val r = if (i % 2 == 0) 70.0 else 32.0
-        val a = kotlin.math.PI * i / 5
-        lineTo(cx + r * kotlin.math.cos(a), cy + r * kotlin.math.sin(a))
+        val a = PI * i / 5
+        lineTo(cx + r * cos(a), cy + r * sin(a))
     }
     close()
 }

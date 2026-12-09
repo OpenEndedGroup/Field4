@@ -254,7 +254,7 @@ internal object Ai4AutoBoxNamer {
         if (flag.equals("false", ignoreCase = true) || flag == "0") {
             return EnabledCheck(false, "disabled by AFIELD_AI_AUTO_NAME_BOXES/afield.ai.autoNameBoxes=$flag")
         }
-        val config = runCatching { activeAiProviderRuntimeConfig() }.getOrNull()
+        val config = runCatching { activeAiProviderRuntimeConfig("ai4.box-names") }.getOrNull()
         if (config == null) return EnabledCheck(false, "no AI credential found")
         return EnabledCheck(true, "${config.provider} credential source=${config.source}")
     }
@@ -293,9 +293,9 @@ internal object Ai4AutoBoxNamer {
             "AI4 auto box naming prompt for ${candidates.size} candidate(s), ${prompt.length} chars:\n$prompt"
         )
 
-        val modelName = Ai4ModelDefaults.envOrDefault("AFIELD_AI_AUTO_NAME_MODEL", Ai4ModelDefaults.fastModel())
+        val modelName = Ai4ModelDefaults.envOrDefault("AFIELD_AI_AUTO_NAME_MODEL", Ai4ModelDefaults.modelFor("ai4.box-names"))
         lprintln("info,ai.boxnames", "AI4 auto box naming sending request to model $modelName")
-        val bridge = createLlmBridge(modelName, SilentLog, LlmReasoningEffort.LOW)
+        val bridge = createLlmBridge(modelName, SilentLog, LlmReasoningEffort.LOW, use = "ai4.box-names")
         val state = bridge.startThread(
             fileKey = "ai4:auto-box-names",
             fileText = "",

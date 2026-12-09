@@ -435,6 +435,31 @@ uv 8 * >coord
 palette
 ```
 
+## Population statistics
+
+In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the rest black, and the threshold follows the speeds as they change:
+
+```stacksl
+black white input length .>p75 select
+```
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `rank` | `v -- r` | where `v.x` falls among last frame's values, in `0..1`. |
+| `zscore` | `v -- z` | `(v.x - mean) / sd`. |
+| `p25`, `p50`, `p75` | `v -- q` | the value at that percentile; any of `p0` to `p100`. `p0` and `p100` are the smallest and largest value. |
+| `pmean`, `psd` | `v -- s` | the mean and the standard deviation. |
+| `pmin`, `pmax` | `v -- s` | the smallest and the largest value. |
+| `pcount` | `v -- n` | how many finite values were recorded. |
+| `surprise` | `v -- bits` | how surprising a value this high is: `-log2` of the share of last frame's values at or above it. 1 at the median, 2 at `p75`, 3.3 at `p90`, and no more than 9, the rarest the sketch can tell apart. |
+| `lowsurprise` | `v -- bits` | the same for a value this low. |
+| `tailsurprise` | `v -- bits` | unusual in either direction: 0 at the median, 1 at `p25` and `p75`, at most 8. |
+| `gaussrank` | `v -- z` | the rank through the inverse normal CDF: a standard normal whatever shape the values have, out to about ±2.9. |
+| `rzscore` | `v -- z` | `(v.x - p50) / ((p75 - p25) / 1.349)`, a z-score that one far-out value cannot squash. |
+| `qscore` | `v -- q` | -1 at `p25`, 0 at the median, 1 at `p75`, each side scaled by its own quartile and straight on past them, so a value far beyond anything seen stays far out instead of stopping at a rank of 1. |
+| `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
+| `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
+
 ## Copyable patterns
 
 Centered soft ring:

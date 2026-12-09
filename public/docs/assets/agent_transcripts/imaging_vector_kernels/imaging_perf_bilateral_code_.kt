@@ -37,7 +37,7 @@ showImgGrid(
     columns = 2,
     cellSide = 300,
 )
-val win = 2 * kotlin.math.max(1, kotlin.math.ceil(sigmaSpace * 2.0).toInt()) + 1
+val win = 2 * max(1, ceil(sigmaSpace * 2.0).toInt()) + 1
 println("bilateral ${noisy.width}x${noisy.height}, window ${win}x$win = ${win * win} taps per pixel")
 println("  bilateral                  ${tBil.f2} ms")
 println("  gaussianBlur (same sigma)  ${tGauss.f2} ms  — separable kernel")

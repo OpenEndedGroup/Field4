@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Where a runtime blend cannot reach
@@ -109,7 +109,7 @@ which is the case worth finding, because that is the case a person authoring two
 for one patch keeps producing.
 
 ```edn [field-box id="kfb_breakdown" role="properties"]
-{"id" "kfb_breakdown" "index" 2 "name" "What the alignment finds, and what it refuses" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What the alignment finds, and what it refuses" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_breakdown_code_.kt" "lines" 33 "characters" 1389 "sha256" "c052a08b57783c87dd8d2839c1604776944a38a9f8776ca9d0470ac4ef0aa767"}]}
+{"id" "kfb_breakdown" "index" 2 "name" "What the alignment finds, and what it refuses" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "What the alignment finds, and what it refuses" "_tombstone" false "frame" #afield/rect [80.0 80.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_breakdown_code_.kt" "lines" 47 "characters" 1857 "sha256" "586b5e48139f108b35f465711c0714ef80708011a9183d66f81f8993719824de"}]}
 ```
 
 ```kotlin [field-property box="kfb_breakdown" name="code" path="kfb_breakdown_code_.kt"]
@@ -137,13 +137,27 @@ println(plan.runtimeSource)
 println()
 
 /*
-And the refusal. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
-not a moving literal, and a push constant can only mix values, so the blend steps
-from one program to the other instead of interpolating.
+A changed word. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
+not a moving literal. The blend forks it: both words run on the same input (`dup` and
+`swap` give each a copy) and `mix` blends what they return. The compiler checks the
+fork reproduces each look exactly before the plan accepts it.
 */
 val elsewhere = "uv 3.0 * noise 0.15 + [1.0,0.55,0.2] *"
-val stepped = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
-println(stepped.describe())
+val forked = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+println(forked.describe())
+println(forked.runtimeSource)
+println()
+
+/*
+And the refusal. Inside a `: definition ;` there is no fork, so the same change steps
+from one program to the other instead of interpolating.
+*/
+val defined = planStackSLCodeBlend(
+    ": tone uv 3.0 * fbm ; tone",
+    ": tone uv 3.0 * noise ; tone",
+    CodeBlendOptions(mode = CodeBlendMode.RUNTIME),
+)
+println(defined.describe())
 
 display(plan)
 ```
@@ -218,7 +232,7 @@ is checkable, and this box checks it: one program, five draws, and the two ends
 compared pixel for pixel against the programs they are supposed to be.
 
 ```edn [field-box id="kfb_runtime" role="properties"]
-{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3261 "sha256" "d0c2e7b64a4714a1cd18a025c82f8aecc8efb4b08f02da37ba520a329383348f"}]}
+{"id" "kfb_runtime" "index" 4 "name" "The push-constant convention, rendered" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The push-constant convention, rendered" "_tombstone" false "frame" #afield/rect [80.0 400.0 420.0 102.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "kfb_runtime_code_.kt" "lines" 87 "characters" 3249 "sha256" "28437345fda4e077e1f9e070e29fcb27955ac74afabb8bf07e40c9351d9e5be6"}]}
 ```
 
 ```kotlin [field-property box="kfb_runtime" name="code" path="kfb_runtime_code_.kt"]
@@ -303,7 +317,7 @@ val ends =
 ends.forEach { (t, want) ->
     val got = rasters.getValue(t)
     var worst = 0.0f
-    for (i in want.indices) worst = maxOf(worst, kotlin.math.abs(want[i] - got[i]))
+    for (i in want.indices) worst = maxOf(worst, abs(want[i] - got[i]))
     println("at blend %.1f the one program differs from the keyframe it should be by %.4f".format(t, worst))
 }
 println()

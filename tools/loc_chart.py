@@ -24,6 +24,14 @@ Decisions worth keeping:
   kind of thing from a language, so the band takes no categorical identity. Its greys were
   stepped against slot 8's red with the palette validator (worst CVD delta E 11.3 light,
   10.7 dark).
+* **The chart starts where the project did, not where its repo did.** Field4's history begins
+  on 3 Nov 2025 with 33k lines already in it, written from Jul 2024 in an earlier repo that
+  never committed its own work. `tools/loc_prehistory.py` measured the snapshots of that work
+  which survive into `tools/loc_prehistory.json`; they are drawn before the first commit on a
+  shaded ground that fades out past Nov 2025 (the change of hands was gradual, so no edge is
+  drawn there), joined by straight lines, with a dot on each measured point. The days between
+  are interpolated, so the table lists only the snapshots and the tooltip says which is which.
+  At the scale of today's total the whole stretch is a few pixels tall: that is the shape.
 * **Docs are their own chart.** Prose lines do not stack with code, and a second y-scale on
   the code chart would be a dual axis; the docs chart shares only the time axis. It is one
   line in secondary ink, since it is a single series and claims none of the code hues.
@@ -40,13 +48,17 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 TOOLS_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_ROOT.parent
 # Inlined under the h1 of the generated reference index by StdlibReferenceGenerator.
 DOCS_HERO_REL = "public/docs/assets/loc/loc_hero.html"
+# The measured snapshots from before Field4's repo began. See `tools/loc_prehistory.py`.
+PREHISTORY = TOOLS_ROOT / "loc_prehistory.json"
+# How far past Field4's first commit the hand-crafted ground fades out.
+PREHISTORY_FADE_DAYS = 90
 
 # Plot boxes: the code chart inside a 960x430 viewBox, the docs chart inside 960x190.
 LEFT, RIGHT, TOP, BOTTOM = 56, 838, 18, 372
@@ -65,6 +77,35 @@ SERIES = (
     ("Other (Go, shaders)", "--s8", ("go", "shader")),
     ("Starting points & lessons", "--examples", None),
 )
+
+
+def with_prehistory(series: list[dict], snapshots: list[dict]) -> tuple[list[dict], dict]:
+    """`series` with one row per day from the first snapshot up to its first day prepended.
+
+    Rows on a snapshot's day carry its measure; the days between are linear in each language
+    from one measured point to the next, the last of which is the series' own first day.
+    Returns (rows, notes): notes maps a prehistory row's index to what the tooltip says of it.
+    """
+    snapshots = [s for s in snapshots if s["date"] < series[0]["date"]]
+    if not snapshots:
+        return series, {}
+    anchors = [(date.fromisoformat(s["date"]), s["ours"], s["source"]) for s in snapshots]
+    anchors.append((date.fromisoformat(series[0]["date"]), series[0]["ours"], None))
+    rows, notes = [], {}
+    for (d0, a, source), (d1, b, _) in zip(anchors, anchors[1:]):
+        span = (d1 - d0).days
+        for k in range(span):
+            t = k / span
+            rows.append({
+                "date": (d0 + timedelta(days=k)).isoformat(),
+                "ours": {lang: round(a.get(lang, 0) + (b.get(lang, 0) - a.get(lang, 0)) * t)
+                         for lang in set(a) | set(b)},
+                "docs": {"lines": 0, "pages": 0},
+            })
+            notes[len(rows) - 1] = f"snapshot: {source}" if k == 0 else "between snapshots"
+    first = len(rows)
+    notes[first] = "Field4's first commit"
+    return rows + series, notes
 
 
 def band_values(row: dict) -> list[int]:
@@ -116,6 +157,7 @@ SHELL = r"""<div class="viz-root">
 .viz-root h3{ font-size:14px; font-weight:600; margin:22px 0 2px; }
 .viz-root .tick{ font-size:11px; fill:var(--text-muted); }
 .viz-root .endlab{ font-size:11.5px; fill:var(--text-secondary); }
+.viz-root .pre{ font-size:11px; fill:var(--text-muted); }
 .viz-root .endval{ font-size:11.5px; font-weight:600; fill:var(--text-primary); }
 .viz-root .foot{ font-size:11.5px; color:var(--text-muted); line-height:1.55; margin-top:12px;
   border-top:1px solid var(--hairline); padding-top:10px; }
@@ -153,7 +195,6 @@ SHELL = r"""<div class="viz-root">
   </div>
   <div class="figure">
     <div class="hero">__TOTAL__</div>
-    <div class="hero-cap">lines today, from zero in __FIRSTMONTH__</div>
   </div>
 </div>
 
@@ -197,6 +238,8 @@ SHELL = r"""<div class="viz-root">
 (function(){
 const root = document.currentScript.previousElementSibling;
 const L=__L__, R=__R__;
+// Tooltip notes by row index: which rows before Field4's repo are snapshots.
+const NOTES = __NOTES__;
 const fmt = v => v.toLocaleString('en-US');
 const css = k => getComputedStyle(root).getPropertyValue(k).trim();
 
@@ -242,7 +285,7 @@ function wire(name, rows, bands, opts){
     const head = document.createElement('div');
     head.className = 'd';
     head.textContent = new Date(d[0]+'T00:00:00').toLocaleDateString('en-US',
-        {year:'numeric', month:'short', day:'numeric'});
+        {year:'numeric', month:'short', day:'numeric'}) + (NOTES[i] ? ' \u00b7 ' + NOTES[i] : '');
     tip.appendChild(head);
     bands.forEach((b,k)=> tip.appendChild(row(b.name, d[k+1], css(b.v))));
     (opts.extra ? opts.extra(d) : []).forEach(([l, v]) => tip.appendChild(row(l, v)));
@@ -306,6 +349,11 @@ FOOT = (
     "line follows the leading edge where branches ran in parallel. The submodule is counted "
     "through the gitlink Field4 pins, so it appears the day Field4 adopted it. The visionOS "
     "app's original commit root is left out (its Swift is counted from the main line). "
+    "<b>Before Field4's repo</b> (3 Nov 2025) the project lived in a repo cloned from "
+    "JetBrains' <code>jvm-js-fullstack</code> template on 25 Jul 2024 that never committed its "
+    "own work, so there is no history to walk: the dots are the working copies that survive, "
+    "measured by the same rules, joined by straight lines. The shading fades rather than "
+    "ending at 3 Nov 2025: the move away from hand-crafted code was a crossfade, not a date. "
     "Kotlin is ~80% of the total, so the small bands are only a few pixels tall &mdash; read "
     "their values from the legend, the tooltip or the table. "
     "Generated by <code>tools/loc_chart.py</code>."
@@ -378,6 +426,8 @@ def _frame(n: int, ymax: int, step: int, top: int, bottom: int, dates: list[str]
     out.append(f'<line x1="{LEFT}" x2="{RIGHT}" y1="{bottom}" y2="{bottom}" '
                f'stroke="var(--axis)" stroke-width="1"/>')
 
+    # Past a year and a half a label per month collides; keep every tick, label the quarters.
+    quarters = len({day[:7] for day in dates}) > 18
     seen = set()
     for i, day in enumerate(dates):
         month = day[:7]
@@ -386,10 +436,12 @@ def _frame(n: int, ymax: int, step: int, top: int, bottom: int, dates: list[str]
         seen.add(month)
         x = px(i)
         label = MONTHS[int(month[5:7])]
-        if month[5:7] == "01":
-            label = f"Jan {month[2:4]}"
+        if month[5:7] == "01" or i == 0:
+            label = f"{label} {month[2:4]}"
         out.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{bottom}" y2="{bottom + 4}" '
                    f'stroke="var(--axis)" stroke-width="1"/>')
+        if quarters and int(month[5:7]) % 3 != 1:
+            continue
         out.append(f'<text class="tick" x="{x:.1f}" y="{bottom + 17}" '
                    f'text-anchor="middle">{label}</text>')
     return out
@@ -407,8 +459,38 @@ def _hover(vars_: list[str], top: int, bottom: int) -> list[str]:
     return out
 
 
-def render(series: list[dict]) -> str:
+def _prehistory_ground(name: str, solid: int, fade: int, n: int, top: int, bottom: int,
+                       label: bool) -> list[str]:
+    """The shaded ground of the hand-crafted stretch, drawn under everything else.
+
+    It is solid to the last snapshot and fades out by `fade`, a few months past Field4's first
+    commit: the change of hands was a crossfade, not an event on 3 Nov 2025, so the chart draws
+    no edge there.
+    """
+    px = lambda i: LEFT + (RIGHT - LEFT) * i / (n - 1)
+    gid = f"pre-{name}"
+    out = [f'<defs><linearGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+           f'x1="{px(solid):.1f}" x2="{px(fade):.1f}" y1="0" y2="0">'
+           f'<stop offset="0" style="stop-color:var(--grid);stop-opacity:0.6"/>'
+           f'<stop offset="1" style="stop-color:var(--grid);stop-opacity:0"/>'
+           f'</linearGradient></defs>',
+           f'<rect x="{LEFT}" y="{top}" width="{px(fade) - LEFT:.1f}" height="{bottom - top}" '
+           f'fill="url(#{gid})"/>']
+    if label:
+        out.append(f'<text class="pre" x="{LEFT + 10}" y="{top + 16}">Hand-crafted, in an earlier '
+                   f'repo with no commits of its own:</text>')
+        out.append(f'<text class="pre" x="{LEFT + 10}" y="{top + 31}">surviving snapshots, '
+                   f'joined by straight lines</text>')
+    return out
+
+
+def render(series: list[dict], snapshots: list[dict] = ()) -> str:
+    field4_first = series[0]
+    series, notes = with_prehistory(series, list(snapshots))
+    pre = next((i for i, r in enumerate(series) if r["date"] == field4_first["date"]), 0)
     n = len(series)
+    solid = max((i for i, v in notes.items() if v.startswith("snapshot")), default=0)
+    fade = min(n - 1, pre + PREHISTORY_FADE_DAYS)
     values = [band_values(r) for r in series]
     peak = max(sum(v) for v in values)
     ymax, step = _axis_scale(peak)
@@ -427,6 +509,8 @@ def render(series: list[dict]) -> str:
         cum.append(tops)
 
     out = _frame(n, ymax, step, TOP, BOTTOM, dates)
+    if pre:
+        out = _prehistory_ground("code", solid, fade, n, TOP, BOTTOM, True) + out
 
     # Paint the top band first and lower bands over it, so each polygon can run to the
     # baseline. Fills are opaque: at any alpha the bands beneath would tint the ones above.
@@ -440,6 +524,11 @@ def render(series: list[dict]) -> str:
         pts = " ".join(f"{px(i):.2f},{py(cum[i][band]):.2f}" for i in range(n))
         out.append(f'<polyline points="{pts}" fill="none" stroke="var(--surface-1)" '
                    f'stroke-width="1" stroke-linejoin="round"/>')
+
+    for i, note in notes.items():
+        if not note.startswith("between"):
+            out.append(f'<circle cx="{px(i):.2f}" cy="{py(cum[i][-1]):.2f}" r="2.5" '
+                       f'fill="var(--text-primary)"/>')
 
     # Direct-label the largest band only; every other value rides the legend. With nine
     # bands, end-labels for all of them collide into a stack of leader lines.
@@ -459,6 +548,8 @@ def render(series: list[dict]) -> str:
     docs_ymax, docs_step = _axis_scale(max(max(d["lines"] for d in docs), 1))
     dpy = lambda v: DOCS_BOTTOM - (DOCS_BOTTOM - DOCS_TOP) * v / docs_ymax
     docs_out = _frame(n, docs_ymax, docs_step, DOCS_TOP, DOCS_BOTTOM, dates)
+    if pre:
+        docs_out = _prehistory_ground("docs", solid, fade, n, DOCS_TOP, DOCS_BOTTOM, False) + docs_out
     pts = " ".join(f"{px(i):.2f},{dpy(d['lines']):.2f}" for i, d in enumerate(docs))
     docs_out.append(f'<polyline points="{pts}" fill="none" stroke="var(--text-secondary)" '
                     f'stroke-width="2" stroke-linejoin="round"/>')
@@ -472,8 +563,11 @@ def render(series: list[dict]) -> str:
     )
 
     month_end = {}
-    for r, vals, d in zip(series, values, docs):
-        month_end[r["date"][:7]] = (r["date"], vals, d)
+    for i, (r, vals, d) in enumerate(zip(series, values, docs)):
+        if notes.get(i, "").startswith("between"):
+            continue  # interpolated, not measured
+        key = r["date"] if i < pre else r["date"][:7]
+        month_end[key] = (r["date"], vals, d)
     head_cells = "".join(f"<th>{name}</th>" for name, _, _ in SERIES)
     rows = "".join(
         f'<tr><td>{day}</td>' + "".join(f'<td>{v:,}</td>' for v in vals)
@@ -485,6 +579,8 @@ def render(series: list[dict]) -> str:
              f"<tbody>{rows}</tbody></table>")
 
     total = sum(now)
+    start = sum(band_values(field4_first))
+    field4_month = f"{MONTHS[int(field4_first['date'][5:7])]} {field4_first['date'][:4]}"
     first_month = f"{MONTHS[int(series[0]['date'][5:7])]} {series[0]['date'][:4]}"
     last_month = f"{MONTHS[int(last['date'][5:7])]} {last['date'][:4]}"
 
@@ -505,10 +601,13 @@ def render(series: list[dict]) -> str:
             .replace("__DOCSTOTAL__", f"{docs[-1]['lines']:,}")
             .replace("__DOCSPAGES__", f"{docs[-1]['pages']:,}")
             .replace("__RANGE__", f"{first_month} &ndash; {last_month}")
-            .replace("__FIRSTMONTH__", first_month.split()[0])
+            .replace("__NOTES__", json.dumps({str(i): v for i, v in notes.items()},
+                                             separators=(",", ":")))
             .replace("__ALT__", f"Stacked area chart of lines of code in Field4, less generated "
-                                f"and vendored code, "
-                                f"growing from zero in {first_month} to {total:,} in {last_month}")
+                                f"and vendored code, from {first_month}"
+                                + (f", {start:,} lines when Field4's repo began in {field4_month}"
+                                   if pre else "")
+                                + f", to {total:,} in {last_month}")
             .replace("__DOCSALT__", f"Line chart of documentation lines, "
                                     f"{docs[-1]['lines']:,} across {docs[-1]['pages']} pages "
                                     f"in {last_month}")
@@ -558,7 +657,8 @@ def main() -> int:
         print(f"{args.series} not found — run tools/loc_history.py first", file=sys.stderr)
         return 1
 
-    fragment = render(json.loads(args.series.read_text()))
+    snapshots = json.loads(PREHISTORY.read_text())["snapshots"] if PREHISTORY.exists() else []
+    fragment = render(json.loads(args.series.read_text()), snapshots)
     if args.docs:
         page = stamp + "\n" + docs_fragment(fragment)
     else:

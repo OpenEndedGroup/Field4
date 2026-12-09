@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 1 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 1 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. shell fur
@@ -17,7 +17,7 @@ From `code`
 The controls; each push constant reads its variable every frame.
 
 ```edn [field-box id="gpu_demo_fur" role="properties"]
-{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 52 "characters" 2019 "sha256" "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3650 "sha256" "88bdd45dc18a41c482fa26e98417f254fa2c357a43e3a89b5003686b05621084"}]}
+{"id" "gpu_demo_fur" "index" 0 "name" "shell fur" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shell fur" "_tombstone" false "frame" #afield/rect [320.0 80.0 320.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "gpu_demo_fur_vertex_.glsl" "lines" 41 "characters" 1876 "sha256" "63fc821f955420e0db7308d17f8ddf863c91fe6eb562713a6adfeb1fb1d8fed2"} {"name" "fragment" "language" "glsl" "path" "gpu_demo_fur_fragment_.glsl" "lines" 52 "characters" 2019 "sha256" "c0d140b455cb4c1cc0a6719e423e2a14b3afa9452944d2dad8484f9f4c122f39"} {"name" "code" "language" "kotlin" "path" "gpu_demo_fur_code_.kt" "lines" 93 "characters" 3652 "sha256" "34bcd857a703ebca282ae93c6c0bffd7fec27139e9578b243bc503e526bb2352"}]}
 ```
 
 ```glsl [field-property box="gpu_demo_fur" name="vertex" path="gpu_demo_fur_vertex_.glsl"]
@@ -139,7 +139,7 @@ module += "fur" to m
 renderer += "shell fur" to module
 
 val camera = Camera()
-camera.at = vec(0.0, 1.1, 1.7)
+camera.at = vec(0.0, 1.25, 1.95)
 camera.target = vec(0.0, 0.0, 0.0)
 m.p = camera.p
 m.m = camera.m

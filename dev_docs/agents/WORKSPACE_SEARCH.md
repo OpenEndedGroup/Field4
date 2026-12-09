@@ -19,9 +19,11 @@ Example tool arguments:
 | WORKSPACE_FILES | Configured `home` workspace | Saved workspace text, excluding backups throughout |
 | FIELD_KOTLIN_SOURCE | Configured `app/src` | Only `.kt` files across source sets |
 | FIELD_DOCS | Configured `app/public/docs` | Only `.md` pages; sees a page as soon as it is saved, unlike the semantic index |
+| FILE_PROXY | One existing directory proxy box | Saved text beneath the directory named by `proxyBox` |
 
+`FILE_PROXY` requires `proxyBox`, a box UID or unique name, and no other scope accepts that field.
 Missing roots fail; they never fall back to another scope or cwd. History is not automatically
-added to document/workspace results. Hidden entries, `build`, `node_modules`, and
+added to document/workspace results. In the non-proxy scopes, hidden entries, `build`, `node_modules`, and
 `history_screenshots` are excluded. Symlinks are not followed. The configured root itself may
 resolve through a symlink, but the document's `backups` link and symlinked prefixes are refused.
 
@@ -29,7 +31,8 @@ resolve through a symlink, but the document's `backups` link and symlinked prefi
 matching follows Kotlin's locale-independent character comparison, not full Unicode case folding.
 `pathPrefix` selects a relative file or directory with `/` separators, at most 1,024 units;
 absolute paths, drive prefixes, NUL, backslashes and `..` are refused. `extensions` is an optional
-list of up to 16 alphanumeric suffixes without dots, case-insensitive; it cannot broaden source
+list of up to 16 alphanumeric suffixes, case-insensitive; a leading dot is accepted and ignored.
+It cannot broaden source
 scope beyond `.kt`. Regex, context expansion, globs, multiline matching and Git-ignore parsing
 are deliberately outside this version.
 

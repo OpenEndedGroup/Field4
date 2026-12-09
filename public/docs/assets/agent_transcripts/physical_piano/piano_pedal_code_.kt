@@ -11,7 +11,7 @@ fun tailDb(r: PianoRender): Double {
     val x = r.mono
     val from = (2.5 * r.sampleRate).toInt()
     val e = (from until x.size).sumOf { x[it].toDouble() * x[it] } / (x.size - from)
-    return 10 * kotlin.math.log10(e + 1e-30)
+    return 10 * log10(e + 1e-30)
 }
 val up = take(0f, 1f)
 val down = take(1f, 1f)

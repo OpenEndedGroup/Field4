@@ -438,6 +438,20 @@ ensure_lfs_content() {
         done
     done
     [ -n "$LFS_STUBS" ] || return 0
+    # `--check-install` is read-only. Normal launches may restore cached objects without a network
+    # request; Git LFS leaves modified files alone and a missing cache object remains a pointer.
+    if [ "$CHECK_INSTALL" != 1 ] && command -v git >/dev/null 2>&1; then
+        git lfs checkout >/dev/null 2>&1 || true
+        remaining=""
+        for candidate in $LFS_STUBS; do
+            if [ -f "$candidate" ] && head -c 40 "$candidate" 2>/dev/null | grep -q "git-lfs.github.com"; then
+                remaining="$remaining  $candidate
+"
+            fi
+        done
+        LFS_STUBS="$remaining"
+        [ -n "$LFS_STUBS" ] || return 0
+    fi
     echo "field: this clone is missing its Git LFS content — the following are pointer files, not real content:" >&2
     printf '%s' "$LFS_STUBS" >&2
     echo "field: install Git LFS, then run 'git lfs install' and 'git lfs pull' (see Requirements in README.md)" >&2
@@ -572,9 +586,8 @@ ensure_graalvm_toolchain() {
     # (java_version 25.1.3), whose download link is broken upstream: /redirect 301s to the GitHub
     # releases *listing page*, so Gradle saves 500KB of HTML and dies with "Cannot expand TAR"...
     # and caches that HTML, so every subsequent run fails identically. Revving Gradle does not help;
-    # the bad data is in foojay. Fetch the exact pinned build straight from the official release
-    # instead. That also keeps the toolchain matching the org.graalvm.polyglot:*:$graalvmVersion
-    # artifacts, which the floating foojay pick silently did not. Note the JDK cannot simply be
+    # the bad data is in foojay. Fetch a known working build straight from the official release
+    # for the launcher. Gradle builds can use other GraalVM 25 releases. Note the JDK cannot simply be
     # dropped into ~/.gradle/jdks: that is Gradle's *provisioning cache*, and it only trusts JDKs it
     # unpacked there itself, so a hand-placed tree is ignored. It has to be pointed at explicitly with
     # org.gradle.java.installations.paths, which every gradlew call below therefore passes (GRADLE_OPTS
@@ -602,6 +615,20 @@ ensure_graalvm_toolchain() {
     for probe in "$JDKS_DIR"/graalvm-community-*"$GRAAL_VERSION"*/bin/java \
                  "$JDKS_DIR"/graalvm-community-*"$GRAAL_VERSION"*/Contents/Home/bin/java; do
         [ -x "$probe" ] && { note_toolchain "$probe"; return 0; }
+    done
+
+    # Reuse a compatible JDK Gradle already downloaded before fetching the fallback.
+    FIELD_GRADLE_JDKS="${GRADLE_USER_HOME:-$HOME/.gradle}/jdks"
+    for probe in "${JAVA_HOME:+$JAVA_HOME/bin/java}" \
+                 "$FIELD_GRADLE_JDKS"/*/bin/java \
+                 "$FIELD_GRADLE_JDKS"/*/Contents/Home/bin/java; do
+        [ -x "$probe" ] || continue
+        graal_release="${probe%/bin/java}/release"
+        if grep -Eq '^JAVA_VERSION="25([."]|$)' "$graal_release" 2>/dev/null &&
+           grep -q '^GRAALVM_VERSION=' "$graal_release"; then
+            note_toolchain "$probe"
+            return 0
+        fi
     done
 
     case "$( uname -s )" in

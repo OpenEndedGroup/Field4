@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 27 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 27 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 1 · Reading space
@@ -1545,7 +1545,7 @@ prop<ReadingExample>(exampleTwelve) = ReadingExample(
 <!-- field-box id="text1_frustum_two_faces" index="15" -->
 
 ```edn [field-box id="text1_frustum_two_faces" role="properties"]
-{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2620 "sha256" "77c72d37f59bc7e8930650142d5f1f0c5f109ec3c59d7bb24e77dec15779386d"}]}
+{"id" "text1_frustum_two_faces" "index" 15 "name" "27 · A holder with two faces" "parents" ["root" "text1_context"] "children" ["text1_score"] "properties" {"children" #{#afield/box "text1_score"} "parents" #{#afield/box "root" #afield/box "text1_context"} "name" "27 · A holder with two faces" "_tombstone" false "frame" #afield/rect [40.0 480.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "text1_frustum_two_faces_code_.kt" "lines" 66 "characters" 2608 "sha256" "056b5cc24fa9b3088d5cca334036219498f7dac4c5fcbf7a4d9dc02bed3d61b4"}]}
 ```
 
 ```kotlin [field-property box="text1_frustum_two_faces" name="code" path="text1_frustum_two_faces_code_.kt"]
@@ -1568,7 +1568,7 @@ val graph = readingDiagram {
         italic = true
         scale = .4f
         // The second end reads from outside the back. Corner matching keeps the cage untwisted.
-        orientation.rotateY(-.12f + kotlin.math.PI.toFloat())
+        orientation.rotateY(-.12f + PI.toFloat())
         blurCapacity = .9f
     }
     textFrustum("holder", front, back, standoff = .025f) {

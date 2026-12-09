@@ -1,5 +1,9 @@
 # Live Field frontend in OpenXR
 
+This note includes dated session records. The initial pending-setup and pending-headset statements
+below were superseded by the November setup and headset confirmations later in the note; local
+machine state and running processes are snapshots, not current guarantees.
+
 The public walkthrough and runnable starter are `public/docs/field_vr_ide.md` and
 `dev_docs/agents/transcripts/field_vr_ide.yaml`. The starter uses a desktop companion first;
 `useHeadset = true` in its renderer box enables the existing OpenXR runtime on a fresh Field launch.

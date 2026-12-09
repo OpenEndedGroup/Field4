@@ -156,6 +156,16 @@ class KeyframerCoverageTest {
             "KeyframeScope::codeBlend" to covered(),
             "KeyframeScope::codeBlendPlans(Key, Key)" to covered(),
 
+            // ---- Code export (c0c82aad0f, 6900f9d5f7) ------------------------------------------
+            // Asserted through the keyframe browser's code / recallCode / derivedCode replies in
+            // KeyframeBrowserTest (keyframeBrowsing.kt is their only caller), not in KeyframerTest.
+            "KeyframeScope::codeExportScopeName" to covered(),
+            "KeyframeScope::documentLanes(String, Iterable<String>, Map<String, String>)" to covered(),
+            "KeyframeScope::loadKeyCode(String)" to covered(),
+            "Key::recallCode(String?)" to covered(),
+            "Key::recallCodeOver(Key, String, String?)" to covered(),
+            "Key::moveLaneAfter(String, String?)" to covered(),
+
             // ---- KeyframeScope: persistence --------------------------------------------------
             "KeyframeScope::encodeKeyJson(Key)" to covered(),
             "KeyframeScope::saveKey(Path, Key, String?)" to covered(),

@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 10 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 10 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. filter chains as layered curves
@@ -209,7 +209,7 @@ println(
 <!-- field-box id="spectral_distribution_events" index="4" -->
 
 ```edn [field-box id="spectral_distribution_events" role="properties"]
-{"id" "spectral_distribution_events" "index" 4 "name" "distribution-aware event flags" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "distribution-aware event flags" "_tombstone" false "frame" #afield/rect [520.0 440.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spectral_distribution_events_code_.kt" "lines" 32 "characters" 972 "sha256" "61a7ff3344cb3bcf724ebc9d7c7e4244550ff5b62557e2b5ed563d35601f37fd"}]}
+{"id" "spectral_distribution_events" "index" 4 "name" "distribution-aware event flags" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "distribution-aware event flags" "_tombstone" false "frame" #afield/rect [520.0 440.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spectral_distribution_events_code_.kt" "lines" 32 "characters" 960 "sha256" "2bb6d3b04b51591ad1212d4a21d85f2b51f243b918924fca89fd000db0e85c47"}]}
 ```
 
 ```kotlin [field-property box="spectral_distribution_events" name="code" path="spectral_distribution_events_code_.kt"]
@@ -232,7 +232,7 @@ for (i in 0 until 360) {
     if (i % 83 == 0) x += 0.95f
     if (i % 127 == 0) x -= 0.8f
     raw += x
-    eg += gammaEvents(kotlin.math.abs(x))
+    eg += gammaEvents(abs(x))
     eb += betaEvents(x)
 }
 
@@ -357,7 +357,7 @@ println("residual / step energy: loops ${fit.residualRatio.f3}, zigzag ${other.r
 <!-- field-box id="spectral_resonator" index="7" -->
 
 ```edn [field-box id="spectral_resonator" role="properties"]
-{"id" "spectral_resonator" "index" 7 "name" "resonator bank (no transform)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "resonator bank (no transform)" "_tombstone" false "frame" #afield/rect [80.0 1180.0 310.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spectral_resonator_code_.kt" "lines" 59 "characters" 1662 "sha256" "7d3d8070d602568af2a02e3c163174fd4f5c343ad1886db9b9913390fec7e46c"}]}
+{"id" "spectral_resonator" "index" 7 "name" "resonator bank (no transform)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "resonator bank (no transform)" "_tombstone" false "frame" #afield/rect [80.0 1180.0 310.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spectral_resonator_code_.kt" "lines" 59 "characters" 1638 "sha256" "7ec940c6781c4d2d66910a09b1c3c377e5b74b655572a94ba5471a40ef58a480"}]}
 ```
 
 ```kotlin [field-property box="spectral_resonator" name="code" path="spectral_resonator_code_.kt"]
@@ -384,7 +384,7 @@ val minHz = 120.0
 val maxHz = 3900.0
 val freqs =
     FloatArray(numRes) { i ->
-        kotlin.math.exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
+        exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
     }
 val alphas = resonatorAlphaHeuristics(freqs, sampleRate)
 val hop = 256
@@ -395,7 +395,7 @@ fun ampAt(s: Int, kk: Int): Float {
     val base = s * 2 * numRes
     val re = flat[base + kk]
     val im = flat[base + numRes + kk]
-    return kotlin.math.sqrt(re * re + im * im)
+    return sqrt(re * re + im * im)
 }
 var maxA = 1e-9f
 for (s in 0 until slices) for (kk in 0 until numRes) {

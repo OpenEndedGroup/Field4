@@ -47,9 +47,8 @@ import java.io.File
  * these need one. `afield.graphics.scene.*` is in every box's default imports
  * (see `afield.document.graph.intro`), so a box can call them without an import anyway.
  *
- * What is *not* here, because nothing in the tree can read it: **STEP / IGES / BREP**. There is no CAD
- * kernel on the classpath, and those formats need NURBS-to-mesh tessellation rather than a parser —
- * see `public/docs/geometry_from_disk.md` for the full list of what does and does not load.
+ * This mesh loader does not read STEP. The separate Springrep bridge reads STEP into a `Brep`,
+ * which can be tessellated into a mesh; see `public/docs/geometry_from_disk.md` for the formats.
  */
 
 // ==============================================================================================

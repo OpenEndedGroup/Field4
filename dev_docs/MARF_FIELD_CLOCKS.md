@@ -5,6 +5,9 @@ about the third reading, `STEPS`, and about the refusal that sits beside it — 
 the *measurement*, because the measurement is the reusable part. The published account of the layer
 is `public/docs/marf.md`; this is the working note behind it.
 
+The initial onset-only grid described below was revised later the same day to include event ends,
+and `AUTO` became the default; see the `AUTO` section before using the earlier description.
+
 ---
 
 ## The silence, and how it was measured

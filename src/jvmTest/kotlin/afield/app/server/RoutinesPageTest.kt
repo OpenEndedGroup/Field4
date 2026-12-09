@@ -58,7 +58,7 @@ class RoutinesPageTest {
         val refused = listOf(
             RoutineAction(action = "configure", name = "../x"),
             RoutineAction(action = "configure", name = "scout", schedule = "0 1 * * *; rm -rf"),
-            RoutineAction(action = "configure", name = "scout", runner = "gpt"),
+            RoutineAction(action = "configure", name = "scout", runner = "Gpt 5"),
             RoutineAction(action = "configure", name = "scout", model = "a b"),
             RoutineAction(action = "configure", name = "scout", effort = "huge"),
             RoutineAction(action = "configure", name = "scout", note = "x".repeat(4001)),
@@ -104,6 +104,20 @@ class RoutinesPageTest {
         for (bad in listOf("", "a\nb", "x".repeat(201))) {
             assertNull(routineActionCommand(RoutineAction(action = "configure", name = "consolidate", pausedElsewhere = bad)), bad)
         }
+    }
+
+    @Test
+    fun continueAndHandoffRunAFixedCommandOnOneOfTheRoutinesLogs() {
+        val log = "/Users/marc/.afield/routines/scout/20261202-191549-393411.log"
+        assertEquals(listOf("tools/routines.py", "resume", "scout", log),
+            routineTerminalArguments(RoutineAction(action = "continue", name = "scout", source = log)))
+        assertEquals(listOf("tools/routines.py", "handoff", "scout", log),
+            routineTerminalArguments(RoutineAction(action = "handoff", name = "scout", source = log)))
+        for (bad in listOf("", "--whole", "nightly/ci-journal:reports/2026-12-02.md", "/etc/passwd", "a\nb.log")) {
+            assertNull(routineTerminalArguments(RoutineAction(action = "continue", name = "scout", source = bad)), bad)
+        }
+        assertNull(routineTerminalArguments(RoutineAction(action = "continue", name = "Not A Name", source = log)))
+        assertNull(routineTerminalArguments(RoutineAction(action = "start", name = "scout", source = log)))
     }
 
     @Test

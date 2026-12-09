@@ -23,8 +23,8 @@ close showed the intended look. The close button now uses `.field-panel-icon.fie
 
 ## Audit
 
-The "before" columns are measured values. Open paths are the ones the capture probe used
-(`.nightly-tmp/probe/specs.json`).
+The "before" columns are measured values and "Now" records the first pass, before the second
+pass below. Open paths are the ones the capture probe used (`.nightly-tmp/probe/specs.json`).
 
 | # | Panel | Open path | Chrome before | Deviations before | Now |
 | --- | --- | --- | --- | --- | --- |

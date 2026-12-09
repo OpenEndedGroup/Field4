@@ -34,7 +34,7 @@ val evenOdd = rasterizeText(layout, 900, 460, window = window, fillRule = TextFi
 
 var worst = 0.0
 for (y in 0 until withConvention.height) for (x in 0 until withConvention.width) {
-    worst = maxOf(worst, kotlin.math.abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
+    worst = maxOf(worst, abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
 }
 
 showImgGrid(

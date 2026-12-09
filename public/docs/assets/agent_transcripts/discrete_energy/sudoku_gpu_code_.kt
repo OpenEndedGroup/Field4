@@ -48,7 +48,7 @@ frames {
         // compare beliefs only across real GPU steps, not across frames where the clock did not move
         if (step != lastStep) {
             model.readGpuBeliefs(buf, step, state)
-            val moved = state.p.indices.maxOf { kotlin.math.abs(state.p[it] - previous[it]) }
+            val moved = state.p.indices.maxOf { abs(state.p[it] - previous[it]) }
             state.p.copyInto(previous)
             lastStep = step
             if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))

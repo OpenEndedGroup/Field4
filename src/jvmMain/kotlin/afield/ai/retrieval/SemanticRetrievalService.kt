@@ -105,15 +105,17 @@ private fun semanticSearchProviderSetting(): String =
         ?.takeIf { it in semanticSearchProviders }
         ?: defaultSemanticSearchProvider()
 
-private fun defaultSemanticSearchProvider(): String {
+private fun isAppleSilicon(): Boolean {
     val osName = System.getProperty("os.name").orEmpty().lowercase(Locale.ROOT)
     val osArch = System.getProperty("os.arch").orEmpty().lowercase(Locale.ROOT)
-    return if (osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64")) {
-        "xnnpack"
-    } else {
-        "cpu"
-    }
+    return osName.contains("mac") && (osArch == "aarch64" || osArch == "arm64")
 }
+
+/**
+ * Plain CPU everywhere. The Maven ONNX Runtime build has no XNNPACK, so `xnnpack` stays an opt-in
+ * for a build that does; on Apple silicon the CPU provider already runs Arm's KleidiAI kernels.
+ */
+private fun defaultSemanticSearchProvider(): String = "cpu"
 
 private fun semanticSearchFixedShapesSetting(provider: String): Boolean =
     listOf(
@@ -133,7 +135,45 @@ private fun semanticSearchBatchSizeSetting(provider: String = semanticSearchProv
         ?.trim()
         ?.toIntOrNull()
         ?.coerceIn(1, 64)
-        ?: if (provider == "xnnpack") 64 else 8
+        ?: if (provider == "xnnpack" || (provider == "cpu" && isAppleSilicon())) 64 else 8
+
+/**
+ * How many threads a rebuild embeds on: `afield.semanticSearch.embedThreads` /
+ * `AFIELD_SEMANTIC_EMBED_THREADS`, default 2. Each runs one ONNX call at a time on itself (the session
+ * has no thread pool of its own) at background priority, so a rebuild cannot take the machine: on
+ * 2026-12-03 an idle rebuild with ONNX's default pool held five cores for hours.
+ */
+internal fun semanticEmbedThreadsSetting(): Int =
+    listOf(System.getProperty("afield.semanticSearch.embedThreads"), System.getenv("AFIELD_SEMANTIC_EMBED_THREADS"))
+        .firstOrNull { !it.isNullOrBlank() }?.trim()?.toIntOrNull()?.coerceIn(1, 32) ?: 2
+
+/**
+ * Puts the calling thread at background priority. Java's `Thread.priority` is ignored on macOS and
+ * Linux, so this asks the kernel: `setpriority(PRIO_DARWIN_THREAD, 0, PRIO_DARWIN_BG)` on macOS
+ * (background QoS: lowest CPU priority, throttled I/O), and nice 19 for this thread's id on Linux.
+ * Anywhere else, or if the call fails, it does nothing.
+ */
+internal object BackgroundPriority {
+    private val os = System.getProperty("os.name").lowercase(Locale.ROOT)
+
+    fun lowerCurrentThread(): Boolean = runCatching {
+        val linker = java.lang.foreign.Linker.nativeLinker()
+        val lookup = linker.defaultLookup()
+        val int = java.lang.foreign.ValueLayout.JAVA_INT
+        val setpriority = linker.downcallHandle(
+            lookup.find("setpriority").orElseThrow(),
+            java.lang.foreign.FunctionDescriptor.of(int, int, int, int)
+        )
+        when {
+            os.contains("mac") -> setpriority.invokeWithArguments(3, 0, 0x1000) as Int == 0
+            os.contains("linux") -> {
+                val gettid = linker.downcallHandle(lookup.find("gettid").orElseThrow(), java.lang.foreign.FunctionDescriptor.of(int))
+                setpriority.invokeWithArguments(0, gettid.invokeWithArguments() as Int, 19) as Int == 0
+            }
+            else -> false
+        }
+    }.getOrDefault(false)
+}
 
 @Serializable
 data class SemanticRetrievalStatus(
@@ -377,6 +417,20 @@ data class SemanticCapsule(
         }
     }.trim()
 
+    /** Everything a capsule's index document is made from, hashed: equal hashes, equal documents. */
+    fun contentHash(): String = toString().sha256Id()
+
+    /**
+     * The capsule as its index document's stored fields read back: how a rebuild recognises an
+     * unchanged capsule in an index built before documents carried [contentHash]. Only a change past
+     * the 30,000 stored characters of [source] escapes it, and the embedder reads 512 tokens.
+     */
+    fun storedKey(): String = listOf(
+        id, scale, corpus, kind, path, parentId, documentName, boxId, property, language, boxName, symbol,
+        title, signature, documentation, metadata, source.take(30_000), line.toString(), endLine.toString(),
+        intentText().take(30_000)
+    ).joinToString("\u0000")
+
     fun lexicalText(): String = listOf(
         symbol,
         title,
@@ -405,6 +459,7 @@ interface SemanticEmbedder : AutoCloseable {
 
 object SemanticRetrievalService {
     private const val INTENT_VECTOR = "intentVector"
+    private const val CONTENT_HASH = "contentHash"
     /**
      * Bumped when indexed vectors change meaning. 2: the first index with real vectors (2026-10-22); every
      * index before it holds zero vectors (see [OnnxSemanticEmbedder]'s output read), so it is stale and
@@ -784,6 +839,62 @@ object SemanticRetrievalService {
         return finished
     }
 
+    /** What else decides a vector besides the backend and dimension: the token limit and the prefix
+     *  documents are embedded with. A change to either makes every stored vector stale. */
+    private fun embedderSettings(): String =
+        currentConfig().let { "maxTokens:${it.maxTokens};documentPrefix:${it.documentPrefix.sha256Id()}" }
+
+    /** A batch's intent and implementation vectors. A capsule with no source (every docs section) has
+     *  implementationText == intentText: embedding it twice doubled the rebuild for an identical vector. */
+    private fun embedBatch(embedder: SemanticEmbedder, batch: List<SemanticCapsule>): Pair<List<FloatArray>, List<FloatArray>> {
+        val intentVectors = embedder.encodeDocuments(batch.map { it.intentText() })
+        val distinct = batch.indices.filter { batch[it].source.isNotBlank() }
+        val distinctVectors = if (distinct.isEmpty()) emptyList()
+            else embedder.encodeDocuments(distinct.map { batch[it].implementationText() })
+        val implementationVectors = batch.indices.map { i ->
+            distinct.indexOf(i).takeIf { it >= 0 }?.let { distinctVectors[it] } ?: intentVectors[i]
+        }
+        return intentVectors to implementationVectors
+    }
+
+    /**
+     * Every capsule id in the index at [path], with what identifies its content: the stored
+     * [CONTENT_HASH], or for a document written before that field existed, `stored:` and its stored
+     * fields in [SemanticCapsule.storedKey] order.
+     */
+    internal fun existingCapsuleKeys(path: Path): Map<String, String> = runCatching {
+        FSDirectory.open(path).use { directory ->
+            DirectoryReader.open(directory).use { reader ->
+                val keys = HashMap<String, String>(reader.numDocs() * 2)
+                for (leaf in reader.leaves()) {
+                    val live = leaf.reader().liveDocs
+                    val stored = leaf.reader().storedFields()
+                    for (docId in 0 until leaf.reader().maxDoc()) {
+                        if (live != null && !live.get(docId)) continue
+                        val doc = stored.document(docId)
+                        val id = doc.get("id") ?: continue
+                        keys[id] = doc.get(CONTENT_HASH) ?: ("stored:" + storedKeyOf(doc))
+                    }
+                }
+                keys
+            }
+        }
+    }.getOrElse {
+        lprintln("warning,semantic-search", "could not read the existing index (${it.message}); rebuilding every capsule")
+        emptyMap()
+    }
+
+    private fun storedKeyOf(doc: Document): String {
+        fun text(name: String) = doc.get(name).orEmpty()
+        fun number(name: String) = doc.getField(name)?.numericValue()?.toString() ?: text(name)
+        return listOf(
+            text("id"), text("scale"), text("corpus"), text("kind"), text("path"), text("parentId"),
+            text("documentName"), text("boxId"), text("property"), text("language"), text("boxName"),
+            text("symbol"), text("title"), text("signature"), text("documentation"), text("metadata"),
+            text("source"), number("line"), number("endLine"), text("capsule")
+        ).joinToString("\u0000")
+    }
+
     private fun runRebuild(startedAtEpochMs: Long): SemanticRetrievalBuildResult {
         val started = if (startedAtEpochMs > 0) startedAtEpochMs else System.currentTimeMillis()
         return try {
@@ -803,59 +914,88 @@ object SemanticRetrievalService {
             val path = indexPath()
             path.createDirectories()
 
+            // Incremental unless the vectors would not be comparable: an index built by this embedder
+            // (same backend, dimension and vector format) keeps every document whose capsule is
+            // unchanged, and only new or changed capsules are embedded. On 2026-12-03 two changed
+            // documents re-embedded all 171,121 capsules, for hours.
+            val builtMeta = readMeta()
+            val forceFull = firstNonBlank(System.getProperty("afield.semanticSearch.fullRebuild"), System.getenv("AFIELD_SEMANTIC_FULL_REBUILD"))
+                .let { it == "1" || it.equals("true", ignoreCase = true) }
+            val incremental = !forceFull && indexExists() &&
+                builtMeta["embedder"].orEmpty() == (currentEmbedder?.backend ?: "disabled") &&
+                builtMeta["dimension"].orEmpty() == (currentEmbedder?.dimension ?: 0).toString() &&
+                builtMeta["vectorFormat"].orEmpty() == (if (currentEmbedder != null) VECTOR_FORMAT else "") &&
+                // Indexes built before this key existed are taken to match: their settings were not recorded.
+                (builtMeta["embedderSettings"] == null || builtMeta["embedderSettings"] == embedderSettings())
+            val existing = if (incremental) {
+                updateRebuildStatus("collecting", "Reading the existing index to keep unchanged capsules...", capsules.size)
+                existingCapsuleKeys(path)
+            } else emptyMap()
+            val counts = capsules.groupingBy { it.id }.eachCount()
+            val changed = capsules.filter { capsule ->
+                val old = existing[capsule.id] ?: return@filter true
+                counts[capsule.id] != 1 || (old != capsule.contentHash() && old != "stored:" + capsule.storedKey())
+            }
+            val removed = existing.keys - counts.keys
+
             FSDirectory.open(path).use { directory ->
                 val config = IndexWriterConfig(indexAnalyzer)
-                    .setOpenMode(IndexWriterConfig.OpenMode.CREATE)
+                    .setOpenMode(if (incremental) IndexWriterConfig.OpenMode.CREATE_OR_APPEND else IndexWriterConfig.OpenMode.CREATE)
                     .setRAMBufferSizeMB(64.0)
                 IndexWriter(directory, config).use { writer ->
+                    removed.chunked(1024).forEach { ids -> writer.deleteDocuments(*ids.map { Term("id", it) }.toTypedArray()) }
                     val batchSize = semanticEmbeddingBatchSize()
+                    val kept = capsules.size - changed.size
+                    val scope = if (incremental) " (${changed.size} new or changed; $kept unchanged kept, ${removed.size} removed)" else ""
                     updateRebuildStatus(
                         "embedding",
                         if (currentEmbedder == null) {
-                            "Writing lexical index for ${capsules.size} capsule(s)..."
+                            "Writing lexical index for ${changed.size} capsule(s)$scope..."
                         } else {
-                            "Embedding ${capsules.size} capsule(s) with ${currentEmbedder.backend} in batches of $batchSize..."
+                            "Embedding ${changed.size} capsule(s)$scope with ${currentEmbedder.backend} in batches of $batchSize..."
                         },
                         capsules.size
                     )
                     if (currentEmbedder == null) {
-                        capsules.forEach { capsule ->
+                        changed.forEach { capsule ->
                             writer.updateDocument(Term("id", capsule.id), capsule.toLuceneDocument(null, null))
                         }
                     } else {
-                        var indexed = 0
-                        var batchIndex = 0
-                        while (indexed < capsules.size) {
-                            val end = (indexed + batchSize).coerceAtMost(capsules.size)
-                            val batch = capsules.subList(indexed, end)
-                            updateRebuildStatus(
-                                "embedding",
-                                "Embedding semantic search batch ${batchIndex + 1} (${indexed + 1}-${indexed + batch.size} of ${capsules.size})...",
-                                indexed
-                            )
-                            val intentVectors = currentEmbedder.encodeDocuments(batch.map { it.intentText() })
-                            // A capsule with no source (every docs section) has implementationText == intentText:
-                            // embedding it twice doubled the rebuild for an identical vector.
-                            val distinct = batch.indices.filter { batch[it].source.isNotBlank() }
-                            val distinctVectors = if (distinct.isEmpty()) emptyList()
-                                else currentEmbedder.encodeDocuments(distinct.map { batch[it].implementationText() })
-                            val implementationVectors = batch.indices.map { i ->
-                                distinct.indexOf(i).takeIf { it >= 0 }?.let { distinctVectors[it] } ?: intentVectors[i]
-                            }
-                            updateRebuildStatus(
-                                "writing",
-                                "Writing semantic search batch ${batchIndex + 1} (${indexed + 1}-${indexed + batch.size} of ${capsules.size})...",
-                                indexed
-                            )
-                            batch.forEachIndexed { index, capsule ->
-                                val doc = capsule.toLuceneDocument(
-                                    intentVector = intentVectors.getOrNull(index),
-                                    implementationVector = implementationVectors.getOrNull(index)
+                        // Whole batches go to the workers side by side, one per thread, so a batch keeps
+                        // its size (a fixed-shape model pads every call to it).
+                        val threads = semanticEmbedThreadsSetting()
+                        val counter = java.util.concurrent.atomic.AtomicInteger()
+                        val workers = java.util.concurrent.Executors.newFixedThreadPool(threads) { runnable ->
+                            Thread({ BackgroundPriority.lowerCurrentThread(); runnable.run() },
+                                "semantic-embed-${counter.incrementAndGet()}").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+                        }
+                        try {
+                            val batches = changed.chunked(batchSize)
+                            var indexed = 0
+                            batches.chunked(threads).forEachIndexed { round, group ->
+                                val first = round * threads
+                                updateRebuildStatus(
+                                    "embedding",
+                                    "Embedding semantic search batch ${first + 1}-${first + group.size} of ${batches.size} " +
+                                        "(${indexed + 1}-${indexed + group.sumOf { it.size }} of ${changed.size}$scope)...",
+                                    kept + indexed
                                 )
-                                writer.updateDocument(Term("id", capsule.id), doc)
+                                val vectors = group.map { batch -> workers.submit(java.util.concurrent.Callable { embedBatch(currentEmbedder, batch) }) }
+                                    .map { it.get() }
+                                group.forEachIndexed { b, batch ->
+                                    val (intentVectors, implementationVectors) = vectors[b]
+                                    batch.forEachIndexed { index, capsule ->
+                                        val doc = capsule.toLuceneDocument(
+                                            intentVector = intentVectors.getOrNull(index),
+                                            implementationVector = implementationVectors.getOrNull(index)
+                                        )
+                                        writer.updateDocument(Term("id", capsule.id), doc)
+                                    }
+                                    indexed += batch.size
+                                }
                             }
-                            indexed += batch.size
-                            batchIndex += 1
+                        } finally {
+                            workers.shutdownNow()
                         }
                     }
                     writer.commit()
@@ -867,6 +1007,7 @@ object SemanticRetrievalService {
                 "embedder=${currentEmbedder?.backend ?: "disabled"}",
                 "dimension=${currentEmbedder?.dimension ?: 0}",
                 "vectorFormat=${if (currentEmbedder != null) VECTOR_FORMAT else ""}",
+                "embedderSettings=${embedderSettings()}",
                 "capsuleBackend=source-index+workspace",
                 "workspaceDocuments=${build.workspaceDocuments}",
                 "workspaceSidecarFiles=${build.workspaceSidecarFiles}",
@@ -877,7 +1018,8 @@ object SemanticRetrievalService {
             Files.writeString(path.resolve(META_FILE), meta, StandardCharsets.UTF_8)
             Files.writeString(path.resolve(DOCUMENTS_FILE), documentsAtStart, StandardCharsets.UTF_8)
             val status = computeStatus(
-                "Built semantic retrieval index with ${capsules.size} capsule(s) in ${System.currentTimeMillis() - started}ms."
+                "Built semantic retrieval index with ${capsules.size} capsule(s) in ${System.currentTimeMillis() - started}ms" +
+                    (if (incremental) " (${changed.size} embedded, ${capsules.size - changed.size} kept, ${removed.size} removed)." else ".")
             )
             lastStatus = status
             val finished = finishRebuildStatus("succeeded", status.message, capsules.size)
@@ -902,7 +1044,8 @@ object SemanticRetrievalService {
         val startedStatus = beginRebuild("Semantic retrieval rebuild queued.")
             ?: return SemanticRetrievalBuildResult(true, rebuildStatus.message, status(), rebuildStatus)
         lprintln("info,semantic-search", "semantic retrieval rebuild queued")
-        thread(name = "semantic-retrieval-rebuild", isDaemon = true) {
+        thread(name = "semantic-retrieval-rebuild", isDaemon = true, priority = Thread.MIN_PRIORITY) {
+            BackgroundPriority.lowerCurrentThread()
             runRebuild(startedStatus.startedAtEpochMs)
         }
         return SemanticRetrievalBuildResult(true, "Semantic retrieval rebuild started.", status(), rebuildStatus)
@@ -2107,7 +2250,7 @@ object SemanticRetrievalService {
         return out
     }
 
-    private fun SemanticCapsule.toLuceneDocument(intentVector: FloatArray?, implementationVector: FloatArray?): Document =
+    internal fun SemanticCapsule.toLuceneDocument(intentVector: FloatArray?, implementationVector: FloatArray?): Document =
         Document().also { doc ->
             doc.add(StringField("id", id, Field.Store.YES))
             doc.add(StringField("scale", scale, Field.Store.YES))
@@ -2134,6 +2277,7 @@ object SemanticRetrievalService {
             doc.add(StoredField("line", line))
             doc.add(StoredField("endLine", endLine))
             doc.add(StoredField("capsule", intentText().take(30_000)))
+            doc.add(StoredField(CONTENT_HASH, contentHash()))
             if (intentVector != null) doc.add(KnnFloatVectorField(INTENT_VECTOR, intentVector, VectorSimilarityFunction.COSINE))
             if (implementationVector != null) doc.add(KnnFloatVectorField(IMPLEMENTATION_VECTOR, implementationVector, VectorSimilarityFunction.COSINE))
         }
@@ -2554,9 +2698,21 @@ class OnnxSemanticEmbedder private constructor(
             }.getOrNull()
         }
 
+        /**
+         * Every call runs on its caller's thread: no intra-op pool, no inter-op pool, no spinning. A
+         * rebuild gets its parallelism from [semanticEmbedThreadsSetting] worker threads at background
+         * priority instead, which ONNX's own pool threads (one per core, normal priority) could not be.
+         */
+        private fun singleThreaded(options: OrtSession.SessionOptions): OrtSession.SessionOptions = options.apply {
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            setIntraOpNumThreads(1)
+            setInterOpNumThreads(1)
+            addConfigEntry("session.intra_op.allow_spinning", "0")
+            addConfigEntry("session.inter_op.allow_spinning", "0")
+        }
+
         private fun createSession(env: OrtEnvironment, model: Path): Pair<OrtSession, String> {
-            val options = OrtSession.SessionOptions()
-            options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            val options = singleThreaded(OrtSession.SessionOptions())
             return when (provider.lowercase(Locale.ROOT)) {
                 "coreml", "coreml-mlprogram" -> {
                     runCatching {
@@ -2572,14 +2728,14 @@ class OnnxSemanticEmbedder private constructor(
                             "warning,semantic-search",
                             "CoreML execution provider failed (${coreMlError.message ?: coreMlError.javaClass.simpleName}); falling back to CPU"
                         )
-                        val fallback = OrtSession.SessionOptions()
-                        fallback.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                        val fallback = singleThreaded(OrtSession.SessionOptions())
                         env.createSession(model.absolutePathString(), fallback) to "cpu-fallback"
                     }
                 }
                 "xnnpack" -> {
                     val actualProvider = runCatching {
-                        options.addXnnpack(emptyMap())
+                        // XNNPACK has a thread pool of its own; one thread keeps it on the caller too.
+                        options.addXnnpack(mapOf("intra_op_num_threads" to "1"))
                         lprintln("info,semantic-search", "using ONNX Runtime XNNPACK execution provider")
                         "xnnpack"
                     }.onFailure {

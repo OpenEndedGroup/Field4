@@ -5,7 +5,7 @@ val src =
         if (x in 1200..1850 && y in 300..950) v = 0.68f
         val tx = x - 2100.0
         val ty = y - 400.0
-        if (ty in 0.0..600.0 && kotlin.math.abs(tx) <= ty * 0.5) v = 0.95f
+        if (ty in 0.0..600.0 && abs(tx) <= ty * 0.5) v = 0.95f
         v
     }
 

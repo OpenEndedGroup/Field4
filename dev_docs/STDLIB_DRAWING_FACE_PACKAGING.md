@@ -1,7 +1,8 @@
 # Should the `*_field.kt` drawing faces move out of `afield.stdlib`?
 
-**Status:** report only. Nothing has been moved. Recommendation at the end needs a decision before any
-file is touched.
+This is a historical report from before the package hierarchy cutover. Its “leave” and “move”
+recommendations describe that earlier tree; the six files now live in their respective domain
+packages. See [the package migration](PACKAGE_REFACTOR_PROPOSAL.md) and current source for ownership.
 
 **Context.** A box can carry a real `import` line — `KotlinInterface2.kt` classifies
 `s.trimStart().startsWith("import ")` as `"imports-or-preamble"`, and `preambleAfterImports` gives it

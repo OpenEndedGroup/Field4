@@ -30,7 +30,8 @@ record your reasoning, and move on.
    `checkout`/commit inside `$REPO` (the primary working tree) or on `main` or
    any user branch. All build/fix work happens in a fresh worktree you create this run. All
    journal work (report, baseline, scratchpad) happens in the journal worktree. That is the
-   entire write surface. The morning human review is the merge gate.
+   entire write surface. Your fix branch lands through the queue (`tools/land.py enqueue`, Step 7
+   item 4); the lander's guard is the merge gate, and a bounce comes back to the morning report.
 2. **No destructive git.** No `reset --hard`, `clean -fdx`, or ad-hoc branch/worktree
    deletion. The sole cross-run exception is `$REPO/tools/reap_merged_worktrees.py --apply`:
    it can remove only registered nightly/review worktrees whose HEAD is on `main` and whose
@@ -756,16 +757,28 @@ cd $FIXTREE
 > only by its exit code: a red `check` must never be allowed to hide a second failure.
 
 Then the docs build, from `$FIXTREE` (so it tests the code you just built/fixed). Include the
-optional `manim` group because the captures in `manim.md` import it through Field's embedded Python.
+optional `manim` group because the captures in `manim.md` import it through Field's embedded Python,
+and the `track` group because `python_cv.md` needs torch and transformers (without it the full
+recapture's preflight refuses to start, 2026-12-06).
+
+**Run it detached and poll; never as one tool call.** An agent's Bash call is capped at 2 h even in
+the background, and the recapture takes 3–4 h: on 2026-12-06 the harness killed it at capture 291
+with 0 failures and no runner summary. `nohup … &` with the log on disk survives the tool call;
+poll the log (and the PID) in calls of under 10 minutes until it exits, and read the exit code from
+the file it writes.
 
 ```
 cd $FIXTREE
 export FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_LOG_LEVEL=INFO   # no pinned port: 10-25 lost an attempt to another session holding 9477
 unset FIELD_DOCS_RUNNER_CONTINUE_ON_ERROR
-FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . --group docs --group backdoor --group manim \
-  python tools/build_zensical_docs.py --clean \
-  > "$LOGDIR/ci-docs.log" 2>&1
+nohup sh -c 'FIELD_VERIFY_DISK_PLANNED_GIB=16 /usr/bin/time -l uv run --project . \
+    --group docs --group backdoor --group manim --group track \
+    python tools/build_zensical_docs.py --clean; echo "exit=$?" > "$LOGDIR/ci-docs.exit"' \
+  > "$LOGDIR/ci-docs.log" 2>&1 &
+echo $! > "$LOGDIR/ci-docs.pid"
 ```
+
+The same applies to the smoke catalog (~2 h): detach it the same way.
 
 - The runner logs `capturing … / completed …` per example at INFO — parse these to build a
   **per-capture timing table** (or at least the slowest N captures and the total). Record the
@@ -821,8 +834,13 @@ In the journal worktree (`$JOURNAL`, branch `nightly/ci-journal`):
    from Step 4; add/trim the known-flaky docs-capture list from Step 5; append one Run-log row
    (date, base, #new/#fixed warnings, docs captures pass/total, docs+build wall-clock, verdict).
 4. **Handle the fix worktree/branch:**
-   - If you committed fixes: leave `$FIXBRANCH` and `$FIXTREE` in place for the human to review
-     (`git -C $REPO diff main...$FIXBRANCH`). Name the branch in your final message.
+   - If you committed fixes: enqueue them from the fix worktree,
+     `(cd $FIXTREE && uv run python tools/land.py enqueue)`, and wait for the verdict with the
+     printed `tools/land.py wait <id> --timeout 540` (exit 3: still pending, run it again; its lines
+     are the progress, so do not poll `status` beside it). Do not re-run heavy guards first:
+     the lander runs its full guard once. On a bounce, fix what it names and enqueue again if the
+     run has time; otherwise leave `$FIXTREE` and name the bounce reason in the report. Name the
+     branch and its landing outcome in your final message.
    - If you committed nothing (no new warnings, or nothing worth fixing): you may remove the
      empty worktree you created this run — `git -C $REPO worktree remove $FIXTREE` and
      `git -C $REPO branch -D $FIXBRANCH` — and say so. Only ever remove the worktree/branch

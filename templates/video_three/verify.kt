@@ -5,12 +5,12 @@ val preservedSpeed = carousel.source.speed
 try {
     val wave = sourceBlock { screenNo: Int -> 0.1 + 0.04 * screenNo }
     groupLooks.group["output.shadowCooling"] = wave
-    carousel.surfaces.forEachIndexed { i, s -> check(kotlin.math.abs(s.shadowCooling - (.1 + .04 * i)) < 1e-6) }
+    carousel.surfaces.forEachIndexed { i, s -> check(abs(s.shadowCooling - (.1 + .04 * i)) < 1e-6) }
     val file = java.nio.file.Files.createTempDirectory("video-three-rule-proof").resolve("wave")
     groupLooks.scope.capture().save(file)
     groupLooks.group["output.shadowCooling"] = 0.0
     groupLooks.scope.loadKey(file)()
-    carousel.surfaces.forEachIndexed { i, s -> check(kotlin.math.abs(s.shadowCooling - (.1 + .04 * i)) < 1e-6) }
+    carousel.surfaces.forEachIndexed { i, s -> check(abs(s.shadowCooling - (.1 + .04 * i)) < 1e-6) }
     val beforeBad = carousel.surfaces.map { it.shadowCooling }
     val rejected = runCatching {
         groupLooks.scope.Key("output.shadowCooling" to .8, "flash.onFrames" to 0.0, "flash.offFrames" to 0.0)()

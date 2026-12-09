@@ -689,6 +689,43 @@ fun floatAgglomerative(
 }
 
 /**
+ * Hierarchical clustering from a precomputed dissimilarity matrix rather than from coordinates:
+ * build the whole merge tree now, choose where to cut later.
+ *
+ * Use this when the samples are not points — saved looks, programs, strings — and all you have is
+ * how far apart each pair is. [distances] must be square, symmetric, finite and non-negative, with
+ * at least two rows; the diagonal is ignored. The default `AVERAGE` (UPGMA) linkage is the one
+ * that reads correctly on an arbitrary metric. `WARD`, `CENTROID` and `MEDIAN` assume the entries
+ * are squared Euclidean distances, so square them first if you choose one of those.
+ */
+fun distanceMatrixAgglomerative(
+    distances: Array<DoubleArray>,
+    linkage: AgglomerativeLinkage = AgglomerativeLinkage.AVERAGE
+): AgglomerativeClustering {
+    val fn = "distanceMatrixAgglomerative"
+    val n = distances.size
+    require(n >= 2) { "$fn: needs at least 2 samples, found $n" }
+    for (i in 0 until n) {
+        require(distances[i].size == n) { "$fn: row $i has ${distances[i].size} entries, expected $n" }
+        for (j in 0 until n) {
+            val d = distances[i][j]
+            require(d.isFinite() && d >= 0.0) { "$fn: distances[$i][$j] must be finite and >= 0, found $d" }
+            require(d == distances[j][i]) { "$fn: matrix is not symmetric at [$i][$j]" }
+        }
+    }
+    val linkageModel = when (linkage) {
+        AgglomerativeLinkage.SINGLE -> SingleLinkage(distances)
+        AgglomerativeLinkage.COMPLETE -> CompleteLinkage(distances)
+        AgglomerativeLinkage.AVERAGE -> UPGMALinkage(distances)
+        AgglomerativeLinkage.WEIGHTED_AVERAGE -> WPGMALinkage(distances)
+        AgglomerativeLinkage.CENTROID -> UPGMCLinkage(distances)
+        AgglomerativeLinkage.MEDIAN -> WPGMCLinkage(distances)
+        AgglomerativeLinkage.WARD -> WardLinkage(distances)
+    }
+    return AgglomerativeClustering(linkage, HierarchicalClustering.fit(linkageModel))
+}
+
+/**
  * Hierarchical clustering of 2-D points: build the whole merge tree now, choose where to cut later.
  *
  * Needs at least two samples, and every coordinate must be finite. Returns an
@@ -2747,4 +2784,407 @@ private fun reviveUnused(centroids: Array<DoubleArray>, usage: DoubleArray, tau:
         usage[dst] = half
     }
     return count
+}
+
+// ---------------------------------------------------------------------------------------------
+// v-Means: visible, explainable clustering by angular sectors (Shan & Laramee, arXiv:2612.02951).
+// Built from the paper's description; no code was copied.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * How [vec2VMeans] runs: v-Means, from Shan and Laramee, *v-Means: A Visible and Explainable
+ * Clustering Algorithm* ([arXiv:2612.02951](https://arxiv.org/abs/2612.02951)).
+ *
+ * Around a centre, the plane is cut into [sectors] equal angular sectors and each sector's radial
+ * extent is the distance to its farthest point. Wherever two neighbouring extents differ by more than
+ * [threshold] times the root radius, a boundary ray goes between them. Two or more rays split the
+ * node into angular regions, each of which is analysed again around its own centroid with half as
+ * many sectors (at least 2), down to [maxDepth].
+ */
+data class VMeansOptions(
+    /** Sectors around the root centre; each child level uses half as many, never fewer than 2. */
+    val sectors: Int = 60,
+    /**
+     * The split threshold τ, as a fraction of the root radius: an edge between two neighbouring sectors
+     * is a boundary when their extents differ by more than `threshold * rootRadius`.
+     */
+    val threshold: Double = 0.25,
+    /** The deepest node that is still analysed: 0 splits the root only, 1 also splits its children. */
+    val maxDepth: Int = 1,
+) {
+    init {
+        require(sectors >= 2) { "VMeansOptions.sectors must be >= 2, found $sectors" }
+        require(threshold >= 0.0) { "VMeansOptions.threshold must be >= 0, found $threshold" }
+        require(maxDepth >= 0) { "VMeansOptions.maxDepth must be >= 0, found $maxDepth" }
+    }
+}
+
+/**
+ * One node of a v-Means tree: a centre, the sector extents measured around it, the edges that became
+ * boundaries, and the regions those boundaries cut it into.
+ */
+class VMeansNode internal constructor(
+    /** The centroid of [indices]. */
+    val center: Vec2,
+    /** 0 for the root. */
+    val depth: Int,
+    /** How many sectors were measured; 0 for a node that was not analysed (one point, or below `maxDepth`). */
+    val sectorCount: Int,
+    /** Distance from [center] to the farthest point in each sector; 0 for an empty sector. */
+    val sectorRadii: DoubleArray,
+    /**
+     * Per edge `e` (between sector `e` and sector `e + 1`, cyclically): the extent difference divided
+     * by the root radius. The edge is a boundary when the threshold is below this score.
+     */
+    val edgeScores: DoubleArray,
+    /** The edges that became boundary rays, ascending. */
+    val boundaryEdges: IntArray,
+    /** The points this node holds, as indices into the input list. */
+    val indices: IntArray,
+    /** The occupied regions, in angular order from the first boundary ray; empty for a leaf. */
+    val children: List<VMeansNode>,
+) {
+    /** True when this node is a final cluster. */
+    val isLeaf: Boolean
+        get() = children.isEmpty()
+
+    /** The angle, in radians from +x, of the ray on [edge]: the far side of sector `edge`. */
+    fun edgeAngle(edge: Int): Double = (edge + 1) * 2 * Math.PI / sectorCount
+}
+
+/**
+ * What [vec2VMeans] found: a label per point, the whole tree of splits, and the threshold interval
+ * over which every split decision stays the same.
+ */
+class VMeansResult internal constructor(
+    /** One leaf index per input point, numbered in depth-first order of the tree. */
+    val labels: IntArray,
+    /** The root of the split tree. */
+    val root: VMeansNode,
+    /** The largest distance from the root centre to any point; thresholds are fractions of it. */
+    val rootRadius: Double,
+    /** The options the tree was built with. */
+    val options: VMeansOptions,
+    /**
+     * The smallest threshold that reproduces every recorded decision: the largest score among edges
+     * that did not split (0 when there are none).
+     */
+    val lower: Double,
+    /**
+     * The threshold at which the first recorded decision flips: the smallest score among edges that
+     * split. `Double.POSITIVE_INFINITY` when nothing split.
+     */
+    val upper: Double,
+) {
+    /** How many final clusters. */
+    val leafCount: Int
+        get() = (labels.maxOrNull() ?: -1) + 1
+
+    /** Every node of the tree, parents before children. */
+    fun nodes(): List<VMeansNode> {
+        val out = ArrayList<VMeansNode>()
+        fun walk(n: VMeansNode) {
+            out += n
+            n.children.forEach { walk(it) }
+        }
+        walk(root)
+        return out
+    }
+
+    /** This result as a [ClusterLayer] named `"vmeans(τ=…)"`. */
+    fun asLayer(name: String = "vmeans(τ=${options.threshold})"): ClusterLayer = ClusterLayer(name, labels)
+
+    /**
+     * The splits as drawings: per analysed node, its sector extents as a closed rose and its boundary
+     * rays from the centre out to the root radius; deeper nodes are drawn thinner. Draw the points with
+     * [asLayer] and `toFLines(points)` beneath them.
+     *
+     * @param minDepth Draw nodes no shallower than this: 1 leaves the root out.
+     * @param maxDepth Draw nodes no deeper than this: 0 draws the root alone.
+     */
+    fun toFLines(
+        roseColor: Vec4 = vec(0.62, 0.70, 0.82, 0.55),
+        rayColor: Vec4 = vec(1.0, 0.62, 0.30, 0.95),
+        thickness: Double = 1.6,
+        minDepth: Int = 0,
+        maxDepth: Int = Int.MAX_VALUE,
+    ): List<FLine> {
+        val out = ArrayList<FLine>()
+        for (n in nodes()) {
+            if (n.sectorCount == 0 || n.depth < minDepth || n.depth > maxDepth) continue
+            val cx = n.center.x.toDouble()
+            val cy = n.center.y.toDouble()
+            val w = 2 * Math.PI / n.sectorCount
+            val scale = 1.0 / (1 + n.depth)
+            out += fline {
+                for (k in 0 until n.sectorCount) {
+                    val r = n.sectorRadii[k]
+                    val a0 = k * w
+                    val a1 = (k + 1) * w
+                    if (k == 0) moveTo(cx + r * Math.cos(a0), cy + r * Math.sin(a0), 0.0)
+                    else lineTo(cx + r * Math.cos(a0), cy + r * Math.sin(a0), 0.0)
+                    lineTo(cx + r * Math.cos(a1), cy + r * Math.sin(a1), 0.0)
+                }
+                if (n.sectorCount > 0) lineTo(cx + n.sectorRadii[0], cy, 0.0)
+                this.color = vec(roseColor.x, roseColor.y, roseColor.z, roseColor.w)
+                this.thickness = 0.8 * thickness * scale
+                this.stroked = true
+                this.filled = false
+            }
+            if (n.boundaryEdges.isNotEmpty()) {
+                val reach = rootRadius * scale
+                out += fline {
+                    for (e in n.boundaryEdges) {
+                        val a = n.edgeAngle(e)
+                        moveTo(cx, cy, 0.0)
+                        lineTo(cx + reach * Math.cos(a), cy + reach * Math.sin(a), 0.0)
+                    }
+                    this.color = vec(rayColor.x, rayColor.y, rayColor.z, rayColor.w)
+                    this.thickness = thickness * scale
+                    this.stroked = true
+                    this.filled = false
+                }
+            }
+        }
+        return out
+    }
+}
+
+/**
+ * Cluster 2-D [points] with v-Means: split by comparing the radial extents of neighbouring angular
+ * sectors, recursively. Every decision is visible (draw it with [VMeansResult.toFLines]) and the
+ * result reports the threshold interval `[lower, upper)` over which the whole tree stays the same.
+ *
+ * To see every threshold at once, and when two points part, use [vec2VMeansAtlas].
+ */
+fun vec2VMeans(points: List<Vec2>, options: VMeansOptions = VMeansOptions()): VMeansResult {
+    require(points.isNotEmpty()) { "vec2VMeans: points must not be empty" }
+    val xs = DoubleArray(points.size) { points[it].x.toDouble() }
+    val ys = DoubleArray(points.size) { points[it].y.toDouble() }
+    var mx = 0.0
+    var my = 0.0
+    for (i in xs.indices) {
+        mx += xs[i]
+        my += ys[i]
+    }
+    mx /= xs.size
+    my /= xs.size
+    var radius = 0.0
+    for (i in xs.indices) radius = max(radius, Math.hypot(xs[i] - mx, ys[i] - my))
+
+    var lower = 0.0
+    var upper = Double.POSITIVE_INFINITY
+    val labels = IntArray(points.size)
+    var nextLabel = 0
+
+    fun build(indices: IntArray, depth: Int, sectors: Int): VMeansNode {
+        var cx = 0.0
+        var cy = 0.0
+        for (i in indices) {
+            cx += xs[i]
+            cy += ys[i]
+        }
+        cx /= indices.size
+        cy /= indices.size
+        val center = vec(cx, cy)
+        fun leaf(sectorCount: Int, radii: DoubleArray, scores: DoubleArray): VMeansNode {
+            val label = nextLabel++
+            for (i in indices) labels[i] = label
+            return VMeansNode(center, depth, sectorCount, radii, scores, IntArray(0), indices, emptyList())
+        }
+        if (indices.size < 2 || depth > options.maxDepth) return leaf(0, DoubleArray(0), DoubleArray(0))
+
+        val w = 2 * Math.PI / sectors
+        val sectorOf = IntArray(indices.size)
+        val radii = DoubleArray(sectors)
+        indices.forEachIndexed { slot, i ->
+            val dx = xs[i] - cx
+            val dy = ys[i] - cy
+            var a = Math.atan2(dy, dx)
+            if (a < 0) a += 2 * Math.PI
+            val s = min(sectors - 1, (a / w).toInt())
+            sectorOf[slot] = s
+            radii[s] = max(radii[s], Math.hypot(dx, dy))
+        }
+        val scores = DoubleArray(sectors) { e ->
+            if (radius == 0.0) 0.0 else abs(radii[e] - radii[(e + 1) % sectors]) / radius
+        }
+        val boundaries = ArrayList<Int>()
+        for (e in 0 until sectors) {
+            if (options.threshold < scores[e]) {
+                boundaries += e
+                upper = min(upper, scores[e])
+            } else {
+                lower = max(lower, scores[e])
+            }
+        }
+        if (boundaries.size < 2) return leaf(sectors, radii, scores)
+
+        // A ray on edge e starts a region at sector (e + 1) % sectors; sector k belongs to the last ray at or before it.
+        val starts = boundaries.map { (it + 1) % sectors }.sorted()
+        val regionOf = IntArray(sectors) { k ->
+            val c = starts.count { it <= k } - 1
+            if (c < 0) starts.size - 1 else c
+        }
+        val members = List(starts.size) { ArrayList<Int>() }
+        indices.forEachIndexed { slot, i -> members[regionOf[sectorOf[slot]]] += i }
+        val childSectors = max(2, sectors / 2)
+        val children = members.filter { it.isNotEmpty() }.map { build(it.toIntArray(), depth + 1, childSectors) }
+        val edges = boundaries.sorted().toIntArray()
+        return VMeansNode(center, depth, sectors, radii, scores, edges, indices, children)
+    }
+
+    val root = build(IntArray(points.size) { it }, 0, options.sectors)
+    return VMeansResult(labels, root, radius, options, lower, upper)
+}
+
+/** One threshold interval of a [VMeansAtlas]: every threshold in `[lower, upper)` gives the same tree. */
+class VMeansInterval internal constructor(
+    /** First threshold of the interval (inclusive). */
+    val lower: Double,
+    /** End of the interval (exclusive); `Double.POSITIVE_INFINITY` for the last one. */
+    val upper: Double,
+    /** The clustering built at [lower]. */
+    val result: VMeansResult,
+)
+
+/**
+ * When two points stop or start sharing a cluster, as the threshold moves away from [threshold].
+ */
+data class VMeansPairChange(
+    /** The threshold the question was asked at. */
+    val threshold: Double,
+    /** Whether the two points share a leaf at [threshold]. */
+    val together: Boolean,
+    /**
+     * The nearest threshold below [threshold] at which [together] is different, or null if it never is:
+     * the relationship flips for thresholds strictly below this value.
+     */
+    val below: Double?,
+    /** The nearest threshold above [threshold] at which [together] is different, or null if it never is. */
+    val above: Double?,
+) {
+    /** Whichever of [below] and [above] is closer to [threshold], or null when neither exists. */
+    val nearest: Double?
+        get() = when {
+            below == null -> above
+            above == null -> below
+            threshold - below <= above - threshold -> below
+            else -> above
+        }
+}
+
+/**
+ * Every distinct v-Means tree of one dataset, one per threshold interval, and an index for asking
+ * when two points part. Build with [vec2VMeansAtlas].
+ */
+class VMeansAtlas internal constructor(
+    /** The intervals in ascending order; together they cover `[0, ∞)`. */
+    val intervals: List<VMeansInterval>,
+) {
+    private val labels: List<IntArray> = intervals.map { it.result.labels }
+
+    /** How many points each tree labels. */
+    val sampleCount: Int
+        get() = labels.first().size
+
+    /** The index of the interval that contains [threshold]. */
+    fun intervalAt(threshold: Double): Int {
+        require(threshold >= 0.0) { "VMeansAtlas.intervalAt: threshold must be >= 0, found $threshold" }
+        var lo = 0
+        var hi = intervals.size - 1
+        while (lo < hi) {
+            val mid = (lo + hi + 1) / 2
+            if (intervals[mid].lower <= threshold) lo = mid else hi = mid - 1
+        }
+        return lo
+    }
+
+    /** The clustering at [threshold], without rebuilding it. */
+    fun at(threshold: Double): VMeansResult = intervals[intervalAt(threshold)].result
+
+    /** Whether points [i] and [j] share a leaf in interval [interval]. */
+    fun together(i: Int, j: Int, interval: Int): Boolean = labels[interval][i] == labels[interval][j]
+
+    /** The nearest thresholds below and above [threshold] at which points [i] and [j] part or rejoin. */
+    fun pair(i: Int, j: Int, threshold: Double): VMeansPairChange {
+        val k = intervalAt(threshold)
+        val now = together(i, j, k)
+        var below: Double? = null
+        for (m in k - 1 downTo 0) if (together(i, j, m) != now) {
+            below = intervals[m].upper
+            break
+        }
+        var above: Double? = null
+        for (m in k + 1 until intervals.size) if (together(i, j, m) != now) {
+            above = intervals[m].lower
+            break
+        }
+        return VMeansPairChange(threshold, now, below, above)
+    }
+
+    /**
+     * Compare this atlas with sampling the threshold on a grid `0, step, 2·step, …` up to [maxThreshold]:
+     * which pairs change their same-leaf relationship over `[0, maxThreshold]`, and which of those the
+     * grid never sees change because every flip falls between two grid thresholds.
+     */
+    fun compareWithGrid(step: Double = 0.01, maxThreshold: Double = 1.0): VMeansGridComparison {
+        require(step > 0.0) { "compareWithGrid: step must be > 0, found $step" }
+        val last = intervalAt(maxThreshold)
+        val gridIntervals = (0..(maxThreshold / step + 1e-9).toInt()).map { intervalAt(it * step) }.distinct()
+        val n = sampleCount
+        var changing = 0L
+        val missed = ArrayList<Pair<Int, Int>>()
+        for (i in 0 until n) for (j in i + 1 until n) {
+            val first = together(i, j, 0)
+            var changes = false
+            for (m in 1..last) if (together(i, j, m) != first) {
+                changes = true
+                break
+            }
+            if (!changes) continue
+            changing++
+            val g0 = together(i, j, gridIntervals[0])
+            if (gridIntervals.all { together(i, j, it) == g0 }) missed += i to j
+        }
+        return VMeansGridComparison(step, maxThreshold, last + 1, gridIntervals.size, changing, missed)
+    }
+}
+
+/** What [VMeansAtlas.compareWithGrid] measured. */
+data class VMeansGridComparison(
+    /** Grid spacing. */
+    val step: Double,
+    /** Highest threshold compared. */
+    val maxThreshold: Double,
+    /** Distinct threshold intervals in `[0, maxThreshold]`. */
+    val intervalCount: Int,
+    /** How many of those intervals at least one grid threshold lands in. */
+    val gridIntervalCount: Int,
+    /** Pairs whose same-leaf relationship changes somewhere in `[0, maxThreshold]`. */
+    val changingPairs: Long,
+    /** Changing pairs that look constant on the grid. */
+    val missedPairs: List<Pair<Int, Int>>,
+)
+
+/**
+ * Build every distinct v-Means tree of [points] by walking the threshold upward from 0: each tree's
+ * `[lower, upper)` interval is exact, so the next tree is built at the previous `upper`. Stops at
+ * [maxThreshold] or when nothing splits any more. [VMeansOptions.threshold] in [options] is ignored.
+ */
+fun vec2VMeansAtlas(
+    points: List<Vec2>,
+    options: VMeansOptions = VMeansOptions(),
+    maxThreshold: Double = Double.POSITIVE_INFINITY,
+    maxIntervals: Int = 100_000,
+): VMeansAtlas {
+    val out = ArrayList<VMeansInterval>()
+    var tau = 0.0
+    while (out.size < maxIntervals) {
+        val r = vec2VMeans(points, options.copy(threshold = tau))
+        out += VMeansInterval(tau, r.upper, r)
+        if (r.upper.isInfinite() || r.upper > maxThreshold) break
+        tau = r.upper
+    }
+    return VMeansAtlas(out)
 }

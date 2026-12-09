@@ -33,7 +33,7 @@ fails, that is not a valid reason to skip `--with-playwright`,
 | Docs without captures | `FIELD_DOCS_RUNNER_MODE=never uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Zensical content renders without starting Field. |
 | Docs incremental captures | `FIELD_DOCS_RUNNER_MODE=incremental FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py` | Changed/missing examples recapture through Field. |
 | Docs strict recapture | `FIELD_DOCS_RUNNER_MODE=strict FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py` | Runner/API changes invalidate cached captures. |
-| Full docs recapture | `FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Every docs screenshot/video is regenerated. |
+| Full docs recapture | `FIELD_DOCS_RUNNER_MODE=always FIELD_DOCS_RUNNER_PORT=9477 uv run --project . --group docs python tools/build_zensical_docs.py --clean` | Regenerates eligible screenshots/videos; captures protected by disabled or unavailable profiles are retained. |
 | Capture freshness audit | `uv run --project . --group docs python tools/docs_capture_audit.py --repeat 2` | Separates identical/jitter, reproducible layout reflow, stale renders, and nondeterministic captures; `layout` remains a failing, non-adoptable verdict. |
 | Offline asset check | `uv run python tools/check_offline_assets.py` | Canonical offline viewer assets are present and generated copies are not tracked. |
 | Field Audio core | `./gradlew fieldAudioCoreTest fieldAudioDocsCheck` | Opt-in service tests and contract drift check; no worker environment or model checkpoint. |
@@ -105,10 +105,45 @@ carry `AFIELD_GRADLE_BUILD_LOCK_TOKEN`, so a nested `./gradlew` here goes throug
 `AFIELD_RUN_GRADLE_LOCK_TEST=1 uv run --project . python tools/test_gradle_build_lock.py`
 checks it against the real build.
 
+Both locks are per checkout, so nothing stopped five checkouts from running their heaviest
+guards at once: on 2026-12-03 five `checkBoxCodeCompiles` JVMs (8 GiB heaps), one per agent
+worktree, ran beside an 11 GiB Kotlin daemon, 25 GiB went to swap, load reached 150, and the
+lander's own `test_docs_notes` timed out. Since then heavy jobs also take a **machine-wide load
+slot** (`tools/machine_loads.py`): the smoke, UI and docs wrappers inside `verification_lock`
+(after the checkout lock), and any Gradle build that asks for a `check*`, `*Test(s)`, `*Gates` or
+`build` task (`settings.gradle.kts`, after the build lock, through `machine_loads.py hold`).
+`AFIELD_MACHINE_SLOTS` (default 2) is how many slots the machine has, and a job takes as many as
+its weight (`machine_loads.weight_for`): `checkBoxCodeCompiles`, the smoke catalog and a full
+`FIELD_DOCS_RUNNER_MODE=always` docs build (no `--page`) take two, so two 8 GiB jobs never run
+together; everything else takes one (`AFIELD_LOAD_WEIGHT` / `hold --weight` overrides). Until
+2026-12-08 there was one slot, and nightly-ci's two-hour recapture starved every agent two nights
+running. Waiters are served strictly by priority, then arrival: nobody takes a slot a waiter ahead
+of it still needs, so later light jobs never overtake a waiting heavy one, and the lander runs with
+`AFIELD_LOAD_PRIORITY=0`. A slot is a kernel lock on
+`~/.afield/loads/slot-<n>.lock`, so a dead holder frees it; its text names the holder (label,
+checkout, branch, `FIELD_ROUTINE_NAME`, agent). A waiter prints `WAIT machine slot: N min, held by
+<routine> · <label> · <branch> in <checkout>` every minute. Jobs a holder starts carry
+`AFIELD_MACHINE_SLOT_TOKEN` and run inside its slot; `AFIELD_MACHINE_SLOT=off` skips it, except under a routine
+(`FIELD_ROUTINE_NAME` set), where it prints `REFUSED ...` and takes the slot anyway.
+`machine_loads.py status` lists holders and waiters, and the lander's `status --watch` shows them
+under "loads", with the JVMs over 1 GiB that run outside any slot. `run_python_tests.py` gives the
+suites a private loads directory, so a test never waits on the machine's real slot.
+
 The Runloop watchdog (`BoxInterrupt.Watchdog`) interrupts box code after its
 allowance (30 s by default) only once the Runloop thread has spent half of it on
 CPU, or at four times the allowance regardless, so a host-load starvation stall is
 reported (with CPU ms, wall ms and load average) rather than read as a hung box.
+
+Python tool tests that start processes run at that load too, so they wait on conditions, never on
+a stopwatch. `tools/test_routines.py` has a `wait_until(condition, timeout=60)` helper that polls
+on a monotonic deadline and returns at once when idle; prove concurrency with a rendezvous (each
+child exits 0 only if it sees the other start) rather than "started within 1 s"; and when a test
+needs a timeout to fire *after* a child has started, lengthen the cap until it has. A plain CPU
+burner rarely reproduces these reds, because the cost under load is process start-up. Model it
+instead with a `sitecustomize.py` on `PYTHONPATH` that sleeps a random 0–6 s at each Python start:
+on 2026-12-05 that failed the capped-run test 3 of 6 runs before the change and 0 of 6 after, and
+30 busy loops on 10 cores failed nothing either way. Each rewritten test was checked against a
+deliberate break in `tools/routines.py` (sequential dispatch, no descendant kill, a no-op `stop`).
 
 Smoke `expect.outputContains` / `outputNotContains` inspect emitted text only:
 `output` and `peer-output` HTML, `set-output` values, and notification text. Source
@@ -565,7 +600,7 @@ insert stack mark, output areas, `/controllers` editable/static lines and
 control widgets, screenshot selection, history panel, macro/transcript panel,
 inline visualizers, and focus/keyboard contracts.
 
-Roadmap and test IDs: `dev_docs/testing/UI_REGRESSION_ROADMAP.md`.
+Selected coverage and operating notes: `dev_docs/testing/UI_REGRESSION_ROADMAP.md`. The current test IDs are in `tools/run_ui_regressions.py`.
 
 ### 5. Zensical Executable Documentation
 
@@ -599,7 +634,8 @@ Modes:
 - `FIELD_DOCS_RUNNER_MODE=never`: build HTML only; reuse existing assets
 - `FIELD_DOCS_RUNNER_MODE=incremental`: rerun changed or missing captures
 - `FIELD_DOCS_RUNNER_MODE=strict`: invalidate captures when runner logic changes
-- `FIELD_DOCS_RUNNER_MODE=always`: regenerate every capture
+- `FIELD_DOCS_RUNNER_MODE=always`: regenerate every eligible capture; retain captures protected by
+  disabled or unavailable profiles
 
 When `FIELD_DOCS_RUNNER_PORT` is unset, the docs runner chooses and logs the first
 free automation port starting at `9477`, checking both Field's HTTPS port and its
@@ -638,9 +674,8 @@ backdoor's graphics helpers when renderer topology matters:
 - `wait-native-renderer <box> --frames 3` to prove frames are advancing
 - `native-screenshot <path> --wait-frames 4` for native-window evidence
 
-For coroutine-based graphics examples, resolve contextual dependencies before
-leaving the executing context. In practice, capture `val renderer: Renderer =
-fromContext()` before `start(...)` and pass it into async helpers explicitly.
+For coroutine-based graphics examples, capture the inherited renderer before leaving the box
+context: `val r = renderer` before `start(...)`, then pass `r` into async helpers.
 
 ### 7. Transcript and Macro Regression Checks
 
@@ -686,9 +721,10 @@ Build and verify a disposable standalone distribution when changing ownership:
 uv run python tools/check_offline_assets.py --target dist/offline-viewer
 ```
 
-Do not synchronize generated copies into `public/` or `dev_docs/`; the checker
-explicitly rejects those paths if they become tracked. The docs build emits its
-own site-local copy under `public/field4/`.
+Local generated copies under `public/` and `dev_docs/` may be refreshed with
+`uv run python tools/sync_offline_assets.py --target public --target dev_docs --no-docs`;
+the checker rejects those copies if they become tracked. The docs build emits its own site-local
+copy under `public/field4/`.
 
 Committed docs figures and videos also have a size budget (PNG 2 MiB and
 3840x2160, video 4 MiB), with today's offenders in
@@ -722,9 +758,9 @@ executable docs when they start catching real regressions.
 
 Current specialized references:
 - `dev_docs/HISTORY_TESTING_GUIDE.md`: history invariants and the remaining manual restore workflows. The browser UI regression suite has automated `history-panel` coverage for the panel smoke path.
-- `dev_docs/FileWatchManager_Testing.md`: manual external sidecar edit, internal save, rapid edit, and watcher cleanup scenarios.
+- `dev_docs/FileWatchManager.md`: manual external sidecar edit, internal save, rapid edit, and watcher cleanup scenarios.
 - `dev_docs/LAYERS_TESTING.md`: manual layer visibility, active-layer frame persistence, animated transitions, and connection visibility scenarios.
-- `dev_docs/VALUE_VISUALIZER.md`: implementation ownership and current verification gaps; public runner-backed examples live in `reading_your_values.md` and `vector_algebra.md`.
+- `dev_docs/VALUE_VISUALIZER.md`: implementation ownership and current verification gaps; public runner-backed examples live in `visualizers.md` and `linear_algebra.md`.
 - `dev_docs/manual_tests/test-offline-viewer.html`: manual offline viewer fixture.
 
 ## Choosing Where to Add Coverage

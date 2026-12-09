@@ -1,0 +1,145 @@
+name: actor_relay
+description: >
+  Boxes as actors: five relays pass a token round a ring, and a sixth box, Ring, watches. The token
+  is an `Int`, the number of hops it has made. Each relay's `onMessage<Int>` holds it for a moment,
+  reports the hop and sends it on to the next relay by name. The report is a `Pair` and no relay
+  handles one, so it travels up the graph to the relays' parent, Ring, whose `onMessage<Pair>` draws
+  every hop so far as a sequence chart: one lane per relay, time running down.
+
+  Run Ring (it is the last box run when the transcript replays) and watch the canvas: each send
+  draws an orange arc from sender to handler, each report an orange arc to Ring with a purple branch
+  back to the relay it was addressed to, because Ring answered for it. When the token has gone
+  round twice, Ring asks every relay how often it held the token with `sendAndAwait`, and each
+  answer comes back along a green reply arc. Ring checks that every relay held it twice.
+docs:
+  - page: "funFeatures.md#actors-message-passing"
+    why: "onMessage, send and sendAndAwait between boxes, and the arcs Field draws for them."
+operations:
+  - create:
+      box: actor_relay_ring
+      name: Ring · run me
+      frame: { x: 620.0, y: 380.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          val laps = 2
+          require(laps > 0) { "Run at least one lap" }
+          val names = (1..5).map { "relay $it" }
+          prop<Int>(relayHopLimit)
+          relayHopLimit = names.size * laps
+          val hops = mutableListOf<Pair<String, Int>>()
+
+          // The sequence chart: a lane per relay, a dot per hop, a line from each hop to the next.
+          val chart: () -> Unit = {
+              val laneX = { name: String -> 40.0 + 100.0 * names.indexOf(name) }
+              // Fit more hops inside the same chart height when laps increases.
+              val rowSpacing = minOf(22.0, 198.0 / (relayHopLimit - 1))
+              val rowY = { hop: Int -> 30.0 + rowSpacing * (hop - 1) }
+              val bottom = rowY(relayHopLimit) + 20.0
+              val lanes = names.map { name ->
+                  fline {
+                      moveTo(laneX(name), 10.0)
+                      lineTo(laneX(name), bottom)
+                      color = vec(0.55, 0.62, 0.72, 0.6)
+                      thickness = 1.0
+                  }
+              }
+              val path = fline {
+                  breakNext()
+                  hops.forEach { (name, hop) ->
+                      lineTo(laneX(name), rowY(hop))
+                  }
+                  color = vec(0.92, 0.59, 0.27, 0.9)
+                  thickness = 1.6
+              }
+              val dots = hops.map { (name, hop) ->
+                  fline {
+                      circle(laneX(name), rowY(hop), 5.0)
+                      color = vec(0.92, 0.59, 0.27, 1.0)
+                      filled = true
+                      stroked = false
+                  }
+              }
+              lines(lanes + path + dots, channel = "chart", w = 480.0, h = bottom + 10.0)
+          }
+
+          // Relays have no handler for a Pair, so their reports come up to Ring.
+          onMessage<Pair<String, Int>> {
+              hops += payload
+              chart()
+          }
+
+          go {
+              // Reset the counters in the other boxes before starting another run.
+              names.forEach { named(it).sendAndAwait<String, Int>("reset") }
+              named(names.first()).send(1)
+              while (hops.size < relayHopLimit) delay(50)
+              val held = names.associateWith { named(it).sendAndAwait<String, Int>("how many?").getOrNull() ?: 0 }
+              markdown("census", held.entries.joinToString("  \n") { (name, n) -> "**$name** held the token $n times" })
+              check(held.values.all { it == laps }) { "every relay should hold the token $laps times: $held" }
+              println("the token made ${hops.size} hops; every relay held it $laps times")
+          }
+  - create:
+      box: actor_relay_1
+      name: relay 1
+      frame: { x: 620.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: &relay |
+          // Hold the token for a moment, report the hop, pass the token on.
+          val index = name.removePrefix("relay ").toInt()
+          val next = "relay ${index % 5 + 1}"
+          var held = 0
+
+          onMessage<Int> {
+              held++
+              markdown("holding the token at hop $payload")
+              delay(150)
+              // A Pair has no handler here, so it goes to the parent, Ring.
+              send(name to payload)
+              // Ring publishes the hop limit for all five relays.
+              if (payload < relayHopLimit) named(next).send(payload + 1)
+              markdown("held it $held time${if (held == 1) "" else "s"}, last at hop $payload")
+          }
+
+          // Ring's census: how many times did this relay hold the token? "reset" starts again.
+          onMessage<String> {
+              if (payload == "reset") held = 0
+              reply(held)
+          }
+          markdown("waiting for the token")
+  - create:
+      box: actor_relay_2
+      name: relay 2
+      frame: { x: 1260.0, y: 240.0, w: 300.0, h: 100.0 }
+      properties:
+        code: *relay
+  - create:
+      box: actor_relay_3
+      name: relay 3
+      frame: { x: 1100.0, y: 860.0, w: 300.0, h: 100.0 }
+      properties:
+        code: *relay
+  - create:
+      box: actor_relay_4
+      name: relay 4
+      frame: { x: 140.0, y: 860.0, w: 300.0, h: 100.0 }
+      properties:
+        code: *relay
+  - create:
+      box: actor_relay_5
+      name: relay 5
+      frame: { x: 40.0, y: 240.0, w: 300.0, h: 100.0 }
+      properties:
+        code: *relay
+  - connect: { parent: actor_relay_ring, child: actor_relay_1 }
+  - connect: { parent: actor_relay_ring, child: actor_relay_2 }
+  - connect: { parent: actor_relay_ring, child: actor_relay_3 }
+  - connect: { parent: actor_relay_ring, child: actor_relay_4 }
+  - connect: { parent: actor_relay_ring, child: actor_relay_5 }
+  - execute: { box: actor_relay_1, property: code }
+  - execute: { box: actor_relay_2, property: code }
+  - execute: { box: actor_relay_3, property: code }
+  - execute: { box: actor_relay_4, property: code }
+  - execute: { box: actor_relay_5, property: code }
+  - execute: { box: actor_relay_ring, property: code }
+  - await: {}
+  - wait: { millis: 3000 }

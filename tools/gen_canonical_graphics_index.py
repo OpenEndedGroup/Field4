@@ -117,6 +117,15 @@ class Box:
         return bool(LESSON_NAME.match(self.name))
 
 
+# Hand-kept: box-facing graphics API with no lesson in this snapshot, and the page that shows it.
+BEYOND_THE_LESSONS = [
+    ("fieldStatsHere", "[`fieldStats`, the GPU stats probe](../../field_probes.md#fieldstats-the-gpu-stats-probe): per-frame statistics of a shader's values, on the GPU"),
+    ("fieldStatsRecord", "[GLSL side: recording](../../field_probes.md#glsl-side-recording), and reading them back on the GPU or the CPU"),
+    ("meshModuleHere", "[With task and mesh shaders](../../afield_four_graphics.md#with-task-and-mesh-shaders): cluster level of detail cut in a task shader"),
+    ("rank, zscore, .>p75 (StackSL)", "[Population statistics](../../stacksl_examples.md#population-statistics): a StackSL slot in a compute, vertex, fragment, mesh or task shader compares a value with last frame's population; [A million particles](../../stacksl_examples.md#a-million-particles) colours a million compute particles by speed rank"),
+]
+
+
 def read_boxes() -> dict[str, Box]:
     """Parse the box records out of the corpus `metadata.edn`.
 
@@ -288,6 +297,17 @@ def render(boxes: dict[str, Box]) -> str:
     for symbol in sorted(index, key=lambda s: (s.lower(), s)):
         users = ", ".join(index[symbol])
         out.append(f"- `{symbol}` — {users}")
+    out.append("")
+
+    out.append("## Beyond the lessons")
+    out.append("")
+    out.append(
+        "API that no lesson above uses but a docs page runs against a live renderer. Paths are "
+        "relative to this file."
+    )
+    out.append("")
+    for symbol, where in BEYOND_THE_LESSONS:
+        out.append(f"- `{symbol}` — {where}")
     out.append("")
     return "\n".join(out)
 

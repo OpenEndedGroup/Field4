@@ -33,6 +33,20 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "public/docs"
 TRANSCRIPTS = ROOT / "dev_docs/agents/transcripts"
 DECKS = ("sound", "cameras", "lights")
+# Every file this check reads, by its full repo path. The lander runs only the Python suites whose
+# checker names a changed file this way (check_staged_generated_artifacts._files_named_by_suites);
+# when these were built as f"explainer_{deck}.md", a branch that added three figures to the cameras
+# page without its deck landed past this check on 2026-12-03, and main went red.
+PAGES = {
+    "sound": "public/docs/explainer_sound.md",
+    "cameras": "public/docs/explainer_cameras.md",
+    "lights": "public/docs/explainer_lights.md",
+}
+DECK_FILES = {
+    "sound": "dev_docs/agents/transcripts/explainer_sound.yaml",
+    "cameras": "dev_docs/agents/transcripts/explainer_cameras.yaml",
+    "lights": "dev_docs/agents/transcripts/explainer_lights.yaml",
+}
 
 # Top-level helpers that only put pixels or lines on screen. Folding them leaves the physics in view.
 FOLDED_HELPERS = {
@@ -55,7 +69,7 @@ NAME = re.compile(r'\bname="explainer-(?P<deck>[a-z]+)-(?P<figure>[a-z0-9_]+)"')
 
 def figure_code(deck: str) -> dict[str, str]:
     """The `code` of every box in a deck's transcript, by box name."""
-    data = yaml.safe_load((TRANSCRIPTS / f"explainer_{deck}.yaml").read_text(encoding="utf-8"))
+    data = yaml.safe_load((TRANSCRIPTS / Path(DECK_FILES[deck]).name).read_text(encoding="utf-8"))
     return {
         op["create"]["name"]: op["create"]["properties"]["code"]
         for op in data["operations"]
@@ -131,7 +145,7 @@ def _shown(page: Path) -> str:
 def problems() -> list[str]:
     found: list[str] = []
     for deck in DECKS:
-        page = DOCS / f"explainer_{deck}.md"
+        page = DOCS / Path(PAGES[deck]).name
         if not page.exists():
             found.append(f"{_shown(page)}: missing")
             continue
@@ -161,7 +175,7 @@ def problems() -> list[str]:
 def sync() -> int:
     changed = 0
     for deck in DECKS:
-        page = DOCS / f"explainer_{deck}.md"
+        page = DOCS / Path(PAGES[deck]).name
         code = figure_code(deck)
         text = page.read_text(encoding="utf-8")
 

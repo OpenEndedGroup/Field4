@@ -1,14 +1,14 @@
 # Completion doc polish and the docs revision pass
 
-Two tools have agents write documentation. Completion doc polish moves model-drafted KDoc into
-the source. The docs revision pass applies the human's notes to the published docs. This page
-compares them and recommends one shape.
+This is the 2026-10-04 comparison and implementation record for completion KDoc drafts and the
+docs revision pass. The old standalone polish agent and its page were retired; the implemented
+draft-import workflow is described in [What was built](#what-was-built-2026-10-04-chosen-by-marc).
 
-## What each one is
+## What each tool did before the change
 
 | | Completion doc polish | Docs revision pass |
 | --- | --- | --- |
-| Entry points | `completion-doc-polish.html`, `CompletionDocPolishMonitor`, `./gradlew polishCompletionDocs` → `Ai4CompletionDocPolishCli` | `docs-pass.html`, `afield/server/docsPass.kt`, `tools/docs_notes.py pass …` / `revise` |
+| Entry points | `completion-doc-polish.html`, `CompletionDocPolishMonitor`, `./gradlew polishCompletionDocs` → `Ai4CompletionDocPolishCli` | `docs-pass.html`, `afield/app/server/docsPass.kt`, `tools/docs_notes.py pass …` / `revise` |
 | What starts the work | A fast model drafts a doc for an undocumented declaration when it appears in completion (`Ai4CompletionDoc.resolveDoc`); the drafts collect in `.field/filestore/generated_completion_docs.json` | A human note on a rendered page, anchored to its Markdown **or KDoc** lines by `git blame` origin |
 | Agent | One flagship-model thread (OpenAI bridge), with the whole cache and a manifest of `src/` | One agent per page or Kotlin file (`claude`/`codex`), in parallel, each given only the files it owns |
 | Rules it follows | A dozen lines of prompt; since this change, also `DOCS_WRITING_RULES.md` | `AGENTS.md` §8, `DOCS_WRITING_RULES.md`, the page's memories, what was recently resolved there |
@@ -86,4 +86,4 @@ drift apart.
 - Kept from the first step: declarations outside `src/` are never drafted
   (`Ai4CompletionDoc.isInOurTree`, checked before any model call).
 
-Not done: `public/docs/ai_doc_polish.md` has no capture of the import button yet.
+The import-button capture absent in the original pass is now on `public/docs/ai_doc_polish.md`.

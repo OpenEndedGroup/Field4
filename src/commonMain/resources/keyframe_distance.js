@@ -210,7 +210,7 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
         } else {
             const referenceInfo = referenceId !== null && centerId !== referenceId
                 ? ` · reference ${labelFor(referenceId)} is outside the filter` : "";
-            if (view === "graph") graph ??= arrangeLookGraph(result.matrix, ids.indexOf(centerId));
+            if (view === "graph") graph ??= arrangeLookGraph(result.matrix, result.edges, ids.indexOf(centerId));
             const help = view === "tsne" ? " · drag to orbit" : view === "tree" ? " · average linkage" :
                 ` · ${graph.edges.length} ${graph.edges.length === 1 ? "link" : "links"} · double-click a look to re-center`;
             message.textContent = `${ids.length} looks · center ${labelFor(centerId)}${referenceInfo}${help}`;
@@ -303,13 +303,8 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
 
     function updateFamilies() {
         if (!tree) {
-            const groups = new Map();
-            result.ids.forEach((id, index) => {
-                const schema = schemaGroups.checked ? files.get(id).schemaVersion : null;
-                if (!groups.has(schema)) groups.set(schema, []);
-                groups.get(schema).push(index);
-            });
-            tree = [...groups.values()].map(indices => clusterLooks(result.matrix, indices));
+            // Families are average-linkage trees built on the JVM (LookDistance.kt).
+            tree = schemaGroups.checked ? result.familiesBySchema : [result.families];
         }
         familyCount.min = String(tree.length);
         familyCount.max = String(result.ids.length);
@@ -452,53 +447,9 @@ function createKeyframeDistancePanel({ request, choose, format, escape }) {
     }};
 }
 
-function connectedLookEdges(matrix, center) {
+// Lays out the neighbour graph whose edges the JVM chose (connectedLookEdges in LookDistance.kt).
+function arrangeLookGraph(matrix, edges, center) {
     const n = matrix.length;
-    // Prim's tree gives the minimum distance cutoff at which every look is reachable.
-    const edges = [];
-    const connected = new Set([center]);
-    const treeNeighbours = matrix.map(() => new Set());
-    const distance = [...matrix[center]];
-    const parent = Array(n).fill(center);
-    let cutoff = 0;
-    while (connected.size < n) {
-        let next = -1;
-        for (let i = 0; i < n; i++) {
-            if (!connected.has(i) && (next < 0 || distance[i] < distance[next])) next = i;
-        }
-        const from = parent[next];
-        edges.push([from, next]);
-        treeNeighbours[from].add(next);
-        treeNeighbours[next].add(from);
-        cutoff = Math.max(cutoff, distance[next]);
-        connected.add(next);
-        for (let i = 0; i < n; i++) {
-            if (!connected.has(i) && matrix[next][i] < distance[i]) {
-                distance[i] = matrix[next][i];
-                parent[i] = next;
-            }
-        }
-    }
-
-    // Add a local shortcut only when both endpoints choose it. An outlying look can raise
-    // the connectivity cutoff, but the extra degree per look remains at most one.
-    const closest = matrix.map((row, i) => {
-        let next = -1;
-        for (let j = 0; j < n; j++) {
-            if (i === j || treeNeighbours[i].has(j) || row[j] > cutoff) continue;
-            if (next < 0 || row[j] < row[next]) next = j;
-        }
-        return next;
-    });
-    closest.forEach((j, i) => {
-        if (j > i && closest[j] === i) edges.push([i, j]);
-    });
-    return edges;
-}
-
-function arrangeLookGraph(matrix, center) {
-    const n = matrix.length;
-    const edges = connectedLookEdges(matrix, center);
     const upper = Math.max(...matrix[center]) || 1;
     const globalUpper = Math.max(...matrix.map(row => Math.max(...row))) || 1;
     const targets = matrix[center].map(distance => 0.12 + 0.88 * Math.sqrt(distance / upper));
@@ -535,34 +486,6 @@ function arrangeLookGraph(matrix, center) {
         });
     }
     return {positions, edges};
-}
-
-function clusterLooks(matrix, indices) {
-    const n = indices.length;
-    const active = indices.map(index => ({index, height: 0, size: 1}));
-    const distances = indices.map(i => indices.map(j => matrix[i][j]));
-    while (active.filter(Boolean).length > 1) {
-        let a = -1, b = -1, best = Infinity;
-        for (let i = 0; i < n; i++) {
-            if (!active[i]) continue;
-            for (let j = i + 1; j < n; j++) {
-                if (active[j] && distances[i][j] < best) {
-                    a = i;
-                    b = j;
-                    best = distances[i][j];
-                }
-            }
-        }
-        const left = active[a], right = active[b];
-        const size = left.size + right.size;
-        for (let i = 0; i < n; i++) {
-            if (!active[i] || i === a || i === b) continue;
-            distances[a][i] = distances[i][a] = (left.size / size) * distances[a][i] + (right.size / size) * distances[b][i];
-        }
-        active[a] = {children: [left, right], height: best, size};
-        active[b] = null;
-    }
-    return active.find(Boolean);
 }
 
 function cutLookFamilies(roots, count) {

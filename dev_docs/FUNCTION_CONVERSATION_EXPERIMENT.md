@@ -38,7 +38,7 @@ From this checkout, start a persistent isolated Field:
 
 ```sh
 uv run --project . --group backdoor python tools/field_session.py serve \
-  --port 9788 --workspace /Users/marc/field4/dev_docs/agents/demos --timeout 120 --with-playwright
+  --port 9788 --workspace "$PWD/dev_docs/agents/demos" --timeout 120 --with-playwright
 ```
 
 In another terminal, attach and open the example (its study shows its viewer as it opens):

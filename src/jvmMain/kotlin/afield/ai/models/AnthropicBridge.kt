@@ -86,7 +86,9 @@ class AnthropicBridge(
     private val model: String = Ai4ModelDefaults.flagshipModel(),
     private val log: LogSink = StdoutLog,
     /** Where [client] sends its requests, for the request ledger: the SDK client does not say. */
-    private val baseUrl: String = configuredAnthropicBaseUrl() ?: ANTHROPIC_DEFAULT_BASE_URL
+    private val baseUrl: String = configuredAnthropicBaseUrl() ?: ANTHROPIC_DEFAULT_BASE_URL,
+    /** The `llms.json` use [client] was built for, so a refreshed token comes from the same registration. */
+    private val use: String = "ai4.chat"
 ) : LlmBridge {
     override val modelIdentity: AiChatModelIdentity get() = AiChatModelIdentity("anthropic", model)
     private val tools = ToolRegistry()
@@ -593,7 +595,7 @@ class AnthropicBridge(
                 if (refreshedAuth) throw e
                 warn("401 from Anthropic; refreshing OAuth token and retrying once.")
                 invalidateAnthropicOAuthToken()
-                client = anthropicClientFromFieldConfig(forceRefresh = true)
+                client = anthropicClientFor(use, forceRefresh = true)
                 refreshedAuth = true
                 attempt()
             }

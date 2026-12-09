@@ -1,10 +1,9 @@
 # What opening a document writes
 
-A Field document is two files: `metadata.edn` and `document.md`, plus one sidecar per
-sidecar-backed property. Opening one and using it normally produces up to six more, all derived,
-all written into the same directory. That is fine in a workspace. It is not fine when the document
-is committed to a repository, and this repository has 117 of them — six under
-`dev_docs/agents/demos/`, 101 under `public/docs/assets/`.
+A Field document has `metadata.edn` and optional sidecars for sidecar-backed properties; authored
+examples may also have a `document.md` mirror. Opening one and using it can produce additional
+derived files in the same directory. That is fine in a workspace but matters for documents committed
+to a repository. The following is the 2026-09-05 inventory, not a current count.
 
 ```
 git ls-files '*metadata.edn' | wc -l        # 117 on 2026-09-05
@@ -23,7 +22,9 @@ harnesses and writers protected by their callers. A GATED entry records that a s
 the predicate; the behavioral tests establish what the individual producer does. The added coverage
 is `FileManagerFallbackTest`, `OperationTranscriptReadOnlyTest` and `HistoryMetricsReadOnlyTest`.
 
-The sections below retain the original investigation and its historical measurements.
+The sections below retain the original investigation and its historical measurements. In
+particular, new documents now seed `AGENTS.md` only, and `checkTestTreeWrites` has since landed;
+the old file counts and branch-status statements are not current instructions.
 
 ## The producers
 
@@ -82,7 +83,8 @@ the other side of this line: in `uiResyncProperties`, deliberately absent from
 ```bash
 ./field.sh dev_docs/agents/demos/midi_clip --read-only
 AFIELD_READ_ONLY=1 ./field.sh ...
-python3 tools/field_backdoor.py --port <p> open <document> --read-only
+uv run --project . --group backdoor python tools/field_backdoor.py --port <p> \
+  --read-only --document <document> --command status
 ```
 
 A read-only session loads and runs the document and never writes back to it.

@@ -117,7 +117,6 @@ boxes at 2×, taken from this document's own committed code. They are not part o
 docs' capture pipeline; the equivalent published figures are drawn by `MarfGallery` and live under
 `public/docs/assets/marf/`.
 
-One trap if you re-capture them: **a box run with no browser attached leaves its outputs closed.**
-`displayOpen(...)` sends an output-control message to a client, so running these boxes from the
-backdoor before a page exists renders the figure into a collapsed panel and `screenshot-box` returns
-a 48×48 image. Run them with `--with-playwright` attached, or open the document first.
+For recapture, attach Playwright before running the boxes and inspect the resulting images. Retained
+output panels can now be replayed to a page that attaches later, but transient state is not guaranteed
+to replay; see [the capture contract](agents/FIELD_BACKDOOR.md#browser-and-capture-contract).

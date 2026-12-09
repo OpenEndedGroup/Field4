@@ -110,7 +110,7 @@ fun apart(a: Cloth, b: Cloth): Double {
         val dx = (a.sim.state.x[i] - b.sim.state.x[j]).toDouble()
         val dy = (a.sim.state.y[i] - b.sim.state.y[j]).toDouble()
         val dz = (a.sim.state.z[i] - b.sim.state.z[j]).toDouble()
-        worst = maxOf(worst, kotlin.math.sqrt(dx * dx + dy * dy + dz * dz))
+        worst = maxOf(worst, sqrt(dx * dx + dy * dy + dz * dz))
     }
     return worst
 }
@@ -201,7 +201,7 @@ fun apart(a: Cloth, b: Cloth): Double {
         val dx = (a.sim.state.x[i] - b.sim.state.x[j]).toDouble()
         val dy = (a.sim.state.y[i] - b.sim.state.y[j]).toDouble()
         val dz = (a.sim.state.z[i] - b.sim.state.z[j]).toDouble()
-        worst = maxOf(worst, kotlin.math.sqrt(dx * dx + dy * dy + dz * dz))
+        worst = maxOf(worst, sqrt(dx * dx + dy * dy + dz * dz))
     }
     return worst
 }
@@ -217,7 +217,7 @@ repeat(400) {
     // Floor the log at 1e-12 so a frame where two sheets are bit-identical stays on the axis
     // instead of going to negative infinity.
     for (n in traces.indices) {
-        traces[n] += kotlin.math.log10(maxOf(apart(cloths[n], cloths.last()), 1e-12))
+        traces[n] += log10(maxOf(apart(cloths[n], cloths.last()), 1e-12))
     }
 }
 :::fold plot the three gaps
@@ -275,17 +275,17 @@ fun strain(cloth: Cloth): Double {
     val s = cloth.sim.state
     var worst = 0.0
     for (i in cloth.base until cloth.end) {
-        val neighbours = intArrayOf(c.n0[i], c.n1[i], c.n2[i], c.n3[i])
-        val rests = floatArrayOf(c.r0[i], c.r1[i], c.r2[i], c.r3[i])
-        val stiffs = floatArrayOf(c.s0[i], c.s1[i], c.s2[i], c.s3[i])
+        val neighbours: IntArray = [c.n0[i], c.n1[i], c.n2[i], c.n3[i]]
+        val rests: FloatArray = [c.r0[i], c.r1[i], c.r2[i], c.r3[i]]
+        val stiffs: FloatArray = [c.s0[i], c.s1[i], c.s2[i], c.s3[i]]
         for (slot in 0 until 4) {
             val j = neighbours[slot]
             if (j < 0 || stiffs[slot] == 0f || rests[slot] <= 0f) continue
             val dx = (s.x[i] - s.x[j]).toDouble()
             val dy = (s.y[i] - s.y[j]).toDouble()
             val dz = (s.z[i] - s.z[j]).toDouble()
-            val length = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
-            worst = maxOf(worst, kotlin.math.abs(length - rests[slot]) / rests[slot])
+            val length = sqrt(dx * dx + dy * dy + dz * dz)
+            worst = maxOf(worst, abs(length - rests[slot]) / rests[slot])
         }
     }
     return worst
@@ -417,17 +417,17 @@ fun strain(cloth: Cloth): Double {
     val s = cloth.sim.state
     var worst = 0.0
     for (i in cloth.base until cloth.end) {
-        val neighbours = intArrayOf(c.n0[i], c.n1[i], c.n2[i], c.n3[i])
-        val rests = floatArrayOf(c.r0[i], c.r1[i], c.r2[i], c.r3[i])
-        val stiffs = floatArrayOf(c.s0[i], c.s1[i], c.s2[i], c.s3[i])
+        val neighbours: IntArray = [c.n0[i], c.n1[i], c.n2[i], c.n3[i]]
+        val rests: FloatArray = [c.r0[i], c.r1[i], c.r2[i], c.r3[i]]
+        val stiffs: FloatArray = [c.s0[i], c.s1[i], c.s2[i], c.s3[i]]
         for (slot in 0 until 4) {
             val j = neighbours[slot]
             if (j < 0 || stiffs[slot] == 0f || rests[slot] <= 0f) continue
             val dx = (s.x[i] - s.x[j]).toDouble()
             val dy = (s.y[i] - s.y[j]).toDouble()
             val dz = (s.z[i] - s.z[j]).toDouble()
-            val length = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
-            worst = maxOf(worst, kotlin.math.abs(length - rests[slot]) / rests[slot])
+            val length = sqrt(dx * dx + dy * dy + dz * dz)
+            worst = maxOf(worst, abs(length - rests[slot]) / rests[slot])
         }
     }
     return worst
@@ -450,7 +450,7 @@ val traces = watched.map { (k, iterations) ->
         }
         // 100 % strain — a spring at twice its rest length — is the point of no return here.
         if (warnedAt < 0 && now > 1.0) warnedAt = frame
-        trace += kotlin.math.log10(maxOf(now, 1e-4))
+        trace += log10(maxOf(now, 1e-4))
     }
     Triple("${k.toInt()} x $iterations", trace, if (diedAt > 0) warnedAt to diedAt else null)
 }
@@ -530,7 +530,7 @@ fun apart(a: Cloth, b: Cloth): Double {
         val dx = (a.sim.state.x[i] - b.sim.state.x[j]).toDouble()
         val dy = (a.sim.state.y[i] - b.sim.state.y[j]).toDouble()
         val dz = (a.sim.state.z[i] - b.sim.state.z[j]).toDouble()
-        worst = maxOf(worst, kotlin.math.sqrt(dx * dx + dy * dy + dz * dz))
+        worst = maxOf(worst, sqrt(dx * dx + dy * dy + dz * dz))
     }
     return worst
 }
@@ -936,7 +936,7 @@ fun apart(a: Cloth, b: Cloth): Double {
         val dx = (a.sim.state.x[i] - b.sim.state.x[j]).toDouble()
         val dy = (a.sim.state.y[i] - b.sim.state.y[j]).toDouble()
         val dz = (a.sim.state.z[i] - b.sim.state.z[j]).toDouble()
-        worst = maxOf(worst, kotlin.math.sqrt(dx * dx + dy * dy + dz * dz))
+        worst = maxOf(worst, sqrt(dx * dx + dy * dy + dz * dz))
     }
     return worst
 }

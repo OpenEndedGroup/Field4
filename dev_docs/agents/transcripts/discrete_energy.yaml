@@ -136,7 +136,7 @@ operations:
                   // compare beliefs only across real GPU steps, not across frames where the clock did not move
                   if (step != lastStep) {
                       model.readGpuBeliefs(buf, step, state)
-                      val moved = state.p.indices.maxOf { kotlin.math.abs(state.p[it] - previous[it]) }
+                      val moved = state.p.indices.maxOf { abs(state.p[it] - previous[it]) }
                       state.p.copyInto(previous)
                       lastStep = step
                       if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))
@@ -232,7 +232,7 @@ operations:
               val cpu = EnergyState(sudokuEnergy)
               val descent = MeanFieldDescent(sudokuEnergy)
               repeat(clock.step) { descent.step(cpu) }
-              val worst = gpu.p.indices.maxOf { kotlin.math.abs(gpu.p[it] - cpu.p[it]) }
+              val worst = gpu.p.indices.maxOf { abs(gpu.p[it] - cpu.p[it]) }
               println(
                   "after ${clock.step} steps: largest GPU-CPU belief difference $worst, same board = ${gpu.assignment.contentEquals(cpu.assignment)}",
               )
@@ -323,7 +323,7 @@ operations:
           val queens = DiscreteEnergy(n, n)
           queens.allDifferent((0 until n).toList())
           for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
-              if (kotlin.math.abs(x - y) == b - a) 1.0 else 0.0
+              if (abs(x - y) == b - a) 1.0 else 0.0
           }
 
           val s = EnergyState(queens).reset(kotlin.random.Random(4))

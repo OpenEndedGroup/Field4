@@ -77,10 +77,11 @@ results, not directly from an in-flight worker.
 
 `Box.studyBuilds` attaches a runner to a document box; `showStudyBuilds` adds live Build/Cancel
 controls, a real progress bar and selectable errors through Field's existing button transport.
-The four native tools are `ListStudyBuildsRequest`, `InspectStudyBuildsRequest`,
-`StartStudyBuildRequest` and `CancelStudyBuildRequest`. Listings are compact; inspecting a job ID
-returns its full frozen inputs and result directory. Document and read-only boundaries match the
-geometry tools. The card and agent read the same records.
+The native tools include `ListStudyBuildsRequest`, `InspectStudyBuildsRequest`,
+`StartStudyBuildRequest`, `WaitStudyBuildRequest` and `CancelStudyBuildRequest`. Listings and
+job inspection return compact records, results and the attempt directory; frozen inputs remain
+in that attempt's `input.json`. Document and read-only boundaries match the geometry tools. The
+card and agent read the same records.
 
 Library-generated cards also enter the normal retained output inventory. The private integration
 caught a gap here: a build failure was visible in the already-open browser, while
@@ -249,8 +250,8 @@ infrastructure are reconciled in the combined topic checkout. Specialized tools
 retain deferred discovery; read-only effects are refused centrally and at their
 native adapters. Authored tool names remain available to programs while provider
 wire aliases are collision-safe. Forced-final responses preserve the discovered
-catalogue. Long builds return a handle and are observed separately from a short
-program deadline; increasing a nested wait does not extend that deadline.
+catalogue. A start can wait for its result or return a handle for a later wait; a short tool-program
+deadline still bounds nested waits. See [request accounting](AI_REQUEST_ACCOUNTING.md#keeping-ordinary-tool-turns-small).
 
 Two focused runs passed 129 tests across 13 AI4 integration suites and 145 tests
 across 20 infrastructure suites, with zero failures/errors/skips and the tracked

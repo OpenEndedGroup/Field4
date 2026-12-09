@@ -1,0 +1,158 @@
+name: keyframe_shader_mix
+description: >
+  Shader code keys: two keyframes that hold a box's fragment shader, blended on the GPU. A renderer
+  parent, one draw box beneath it, and one pure-compute box.
+    1. shader_mix_plans — what each code-blend mode makes of two GLSL looks: a pair that differs only
+                       in numbers (STATIC writes them in, RUNTIME rewrites each float as
+                       `mix(a, b, pc.keyframeBlend.x)`), a pair that differs in structure (stripes
+                       against a disc: STATIC steps, MIX runs both), and a pair MIX refuses because the
+                       two shaders do not share an interface.
+    2. shader_mix   — the GPU half. A quad covering the native window, drawn by this box's own
+                       `fragment`. A KeyframeScope keys that fragment through `scope.shader(thisBox)`
+                       and the `keyframeBlend` push constant; two keys hold orange stripes and a blue
+                       disc, and the key at t = 0.5 under MIX is applied. The fragment becomes one
+                       generated shader running both bodies and mixing their outputs by the push
+                       constant, so the window shows dim stripes with the disc showing through: both
+                       looks at half strength.
+docs:
+  - page: "keyframer_examples.md#a-shaders-glsl-as-a-code-key"
+    why: "The walkthrough of shader code keys, with the native-window capture of this MIX."
+operations:
+  - create:
+      box: agent_graphics_context
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+
+          Options.enableHDR = false
+          Options.profiling = false
+
+          once.renderer {
+              window = Window("Field")
+              Renderer(window)
+          }
+
+          println("agent graphics renderer ready")
+          start(renderer::run)
+  - launch:
+      box: agent_graphics_context
+      property: code
+      type: code
+      strand: renderer
+  - wait:
+      frames: 3
+  - create:
+      box: shader_mix_plans
+      name: shader_mix_plans
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          // Two looks that differ only in numbers, a third that differs in structure.
+          fun look(body: String, extra: String = "") =
+              "#version 450\nlayout(location = 0) in vec2 uv;\nlayout(location = 0) out vec4 uFragColor;\n" +
+                  "layout(push_constant) uniform Controls { vec4 keyframeBlend; } pc;\n$extra\nvoid main() {\n$body\n}"
+          val narrow = look("    float s = step(0.5, fract(uv.x * 6.0));\n    uFragColor = vec4(s, s * 0.55, 0.1, 1.0);")
+          val wide = look("    float s = step(0.5, fract(uv.x * 2.0));\n    uFragColor = vec4(s * 0.2, s * 0.6, 1.0, 1.0);")
+          val disc = look("    float d = length(uv - vec2(0.5));\n    uFragColor = vec4(vec3(1.0 - step(0.3, d)), 1.0);")
+          val elsewhere = look("    uFragColor = vec4(normal, 1.0);", extra = "layout(location = 1) in vec3 normal;")
+
+          val rows = [
+              Triple("narrow / wide", narrow, wide),
+              Triple("narrow / disc", narrow, disc),
+              Triple("narrow / elsewhere", narrow, elsewhere),
+          ]
+          val modes = [CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+          val text =
+              rows.joinToString("\n") { (label, a, b) ->
+                  label +
+                      "\n" +
+                      modes.joinToString("") { mode ->
+                          val plan = planGlslCodeBlend(a, b, CodeBlendOptions(mode = mode))
+                          "  " +
+                              plan.describe().lines().first() +
+                              "\n" +
+                              (if (plan.downgraded) "    " + plan.downgradeReason + "\n" else "")
+                      }
+              }
+          val runtime = planGlslCodeBlend(narrow, wide, CodeBlendOptions(mode = CodeBlendMode.RUNTIME)).runtimeSource
+          markdown("plans", "~~~\n$text~~~\n\nthe RUNTIME shader for narrow / wide:\n\n~~~\n$runtime\n~~~")
+  - execute:
+      box: shader_mix_plans
+      property: code
+  - create:
+      box: shader_mix
+      name: shader_mix
+      frame: { x: 380.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        vertex: |
+          #version 450
+          layout(location = 0) in vec3 pos;
+          layout(location = 0) out vec2 uv;
+
+          void main()
+          {
+              uv = pos.xy * 0.5 + 0.5;
+              gl_Position = vec4(pos, 1.0);
+          }
+        fragment: |
+          #version 450
+          layout(location = 0) in vec2 uv;
+          layout(location = 0) out vec4 uFragColor;
+          layout(push_constant) uniform Controls {
+              vec4 keyframeBlend;
+          } pc;
+          void main() {
+              float s = step(0.5, fract(uv.x * 6.0));
+              uFragColor = vec4(mix(vec3(0.1, 0.04, 0.0), vec3(1.0, 0.55, 0.1), s), 1.0);
+          }
+        code: |
+          // A quad over the whole window, drawn by this box's vertex and fragment.
+          val module = moduleHere { primitiveType = triangles }
+          val quad = Mesh()
+          module += "quad" to quad
+          renderer += module
+          quad.set(4, 6) {
+              pos.add(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0)
+              tri.add(0, 1, 2, 0, 2, 3)
+          }
+
+          // The two looks share everything outside main(): the same in, out and push constant.
+          val head =
+              "#version 450\nlayout(location = 0) in vec2 uv;\nlayout(location = 0) out vec4 uFragColor;\n" +
+                  "layout(push_constant) uniform Controls { vec4 keyframeBlend; } pc;\n"
+          val stripes =
+              head +
+                  "void main() {\n    float s = step(0.5, fract(uv.x * 6.0));\n" +
+                  "    uFragColor = vec4(mix(vec3(0.1, 0.04, 0.0), vec3(1.0, 0.55, 0.1), s), 1.0);\n}\n"
+          val disc =
+              head +
+                  "void main() {\n    float d = length(uv - vec2(0.5));\n" +
+                  "    float inside = 1.0 - smoothstep(0.28, 0.3, d);\n" +
+                  "    uFragColor = vec4(mix(vec3(0.0, 0.03, 0.12), vec3(0.2, 0.6, 1.0), inside), 1.0);\n}\n"
+
+          // Key this box's fragment, and the push constant a MIX reads t from.
+          val scope = KeyframeScope()
+          scope.shader(thisBox, "fragment")
+          // The push constant is bound per mesh, so the blend lane writes the quad's binding.
+          scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
+          scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+
+          val a = scope.Key("fragment" to GlslString(stripes))
+          val b = scope.Key("fragment" to GlslString(disc))
+          val half = scope.interpolate(a, b, 0.5)
+          half()
+          println(scope.codeBlendPlans(a, b).getValue("fragment").describe())
+          println("keyframeBlend = " + half["keyframeBlend"])
+  - connect:
+      parent: agent_graphics_context
+      child: shader_mix
+  - execute:
+      box: shader_mix
+      property: code
+  - wait:
+      seconds: 2

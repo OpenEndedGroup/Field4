@@ -68,14 +68,22 @@ import afield.runtime.execution.end
 import afield.runtime.execution.start
 import afield.study.ui.numbers
 import afield.ui.visualization.ToHTML
+import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLNumericFormKind
+import afield.lang.stacksl.compileStackSL
 import afield.lang.stacksl.stackSLNumericForm
 import afield.math.linalg.DualQuaternionf
 import afield.math.linalg.Quaternionf
+import afield.math.linalg.Vector2d
+import afield.math.linalg.Vector2dc
 import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector2fc
+import afield.math.linalg.Vector3d
+import afield.math.linalg.Vector3dc
 import afield.math.linalg.Vector3f
 import afield.math.linalg.Vector3fc
+import afield.math.linalg.Vector4d
+import afield.math.linalg.Vector4dc
 import afield.math.linalg.Vector4f
 import afield.math.linalg.Vector4fc
 import java.util.concurrent.ConcurrentHashMap
@@ -96,9 +104,49 @@ import kotlin.math.roundToLong
  * When they *agree* about what they do and differ only in numbers, there is a real midpoint, and
  * this file finds it. Both sources are lexed, the two token streams are aligned, and every place
  * where the alignment pairs a number with a number becomes a [CodeBlendSite]. Anything the
- * alignment cannot pair is a [CodeBlendDivergence], and one divergence is enough to put the whole
- * slot back on the stepping path: a program built from the left structure with the right numbers,
- * where the two structures differ, is neither keyframe at either end.
+ * alignment cannot pair is a [CodeBlendDivergence]. A program built from the left structure with
+ * the right numbers, where the two structures differ, is neither keyframe at either end, so a
+ * divergence has to be dealt with by something other than a number.
+ *
+ * ## Forks: blending around a difference
+ *
+ * For Kotlin, a divergence does not cost the whole slot. The planner widens each one to the smallest
+ * span that is a complete expression in *both* sources — bounded by tokens the two share, brackets
+ * balanced, and binding at least as tightly as the operators on either side — and makes that span a
+ * [CodeBlendFork]. A fork is the one place a blend evaluates both keyframes: the span is replaced by
+ * `kfFork(t, { left }, { right })`, which runs the left code and the right code, each as written,
+ * and mixes the two results with [kfMixValues]. Everything outside the forks is still blended number
+ * by number, so a fork's code reads the *blended* values of the variables around it.
+ *
+ * With `calm` ending `(carrier + ripple) * envelope * envelope + 0.1` and `restless` ending
+ * `(carrier + ripple) * envelope + 0.3`, the fork is `(carrier + ripple) * envelope * envelope`
+ * against `(carrier + ripple) * envelope`; `carrier`, `ripple` and `envelope` are computed once from
+ * blended numbers, and `0.1` against `0.3` is an ordinary site after the fork.
+ *
+ * A value [kfMixValues] cannot mix — a `String`, a `Boolean`, `Unit` — steps at that fork alone, as
+ * the whole slot used to. A span whose top level is a comparison or a logical operator is not
+ * offered as a fork at all, so a changed condition widens to the `if` around it and the two branches
+ * cross-fade instead of one replacing the other at `t = 1`. If nothing smaller works, the fork is
+ * the whole body.
+ *
+ * ## Forks in StackSL
+ *
+ * A StackSL program has no brackets to say where an expression starts, so a StackSL fork is found
+ * by stack effect instead, and checked by the compiler rather than by a grammar. A span is a
+ * candidate when, on both sides, it takes the same number of values off the stack — none, one or
+ * two — and leaves one. Its fork feeds both sides the same inputs with the stack words and mixes:
+ *
+ * ```
+ * fbm                       ->  dup fbm swap noise ?pc.keyframeBlend .x mix
+ * ```
+ *
+ * with `L R t mix` for a span that takes nothing and `over over L rot rot R t mix` for one that
+ * takes two. Whether a span really behaves like that — whether it reads below what it takes, leaves
+ * a second value, or writes a mark the code after it reads — is not worked out from a table of
+ * arities. Each side is compiled with the other side's value dropped (`L R drop`, `L R swap drop`
+ * and the like), and the span is accepted only if the root function that comes out is the original
+ * program's, value for value. Spans inside a `: definition ;` are not forked; a divergence there
+ * still steps the slot.
  *
  * ## The two ways to spend the blend
  *
@@ -117,6 +165,10 @@ import kotlin.math.roundToLong
  * [StackSLNumericFormKind] — make the plan report [CodeBlendPlan.runtimeCapable] false, and a
  * RUNTIME request over one of those falls back to STATIC and says so.
  *
+ * [CodeBlendMode.MIX] skips the alignment altogether. Its plan is a single fork whose two sides are
+ * the two whole programs, so the blend runs both and mixes what they return — the cross-fade of two
+ * outputs that STATIC and RUNTIME are the alternative to. Like RUNTIME it compiles once.
+ *
  * ## The push-constant convention
  *
  * A StackSL program can only read what the host has already put in the shader, and a `stack.auto`
@@ -130,7 +182,7 @@ import kotlin.math.roundToLong
  * } pc;
  * ```
  * ```kotlin
- * scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+ * scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
  * scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.RUNTIME)
  * ```
  *
@@ -151,14 +203,33 @@ enum class CodeBlendLanguage {
 
     /** A Kotlin expression, held in a keyframe as a `SourceBackedBlock`. */
     KOTLIN,
+
+    /**
+     * A whole GLSL shader stage — a box's `fragment`, say — held in a keyframe as a [GlslString].
+     * Numbers blend as in the other two; a structural difference has no fork (there is no type
+     * information to say a span can be mixed) and steps, and [CodeBlendMode.MIX] runs both shaders'
+     * `main` bodies and mixes their outputs — see [planGlslCodeBlend].
+     */
+    GLSL,
+
+    /**
+     * A RectSL scene — a box's `rectSL`, or a `#rectsl` program — held in a keyframe as a
+     * [RectSLString]. Its numbers and hex colours are the scene's knobs ([afield.lang.rectsl.rectSLKnobs]),
+     * which the scene compiler reads on the CPU, so [CodeBlendMode.STATIC] is the one mode that moves
+     * them: [CodeBlendMode.RUNTIME] writes them in per `t` too, [CodeBlendMode.MIX] is refused, and a
+     * structural difference steps — see [planRectSLCodeBlend].
+     */
+    RECTSL,
 }
 
 /** What [KeyframeScope.interpolate] should do when both sides of a slot are code. */
 enum class CodeBlendMode {
     /**
      * Take the right-hand source once `t >= 1` and the left one before that — the behaviour a scope
-     * has with no code blend configured, and the fallback whenever the two sources disagree
-     * structurally.
+     * has with no code blend configured, and what every other mode falls back to when its plan
+     * cannot be built: two sources whose divergences no [CodeBlendFork] covers, a StackSL [MIX] the
+     * compiler will not fork, or a refused pair (see [CodeBlendPlan.refusal]). The plan says which
+     * in [CodeBlendPlan.downgradeReason].
      */
     STEP,
 
@@ -177,6 +248,19 @@ enum class CodeBlendMode {
      * from — see [SourceBackedBlock].
      */
     RUNTIME,
+
+    /**
+     * Run both whole programs and mix what they return — a cross-fade of the two keyframes' outputs,
+     * with no alignment of their code at all.
+     *
+     * The plan is one [CodeBlendFork] whose two sides are the two complete sources, so the blended
+     * program is `kfFork(t, { left }, { right })` (Kotlin) or the StackSL fork spelling. Like
+     * [RUNTIME] it compiles once and reads `t` at run time. What can be mixed is what [kfMixValues]
+     * can mix — two lists of different lengths blend their length too — and a `String` or a
+     * `Boolean` holds the left value until `t` reaches 1. A StackSL program with a `: definition ;` in it, or one whose whole program
+     * cannot be forked, steps instead.
+     */
+    MIX,
 }
 
 /**
@@ -237,7 +321,7 @@ data class CodeBlendOptions(
     val mode: CodeBlendMode = CodeBlendMode.STEP,
     /** Which component of the blend vec4 a runtime-blended program reads. */
     val lane: CodeBlendLane = CodeBlendLane.RAW,
-    /** The GLSL expression a runtime-blended StackSL program reads the blend from. */
+    /** The GLSL expression a runtime-blended StackSL program, or a blended GLSL shader, reads the blend from. */
     val stackSLRead: String = keyframeBlendPushConstant,
     /** The keyframe lane [KeyframeScope.interpolate] writes [keyframeBlendVector] to, when registered. */
     val blendKey: String = keyframeBlendKey,
@@ -282,6 +366,26 @@ enum class CodeBlendSiteKind(
 
     /** A StackSL modifier chain such as `0.5s2` or `|n4p0.25`, likewise literal-only. */
     MODIFIER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A GLSL integer literal — a loop count, an array size, a `layout` location. GLSL's `mix` has no
+     * integer form, so only [CodeBlendMode.STATIC] can move one, rounding to the nearest integer.
+     */
+    INTEGER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A number in a RectSL scene. The scene compiler reads it on the CPU when it builds the rects, so
+     * nothing reads a blend parameter at run time and only [CodeBlendMode.STATIC] can move it. A count
+     * (`16 '( … ) repeat`, `10 5 '( … ) grid`) is written back rounded to an integer.
+     */
+    SCENE_NUMBER(CodeBlendInterpolation.LERP, false),
+
+    /**
+     * A RectSL hex colour, `0xff8800` (or eight digits with alpha): blended channel by channel in the
+     * values as typed and written back as hex with the same number of digits. Literal-only, as
+     * [SCENE_NUMBER] is.
+     */
+    COLOUR(CodeBlendInterpolation.LERP, false),
 }
 
 /**
@@ -339,6 +443,9 @@ class CodeBlendSite internal constructor(
      */
     fun staticText(t: Double): String {
         val values = blend(t)
+        if (kind == CodeBlendSiteKind.COLOUR && values.size == left.size && left.size == right.size) {
+            return "0x" + values.joinToString("") { "%02x".format(it.roundToLong().coerceIn(0, 255)) }
+        }
         return buildString {
             skeleton.forEachIndexed { i, piece ->
                 append(piece)
@@ -383,6 +490,63 @@ class CodeBlendDivergence internal constructor(
 }
 
 /**
+ * One span of two Kotlin keyframes that differs in structure and is blended by running both sides
+ * and mixing what they return.
+ *
+ * The span is a complete expression in each source — [leftText] in the left, [rightText] in the
+ * right — with the same shared tokens on either side of it, so either text can stand in the other's
+ * place. A blended program writes it as `kfFork(t, { left }, { right })`; see [kfFork] for what
+ * happens at run time, and the file overview for how the span is chosen.
+ *
+ * Numbers inside a fork are not blended: each side runs with its own, which is what makes the fork
+ * exactly the left code at `t = 0` and exactly the right code at `t = 1`.
+ */
+class CodeBlendFork internal constructor(
+    /** Start of the span in the left source, inclusive. */
+    val start: Int,
+    /** End of the span in the left source, exclusive. */
+    val end: Int,
+    /** Start of the span in the right source, inclusive. */
+    val rightStart: Int,
+    /** End of the span in the right source, exclusive. */
+    val rightEnd: Int,
+    /** The span as the left source writes it. */
+    val leftText: String,
+    /** The span as the right source writes it. */
+    val rightText: String,
+    /** Line number of the span's start in the left source, 1-based. */
+    val line: Int,
+    /** The divergences this fork absorbs. */
+    val divergences: List<CodeBlendDivergence>,
+    /** Which language the fork is written in, which decides how [text] spells it. */
+    internal val language: CodeBlendLanguage = CodeBlendLanguage.KOTLIN,
+    /**
+     * For StackSL, how many values the span takes off the stack — 0, 1 or 2 — and so which stack
+     * words feed both sides the same inputs. Always 0 for Kotlin.
+     */
+    val inputs: Int = 0,
+) {
+    /**
+     * The fork as it appears in a blended program, with [blend] as the text of its blend argument:
+     * a number for [CodeBlendMode.STATIC]; a [keyframeBlendAmount] call (Kotlin) or the blend push
+     * constant (StackSL) for [CodeBlendMode.RUNTIME].
+     */
+    internal fun text(blend: String): String = when (language) {
+        CodeBlendLanguage.KOTLIN -> "afield.animation.keyframes.kfFork($blend, { $leftText }, { $rightText })"
+        CodeBlendLanguage.STACKSL -> stackSLForkText(inputs, leftText, rightText, "$blend mix")
+        CodeBlendLanguage.GLSL -> glslMixText(leftText, rightText, blend)
+        // planRectSLCodeBlend never builds a fork: a MIX is refused and a structural difference steps.
+        CodeBlendLanguage.RECTSL -> leftText
+    }
+
+    /** The line, then both sides on one line each. */
+    override fun toString(): String =
+        "line $line: `${leftText.oneLine()}` | `${rightText.oneLine()}`"
+}
+
+private fun String.oneLine(): String = trim().replace(Regex("\\s+"), " ")
+
+/**
  * The alignment of two code keyframes: what they share, where they differ numerically, and where
  * they differ structurally.
  *
@@ -400,17 +564,34 @@ class CodeBlendPlan internal constructor(
     val leftSource: String,
     /** The right source, verbatim. */
     val rightSource: String,
-    /** Every numeric site the alignment paired, moving or not, in left-source order. */
+    /**
+     * Every numeric site the alignment paired outside a fork, moving or not, in left-source order.
+     * Numbers inside a fork belong to the fork's two sides and are not listed here.
+     */
     val sites: List<CodeBlendSite>,
     /** Every token pair the alignment could not reconcile. Empty means the two structures agree. */
     val divergences: List<CodeBlendDivergence>,
+    /**
+     * The spans blended by running both sides, in left-source order. Between them they cover every
+     * divergence, or the list is empty and a divergent plan steps.
+     */
+    val forks: List<CodeBlendFork> = emptyList(),
+    /**
+     * Why this pair cannot be blended in any mode, whatever its sources say — two Kotlin keyframes
+     * from different boxes, which have no box to compile a blend in — or null for an ordinary plan.
+     * A refused plan has no sites and steps; [downgradeReason] is this text.
+     */
+    val refusal: String? = null,
 ) : ToHTML {
 
     /** The sites that actually differ between the two sources. */
     val movingSites: List<CodeBlendSite> = sites.filter { it.moving }
 
-    /** True when the two sources share one structure, so that a blend between them exists at all. */
-    val blendable: Boolean = divergences.isEmpty()
+    /**
+     * True when a blend between the two sources exists: they share one structure, or every place
+     * they do not is covered by a [CodeBlendFork].
+     */
+    val blendable: Boolean = refusal == null && (divergences.isEmpty() || forks.isNotEmpty())
 
     /** True when every moving site can be rewritten as a mix, so [CodeBlendMode.RUNTIME] is available. */
     val runtimeCapable: Boolean = blendable && movingSites.all { it.runtimeCapable }
@@ -418,7 +599,9 @@ class CodeBlendPlan internal constructor(
     /**
      * The mode this plan can actually deliver, which is [CodeBlendOptions.mode] unless something
      * stopped it: a structural divergence drops any mode to [CodeBlendMode.STEP], and a
-     * literal-only site drops [CodeBlendMode.RUNTIME] to [CodeBlendMode.STATIC].
+     * literal-only site drops [CodeBlendMode.RUNTIME] to [CodeBlendMode.STATIC]. A
+     * [CodeBlendMode.MIX] plan drops to [CodeBlendMode.STEP] only when its whole-program fork could
+     * not be built.
      */
     val effectiveMode: CodeBlendMode = when {
         options.mode == CodeBlendMode.STEP -> CodeBlendMode.STEP
@@ -433,6 +616,17 @@ class CodeBlendPlan internal constructor(
     /** Why [effectiveMode] is not [CodeBlendOptions.mode], or "" when it is. */
     val downgradeReason: String get() = when {
         !downgraded -> ""
+        refusal != null -> refusal
+        options.mode == CodeBlendMode.MIX && language == CodeBlendLanguage.STACKSL ->
+            "a StackSL program with a definition in it, or one that does not compile as a fork, cannot be mixed whole; stepping instead"
+        !blendable && language == CodeBlendLanguage.RECTSL ->
+            "the two scenes differ structurally in ${divergences.size} place(s), and RectSL has no fork; stepping instead"
+        language == CodeBlendLanguage.RECTSL ->
+            "a RectSL scene is compiled to rects on the CPU, so nothing reads a blend parameter at run time; " +
+                "the ${movingSites.size} moving site(s) are written in per t instead"
+        !blendable && language == CodeBlendLanguage.GLSL ->
+            "the two shaders differ structurally in ${divergences.size} place(s), and GLSL text has no fork; " +
+                "stepping instead (MIX runs both shaders and mixes their outputs)"
         !blendable -> "the two sources differ structurally in ${divergences.size} place(s); stepping instead"
         else -> "${movingSites.count { !it.runtimeCapable }} moving site(s) can only be blended by " +
             "rewriting the source, so this recompiles per t"
@@ -445,8 +639,17 @@ class CodeBlendPlan internal constructor(
      * Text outside the sites is copied through unchanged, so the result reads like the left program
      * with different numbers in it. At `t == 0` the numbers are the left ones again, though a number
      * written `.5` comes back as `0.5`: it is re-formatted from its value, not restored from its text.
+     *
+     * A fork is written as its left text at `t <= 0`, its right text at `t >= 1`, and as a [kfFork]
+     * call with `t` as a literal in between — forks do not extrapolate.
      */
-    fun bake(t: Double): String = rewrite { site -> site.staticText(t) }
+    fun bake(t: Double): String = rewrite({ site -> site.staticText(t) }) { fork ->
+        when {
+            t <= 0.0 -> fork.leftText
+            t >= 1.0 -> fork.rightText
+            else -> fork.text(formatBlendNumber(t, false))
+        }
+    }
 
     /**
      * The one program a [CodeBlendMode.RUNTIME] blend runs: every moving site replaced by a mix of
@@ -458,14 +661,27 @@ class CodeBlendPlan internal constructor(
      * against this plan's own [runtimeId], which [drive] writes.
      */
     val runtimeSource: String by lazy {
-        rewrite { site ->
+        val amount = "afield.animation.keyframes.keyframeBlendAmount($runtimeId, ${options.lane.component})"
+        val stackSLAmount = "?${options.stackSLRead} ${options.lane.swizzle}"
+        rewrite({ site ->
             when (language) {
                 CodeBlendLanguage.STACKSL ->
                     "${site.leftText} ${site.rightText} ?${options.stackSLRead} ${options.lane.swizzle} mix"
                 CodeBlendLanguage.KOTLIN ->
-                    "afield.animation.keyframes.kfMix(${site.leftText}, ${site.rightText}, " +
-                        "afield.animation.keyframes.keyframeBlendAmount($runtimeId, ${options.lane.component}))"
+                    "afield.animation.keyframes.kfMix(${site.leftText}, ${site.rightText}, $amount)"
+                CodeBlendLanguage.GLSL ->
+                    "mix(${site.leftText}, ${site.rightText}, ${options.stackSLRead}${options.lane.swizzle})"
+                // Unreached: every RectSL site is literal-only, so a RUNTIME plan with a moving site is STATIC.
+                CodeBlendLanguage.RECTSL -> site.leftText
             }
+        }) { fork ->
+            fork.text(
+                when (language) {
+                    CodeBlendLanguage.STACKSL -> stackSLAmount
+                    CodeBlendLanguage.GLSL, CodeBlendLanguage.RECTSL -> "${options.stackSLRead}${options.lane.swizzle}"
+                    CodeBlendLanguage.KOTLIN -> amount
+                }
+            )
         }
     }
 
@@ -480,6 +696,22 @@ class CodeBlendPlan internal constructor(
     val runtimeId: Int by lazy { BlendRegistry.allocate() }
 
     /**
+     * [runtimeSource] for a slot that holds a Kotlin *function* (a `SourceBackedFunction`) rather than
+     * a block: a one-argument lambda that evaluates the whole blended source on every call and calls
+     * what it produces.
+     *
+     * A function's source is evaluated once, to make the function, and then the function is called
+     * many times — so a site or fork in its preamble (a `run { val samples = ... }` around the
+     * lambda) would read `t` once and freeze. Re-evaluating per call makes every site read the live
+     * `t`, the same promise [CodeBlendMode.RUNTIME] and [CodeBlendMode.MIX] make for a block, at the
+     * cost of rebuilding the endpoint function on each call. Only meaningful for
+     * [CodeBlendLanguage.KOTLIN]; [kfMixValues] mixes the two functions a whole-source fork yields.
+     */
+    val runtimeFunctionSource: String by lazy {
+        "{ argument: Any? -> afield.animation.keyframes.kfCall($runtimeSource, argument) }"
+    }
+
+    /**
      * Publish [t] as this plan's runtime blend parameter, for a [CodeBlendLanguage.KOTLIN] blend to
      * read on its next invocation. A no-op for StackSL, whose parameter travels as a push constant.
      */
@@ -489,15 +721,17 @@ class CodeBlendPlan internal constructor(
 
     /** The plan as text: the counts, the downgrade if any, then a line per moving site and divergence. */
     fun describe(): String = buildString {
+        val forkCount = if (forks.isEmpty()) "" else ", ${forks.size} fork(s)"
         appendLine(
             "${language.name.lowercase()} blend: ${movingSites.size} moving site(s) of ${sites.size}, " +
-                "${divergences.size} divergence(s) — ${options.mode} -> $effectiveMode"
+                "${divergences.size} divergence(s)$forkCount — ${options.mode} -> $effectiveMode"
         )
         if (downgraded) appendLine("  downgraded: $downgradeReason")
         movingSites.forEach { site ->
             appendLine("  ${site.kind.name.lowercase()}${if (site.runtimeCapable) "" else " (literal-only)"}: $site")
         }
-        divergences.forEach { appendLine("  divergence: $it") }
+        forks.forEach { appendLine("  fork: $it") }
+        if (forks.isEmpty()) divergences.forEach { appendLine("  divergence: $it") }
     }
 
     /**
@@ -513,16 +747,21 @@ class CodeBlendPlan internal constructor(
     /** One line: what was asked for, what will happen, and how many sites are in play. */
     override fun toString(): String =
         "CodeBlendPlan(${language.name.lowercase()}, ${options.mode}->$effectiveMode, " +
-            "${movingSites.size}/${sites.size} moving, ${divergences.size} divergent)"
+            "${movingSites.size}/${sites.size} moving, ${divergences.size} divergent" +
+            (if (forks.isEmpty()) "" else ", ${forks.size} forked") +
+            (if (refusal == null) ")" else ", refused)")
 
-    private fun rewrite(replacement: (CodeBlendSite) -> String): String {
-        if (movingSites.isEmpty()) return leftSource
+    /** The left source with each moving site and each fork replaced, in source order. */
+    private fun rewrite(siteText: (CodeBlendSite) -> String, forkText: (CodeBlendFork) -> String): String {
+        if (movingSites.isEmpty() && forks.isEmpty()) return leftSource
+        val pieces = movingSites.map { Triple(it.start, it.end, siteText(it)) } +
+            forks.map { Triple(it.start, it.end, forkText(it)) }
         val out = StringBuilder(leftSource.length)
         var cursor = 0
-        movingSites.forEach { site ->
-            out.append(leftSource, cursor, site.start)
-            out.append(replacement(site))
-            cursor = site.end
+        pieces.sortedBy { it.first }.forEach { (start, end, text) ->
+            out.append(leftSource, cursor, start)
+            out.append(text)
+            cursor = end
         }
         out.append(leftSource, cursor, leftSource.length)
         return out.toString()
@@ -582,6 +821,101 @@ fun kfMix(a: DualQuaternionf, b: DualQuaternionf, t: Double): DualQuaternionf =
     DualQuaternionf(a).sclerp(b, t.toFloat())
 
 /**
+ * Run the left code, the right code, or both, and mix — the generated call behind a [CodeBlendFork].
+ *
+ * At `t <= 0` only [left] runs and at `t >= 1` only [right] does, so a fork is exactly one keyframe
+ * at each end and does not extrapolate. In between, [left] runs first; if what it returns is
+ * something [kfMixValues] can mix, [right] runs too and the two are mixed at [t]. If it is not — a
+ * `String`, a `Boolean`, `Unit` — [right] never runs and the fork holds the left value until `t`
+ * reaches 1, which is what stepping the whole slot used to do, confined to this one span.
+ *
+ * Inline so that the two blocks are not lambdas at all once compiled: they can `return` from the
+ * code around them, and they cost no allocation per call.
+ */
+inline fun <T> kfFork(t: Double, left: () -> T, right: () -> T): T {
+    if (t <= 0.0) return left()
+    if (t >= 1.0) return right()
+    val a = left()
+    if (!kfMixable(a)) return a
+    @Suppress("UNCHECKED_CAST")
+    return kfMixValues(a, right(), t) as T
+}
+
+/**
+ * Whether [kfMixValues] has anything to do with a value like [a]: a number, a vector, a quaternion
+ * or a dual quaternion, a `FloatArray` or `DoubleArray`, or a list of any of those.
+ */
+fun kfMixable(a: Any?): Boolean = when (a) {
+    is Number, is Vector2fc, is Vector3fc, is Vector4fc, is Vector2dc, is Vector3dc, is Vector4dc,
+    is Quaternionf, is DualQuaternionf, is FloatArray, is DoubleArray, is List<*>, is Function1<*, *> -> true
+    else -> false
+}
+
+/**
+ * Call [f], which must be a one-argument function, with [argument] — the untyped call a blended
+ * function's generated source makes, so that it compiles whatever parameter type the two keyframes'
+ * functions declare.
+ */
+fun kfCall(f: Any?, argument: Any?): Any? {
+    require(f is Function1<*, *>) { "a blended function's source produced ${f?.javaClass?.simpleName ?: "null"}, not a function" }
+    @Suppress("UNCHECKED_CAST")
+    return (f as (Any?) -> Any?)(argument)
+}
+
+/**
+ * Mix two values a fork produced, keeping [a]'s type: `Double`s, `Float`s, `Int`s and `Long`s as
+ * [kfMix] does, vectors component by component, quaternions along the shorter arc, dual quaternions
+ * as a screw motion, and arrays and lists element by element — recursively, so a `List<Vector3f>`
+ * mixes point by point.
+ *
+ * Two arrays or lists of different lengths blend their length too: the result has
+ * `round(mix(a.size, b.size, t))` elements, the ones both have are mixed, and the rest come from the
+ * longer one. A curve sampled 301 times mixed with one sampled 201 times is, half way, 251 samples
+ * long, the first 201 of them the two curves mixed and the last 50 the longer curve's own.
+ *
+ * Two one-argument functions mix to a function that calls both with its argument and mixes the two
+ * results at [t] — which is how a fork whose two sides are lambdas, or a [CodeBlendMode.MIX] of two
+ * `SourceBackedFunction` keyframes, blends what the functions return rather than stepping.
+ *
+ * Anything else, or two values of different kinds, come back as [a]: there is no midpoint to give,
+ * and holding the left value is the stepping answer.
+ */
+fun kfMixValues(a: Any?, b: Any?, t: Double): Any? = when {
+    a is Double && b is Number -> kfMix(a, b.toDouble(), t)
+    a is Float && b is Number -> kfMix(a, b.toFloat(), t)
+    a is Int && b is Number -> (a + (b.toDouble() - a) * t).roundToLong().toInt()
+    a is Long && b is Number -> (a + (b.toDouble() - a) * t).roundToLong()
+    a is Quaternionf && b is Quaternionf -> kfMix(a, b, t)
+    a is DualQuaternionf && b is DualQuaternionf -> kfMix(a, b, t)
+    a is Vector4fc && b is Vector4fc -> kfMix(a, b, t)
+    a is Vector3fc && b is Vector3fc -> kfMix(a, b, t)
+    a is Vector2fc && b is Vector2fc -> kfMix(a, b, t)
+    a is Vector4dc && b is Vector4dc -> Vector4d(
+        kfMix(a.x(), b.x(), t), kfMix(a.y(), b.y(), t), kfMix(a.z(), b.z(), t), kfMix(a.w(), b.w(), t)
+    )
+    a is Vector3dc && b is Vector3dc -> Vector3d(kfMix(a.x(), b.x(), t), kfMix(a.y(), b.y(), t), kfMix(a.z(), b.z(), t))
+    a is Vector2dc && b is Vector2dc -> Vector2d(kfMix(a.x(), b.x(), t), kfMix(a.y(), b.y(), t))
+    a is DoubleArray && b is DoubleArray -> DoubleArray(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMix(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
+    a is FloatArray && b is FloatArray -> FloatArray(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMix(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
+    a is List<*> && b is List<*> -> List(kfMixedSize(a.size, b.size, t)) {
+        if (it < a.size && it < b.size) kfMixValues(a[it], b[it], t) else if (it < a.size) a[it] else b[it]
+    }
+    a is Function1<*, *> && b is Function1<*, *> -> { argument: Any? -> kfMixValues(kfCall(a, argument), kfCall(b, argument), t) }
+    else -> a
+}
+
+/**
+ * The length [kfMixValues] gives two sequences of [a] and [b] elements at [t]: their lengths mixed and
+ * rounded, kept between the two so that a `t` outside 0..1 cannot ask for elements neither has.
+ */
+private fun kfMixedSize(a: Int, b: Int, t: Double): Int =
+    (a + (b - a) * t).roundToLong().toInt().coerceIn(minOf(a, b), maxOf(a, b))
+
+/**
  * Align two StackSL programs and report what a blend between them would do.
  *
  * The whole token stream is aligned in one pass, `:` and `;` included, so a program that defines the
@@ -595,7 +929,8 @@ fun planStackSLCodeBlend(
     right: String,
     options: CodeBlendOptions = CodeBlendOptions()
 ): CodeBlendPlan =
-    buildPlan(CodeBlendLanguage.STACKSL, left, right, options, stackSLBlendTokens(left), stackSLBlendTokens(right))
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.STACKSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.STACKSL, left, right, options, stackSLBlendTokens(left), stackSLBlendTokens(right))
 
 /**
  * Align two Kotlin expressions and report what a blend between them would do.
@@ -616,7 +951,118 @@ fun planKotlinCodeBlend(
     right: String,
     options: CodeBlendOptions = CodeBlendOptions()
 ): CodeBlendPlan =
-    buildPlan(CodeBlendLanguage.KOTLIN, left, right, options, kotlinBlendTokens(left), kotlinBlendTokens(right))
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.KOTLIN, left, right, options)
+    else buildPlan(CodeBlendLanguage.KOTLIN, left, right, options, kotlinBlendTokens(left), kotlinBlendTokens(right))
+
+/**
+ * Align two GLSL shader stages — two versions of a box's `fragment`, say — and report what a blend
+ * between them would do.
+ *
+ * [CodeBlendMode.STATIC] and [CodeBlendMode.RUNTIME] work as they do for Kotlin, over the same
+ * C-shaped lexer: a float literal is a site, written in per `t` or rewritten as
+ * `mix(left, right, pc.keyframeBlend.x)` (the read is [CodeBlendOptions.stackSLRead] and the lane's
+ * swizzle — the push-constant convention). An integer literal is a [CodeBlendSiteKind.INTEGER] site,
+ * which only STATIC can move, because GLSL's `mix` has no integer form. Anything else that differs
+ * steps the slot: GLSL text carries no types, so there is no telling that a span is a value `mix`
+ * accepts, and a wrong guess is a shader that does not compile.
+ *
+ * [CodeBlendMode.MIX] needs no alignment. Both shaders' `main` bodies become functions of their own,
+ * and a new `main` runs the left one, keeps every declared `out` (and `gl_Position` when a body writes
+ * it), runs the right one, and mixes each output against the blend read. It is refused — the plan
+ * steps and [CodeBlendPlan.refusal] says why — when the two shaders differ anywhere outside `main`
+ * (they must share one interface: inputs, outputs, uniforms, helper functions), when an output is
+ * not a `float` or `vecN`, when there is no output at all, or when the shared text never mentions the
+ * blend parameter, so the generated `main` could not read it.
+ */
+fun planGlslCodeBlend(
+    left: String,
+    right: String,
+    options: CodeBlendOptions = CodeBlendOptions()
+): CodeBlendPlan =
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.GLSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.GLSL, left, right, options, glslBlendTokens(left), glslBlendTokens(right))
+
+/** GLSL through the Kotlin lexer — the two agree on everything a blend looks at — with integers made literal-only. */
+private fun glslBlendTokens(source: String): List<BlendToken> =
+    foldKotlinSigns(rawKotlinTokens(source)).map { token ->
+        if (token.kind != CodeBlendSiteKind.NUMBER || token.integral.singleOrNull() != true) token
+        else BlendToken(
+            token.text, token.start, token.end, token.line, token.shape, token.numbers, token.skeleton,
+            token.integral, token.numberTexts, CodeBlendSiteKind.INTEGER,
+        )
+    }
+
+/**
+ * Align two RectSL scenes and report what a blend between them would do.
+ *
+ * The numeric sites are the scene's knobs, found by the RectSL tokenizer ([afield.lang.rectsl.rectSLKnobs]):
+ * every number and hex colour, including the StackSL numbers of a `material` quote, but not numbers
+ * inside a `{{ … }}` Kotlin escape, which are opaque text. Everything between knobs is split at
+ * whitespace, `#` comments dropped, and compared word for word.
+ *
+ * Only [CodeBlendMode.STATIC] moves anything. The scene compiler reads every number on the CPU when it
+ * builds the rects, so there is no run-time blend parameter for [CodeBlendMode.RUNTIME] to read; it
+ * downgrades to STATIC and says so. [CodeBlendMode.MIX] is refused: a scene is a set of rects, not a
+ * value two runs could be mixed into. A structural difference — a rect only one scene has, a different
+ * word — steps the slot, as GLSL's does, because RectSL has no fork.
+ *
+ * A count (the number before `repeat`, `times`, `array`, `radial`, `grid`, `range`, `split`, `linspace`
+ * or `data-at`, and `->fps`) written as an integer on both sides is written back rounded, since the
+ * compiler truncates it. A hex colour blends per channel, in the values as typed.
+ */
+fun planRectSLCodeBlend(
+    left: String,
+    right: String,
+    options: CodeBlendOptions = CodeBlendOptions()
+): CodeBlendPlan =
+    if (options.mode == CodeBlendMode.MIX) mixPlan(CodeBlendLanguage.RECTSL, left, right, options)
+    else buildPlan(CodeBlendLanguage.RECTSL, left, right, options, rectSLBlendTokens(left), rectSLBlendTokens(right))
+
+/** The RectSL words that read a count, which the compiler truncates with `toInt()`. */
+private val rectSLCountWords = setOf("times", "repeat", "range", "array", "radial", "grid", "split", "linspace", "data-at", "->fps")
+
+/** A RectSL scene as blend tokens: each knob a site, the text between knobs split at whitespace. */
+private fun rectSLBlendTokens(source: String): List<BlendToken> {
+    val tokens = mutableListOf<BlendToken>()
+    fun opaque(from: Int, to: Int) {
+        var i = from
+        while (i < to) {
+            val c = source[i]
+            when {
+                c.isWhitespace() -> i++
+                c == '#' -> while (i < to && source[i] != '\n') i++
+                else -> {
+                    val start = i
+                    while (i < to && !source[i].isWhitespace()) i++
+                    val text = source.substring(start, i)
+                    tokens += BlendToken(text, start, i, lineOf(source, start), text)
+                }
+            }
+        }
+    }
+    var cursor = 0
+    afield.lang.rectsl.rectSLKnobs(source).forEach { knob ->
+        opaque(cursor, knob.start)
+        val line = lineOf(source, knob.start)
+        if (knob.text.startsWith("0x", ignoreCase = true)) {
+            val digits = knob.text.drop(2)
+            val channels = digits.chunked(2).map { it.toInt(16).toDouble() }
+            tokens += BlendToken(
+                knob.text, knob.start, knob.end, line, "<colour ${digits.length}>", channels,
+                List(channels.size + 1) { "" }, List(channels.size) { true }, digits.chunked(2), CodeBlendSiteKind.COLOUR,
+            )
+        } else {
+            val count = knob.role.split(' ', '(').any { it in rectSLCountWords } && knob.text.none { it == '.' || it == 'e' || it == 'E' }
+            tokens += BlendToken(
+                knob.text, knob.start, knob.end, line, "<number>", listOf(knob.value),
+                listOf("", ""), listOf(count), listOf(knob.text), CodeBlendSiteKind.SCENE_NUMBER,
+            )
+        }
+        cursor = knob.end
+    }
+    opaque(cursor, source.length)
+    return tokens
+}
 
 // ---------------------------------------------------------------------------------------------
 // Lexing
@@ -1071,12 +1517,22 @@ private fun buildPlan(
         added.clear()
     }
 
+    val matches = lcsMatches(leftTokens.map { it.shape }, rightTokens.map { it.shape })
+    // Each gap between matches, as the match index after it and the divergences it produced.
+    val gaps = mutableListOf<Pair<Int, List<CodeBlendDivergence>>>()
+    fun closeGap(k: Int, index: Int) {
+        val before = divergences.size
+        flush(index)
+        if (divergences.size > before) gaps += k to divergences.subList(before, divergences.size).toList()
+    }
+
     var i = 0
     var j = 0
-    for ((mi, mj) in lcsMatches(leftTokens.map { it.shape }, rightTokens.map { it.shape })) {
+    for ((k, match) in matches.withIndex()) {
+        val (mi, mj) = match
         while (i < mi) dropped += leftTokens[i++]
         while (j < mj) added += rightTokens[j++]
-        flush(mi)
+        closeGap(k, mi)
 
         val a = leftTokens[i]
         val b = rightTokens[j]
@@ -1099,9 +1555,739 @@ private fun buildPlan(
     }
     while (i < leftTokens.size) dropped += leftTokens[i++]
     while (j < rightTokens.size) added += rightTokens[j++]
-    flush(leftTokens.size)
+    closeGap(matches.size, leftTokens.size)
 
+    if (gaps.isNotEmpty()) {
+        val forks = when (language) {
+            CodeBlendLanguage.KOTLIN -> kotlinForks(
+                ForkSide(left, leftTokens), ForkSide(right, rightTokens), matches, gaps
+            )
+            CodeBlendLanguage.STACKSL -> stackSLForks(left, right, leftTokens, rightTokens, matches, gaps)
+            CodeBlendLanguage.GLSL, CodeBlendLanguage.RECTSL -> null
+        }
+        if (forks != null) {
+            val outside = sites.filter { site -> forks.none { site.start >= it.start && site.end <= it.end } }
+            return CodeBlendPlan(language, options, left, right, outside, divergences, forks)
+        }
+    }
     return CodeBlendPlan(language, options, left, right, sites, divergences)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Forks: the smallest shared expression around each divergence, for Kotlin
+// ---------------------------------------------------------------------------------------------
+
+/** Precedence of a top level with no binary operator in it: a name, a literal, a call, a chain. */
+private const val ATOMIC = Int.MAX_VALUE
+
+/** Precedence the search gives an assignment operator, which ends an expression rather than binding one. */
+private const val ASSIGNMENT = -2
+
+/** Precedence of `if`/`when`/`try` as expressions, which extend as far as they can and so need delimiters. */
+private const val GREEDY = -1
+
+/**
+ * Kotlin's binary operators, longest first so a greedy match reads `<=` before `<`, with their
+ * precedence from the grammar: higher binds tighter. Infix function calls sit at 6 and `as` at 10;
+ * those are recognised as identifiers, not here.
+ */
+private val kotlinOperators: List<Pair<String, Int>> = listOf(
+    "===" to 2, "!==" to 2, "..<" to 7,
+    "&&" to 1, "||" to 0, "==" to 2, "!=" to 2, "<=" to 3, ">=" to 3, "?:" to 5, ".." to 7,
+    "+=" to ASSIGNMENT, "-=" to ASSIGNMENT, "*=" to ASSIGNMENT, "/=" to ASSIGNMENT, "%=" to ASSIGNMENT,
+    "*" to 9, "/" to 9, "%" to 9, "+" to 8, "-" to 8, "<" to 3, ">" to 3, "=" to ASSIGNMENT,
+)
+
+/**
+ * Operator characters that join rather than separate: member access, references, `!!`, and the `:`
+ * and `?` of a type annotation such as `val x: Double? = ...`.
+ */
+private val kotlinGlue = setOf("?.", "::", "!!", ".", ":", "?")
+
+/** The top-level precedences that make a span a `Boolean`, which is no use to mix. */
+private val booleanPrecedences = 0..4
+
+private const val OPERATOR_CHARS = "+-*/%<>=!&|?:."
+
+/** Keywords that can never be the last token of a value. */
+private val nonValueKeywords = setOf(
+    "if", "else", "when", "try", "val", "var", "fun", "return", "in", "is", "as", "class", "object",
+    "for", "while", "do", "throw", "import", "package", "catch", "finally",
+)
+
+/** Keywords that make a span a statement, or several, rather than an expression. */
+private val statementKeywords = setOf(
+    "val", "var", "fun", "class", "object", "for", "while", "do", "return", "throw", "break", "continue",
+)
+
+/**
+ * One Kotlin source as the fork search reads it: its tokens and, for each bracket, where its partner
+ * is.
+ */
+private class ForkSide(val source: String, val tokens: List<BlendToken>) {
+    val n: Int = tokens.size
+    val partner: IntArray = IntArray(n) { -1 }
+
+    init {
+        val stack = ArrayDeque<Int>()
+        tokens.forEachIndexed { k, token ->
+            when (token.text) {
+                "(", "[", "{" -> stack.addLast(k)
+                ")", "]", "}" -> {
+                    val open = stack.removeLastOrNull()
+                    if (open != null && closes(tokens[open].text, token.text)) {
+                        partner[open] = k
+                        partner[k] = open
+                    }
+                }
+            }
+        }
+    }
+
+    fun text(k: Int): String = tokens[k].text
+
+    /** True when token [k] is immediately followed by token `k + 1`, with nothing between them. */
+    fun touches(k: Int): Boolean = k + 1 < n && tokens[k].end == tokens[k + 1].start
+
+    fun isOperatorChar(k: Int): Boolean =
+        tokens[k].kind == null && tokens[k].text.length == 1 && tokens[k].text[0] in OPERATOR_CHARS
+
+    fun isIdentifier(k: Int): Boolean =
+        tokens[k].kind == null && tokens[k].text[0].let { it.isLetter() || it == '_' || it == '`' }
+
+    /** True when token [k] is the `)` closing the header of an `if`, `while`, `for` or `when`. */
+    fun closesHeader(k: Int): Boolean {
+        if (text(k) != ")") return false
+        val open = partner[k]
+        return open >= 1 && text(open - 1) in setOf("if", "while", "for", "when", "catch")
+    }
+
+    /** True when a value can end at token [k], so that an operator after it is binary. */
+    fun endsValue(k: Int): Boolean {
+        val token = tokens[k]
+        if (token.kind != null) return true
+        val c = token.text[0]
+        return when {
+            c.isLetterOrDigit() || c == '_' || c == '`' -> token.text !in nonValueKeywords
+            c == '"' || c == '\'' -> true
+            token.text == ")" -> !closesHeader(k)
+            token.text == "]" || token.text == "}" -> true
+            token.text == "!" -> k >= 1 && text(k - 1) == "!" && touches(k - 1)
+            else -> false
+        }
+    }
+
+    /**
+     * True when the line break between tokens [a] and `a + 1` ends a statement: [a] can end a value
+     * and the next line does not open with something that continues one.
+     */
+    fun breaksStatement(a: Int): Boolean {
+        val b = a + 1
+        if (a < 0 || b >= n || tokens[b].line <= tokens[a].line) return false
+        if (!endsValue(a)) return false
+        val next = text(b)
+        return !(next[0] in ".?:&|*/%=)]},{" || next == "else" || next == "as" ||
+            (next == "-" && touches(b) && b + 1 < n && text(b + 1) == ">"))
+    }
+
+    /** The operators spelled by the run of touching operator characters from [from] to [to] inclusive. */
+    fun operatorsIn(from: Int, to: Int): List<String>? {
+        val run = (from..to).joinToString("") { text(it) }
+        val out = mutableListOf<String>()
+        var i = 0
+        while (i < run.length) {
+            val op = (kotlinOperators.map { it.first } + kotlinGlue + "->" + "!")
+                .filter { run.startsWith(it, i) }
+                .maxByOrNull { it.length } ?: return null
+            out += op
+            i += op.length
+        }
+        return out
+    }
+}
+
+private fun closes(open: String, close: String): Boolean =
+    (open == "(" && close == ")") || (open == "[" && close == "]") || (open == "{" && close == "}")
+
+private fun precedenceOf(op: String): Int? = kotlinOperators.firstOrNull { it.first == op }?.second
+
+/** How a span's tokens read: as statements, or as one expression whose loosest top-level operator is [precedence]. */
+private class ForkContent(val statements: Boolean, val precedence: Int)
+
+/** What sits on one side of a span. */
+private sealed class ForkEdge {
+    /** The start or end of a block: a brace, a lambda arrow, a statement break, or either end of the body. */
+    object Block : ForkEdge()
+
+    /** Something an expression can sit against but a statement cannot: a bracket, a comma, `=`, `else`. */
+    object Delimiter : ForkEdge()
+
+    /** A binary operator of this precedence. */
+    class Operator(val precedence: Int) : ForkEdge()
+
+    /** A prefix operator, which binds tighter than any binary one. */
+    object Prefix : ForkEdge()
+}
+
+/**
+ * Read tokens [from] until [to] of [side] as a span: null if they cannot be one at all (empty,
+ * unbalanced, starting or ending mid-operator), otherwise whether they are statements and how loosely
+ * their top level binds.
+ */
+private fun forkContent(side: ForkSide, from: Int, to: Int): ForkContent? {
+    if (from >= to) return null
+    val first = side.text(from)
+    if (side.tokens[from].kind == null && (first[0] in "*/%=<>&|?:.,)]};" || first == "else")) return null
+    if (!side.endsValue(to - 1)) return null
+    // A lone hex, binary or unsigned literal is an Int that nobody wants interpolated.
+    if (to - from == 1 && side.tokens[from].kind == null && first[0].isDigit()) return null
+
+    var depth = 0
+    var statements = false
+    var precedence = ATOMIC
+    var ifs = 0
+    var elses = 0
+    var k = from
+    while (k < to) {
+        val text = side.text(k)
+        if (depth == 0) {
+            if (k > from && side.tokens[k].line > side.tokens[k - 1].line && side.breaksStatement(k - 1)) {
+                statements = true
+            }
+            when {
+                text == ";" -> statements = true
+                text == "," -> return null
+                text in statementKeywords && side.tokens[k].kind == null -> statements = true
+                text == "if" -> ifs++
+                text == "else" -> elses++
+                text == "when" || text == "try" -> precedence = minOf(precedence, GREEDY)
+                side.isOperatorChar(k) && (k == from || !(side.isOperatorChar(k - 1) && side.touches(k - 1))) -> {
+                    var end = k
+                    while (end + 1 < to && side.isOperatorChar(end + 1) && side.touches(end)) end++
+                    val ops = side.operatorsIn(k, end) ?: return null
+                    if ("->" in ops) return null
+                    val binary = k > from && side.endsValue(k - 1)
+                    if (binary) {
+                        val op = ops.first()
+                        if (op !in kotlinGlue) {
+                            val p = precedenceOf(op) ?: return null
+                            if (p == ASSIGNMENT) statements = true else precedence = minOf(precedence, p)
+                        }
+                    }
+                    k = end
+                }
+                side.isIdentifier(k) && k > from && side.endsValue(k - 1) && text !in nonValueKeywords -> {
+                    // `a until b`, `a to b`: an infix call between two values.
+                    precedence = minOf(precedence, 6)
+                }
+                side.isIdentifier(k) && k > from && side.endsValue(k - 1) && (text == "in" || text == "is") ->
+                    precedence = minOf(precedence, 4)
+                side.isIdentifier(k) && k > from && side.endsValue(k - 1) && text == "as" ->
+                    precedence = minOf(precedence, 10)
+            }
+        }
+        when (text) {
+            "(", "[", "{" -> if (side.tokens[k].kind == null) depth++
+            ")", "]", "}" -> if (side.tokens[k].kind == null) {
+                depth--
+                if (depth < 0) return null
+            }
+        }
+        k++
+    }
+    if (depth != 0) return null
+    if (elses > ifs) return null
+    if (ifs > elses) statements = true
+    if (ifs > 0) precedence = minOf(precedence, GREEDY)
+    return ForkContent(statements, precedence)
+}
+
+/** What sits before a span that starts just after token [p] of [side]; -1 is the start of the body. */
+private fun forkStartEdge(side: ForkSide, p: Int): ForkEdge? {
+    if (p < 0) return ForkEdge.Block
+    if (side.breaksStatement(p)) return ForkEdge.Block
+    val text = side.text(p)
+    return when {
+        side.tokens[p].kind != null -> null
+        text == "{" -> ForkEdge.Block
+        text == ">" && p >= 1 && side.text(p - 1) == "-" && side.touches(p - 1) -> ForkEdge.Block
+        text == "(" || text == "[" || text == "," -> ForkEdge.Delimiter
+        text == "return" || text == "else" -> ForkEdge.Delimiter
+        text == ")" && side.closesHeader(p) ->
+            if (side.text(side.partner[p] - 1) == "when") null else ForkEdge.Delimiter
+        side.isOperatorChar(p) -> {
+            if (side.touches(p) && side.isOperatorChar(p + 1)) return null
+            var from = p
+            while (from > 0 && side.isOperatorChar(from - 1) && side.touches(from - 1)) from--
+            val ops = side.operatorsIn(from, p) ?: return null
+            val binaryFirst = from > 0 && side.endsValue(from - 1)
+            if (ops.size > 1 || !binaryFirst) {
+                // The last operator in the run is a prefix one: `-`, `+` or `!`.
+                return if (ops.last() in setOf("-", "+", "!")) ForkEdge.Prefix else null
+            }
+            val op = ops.single()
+            if (op in kotlinGlue || op == "->") return null
+            // `List<Double>`: a `<` straight after a type name opens type arguments, not a comparison.
+            if (op == "<" && from > 0 && side.touches(from - 1) && side.isIdentifier(from - 1) &&
+                side.text(from - 1)[0].isUpperCase()
+            ) return null
+            val precedence = precedenceOf(op) ?: return null
+            if (precedence == ASSIGNMENT) ForkEdge.Delimiter else ForkEdge.Operator(precedence)
+        }
+        side.isIdentifier(p) && p > 0 && side.endsValue(p - 1) -> when (text) {
+            "as" -> null
+            "in", "is" -> ForkEdge.Operator(4)
+            in nonValueKeywords -> null
+            else -> ForkEdge.Operator(6)
+        }
+        else -> null
+    }
+}
+
+/** What sits after a span that ends just before token [q] of [side]; `side.n` is the end of the body. */
+private fun forkEndEdge(side: ForkSide, q: Int): ForkEdge? {
+    if (q >= side.n) return ForkEdge.Block
+    val text = side.text(q)
+    return when {
+        text == "}" && side.tokens[q].kind == null -> ForkEdge.Block
+        side.breaksStatement(q - 1) -> ForkEdge.Delimiter
+        side.tokens[q].kind != null -> null
+        text == ")" || text == "]" || text == "," || text == ";" || text == "else" -> ForkEdge.Delimiter
+        text == "-" && side.touches(q) && q + 1 < side.n && side.text(q + 1) == ">" -> ForkEdge.Delimiter
+        side.isOperatorChar(q) -> {
+            var to = q
+            while (to + 1 < side.n && side.isOperatorChar(to + 1) && side.touches(to)) to++
+            val op = side.operatorsIn(q, to)?.first() ?: return null
+            if (op in kotlinGlue || op == "->" || op == "!") return null
+            if (op == "<" && side.touches(q - 1) && side.isIdentifier(q - 1) && side.text(q - 1)[0].isUpperCase()) {
+                return null
+            }
+            val precedence = precedenceOf(op) ?: return null
+            if (precedence == ASSIGNMENT) null else ForkEdge.Operator(precedence)
+        }
+        side.isIdentifier(q) -> when (text) {
+            "in", "is" -> ForkEdge.Operator(4)
+            "as" -> ForkEdge.Operator(10)
+            in nonValueKeywords -> null
+            else -> ForkEdge.Operator(6)
+        }
+        else -> null
+    }
+}
+
+/**
+ * Whether the tokens strictly between [p] and [q] of [side] can be replaced by one `kfFork(...)`
+ * call without changing how anything around them parses.
+ */
+private fun forkFits(side: ForkSide, p: Int, q: Int): Boolean {
+    val content = forkContent(side, p + 1, q) ?: return false
+    val before = forkStartEdge(side, p) ?: return false
+    val after = forkEndEdge(side, q) ?: return false
+    if (content.statements) {
+        // Statements become the body of the fork's blocks; that is only safe when nothing after them
+        // can see what they declare, which is to say at the end of a block.
+        return (before == ForkEdge.Block) && after == ForkEdge.Block && (q >= side.n || side.text(q) == "}")
+    }
+    // A comparison or a logical operator gives a Boolean, which cannot be mixed; widen past it.
+    if (content.precedence in booleanPrecedences) return false
+    val leftOk = when (before) {
+        ForkEdge.Block, ForkEdge.Delimiter -> true
+        ForkEdge.Prefix -> content.precedence == ATOMIC
+        is ForkEdge.Operator -> content.precedence > before.precedence
+    }
+    val rightOk = when (after) {
+        ForkEdge.Block, ForkEdge.Delimiter -> true
+        ForkEdge.Prefix -> false
+        is ForkEdge.Operator -> content.precedence >= after.precedence
+    }
+    return leftOk && rightOk
+}
+
+/** The Kotlin forks that cover every gap, or null when some gap has no expression around it that fits. */
+private fun kotlinForks(
+    left: ForkSide,
+    right: ForkSide,
+    matches: List<Pair<Int, Int>>,
+    gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+): List<CodeBlendFork>? =
+    growForks(CodeBlendLanguage.KOTLIN, left.source, right.source, left.tokens, right.tokens, matches, gaps) {
+        lp, lq, rp, rq ->
+        if (forkFits(left, lp, lq) && forkFits(right, rp, rq)) 0 else null
+    }
+
+/**
+ * The forks that cover every gap, or null when some gap has no span around it that fits.
+ *
+ * Anchors are indices into [matches], with -1 for the start of both bodies and `matches.size` for
+ * the end: a span runs strictly between two anchors, so its edges are tokens the two sources share.
+ * Each gap starts as the span between the matches either side of it and grows outward, nearest
+ * first, until [fits] accepts it — [fits] is handed the anchor token indices in the left and right
+ * streams and answers the fork's [CodeBlendFork.inputs], or null. Spans that end up overlapping are
+ * merged and grown again.
+ */
+private fun growForks(
+    language: CodeBlendLanguage,
+    leftSource: String,
+    rightSource: String,
+    leftTokens: List<BlendToken>,
+    rightTokens: List<BlendToken>,
+    matches: List<Pair<Int, Int>>,
+    gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+    fits: (lp: Int, lq: Int, rp: Int, rq: Int) -> Int?,
+): List<CodeBlendFork>? {
+    val m = matches.size
+    fun leftAt(anchor: Int) = when {
+        anchor < 0 -> -1
+        anchor >= m -> leftTokens.size
+        else -> matches[anchor].first
+    }
+    fun rightAt(anchor: Int) = when {
+        anchor < 0 -> -1
+        anchor >= m -> rightTokens.size
+        else -> matches[anchor].second
+    }
+    val inputs = mutableMapOf<Pair<Int, Int>, Int>()
+    fun accepts(s: Int, e: Int): Boolean {
+        // Both sides need something to run; an empty side is never a fork on its own.
+        if (leftAt(e) - leftAt(s) < 2 || rightAt(e) - rightAt(s) < 2) return false
+        val k = fits(leftAt(s), leftAt(e), rightAt(s), rightAt(e)) ?: return false
+        inputs[s to e] = k
+        return true
+    }
+
+    fun grow(s0: Int, e0: Int): Pair<Int, Int>? {
+        val reach = (s0 + 1) + (m - e0)
+        for (d in 0..reach) {
+            for (back in 0..d) {
+                val s = s0 - back
+                val e = e0 + (d - back)
+                if (s < -1 || e > m) continue
+                if (accepts(s, e)) return s to e
+            }
+        }
+        return null
+    }
+
+    var spans = gaps.map { (k, _) -> grow(k - 1, k) ?: return null }.sortedBy { it.first }
+    while (true) {
+        val merged = mutableListOf<Pair<Int, Int>>()
+        var changed = false
+        for (span in spans) {
+            val last = merged.lastOrNull()
+            if (last != null && span.first < last.second) {
+                merged[merged.size - 1] = grow(last.first, maxOf(last.second, span.second)) ?: return null
+                changed = true
+            } else {
+                merged += span
+            }
+        }
+        spans = merged.sortedBy { it.first }
+        if (!changed) break
+    }
+
+    return spans.map { (s, e) ->
+        val lp = leftAt(s)
+        val lq = leftAt(e)
+        val rp = rightAt(s)
+        val rq = rightAt(e)
+        val start = leftTokens[lp + 1].start
+        val end = leftTokens[lq - 1].end
+        val rightStart = rightTokens[rp + 1].start
+        val rightEnd = rightTokens[rq - 1].end
+        CodeBlendFork(
+            start = start,
+            end = end,
+            rightStart = rightStart,
+            rightEnd = rightEnd,
+            leftText = leftSource.substring(start, end),
+            rightText = rightSource.substring(rightStart, rightEnd),
+            line = leftTokens[lp + 1].line,
+            divergences = gaps.filter { (k, _) -> k - 1 >= s && k <= e }.flatMap { it.second },
+            language = language,
+            inputs = inputs.getValue(s to e),
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// StackSL forks: found by stack effect, checked by the compiler
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The [CodeBlendMode.MIX] plan: no sites, and one fork whose sides are the two whole sources.
+ *
+ * Two identical sources need no fork. A StackSL pair gets its fork only if the compiler accepts it
+ * the way it accepts any other fork — each side, with the other's value dropped, compiles to its own
+ * root function — and never across a `: definition ;`; otherwise the plan has a single divergence
+ * standing for the whole program and steps.
+ */
+private fun mixPlan(language: CodeBlendLanguage, left: String, right: String, options: CodeBlendOptions): CodeBlendPlan {
+    if (left == right) return CodeBlendPlan(language, options, left, right, emptyList(), emptyList())
+    val whole = CodeBlendDivergence(0, 1, left.oneLine(), right.oneLine())
+    val inputs = when (language) {
+        CodeBlendLanguage.KOTLIN -> 0
+        CodeBlendLanguage.STACKSL -> stackSLWholeForkInputs(left, right)
+            ?: return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole))
+        CodeBlendLanguage.GLSL -> {
+            glslMixRefusal(left, right, options)?.let { return refusedCodeBlendPlan(language, left, right, options, it) }
+            0
+        }
+        CodeBlendLanguage.RECTSL -> return refusedCodeBlendPlan(
+            language, left, right, options,
+            "a RectSL scene is a set of rects, not a value: two scenes cannot be run and mixed without " +
+                "compositing their pictures, which RectSL does not do; stepping instead (STATIC blends " +
+                "two scenes with one structure)",
+        )
+    }
+    val fork = CodeBlendFork(
+        start = 0,
+        end = left.length,
+        rightStart = 0,
+        rightEnd = right.length,
+        leftText = left,
+        rightText = right,
+        line = 1,
+        divergences = listOf(whole),
+        language = language,
+        inputs = inputs,
+    )
+    return CodeBlendPlan(language, options, left, right, emptyList(), listOf(whole), listOf(fork))
+}
+
+// ---------------------------------------------------------------------------------------------
+// GLSL MIX: both main bodies run, every output mixed
+// ---------------------------------------------------------------------------------------------
+
+/** A GLSL stage cut at its `main`: the text before `void main() {`, the body inside, the text after `}`. */
+private class GlslMainSplit(val before: String, val body: String, val after: String) {
+    /** Everything outside `main`, comments and layout dropped — what two shaders must agree on to be mixed. */
+    val interfaceShape: String get() = glslBlankComments(before + "\n" + after).replace(Regex("\\s+"), " ").trim()
+}
+
+/** [source] with every comment replaced by spaces, newlines kept, so offsets into it are offsets into [source]. */
+private fun glslBlankComments(source: String): String {
+    val out = StringBuilder(source)
+    var i = 0
+    while (i < source.length) {
+        when {
+            source.startsWith("//", i) -> while (i < source.length && source[i] != '\n') out[i++] = ' '
+            source.startsWith("/*", i) -> {
+                val end = source.indexOf("*/", i + 2).let { if (it < 0) source.length else it + 2 }
+                while (i < end) {
+                    if (source[i] != '\n') out[i] = ' '
+                    i++
+                }
+            }
+            else -> i++
+        }
+    }
+    return out.toString()
+}
+
+private val glslMainHead = Regex("""\bvoid\s+main\s*\(\s*(?:void\s*)?\)\s*\{""")
+
+/** Cut [source] at its `void main() { … }`, or null when it has none outside a comment or its braces do not close. */
+private fun glslSplitMain(source: String): GlslMainSplit? {
+    val blank = glslBlankComments(source)
+    val head = glslMainHead.find(blank) ?: return null
+    var depth = 0
+    for (i in head.range.last until blank.length) {
+        when (blank[i]) {
+            '{' -> depth++
+            '}' -> if (--depth == 0) {
+                return GlslMainSplit(source.substring(0, head.range.first), source.substring(head.range.last + 1, i), source.substring(i + 1))
+            }
+        }
+    }
+    return null
+}
+
+private val glslOutDeclaration = Regex("""(?<![\w.])out\s+(?:(?:highp|mediump|lowp|flat|smooth|noperspective)\s+)*(\w+)\s+(\w+)\s*;""")
+private val glslMixableTypes = setOf("float", "vec2", "vec3", "vec4")
+
+/** The `out` declarations of a shader's text outside `main`, as type to name, in order. */
+private fun glslOutputs(split: GlslMainSplit): List<Pair<String, String>> =
+    glslOutDeclaration.findAll(glslBlankComments(split.before + "\n" + split.after)).map { it.groupValues[1] to it.groupValues[2] }.toList()
+
+/** What a MIX of [split] and its partner mixes: the declared outs, and `gl_Position` when either body writes it. */
+private fun glslMixedOutputs(split: GlslMainSplit, other: GlslMainSplit): List<Pair<String, String>> {
+    val declared = glslOutputs(split)
+    val position = Regex("""\bgl_Position\b""")
+    return if (position.containsMatchIn(glslBlankComments(split.body)) || position.containsMatchIn(glslBlankComments(other.body)))
+        declared + ("vec4" to "gl_Position") else declared
+}
+
+/** Why a [CodeBlendMode.MIX] of two GLSL stages cannot be built, or null when it can. */
+private fun glslMixRefusal(left: String, right: String, options: CodeBlendOptions): String? {
+    val l = glslSplitMain(left) ?: return "the left shader has no `void main() { … }` to run; stepping instead"
+    val r = glslSplitMain(right) ?: return "the right shader has no `void main() { … }` to run; stepping instead"
+    if (l.interfaceShape != r.interfaceShape) {
+        return "the two shaders differ outside main(), and MIX runs both bodies against one interface (the same " +
+            "inputs, outputs, uniforms and helper functions); stepping instead"
+    }
+    val outputs = glslMixedOutputs(l, r)
+    if (outputs.isEmpty()) return "the shaders declare no `out` for MIX to mix; stepping instead"
+    outputs.filter { it.first !in glslMixableTypes }.takeIf { it.isNotEmpty() }?.let { bad ->
+        return "MIX can only mix float and vecN outputs, and ${bad.joinToString { "`${it.first} ${it.second}`" }} is not; stepping instead"
+    }
+    val parameter = options.stackSLRead.substringAfterLast('.')
+    if (!Regex("""\b${Regex.escape(parameter)}\b""").containsMatchIn(glslBlankComments(l.before + l.after))) {
+        return "the shaders never declare `$parameter`, which a MIX reads its blend from — add `vec4 $parameter;` " +
+            "to the push-constant block; stepping instead"
+    }
+    return null
+}
+
+/**
+ * The one shader a GLSL [CodeBlendMode.MIX] runs: the shared interface, each `main` body as a function
+ * of its own, and a `main` that runs both and mixes every output by [blend] — a literal for a baked
+ * `t`, the push-constant read for a runtime one.
+ */
+internal fun glslMixText(left: String, right: String, blend: String): String {
+    val l = glslSplitMain(left) ?: return left
+    val r = glslSplitMain(right) ?: return left
+    val outputs = glslMixedOutputs(l, r)
+    return buildString {
+        append(l.before)
+        append("void kfMainLeft() {").append(l.body).append("}\n\n")
+        append("void kfMainRight() {").append(r.body).append("}\n\n")
+        append("// keyframe MIX: both bodies run, each output mixed by the blend\n")
+        append("void main() {\n")
+        append("    kfMainLeft();\n")
+        outputs.forEach { (type, name) -> append("    $type kfLeft_$name = $name;\n") }
+        append("    kfMainRight();\n")
+        outputs.forEach { (_, name) -> append("    $name = mix(kfLeft_$name, $name, $blend);\n") }
+        append("}")
+        append(l.after)
+    }
+}
+
+/**
+ * A plan that steps in every mode, for a pair of code values that cannot be blended for a reason
+ * outside their sources — see [CodeBlendPlan.refusal].
+ */
+internal fun refusedCodeBlendPlan(
+    language: CodeBlendLanguage,
+    left: String,
+    right: String,
+    options: CodeBlendOptions,
+    reason: String,
+): CodeBlendPlan = CodeBlendPlan(
+    language, options, left, right, emptyList(),
+    if (left == right) emptyList() else listOf(CodeBlendDivergence(0, 1, left.oneLine(), right.oneLine())),
+    refusal = reason,
+)
+
+/**
+ * How many stack values a fork of two whole StackSL programs takes, or null when no count from 0 to
+ * 2 compiles back to both programs — and always null for a program that defines a word.
+ */
+private fun stackSLWholeForkInputs(left: String, right: String): Int? {
+    if (listOf(left, right).any { source -> stackSLBlendTokens(source).any { it.text == ":" || it.text == ";" } }) {
+        return null
+    }
+    val leftSignature = stackSLRootSignature(left) ?: return null
+    val rightSignature = stackSLRootSignature(right) ?: return null
+    return (0..2).firstOrNull { k ->
+        stackSLRootSignature(stackSLForkText(k, left, right, "drop")) == leftSignature &&
+            stackSLRootSignature(stackSLForkText(k, left, right, "swap drop")) == rightSignature
+    }
+}
+
+/**
+ * A StackSL fork spelled out: stack words that give [right] the same [inputs] [left] takes, both
+ * sides, then [tail] — `t mix` in a blended program, `drop` or `swap drop` in the checks.
+ */
+internal fun stackSLForkText(inputs: Int, left: String, right: String, tail: String): String = when (inputs) {
+    0 -> "$left $right $tail"
+    1 -> "dup $left swap $right $tail"
+    2 -> "over over $left rot rot $right $tail"
+    else -> error("a StackSL fork takes at most two inputs, not $inputs")
+}
+
+/** Compile options for the fork checks: the defaults, without the header comment. */
+private val stackSLCheckOptions = StackSLCompileOptions(includeHeader = false)
+
+/** The compiler's local-value names, which a check renumbers so two programs can be compared. */
+private val stackSLLocalName = Regex("""_stacksl_v\d+""")
+
+/**
+ * The root function [source] compiles to, with its local values renumbered in order of
+ * appearance — or null if it does not compile. Two programs with the same signature compute the
+ * same result from the same input, whatever else they did along the way.
+ *
+ * Only the root function: helpers and definitions are emitted separately, and the other side of a
+ * fork may pull in a helper the original never needed, which is no difference at all.
+ */
+private fun stackSLRootSignature(source: String): String? {
+    val result = runCatching { compileStackSL(source, stackSLCheckOptions) }.getOrNull() ?: return null
+    if (!result.ok) return null
+    val lines = result.glsl.lines()
+    val head = lines.indexOfFirst { it.startsWith("vec4 stacksl(vec4 ") }
+    if (head < 0) return null
+    val tail = (head until lines.size).firstOrNull { lines[it] == "}" } ?: return null
+    val body = lines.subList(head, tail + 1).joinToString("\n")
+    val names = mutableMapOf<String, String>()
+    return stackSLLocalName.replace(body) { names.getOrPut(it.value) { "v${names.size}" } }
+}
+
+/**
+ * The StackSL forks that cover every gap, or null when some gap has no span around it that the
+ * compiler accepts.
+ *
+ * A candidate never crosses a definition: anchors inside one, and spans containing `:` or `;`, are
+ * refused before anything is compiled. The rest is the compiler's call — see the file overview.
+ */
+private fun stackSLForks(
+    left: String,
+    right: String,
+    leftTokens: List<BlendToken>,
+    rightTokens: List<BlendToken>,
+    matches: List<Pair<Int, Int>>,
+    gaps: List<Pair<Int, List<CodeBlendDivergence>>>,
+): List<CodeBlendFork>? {
+    val leftSignature = stackSLRootSignature(left) ?: return null
+    val rightSignature = stackSLRootSignature(right) ?: return null
+
+    fun inDefinition(tokens: List<BlendToken>): BooleanArray {
+        val inside = BooleanArray(tokens.size)
+        var open = false
+        tokens.forEachIndexed { k, token ->
+            if (token.text == ":") open = true
+            inside[k] = open
+            if (token.text == ";") open = false
+        }
+        return inside
+    }
+    val leftInside = inDefinition(leftTokens)
+    val rightInside = inDefinition(rightTokens)
+    fun clean(tokens: List<BlendToken>, inside: BooleanArray, p: Int, q: Int): Boolean =
+        (p < 0 || !inside[p]) && (q >= tokens.size || !inside[q]) &&
+            (p + 1 until q).none { tokens[it].text == ":" || tokens[it].text == ";" }
+
+    fun spliced(source: String, tokens: List<BlendToken>, p: Int, q: Int, replacement: String): String {
+        val start = tokens[p + 1].start
+        val end = tokens[q - 1].end
+        return source.substring(0, start) + replacement + source.substring(end)
+    }
+
+    // A long program has many candidate spans and each costs two compiles; past this many, step.
+    var budget = 600
+    return growForks(CodeBlendLanguage.STACKSL, left, right, leftTokens, rightTokens, matches, gaps) {
+        lp, lq, rp, rq ->
+        if (!clean(leftTokens, leftInside, lp, lq) || !clean(rightTokens, rightInside, rp, rq)) {
+            return@growForks null
+        }
+        val leftText = left.substring(leftTokens[lp + 1].start, leftTokens[lq - 1].end)
+        val rightText = right.substring(rightTokens[rp + 1].start, rightTokens[rq - 1].end)
+        (0..2).firstOrNull { k ->
+            if (budget-- <= 0) return@firstOrNull false
+            val keepLeft = spliced(left, leftTokens, lp, lq, stackSLForkText(k, leftText, rightText, "drop"))
+            if (stackSLRootSignature(keepLeft) != leftSignature) return@firstOrNull false
+            val keepRight = spliced(right, rightTokens, rp, rq, stackSLForkText(k, leftText, rightText, "swap drop"))
+            stackSLRootSignature(keepRight) == rightSignature
+        }
+    }
 }
 
 /**
@@ -1243,7 +2429,11 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     append("<span style=\"color:$verdict\">${blendEsc(plan.language.name.lowercase())} &middot; ")
     append("${plan.options.mode} &rarr; ${plan.effectiveMode}</span>")
     append(" <span style=\"color:#888\">${plan.movingSites.size} moving of ${plan.sites.size} paired site(s)")
-    if (plan.divergences.isNotEmpty()) append(", ${plan.divergences.size} divergence(s)")
+    if (plan.forks.isNotEmpty()) {
+        append(", ${plan.forks.size} fork(s)")
+    } else if (plan.divergences.isNotEmpty()) {
+        append(", ${plan.divergences.size} divergence(s)")
+    }
     append("</span></div>")
 
     if (plan.downgraded) {
@@ -1267,11 +2457,22 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
             append("</tr>")
         }
         append("</table>")
-    } else if (plan.blendable) {
+    } else if (plan.blendable && plan.forks.isEmpty()) {
         append("<div style=\"color:#888\">the two sources hold the same numbers &mdash; nothing to blend</div>")
     }
 
-    if (plan.divergences.isNotEmpty()) {
+    if (plan.forks.isNotEmpty()) {
+        append("<div style=\"margin-top:6px;color:#888\">forks &mdash; both sides run, results mixed</div>")
+        append("<table style=\"border-collapse:collapse;$mono\">")
+        plan.forks.forEach { fork ->
+            append("<tr>")
+            append("<td style=\"padding:1px 8px 1px 0;color:#c49ad8\">line ${fork.line}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(fork.leftText.oneLine())}</td>")
+            append("<td style=\"padding:1px 8px 1px 0\">${blendEsc(fork.rightText.oneLine())}</td>")
+            append("</tr>")
+        }
+        append("</table>")
+    } else if (plan.divergences.isNotEmpty()) {
         append("<div style=\"margin-top:6px;color:#e08a6a\">")
         plan.divergences.take(24).forEach { append("<div>${blendEsc(it.toString())}</div>") }
         if (plan.divergences.size > 24) {
@@ -1281,7 +2482,7 @@ private fun codeBlendPlanHtml(plan: CodeBlendPlan): String = buildString {
     }
 
     val program = when (plan.effectiveMode) {
-        CodeBlendMode.RUNTIME -> "runtime program" to plan.runtimeSource
+        CodeBlendMode.RUNTIME, CodeBlendMode.MIX -> "runtime program" to plan.runtimeSource
         CodeBlendMode.STATIC -> "program at t=0.5" to plan.bake(0.5)
         CodeBlendMode.STEP -> null
     }

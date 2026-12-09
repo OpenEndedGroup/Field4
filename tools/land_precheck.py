@@ -306,6 +306,17 @@ CHECKS: tuple[Check, ...] = (
         lander_guards=("checkAgentTranscriptIndex",),
     ),
     Check(
+        "transcript-corpora",
+        "guard_corpora.py --check (C1201-2, 2026-12-03: dev_docs/GUARD_CORPORA.md said the index must equal "
+        "the transcript count while it held 437 entries for 433 transcripts, and no precheck ran the check; "
+        "now the index must be the transcripts plus the bundled saved documents, by name)",
+        lambda c: [p for p in c.paths if p.startswith("dev_docs/agents/transcripts/")
+                   or p in {"public/docs/agent_transcripts.md", "tools/guard_corpora.py", "dev_docs/GUARD_CORPORA.md"}],
+        python=("tools/guard_corpora.py --check",),
+        # The lander reaches the same invariant through test_guard_corpora under checkPythonTools, which
+        # "python-tools" already stands in for; claiming it here would assert this selects all its paths.
+    ),
+    Check(
         "transcript-registration",
         "checkTranscriptRegistration (2026-11-05, gpu_physarum: a new transcript with no index entry and no "
         "DemoTranscriptExecSmokeTest classification, found one register at a time in 444938ec9 and 1269001df)",

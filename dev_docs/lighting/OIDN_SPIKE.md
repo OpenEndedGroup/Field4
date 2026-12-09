@@ -8,8 +8,9 @@ Question: can the Vulkan path tracer get the denoised still the three.js WebGPU 
 denoiser is not the slow part. The tracer is: 226 ms per sample at 1080p on KosmicKrisp. So is
 the spike's own readback code (see "Costs around the denoiser").
 
-Nothing here is landed. The harness is `src/jvmMain/kotlin/afield/media/reconstruction/OidnSpike.kt`
-(uncommitted). Pictures and raw numbers are in [`oidn_spike/`](oidn_spike/), and
+At the time of this spike the work was uncommitted; the harness is now tracked at
+`src/jvmMain/kotlin/afield/media/reconstruction/OidnSpike.kt`. For the later compute-port work,
+see [OIDN_COMPUTE_PORT.md](OIDN_COMPUTE_PORT.md). Pictures and raw numbers are in [`oidn_spike/`](oidn_spike/), and
 [`oidn_spike/measurements.json`](oidn_spike/measurements.json) holds every figure quoted below.
 
 ## What was run

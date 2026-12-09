@@ -207,7 +207,7 @@ class ToolMetaPinTest {
                 "RepoRunCommandRequest", "RepoStartCommandRequest", "RepoCommandStatusRequest", "RepoStopCommandRequest",
                 "AwaitRepoCommandsRequest", "RepoPatchFileRequest", "RepoWriteFileRequest",
                 "MemoryDeleteRequest", "DocumentSourceReadRequest", "ListContentsRequest", "ReloadShadersRequest",
-                "CodeUseQueryRequest",
+                "CodeUseQueryRequest", "DatalogSessionRequest",
             ),
             metas.filterValues { it.exposure == ToolExposure.DEFERRED }.keys
         )

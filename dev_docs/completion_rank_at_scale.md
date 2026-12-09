@@ -1,5 +1,8 @@
 # The rank a person sees, measured over 578 carets
 
+This is the 2026-08 measurement and decision record. R2 shipped on 2026-10-16 with complete
+category-weight coverage, as recorded below; the original tables are not current rankings.
+
 **Status, 2026-08-18.** The popup's ranking is now deterministic under a shuffled source walk. Package
 lookups no longer borrow the first categorised file they happen to encounter: they answer only when the
 package's files agree. The order test now agrees on all **6 679** distinct rows, the seven-case ratchet

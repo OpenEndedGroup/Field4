@@ -38,8 +38,18 @@ lists those notes in your message's order, each under the line number and the wo
 whole. Write messages so their parts can be answered one by one: one decision per paragraph or
 list item, each with its own link or path.
 
+## When a branch bounces
+
+The lander writes here too. When it bounces a branch, it posts the reason, the log, and what the
+guard printed to the mailbox of the routine that made the branch, which is the run that enqueued it
+(`FIELD_ROUTINE_NAME`), or else the routine whose `branches:` pattern on main matches the branch
+name. That second rule covers a `lands: no` routine's branch that Marc enqueued after review. The
+message arrives in the next run's `mail inbox` beside Marc's, marked `from the lander`. Fix the
+branch and enqueue it again if it is still yours to land; under `lands: no`, fix it and say so in
+the report. `land.py status <id>` names the message it posted.
+
 ## States
 
 A routine's message is `open` until Marc answers it (`answered`) or files it (`archived`). Marc's
-own messages are `unread` until a run's `mail inbox` hands them over (`delivered`, with the run's
-log). The files are JSON, one per message; use the commands rather than editing them.
+own messages and the lander's are `unread` until a run's `mail inbox` hands them over (`delivered`,
+with the run's log). The files are JSON, one per message; use the commands rather than editing them.

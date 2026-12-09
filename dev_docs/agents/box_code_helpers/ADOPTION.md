@@ -41,8 +41,9 @@ search for the old form finds no other teaching copy, so there is no regex worth
 
 Nothing that fails: `check_box_idioms.py` over the whole corpus is clean, apart from notes that predate
 this pass. `keyframer_examples.md` was converted on its own branch. Captures of the docs pages and
-asset documents whose fences changed are left for the strict full-site build, which recaptures any
-fence whose digest changed. Before that, each changed docs fence, asset sidecar and `docs_capture/`
+asset documents whose fences changed were left for the strict full-site build, which recaptures
+eligible fences whose digest changed; protected capture profiles have their own host requirements.
+Before that, each changed docs fence, asset sidecar and `docs_capture/`
 block was compiled through the `checkBoxCodeCompiles` path, before and after the edit. Errors that
 appeared only after the edit came from `Double?` and `Any?` receivers and are fixed (`?.fN`,
 `(it as Number).fN`).

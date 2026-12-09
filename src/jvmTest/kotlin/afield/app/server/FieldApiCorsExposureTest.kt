@@ -554,6 +554,11 @@ class FieldApiCorsExposureTest {
             // client picks a kind, never a command; same boundary as the revision pass.
             "POST /api/terminal" to "loopback + same-site",
             "POST /api/terminal/{id}/kill" to "loopback + same-site",
+            // Server.kt: a link or absolute path from a tool page (routine logs, terminals), opened by
+            // the OS's default handler. Starts a program on this machine, so the same boundary again.
+            "POST /api/open-external" to "loopback + same-site",
+            // /llms.html (llmsPage.kt): registers and signs in the models every routine and AI4 use asks.
+            "POST /api/llms/action" to "loopback + same-site",
             "POST /api/duplicate-document" to "none",
             // The one route whose openness is a feature: the offline viewer POSTs here from
             // whatever origin its bundle was served from, which is why anyHost() stands.

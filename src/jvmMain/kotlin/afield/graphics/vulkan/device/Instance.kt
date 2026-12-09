@@ -36,7 +36,17 @@ import java.util.concurrent.atomic.AtomicBoolean
  * created through OpenXR's `xrCreateVulkanInstanceKHR`, so the runtime can add the extensions it needs.
  */
 
-class Instance(private val validate: Boolean) {
+class Instance @JvmOverloads constructor(
+    private val validate: Boolean,
+    /**
+     * Also enable what presenting straight to a display needs, where the loader offers it:
+     * `VK_KHR_display`, `VK_EXT_direct_mode_display`, `VK_EXT_acquire_xlib_display` (to lease an
+     * output from an X server), `VK_EXT_acquire_drm_display` and `VK_EXT_display_surface_counter`
+     * (vblank counts). A renderer asks for this when one of its windows has a
+     * [afield.graphics.vulkan.device.DirectDisplay].
+     */
+    private val directDisplays: Boolean = false,
+) {
 
     var vkInstance: VkInstance
         private set
@@ -108,6 +118,15 @@ class Instance(private val validate: Boolean) {
                 // whether the complete device-side dependency bundle is available.
                 if (KHRGetSurfaceCapabilities2.VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME in supportedExts) {
                     add(KHRGetSurfaceCapabilities2.VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME)
+                }
+                if (directDisplays) {
+                    listOf(
+                        KHRDisplay.VK_KHR_DISPLAY_EXTENSION_NAME,
+                        EXTDirectModeDisplay.VK_EXT_DIRECT_MODE_DISPLAY_EXTENSION_NAME,
+                        EXTAcquireXlibDisplay.VK_EXT_ACQUIRE_XLIB_DISPLAY_EXTENSION_NAME,
+                        EXTAcquireDrmDisplay.VK_EXT_ACQUIRE_DRM_DISPLAY_EXTENSION_NAME,
+                        EXTDisplaySurfaceCounter.VK_EXT_DISPLAY_SURFACE_COUNTER_EXTENSION_NAME,
+                    ).forEach { if (it in supportedExts) add(it) else println("INFO: direct displays: the loader offers no $it") }
                 }
                 // VK_EXT_swapchain_colorspace enables HDR surface format enumeration (scRGB, HDR10, etc.)
                 if (Options.enableHDR && SWAPCHAIN_COLORSPACE_EXTENSION in supportedExts) add(SWAPCHAIN_COLORSPACE_EXTENSION)

@@ -196,8 +196,8 @@ and the joint and weight buffers interleave into one.
 box into `document.md` (`"boxes" 7` becomes `8`) and reshuffles the child ordering, where a
 transcript `save:` op excludes root by design. **Both forms pass `checkAgentDemos`** — verified
 both ways on 2026-09-20 — and the corpus already contains both (`alife_walls` has root in its
-`document.md`, `path_tracing_medium` does not). So after running a demo to check it, `git
-checkout --` the two files rather than committing the churn, and do not read the diff as damage.
+`document.md`, `path_tracing_medium` does not). Use a disposable copy to check a demo. If it
+produces a diff, inspect it before discarding anything: it may include pre-existing work.
 
 ## Dual quaternion skinning on the GPU (2026-09-23)
 

@@ -447,12 +447,12 @@ val smoothingPasses = 20
 val sphere = icosphereMesh(4, 1.0)
 val lumpy = sphere.positions.copyOf()
 for (v in 0 until sphere.vertexCount) {
-    val bump = 1f + lumpAmplitude * kotlin.math.sin(9f * sphere.x(v)) * kotlin.math.cos(7f * sphere.y(v))
+    val bump = 1f + lumpAmplitude * sin(9f * sphere.x(v)) * cos(7f * sphere.y(v))
     for (d in 0..2) lumpy[3 * v + d] *= bump
 }
 val ball = TriMesh(lumpy, sphere.indices.copyOf()).withVertexNormals()
 val rough = ball.positions.copyOf()
-for (i in rough.indices) rough[i] += noiseAmplitude * kotlin.math.sin(37f * i)
+for (i in rough.indices) rough[i] += noiseAmplitude * sin(37f * i)
 val noisy = TriMesh(rough, ball.indices.copyOf()).withVertexNormals()
 
 val topo = ball.topology()
@@ -470,7 +470,7 @@ for (col in 0 until laplacian.numCols) {
 }
 val totalMass = mass.sum()
 val area = ball.surfaceArea()
-val largestRowSum = rowSums.maxOf { kotlin.math.abs(it) }
+val largestRowSum = rowSums.maxOf { abs(it) }
 markdown(
     "readout",
     "${topo.edgeCount} edge weights, ${weights.count { it < 0 }} negative (obtuse pairs) · " +
@@ -731,7 +731,7 @@ up out of the same trough.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/mesh_examples/geodesic_vs_euclidean.png" wait="3.0" capture="box" open-outputs="true" padding="20"}
 // A sheet with a deep fold down the middle: the far wall is close through the air and far along the stone.
-val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * kotlin.math.exp(-(x * x) / 0.12f) }
+val shell = heightfieldMesh(90, 60, 3.0, 2.0) { x, _ -> -1.1f * exp(-(x * x) / 0.12f) }
 val source = shell.nearestVertex(-0.9, 0, 0)
 
 val straight = shell.euclideanDistance(source)
@@ -779,8 +779,8 @@ and never retraces. Here it is on a relief, the rings measured from its boundary
 // A carved boss: a dome with a ripple, on a square tablet.
 val relief =
     heightfieldMesh(80, 80, 2.0, 2.0) { x, z ->
-        val r = kotlin.math.sqrt(x * x + z * z)
-        0.5f * kotlin.math.exp(-r * r * 2.2f) + 0.05f * kotlin.math.cos(r * 14f) * kotlin.math.exp(-r * 1.5f)
+        val r = sqrt(x * x + z * z)
+        0.5f * exp(-r * r * 2.2f) + 0.05f * cos(r * 14f) * exp(-r * 1.5f)
     }
 val fromEdge = relief.geodesicDistanceFromBoundary()
 
@@ -869,8 +869,8 @@ three quarters of a pitch for supply and return.
 // An L-shaped living room with a bay window in the left wall, at 1:2.
 val bay =
     (0..16).map { i ->
-        val a = kotlin.math.PI * i / 16
-        vec(-1.0 - 0.3 * kotlin.math.sin(a), 0.25 + 0.25 * kotlin.math.cos(a))
+        val a = PI * i / 16
+        vec(-1.0 - 0.3 * sin(a), 0.25 + 0.25 * cos(a))
     }
 val plan = [vec(-1.0, -0.7), vec(1.0, -0.7), vec(1.0, 0.1), vec(0.1, 0.1), vec(0.1, 0.7), vec(-1.0, 0.7)] + bay
 val floor = outlineMesh(plan, 0.0125)
@@ -914,8 +914,8 @@ through each other, and the result reports whether any did.
 // The L-shaped room again: the field spiral, then the same pipe relaxed.
 val bay =
     (0..16).map { i ->
-        val a = kotlin.math.PI * i / 16
-        vec(-1.0 - 0.3 * kotlin.math.sin(a), 0.25 + 0.25 * kotlin.math.cos(a))
+        val a = PI * i / 16
+        vec(-1.0 - 0.3 * sin(a), 0.25 + 0.25 * cos(a))
     }
 val plan = [vec(-1.0, -0.7), vec(1.0, -0.7), vec(1.0, 0.1), vec(0.1, 0.1), vec(0.1, 0.7), vec(-1.0, 0.7)] + bay
 val floor = outlineMesh(plan, 0.0125)
@@ -958,8 +958,8 @@ as a field spiral and relaxed:
 // The L-shaped room, with the supply and return ports moved round the walls.
 val bay =
     (0..16).map { i ->
-        val a = kotlin.math.PI * i / 16
-        vec(-1.0 - 0.3 * kotlin.math.sin(a), 0.25 + 0.25 * kotlin.math.cos(a))
+        val a = PI * i / 16
+        vec(-1.0 - 0.3 * sin(a), 0.25 + 0.25 * cos(a))
     }
 val plan = [vec(-1.0, -0.7), vec(1.0, -0.7), vec(1.0, 0.1), vec(0.1, 0.1), vec(0.1, 0.7), vec(-1.0, 0.7)] + bay
 val floor = outlineMesh(plan, 0.0125)
@@ -1009,8 +1009,8 @@ for ((k, pipe) in pipes.withIndex()) {
     shown +=
         drawn(
             (0..24).map { i ->
-                val a = 2 * kotlin.math.PI * i / 24
-                vec(port.x + 0.05f * kotlin.math.cos(a).toFloat(), 0f, port.z + 0.05f * kotlin.math.sin(a).toFloat())
+                val a = 2 * PI * i / 24
+                vec(port.x + 0.05f * cos(a).toFloat(), 0f, port.z + 0.05f * sin(a).toFloat())
             },
         ).toFLine3(vec(1.0, 0.9, 0.3, 1.0), 2.5)
     println(

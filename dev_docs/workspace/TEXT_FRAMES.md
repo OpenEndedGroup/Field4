@@ -1,19 +1,19 @@
-# Text frames (worktree prototype)
+# Text frames
 
 Text frames are ordinary graph boxes with Markdown on their canvas face. The direction is a canvas for
 mind maps, shared documents and everyday work with people who do not write code, with AI4 available in
-that work. This prototype establishes editable, persistent text objects; it does not yet provide a
-character-level collaborative document editor.
+that work. Text frames are editable and persistent; they do not provide a character-level
+collaborative document editor. The current user-facing guide is
+[Writing on the canvas](../../public/docs/text_frames.md).
 
 ## Writing
 
-Press **Shift+N**, or choose **New Text Frame** in the palette. Double-click the text, or select a frame and press Enter. Write Markdown as plain text, in Field’s normal Iosevka at 12px. Click away,
-press Escape, or press Cmd/Ctrl+Enter to show formatted text. Native spellcheck stays enabled, with
-Electron's existing spelling-suggestion context menu. Spellcheck dictionaries/languages follow the
-browser or OS configuration. Double-clicking a passage places the Markdown cursor at that character,
-scrolling the source into view even when hidden syntax or link destinations make it much taller than
-the reader. Re-entering with Enter restores the previous source selection and scroll position.
-A typeset formula or image opens at the beginning of its source expression.
+Press **Shift+N**, or choose **New Text Frame** in the palette. Double-click to edit formatted
+text, or select a frame and press Enter. The toolbar provides headings, bold, italic and a switch
+to the Markdown source editor; Shift-double-click opens source inline. Click away, press Escape,
+or press Cmd/Ctrl+Enter to finish. Native spellcheck follows the browser or OS configuration.
+Pasted PNG, JPEG, GIF and WebP images up to 1 MiB are embedded in Markdown; larger local images
+can be linked through FileManager. The reading view and source editor use Field's font tokens.
 
 After double-tapping Command and using the arrow keys to navigate, Return edits the selected box.
 It also accepts the navigation while Command is still held. Moving selection away from a frame
@@ -30,7 +30,7 @@ The **Hide / Reveal** submenu hides or reveals descendants and ancestors; see [g
 Text starts at the frame's configured padding, without a title or button bar. Selection shows Field’s
 cyan outline with its normal 5px corners. Editing uses a pure black background without an outline.
 Unselected reading text is bare on the canvas; an overset **+** remains visible when a fixed frame clips content. Clicking
-it opens the full source in a scrollable editor. Selecting a frame follows the existing editor-on-selection
+it opens the scrollable visual editor. Selecting a frame follows the existing editor-on-selection
 setting; turn that off for an inline-only writing session.
 
 Growing frames fit the **formatted Markdown**, while typing as well as on release. Raw source can

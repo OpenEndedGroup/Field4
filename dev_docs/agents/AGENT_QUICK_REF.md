@@ -56,6 +56,7 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --scra
 operations:
   - create: { box: a, name: A, frame: {x: 40.0, y: 40.0, w: 300.0, h: 100.0},
               properties: { code: 'println("built")' } }
+  - create: { box: b, name: B, frame: {x: 380.0, y: 40.0, w: 300.0, h: 100.0} }
   - connect: { parent: a, child: b }     # graph topology (parent → child)
   - launch:  { box: a, property: code }   # runs stored code; fails loud if missing/empty
   - await:   { wait: pending }            # barrier: drain launches/fragments
@@ -118,12 +119,12 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --grap
 
 For transcripts: run [`transcripts/graphics_renderer_launch.yaml`](./transcripts/graphics_renderer_launch.yaml),
 then `wait-native-renderer agent_graphics_context --frames 3`, then create+connect the
-example box beneath `agent_graphics_context` and launch it. Capture context before any
-async boundary: `val renderer: Renderer = fromContext()` at top level, before `start(...)`.
+example box beneath `agent_graphics_context` and launch it. The child already has the inherited
+`renderer`; capture it before any async boundary with `val r = renderer`, before `start(...)`.
 
 `fromContext` searches this box's *properties* and then, breadth-first, its ancestors' properties
 and top-level variables. It deliberately does **not** see this box's own top-level variables, so
-re-running the box above re-resolves from the parent instead of finding the `renderer` the previous
+re-running a lookup re-resolves from the parent instead of finding a local value the previous
 run left behind. Pass `fromContext(includeLocalVariables = true)` for the old, self-pinning
 behaviour.
 

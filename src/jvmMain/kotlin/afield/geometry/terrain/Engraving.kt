@@ -43,14 +43,17 @@ import kotlin.random.Random
 
 /**
  * A grid of heights, [width] × [height] samples, row-major, row 0 at the top (y down, as `lines(...)`
- * draws). Heights are in `0..1` after [normalized]; [seaLevel] is the height of the coast.
+ * draws). Heights are in `0..1` after [normalized]; [seaLevel] is the height of the coast. [geo], when
+ * the heights came from map tiles, says where each sample is on the Earth; every transform below
+ * carries it along, so [project] puts a longitude and latitude on the right sample however the map
+ * was cropped or resampled.
  *
  * ```kotlin
  * val map = Heightmap.procedural(seed = 7, size = 200)
  * lines(engrave(map).all())
  * ```
  */
-class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLevel: Double = 0.0) {
+class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLevel: Double = 0.0, val geo: MapExtent? = null) {
     init {
         require(width >= 2 && height >= 2 && data.size == width * height) { "a ${width}x$height heightmap needs ${width * height} samples, got ${data.size}" }
     }
@@ -90,7 +93,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
         var hi = -Float.MAX_VALUE
         for (v in data) { lo = min(lo, v); hi = max(hi, v) }
         val span = max(hi - lo, 1e-9f)
-        return Heightmap(width, height, FloatArray(data.size) { (data[it] - lo) / span }, (seaLevel - lo) / span)
+        return Heightmap(width, height, FloatArray(data.size) { (data[it] - lo) / span }, (seaLevel - lo) / span, geo?.withHeightUnit(geo.metresPerUnit * span))
     }
 
     /** A copy resampled to [newWidth] columns (rows follow the aspect ratio unless given). */
@@ -98,12 +101,12 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
         Heightmap(newWidth, newHeight, FloatArray(newWidth * newHeight) { k ->
             at((k % newWidth) * (width - 1.0) / (newWidth - 1), (k / newWidth) * (height - 1.0) / (newHeight - 1))
                 .toFloat()
-        }, seaLevel)
+        }, seaLevel, geo?.resampled((width - 1.0) / (newWidth - 1), (height - 1.0) / (newHeight - 1)))
 
     /** The [w] × [h] samples from column [x], row [y]: a window onto a larger map. */
     fun cropped(x: Int, y: Int, w: Int, h: Int): Heightmap {
         require(x >= 0 && y >= 0 && w >= 2 && h >= 2 && x + w <= width && y + h <= height) { "crop $x,$y ${w}x$h is outside ${width}x$height" }
-        return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel)
+        return Heightmap(w, h, FloatArray(w * h) { this[x + it % w, y + it / w].toFloat() }, seaLevel, geo?.shifted(x.toDouble(), y.toDouble()))
     }
 
     /**
@@ -122,14 +125,14 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 sum / 9f
             }
         }
-        return Heightmap(width, height, d, seaLevel)
+        return Heightmap(width, height, d, seaLevel, geo)
     }
 
     /** A copy with every height below [floor] raised to it: shallows the sea so land gets the whole range after [normalized]. */
-    fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel)
+    fun floored(floor: Double): Heightmap = Heightmap(width, height, FloatArray(data.size) { max(data[it], floor.toFloat()) }, seaLevel, geo)
 
     /** The same heights with a different coast. */
-    fun withSeaLevel(level: Double) = Heightmap(width, height, data, level)
+    fun withSeaLevel(level: Double) = Heightmap(width, height, data, level, geo)
 
     /** The fraction of samples above [seaLevel]. */
     fun landFraction(): Double = data.count { it > seaLevel }.toDouble() / data.size
@@ -201,7 +204,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                     out[(ty * 256 + j) * w + tx * 256 + i] = m.toFloat()
                 }
             }
-            return Heightmap(w, h, out, 0.0)
+            return Heightmap(w, h, out, 0.0, MapExtent.ofTiles(zoom, x, y))
         }
     }
 
@@ -222,7 +225,7 @@ class Heightmap(val width: Int, val height: Int, val data: FloatArray, val seaLe
                 d[lj * width + li] += move
             }
         }
-        return Heightmap(width, height, d, seaLevel)
+        return Heightmap(width, height, d, seaLevel, geo)
     }
 }
 
@@ -564,29 +567,30 @@ fun atlasLabel(text: String, x: Double, y: Double, size: Double = 10.0, font: St
     val out = FLine()
     var pen = x
     for (ch in text) {
-        if (ch == ' ') { pen += size * 0.45; continue }
-        val glyph = f.text(ch.toString(), size, Vec3(0f, 0f, 0f))
-        val xs = glyph.nodes.flatMap { n -> n.storage.map { it.x.toDouble() } }
-        if (xs.isEmpty()) continue
-        val gw = (xs.max() - xs.min())
+        // the Hershey hyphen is a minus, 26 units wide with an 18-unit bar; a lettered hyphen is short
+        val advance = if (ch == '-') size * 0.4 else f.advance(ch, size)
+        if (ch == ' ') { pen += advance; continue }
+        // Hershey lays a glyph out from its left bearing, so (0, 0) here is the pen and the glyph's
+        // own advance is where the next one starts; the jitter turns it about its middle.
+        val glyph = if (ch == '-') null else f.text(ch.toString(), size, Vec3(0f, 0f, 0f))
         val dy = (r.nextDouble() - 0.5) * size * 0.12 * wander
         val a = (r.nextDouble() - 0.5) * 0.12 * wander
         val ca = cos(a)
         val sa = sin(a)
-        val cx = (xs.min() + xs.max()) / 2
-        for (n in glyph.nodes) {
+        val cx = advance / 2
+        fun put(px: Double, py: Double) = Vec3((pen + cx + (px - cx) * ca - py * sa).toFloat(), (y + dy + (px - cx) * sa + py * ca).toFloat(), 0f)
+        if (glyph == null) {
+            out.moveTo(put(advance * 0.2, 0.0)).lineTo(put(advance * 0.8, 0.0))
+        } else for (n in glyph.nodes) {
             val p = n.to
-            val px = p.x - cx
-            val py = p.y.toDouble()
-            val qx = pen + gw / 2 + px * ca - py * sa
-            val qy = y + dy + px * sa + py * ca
+            val q = put(p.x.toDouble(), p.y.toDouble())
             when (n) {
-                is FLine.MoveTo -> out.moveTo(qx, qy)
+                is FLine.MoveTo -> out.moveTo(q)
                 is FLine.Close -> out.close()
-                else -> out.lineTo(qx, qy)
+                else -> out.lineTo(q)
             }
         }
-        pen += gw + size * 0.12
+        pen += advance
     }
     return out.apply { color = ink; thickness = 0.8 }
 }
@@ -627,14 +631,77 @@ fun terrainColour(map: Heightmap, x: Double, y: Double, style: WashStyle = WashS
  * [lines] lifted onto the terrain in 3D: a point (x, y) of the plate goes to
  * (x, height × [zScale] + [lift], y), so x and y stay the plate's and the height is up (+y). Points
  * below the sea sit at sea level. Colour and thickness are kept.
+ *
+ * Every segment is first cut into pieces no longer than [maxStep] samples, and each piece end is
+ * lifted on its own. Lifting only a stroke's own vertices left long hachures and ripples as straight
+ * chords between two points on the surface, and wherever the ground between them rose (any convex
+ * slope, any ridge) the chord ran inside the terrain and the depth test hid it: strokes came out in
+ * fragments, worst on the near slopes.
  */
-fun drape(lines: List<FLine>, map: Heightmap, zScale: Double = 40.0, lift: Double = 0.25): List<FLine> =
+fun drape(lines: List<FLine>, map: Heightmap, zScale: Double = 40.0, lift: Double = 0.25, maxStep: Double = 0.25): List<FLine> =
     lines.map { line ->
-        line.transform { p ->
-            val h = max(map.at(p.x.toDouble(), p.y.toDouble()), map.seaLevel)
+        densified(line, maxStep).transform { p ->
+            val h = meshHeight(map, p.x.toDouble(), p.y.toDouble())
             Vec3(p.x, ((h - map.seaLevel) * zScale + lift).toFloat(), p.y)
         }
     }
+
+/**
+ * The height of the terrain mesh at ([x], [y]): one vertex per sample, each held at least at sea
+ * level, and two flat triangles per cell split along the (i + 1, j)–(i, j + 1) diagonal, the way the
+ * 3D boxes build it. Bilinear [Heightmap.at] bows away from those flat triangles by up to a quarter of
+ * a cell's twist, which on steep ground is more than a stroke's lift, and a stroke there sinks.
+ */
+fun meshHeight(map: Heightmap, x: Double, y: Double): Double {
+    val i = x.toInt().coerceIn(0, map.width - 2)
+    val j = y.toInt().coerceIn(0, map.height - 2)
+    val fx = (x - i).coerceIn(0.0, 1.0)
+    val fy = (y - j).coerceIn(0.0, 1.0)
+    fun h(a: Int, b: Int) = max(map[a, b], map.seaLevel)
+    return if (fx + fy <= 1.0) h(i, j) + fx * (h(i + 1, j) - h(i, j)) + fy * (h(i, j + 1) - h(i, j))
+    else h(i + 1, j + 1) + (1 - fx) * (h(i, j + 1) - h(i + 1, j + 1)) + (1 - fy) * (h(i + 1, j) - h(i + 1, j + 1))
+}
+
+/** [line] as straight pieces no longer than [maxStep]; cubics are flattened, attributes kept. */
+internal fun densified(line: FLine, maxStep: Double): FLine {
+    val out = FLine()
+    out.properties.putAll(line.properties)
+    var start = Vec3()
+    var pen = Vec3()
+    fun pieces(a: Vec3, b: Vec3) = max(1, kotlin.math.ceil(a.distance(b) / maxStep).toInt())
+    line.nodes.forEach { node ->
+        val before = out.nodes.size
+        when (node) {
+            is FLine.MoveTo -> { pen = Vec3(node.to); start = Vec3(pen); out.moveTo(pen) }
+            is FLine.LineTo -> {
+                val n = pieces(pen, node.to)
+                for (k in 1..n) out.lineTo(Vec3(pen).lerp(node.to, k.toFloat() / n))
+                pen = Vec3(node.to)
+            }
+            is FLine.CubicTo -> {
+                val n = pieces(pen, node.c1) + pieces(node.c1, node.c2) + pieces(node.c2, node.to)
+                val p0 = Vec3(pen)
+                for (k in 1..n) {
+                    val t = k.toFloat() / n
+                    val u = 1 - t
+                    out.lineTo(Vec3(
+                        u * u * u * p0.x + 3 * u * u * t * node.c1.x + 3 * u * t * t * node.c2.x + t * t * t * node.to.x,
+                        u * u * u * p0.y + 3 * u * u * t * node.c1.y + 3 * u * t * t * node.c2.y + t * t * t * node.to.y,
+                        u * u * u * p0.z + 3 * u * u * t * node.c1.z + 3 * u * t * t * node.c2.z + t * t * t * node.to.z,
+                    ))
+                }
+                pen = Vec3(node.to)
+            }
+            is FLine.Close -> {
+                val n = pieces(pen, start)
+                for (k in 1..n) out.lineTo(Vec3(pen).lerp(start, k.toFloat() / n))
+                pen = Vec3(start)
+            }
+        }
+        for (k in before until out.nodes.size) out.nodes[k].properties.putAll(node.properties)
+    }
+    return out
+}
 
 /**
  * Copies of [lines] with their opacity multiplied by [amount] (`0..1`). Fading a [wash] in over

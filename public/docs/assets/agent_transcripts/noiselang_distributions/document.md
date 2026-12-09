@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 10 · following a performer's tempo as the notes arrive
@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="noise_tempo_follow" index="0" -->
 
 ```edn [field-box id="noise_tempo_follow" role="properties"]
-{"id" "noise_tempo_follow" "index" 0 "name" "10 · following a performer's tempo as the notes arrive" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 · following a performer's tempo as the notes arrive" "_tombstone" false "frame" #afield/rect [500.0 600.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_tempo_follow_code_.kt" "lines" 118 "characters" 4919 "sha256" "6237d3c5632d6bd1f539a75abe45b8ec360f3ef33f7705b51df6e57bebcb5146"}]}
+{"id" "noise_tempo_follow" "index" 0 "name" "10 · following a performer's tempo as the notes arrive" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "10 · following a performer's tempo as the notes arrive" "_tombstone" false "frame" #afield/rect [500.0 600.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_tempo_follow_code_.kt" "lines" 118 "characters" 4895 "sha256" "d8c7e0e3e7f260670aaf56d2c52f830fe3e14efac8f8b18b85e99bd6dd42a1f0"}]}
 ```
 
 ```kotlin [field-property box="noise_tempo_follow" name="code" path="noise_tempo_follow_code_.kt"]
@@ -53,7 +53,7 @@ for (t in onsets.drop(1)) {
     predicted += post.E(beat + period).value
     post.evolve(beat to beat + period + normal(0, 0.004), period to period * normal(0, 0.03).exp())
     post.observe(normal(beat, 0.015), t)
-    tempo += Triple(t, post.E(60 / period).value, kotlin.math.sqrt(post.Var(60 / period).value))
+    tempo += Triple(t, post.E(60 / period).value, sqrt(post.Var(60 / period).value))
 }
 
 // 4. An accompaniment on the predicted beats: it can only follow what it has already heard
@@ -113,7 +113,7 @@ val grid =
     }
 lines(grid + band + truth + followed + heardAt, channel = "tempo", w = 660.0, h = 250.0)
 
-val errors = onsets.drop(1).indices.map { kotlin.math.abs(predicted[it] - onsets[it + 1]) * 1000 }
+val errors = onsets.drop(1).indices.map { abs(predicted[it] - onsets[it + 1]) * 1000 }
 val now = tempo.last()
 println("${onsets.size} onsets heard; tempo now ${now.second.f1} bpm, give or take ${now.third.f1} (played: 108)")
 fun median(xs: List<Double>) = xs.sorted()[xs.size / 2].toInt()
@@ -208,7 +208,7 @@ loop {
 <!-- field-box id="noise_live_pitch" index="3" -->
 
 ```edn [field-box id="noise_live_pitch" role="properties"]
-{"id" "noise_live_pitch" "index" 3 "name" "8 · a sine whose pitch is a distribution — launch me, sound on" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 · a sine whose pitch is a distribution — launch me, sound on" "_tombstone" false "frame" #afield/rect [500.0 460.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_live_pitch_code_.kt" "lines" 22 "characters" 869 "sha256" "b680837964a734bb16482e31bc4156a212099b99951da040ed288e290670ef68"}]}
+{"id" "noise_live_pitch" "index" 3 "name" "8 · a sine whose pitch is a distribution — launch me, sound on" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "8 · a sine whose pitch is a distribution — launch me, sound on" "_tombstone" false "frame" #afield/rect [500.0 460.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_live_pitch_code_.kt" "lines" 22 "characters" 857 "sha256" "8ce2466c771ddeb04e62695ddb092994e4baf0dffd8a9664e3553dea7f9e03ff"}]}
 ```
 
 ```kotlin [field-property box="noise_live_pitch" name="code" path="noise_live_pitch_code_.kt"]
@@ -221,7 +221,7 @@ is the pitches you are hearing, settling onto the scale's exact probabilities. C
 or the clock and re-launch.
 */
 val scale = categorical([0, 3, 5, 7, 10, 12], [4, 1, 2, 3, 1, 2])
-val hz = 220 * (scale * (kotlin.math.ln(2.0) / 12)).exp()
+val hz = 220 * (scale * (ln(2.0) / 12)).exp()
 
 val clock = PulseOsc(freq = Param(8f), width = Param(0.35f))
 val pitch = hz.param(trigger = clock)
@@ -241,7 +241,7 @@ audio(voice) +
 <!-- field-box id="noise_track_point" index="4" -->
 
 ```edn [field-box id="noise_track_point" role="properties"]
-{"id" "noise_track_point" "index" 4 "name" "11 · tracking a point seen through noise" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "11 · tracking a point seen through noise" "_tombstone" false "frame" #afield/rect [40.0 740.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_track_point_code_.kt" "lines" 66 "characters" 2273 "sha256" "d071413ccf1ce0fc607b4a1a2d171d096f332202c87d9d156337137694df9cc5"}]}
+{"id" "noise_track_point" "index" 4 "name" "11 · tracking a point seen through noise" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "11 · tracking a point seen through noise" "_tombstone" false "frame" #afield/rect [40.0 740.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_track_point_code_.kt" "lines" 66 "characters" 2261 "sha256" "e3da0970227c55fd35a5d366735232e9ba3e55083188e69e0c9a2e76774f0caf"}]}
 ```
 
 ```kotlin [field-property box="noise_track_point" name="code" path="noise_track_point_code_.kt"]
@@ -303,7 +303,7 @@ val pictures = [
         }
 lines(pictures, channel = "track", w = 480.0, h = 300.0)
 
-fun rms(ps: List<Pair<Double, Double>>) = kotlin.math.sqrt(
+fun rms(ps: List<Pair<Double, Double>>) = sqrt(
     ps.indices.sumOf { k ->
         val dx = ps[k].first - truth[k].first
         val dy = ps[k].second - truth[k].second
@@ -371,7 +371,7 @@ showPatAudio(
 <!-- field-box id="noise_queries" index="7" -->
 
 ```edn [field-box id="noise_queries" role="properties"]
-{"id" "noise_queries" "index" 7 "name" "2 · P, E, Var and quantiles, with standard errors" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · P, E, Var and quantiles, with standard errors" "_tombstone" false "frame" #afield/rect [40.0 180.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_queries_code_.kt" "lines" 20 "characters" 754 "sha256" "7823faaeef227f49f83123b9299d6a17767c8aea428e11370c940ac1f08ea10d"}]}
+{"id" "noise_queries" "index" 7 "name" "2 · P, E, Var and quantiles, with standard errors" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · P, E, Var and quantiles, with standard errors" "_tombstone" false "frame" #afield/rect [40.0 180.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "noise_queries_code_.kt" "lines" 20 "characters" 742 "sha256" "db367bcfaf360714ab208630a7b48a583e927e97d19273d2ba1e1e408a0a5de7"}]}
 ```
 
 ```kotlin [field-property box="noise_queries" name="code" path="noise_queries_code_.kt"]
@@ -394,7 +394,7 @@ show("P(shared birthday)", P(hasDuplicates(birthday)), 1 - noShared)
 val u = uniform(-1, 1)
 val v = uniform(-1, 1)
 show("4 P(u² + v² < 1)", P(u * u + v * v lt 1) * 4, Math.PI)
-show("median of exp(1)", quantile(exponential(1), 0.5), kotlin.math.ln(2.0))
+show("median of exp(1)", quantile(exponential(1), 0.5), ln(2.0))
 ```
 
 ## 9. 3 · samples settling under a density — launch me

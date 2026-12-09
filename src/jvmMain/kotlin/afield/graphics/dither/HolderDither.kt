@@ -367,9 +367,10 @@ object HolderDither {
         for (line in lines) {
             var px = 0.0
             var py = 0.0
-            for (node in line.nodes) {
-                val x = node.to.x.toDouble()
-                val y = node.to.y.toDouble()
+            for ((i, node) in line.nodes.withIndex()) {
+                val end = line.endPointOf(i) // a Close stores no point; it returns to the subpath start
+                val x = end.x.toDouble()
+                val y = end.y.toDouble()
                 if (node !is FLine.MoveTo) total += sqrt((x - px) * (x - px) + (y - py) * (y - py))
                 px = x
                 py = y
@@ -755,9 +756,10 @@ object HolderEngraving {
     /** The points of [line], one list per MoveTo-started stroke. */
     private fun strokes(line: FLine): List<List<Pair<Double, Double>>> {
         val out = ArrayList<MutableList<Pair<Double, Double>>>()
-        for (node in line.nodes) {
+        for ((i, node) in line.nodes.withIndex()) {
             if (node is FLine.MoveTo || out.isEmpty()) out += ArrayList<Pair<Double, Double>>()
-            out.last() += node.to.x.toDouble() to node.to.y.toDouble()
+            val end = line.endPointOf(i) // a Close stores no point; it returns to the subpath start
+            out.last() += end.x.toDouble() to end.y.toDouble()
         }
         return out
     }

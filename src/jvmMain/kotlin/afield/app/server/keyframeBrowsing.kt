@@ -18,6 +18,8 @@ import afield.animation.keyframes.SlotSummary
 import afield.study.source.SourceBackedFunction
 import afield.study.source.SourceBackedBlock
 import afield.animation.keyframes.StackSLString
+import afield.animation.keyframes.GlslString
+import afield.animation.keyframes.RectSLString
 import afield.graphics.vulkan.util.CameraPose
 import afield.animation.keyframes.formatSlotNumber
 import afield.animation.keyframes.everyKeyGlob
@@ -253,6 +255,8 @@ private fun valueHtml(v: KValue): String {
     }
     return when (any) {
         is StackSLString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
+        is GlslString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
+        is RectSLString -> "<pre class='kb-src'>${esc(any.value)}</pre>"
         is SourceBackedFunction<*, *> -> "<pre class='kb-src'>${esc(any.source)}</pre>"
         is SourceBackedBlock<*> ->
             "<div class='kb-block'><span class='kb-dim'>sourceBlock in ${esc(any.boxId)}</span>" +
@@ -340,6 +344,8 @@ private fun shortValue(v: KValue): String = when (v) {
     }
     is KValue.Str -> v.value.lineSequence().firstOrNull()?.take(48).orEmpty()
     is KValue.StackSL -> v.value.lineSequence().firstOrNull()?.take(48).orEmpty()
+    is KValue.Glsl -> v.value.lineSequence().firstOrNull()?.take(48).orEmpty()
+    is KValue.RectSL -> v.value.lineSequence().firstOrNull()?.take(48).orEmpty()
     is KValue.SourceBlock -> "sourceBlock@${v.boxId}"
     is KValue.SourceFunction -> "sourceFunction@${v.boxId}"
 }

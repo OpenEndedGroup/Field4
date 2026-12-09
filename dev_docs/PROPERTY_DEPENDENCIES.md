@@ -115,8 +115,8 @@ pan, zoom and drags. Encoding:
 
 ## Re-execution: `propUp`, `propDown`, `propUpDown`
 
-`afield/stdlib/reactiveProps.kt` (the macros and the `ReactiveInheritance` delegate) and
-`afield/ReactiveRuns.kt` (the scheduling). Each macro declares the same inherited slot `prop` does.
+`afield/document/properties/reactiveProps.kt` (the macros and the `ReactiveInheritance` delegate) and
+`afield/runtime/lifecycle/ReactiveRuns.kt` (the scheduling). Each macro declares the same inherited slot `prop` does.
 The preamble line is `var Box.x by ReactiveInheritance<T>(Reactive.UP)` and children gather it.
 On top of that slot:
 

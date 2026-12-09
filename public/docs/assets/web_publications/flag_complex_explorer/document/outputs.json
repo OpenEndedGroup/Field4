@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-05T10:05:15.352Z",
+  "documentName": "flag_complex_explorer",
+  "outputs": [
+    {
+      "uid": "flag_g14",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 842,
+      "height": 450,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "flag_steps",
+      "channel": "reduction",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "flag_steps",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 432,
+      "height": 450,
+      "path": "outputs/2.html"
+    }
+  ]
+}

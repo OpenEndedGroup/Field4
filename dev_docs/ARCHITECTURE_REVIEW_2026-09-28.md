@@ -1,5 +1,7 @@
 # Architecture review, 2026-09-28 — five responses, five plans
 
+> Historical review and proposals from 2026-09-28. Verify each claim and plan against current source before acting; paths and behavior have changed.
+
 An outside orchestrator agent reviewed Field·4 and made five points. This note records what the
 code actually does on each (from a read-only pass over `main` at `5d730d2db`), where the review
 was right, where it undersold the problem, and a staged plan for each. Line numbers drift; the

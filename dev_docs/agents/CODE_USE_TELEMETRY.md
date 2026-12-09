@@ -11,7 +11,7 @@ queue, persistence, analyzer, and fallback contract is in the KDoc on
   analysis, sidecar client, and related-source enrichment.
 - `KotlinInterface2.kt`: compile/evaluation capture.
 - `execution.kt`: execution and launch lifecycle capture.
-- `ai/core/Tools.kt`, `OpenAiIdeCodexBridge.kt`, and `Ai4Installer.kt`: read-only
+- `ai/tools/Tools.kt`, `OpenAiIdeCodexBridge.kt`, and `Ai4Installer.kt`: read-only
   AI query schemas and their adapters.
 - `src/commonMain/resources/code-use.html`: browser.
 - `tools/code-use-semantic-sidecar/`: optional isolated K2 analyzer.
@@ -78,7 +78,7 @@ arbitrarily. Callers and documentation must preserve these confidence labels.
 `CodeUseQueryRequest` supports `summary`, `failures`, `snippets`, `launches`,
 `symbols`, `unresolved`, `line-callers`, `references-for-code`,
 `related-source-for-code`, `semantic-analyze`, `hot-symbols`, and
-`early-document-symbols`. Targeted request classes in `ai/core/Tools.kt` wrap the
+`early-document-symbols`. Targeted request classes in `ai/tools/Tools.kt` wrap the
 same queries so agents do not need stringly typed kinds.
 
 Use semantic analysis for a concrete Kotlin snippet, failures for recent

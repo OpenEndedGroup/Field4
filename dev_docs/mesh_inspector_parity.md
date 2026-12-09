@@ -4,6 +4,10 @@
 pages tonight; the prose below is ready to be moved into `public/docs/fline_examples.md` next to the
 three-inspector section, and the demo it describes is already a loadable artifact.*
 
+This is the original investigation, not a current work queue. Mesh picking and mixed-scene
+measurement are now documented in [Three.js scenes](../public/docs/three_output.md); the gaps and
+delivery status at the end below are from the original pass.
+
 ## The gap
 
 `533918561` moved meshes onto the three.js viewer. `ThreeScene.kt`'s KDoc states the achievement as

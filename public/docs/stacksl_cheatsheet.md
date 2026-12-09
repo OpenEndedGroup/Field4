@@ -712,6 +712,57 @@ palette
 
 For long-term dynamics, think of RGBA as four memories. Use range vectors for rates, nearby `sample` offsets for diffusion, and explicit channel writes when you want separate state variables.
 
+## Population statistics
+
+In a compute, vertex, fragment, mesh or task shader, a value can be compared with every value the
+same expression took on the previous frame. With one particle per invocation, this paints the fastest particles white and the
+rest black, and the threshold follows the speeds as they change:
+
+```diffstatic {data-lang=stacksl}
+black white input length .>p75 select
+```
+
+Each word consumes a value, records its `.x` into a channel of the box's `fieldStats` block, and
+pushes a statistic of last frame's values, splatted across the four lanes. Words asking about the
+same value share one channel. The box that builds the module needs `fieldStatsHere(...)`
+before `computeModuleHere`, `moduleHere` or `meshModuleHere`; [Population statistics](stacksl_examples.md#population-statistics) has
+the whole box.
+
+<div data-code-lang="stacksl" markdown>
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `rank` | `v -- r` | where `v.x` falls among last frame's values, in `0..1`. |
+| `zscore` | `v -- z` | `(v.x - mean) / sd`. |
+| `p25`, `p50`, `p75` | `v -- q` | the value at that percentile; any of `p0` to `p100`. `p0` and `p100` are the smallest and largest value. |
+| `pmean`, `psd` | `v -- s` | the mean and the standard deviation. |
+| `pmin`, `pmax` | `v -- s` | the smallest and the largest value. |
+| `pcount` | `v -- n` | how many finite values were recorded. |
+| `surprise` | `v -- bits` | how surprising a value this high is: `-log2` of the share of last frame's values at or above it. 1 at the median, 2 at `p75`, 3.3 at `p90`, and no more than 9, the rarest the sketch can tell apart. |
+| `lowsurprise` | `v -- bits` | the same for a value this low. |
+| `tailsurprise` | `v -- bits` | unusual in either direction: 0 at the median, 1 at `p25` and `p75`, at most 8. |
+| `gaussrank` | `v -- z` | the rank through the inverse normal CDF: a standard normal whatever shape the values have, out to about ±2.9. |
+| `rzscore` | `v -- z` | `(v.x - p50) / ((p75 - p25) / 1.349)`, a z-score that one far-out value cannot squash. |
+| `qscore` | `v -- q` | -1 at `p25`, 0 at the median, 1 at `p75`, each side scaled by its own quartile and straight on past them, so a value far beyond anything seen stays far out instead of stopping at a rank of 1. |
+| `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
+| `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
+
+</div>
+
+The mean, standard deviation, minimum, maximum and count are exact. The percentiles, `rank` and the
+words built on them are read from `fieldStats`'s sketch, drawn from a sample of about 2,048 values,
+the same invocations every frame, so they are about a percentile point out at the quartiles and
+hold still when the values do. The block's `sketchHalfLife` and `sketchDeadband` hold them still
+when the values jitter, and its `strobeFrames` spreads the recording over several frames; see
+[Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband).
+
+These words record and read in compute, vertex, fragment, mesh and task shaders. In a compute shader
+each population costs about as much as a `fieldStatsRecord` call written by hand: eight populations
+over a million particles added 1.7 ms a frame on an Apple M1 Max, about 0.2 ms each. In the graphics stages
+each invocation appends its value and a compute pass after the render pass folds them in: about
+0.1 ms a frame over a million vertices; see
+[In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader).
+
 ## Copyable patterns
 
 Centered soft ring:

@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 5 - Fixed end directions
@@ -33,12 +33,77 @@ val leadOut = polylineFrom([vec(330, 140), vec(400, 280)]).apply { thickness = 3
 lines(leadIn, leadOut, free, joined, w = 420.0, h = 320.0, fitToSize = true)
 ```
 
-## 2. 3 - A closed round shape
+## 2. 7 - Splines in a spreadsheet
 
-<!-- field-box id="clothoid-spline-shape" index="1" -->
+<!-- field-box id="clothoid-spline-sheet" index="1" -->
+
+### Narrative
+
+From `code`
+
+Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
+them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
+B4 reads box 1's knots by name, and B5 is a clothoid through those.
+
+```edn [field-box id="clothoid-spline-sheet" role="properties"]
+{"id" "clothoid-spline-sheet" "index" 1 "name" "7 - Splines in a spreadsheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "7 - Splines in a spreadsheet" "_tombstone" false "frame" #afield/rect [1500.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-sheet_code_.kt" "lines" 46 "characters" 1615 "sha256" "26079db9ff24afa6369cde86479858066a9b828cd58ff74c1d30d58370e772b6"}]}
+```
+
+```kotlin [field-property box="clothoid-spline-sheet" name="code" path="clothoid-spline-sheet_code_.kt"]
+/*
+Cells hold points and drawings. Column A is four points; B1 and B2 are splines through
+them, drawn in their cells; C reads their widths. Edit a point and both curves follow.
+B4 reads box 1's knots by name, and B5 is a clothoid through those.
+*/
+sheet(height = 520) {
+    rows = 5
+    cols = 3
+    columnWidth("A", 130)
+    columnWidth("B", 220)
+    columnWidth("C", 130)
+    rowHeight(1, 120)
+    rowHeight(2, 120)
+    rowHeight(5, 120)
+    formula("A1", "vec(0.0, 0.0)")
+    formula("A2", "vec(100.0, 60.0)")
+    formula("A3", "vec(200.0, -20.0)")
+    formula("A4", "vec(300.0, 50.0)")
+    formula("B1", "clothoidSplineFrom(listOf(A1.v2, A2.v2, A3.v2, A4.v2))")
+    formula("C1", "B1.width")
+    formula("B2", "cubicSplineFrom(listOf(A1.v2, A2.v2, A3.v2, A4.v2))")
+    formula("C2", "B2.width")
+    formula("B4", "box(\"1 - Clothoid vs cubic, with combs\")[\"knots\"]")
+    formula("C4", "count(B4)")
+    formula("B5", "clothoidSplineFrom(B4.raw as List<Vec2>)")
+    formula("C5", "B5.width")
+}
+
+// The box takes the curves back out of the sheet and draws them together.
+val clothoid = sheetCellValue("B1") as FLine
+val cubic = sheetCellValue("B2") as FLine
+lines(
+    cubic.apply {
+        thickness = 2.0
+        color = vec(1.0, 0.7, 0.3, 1.0)
+    },
+    clothoid.apply {
+        thickness = 2.0
+        color = vec(0.5, 0.8, 1.0, 1.0)
+    },
+    w = 420.0,
+    h = 200.0,
+    fitToSize = true,
+)
+check(sheetCellValue("B5") is FLine) { "B5 should be a spline through box 1's knots: ${sheetCell("B5")}" }
+check(abs(sheetCell("B1").width.d - 300.0) < 1.0) { "the clothoid should span the points' 300 across" }
+```
+
+## 3. 3 - A closed round shape
+
+<!-- field-box id="clothoid-spline-shape" index="2" -->
 
 ```edn [field-box id="clothoid-spline-shape" role="properties"]
-{"id" "clothoid-spline-shape" "index" 1 "name" "3 - A closed round shape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - A closed round shape" "_tombstone" false "frame" #afield/rect [1020.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-shape_code_.kt" "lines" 20 "characters" 641 "sha256" "6881872c63f8662aba669c01c4f8b9e7612a75e221acbe84e60052ecb33c4f2e"}]}
+{"id" "clothoid-spline-shape" "index" 2 "name" "3 - A closed round shape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - A closed round shape" "_tombstone" false "frame" #afield/rect [1020.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-shape_code_.kt" "lines" 20 "characters" 641 "sha256" "6881872c63f8662aba669c01c4f8b9e7612a75e221acbe84e60052ecb33c4f2e"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-shape" name="code" path="clothoid-spline-shape_code_.kt"]
@@ -64,16 +129,16 @@ val dots = polylineFrom(knots).apply {
 lines(fill, comb, shape, dots, w = 420.0, h = 320.0, fitToSize = true)
 ```
 
-## 3. 1 - Clothoid vs cubic, with combs
+## 4. 1 - Clothoid vs cubic, with combs
 
-<!-- field-box id="clothoid-spline-vs-cubic" index="2" -->
+<!-- field-box id="clothoid-spline-vs-cubic" index="3" -->
 
 ```edn [field-box id="clothoid-spline-vs-cubic" role="properties"]
-{"id" "clothoid-spline-vs-cubic" "index" 2 "name" "1 - Clothoid vs cubic, with combs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Clothoid vs cubic, with combs" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-vs-cubic_code_.kt" "lines" 32 "characters" 1119 "sha256" "5169463402a8e919386de90203a5df634f4e92e3b715e6e5c2c70dd530a615a4"}]}
+{"id" "clothoid-spline-vs-cubic" "index" 3 "name" "1 - Clothoid vs cubic, with combs" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 - Clothoid vs cubic, with combs" "_tombstone" false "frame" #afield/rect [60.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-vs-cubic_code_.kt" "lines" 32 "characters" 1107 "sha256" "dd45b65adcd202f44babb1fc8bf561178cddbeeb231f1a3289ba5653308b91d1"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-vs-cubic" name="code" path="clothoid-spline-vs-cubic_code_.kt"]
-val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * kotlin.math.sin(i * 0.9)) }
+val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * sin(i * 0.9)) }
 
 val cubic = cubicSplineFrom(knots).apply {
     thickness = 3.0
@@ -107,12 +172,12 @@ val dots = polylineFrom(knots).apply {
 lines(cubicComb, clothoidComb, cubic, clothoid, dots, cubicPlot, clothoidPlot, w = 420.0, h = 400.0, fitToSize = true)
 ```
 
-## 4. 4 - Corners, a D and an S
+## 5. 4 - Corners, a D and an S
 
-<!-- field-box id="clothoid-spline-corners" index="3" -->
+<!-- field-box id="clothoid-spline-corners" index="4" -->
 
 ```edn [field-box id="clothoid-spline-corners" role="properties"]
-{"id" "clothoid-spline-corners" "index" 3 "name" "4 - Corners, a D and an S" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - Corners, a D and an S" "_tombstone" false "frame" #afield/rect [60.0 220.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-corners_code_.kt" "lines" 18 "characters" 688 "sha256" "d8f278a7688d492c31987c3da5dd27bb86446cce11855ebad0c60978ec6048b8"}]}
+{"id" "clothoid-spline-corners" "index" 4 "name" "4 - Corners, a D and an S" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 - Corners, a D and an S" "_tombstone" false "frame" #afield/rect [60.0 220.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-corners_code_.kt" "lines" 18 "characters" 688 "sha256" "d8f278a7688d492c31987c3da5dd27bb86446cce11855ebad0c60978ec6048b8"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-corners" name="code" path="clothoid-spline-corners_code_.kt"]
@@ -136,19 +201,19 @@ val sComb = s.curvatureComb(scale = 800.0, samples = 160).apply { color = vec(1.
 lines(dComb, sComb, d, s, w = 420.0, h = 320.0, fitToSize = true)
 ```
 
-## 5. 2 - Points on a circle
+## 6. 2 - Points on a circle
 
-<!-- field-box id="clothoid-spline-circle" index="4" -->
+<!-- field-box id="clothoid-spline-circle" index="5" -->
 
 ```edn [field-box id="clothoid-spline-circle" role="properties"]
-{"id" "clothoid-spline-circle" "index" 4 "name" "2 - Points on a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Points on a circle" "_tombstone" false "frame" #afield/rect [540.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-circle_code_.kt" "lines" 17 "characters" 604 "sha256" "f82082576d7ac113539742206e3e032181c0d05202065cec9e56b92ffb390ec5"}]}
+{"id" "clothoid-spline-circle" "index" 5 "name" "2 - Points on a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 - Points on a circle" "_tombstone" false "frame" #afield/rect [540.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-circle_code_.kt" "lines" 17 "characters" 556 "sha256" "4b38d54631ebae26584309014d4cc76a0f88a85db0517b7057929288c987683f"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-circle" name="code" path="clothoid-spline-circle_code_.kt"]
 val knots =
     (0 until 7).map { i ->
-        val a = 2 * kotlin.math.PI * i / 7 + 0.3 * kotlin.math.sin(i * 1.7)
-        vec(200 + 100 * kotlin.math.cos(a), 150 + 100 * kotlin.math.sin(a))
+        val a = 2 * PI * i / 7 + 0.3 * sin(i * 1.7)
+        vec(200 + 100 * cos(a), 150 + 100 * sin(a))
     }
 
 val round = clothoidSplineFrom(knots, closed = true).apply {
@@ -164,9 +229,9 @@ val comb = round.curvatureComb(scale = 2000.0, samples = 140).apply { color = ve
 lines(comb, cubic, round, w = 420.0, h = 320.0, fitToSize = true)
 ```
 
-## 6. 6 - Heights, a climbing path
+## 7. 6 - Heights, a climbing path
 
-<!-- field-box id="clothoid-spline-heights" index="5" -->
+<!-- field-box id="clothoid-spline-heights" index="6" -->
 
 ### Narrative
 
@@ -175,7 +240,7 @@ From `code`
 a path that climbs as it winds: x and y on the ground, z up
 
 ```edn [field-box id="clothoid-spline-heights" role="properties"]
-{"id" "clothoid-spline-heights" "index" 5 "name" "6 - Heights, a climbing path" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 - Heights, a climbing path" "_tombstone" false "frame" #afield/rect [1020.0 220.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-heights_code_.kt" "lines" 38 "characters" 1176 "sha256" "ed4b23071290f5ebc3c7a11472eb6e21dd0e3b12b59377763247f034d5fcdcd8"}]}
+{"id" "clothoid-spline-heights" "index" 6 "name" "6 - Heights, a climbing path" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 - Heights, a climbing path" "_tombstone" false "frame" #afield/rect [1020.0 220.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "clothoid-spline-heights_code_.kt" "lines" 38 "characters" 1176 "sha256" "ed4b23071290f5ebc3c7a11472eb6e21dd0e3b12b59377763247f034d5fcdcd8"}]}
 ```
 
 ```kotlin [field-property box="clothoid-spline-heights" name="code" path="clothoid-spline-heights_code_.kt"]

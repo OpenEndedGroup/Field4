@@ -18,9 +18,14 @@ description: >
   runs, so executing one of them is a compile check and nothing more. Every one of them steps the
   real system on the real clock and burns its step counter into the frame; none of the twenty opens a
   Window or a Renderer.
+  Every box is on the `default` layer, which a document opens showing, and each band is also on a
+  layer of its own, `measure` or `moving`. Open the layers panel (Alt+L) and solo one to see that
+  band alone (Alt+] steps to the next); Show all brings both back.
 docs:
   - page: alife_examples.md
     why: "The page these twenty boxes come from, section by section."
+  - page: "layers.md#the-layers-panel"
+    why: "The two bands as two layers you can show one at a time."
 operations:
   - create:
       box: alife_life
@@ -31,6 +36,7 @@ operations:
         w: 370.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           // Conway's Life. Every claim here is about an object that predates this code, stated as an
           // integer-grid equality rather than as an observation about a picture.
@@ -90,6 +96,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           Wolfram's elementary rules, and the sharpest evidence in the family: rule 90 from a single seed
@@ -152,6 +159,7 @@ operations:
         w: 390.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           A cyclic cellular automaton: a cell in state s advances to s+1 as soon as any neighbour is
@@ -204,6 +212,7 @@ operations:
         w: 430.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           Gray-Scott reaction-diffusion. Two coupled fields, two parameters, and the whole zoo of
@@ -259,6 +268,7 @@ operations:
         w: 370.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           val discrete = leniaFromLifeRule(LIFE)
           println("discrete-limit kernel: " + discrete.taps.size + " taps summing to " + discrete.taps.weight.sum())
@@ -323,6 +333,7 @@ operations:
         w: 390.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           Reynolds' boids on a torus. A flock is not "dots that move together"; it is a population whose
@@ -375,6 +386,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           Jones' Physarum model: agents deposit into a trail field, sense it three ways ahead, turn toward
@@ -420,6 +432,7 @@ operations:
         w: 450.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           Diffusion-limited aggregation: a seed, then particles released far away that random-walk until
@@ -469,6 +482,7 @@ operations:
         w: 410.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           // L-systems are the one generative system in this family whose output can be checked exactly and
           // combinatorially rather than statistically -- so they carry the sharpest evidence here.
@@ -539,6 +553,7 @@ operations:
         w: 470.0
         h: 100.0
       properties:
+        layers: "default,measure"
         code: |
           /*
           What makes this family Field's rather than a generic ALife library: the bridges out into the
@@ -603,6 +618,7 @@ operations:
         w: 360.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -642,6 +658,7 @@ operations:
         w: 430.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -684,6 +701,7 @@ operations:
         w: 440.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -724,6 +742,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -761,6 +780,7 @@ operations:
         w: 440.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -798,6 +818,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -843,6 +864,7 @@ operations:
         w: 450.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -887,6 +909,7 @@ operations:
         w: 470.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -957,6 +980,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a
@@ -1001,6 +1025,7 @@ operations:
         w: 420.0
         h: 100.0
       properties:
+        layers: "default,moving"
         code: |
           /*
           LAUNCH this box rather than merely running it (undo stops it). The last expression is a

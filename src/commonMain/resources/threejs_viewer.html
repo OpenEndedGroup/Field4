@@ -369,6 +369,31 @@
             pointer-events: none;
             display: none;
         }
+        /* The Option-press marking menu (`markingOpen`). Field's own marking menu, scaled to a figure:
+           the same bordered cards and striped hover, a shorter radius because a figure is a panel. */
+        #marking-layer { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.28); }
+        #marking-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        #marking-layer .marking-item, #marking-layer .marking-label {
+            position: absolute; box-sizing: border-box; width: max-content; max-width: 260px; padding: 7px 10px;
+            border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px; background: rgba(0, 0, 0, 0.78);
+            color: #fff; font-size: 12px; line-height: 1.35; white-space: nowrap; user-select: none;
+            filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.35));
+        }
+        #marking-layer .marking-item { cursor: pointer; isolation: isolate; }
+        #marking-layer .marking-item.is-hover { border-color: transparent; background: transparent; }
+        #marking-layer .marking-item.is-hover::before, #marking-layer .marking-item.is-hover::after {
+            content: ""; position: absolute; pointer-events: none;
+        }
+        #marking-layer .marking-item.is-hover::before {
+            inset: -1px; border-radius: inherit; z-index: -2;
+            background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'17'%20height%3D'17'%20viewBox%3D'0%200%2017%2017'%3E%3Crect%20width%3D'17'%20height%3D'17'%20fill%3D'black'%2F%3E%3Cpath%20d%3D'M7%200H17L0%2017V7ZM17%207V17H7Z'%20fill%3D'rgb(150%2C255%2C208)'%20fill-opacity%3D'.3'%2F%3E%3C%2Fsvg%3E") 0 0 / 17px 17px;
+        }
+        #marking-layer .marking-item.is-hover::after { inset: 2px; border-radius: 5px; background: #000; z-index: -1; }
+        #marking-layer .marking-item.is-disabled { color: rgba(255, 255, 255, 0.38); cursor: default; }
+        /* What is under the pointer: a caption, not a choice, so it has no hover and takes no click. */
+        #marking-layer .marking-label { pointer-events: none; white-space: normal; border-color: rgba(255, 211, 92, 0.45); }
+        #marking-layer .marking-label b { display: block; color: var(--selection); font-weight: 700; }
+        #marking-layer .marking-label span { display: block; color: var(--muted); font-size: 11px; }
     </style>
 </head>
 <body>
@@ -692,6 +717,13 @@ window.FieldViewer = Object.freeze({followStatus: () => cameraFollow.status(),
     cameraPose: () => ({eye:camera.position.toArray(), target:controls.target.toArray(), up:camera.up.toArray(),
         zoom:camera.zoom, fov:camera.fov}),
     setCamera,
+    // The Option-press marking menu's caption and framing, for agents: normalized canvas coordinates.
+    whatIsAt: (x, y) => featureClone(markingDescribe(markingPick(x, y))),
+    frame: (which = 'visible') => {
+        if (which !== 'visible' && which !== 'all') throw new Error("frame: 'visible' or 'all'");
+        return markingFrame(markingBounds(() => true, which === 'visible'), false) ? window.FieldViewer.cameraPose() : null;
+    },
+    resetCamera: () => markingReset(false) ? window.FieldViewer.cameraPose() : null,
     renderStats: () => renderScheduler.stats(), exportGLB, tools:viewerTools,
     snapshotImage: () => { render(); return (gpuPathTraceComposite() || renderer.domElement).toDataURL('image/png'); },
     // Resolves once this view holds a WebGL context; a view off screen may have given its context back.
@@ -812,6 +844,23 @@ controls.panSpeed = 0.6;
 controls.addEventListener('change', requestRender);
 let cameraWasMoved = false;
 controls.addEventListener('start', () => { cameraWasMoved = true; });
+// OrbitControls keeps a drag's momentum in `_sphericalDelta` and lets it run down only while update()
+// runs. A view taken straight up or down is clamped at the pole, where a further push moves nothing, so
+// nothing asks for the next frame and the push never runs down: the view stayed pinned there, and a drag
+// back did nothing until it outweighed what was left. Keep only the part of a vertical push that fits.
+{
+    const orbitUpdate = controls.update.bind(controls), offset = new THREE.Vector3(), spherical = new THREE.Spherical();
+    controls.update = deltaTime => {
+        const push = controls._sphericalDelta;
+        if (push.phi) {
+            offset.copy(camera.position).sub(controls.target).applyQuaternion(controls._quat);
+            const phi = spherical.setFromVector3(offset).phi;
+            const low = Math.max(controls.minPolarAngle, 1e-6), high = Math.min(controls.maxPolarAngle, Math.PI - 1e-6);
+            push.phi = Math.max(low - phi, Math.min(high - phi, push.phi));
+        }
+        return orbitUpdate(deltaTime);
+    };
+}
 // OrbitControls (0.184 through 0.187) caches the up-axis basis on construction. Keep that basis in
 // sync when a linked view or saved camera uses a different canonical up direction.
 function cameraUp(up) {
@@ -1505,7 +1554,7 @@ function pathTraceGeometryOf(o) {
 
 /** The material the tracer bakes for a mesh: a cap's lit stand-in, or the mesh's own. */
 function pathTraceMaterialOf(o) {
-    return o.userData.tracedMaterial || o.material;
+    return o.userData.tracedMaterial || o.material?.userData?.tracedMaterial || o.material;
 }
 
 /** Whether a mesh has anything left to trace once the section has cut it. */
@@ -1980,7 +2029,8 @@ function applyLabels(payload) {
         if (spec.border) el.style.borderColor = spec.border;
         if (spec.title) el.title = spec.title;
         labelLayer.appendChild(el);
-        return {el, at: new THREE.Vector3(spec.position[0], spec.position[1], spec.position[2])};
+        return {el, at: new THREE.Vector3(spec.position[0], spec.position[1], spec.position[2]),
+            base: [spec.position[0], spec.position[1], spec.position[2]], group: Number.isFinite(spec.group) ? spec.group : -1};
     });
     sceneOverlayEls.forEach(el => el.remove());
     sceneOverlayEls = (payload.overlays || []).map((spec, index) => {
@@ -2000,12 +2050,17 @@ function applyLabels(payload) {
 }
 
 const labelProjection = new THREE.Vector3();
+const labelPoint = [0, 0, 0];
 function updateLabels(cam) {
     const single = panelState.cameras.length <= 1;
     labelLayer.style.display = single ? '' : 'none';
     if (!single || sceneLabels.length === 0) return;
     const width = container.clientWidth, height = container.clientHeight;
+    // A label with an explode group moves by its group's offset, as the meshes in that group do.
+    const offsets = inspectorState.groupOffsets || [];
     for (const label of sceneLabels) {
+        const p = explodeApply(label.base, [label.group], offsets, labelPoint);
+        label.at.set(p[0], p[1], p[2]);
         labelProjection.copy(label.at).project(cam);
         const visible = labelProjection.z > -1 && labelProjection.z < 1;
         label.el.style.display = visible ? '' : 'none';
@@ -2790,6 +2845,10 @@ function makeSurfaceMaterial(style, hoverColor) {
         : new THREE.MeshStandardMaterial({...parameters, ...surfaceMaterialParameters(s.material), flatShading: !!s.flatShading});
     material.toneMapped = !s.unlit;
     material.depthWrite = s.depthWrite !== false;
+    if (!s.unlit) {
+        const traced = subsurfaceTracedMaterial({...parameters, flatShading: !!s.flatShading}, s.material);
+        if (traced) material.userData.tracedMaterial = traced;
+    }
     material.onBeforeCompile = (shader) => {
         let fragmentPars = '#include <color_pars_fragment>\nvarying float vAlpha;';
         let diffuse = 'vec4 diffuseColor = vec4( diffuse, opacity * vAlpha );';
@@ -2833,6 +2892,26 @@ function surfaceMaterialParameters(m) {
     const c = m.color || [1, 1, 1], e = m.emissive || [0, 0, 0];
     return {color: new THREE.Color(c[0], c[1], c[2]), roughness: m.roughness ?? 0.68, metalness: m.metalness ?? 0.04,
         emissive: new THREE.Color(e[0], e[1], e[2]), emissiveIntensity: m.emissiveIntensity ?? 0};
+}
+
+/**
+ * The tracer's twin of a ThreeSurfaceMaterial with `subsurface` above zero, or null. The tracer walks
+ * light through a medium the way glTF's KHR_materials_scatter describes: the surface is a rough
+ * dielectric that light refracts into, the walk's extinction comes from the attenuation colour and
+ * distance, and its albedo from `multiscatterColor × scatterStrength`, which the tracer remaps from the
+ * colour you see to the single-scattering albedo the walk needs. The raster keeps the plain material.
+ */
+function subsurfaceTracedMaterial(parameters, m) {
+    if (!m || !(m.subsurface > 0)) return null;
+    const radius = m.subsurfaceRadius ?? 0.1, c = m.subsurfaceColor || m.color || [1, 1, 1];
+    const traced = new THREE.MeshPhysicalMaterial({...parameters, ...surfaceMaterialParameters(m), metalness: 0,
+        transmission: 1, ior: 1.4, thickness: radius,
+        // Light keeps 5% of its strength after one radius, so the medium is optically thick at that scale.
+        attenuationColor: new THREE.Color(0.05, 0.05, 0.05), attenuationDistance: radius});
+    traced.multiscatterColor = new THREE.Color(c[0], c[1], c[2]);
+    traced.scatterStrength = m.subsurface;
+    traced.scatterAnisotropy = 0;
+    return traced;
 }
 
 /** The depth-tested wireframe MeshView.wireframe asks for, as an overlay object. */
@@ -8591,8 +8670,8 @@ inspectorGroupEl.querySelectorAll('[data-inspector]').forEach((button) => {
     });
 });
 
-function frameBounds(bounds, pad = 1.25) {
-    if (!bounds || !bounds.min || !bounds.max) return;
+/** The first framing of a view with no `camera(…)`: `{eye, target, near, far}` for `bounds`. */
+function frameBoundsPose(bounds, pad = 1.25) {
     const minV = new THREE.Vector3(...bounds.min);
     const maxV = new THREE.Vector3(...bounds.max);
     const size = new THREE.Vector3().subVectors(maxV, minV);
@@ -8601,11 +8680,17 @@ function frameBounds(bounds, pad = 1.25) {
     const fov = THREE.MathUtils.degToRad(camera.fov);
     const distance = (maxDim / (2 * Math.tan(fov / 2))) * pad;
     const direction = new THREE.Vector3(0.8, 0.9, 1.1).normalize();
-    camera.position.copy(center.clone().add(direction.multiplyScalar(distance)));
-    camera.near = Math.max(distance / 100, 0.001);
-    camera.far = Math.max(distance * 100, camera.near + 1);
+    const near = Math.max(distance / 100, 0.001);
+    return {eye: center.clone().add(direction.multiplyScalar(distance)), target: center, near, far: Math.max(distance * 100, near + 1)};
+}
+function frameBounds(bounds, pad = 1.25) {
+    if (!bounds || !bounds.min || !bounds.max) return;
+    const pose = frameBoundsPose(bounds, pad);
+    camera.position.copy(pose.eye);
+    camera.near = pose.near;
+    camera.far = pose.far;
     camera.updateProjectionMatrix();
-    controls.target.copy(center);
+    controls.target.copy(pose.target);
     controls.update();
 }
 
@@ -9844,6 +9929,296 @@ renderer.domElement.addEventListener('click', (event) => {
         }
     }
 });
+
+// The Option-press marking menu: Frame visible (right), Frame all (left), Frame this (down), and
+// above them a caption naming what is under the pointer: its group, the folders the parts panel files
+// it under, the part's own label and the box line that drew it. Press, flick and release picks; a
+// press released in place leaves the menu open to read or click. Escape or a click away closes it.
+//
+// It is the viewer's own and not Field's `goMarkingMenu` (buttons.js), because that one lives in the
+// parent page and follows the pointer there, and this frame keeps the pointer while a button is down.
+// It is also the only marking menu a publication or a docs page has.
+let markingMenu = null, markingFlight = null;
+const MARKING_SIDES = {right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1], 'down-left': [-Math.SQRT1_2, Math.SQRT1_2]};
+
+/** The frontmost visible thing at normalized canvas coordinates: `{source, hit, panel}`, or null. */
+function markingPick(x, y) {
+    if (![x, y].every(v => Number.isFinite(v) && v >= 0 && v <= 1)) return null;
+    const at = featureViewAt(x, y);
+    if (!at) return null;
+    const view = at.view;
+    const sources = featureSources().filter(s => s.slot.object.visible && !inspectorState.hidden.has(s.id) && view.owns(s.slot));
+    const objects = sources.map(s => s.slot.object);
+    objects.forEach(o => o.updateWorldMatrix(true, false));
+    const ray = new THREE.Raycaster();
+    ray.params.Line = {...raycaster.params.Line}; ray.params.Points = {...raycaster.params.Points};
+    ray.setFromCamera(new THREE.Vector2(2 * at.x - 1, 1 - 2 * at.y), view.camera);
+    const hit = ray.intersectObjects(objects, false).find(h => featureVisible(h.point));
+    return hit ? {source: sources.find(s => s.slot.object === hit.object), hit, panel: view.panel} : null;
+}
+/** The assembly group a hit belongs to, or -1. Batched FLines carry theirs per vertex. */
+function markingGroupOf(source, hit) {
+    const kind = source.source.kind;
+    if (kind === 'drawable') return Number.isFinite(source.slot.group) ? source.slot.group : -1;
+    if (kind === 'fline') return (featurePayload?.interactive || []).find(e => e.lineIndex === source.source.index)?.group ?? -1;
+    const groups = inspectorState.groups?.[source.source.role], vertex = hit?.face ? hit.face.a : hit?.index;
+    const group = groups && Number.isInteger(vertex) ? groups[vertex] : -1;
+    return Number.isFinite(group) ? group : -1;
+}
+/** The parts-panel leaf a hit falls in, and the folders above it, as `inspectorPartTree` files it. */
+function markingLeafOf(source, group) {
+    const key = group >= 0 ? 'group:' + group : null;
+    const walk = (node, path) => {
+        for (const child of node.children) {
+            if (child.folder) { const found = walk(child, [...path, child.label]); if (found) return found; }
+            else if (key ? child.key === key : child.ids.includes(source.id)) return {leaf: child, path};
+        }
+        return null;
+    };
+    return walk(inspectorPartTree(), []);
+}
+/** The caption for a pick: `{title, lines}`. Also `FieldViewer.whatIsAt`. */
+function markingDescribe(pick) {
+    if (!pick) return {title: 'Nothing here', lines: [], partId: null, group: null, path: []};
+    const {source, hit} = pick, group = markingGroupOf(source, hit);
+    const groupName = group >= 0 ? (inspectorState.spec?.groups || [])[group] ?? null : null;
+    const found = markingLeafOf(source, group);
+    const path = found ? found.path : (groupName && inspectorState.spec?.partPaths?.[groupName]) || [];
+    const title = groupName || (source.source.kind === 'batch' ? 'ungrouped ' + source.source.role : found?.leaf.label || source.label);
+    const object = source.slot.object, kind = object.isMesh ? 'surface' : object.isPoints ? 'point' : 'line';
+    const line = featureSourceLine(source);
+    const detail = [source.label !== title && source.source.kind !== 'batch' ? source.label : null, kind,
+        line ? (line.variable ? line.variable + ' · ' : '') + 'line ' + line.line : null,
+        pick.panel != null ? 'panel ' + (pick.panel + 1) : null].filter(Boolean).join(' · ');
+    return {title, lines: [path.length ? path.join(' › ') : null, detail].filter(Boolean),
+        partId: source.id, group: groupName, path: [...path]};
+}
+/**
+ * World bounds of the vertices `keepOf(source)` keeps: false skips a source, true keeps all of it and a
+ * function keeps the vertices it accepts. `visibleOnly` also drops hidden parts and the half a section
+ * has cut away. Vertices rather than bounding boxes, so an explode or a section is framed as drawn.
+ */
+function markingBounds(keepOf, visibleOnly) {
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const s of featureSources()) {
+        const keep = keepOf(s);
+        if (!keep || (visibleOnly && (!s.slot.object.visible || inspectorState.hidden.has(s.id)))) continue;
+        const object = s.slot.object, position = object.geometry.getAttribute('position');
+        object.updateWorldMatrix(true, false);
+        for (let i = 0; i < position.count; i++) {
+            if (keep !== true && !keep(i)) continue;
+            v.fromBufferAttribute(position, i).applyMatrix4(object.matrixWorld);
+            if (visibleOnly && !featureVisible(v)) continue;
+            box.expandByPoint(v);
+        }
+    }
+    if (box.isEmpty() && payloadState?.bounds?.min && !featureSources().length)
+        box.set(new THREE.Vector3(...payloadState.bounds.min), new THREE.Vector3(...payloadState.bounds.max));
+    return box.isEmpty() ? null : box;
+}
+/** Keep the view direction, aim at the middle of `box` and come in or back out until it fills the frame. */
+function markingFrame(box, animate = true) {
+    if (!box) return false;
+    const center = box.getCenter(new THREE.Vector3()), offset = camera.position.clone().sub(controls.target);
+    if (offset.lengthSq() < 1e-18) offset.set(0.8, 0.9, 1.1);
+    const goal = camera.clone();
+    goal.position.copy(center).add(offset); goal.up.copy(camera.up); goal.lookAt(center);
+    fitCameraToBounds(goal, {min: box.min.toArray(), max: box.max.toArray()}, center.toArray(), 1.15, null);
+    markingFly(goal.position.clone(), center, goal.near, goal.far, animate && !document.hidden ? 260 : 0);
+    return true;
+}
+/**
+ * Where the viewer put the camera before anyone moved it, worked out again for the frame as it is now:
+ * the box's `camera(…)` fitted to its bounds, else the first framing. Null with nothing to frame.
+ */
+function markingHome() {
+    const bounds = payloadState?.bounds;
+    if (!bounds?.min || !bounds?.max) return null;
+    const goal = camera.clone();
+    goal.aspect = container.clientHeight > 0 ? container.clientWidth / container.clientHeight : 1;
+    const spec = payloadState.camera;
+    if (spec) {
+        const derived = applyCameraSpec(goal, spec, bounds, true,
+            sweptFitPoints(payloadState.fitBounds ? null : fitPointsForPanel(-1), bounds, !!payloadState.turntable));
+        return {eye: goal.position.clone(), target: new THREE.Vector3(...derived.target), up: [0, spec.upAxis === 'Z' ? 0 : 1, spec.upAxis === 'Z' ? 1 : 0],
+            near: goal.near, far: goal.far, fov: goal.fov};
+    }
+    const pose = frameBoundsPose(bounds);
+    return {...pose, up: camera.up.toArray(), fov: camera.fov};
+}
+/** Back to the starting view, upright, and untouched again: a later resize refits it as it did at first. */
+function markingReset(animate = true) {
+    const home = markingHome();
+    if (!home) return false;
+    cameraUp(home.up); camera.zoom = 1; camera.fov = home.fov; camera.updateProjectionMatrix();
+    markingFly(home.eye, home.target, home.near, home.far, animate && !document.hidden ? 260 : 0, () => {
+        cameraWasMoved = false; cameraTurned = false;
+    });
+    return true;
+}
+function markingFlightEnd() {
+    if (!markingFlight) return;
+    cancelAnimationFrame(markingFlight.raf); controls.enableDamping = markingFlight.damping; markingFlight = null;
+}
+function markingFly(eye, target, near, far, duration, done = null) {
+    markingFlightEnd();
+    // Spend what is left of an orbit's glide first, as setCamera does, or the first step adds it to the flight.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false; controls.update(); controls.enableDamping = damping;
+    const from = {eye: camera.position.clone(), target: controls.target.clone()}, distance = eye.distanceTo(target);
+    controls.minDistance = Math.min(controls.minDistance, distance * .5);
+    controls.maxDistance = Math.max(controls.maxDistance, distance * 2);
+    camera.near = Math.min(camera.near, near); camera.far = Math.max(camera.far, far); camera.updateProjectionMatrix();
+    markingFlight = {raf: 0, damping: controls.enableDamping};
+    controls.enableDamping = false; cameraWasMoved = true;
+    const start = performance.now();
+    const step = () => {
+        const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1, k = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(from.eye, eye, k); controls.target.lerpVectors(from.target, target, k);
+        controls.update(); requestRender();
+        if (t < 1) { markingFlight.raf = requestAnimationFrame(step); return; }
+        camera.near = near; camera.far = far; camera.updateProjectionMatrix();
+        markingFlightEnd(); done?.(); requestRender();
+    };
+    step();
+}
+controls.addEventListener('start', markingFlightEnd);
+function markingClose() {
+    if (!markingMenu) return;
+    markingMenu.layer.remove();
+    window.removeEventListener('keydown', markingMenu.onKey, true);
+    window.removeEventListener('blur', markingClose);
+    window.removeEventListener('resize', markingClose);
+    markingMenu = null;
+}
+function markingOpen(clientX, clientY) {
+    markingClose();
+    const r = renderer.domElement.getBoundingClientRect();
+    const pick = markingPick((clientX - r.left) / r.width, (clientY - r.top) / r.height);
+    const about = markingDescribe(pick), sheet = panelState.cameras.length > 1;
+    const group = pick ? markingGroupOf(pick.source, pick.hit) : -1, leaf = pick ? markingLeafOf(pick.source, group)?.leaf : null;
+    const batchGroups = role => inspectorState.groups?.[role];
+    const thisPart = s => {
+        if (s.source.kind === 'batch') {
+            const groups = batchGroups(s.source.role);
+            return group >= 0 && groups ? (i => groups[i] === group) : s.id === pick.source.id;
+        }
+        return leaf ? leaf.ids.includes(s.id) : s.id === pick.source.id;
+    };
+    const sheetNote = sheet ? 'a contact sheet frames its panels itself' : '';
+    const items = [
+        {side: 'right', text: 'Frame visible', disabled: sheetNote, run: () => markingFrame(markingBounds(() => true, true))},
+        {side: 'left', text: 'Frame all', disabled: sheetNote, run: () => markingFrame(markingBounds(() => true, false))},
+        {side: 'down', text: 'Frame this', disabled: sheetNote || (pick ? '' : 'nothing under the pointer'),
+            run: () => markingFrame(markingBounds(thisPart, true))},
+        {side: 'down-left', text: 'Reset camera', disabled: sheetNote || (markingHome() ? '' : 'this view has no starting camera'),
+            run: () => markingReset()},
+    ];
+    const layer = document.createElement('div');
+    layer.id = 'marking-layer';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0';
+    const svgNs = 'http://www.w3.org/2000/svg', svg = document.createElementNS(svgNs, 'svg');
+    svg.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible';
+    wrap.appendChild(svg); layer.appendChild(wrap); document.body.appendChild(layer);
+    layer.tabIndex = -1; layer.focus({preventScroll: true});
+    const label = document.createElement('div');
+    label.className = 'marking-label';
+    const title = document.createElement('b'); title.textContent = about.title; label.appendChild(title);
+    for (const text of about.lines) { const span = document.createElement('span'); span.textContent = text; label.appendChild(span); }
+    const entries = [...items.map(item => {
+        const el = document.createElement('div');
+        el.className = 'marking-item' + (item.disabled ? ' is-disabled' : '');
+        el.textContent = item.text;
+        if (item.disabled) el.title = item.disabled;
+        el.markingItem = item;
+        return {el, side: item.side};
+    }), {el: label, side: 'up'}];
+    // Each card's near edge sits GAP from the centre, so a long caption cannot cover the centre.
+    // A diagonal card's near corner clears the cards beside it: the half-widths of those above and below
+    // the centre, the half-heights of those to either side.
+    const GAP = 26, SPACE = 8, extent = {minX: -8, maxX: 8, minY: -8, maxY: 8};
+    for (const {el} of entries) wrap.appendChild(el);
+    const sized = entries.map(entry => ({...entry, w: entry.el.offsetWidth, h: entry.el.offsetHeight}));
+    const across = (vertical, sy) => Math.max(GAP * Math.SQRT1_2, ...sized.filter(e => !MARKING_SIDES[e.side][vertical ? 0 : 1]
+        && Math.sign(MARKING_SIDES[e.side][vertical ? 1 : 0]) === sy).map(e => (vertical ? e.w : e.h) / 2 + SPACE));
+    for (const {el, side, w, h} of sized) {
+        const [sx, sy] = MARKING_SIDES[side], diagonal = sx && sy;
+        const cornerX = diagonal ? across(true, Math.sign(sy)) : GAP, cornerY = diagonal ? across(false, Math.sign(sx)) : GAP;
+        const x = sx > 0 ? cornerX : sx < 0 ? -cornerX - w : -w / 2;
+        const y = sy > 0 ? cornerY : sy < 0 ? -cornerY - h : -h / 2;
+        el.style.left = x + 'px'; el.style.top = y + 'px';
+        extent.minX = Math.min(extent.minX, x); extent.maxX = Math.max(extent.maxX, x + w);
+        extent.minY = Math.min(extent.minY, y); extent.maxY = Math.max(extent.maxY, y + h);
+        const [dx, dy] = MARKING_SIDES[side], spoke = document.createElementNS(svgNs, 'line');
+        spoke.setAttribute('x1', String(dx * 6)); spoke.setAttribute('y1', String(dy * 6));
+        spoke.setAttribute('x2', String(diagonal ? sx * cornerX : dx * GAP)); spoke.setAttribute('y2', String(diagonal ? sy * cornerY : dy * GAP));
+        spoke.setAttribute('stroke', side === 'up' ? 'rgba(255,211,92,0.55)' : 'rgba(255,255,255,0.45)');
+        svg.appendChild(spoke);
+    }
+    const dot = document.createElementNS(svgNs, 'circle');
+    dot.setAttribute('r', '5'); dot.setAttribute('fill', 'rgba(255,255,255,0.5)');
+    svg.appendChild(dot);
+    // Shrink to fit a small figure, then slide only as far as needed to stay inside it.
+    const W = window.innerWidth, H = window.innerHeight, M = 6;
+    const s = Math.min(1, (W - 2 * M) / (extent.maxX - extent.minX), (H - 2 * M) / (extent.maxY - extent.minY));
+    const fit = (c, min, max, size) => Math.max(M - s * min, Math.min(size - M - s * max, c));
+    const cx = fit(clientX, extent.minX, extent.maxX, W), cy = fit(clientY, extent.minY, extent.maxY, H);
+    wrap.style.transform = `translate(${cx}px, ${cy}px) scale(${s})`;
+    const menu = markingMenu = {layer, press: {x: clientX, y: clientY}, held: true, moved: false, hover: null,
+        about, pick, items: entries.filter(e => e.el.markingItem).map(e => e.el)};
+    const hover = el => {
+        if (el?.markingItem?.disabled) el = null;
+        menu.hover = el;
+        menu.items.forEach(item => item.classList.toggle('is-hover', item === el));
+    };
+    const choose = el => {
+        markingClose();
+        const item = el?.markingItem;
+        if (item && !item.disabled) item.run();
+    };
+    // While held, the direction of the flick picks; once released in place, the card under the pointer.
+    const byDirection = (x, y) => {
+        const dx = x - menu.press.x, dy = y - menu.press.y, length = Math.hypot(dx, dy);
+        if (length < 12) return null;
+        let best = null, bestDot = 0.5;
+        for (const el of menu.items) {
+            const [sx, sy] = MARKING_SIDES[el.markingItem.side], d = (dx * sx + dy * sy) / length;
+            if (d > bestDot) { best = el; bestDot = d; }
+        }
+        return best;
+    };
+    layer.addEventListener('pointermove', event => {
+        if (menu.held) {
+            if (Math.hypot(event.clientX - menu.press.x, event.clientY - menu.press.y) >= 12) menu.moved = true;
+            hover(byDirection(event.clientX, event.clientY));
+        } else hover(event.target.closest?.('.marking-item') || null);
+    });
+    layer.addEventListener('pointerdown', event => { event.preventDefault(); menu.clicking = true; });
+    layer.addEventListener('pointerup', event => {
+        if (menu.held) {
+            menu.held = false;
+            if (event.button === 0 && menu.moved) choose(byDirection(event.clientX, event.clientY));
+            return;
+        }
+        if (menu.clicking) choose(event.target.closest?.('.marking-item') || null);
+    });
+    layer.addEventListener('wheel', markingClose, {passive: true});
+    layer.addEventListener('contextmenu', event => { event.preventDefault(); markingClose(); });
+    menu.onKey = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); markingClose(); } };
+    window.addEventListener('keydown', menu.onKey, true);
+    window.addEventListener('blur', markingClose);
+    window.addEventListener('resize', markingClose);
+    return menu;
+}
+// Capture on the frame, ahead of the canvas: OrbitControls, handles, the editor and feature picks never
+// see an Option-press, so it neither orbits nor selects nor calls the box back.
+container.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) return;
+    if (event.target !== renderer.domElement) return;
+    event.preventDefault(); event.stopPropagation();
+    markingOpen(event.clientX, event.clientY);
+}, true);
 
 /**
  * Tell the host how big this figure wants to be.

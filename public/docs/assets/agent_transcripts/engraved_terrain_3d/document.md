@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. renderer
@@ -44,7 +44,7 @@ drawn into and the Camera both boxes share, publishes them to the boxes beneath 
 the lines once a frame. Needs the renderer box as its parent.
 
 ```edn [field-box id="eat_layers" role="properties"]
-{"id" "eat_layers" "index" 1 "name" "atlas layers" "parents" ["root" "eat_renderer"] "children" ["eat_strokes" "eat_terrain" "eat_plate"] "properties" {"children" #{#afield/box "eat_strokes" #afield/box "eat_terrain" #afield/box "eat_plate"} "parents" #{#afield/box "root" #afield/box "eat_renderer"} "name" "atlas layers" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_layers_code_.kt" "lines" 26 "characters" 891 "sha256" "f68ab3dd6bf683a98d5597d36b3968e1d53b375089e05ed7f04c6196bbd0e269"}]}
+{"id" "eat_layers" "index" 1 "name" "atlas layers" "parents" ["root" "eat_renderer"] "children" ["eat_strokes" "eat_terrain" "eat_plate"] "properties" {"children" #{#afield/box "eat_strokes" #afield/box "eat_terrain" #afield/box "eat_plate"} "parents" #{#afield/box "root" #afield/box "eat_renderer"} "name" "atlas layers" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "eat_layers_code_.kt" "lines" 33 "characters" 1210 "sha256" "6690f6febd10a7de261e545eba783f5d2c5f989cd609c6319383bca2eb3a5c5e"}]}
 ```
 
 ```kotlin [field-property box="eat_layers" name="code" path="eat_layers_code_.kt"]
@@ -67,6 +67,13 @@ once.flineCamera {
         at = vec(95, 125, 300)
         target = vec(95, 0, 175)
         up = vec(0, 1, 0)
+        /*
+        the default near plane (0.001) leaves the depth buffer a couple of units coarse
+        out at the island, more than the strokes' lift; a near plane of 1 makes it a
+        few thousandths, so a draped stroke wins against the slope it lies on
+        */
+        p.zNear = 1.0
+        p.zFar = 4000.0
     }
 }
 

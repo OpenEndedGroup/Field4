@@ -165,10 +165,10 @@ internal class McpServerConnection(val config: McpServerConfig) {
             withTimeout((config.startupTimeoutSec * 1000).toLong().milliseconds) {
                 val transport = if (config.http) {
                     http = HttpClient(OkHttp) { install(SSE) }
-                    StreamableHttpClientTransport(http!!, config.url) { config.headers.forEach { (k, v) -> header(k, v) } }
+                    StreamableHttpClientTransport(http, config.url) { config.headers.forEach { (k, v) -> header(k, v) } }
                 } else {
                     process = launch()
-                    val p = process!!
+                    val p = process
                     StdioClientTransport(
                         input = p.inputStream.asSource().buffered(),
                         output = p.outputStream.asSink().buffered(),

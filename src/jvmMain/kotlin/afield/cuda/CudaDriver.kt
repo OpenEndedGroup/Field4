@@ -66,6 +66,11 @@ class CudaDriver private constructor(library: Path?) {
     private val cuEventSynchronize = h("cuEventSynchronize", ADDRESS)
     private val cuEventElapsedTime = h(listOf("cuEventElapsedTime", "cuEventElapsedTime_v2"), JAVA_INT, ADDRESS, ADDRESS, ADDRESS)
     private val cuEventDestroy = h(listOf("cuEventDestroy_v2"), JAVA_INT, ADDRESS)
+    private val cuEventQuery = h("cuEventQuery", ADDRESS)
+    private val cuStreamWaitEvent = h("cuStreamWaitEvent", ADDRESS, ADDRESS, JAVA_INT)
+    private val cuDeviceCanAccessPeer = h("cuDeviceCanAccessPeer", ADDRESS, JAVA_INT, JAVA_INT)
+    private val cuCtxEnablePeerAccess = h("cuCtxEnablePeerAccess", ADDRESS, JAVA_INT)
+    private val cuMemcpyPeerAsync = h("cuMemcpyPeerAsync", JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS, JAVA_LONG, ADDRESS)
     private val cuModuleLoadDataEx = h("cuModuleLoadDataEx", ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS)
     private val cuModuleGetFunction = h("cuModuleGetFunction", ADDRESS, ADDRESS, ADDRESS)
     private val cuModuleUnload = h("cuModuleUnload", ADDRESS)
@@ -131,6 +136,16 @@ class CudaDriver private constructor(library: Path?) {
             val ctx = driver.out(ADDRESS, "cuDevicePrimaryCtxRetain", { driver.cuDevicePrimaryCtxRetain.invokeWithArguments(it, handle) }) { it.get(ADDRESS, 0) }
             return CudaContext(this, ctx)
         }
+
+        /**
+         * Whether this device can read and write [peer]'s memory directly over the bus
+         * (`cuDeviceCanAccessPeer`). False means a peer copy still works but the driver stages it
+         * through host memory. The answer depends on the board and its PCIe topology, not only on
+         * the cards: `nvidia-smi topo -p2p r` asks the same question.
+         */
+        fun canAccessPeer(peer: CudaDevice): Boolean =
+            driver.out(JAVA_INT, "cuDeviceCanAccessPeer", { driver.cuDeviceCanAccessPeer.invokeWithArguments(it, handle, peer.handle) }) { it.get(JAVA_INT, 0) } != 0
+
         override fun toString() = "CudaDevice($ordinal, $name, sm_$computeCapability, GPU-$uuidString)"
     }
 
@@ -157,8 +172,21 @@ class CudaDriver private constructor(library: Path?) {
             CudaStream(this, d.out(ADDRESS, "cuStreamCreate", { d.cuStreamCreate.invokeWithArguments(it, 1) }) { it.get(ADDRESS, 0) })
         }
 
-        fun event(): CudaEvent = current {
-            CudaEvent(this, d.out(ADDRESS, "cuEventCreate", { d.cuEventCreate.invokeWithArguments(it, 0) }) { it.get(ADDRESS, 0) })
+        /**
+         * An event. [timing] false creates it with `CU_EVENT_DISABLE_TIMING`, the cheap kind for
+         * ordering one stream after another ([CudaStream.waitFor]); [CudaEvent.elapsedMs] needs it true.
+         */
+        fun event(timing: Boolean = true): CudaEvent = current {
+            CudaEvent(this, d.out(ADDRESS, "cuEventCreate", { d.cuEventCreate.invokeWithArguments(it, if (timing) 0 else 2) }) { it.get(ADDRESS, 0) })
+        }
+
+        /**
+         * Let this context address [peer]'s memory directly (`cuCtxEnablePeerAccess`). Only call it
+         * when [CudaDevice.canAccessPeer] says yes. Enabling it twice is not an error here.
+         */
+        fun enablePeerAccess(peer: CudaContext) = current {
+            val code = d.cuCtxEnablePeerAccess.invokeWithArguments(peer.handle, 0) as Int
+            if (code != 704) d.ok(code, "cuCtxEnablePeerAccess") // 704: CUDA_ERROR_PEER_ACCESS_ALREADY_ENABLED
         }
 
         /**
@@ -254,6 +282,25 @@ class CudaDriver private constructor(library: Path?) {
     class CudaStream internal constructor(val context: CudaContext, val handle: MemorySegment) : AutoCloseable {
         private val d = context.device.driver
         fun synchronize() = context.current { d.ok(d.cuStreamSynchronize.invokeWithArguments(handle), "cuStreamSynchronize") }
+
+        /**
+         * Enqueue: later work on this stream waits for [event]'s most recent [CudaEvent.record].
+         * The event may belong to another context and another GPU, which is how one card's stream
+         * is ordered after another's.
+         */
+        fun waitFor(event: CudaEvent) = context.current {
+            d.ok(d.cuStreamWaitEvent.invokeWithArguments(handle, event.handle, 0), "cuStreamWaitEvent")
+        }
+
+        /**
+         * Enqueue a copy of [bytes] from [src] in [srcContext] to [dst] in [dstContext]
+         * (`cuMemcpyPeerAsync`). Between two GPUs with peer access enabled it is one DMA over the
+         * bus; without, the driver stages it through host memory. Same answer either way.
+         */
+        fun copyPeer(dst: Long, dstContext: CudaContext, src: Long, srcContext: CudaContext, bytes: Long) = context.current {
+            d.ok(d.cuMemcpyPeerAsync.invokeWithArguments(dst, dstContext.handle, src, srcContext.handle, bytes, handle), "cuMemcpyPeerAsync")
+        }
+
         override fun close() = context.current { d.ok(d.cuStreamDestroy.invokeWithArguments(handle), "cuStreamDestroy") }
     }
 
@@ -264,6 +311,16 @@ class CudaDriver private constructor(library: Path?) {
             d.ok(d.cuEventRecord.invokeWithArguments(handle, stream?.handle ?: MemorySegment.NULL), "cuEventRecord")
         }
         fun synchronize() = context.current { d.ok(d.cuEventSynchronize.invokeWithArguments(handle), "cuEventSynchronize") }
+
+        /** Whether the work before the last [record] has finished, without waiting (`cuEventQuery`). */
+        fun isComplete(): Boolean = context.current {
+            when (val code = d.cuEventQuery.invokeWithArguments(handle) as Int) {
+                0 -> true
+                600 -> false // CUDA_ERROR_NOT_READY
+                else -> { d.ok(code, "cuEventQuery"); false }
+            }
+        }
+
         fun elapsedMs(since: CudaEvent): Float = context.current {
             d.out(JAVA_FLOAT, "cuEventElapsedTime", { d.cuEventElapsedTime.invokeWithArguments(it, since.handle, handle) }) { it.get(JAVA_FLOAT, 0) }
         }

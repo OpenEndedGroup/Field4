@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 13 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 14 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. prepared
@@ -65,7 +65,7 @@ string, so the struck notes ring on and the unstruck strings answer them. The th
 keeps the pedal down but turns the sympathetic strings off (coupling = 0).
 
 ```edn [field-box id="piano_pedal" role="properties"]
-{"id" "piano_pedal" "index" 1 "name" "pedal" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pedal" "_tombstone" false "frame" #afield/rect [760.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_pedal_code_.kt" "lines" 26 "characters" 1224 "sha256" "7f994e31f2032fe8c1228e3edeaf8736d6fe9f30a08c7636e56e6820da6d3856"}]}
+{"id" "piano_pedal" "index" 1 "name" "pedal" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "pedal" "_tombstone" false "frame" #afield/rect [760.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_pedal_code_.kt" "lines" 26 "characters" 1212 "sha256" "9a4d52f3a0ab606dbb11efca0443f320cfffd437da8dd491f521303b6b153773"}]}
 ```
 
 ```kotlin [field-property box="piano_pedal" name="code" path="piano_pedal_code_.kt"]
@@ -82,7 +82,7 @@ fun tailDb(r: PianoRender): Double {
     val x = r.mono
     val from = (2.5 * r.sampleRate).toInt()
     val e = (from until x.size).sumOf { x[it].toDouble() * x[it] } / (x.size - from)
-    return 10 * kotlin.math.log10(e + 1e-30)
+    return 10 * log10(e + 1e-30)
 }
 val up = take(0f, 1f)
 val down = take(1f, 1f)
@@ -207,9 +207,63 @@ displayOpen("wobble")
 displayOpen("wobble spectrum")
 ```
 
-## 6. live
+## 6. string sheet
 
-<!-- field-box id="piano_live" index="5" -->
+<!-- field-box id="piano_string_sheet" index="5" -->
+
+### Narrative
+
+From `code`
+
+One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
+so it answers "how hard must this string pull to sound A3?". Change B7 to
+=B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+
+```edn [field-box id="piano_string_sheet" role="properties"]
+{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 35 "characters" 1348 "sha256" "e02fd83d79e716e26282d2177c69ab0a2d104b10e7ddc3d50f379b44ccc69707"}]}
+```
+
+```kotlin [field-property box="piano_string_sheet" name="code" path="piano_string_sheet_code_.kt"]
+/*
+One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
+so it answers "how hard must this string pull to sound A3?". Change B7 to
+=B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+*/
+sheet(height = 470) {
+    rows = 8
+    cols = 2
+    columnWidth("A", 170)
+    columnWidth("B", 170)
+    this["A1"] = "speaking length"
+    formula("B1", "0.62 | m")
+    this["A2"] = "mass per length"
+    formula("B2", "0.0071 | kg/m")
+    this["A3"] = "tension (free, N)"
+    formula("B3", "free(500)")
+    this["A4"] = "tension"
+    formula("B4", "B3 | N")
+    this["A5"] = "wave speed"
+    formula("B5", "sqrt(B4 / B2)")
+    this["A6"] = "frequency"
+    formula("B6", "(B5 / (2 * B1)).to(Hz)")
+    this["A7"] = "tuned to A3"
+    formula("B7", "B6 eq (220 | Hz)")
+    this["A8"] = "as a hanging weight"
+    formula("B8", "(B4 / (9.80665 | m / s / s)).to(kg)")
+}
+
+// The box reads the solved sheet back, and plays the note it was tuned to.
+val hz = sheetCell("B6").d
+markdown("A3 needs **${sheetCell("B3").d.f1} N** of tension: the pull of ${sheetCell("B8").d.f1} kg hanging from it.")
+check(abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
+val r = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(57, 0.6, 0) }
+showPianoAudio(r, "a3")
+displayOpen("a3")
+```
+
+## 7. live
+
+<!-- field-box id="piano_live" index="6" -->
 
 ### Narrative
 
@@ -219,7 +273,7 @@ The piano on the audio engine. Move the sliders while it plays: each one is a Pa
 every sample, so a slider and an oscillator are the same kind of input.
 
 ```edn [field-box id="piano_live" role="properties"]
-{"id" "piano_live" "index" 5 "name" "live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "live" "_tombstone" false "frame" #afield/rect [760.0 1360.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_live_code_.kt" "lines" 20 "characters" 1005 "sha256" "115795f6306892778db9c64e5871e8dc34ae765488edb3f7b4a878359ecc292f"}]}
+{"id" "piano_live" "index" 6 "name" "live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "live" "_tombstone" false "frame" #afield/rect [760.0 1360.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_live_code_.kt" "lines" 20 "characters" 1005 "sha256" "115795f6306892778db9c64e5871e8dc34ae765488edb3f7b4a878359ecc292f"}]}
 ```
 
 ```kotlin [field-property box="piano_live" name="code" path="piano_live_code_.kt"]
@@ -245,9 +299,9 @@ piano.play(pat("<[c3,g3] [a2,e3] [f2,c3] [g2,d3]> [e4 g4 c5 g4]"), cycles = 32, 
 audio(piano, gain = 1f)
 ```
 
-## 7. string
+## 8. string
 
-<!-- field-box id="piano_string" index="6" -->
+<!-- field-box id="piano_string" index="7" -->
 
 ### Narrative
 
@@ -257,7 +311,7 @@ One of C3's strings, struck at velocity 0.8, drawn at five moments after the ham
 leaves it. The kink travelling along it is the hammer's blow.
 
 ```edn [field-box id="piano_string" role="properties"]
-{"id" "piano_string" "index" 6 "name" "string" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_code_.kt" "lines" 13 "characters" 475 "sha256" "0c4a370dca77a7dd8a44b458cf55742e6aba01a9c83a948e4cec9286976e40c3"}]}
+{"id" "piano_string" "index" 7 "name" "string" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string" "_tombstone" false "frame" #afield/rect [760.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_code_.kt" "lines" 13 "characters" 475 "sha256" "0c4a370dca77a7dd8a44b458cf55742e6aba01a9c83a948e4cec9286976e40c3"}]}
 ```
 
 ```kotlin [field-property box="piano_string" name="code" path="piano_string_code_.kt"]
@@ -276,9 +330,9 @@ display("shape", plots)
 displayOpen("shape")
 ```
 
-## 8. close live
+## 9. close live
 
-<!-- field-box id="piano_close_live" index="7" -->
+<!-- field-box id="piano_close_live" index="8" -->
 
 ### Narrative
 
@@ -287,7 +341,7 @@ From `code`
 A close-mic'd piano on the audio engine. Every slider is a Param read on the audio thread.
 
 ```edn [field-box id="piano_close_live" role="properties"]
-{"id" "piano_close_live" "index" 7 "name" "close live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "close live" "_tombstone" false "frame" #afield/rect [760.0 1960.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_close_live_code_.kt" "lines" 15 "characters" 1008 "sha256" "8baa764a57cccdb1bb69d034ecf599a9c845f5ce887ecb7e906fe6ceeac343fe"}]}
+{"id" "piano_close_live" "index" 8 "name" "close live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "close live" "_tombstone" false "frame" #afield/rect [760.0 1960.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_close_live_code_.kt" "lines" 15 "characters" 1008 "sha256" "8baa764a57cccdb1bb69d034ecf599a9c845f5ce887ecb7e906fe6ceeac343fe"}]}
 ```
 
 ```kotlin [field-property box="piano_close_live" name="code" path="piano_close_live_code_.kt"]
@@ -308,9 +362,9 @@ piano.play(pat("<[a2,e3] [f2,c3]> [e4 a4 c5 e5]"), cycles = 32, cps = 0.8)
 audio(piano, gain = 1f)
 ```
 
-## 9. close
+## 10. close
 
-<!-- field-box id="piano_close" index="8" -->
+<!-- field-box id="piano_close" index="9" -->
 
 ### Narrative
 
@@ -321,7 +375,7 @@ through a microphone a few centimetres over the strings, 8% of the way along the
 the hammer thump and the keys turned up and the room off.
 
 ```edn [field-box id="piano_close" role="properties"]
-{"id" "piano_close" "index" 8 "name" "close" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "close" "_tombstone" false "frame" #afield/rect [20.0 1960.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_close_code_.kt" "lines" 30 "characters" 1124 "sha256" "097c5f33681b6f7c035a7542936b73dbb85ce90a40b8d1807fea9ead49fc1aee"}]}
+{"id" "piano_close" "index" 9 "name" "close" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "close" "_tombstone" false "frame" #afield/rect [20.0 1960.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_close_code_.kt" "lines" 30 "characters" 1124 "sha256" "097c5f33681b6f7c035a7542936b73dbb85ce90a40b8d1807fea9ead49fc1aee"}]}
 ```
 
 ```kotlin [field-property box="piano_close" name="code" path="piano_close_code_.kt"]
@@ -357,9 +411,9 @@ display("spectra", spectrum(board, "soundboard") + spectrum(close, "close mic at
 ["soundboard", "close mic", "spectra"].forEach { displayOpen(it) }
 ```
 
-## 10. piece
+## 11. piece
 
-<!-- field-box id="piano_piece" index="9" -->
+<!-- field-box id="piano_piece" index="10" -->
 
 ### Narrative
 
@@ -368,7 +422,7 @@ From `code`
 A pattern on the piano. Atoms are note names or MIDI numbers; `,` stacks a chord.
 
 ```edn [field-box id="piano_piece" role="properties"]
-{"id" "piano_piece" "index" 9 "name" "piece" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "piece" "_tombstone" false "frame" #afield/rect [20.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_piece_code_.kt" "lines" 5 "characters" 307 "sha256" "a7e0f1d4e36b2870df16eaad9399633cccba474101f9466b0663de1bbf29ebc8"}]}
+{"id" "piano_piece" "index" 10 "name" "piece" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "piece" "_tombstone" false "frame" #afield/rect [20.0 760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_piece_code_.kt" "lines" 5 "characters" 307 "sha256" "a7e0f1d4e36b2870df16eaad9399633cccba474101f9466b0663de1bbf29ebc8"}]}
 ```
 
 ```kotlin [field-property box="piano_piece" name="code" path="piano_piece_code_.kt"]
@@ -379,9 +433,9 @@ showPianoAudio(r, "piece")
 displayOpen("piece")
 ```
 
-## 11. a4
+## 12. a4
 
-<!-- field-box id="piano_a4" index="10" -->
+<!-- field-box id="piano_a4" index="11" -->
 
 ### Narrative
 
@@ -390,7 +444,7 @@ From `code`
 A4 at velocity 0.5 for eight seconds, without the room: `./coopiano A4 0.5 8` in coopiano.
 
 ```edn [field-box id="piano_a4" role="properties"]
-{"id" "piano_a4" "index" 10 "name" "a4" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a4" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_a4_code_.kt" "lines" 9 "characters" 593 "sha256" "789c1bd2e57d62cfab2944b92a98b02cc19a73d66a26e19dbefc482dd63476d9"}]}
+{"id" "piano_a4" "index" 11 "name" "a4" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a4" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_a4_code_.kt" "lines" 9 "characters" 593 "sha256" "789c1bd2e57d62cfab2944b92a98b02cc19a73d66a26e19dbefc482dd63476d9"}]}
 ```
 
 ```kotlin [field-property box="piano_a4" name="code" path="piano_a4_code_.kt"]
@@ -405,9 +459,9 @@ displayOpen("spectrum")
 println("peak %.3f, %.1f s".format(r.peak, r.seconds))
 ```
 
-## 12. prepared live
+## 13. prepared live
 
-<!-- field-box id="piano_prepared_live" index="11" -->
+<!-- field-box id="piano_prepared_live" index="12" -->
 
 ### Narrative
 
@@ -417,7 +471,7 @@ A prepared piano on the audio engine: one bolt and one rattle across the keyboar
 soft and middle pedals. Slide the bolt while a chord rings.
 
 ```edn [field-box id="piano_prepared_live" role="properties"]
-{"id" "piano_prepared_live" "index" 11 "name" "prepared live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prepared live" "_tombstone" false "frame" #afield/rect [760.0 2560.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_prepared_live_code_.kt" "lines" 29 "characters" 1578 "sha256" "f14e39bbe81617b2841ffec3a64a538d99f8b442f3a5cc6b879de7a3b0cb8689"}]}
+{"id" "piano_prepared_live" "index" 12 "name" "prepared live" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prepared live" "_tombstone" false "frame" #afield/rect [760.0 2560.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_prepared_live_code_.kt" "lines" 29 "characters" 1578 "sha256" "f14e39bbe81617b2841ffec3a64a538d99f8b442f3a5cc6b879de7a3b0cb8689"}]}
 ```
 
 ```kotlin [field-property box="piano_prepared_live" name="code" path="piano_prepared_live_code_.kt"]
@@ -452,9 +506,9 @@ piano.play(pat("<[a2,e3] [f2,c3]> [e4 a4 c5 e5]"), cycles = 32, cps = 0.8)
 audio(piano, gain = 1f)
 ```
 
-## 13. midi
+## 14. midi
 
-<!-- field-box id="piano_midi" index="12" -->
+<!-- field-box id="piano_midi" index="13" -->
 
 ### Narrative
 
@@ -463,7 +517,7 @@ From `code`
 A MIDI clip written in code, with the sustain pedal, rendered to a WAV in one call.
 
 ```edn [field-box id="piano_midi" role="properties"]
-{"id" "piano_midi" "index" 12 "name" "midi" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "midi" "_tombstone" false "frame" #afield/rect [20.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_midi_code_.kt" "lines" 19 "characters" 781 "sha256" "3af41402d583888471eda75555120075abb67f1d41d728615e2391b330366238"}]}
+{"id" "piano_midi" "index" 13 "name" "midi" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "midi" "_tombstone" false "frame" #afield/rect [20.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_midi_code_.kt" "lines" 19 "characters" 781 "sha256" "3af41402d583888471eda75555120075abb67f1d41d728615e2391b330366238"}]}
 ```
 
 ```kotlin [field-property box="piano_midi" name="code" path="piano_midi_code_.kt"]

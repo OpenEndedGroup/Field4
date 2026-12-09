@@ -17,7 +17,7 @@ for (i in 0 until 360) {
     if (i % 83 == 0) x += 0.95f
     if (i % 127 == 0) x -= 0.8f
     raw += x
-    eg += gammaEvents(kotlin.math.abs(x))
+    eg += gammaEvents(abs(x))
     eb += betaEvents(x)
 }
 

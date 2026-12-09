@@ -47,7 +47,7 @@ module += "fur" to m
 renderer += "shell fur" to module
 
 val camera = Camera()
-camera.at = vec(0.0, 1.1, 1.7)
+camera.at = vec(0.0, 1.25, 1.95)
 camera.target = vec(0.0, 0.0, 0.0)
 m.p = camera.p
 m.m = camera.m
@@ -257,7 +257,7 @@ in the surface's uv coordinates, with the width measured in window pixels throug
 lighting gives a darkness from 0 to 6, and the shader blends the two tones either side of it. The
 [replay](agent_transcripts.md#gpu_demo_hatching) sets the box up:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/gpu_tech_demos/hatching.png" alt="a native render window holding a torus drawn in black pen strokes on cream paper, lit from the left. On the lit left side there are only a few long strokes running around the ring; towards the right and inside the hole the strokes get closer together and a second set crosses them, so the shadowed side reads as a dark crosshatch" wait="1" timeout="120" capture="native-window" native-wait-frames="6" trim-native=true graphics-context=true embed=true name="gpu-demos-hatching" max-width="700" macro-file="../../dev_docs/agents/transcripts/gpu_demo_hatching.yaml" capture-box="gpu_demo_hatching"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/gpu_tech_demos/hatching.png" alt="a native render window holding a cream torus against black, drawn in black pen strokes and lit from the left. On the lit left side there are only a few long strokes running around the ring; towards the right and inside the hole the strokes get closer together and a second set crosses them, so the shadowed side reads as a dark crosshatch" wait="1" timeout="120" capture="native-window" native-wait-frames="6" trim-native=true graphics-context=true embed=true name="gpu-demos-hatching" max-width="700" macro-file="../../dev_docs/agents/transcripts/gpu_demo_hatching.yaml" capture-box="gpu_demo_hatching"}
 // The controls; each push constant reads its variable every frame.
 var spacing = 32.0
 var strokeWidth = 3.0

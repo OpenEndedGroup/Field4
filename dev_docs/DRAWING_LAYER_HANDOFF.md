@@ -1,7 +1,9 @@
 # Drawing layer (Excalidraw) — handoff
 
-Status as of 2026-09-28: MVP on branch `excalidraw-layer` (commit `fc1655d96`), plus canvas zoom
-(see "Zoom" below), not merged.
+Historical handoff from 2026-09-28: it describes the initial MVP before it was integrated and
+before split panes. The current drawing layer is in `src/jsMain/kotlin/afield/app/canvas/drawingLayer.kt`;
+see [split panes](workspace/SPLIT_PANES_PLAN.md) and [notation](NOTATION.md) for current ownership.
+Treat the status, limitations and measurements below as a snapshot, not an open work queue.
 
 ## What it is
 

@@ -812,9 +812,9 @@ val output =
     FloatArray(96_000) { n ->
         val t = n / 48_000.0
         val x =
-            0.7 * kotlin.math.sin(2 * kotlin.math.PI * 220 * t + 0.31) +
-                0.48 * kotlin.math.sin(2 * kotlin.math.PI * 330 * t - 0.77) +
-                0.31 * kotlin.math.sin(2 * kotlin.math.PI * 550 * t + 1.13)
+            0.7 * sin(2 * PI * 220 * t + 0.31) +
+                0.48 * sin(2 * PI * 330 * t - 0.77) +
+                0.31 * sin(2 * PI * 550 * t + 1.13)
         input[n] = x.toFloat()
         bank.process(x.toFloat())
     }
@@ -827,11 +827,11 @@ fun spectrum(signal: FloatArray) =
         var re = 0.0
         var im = 0.0
         for (n in 48_000 until 96_000) {
-            val a = 2 * kotlin.math.PI * hz * n / 48_000.0
-            re += signal[n] * kotlin.math.cos(a)
-            im -= signal[n] * kotlin.math.sin(a)
+            val a = 2 * PI * hz * n / 48_000.0
+            re += signal[n] * cos(a)
+            im -= signal[n] * sin(a)
         }
-        hz to 2 * kotlin.math.hypot(re, im) / 48_000.0
+        hz to 2 * hypot(re, im) / 48_000.0
     }
 // One short chart per signal, with the five frequencies that matter ruled and labelled.
 fun spectrumChart(title: String, signal: FloatArray, tint: Vec4) = Chart(title = title, xLabel = "Hz").apply {

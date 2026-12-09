@@ -19,7 +19,8 @@ The only other flow in the tree was CPU and sparse (`opticalFlowLK` / `opticalFl
   `evaluate(reset)` between frames, blocking on a fence.
 - `opticalFlow(renderer, a, b, grid, backend = AUTO)` — HARDWARE when `supportsOpticalFlow`,
   PYRAMID otherwise. `OpticalFlow` itself only gained `: OpticalFlowOperation` and `override`s.
-  **The NVIDIA path has not been re-run since**: no NVIDIA device was available.
+  The NVIDIA path was not rerun in this Mac experiment: no NVIDIA device was available. See the
+  later NVIDIA investigation linked below for separate evidence.
 - `PyramidOpticalFlow` — fragment passes into `RenderToTexture`s, the same idiom the NV class
   uses for its conversion/unpack passes. It needs no storage images and no extension.
 
@@ -85,12 +86,11 @@ outliers < 2%) would have failed it.
 
 ## Traps
 
-- **`prop<SomeInterface>(x)` emits no import.** `importHelp.kt` builds its simple-name index from
-  ClassGraph's `allStandardClasses`, which excludes interfaces. The box then fails with
-  "Unresolved reference" in its preamble, and no Gradle gate sees it, because the library compiles.
-  The pingpong box spells `prop<afield.media.vision.OpticalFlowOperation>(flow)` in full for this
-  reason. Probable fix, not made (importHelp.kt was off-limits): scan `allClasses` with
-  interfaces included, then re-run the corpus gate.
+- **Interface import, fixed since this experiment.** At the time, `importHelp.kt` indexed
+  `allStandardClasses`, which excludes interfaces, so an unqualified `prop<SomeInterface>` could
+  fail in a box preamble. It now scans `allClasses`; consult that source for its current
+  collision and import rules. The experiment's original fully qualified spelling is no longer
+  a general requirement.
 - **Simple-name collisions also emit no import.** The first name, `DenseOpticalFlow`, collides
   with three OpenCV classes on Field's classpath. Hence `OpticalFlowOperation`.
 - **Cost direction.** Flow is first → second. With dx = +12, the samples with no correct match are

@@ -1149,8 +1149,8 @@ frames {
         val dx = c.at.x - c.target.x
         val dz = c.at.z - c.target.z
         val a = 0.01f
-        c.at.x = c.target.x + dx * kotlin.math.cos(a) - dz * kotlin.math.sin(a)
-        c.at.z = c.target.z + dx * kotlin.math.sin(a) + dz * kotlin.math.cos(a)
+        c.at.x = c.target.x + dx * cos(a) - dz * sin(a)
+        c.at.z = c.target.z + dx * sin(a) + dz * cos(a)
         frame()
     }
     tracer.paused = true
@@ -1184,8 +1184,8 @@ frames {
         val dx = c.at.x - c.target.x
         val dz = c.at.z - c.target.z
         val a = 0.01f
-        c.at.x = c.target.x + dx * kotlin.math.cos(a) - dz * kotlin.math.sin(a)
-        c.at.z = c.target.z + dx * kotlin.math.sin(a) + dz * kotlin.math.cos(a)
+        c.at.x = c.target.x + dx * cos(a) - dz * sin(a)
+        c.at.z = c.target.z + dx * sin(a) + dz * cos(a)
         frame()
     }
     tracer.paused = true
@@ -1266,8 +1266,8 @@ frames {
         val dx = c.at.x - c.target.x
         val dz = c.at.z - c.target.z
         val a = 0.01f
-        c.at.x = c.target.x + dx * kotlin.math.cos(a) - dz * kotlin.math.sin(a)
-        c.at.z = c.target.z + dx * kotlin.math.sin(a) + dz * kotlin.math.cos(a)
+        c.at.x = c.target.x + dx * cos(a) - dz * sin(a)
+        c.at.z = c.target.z + dx * sin(a) + dz * cos(a)
         frame()
     }
     tracer.paused = true

@@ -23,6 +23,11 @@ in the morning and an honest account of the night.
    `checkout`/commit inside `$REPO` (the primary working tree) or on `main` or
    on any user branch. All code work happens in fresh worktrees.
    All journal work happens in the journal worktree. That is the entire write surface.
+   **Never enqueue a branch** (`tools/land.py enqueue`, and nothing that calls it). Marc looks at
+   each branch's docs and demos in the morning, usually asks for another round, and only then
+   decides what lands; your recommendation and Step 6b's preview are how he does that. `land.py`
+   refuses an enqueue from this routine's run (`lands: no` in ROUTINE.md). On 2026-12-03 a resumed
+   run told to "land" enqueued five branches nobody had reviewed.
    **Worktree isolation is not automatic — it is cwd discipline.** Named worktrees share
    one git object store and one primary working tree; a shell's default cwd is `$REPO`
    (= `main`). A *bare* `git`/`mv`/`rm`/`git checkout -b` therefore silently mutates the
@@ -324,8 +329,12 @@ agent's cwd *inside* a worktree) — a little reviewability lost for real cwd is
 >    Co-Authored-By trailer for Claude. **Never park on a background job.** Run a long command
 >    in the foreground with a `timeout`, or check a background one explicitly. 2026-11-15: two
 >    agents reported "waiting on background work" at 07:10 and did nothing until a human noticed
->    at 13:22. The job had ended (one was a Zensical build wedged at "Build started"), and nothing
->    woke them.
+>    at 13:22. The job had ended, and nothing woke them.
+>    **A docs build is not hung at "Build started".** Zensical then renders for 1-4 minutes
+>    without a line of its own; `build_zensical_docs.py` prints a `zensical:` line every 20 s
+>    saying whether it is working, and stops and reports a real wedge itself. Wait for its exit
+>    and quote its `docs build failed:` line. 2026-12-06: three agents reported the build hung and
+>    one interrupted it, though every build left to run had finished.
 >    **Docs figures follow `DOCS_WRITING_RULES.md` 14a/14b:** plot with Field's own visualization
 >    as box code in `diffstatic` fences captured by the runner, never a Java2D generator in `src/`.
 >    Show the run's interesting state, cropped to content. 2026-11-15 sent two branches back for
@@ -610,11 +619,17 @@ In the journal worktree (`$JOURNAL`):
   to resume, naming what its last log shows. An expired-token death (HTTP 401) is handled the
   same way as a 429: resume, don't abandon. 2026-11-15 lost six hours on two branches because a
   progress check read commits and missed the timestamps.
-- **Before reporting a branch done, run the lander's cheap guards in its worktree:**
+- **Before reporting a branch done, run the lander's source-scanning guards in its worktree:**
   `generateCodebaseReference` (for any new `.kt`), then `./gradlew --continue checkKDocAttachment
-  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat checkBoxCodeCompiles citationGates`.
-  2026-11-15 branch 1 failed four of those five on first run: raw fences, a `listOf`, an unformatted
-  transcript and an unclassified transcript.
+  checkCodebaseReference checkBoxIdioms checkBoxCodeFormat citationGates`. 2026-11-15 branch 1 failed
+  four of five such guards on first run: raw fences, a `listOf`, an unformatted transcript and an
+  unclassified transcript. **Not `checkBoxCodeCompiles`, the smoke suite, or a full test run:** those
+  are the lander's, which runs them once per batch. On 2026-12-03 every agent ran
+  `checkBoxCodeCompiles` (an 8 GiB JVM, 15–40 minutes) in its own worktree at once; with the Kotlin
+  daemon that was 25 GiB of swap and load 150, and the lander's own tests timed out. Every
+  check or test build now waits for the machine's load slot (`tools/machine_loads.py`), so a heavy
+  guard you run yourself waits behind the lander's and holds up the other agents' after it. They run
+  when Marc lands the branch.
 - **A rate-limit death is NOT a failure; it is a pause.** If agents die with `HTTP 429 … session
   limit · resets <time>`, do not end your turn and wait for the human. Arm a wakeup for reset +
   ~2 min (for example a background `sleep` sized to the gap, which re-invokes you when it exits), then

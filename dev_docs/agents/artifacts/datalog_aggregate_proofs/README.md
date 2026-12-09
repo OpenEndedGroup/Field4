@@ -1,5 +1,10 @@
 # `#why` through an aggregate — a replayable box
 
+This is the 2026-08-30 experiment and its observed limitations, not a current transcript-runner
+contract. Current commands and verdicts are in [the transcript guide](../../OPERATION_TRANSCRIPT.md)
+and [backdoor reference](../../FIELD_BACKDOOR.md); in particular `open` now requires an existing
+document unless `--create` is supplied.
+
 `aggregate_proofs.yaml` builds two boxes: one derives facts through `sum`, `count` and `max` and
 asks `#why` about each of them, the other asks `#whynot` about facts that are absent. Those `#why`
 questions are the ones that used to answer *"derived in round N; no proof reconstructed"* — see the

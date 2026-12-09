@@ -14,8 +14,8 @@ python3 tools/routines.py configure nightly-ci --enabled yes --runner claude
 python3 tools/routines.py status
 ```
 
-Before the first night, open the page and check **This machine**: a Claude routine needs a sign-in
-that lasts, and [the page sets one up](#this-machine).
+Before the first night, check that the agents can sign in with nobody there: a Claude routine needs
+a sign-in that lasts, and [the LLMs page sets one up](llms.md#sign-in-for-scheduled-runs).
 
 For each routine that is due, the scheduler starts a fresh headless agent (or the routine's script),
 keeps the run's log, and leaves delivery to the landing queue.
@@ -30,59 +30,57 @@ shows where they fit among the tests, the landing queue and the docs build.
 | --- | --- | --- | --- |
 | `self-improve` | Reads the day's commits and your workspace, gives three agents an ambitious change each in its own worktree, and has a fourth judge them. In the morning there is a report and three branches to merge, continue or delete. | yes | 00:45 |
 | `consolidate` | The inward-facing twin of `self-improve`. Three agents work on what Field already has: a bridge between two systems, one shared form for several parallel ones, a system's missing feature, code quality with a number that moved, and docs that point at each other. It adds no new dependencies and takes no scout cards. | yes | 05:30 |
-| `nightly-ci` | Builds `main` from clean, fixes Kotlin warnings that are new since the last run, then runs the full docs build and the smoke catalog as the test suite. Fixes go on a branch of their own. | yes | 00:32 |
+| `nightly-ci` | Builds `main` from clean, fixes Kotlin warnings that are new since the last run, then runs the full docs build and the smoke catalog as the test suite. Fixes go on a branch of their own, which it lands through the queue. | yes | 00:32 |
 | `feel-bench` | Times first runs, reruns, edits and shader compiles 100 times over and compares them with your computer's baseline. It waits for the machine to go quiet first. | no | 23:00 |
-| `weekly-changelog` | Writes the week's entries for the What's New page and sends them to the [landing queue](landing_queue.md). | yes | Sundays 21:30 |
+| `weekly-changelog` | Writes the week's entries for the [What's New](changelog.md) page and sends them to the [landing queue](landing_queue.md). | yes | Sundays 21:30 |
 | `completion-corpus` | Re-harvests the completion-corpus fixtures from `main`'s transcripts and templates and sends any change to the [landing queue](landing_queue.md) ahead of nightly CI. | no | 21:00 |
 | `reap-worktrees` | Removes worktrees that are merged, clean and idle, and deletes rebuildable build output from idle ones. | no | every 4 hours |
+| `docs-voice` | Reads the public docs pages that are new or have grown since its last run, revises their prose for voice and for a clear path through the page, and lands the edits through the [landing queue](landing_queue.md). | yes | Saturdays 14:00 |
+| `docs-teaching-code` | Reviews new runnable examples and starting places for clarity, live editing and accurate API links, and lands its revisions through the queue. | yes | Wednesdays 14:00 |
 | `scout` | Collects the day's links from Hacker News, lobste.rs, a list of feeds and searches for topics Field already works on, reads every page that might matter, and writes a card for each one worth bringing into Field: what it is, what Field would add, the figures a version in Field must reproduce, and its license. Every three days the cards become a digest you answer with yes, no or later. | yes | 19:15 |
 
-None of the agent routines pushes, opens a pull request or commits on `main`. Each one leaves its
-work on branches for you to review, and `weekly-changelog` lands only through the queue. The
+None of the agent routines pushes, opens a pull request or commits on `main`. The routines that
+land (`nightly-ci`, `weekly-changelog`, `completion-corpus`, `docs-voice`, `docs-teaching-code`)
+land only through the queue. `self-improve` and `consolidate` never land anything: their work is
+speculative and usually wants another round, so each leaves branches, a recommendation for each
+(merge, continue or delete) and a preview of its docs or a demo Field for you to look at first.
+Their `ROUTINE.md` says `lands: no`, and `land.py enqueue` refuses inside their runs. Their heavy
+builds and tests, like everyone's, wait for the machine's
+[load slot](landing_queue.md#heavy-jobs-take-turns), so three agents at once take turns rather
+than filling the machine. The
 details, and the rules each run must follow, are in that routine's `ROUTINE.md` (for example [`routines/nightly-ci/ROUTINE.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/nightly-ci/ROUTINE.md)).
 
 ## The Routines page
 
-The page opens on the scheduler and on this machine's setup, then lists every routine beside the
-one you have chosen.
+The page opens on the scheduler, then lists every routine beside the one you have chosen.
 
-![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler; then This machine, where Claude Code signs in with a stored token for five routines and Codex with its own login for two, each with Test sign-in](assets/routines/overview.jpg)
+![The top of the Routines page: Field's scheduler running seven routines, last woken just now, with Reinstall and Stop the scheduler](assets/routines/overview.jpg)
 
 The scheduler's line names the routines it dispatches, when it last woke, and the variables it hands
 each run (by name only). **Reinstall** rewrites its `launchd` job and keeps those variables;
 **Stop the scheduler** retires the job and keeps your choices. A schedule clash, such as a routine
 that needs a quiet machine overlapping another, shows in yellow below.
 
-### This machine
+### Signing in
 
-This section lists each agent that the routines you turned on will use, and whether it can sign in
-with nobody there. Claude Code's everyday sign-in lapses after a few days, and a scheduled run cannot
-renew it, so a Claude routine needs a token that lasts a year:
-
-1. In a terminal, run `claude setup-token` and sign in in the browser it opens.
-2. Copy the token it prints. The terminal may wrap it onto a second line; copy both lines.
-3. Paste it into **This machine** and choose **Save and test**.
-
-Field keeps the token in the scheduler's job file, readable only by you, and hands it to every run,
-including one you start with **Run now**. It then asks Claude Code for one word, the way a scheduled
-run would. If Claude Code refuses the token, the Claude row turns red, says when and why, and opens
-the field for a new one, and it stays that way until a token passes. Codex signs in with what
-`codex login` stored. **Test sign-in** asks either agent again whenever you like; a Codex test is one
-short request, but Codex sends its whole instructions with it, about 20,000 tokens. A run that could
-not sign in reads "could not sign in" in its history, since it did nothing else.
+The agents a scheduled run starts sign in on the [LLMs page](llms.md#sign-in-for-scheduled-runs):
+Claude Code needs a token that lasts a year there, and **Test sign-in** asks either agent the way a
+scheduled run would. When an agent the routines you turned on use cannot sign in, a red line at the
+top of this page says which, for which routines, and links there. A run that could not sign in
+reads "could not sign in" in its history, since it did nothing else.
 
 ### Choosing when, and who runs it
 
 Choose a routine in the list, and its **Schedule & runner** tab is where you decide whether Field
 runs it on this machine, when, and with which agent.
 
-![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save at the top right; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
+![The Schedule & runner tab for Nightly CI: Field runs it is ticked, the schedule is 32 0 * * * (every day at 00:32), the runner claude, the model claude-opus-5-5 and the effort the agent's default, with Run now and Save; below, on black, what it runs as, its next run, its health, what schedules it (Field's scheduler, and a paused Claude scheduled task), what it is allowed and what it needs. The list on the left shows each routine's schedule, runner and recent runs](assets/routines/schedule.jpg)
 
 Turn on **Field runs it**, and set the time if the suggested one does not suit you; the line under
 the schedule reads it back in words. An agent routine also takes a runner (Claude Code, Codex or
 Field's own AI4), a model and a reasoning effort. A routine can recommend all three in its
 `ROUTINE.md`, and the recommendation shows in a field you leave empty; what you type wins, for this
-computer. **Save** and **Run now** are at the top right, and while a run is going **Run now**
+computer. **Save** and **Run now** sit beside the settings, and while a run is going **Run now**
 becomes **Stop this run**.
 
 The facts underneath say what it runs as and when it runs next, how its last run went and what
@@ -107,7 +105,7 @@ is on `main`.
 ### Reading what a run did
 
 The **Runs** tab lists every report and run log on this computer, newest first, with how each run
-ended and how long it took. The run going now is lit, with its clock and its bar; open its log and
+ended and how long it took; the list scrolls on its own, so the log you open stays close. The run going now is lit, with its clock and its bar; open its log and
 it follows the run as it writes.
 
 A Codex log opens folded. Codex's final answer comes first, as the outcome, and its messages along
@@ -123,12 +121,34 @@ journal:
 
 ![The Runs tab for Nightly CI with the night's journal report open: the heading Nightly AI-CI with the date, the verdict, the build and Kotlin warning sections, a triage table of three warnings with their class, the fix and whether it was verified, and the gate reds it fixed on its branch](assets/routines/report.jpg)
 
+### Picking a run up again
+
+Open a run's log, and two buttons sit above it. **Continue in Claude Code** (or **in Codex**)
+opens that run's own conversation again in a Field terminal page, in the folder it ran in, so you
+can ask what it was thinking or tell it to try something else; it signs in with the same token the
+run used. Every run started by Field's runner from 3 December on keeps its session for this.
+**Hand off to a new session** is for a run whose session is gone, or one too long to carry on
+usefully: it writes a brief of the run (how it ended, what it said last, the branches it names and
+what it left in its mailbox) and starts a fresh session of the same agent that reads the brief and
+begins by telling you what the run did.
+
+The same two are a command away: `python3 tools/routines.py resume <routine> <log>` and
+`python3 tools/routines.py handoff <routine> <log>`, where `<log>` is a run's log under
+`~/.afield/routines/<routine>/`.
+
+Picking up a failed or interrupted run also marks it **picked up**, so the health check stops
+raising it and you get no notification for it. That marks the run as taken over, not as finished
+successfully. If you carry on some other way, say with `claude -p --resume` in a terminal, mark it
+yourself with `python3 tools/routines.py picked-up <routine> <log>`.
+
 ### The mailbox
 
 A routine writes to you when a run reaches a decision that is yours: the scout's digest of idea cards
 every three days, or a branch it wants you to look at before it lands. On the **Mailbox** tab you
 can answer a message as a whole, or select a passage and write a note beside it, so each part gets
-its own answer. You can also write a message of your own.
+its own answer. A routine's message is written in Markdown and shown formatted; **raw** beside it
+shows the text as written, with your notes in the same places. You can also write a message of your
+own.
 
 Nothing you write acts at once. Your messages wait until that routine's next run, which reads them
 before it does anything else and marks them delivered: a reply to the scout's digest tonight is read
@@ -147,15 +167,17 @@ python3 tools/routines.py status
 
 ```diffstatic {data-lang=text}
 :::static
-feel-bench         every day at 23:00           command  last 2026-11-06: skipped: load never held under 4 before 04:50 (load 9.84)
-nightly-ci         every day at 05:02           agent    last 2026-11-06: main builds clean · 0 new warnings · docsGates green (10m13s) · …
-reap-worktrees     every 4 hours, at :20        command  no runs found
-self-improve       every day at 00:45           agent    last 2026-11-06: 3 merge / 0 continue / 0 delete
-weekly-changelog   Sundays at 21:30             agent    no runs found
-                   now: 18 landings on main not yet in an entry, 2026-11-04 .. 2026-11-06
+completion-corpus  every day at 21:00           command  last 2026-12-02: already current at 8e0ad65978
+                   recorded: Runner exited 0 (expected 2026-12-02T21:00:00+01:00; timezone Europe/Paris)
+                   scheduled here by: launchd
+feel-bench         every day at 23:00           command  last 2026-11-25: skipped: load never held under 4 before 23:51 (load 5.91)
+                   unscheduled: No scheduler found on this machine (expected 2026-12-02T23:00:00+01:00; timezone Europe/Paris)
+nightly-ci         every day at 00:32           agent    last 2026-12-03: …
+                   scheduled here by: Field scheduler
 ```
 
-If a routine that needs a quiet machine overlaps another routine at their suggested times,
+Each routine gets its last run, how that run's slot went (for example recorded, failed or
+unscheduled) and which scheduler runs it here. This excerpt is from 3 December. If a routine that needs a quiet machine overlaps another routine at their suggested times,
 `status` says so. A benchmark taken while three agents are compiling measures the agents.
 
 ## Running one from another scheduler
@@ -200,9 +222,11 @@ python3 tools/routines.py install feel-bench --harness cron
 This prints a line to add with `crontab -e`.
 
 Both `launchd` and `cron` run `tools/routines.py run <name>`. A routine that needs no agent runs
-its script directly. One that does is handed to the agent the landing queue uses, as a single
-session that may edit and run commands in your checkout. That is Claude Code unless you choose Codex
-([Which agent](landing_queue.md#which-agent)). Each run's output is kept in
+its script directly. One that does is handed to an agent as a single session that may edit and
+run commands in your checkout. The runner is the first of: `--runner` on that run, the registration
+chosen for the routine on the [LLMs page](llms.md) (or its **Runs on** here), the one chosen for
+**Routines**, `FIELD_AGENT`, the routine's own recommendation, then **Coding agent**, which is
+Claude Code until you choose Codex, Pi or Field AI4. Each run's output is kept in
 `~/.afield/routines/<name>/` for 30 days. To see what a run would start without starting it:
 
 ```diffstatic {data-lang=bash}
@@ -219,10 +243,12 @@ python3 tools/routines.py run nightly-ci --dry-run
 ## What they need
 
 The agent routines use your agent's allowance: `self-improve` runs three or four agents for up to
-four hours, and `nightly-ci` one agent for up to five. Both need the computer awake and on power.
+four hours, and `nightly-ci` one agent for up to four. Each routine's `runtime-hours` is also
+how late the scheduler will still start a slot it missed, say after the Mac slept. Both need the computer awake and on power.
 `nightly-ci` also needs the display on, because the docs build captures GPU output. Each run
 checks free disk space before it starts and skips the night if there is too little. That is 11 GiB
-for `self-improve` and 8 GiB for `nightly-ci`. A built worktree takes 2 to 16 GiB, so if you run
+for `self-improve` and `consolidate`, and 36 GiB for `nightly-ci`, whose docs build and captures grow
+a worktree by about 27 GiB. A built worktree takes 2 to 16 GiB, so if you run
 the agent routines, run `reap-worktrees` too.
 
 `feel-bench` compares each run with a baseline recorded on your computer. Until you have made one,
@@ -256,9 +282,13 @@ in its report. The file format, and how to add a routine of your own, are in [`r
 - [How Field Is Built](how_field_is_built.md#while-nobody-is-looking): where the routines sit among
   the tests, the landing queue and the docs build.
 - [The landing queue](landing_queue.md): how a routine's branches reach `main`.
+- [What's New](changelog.md): the entries `weekly-changelog` writes.
+- [Building and Testing](building_and_testing.md): the gates `nightly-ci` runs, and the
+  completion-corpus check that `completion-corpus` keeps current.
 - [`routines/README.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/README.md): the
   routine file format, the scheduler's configuration and how to add a routine of your own.
 - [`routines/MAILBOX.md`](https://github.com/OpenEndedGroup/Field4/blob/main/routines/MAILBOX.md):
   what a run may post to you, and how it reads your answers.
-- Next to build: a **Continue** button on a run, opening its Claude or Codex session again in a Field
-  terminal so you can pick up where it left off; and a handoff file for runs whose session is gone.
+- Open questions: a run's session is kept only from 3 December, so older runs can only be handed off;
+  Pi is not yet a routine runner, though it can resume sessions the same way; and **Continue** opens a
+  terminal of its own rather than a box on your canvas.

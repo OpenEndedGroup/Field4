@@ -164,7 +164,7 @@ operations:
                   val dolly = sin(time * dollySpeed) * dollyAmplitude
                   val yaw = sin(time * yawSpeed) * yawAmplitude
                   camera.at.set(initialEye).add(0f, 0f, dolly.toFloat())
-                  val cosYaw = kotlin.math.cos(yaw)
+                  val cosYaw = cos(yaw)
                   val sinYaw = sin(yaw)
                   direction.set(
                       (initialDirection.x * cosYaw + initialDirection.z * sinYaw).toFloat(),

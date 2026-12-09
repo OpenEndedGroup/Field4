@@ -291,6 +291,7 @@ nav:
       - Shapes from Constraints (Ceres): ceres.md
       - Moving Parts and Clearance: swept_clearance.md
       - Folding Hinged Cubes: hinged_cubes.md
+      - Rail Cube Layouts: rail_cube.md
       - The Pinwheel Calculator: pinwheel_calculator.md
       - Parametric CAD (SolidCraft): solidcraft.md
       - Exact Solids (springrep): springrep.md
@@ -300,6 +301,7 @@ nav:
       - Merge Trees & Contour Trees: contour_trees.md
       - Vector Field Topology: vector_field_topology.md
       - Mapper Graphs of Point Clouds: mapper.md
+      - Flag Complexes & Graph Reductions: flag_complexes.md
       - Principal Curves: principal_curves.md
       - Vectorizing Drawings (Polyvector): polyvector.md
       - Chaining Geometry Extensions: geometry_chains.md
@@ -381,6 +383,7 @@ nav:
     - Boolean Network Music Examples: boolean_network_music_examples.md
     - Wave Function Collapse Examples: wfc_examples.md
     - Spatial Artificial Life: alife_examples.md
+    - Busy Beavers: busy_beaver.md
     - Growing Neural Cellular Automata: growing_nca.md
     - Particle Lenia: particle_lenia.md
     - Braitenberg Vehicles with Memory: braitenberg_vehicles.md
@@ -535,6 +538,7 @@ nav:
     # front page links it too.
     - Agent Transcript Gallery: agent_transcripts.md
     - AI Overview: aiFeatures.md
+    - LLMs and Keys: llms.md
     - AI4's Built-in Tools: ai4_tools.md
     - Local AI: local_ai.md
     - Talking to AI4: voice_input.md

@@ -6,7 +6,7 @@ to 21/22, and lessons added nothing on top ([AI4_SEES_ITS_OUTPUT.md](AI4_SEES_IT
 
 ## The rubric and its guard
 
-`ToolDescriptionRubricTest` (`src/jvmTest/kotlin/afield/ai/core/`) registers the built-in tool set
+`ToolDescriptionRubricTest` (`src/jvmTest/kotlin/afield/ai/tools/`) registers the built-in tool set
 (`registerBuiltInAgentTools`) and reads each core request class's `@JsonClassDescription` and
 parameter descriptions through `ToolRegistry.coreToolClasses()`, which ignores availability gates.
 It asks four questions, each matched by a phrase class:
@@ -39,10 +39,11 @@ no source enumeration can reach them.
   `GetBoxPropertyRequest` fails on a missing property (it does not return empty text), and
   `StopBoxRequest` answers `success=false` while the box is still running.
 
-## What was rewritten
+## Initial rewrite
 
-The 13 box-graph and execution tools (`FieldGraphTools.kt`), `CompileKotlinRequest` and
-`CaptureRenderWindowRequest`: 15 tools, now at 4/4. The remaining 37 are in the register.
+The initial pass rewrote the 13 box-graph and execution tools (`FieldGraphTools.kt`),
+`CompileKotlinRequest` and `CaptureRenderWindowRequest`: 15 tools at 4/4. At that point the
+remaining 37 were in the register; consult the test for the current population.
 
 `CaptureRenderWindowRequest` was the one recurring misuse left after 09-30. Its description said
 "Use it for any visual request", and the model called it first on `draw-sun`, a task with no render
@@ -133,10 +134,12 @@ Each `data` object carries `rounds`, `inputTokens`, `cacheReadTokens`, `misuseCa
 rerun, and restore them. The backdoor rebuilds when source changed. Three repeats of six tasks take
 about 7 minutes.
 
-## Next
+## Follow-ups recorded in 2026-10-09
 
 - Rewrite the 35 tools in `NOT_YET_REWRITTEN`, and the 53 in `EXTENSIONS_NOT_YET_REWRITTEN`. The held-out tasks do not exercise them (only
   `ListContents` and `CodeUseQuery` appeared, once each in the base runs), so these held-out tasks
   cannot measure them; they need tasks that use them.
-- Anthropic reports cache reads separately from `input_tokens`, so on that bridge uncached input is
-  `inputTokens` itself, not the difference.
+- Anthropic's bridge result reports cache reads and writes separately from `inputTokens`, so that
+  result's `inputTokens` is uncached. The usage ledger normalizes its `inputTokens` to include
+  both cache components; subtract `cachedInputTokens` and `cacheWriteTokens` there. See
+  [AI4 request accounting](AI_REQUEST_ACCOUNTING.md).

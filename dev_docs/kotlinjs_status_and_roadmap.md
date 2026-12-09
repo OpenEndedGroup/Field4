@@ -1,8 +1,9 @@
 # KotlinJS (Kotlin → remote head): status & roadmap
 
 Companion to [`kotlin_to_js_spike.md`](kotlin_to_js_spike.md) (the compiler-pipeline spike). This
-doc captures where the **RemoteAR/Kotlin-in-the-head** work stands and the detailed plan for what's
-next. The work developed on `spike/kotlin-to-js-remotejs` is now landed on `main`.
+is the status and roadmap recorded in October 2026, not a current work queue. Check the owning
+source and tests before treating a roadmap item as open. The work developed on
+`spike/kotlin-to-js-remotejs` subsequently landed on `main`.
 
 ## Where we got to
 

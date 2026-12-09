@@ -51,8 +51,7 @@ Known limits:
 - A `charGrid` demo must be launched (`execution="launch"` in a docs fence), not just run.
 - The GPU boxes are shape mode only (no brightness ramp), store the glyph index in one byte (at most
   256 glyphs), and their `ink`/`background` assume an sRGB window.
-- `pos.add`/`normal.add` inside `m.set { }` in a shader box draws a `FIELD_SHADOWED_BY_RECEIVER`
-  warning ("'pos' here is MappedStructure.pos, not the 'pos' this box declares") on all three GPU boxes;
-  the box runs correctly. It comes from the moduleHere preamble, not from this code.
+- The original GPU boxes drew a false `FIELD_SHADOWED_BY_RECEIVER` warning from the moduleHere
+  preamble. The checker now ignores extension declarations; see `GPU_TECH_DEMOS.md`.
 - Not done: other alphabets (box drawing, Braille, single-stroke Hershey for pen plotting) with a
   measured edge-fidelity comparison, and a contrast x directional sweep.

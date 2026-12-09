@@ -49,7 +49,8 @@ const state = {
         releaseTimer: 0,
         warmed: false,
         hotkeyDownAt: 0,
-        hotkeyChorded: false
+        hotkeyChorded: false,
+        opening: null
 };
 
 function notify(message) {
@@ -64,36 +65,57 @@ function setMicState(target, recording, transcribing) {
         chat.root?.classList.toggle("ai-chat-voice-target", !!(recording || transcribing));
 }
 
+// Opening the mic awaits a permission check, getUserMedia and addModule. A quick tap cancels and
+// clears `recording`, so a second press can arrive mid-open; every caller therefore shares one
+// attempt (`state.opening`), and `state` only takes the stream/context/node once all of them exist.
+// Before this, two overlapping opens each wrote `state.context`, and the first built its node on the
+// second's not-yet-loaded context ("AudioWorklet does not have a valid AudioWorkletGlobalScope").
 async function openMic() {
         window.clearTimeout(state.releaseTimer);
-        if (state.stream && state.context) {
+        if (state.node && state.context) {
                 if (state.context.state === "suspended") await state.context.resume();
                 return;
         }
+        if (!state.opening) {
+                state.opening = createMic().finally(() => { state.opening = null; });
+        }
+        await state.opening;
+}
+
+async function createMic() {
         const access = await window.fieldElectron?.microphoneAccess?.();
         if (access === "denied" || access === "restricted") {
                 throw new Error("macOS is blocking Field4 from the microphone. Turn it on in System Settings → Privacy & Security → Microphone, then restart Field4.");
         }
+        let stream;
         try {
-                state.stream = await navigator.mediaDevices.getUserMedia({
+                stream = await navigator.mediaDevices.getUserMedia({
                         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
                 });
         } catch (error) {
                 throw new Error(microphoneHelp(error));
         }
-        state.context = new AudioContext({ sampleRate: SAMPLE_RATE });
-        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+        let context = null;
         try {
-                await state.context.audioWorklet.addModule(url);
-        } finally {
-                URL.revokeObjectURL(url);
+                context = new AudioContext({ sampleRate: SAMPLE_RATE });
+                const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+                try {
+                        await context.audioWorklet.addModule(url);
+                } finally {
+                        URL.revokeObjectURL(url);
+                }
+                const source = context.createMediaStreamSource(stream);
+                const node = new AudioWorkletNode(context, "field-voice-capture");
+                node.port.onmessage = (event) => {
+                        if (state.recording) state.chunks.push(event.data);
+                };
+                source.connect(node);
+                Object.assign(state, { stream, context, source, node });
+        } catch (error) {
+                stream.getTracks().forEach((track) => track.stop());
+                context?.close();
+                throw error;
         }
-        state.source = state.context.createMediaStreamSource(state.stream);
-        state.node = new AudioWorkletNode(state.context, "field-voice-capture");
-        state.node.port.onmessage = (event) => {
-                if (state.recording) state.chunks.push(event.data);
-        };
-        state.source.connect(state.node);
 }
 
 function microphoneHelp(error) {
@@ -156,6 +178,8 @@ async function start(target) {
         warmWorker();
         try {
                 await openMic();
+                // A tap cancelled while the mic was opening: its release timer may already have run.
+                if (!state.recording) scheduleMicRelease();
         } catch (error) {
                 state.recording = false;
                 setMicState(target, false, false);

@@ -618,6 +618,12 @@ v.xy += particleShapeForce2D(b, 0.1, 0.02, false);
 For a rotated or moved shape, transform the particle into the shape's frame first and rotate the
 returned force back.
 
+To colour particles by where each one's speed falls among all of them, rather than against a speed
+you picked, give the compute shader a StackSL slot: `input z rank palette` ranks each particle
+against last frame's speeds, and `.z>p90` picks out the fastest tenth however fast that is.
+[A million particles](stacksl_examples.md#a-million-particles) runs that scene; the box needs a
+`fieldStatsHere(...)` block before `computeModuleHere`.
+
 ## Texturing
 
 Textures add another reflected resource. The shader declares a sampler named `bbc`; Kotlin creates a `LoadedTexture` property with the same name and transfers it before drawing.
@@ -703,7 +709,7 @@ bbc2.transferNow()
 var bbc3 = LoadedTexture("public/docs/assets/afield_four_graphics/spiral-texture.png")
 bbc3.transferNow()
 
-var asArray: Array<ImageView> = arrayOf(bbc.imageView, bbc2.imageView, bbc3.imageView)
+var asArray: Array<ImageView> = [bbc.imageView, bbc2.imageView, bbc3.imageView]
 
 prop<Array<ImageView>>(ta) = asArray
 
@@ -1517,25 +1523,29 @@ KosmicKrisp, over three frames:
 
 | Scene | Calls, unbatched | Batched per pass | Carried across passes | Render-graph calls |
 | --- | --- | --- | --- | --- |
-| aperture chain (`four_pass_chain`) | 110 | 83 | 42 | 42 |
-| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 155 | 153 |
+| aperture chain (`four_pass_chain`) | 110 | 83 | 50 | 42 |
+| fluid + jump flood (`four_simulation_chain`) | 330 | 304 | 161 | 153 |
 | particles (`gpu_state`, a ComputeMesh) | 12 | 14 | 14 | 9 |
 
-"Before" is one call per attachment, which is how `RenderToTexture` recorded its transitions until
-this section was written. It now gathers one pass's transitions into a single call, which removed a
-quarter of the calls in the aperture chain. The remaining gap is between passes. Setting
-`BarrierRecorder.carryPostRenderBarriers = true` closes it: a pass's closing transitions are held
-until the next pass's opening ones join them, and anything else recorded first sends them out
-early. That reaches the render-graph count on both chains and leaves the picture pixel-identical.
-It is off by default. Code that records a Vulkan command between two passes without reporting it
-would run ahead of the held barriers, and a render graph would know the pass order instead of
-guessing it. That is not hypothetical: the first version of carrying left identical pixels and 50
-validation errors in three frames, because the held transitions went out inside the next rendering
-instance. With that fixed and the validation layer on, both chains above carry with no errors and
-no pixel difference. The particle scene barely uses render targets, so batching does nothing there: its
-call count changes from frame to frame with what the frame happens to record.
-Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as much spread between repeats as between modes. None of the captured barriers use the catch-all `ALL_COMMANDS` or `MEMORY_*` masks. Every
-one is needed; the only waste is in how they are grouped into calls.
+The unbatched column counts one call per attachment. `RenderToTexture` now gathers one pass's
+transitions into a single call, removing a quarter of the calls in the aperture chain. The remaining
+gap is between passes. Carrying closes most of it, and it is on by default
+(`BarrierRecorder.carryPostRenderBarriers`): a pass's closing transitions are held until the next
+pass's opening ones join them, and anything else recorded first sends them out early. A render graph
+would know the pass order; Field does not, and code that records a Vulkan command between two passes
+without reporting it would run ahead of the held barriers. So only a pass rendered from one of the
+loops that walk a list of targets (a renderer's or target's pre-targets, a module's `before` list,
+chained targets) may hold its transitions, and that loop sends them out before any target that is
+not a plain render-to-texture pass: ray tracing, video, ImGui, a simulation's own dispatches. That
+flush is why the carried column sits a little above the render-graph one. With Vulkan validation
+enabled, both chains above and the canonical graphics lessons carry with no errors and the same
+picture. The particle scene barely uses render targets, so batching does nothing there; its call
+count changes from frame to frame with what the frame happens to record.
+
+Frame time did not change measurably in any of the three modes: 10 to 14 ms per frame, with as
+much spread between repeats as between modes. None of the captured barriers use the catch-all
+`ALL_COMMANDS` or `MEMORY_*` masks. Every one is needed; the only waste is in how they are
+grouped into calls.
 
 The method is Patrick Ahrens' [Practical, efficient render
 graphs](https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/), written for the
@@ -1939,6 +1949,148 @@ What decides it is the Reynolds number, speed times cylinder width over viscosit
 `stepsPerFrame = 8` runs eight lattice steps a frame. The method is only accurate while the fluid moves well under a site per step, so at one step a frame a gust takes thousands of frames to cross the window. `previewMode` chooses what you see: `CURL` is vorticity, `DYE` the dye alone, `SPEED` and `VELOCITY` the flow, `COMPOSITE` the dye lit by the flow. It is read every frame, so assigning `lbm.settings.previewMode` from another box changes the view without restarting anything, and so does every other setting except the sizes.
 
 The box's `fragment` tab holds one step of the method, all nine populations written to three attachments of one ping-pong target in a single pass, and editing it re-runs the fluid.
+
+## Smoke in a box: a pressure solve { #box-of-smoke }
+
+[`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) is smoke rising in a closed box, by the stable-fluids method. The lattice Boltzmann fluid above is slightly compressible and never solves for pressure; this one is incompressible, and the pressure solve is most of the work. Each frame the velocity is carried along by itself, heat pushes it up and the smoke's weight pulls it down, and vorticity confinement puts back some of the swirl that the grid smooths away. That velocity is not divergence-free: some cells now have more flowing in than out. A divergence pass measures that, a number of Jacobi sweeps solve for the pressure whose gradient cancels it, and a projection pass subtracts the gradient. Last, the smoke's density and temperature are carried along by the corrected velocity, and an emitter at the bottom adds more. This box builds one and puts sliders on it:
+
+```diffstatic {data-lang=kotlin}
+/*
+Smoke rising in a closed box. Every frame the velocity is carried along by itself,
+pushed up by heat and down by the smoke's weight, and then made divergence-free by
+a pressure solve: the Jacobi sweeps find the pressure whose gradient cancels every
+cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
+behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
+The grid is 256 x 384 cells, half the window's pixels on each side.
+*/
+prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+    width = 256
+    height = 384
+    pressureIterations = 40
+}
+
+// this installs the editable velocity step in this box's fragment tab
+smoke.installInto()
+
+slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
+    smoke.settings.pressureIterations = it.toInt()
+}
+// 0 Jacobi sweeps, 1 multigrid V-cycles (two per frame by default)
+slider("pressure solver", min = 0.0, max = 1.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.pressureSolver = SmokePressureSolver.entries[it.toInt()]
+}
+slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
+    smoke.settings.buoyancy = it.toFloat()
+}
+slider("vorticity confinement", min = 0.0, max = 1.0, step = 0.01, initialValue = 0.25) {
+    smoke.settings.vorticity = it.toFloat()
+}
+// 0 smoke, 1 density, 2 temperature, 3 velocity, 4 pressure, 5 divergence, 6 curl
+slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
+    smoke.settings.view = SmokeView.entries[it.toInt()]
+}
+```
+
+The [`box_of_smoke`](agent_transcripts.md#box_of_smoke) starting point builds it with its renderer. The emitter is a hot, dense jet near the floor that sways slowly from side to side. The first smoke it releases rolls up into a mushroom cap; within a few hundred frames the box is full of billowing smoke, still fed from below:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="smoke_renderer" transcript="dev_docs/agents/transcripts/box_of_smoke.yaml" screenshot="assets/afield_four_graphics/box-of-smoke.png" wait="20" timeout="240" native-wait-frames="4" embed=true hidden=true name="four-box-of-smoke" alt="billowing grey smoke filling most of a dark box, fed by a bright yellow-orange jet near the floor"}
+// The transcript built the renderer and the smoke and launched them;
+// this waits for the plume to rise and captures the window.
+```
+
+How well the projection works can be measured. `measureDivergence()` reads back one frame's velocity before and after its projection, recomputes the divergence of both on the CPU, and checks the GPU's own divergence pass against that. A box beneath the smoke box does it for a sweep of Jacobi counts, each starting from zero pressure, and then for the running setting, which starts each frame from the previous frame's pressure:
+
+```diffstatic {data-lang=kotlin}
+val sweeps = [0, 1, 4, 16, 40, 160]
+val running = smoke.settings.pressureIterations
+
+frames {
+    val rows = mutableListOf<SmokeDivergenceReport>()
+    for (n in sweeps) {
+        smoke.settings.warmStart = false
+        smoke.settings.pressureIterations = n
+        repeat(3) { frame() }
+        rows += smoke.measureDivergence().await()
+    }
+    smoke.settings.warmStart = true
+    smoke.settings.pressureIterations = running
+    repeat(60) { frame() }
+    rows += smoke.measureDivergence().await()
+    rows.forEach { println("$it") }
+}
+```
+
+In one run on an Apple M1 Max, the RMS divergence went from 2.5e-2 with no sweeps to 7.3e-3 after 16 cold sweeps, 4.4e-3 after 40 and 1.9e-3 after 160: Jacobi removes the small ripples at once and the large-scale imbalance only slowly, so a cold solve gains about a factor of six even at 160 sweeps. Starting from last frame's pressure changes that. With the same 40 sweeps, warm, the divergence fell from 1.6e-2 to 6.2e-4, a factor of 26, because the slow part of the answer barely changes from one frame to the next. The GPU divergence pass agreed with the CPU's to 1.2e-7. That is why `warmStart` is on by default, and why the `pressure sweeps` slider can go well below 40 before the smoke starts to look compressible.
+
+### Multigrid instead of Jacobi { #box-of-smoke-multigrid }
+
+The slow part of a Jacobi solve is the large-scale part, because each sweep only moves information one cell. Multigrid deals with it on coarser grids. Set `pressureSolver = SmokePressureSolver.MULTIGRID` (the `pressure solver` slider) and each frame runs `multigridCycles` V-cycles instead of `pressureIterations` sweeps. A V-cycle smooths the pressure with a couple of weighted Jacobi sweeps, sums what is left of the error onto a grid half the size, and repeats that down to a grid a few cells across, where plain sweeps finish the job. Then it interpolates each correction back up, adding it to the grid above and smoothing again. Every grid uses the same mirrored walls, and on the full grid the smoothing is the Jacobi pass itself. `pressureMilliseconds` reports how long the pressure passes take on the GPU, measured with timestamps once every 60 frames. A third box beneath the smoke box compares the solvers from a cold start, where every frame solves from zero pressure. It plots the divergence each setting leaves against the GPU time its pressure passes take. Then it turns warm-starting back on and quadruples the buoyancy for one frame, to see how well last frame's pressure helps after a sudden change:
+
+```diffstatic {data-lang=kotlin}
+val jacobi = [10, 20, 40, 80, 160]
+val cycles = [1, 2, 3, 4]
+val s = smoke.settings
+val running = s.pressureSolver to s.pressureIterations
+
+frames {
+    suspend fun measure(solver: SmokePressureSolver, n: Int): Pair<SmokeDivergenceReport, Double> {
+        s.warmStart = false
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(65) { frame() }
+        val ms = (1..3).map {
+            repeat(61) { frame() }
+            smoke.pressureMilliseconds ?: Double.NaN
+        }
+        return smoke.measureDivergence().await() to ms.sorted()[1]
+    }
+    val j = jacobi.map { measure(SmokePressureSolver.JACOBI, it) }
+    val m = cycles.map { measure(SmokePressureSolver.MULTIGRID, it) }
+    (j + m).forEach { (r, ms) -> println("$r; GPU %.2f ms".format(ms)) }
+
+    s.warmStart = true
+    for ((solver, n) in [SmokePressureSolver.JACOBI to 40, SmokePressureSolver.MULTIGRID to 2]) {
+        s.pressureSolver = solver
+        if (solver == SmokePressureSolver.MULTIGRID) s.multigridCycles = n else s.pressureIterations = n
+        repeat(120) { frame() }
+        val steady = smoke.measureDivergence().await()
+        val buoyancy = s.buoyancy
+        s.buoyancy = buoyancy * 4
+        val jump = smoke.measureDivergence().await()
+        s.buoyancy = buoyancy
+        println(
+            "warm ${solver.name.lowercase()} $n: steady ${"%.2e".format(steady.rmsAfter)}, buoyancy x4 ${"%.2e".format(jump.rmsAfter)}",
+        )
+    }
+    s.pressureSolver = running.first
+    s.pressureIterations = running.second
+
+    val chart = Chart(
+        title = "divergence left for the GPU time spent",
+        xLabel = "pressure passes, GPU ms",
+        yLabel = "rms divergence after",
+        note = "cold start, 256 × 384",
+    ).also { it.yKind = ScaleKind.LOG }
+        .line("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .points("Jacobi, 10 to 160 sweeps", j.map { it.second }, j.map { it.first.rmsAfter.toDouble() })
+        .line("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+        .points("multigrid, 1 to 4 V-cycles", m.map { it.second }, m.map { it.first.rmsAfter.toDouble() })
+    display("solvers", chart)
+    displayOpen("solvers")
+}
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/box-of-smoke-solvers.png" capture="box" open-outputs="true" padding="12" wait="2" timeout="480" embed=true hidden=true name="four-box-of-smoke-solvers" macro-file="../../dev_docs/agents/transcripts/box_of_smoke.yaml" run-box="smoke_solvers" capture-box="smoke_solvers" execution="launch" wait-output="true" wait-output-kind="display" alt="a log-scale chart titled divergence left for the GPU time spent: the blue Jacobi line, 10 to 160 sweeps, falls slowly from about 1e-2 at half a millisecond to 1.9e-3 at 7.8 ms, while the green multigrid line, 1 to 4 V-cycles, drops about a decade per point, from 3.8e-3 at 2.2 ms to 8.2e-6 at 13 ms"}
+// the transcript builds the smoke boxes; this launches the comparison box and captures its chart.
+```
+
+In that run on an Apple M1 Max, Jacobi gains slowly: 10 sweeps leave an RMS divergence of 9.7e-3, and 160 sweeps leave 1.9e-3 for 7.8 ms of GPU time. Each V-cycle cuts what is left by seven to ten times: one leaves 3.8e-3 in 2.2 ms, two leave 4.4e-4 in 5.9 ms, and four leave 8.2e-6 in 13 ms. So two V-cycles leave a quarter of what 160 sweeps leave, in less time. Each time is the median of three samples; the same setting still varies by about 2× from one run to the next.
+
+Warm-started, the gap is smaller but still there: 40 Jacobi sweeps held the divergence at 1.1e-3, and two V-cycles at 1.1e-4. A sudden change did not widen it. Quadrupling the buoyancy for one frame moved Jacobi's to 1.14e-3 and multigrid's to 1.10e-4, so last frame's pressure stays a good start even then. Jacobi remains the default; switch to multigrid when you want less divergence for the GPU time. The divergence left over is part of what tips the plume's swirls from centres into foci in its [flow topology](vector_field_topology.md#flow-from-a-simulation). The `alife.smoke.multigrid` test runs both solvers on this grid and checks the cold-start ordering: each V-cycle leaves at most a third of what the one before left, two leave under a quarter of what 40 sweeps leave, and four under a twentieth of what 160 leave.
+
+The box's `fragment` tab holds the velocity step, advection, buoyancy and confinement in one pass, and editing it re-runs the smoke. The divergence, Jacobi and projection passes use the same stencils as the `four.gpu-probe.pressure-chain` test, which checks them on a fixed grid without the rest of the simulation.
+
+`smoke.readFlow()` copies one frame's velocity and density back as images, which is how the plume's critical points and separatrices are found in [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
 
 ## A forest fire { #forest-fire }
 
@@ -2804,9 +2956,9 @@ Nanite, the geometry system Karis, Stubbe and Wihlidal described at SIGGRAPH 202
 coarse. `afield.geometry.mesh.ClusterLod` builds the same structure and picks the clusters to draw.
 
 Below, 1,024 rocks of a million triangles each, a billion triangles in all, drawn by task and mesh
-shaders while the camera flies low over them. Colour is the level of the DAG each patch is drawn
-from: red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level
-coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
+shaders while the camera flies low over them. The clusters form a directed acyclic graph (DAG),
+with each level a coarser version of the mesh. Colour shows which level each patch is drawn from:
+red is level 0, the original mesh; orange, yellow, green, cyan and blue are each a level coarser, so the colours run from warm on the nearest rocks to cool on the farthest. The counters in
 the corner are read back from the GPU every frame:
 
 ```diffstatic_runner {data-lang=kotlin capture="native-window" capture-profile="linux-nvidia" capture-box="lod_field" transcript="dev_docs/agents/transcripts/docs_capture/nanite_cluster_lod_field_video.yaml" video="assets/afield_four_graphics/cluster-lod-field.mp4" video-width="960" video-crf="33" duration="16" wait="2" timeout="900" embed=true hidden=true name="cluster-lod-field" alt="A camera flying low over a field of lumpy rocks that stretches to the horizon, the nearest rocks red and orange with fine surface detail, farther ones yellow and green, the most distant cyan and blue. Counters in the top-left corner read about a billion source triangles, a few million triangles drawn, and a frame rate of several hundred frames a second."}
@@ -3039,6 +3191,11 @@ at 12. The task shader makes the cut again every frame, so moving the camera or 
 nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
 which is how the box prints it when the slider moves.
 
+A task or mesh shader can also measure what it handles: a StackSL slot in either stage records into
+the box's `fieldStats` block like a compute shader does, one value per invocation, and its population
+words compare each value with last frame's
+([In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader)).
+
 ### A billion triangles { #cluster-lod-billion }
 
 The rock field at the top of this section is one DAG shared by many instances.
@@ -3069,9 +3226,9 @@ pass:
 A **Brute force** checkbox sets the threshold to zero, which keeps every original cluster: each
 visible rock at full detail; the table at the top of this section compares the two.
 
-At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks overlap rocks many deep. Culling
-the rocks hidden behind nearer ones, which Nanite does with a depth pyramid from the previous
-frame, is the next thing that would pay off here; this box does not do it yet.
+At one pixel the cut still draws 15 million triangles into a 1.2-million-pixel window: rocks
+overlap many deep. This box draws rocks hidden behind nearer ones too. Nanite culls those using a
+depth pyramid from the previous frame.
 
 The renderer box of this starting point sets `Options.vsync = false`, so the frame rate shows the
 GPU's work rather than the display's presentation.
@@ -3134,10 +3291,12 @@ For experimental area lights, Vulkan ray-query shadows and optional RTXDI resamp
 - [Ray Tracing Examples](ray_tracing_examples.md): a ray-traced image built up from a ray-generation shader.
 - [Compute your ray-traced geometry](computed_ray_geometry.md): a compute shader writes the triangles the ray tracer sees.
 - [Ray Reconstruction](ray_reconstruction.md): denoising RTXDI samples into a stable image.
-- [Field Probes](field_probes.md): instrumenting shaders that have no `println`.
+- [Classic GPU tech demos](gpu_tech_demos.md): shell fur, hatching by tone, layered car paint and shading taken apart into six steps, each one box beneath a renderer.
+- [Field Probes](field_probes.md): instrumenting shaders that have no `println`; StackSL's [population statistics](stacksl_examples.md#population-statistics) use the same `fieldStats` block from compute, vertex, fragment, mesh and task shaders.
 - [CUDA Beside the Renderer](cuda.md): particles moved by a CUDA kernel in the renderer's own buffer, on Linux with an NVIDIA GPU.
 - [WebRTC Streams](webrtc.md): publishing a render as a live video stream, and sampling other streams as textures.
 - [Stereo RTT composite](stereo_rtt_composite.md): a small scene you can change while wearing a headset.
+- [Engraved maps in three dimensions](engraved_atlas.md#in-three-dimensions): a terrain block textured with a CPU-computed shaded relief through a `StreamingTexture`.
 
 These examples cover the low-level pieces: modules, meshes, buffers, cameras, compute dispatch,
 textures, offscreen targets, shader includes and templating, and the debugging tools. Once that

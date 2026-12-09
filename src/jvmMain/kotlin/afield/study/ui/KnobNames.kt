@@ -154,8 +154,8 @@ internal object KnobNames {
     }
 
     private fun request(language: String, about: String, source: String, knobs: List<StudyKnob>): Pair<String, Map<Int, String>> {
-        val model = Ai4ModelDefaults.envOrDefault("AFIELD_AI_KNOB_NAMES_MODEL", Ai4ModelDefaults.fastModel())
-        val bridge = createLlmBridge(model, SilentLog, LlmReasoningEffort.LOW)
+        val model = Ai4ModelDefaults.envOrDefault("AFIELD_AI_KNOB_NAMES_MODEL", Ai4ModelDefaults.modelFor("ai4.knob-names"))
+        val bridge = createLlmBridge(model, SilentLog, LlmReasoningEffort.LOW, use = "ai4.knob-names")
         val state = bridge.startThread(fileKey = "ai4:knob-names", fileText = "", instructions = "Return only the requested JSON. Do not call tools.")
         val text = bridge.send(state, prompt(language, about, source, knobs), maxOutputTokens = 200L + 24L * knobs.size, maxToolRounds = 0).text
         return model to parse(text, knobs.map { it.index }.toSet())

@@ -13,7 +13,7 @@ yardstick.
   OIDN Metal (61 ms) and 1.4× slower than native OIDN CPU (~495 ms). That is fine for "denoise once when the
   trace settles", but not yet interactive.
 
-Nothing is landed or committed. Files:
+At the time of this spike the work was uncommitted. The current source includes:
 
 - `src/jvmMain/kotlin/afield/media/reconstruction/OidnCompute.kt`: `.tza` loader and `OidnComputeDenoiser`.
 - `OidnComputeSpike.kt`: the harness.
@@ -240,9 +240,11 @@ Three concrete uses, in order of payoff:
 3. **Libraries on top of 2:** cuBLAS/cuDNN, or ONNX Runtime's CUDA provider, sharing memory with
    the renderer.
 
-## What's left before productising
+## Productisation notes from the spike
 
-Roughly in order of value.
+These are the spike's proposed next steps, roughly in order of value, not a current backlog.
+For example, the weights are now tracked under `src/commonMain/resources/vendor/oidn-webgpu/0.6.0/`,
+and `OidnImageSourceSmoke` exists. Check the current implementation before taking up an item.
 
 0. **NVIDIA:** 5.3 ms, ahead of native CUDA OIDN's `quality=high` (6.5 ms) but behind
    `quality=balanced` (4.9 ms). What remains:
@@ -273,8 +275,8 @@ Roughly in order of value.
    - **Guides:** should come from the tracer itself rather than through `enableFrameOutput`, which refuses glass
      and media. The guides are what limit this to opaque scenes, not the network.
    - **Accessor:** replace `accumulationBuffer` with a proper accessor.
-4. **Weights:** ship `rt_hdr_alb_nrm.tza` (1.8 MB, Apache-2.0) in Field's own resources. It currently lives
-   only on the unmerged `claude/three-webgpu-spike` branch.
+4. **Weights:** the spike proposed shipping `rt_hdr_alb_nrm.tza` (1.8 MB, Apache-2.0) in Field's
+   resources; it is now tracked in the vendored resource directory noted above.
    - **Variants:** `rt_hdr` (no guides) and `rt_ldr*` load through the same code. The large UNet (`rt_*_large`)
      needs only its graph list.
    - **`cleanAux`:** `cleanAux` prefiltering would reuse the same network.

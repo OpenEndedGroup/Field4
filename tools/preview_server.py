@@ -56,21 +56,85 @@ def registry_path() -> Path:
     return Path(override) if override else Path.home() / ".field4" / "preview-servers.json"
 
 
+# How long to wait for the registry lock before giving up (FIELD4_PREVIEW_LOCK_TIMEOUT overrides it,
+# in seconds). The longest legitimate hold is a `stop` ending several Fields at up to 30 s each.
+# The wait used to have no limit: on 2026-12-03 the reaper's `stop --older-than-hours 16` waited
+# 82 minutes, printed nothing, and left no record of what held the lock.
+DEFAULT_LOCK_TIMEOUT = 600.0
+LOCK_REPORT_EVERY = 30.0
+
+
+def lock_timeout() -> float:
+    with contextlib.suppress(KeyError, ValueError):
+        return float(os.environ["FIELD4_PREVIEW_LOCK_TIMEOUT"])
+    return DEFAULT_LOCK_TIMEOUT
+
+
+def lock_holder(lock) -> str:
+    """Who holds the lock, from the record its holder wrote into the lock file."""
+    lock.seek(0)
+    try:
+        record = json.loads(lock.read() or "null")
+    except json.JSONDecodeError:
+        record = None
+    if not isinstance(record, dict) or "pid" not in record:
+        return "a holder that left no record (an older preview_server.py?)"
+    pid = int(record["pid"])
+    since = time.strftime("%H:%M:%S", time.localtime(float(record.get("since", 0))))
+    running = command_of(pid)
+    state = f"running `{running}`" if running else "no longer running"
+    return f"pid {pid} (`{record.get('command', '?')}`, holding it since {since}; {state})"
+
+
 @contextlib.contextmanager
 def locked_registry():
-    """Yield the registry's entries for editing; whatever the list holds afterwards is written back."""
+    """Yield the registry's entries for editing; whatever the list holds afterwards is written back.
+
+    The lock file holds a record of its current holder, so a process that has to wait can say who
+    it is waiting for, and gives up after lock_timeout() seconds instead of waiting forever.
+    """
     path = registry_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path.with_suffix(".lock"), "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    # Opened without truncating: "w" would wipe the holder's record before we even ask for the lock.
+    with os.fdopen(os.open(path.with_suffix(".lock"), os.O_RDWR | os.O_CREAT, 0o644), "r+") as lock:
+        started = time.monotonic()
+        deadline = started + lock_timeout()
+        next_report = started
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                now = time.monotonic()
+                if now >= deadline:
+                    raise SystemExit(f"preview_server: gave up after {now - started:.0f} s waiting for "
+                                     f"{path.with_suffix('.lock')}, held by {lock_holder(lock)}")
+                if now >= next_report:
+                    print(f"preview_server: waiting for the registry lock ({now - started:.0f} s so far), "
+                          f"held by {lock_holder(lock)}", file=sys.stderr, flush=True)
+                    next_report = now + LOCK_REPORT_EVERY
+                time.sleep(0.2)
+        if time.monotonic() - started >= 1.0:
+            print(f"preview_server: got the registry lock after {time.monotonic() - started:.0f} s",
+                  file=sys.stderr, flush=True)
+        lock.seek(0)
+        lock.truncate()
+        lock.write(json.dumps({"pid": os.getpid(), "command": " ".join(["preview_server.py", *sys.argv[1:]]),
+                               "since": time.time()}))
+        lock.flush()
         try:
-            entries = json.loads(path.read_text()) if path.exists() else []
-        except json.JSONDecodeError:
-            entries = []
-        yield entries
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(entries, indent=2) + "\n")
-        tmp.replace(path)
+            try:
+                entries = json.loads(path.read_text()) if path.exists() else []
+            except json.JSONDecodeError:
+                entries = []
+            yield entries
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(entries, indent=2) + "\n")
+            tmp.replace(path)
+        finally:
+            lock.seek(0)
+            lock.truncate()
+            lock.flush()
 
 
 def free_port() -> int:
@@ -282,24 +346,30 @@ def selected(entry: dict, *, older_than_hours: float | None, inside: Path | None
 def stop(older_than_hours: float | None, inside: Path | None) -> int:
     now = time.time()
     inside = inside.resolve() if inside is not None else None
-    failed = 0
+    failed = stopped = forgot = 0
     with locked_registry() as entries:
         kept = []
         for entry in entries:
             if not is_our_server(entry):
                 # Dead, or the PID now belongs to something else: forget it, never signal it.
-                print(f"forgot  {describe(entry, now)}")
+                print(f"forgot  {describe(entry, now)}", flush=True)
+                forgot += 1
                 continue
             if not selected(entry, older_than_hours=older_than_hours, inside=inside, now=now):
                 kept.append(entry)
                 continue
+            print(f"stopping {describe(entry, now)} ...", flush=True)
             if stop_field(entry) if entry.get("kind") == "field" else terminate(int(entry["pid"])):
-                print(f"stopped {describe(entry, now)}")
+                print(f"stopped {describe(entry, now)}", flush=True)
+                stopped += 1
             else:
-                print(f"FAILED  {describe(entry, now)}")
+                print(f"FAILED  {describe(entry, now)}", flush=True)
                 kept.append(entry)
                 failed += 1
+        total = len(entries)
         entries[:] = kept
+    print(f"{total} registered: {stopped} stopped, {forgot} forgotten, {failed} failed, "
+          f"{len(kept) - failed} left running")
     return 1 if failed else 0
 
 

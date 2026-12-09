@@ -108,6 +108,23 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     val supportsMaintenance11: Boolean
 
     /**
+     * `VK_NV_present_barrier` is enabled with its `presentBarrier` feature, because
+     * [Options.presentBarrier] asked and the device offers both. Every swapchain this device makes
+     * then asks to join NVIDIA's present barrier, which holds each present until every swapchain in
+     * the barrier is ready, across GPUs on one machine when the cards are frame locked (a Sync
+     * board). Whether a given surface can take part is the surface's answer, read by
+     * [SwapChain.presentBarrierEnabled].
+     */
+    val presentBarrierEnabled: Boolean
+
+    /**
+     * `VK_EXT_display_control` is enabled, which a renderer on direct displays gets: it lets a
+     * swapchain on a display surface count vblanks ([SwapChain.vblankCount]), the measure of whether
+     * two eyes flip together.
+     */
+    val displayControlEnabled: Boolean
+
+    /**
      * `VK_EXT_dynamic_rendering_unused_attachments` is available and its feature enabled, which is
      * also the condition under which Field asks for it. Nothing in the engine branches on it: it
      * relaxes which attachment formats a pipeline may declare rather than adding a call to make.
@@ -349,6 +366,17 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 VK11.vkGetPhysicalDeviceFeatures2(physicalDevice.vkPhysicalDevice, m11FeatureProbe)
                 m11Features.maintenance11()
             } else false
+            presentBarrierEnabled = if (Options.presentBarrier && hasExt(NVPresentBarrier.VK_NV_PRESENT_BARRIER_EXTENSION_NAME)) {
+                val pb = VkPhysicalDevicePresentBarrierFeaturesNV.calloc(stack).`sType$Default`()
+                VK11.vkGetPhysicalDeviceFeatures2(physicalDevice.vkPhysicalDevice,
+                    VkPhysicalDeviceFeatures2.calloc(stack).`sType$Default`().pNext(pb.address()))
+                pb.presentBarrier().also { if (!it) println("WARNING: VK_NV_present_barrier is listed but its presentBarrier feature is not supported") }
+            } else {
+                if (Options.presentBarrier) println("WARNING: present barrier asked for, but ${physicalDevice.deviceName} does not offer VK_NV_present_barrier")
+                false
+            }
+            displayControlEnabled = EXTDisplaySurfaceCounter.VK_EXT_DISPLAY_SURFACE_COUNTER_EXTENSION_NAME in instance.enabledExtensions &&
+                hasExt(EXTDisplayControl.VK_EXT_DISPLAY_CONTROL_EXTENSION_NAME)
             val hasDynamicRenderingUnusedAttachments =
                 hasExt(EXTDynamicRenderingUnusedAttachments.VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME)
             supportsDynamicRenderingUnusedAttachments = if (hasDynamicRenderingUnusedAttachments) {
@@ -509,6 +537,9 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                     addIfSupported(EXTImageDrmFormatModifier.VK_EXT_IMAGE_DRM_FORMAT_MODIFIER_EXTENSION_NAME)
                     addIfSupported(EXTQueueFamilyForeign.VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME)
                 }
+
+                if (presentBarrierEnabled) add(NVPresentBarrier.VK_NV_PRESENT_BARRIER_EXTENSION_NAME)
+                if (displayControlEnabled) add(EXTDisplayControl.VK_EXT_DISPLAY_CONTROL_EXTENSION_NAME)
 
                 // VK_EXT_present_timing: scanout-jitter logging via actual display timestamps.
                 // Explicitly excluded from macOS/MoltenVK where the extension is absent/broken.
@@ -721,6 +752,11 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 memPutAddress(tail + VkBaseOutStructure.PNEXT, m11.address()); tail = m11.address()
             }
 
+            if (presentBarrierEnabled) {
+                val pb = VkPhysicalDevicePresentBarrierFeaturesNV.calloc(stack).`sType$Default`().presentBarrier(true)
+                memPutAddress(tail + VkBaseOutStructure.PNEXT, pb.address()); tail = pb.address()
+            }
+
             if (supportsDynamicRenderingUnusedAttachments) {
                 val unusedAttachments = VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT.calloc(stack)
                     .sType(EXTDynamicRenderingUnusedAttachments.VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_FEATURES_EXT)
@@ -911,11 +947,19 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     }
 
     /**
+     * Guards object creation from threads other than the one that tears this device down; see
+     * [DeviceLifetime]. `Renderer.cleanup()` closes it before anything else.
+     */
+    val lifetime = DeviceLifetime("device")
+
+    /**
      * Close the reconstruction runtime if one was ever opened, then destroy the device. Everything
      * allocated from the device has to be gone first; [closeSubmissions] and [waitIdle] are how a
-     * renderer gets there.
+     * renderer gets there. A device torn down without a Renderer closes [lifetime] here, so a
+     * rebuild on another thread still finishes before the device goes.
      */
     fun cleanup() {
+        lifetime.close().forEach { it() }
         if (ngxDelegate.isInitialized()) ngxRuntime.getOrNull()?.close()
         vkDestroyDevice(vkDevice, null)
     }

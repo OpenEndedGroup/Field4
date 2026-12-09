@@ -63,7 +63,7 @@ frames {
         ownedLab.learning = learn
         ownedLab.iterationsPerFrame = iterations
         ownedLab.view = view
-        ownedLab.parameter = if (learn) (phase % 13) / 6f - 1 else kotlin.math.sin(phase * .018f)
+        ownedLab.parameter = if (learn) (phase % 13) / 6f - 1 else sin(phase * .018f)
         if (save) {
             save = false
             runCatching {

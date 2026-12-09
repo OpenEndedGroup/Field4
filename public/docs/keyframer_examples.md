@@ -275,11 +275,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -347,11 +347,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -402,11 +402,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -444,11 +444,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -486,11 +486,11 @@ m.set(3 * N, 1 * N) {
             0.0,
             0.0,
             0.0,
-            2.4 * kotlin.math.cos(a0),
-            2.4 * kotlin.math.sin(a0),
+            2.4 * cos(a0),
+            2.4 * sin(a0),
             0.0,
-            2.4 * kotlin.math.cos(a1),
-            2.4 * kotlin.math.sin(a1),
+            2.4 * cos(a1),
+            2.4 * sin(a1),
             0.0,
         )
         3 { col.add(1, 1, 1, 1) }
@@ -594,8 +594,8 @@ val subject = fline {
     val r = 14.0
     for (i in 0..48) {
         val ang = i / 48.0 * Math.PI * 2.0
-        if (i == 0) moveTo(r * kotlin.math.cos(ang), r * kotlin.math.sin(ang))
-        else lineTo(r * kotlin.math.cos(ang), r * kotlin.math.sin(ang))
+        if (i == 0) moveTo(r * cos(ang), r * sin(ang))
+        else lineTo(r * cos(ang), r * sin(ang))
     }
     color = vec(0.95, 0.95, 0.95, 0.9)
     thickness = 2.0
@@ -1134,6 +1134,66 @@ to split the largest remaining joins, then open a family to inspect its members.
 t-SNE to lay out local neighbourhoods from the same distances. Drag to orbit. Use the neighbour
 scores to compare absolute distances.
 
+### Look families from a box
+
+Box code can ask the same questions. `keyframeScope.savedLooks(dir)` reads every saved look in a
+folder and measures them against each other with the panel's default settings. On the result,
+`distance(a, b)` compares two looks by name, `nearest(name, count)` ranks the others,
+`families(count)` cuts the average-linkage tree into that many families, the cut the **Families**
+slider shows with **Separate trees by schema** off, and `familyHeights(count)` gives the distance
+at which each family's looks join. `neighbourLinks()` returns the pairs the **Neighbours** graph
+connects.
+
+The box below saves eight glow looks that vary in radius, intensity and falloff, then prints the
+two looks nearest to `soft` and shows the looks split into three families.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/look_families_box.png" wait="2.0" capture="box" open-outputs="true" w="640" h="300" padding="16"}
+val glow = Structure()
+val keyframeScope = KeyframeScope(schemaVersion = 1)
+listOf("radius", "intensity", "falloff").forEach { keyframeScope.target("glow@$it", glow) }
+
+val dir = "glow-family-looks".path
+val samples = linkedMapOf(
+    "soft" to listOf(3f, 0.20f, 1.5f),
+    "hot" to listOf(3f, 0.80f, 1.5f),
+    "warm-low" to listOf(5f, 0.35f, 1.2f),
+    "warm-mid" to listOf(6f, 0.52f, 1.1f),
+    "warm-high" to listOf(7f, 0.68f, 0.8f),
+    "wide" to listOf(12f, 0.30f, 2.2f),
+    "pin" to listOf(1f, 0.54f, 0.6f),
+    "halo" to listOf(9f, 0.61f, 1.7f),
+)
+samples.forEach { (name, v) ->
+    glow.bind("radius") { v[0] }
+    glow.bind("intensity") { v[1] }
+    glow.bind("falloff") { v[2] }
+    keyframeScope.capture().save(dir.resolve("$name.json"), name)
+}
+
+val looks = keyframeScope.savedLooks(dir)
+val families = looks.families(3)
+val heights = looks.familyHeights(3)
+println("nearest to soft: " + looks.nearest("soft", 2).joinToString { (name, d) -> "$name ${d.f2}" })
+markdown(
+    "families",
+    "| family | looks | joins at |\n|---|---|---|\n" +
+        families.indices.joinToString("\n") { i ->
+            "| ${i + 1} | ${families[i].joinToString()} | ${heights[i].f2} |"
+        },
+)
+```
+
+![A table of three families. Family 1 is halo, pin, warm-high, warm-low and warm-mid, joining at 3.53. Family 2 is hot and soft, joining at 3.16. Family 3 is wide on its own](assets/keyframer_examples/look_families_box.png)
+
+The families are the ones the **Families** view shows for these looks with its slider at 3. The
+editor also prints `nearest to soft: warm-low 2.01, hot 3.16`.
+
+The distances are z-scored by default, so a change of one standard deviation in radius counts as
+much as one in intensity. Pass `standardize = false` to compare raw units, or set
+`numericWeight`, `sourceWeight` and `otherWeight` as in **Filters and weights**. The
+[`look_families`](agent_transcripts.md#look_families) demo splits this into a box that saves the
+looks and a box beneath it that reads them.
+
 ## Blending two programs, not just two numbers
 
 A slot can hold code as well as numbers. Two kinds of code can go in a key:
@@ -1148,10 +1208,16 @@ A slot can hold code as well as numbers. Two kinds of code can go in a key:
 By default [`interpolate`](reference/graphics.md#keyframer-kt--keyframescope--interpolate) **steps** code: it keeps the first key's code until `t` reaches 1, then
 switches to the second. There is no halfway point between two unrelated programs.
 
-Often the two programs are two looks for one patch, and they differ only in their numbers. Then the
-keyframer can do better. The rule is strict: if the two programs differ anywhere except in numbers,
-the blend steps. There is no partial blend of the parts that match. Set `scope.codeBlend` to `CodeBlendMode.STATIC` or `CodeBlendMode.RUNTIME`,
-and it blends those numbers and builds the program in between.
+Often the two programs are two looks for one patch, and they differ mostly in their numbers. Then
+the keyframer can do better. Set `scope.codeBlend` to `CodeBlendMode.STATIC` or
+`CodeBlendMode.RUNTIME`, and it blends those numbers and builds the program in between. Where two
+Kotlin blocks differ in more than numbers, it runs both versions of just that piece of code and
+mixes the results; everything around it is still blended number by number. Two StackSL programs
+fork the same way, unless the difference is inside a `: definition ;`.
+
+`CodeBlendMode.MIX` does not look at the code at all: it runs both programs and mixes what they
+return. [When the two programs differ: forks](#when-the-two-programs-differ-forks) draws it beside
+the other two modes.
 
 If you only want to animate a StackSL slot's numbers, you do not need code keys at all.
 `stackAutoNumbers(module, name)` adds one slot per number in the program. A key then changes those
@@ -1163,9 +1229,10 @@ shows this.
 Here two keys each hold a `sourceBlock`. The two blocks differ in two numbers. The output shows the
 key halfway between them twice: first with `codeBlend` off, then on. Off, it is still the first
 block. On, it is a new block whose numbers are halfway, and calling it gives the halfway result.
-Below that is the plan, which lists each number that moves. Last is the plan for a third key
-whose block also turns a `+` into a `-`. That operator is a **divergence**: a difference that is not
-a number. The plan reports it, and the whole slot steps.
+Below that is the plan, which lists each number that moves. Last is a third key whose block also
+turns a `+` into a `-`. That operator is a **divergence**: a difference that is not a number. There
+is no smaller expression around it than the whole block, so the blend runs both blocks and mixes
+their values. The output shows that block and the plan, which lists it as a **fork**.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_blend.png" wait="2.0" capture="box" open-outputs="true" w="760" h="420" padding="16"}
 val scope = KeyframeScope()
@@ -1180,9 +1247,11 @@ scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
 val blended = scope.interpolate(quiet, loud, 0.5).values["level"] as SourceBackedBlock<*>
 val plan = scope.codeBlendPlans(quiet, loud).getValue("level")
 
-// A key whose block also changes an operator: `+` becomes `-`. That is not a number, so it steps.
+// A key whose block also changes an operator: `+` becomes `-`. That is not a number, so the
+// blend runs both blocks and mixes what they return.
 val other = scope.Key("level" to sourceBlock { 8.0f * 3.0f - 5.0f })
-val refused = scope.codeBlendPlans(quiet, other).getValue("level")
+val forked = scope.interpolate(quiet, other, 0.5).values["level"] as SourceBackedBlock<*>
+val forkPlan = scope.codeBlendPlans(quiet, other).getValue("level")
 
 markdown(
     "blend",
@@ -1196,24 +1265,27 @@ markdown(
 ${plan.describe()}
     ~~~
 
+    against `8.0f * 3.0f - 5.0f`, at t = 0.5: `${forked.source}` = ${forked()}
+
     ~~~
-${refused.describe()}
+${forkPlan.describe()}
     ~~~
 """,
 )
 ```
 
-![A table with two rows. With codeBlend off, the block at t = 0.5 is 2.0f * 3.0f + 1.0f, value 7.0. With codeBlend on, it is 5.0f * 3.0f + 3.0f, value 18.0. Below, the plan: 2 moving sites of 3, 0 divergences, STATIC, with 2.0f moving to 8.0f and 1.0f to 5.0f. Last, the plan against a block with a minus: 1 divergence, downgraded to STEP, naming the + against the -](assets/keyframer_examples/source_block_blend.png)
+![A table with two rows. With codeBlend off, the block at t = 0.5 is 2.0f * 3.0f + 1.0f, value 7.0. With codeBlend on, it is 5.0f * 3.0f + 3.0f, value 18.0. Below, the plan: 2 moving sites of 3, 0 divergences, STATIC, with 2.0f moving to 8.0f and 1.0f to 5.0f. Last, the block against one with a minus: a kfFork call holding both whole blocks, value 13.0, and its plan with one fork](assets/keyframer_examples/source_block_blend.png)
 
-Two `sourceBlock` keys blend like two StackSL keys only when all three of these hold:
+Two `sourceBlock` keys blend only when both of these hold:
 
-- `scope.codeBlend` is `STATIC` or `RUNTIME`. With the default, `STEP`, code always steps.
+- `scope.codeBlend` is `STATIC`, `RUNTIME` or `MIX`. With the default, `STEP`, code always steps.
 - Both blocks were written in the same box. Blocks from two different boxes always step, because the
   blended block has to be compiled in one box, and neither is the right one.
-- The two sources differ only in number literals. Anything else that differs steps the whole slot,
-  and the plan says `STEP` with the reason.
 
-In every other case you get the first block until `t` reaches 1, then the second.
+Otherwise you get the first block until `t` reaches 1, then the second. The two sources do not have
+to differ only in number literals: where they differ in more, that piece is forked, as the third key
+above shows and [When the two programs differ: forks](#when-the-two-programs-differ-forks)
+explains.
 
 ### A family of curves between two looks
 
@@ -1223,7 +1295,12 @@ both; only the numbers differ. The figure draws the blended wave at five values 
 `calm` (t = 0), orange is `restless` (t = 1), and the three curves between are the blends. Look at how
 each curve sits between its neighbours: the frequencies, the decay and the offset all move together.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_curves.png" wait="3.0" capture="box" open-outputs="true" w="820" h="560" padding="16"}
+Under the plan is the block the blend wrote for t = 0.5. It is `calm`'s code, comments and layout
+included, with every number that moves set half way to `restless`'s. Calling it runs that code once:
+nothing evaluates the two looks and averages their output. A key holds code as a value, and the blend
+is a program that writes a new program from two old ones.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_curves.png" wait="3.0" capture="box" open-outputs="true" w="820" h="900" padding="16"}
 // Two looks for one wave, each sampled across one turn: the same terms, different numbers.
 val scope = KeyframeScope()
 val calm = scope.Key(
@@ -1268,18 +1345,155 @@ val curves = ts.map { t ->
 }
 lines(curves, w = 760.0, h = 300.0, fitToSize = true)
 
+// The block at t = 0.5 is ordinary Kotlin source, written by the blend from the two keys' source.
 val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
-markdown("plan", "blue: calm (t = 0) · orange: restless (t = 1)\n\n~~~\n${plan.describe()}\n~~~")
+val half = scope.interpolate(calm, restless, 0.5).values["wave"] as SourceBackedBlock<*>
+markdown(
+    "plan",
+    "blue: calm (t = 0) · orange: restless (t = 1)\n\n~~~\n${plan.describe()}\n~~~\n\n" +
+        "the block at t = 0.5:\n\n~~~kotlin\n${half.source}\n~~~",
+)
 ```
 
-![Five waves drawn over one turn, from blue through purple to orange. The blue wave, calm, is slow and gentle; the orange one, restless, is faster, rippled and decays quickly; each wave between sits between its neighbours. Below, the plan: 7 moving sites of 11, 0 divergences, STATIC, listing each number that moves](assets/keyframer_examples/source_block_curves.png)
+![Five waves drawn over one turn, from blue through purple to orange. The blue wave, calm, is slow and gentle; the orange one, restless, is faster, rippled and decays quickly; each wave between sits between its neighbours. Below, the plan: 7 moving sites of 11, 0 divergences, STATIC, listing each number that moves. Last, the block at t = 0.5: the calm code with 0.75 * sin(2.5 * x), 0.275 * sin(9.0 * x + 0.75), exp(-0.225 * x) and an offset of 0.2](assets/keyframer_examples/source_block_curves.png)
+
+### When the two programs differ: forks
+
+Two looks are not always the same code with different numbers. Below, `calm` and `restless` differ in
+one leg of an `if`: where the envelope has decayed below 0.7, `calm` multiplies by it twice and
+`restless` once. They also take a different number of samples, 301 against 201, which is just another
+number.
+
+The blend does not give up on the whole block over this. It finds the smallest piece of code around
+the difference that is a complete expression in both blocks, here `(carrier + ripple) * envelope *
+envelope` against `(carrier + ripple) * envelope`, and makes it a **fork**. A fork runs both versions
+and mixes the two results. Everything outside it is blended number by number as before, so the code
+inside the fork reads the blended `carrier`, `ripple` and `envelope`: they are computed once, from the
+numbers part way between the looks. In the blended block the fork is a call `kfFork(t, { … }, { … })`,
+with each look's version of that leg in its own braces, and the plan lists it under `forks`.
+
+The example draws the key at t = 0, 0.25, 0.5, 0.75 and 1 in three modes, on the same x and y
+scale, so a wave's length shows how many samples it took:
+
+- **`STEP`**, the default. The top four rows are all `calm` and the last jumps to `restless`: the slot
+  holds the first program until `t` reaches 1.
+- **`MIX`** runs both whole programs and mixes what they return, the cross-fade of two curves. The
+  two lists are mixed element by element, and their length is mixed too: half way, the 301 and 201
+  samples become 251, the first 201 of them both curves mixed and the last 50 `calm`'s own. The
+  peaks stay where each look puts them while `restless`'s ripple fades in over `calm`'s. The jump
+  where `restless`'s `if` switches legs stays at one place and grows row by row, and there is a
+  smaller step at sample 201, where the mixed samples end and `calm`'s tail begins.
+- **`STATIC`** blends the program instead. The wave shortens row by row as the sample count moves
+  from 301 to 201, and its frequencies, ripple and decay move from `calm`'s towards `restless`'s.
+  Each row is one run of a program the blend wrote, so instead of one wave fading into another, the
+  peaks slide as the frequencies change. The jump slides too: each row's envelope decays at its own
+  rate and crosses 0.7 at its own sample, and inside the fork the two legs are mixed by `t`.
+
+The checks above the plots confirm that all three agree at both ends, and that `MIX` and `STATIC`
+both move in between.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/source_block_fork.png" wait="3.0" capture="box" open-outputs="true" w="760" h="1060" padding="16"}
+// Two wave recipes, preserving their different extents on a shared x scale.
+val scope = KeyframeScope()
+val calm = scope.Key(
+    "wave" to
+        sourceBlock {
+            (0..300).map { i ->
+                val x = i * 2 * PI / 300
+                val carrier = 0.6 * sin(2.0 * x)
+                val ripple = 0.15 * sin(7.0 * x + 0.3)
+                val envelope = exp(-0.1 * x)
+                if (envelope < 0.7) (carrier + ripple) * envelope * envelope + 0.1
+                else (carrier + ripple) * envelope * envelope + 0.1
+            }
+        },
+)
+val restless = scope.Key(
+    "wave" to
+        sourceBlock {
+            (0..200).map { i ->
+                val x = i * 2 * PI / 300
+                val carrier = 0.9 * sin(3.0 * x)
+                val ripple = 0.4 * sin(11.0 * x + 1.2)
+                val envelope = exp(-0.135 * x)
+                if (envelope < 0.7) (carrier + ripple) * envelope + 0.6
+                else (carrier + ripple) * envelope * envelope + 0.2
+            }
+        },
+)
+
+// Compare whole-slot STEP with numeric blending plus a local structural fork.
+val blendTimes = [0.0, 0.25, 0.5, 0.75, 1.0]
+fun sampleWaves(mode: CodeBlendMode): List<List<Double>> {
+    scope.codeBlend = CodeBlendOptions(mode = mode)
+    val plan = scope.codeBlendPlans(calm, restless).getValue("wave")
+    if (mode == CodeBlendMode.STATIC) {
+        check(plan.effectiveMode == CodeBlendMode.STATIC) { plan.downgradeReason }
+        check(plan.forks.isNotEmpty()) { "Expected a local fork" }
+    }
+    return blendTimes.map { t ->
+        val block = scope.interpolate(calm, restless, t).values.getValue("wave") as SourceBackedBlock<*>
+        val samples = (block() as List<*>).map { (it as Number).toDouble() }
+        samples
+    }
+}
+val steppedWaves = sampleWaves(CodeBlendMode.STEP)
+val mixedWaves = sampleWaves(CodeBlendMode.MIX)
+val forkedWaves = sampleWaves(CodeBlendMode.STATIC)
+check(steppedWaves.take(4).all { it == steppedWaves.first() })
+check(forkedWaves.first() == steppedWaves.first())
+check(forkedWaves.last() == steppedWaves.last())
+check(forkedWaves[2] != steppedWaves[2])
+check(mixedWaves.first() == steppedWaves.first() && mixedWaves.last() == steppedWaves.last())
+check(mixedWaves[2].size == 251 && mixedWaves[2] != forkedWaves[2])
+println("Verified: STEP holds until t=1; local blend changes midpoints; endpoints match.")
+
+displayClearAll()
+fun drawComparison(title: String, waves: List<List<Double>>) {
+    val marks = waves.flatMapIndexed { row, samples ->
+        val t = blendTimes[row]
+        val y0 = 40.0 + row * 54.0
+        val baseline = fline {
+            moveTo(20.0, y0)
+            lineTo(660.0, y0)
+            color = vec(0.4, 0.45, 0.5, 0.35)
+            thickness = 1.0
+        }
+        val wave = fline {
+            samples.forEachIndexed { i, y ->
+                val px = 20.0 + 640.0 * i / 300.0
+                val py = y0 - 30.0 * y
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            color = vec(0.25 + 0.65 * t, 0.8 - 0.35 * t, 0.95 - 0.35 * t, 1.0)
+            thickness = 2.0
+        }
+        listOf(baseline, wave)
+    }
+    lines(marks, channel = title, w = 680.0, h = 290.0, fitToSize = false)
+}
+// All plots: rows top to bottom t = 0, 0.25, 0.5, 0.75, 1; identical x/y scales.
+drawComparison("STEP whole block | rows t=0, .25, .5, .75, 1", steppedWaves)
+drawComparison("MIX whole outputs | rows t=0, .25, .5, .75, 1", mixedWaves)
+drawComparison("STATIC + local fork | rows t=0, .25, .5, .75, 1", forkedWaves)
+```
+
+![Three panels of five waves each, rows from t = 0 at the top to t = 1 at the bottom, on the same scale. In the STEP panel the top four rows are the same long, gentle calm wave and the bottom row is the shorter, faster restless wave. In the MIX panel each row shortens and carries more of the restless ripple laid over the calm wave. In the STATIC panel the waves shorten row by row and grow more rippled, moving steadily from calm to restless; its top and bottom rows match the other panels'](assets/keyframer_examples/source_block_fork.png)
+
+A value that cannot be mixed, such as a `String` or a `Boolean`, holds the left look's value until
+`t` reaches 1, and only at that fork. A changed condition is never forked on its own, because a
+`Boolean` cannot be mixed. The fork grows to the whole `if`, so the two branches cross-fade instead
+of switching at `t = 1`. A fork does not extrapolate: below `t = 0` it is the left code, above `t = 1`
+the right. Under `CodeBlendMode.RUNTIME` a fork reads `t` from outside like every moving number, so
+the block still compiles once.
 
 !!! note "What counts as differing only in numbers"
     The Kotlin blend compares the two sources token by token. Comments and whitespace are ignored.
     A `+` or `-` directly in front of a number belongs to the number, so `-0.1` against `-0.35` is a
     number that moves. A `+` or `-` *between* two terms is an operator: an offset written `+ 0.1` in
-    one look and `- 0.2` in the other is a structural difference, and the whole slot steps. Write
-    both as `+`, with a negative number where needed. A vector, quaternion or dual-quaternion
+    one look and `- 0.2` in the other is a structural difference, and the expression around it is
+    forked. Write both as `+`, with a negative number where needed, and the offset blends as a
+    number instead. A vector, quaternion or dual-quaternion
     constructor whose arguments are all literals blends as one value, so a rotation turns along the
     shorter arc. Hexadecimal, binary and unsigned literals never move.
 
@@ -1307,8 +1521,9 @@ println(
 
 Both sources are lexed with the language's own tokeniser, the two token streams are aligned on a
 longest common subsequence, and a position where the alignment pairs a number with a number becomes
-a **site**. A position it cannot pair is a **divergence**, and one divergence puts the whole slot
-back on the stepping path. `fbm` against `noise` is a divergence; `3.0` against `8.0` is a site.
+a **site**. A position it cannot pair is a **divergence**. `fbm` against `noise` is a divergence;
+`3.0` against `8.0` is a site. A divergence becomes a fork, in either language; only a StackSL
+divergence inside a `: definition ;` still puts the whole slot back on the stepping path.
 
 Everything outside a site is copied through byte for byte, so a blended program keeps the left one's
 comments and layout.
@@ -1332,11 +1547,77 @@ a literal in that position: a modifier chain (`0.35s3`) and a random range (`0.2
 containing one reports `runtimeCapable = false`, and a RUNTIME request comes back as
 `effectiveMode == STATIC` with `downgradeReason` saying why.
 
+### A StackSL fork
+
+Two StackSL looks that differ in a word are forked too. StackSL has no brackets to say where an
+expression ends, so the blend looks for the smallest piece of program around the difference that, in
+both looks, takes the same number of values off the stack (none, one or two) and leaves one. Below,
+`warm` uses `fbm` and `cool` uses `noise`, and the piece is just that word: each takes the scaled
+`uv`. The fork copies that input with `dup`, runs `fbm`, brings the copy back with `swap`, runs
+`noise`, and mixes the two. The numbers around the fork are blended as before.
+
+The compiler checks every candidate. A piece is accepted only if each look, compiled with the other
+look's value dropped again, produces exactly the code it produced before. A word that reads below the
+values it takes, or a piece that leaves a second value behind, makes the fork grow instead of giving
+a wrong program. Code inside a `: definition ;` is never forked.
+
+The output shows the plan, the one program a RUNTIME blend runs, and that program drawn at five
+values of `t` by Field's CPU StackSL interpreter, with only the push constant changing.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/stacksl_fork.png" wait="3.0" capture="box" open-outputs="true" w="820" h="560" padding="16"}
+import afield.lang.stacksl.cpu.GlslValue
+import afield.lang.stacksl.cpu.StackSLCpu
+
+// Two looks that differ in one word, with different numbers around it.
+val warm = "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *"
+val cool = "uv 8.0 * noise 0.45 + [0.2,0.5,1.0] *"
+val plan = planStackSLCodeBlend(warm, cool, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+
+// A fragment shader with the blend push constant, and a stack.auto slot for the program.
+val template =
+    """
+    #version 450
+    layout(location = 0) in vec2 fragUV;
+    layout(location = 0) out vec4 outColor;
+
+    layout(push_constant) uniform Controls {
+        vec4 keyframeBlend;
+    } pc;
+
+    {{ stack.auto.program }}
+
+    void main() {
+        vec4 stackInput = vec4(fragUV, 0.0, 0.0);
+        outColor = vec4(clamp(program(stackInput).rgb, 0.0, 1.0), 1.0);
+    }""".trimIndent()
+
+// One program, drawn at five values of t.
+val shader = StackSLCpu.expandStackAuto(template, plan.runtimeSource)
+val tiles =
+    [0.0, 0.25, 0.5, 0.75, 1.0].map { t ->
+        val v = keyframeBlendVector(t)
+        val raster = StackSLCpu.renderFragment(
+            shader,
+            96,
+            96,
+            uniforms = mapOf("pc.keyframeBlend" to GlslValue.vec4(v.x, v.y, v.z, v.w)),
+        )
+        val png = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
+        "<div style='text-align:center;font:11px monospace;color:#999'>" +
+            "<img src='data:image/png;base64,$png' width='128' height='128' style='display:block'/>t = $t</div>"
+    }
+display("blend", "<div style='display:flex;gap:10px'>${tiles.joinToString("")}</div>")
+markdown("plan", "~~~\n${plan.describe()}\n~~~\n\nthe one program:\n\n~~~\n${plan.runtimeSource}\n~~~")
+```
+
+![Five square tiles from t = 0 to t = 1: a warm orange fbm pattern at a coarse scale turning into a blockier blue noise pattern. Below, the plan: 3 moving sites, 1 divergence, 1 fork, fbm against noise. Last, the one program: uv 3.0 8.0 ?pc.keyframeBlend .x mix * dup fbm swap noise ?pc.keyframeBlend .x mix, then the offset and the tint as mixes](assets/keyframer_examples/stacksl_fork.png)
+
 ### The push-constant convention
 
 A `stack.auto` slot cannot declare a uniform of its own, so the blend parameter arrives by
 agreement: a `vec4` called `keyframeBlend` in the shader's push-constant block, and a keyframe lane
-of the same name for the scope to write.
+of the same name for the scope to write. `moduleHere` adds the shader's push constants to the box
+as properties of the mesh, so the lane writes `quad.keyframeBlend` like any other uniform:
 
 ```diffstatic {data-lang=glsl}
 layout(push_constant) uniform Controls {
@@ -1345,7 +1626,7 @@ layout(push_constant) uniform Controls {
 ```
 
 ```diffstatic {data-lang=kotlin}
-scope.target("keyframeBlend") { module.current.liveUniformStructures["pc"] }
+scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
 scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.RUNTIME)
 ```
 
@@ -1368,6 +1649,158 @@ rather than their components, which is what lets a `Quaternionf`
 site slerp and a `DualQuaternionf` site sclerp instead of drifting through the inside of the sphere
 component by component. A literal keeps its type: `0.5f` and `1.5f` blend to a `Float`, `1` and `3`
 to an `Int`, and a hexadecimal or unsigned literal is left alone.
+
+### One mode, every kind of code
+
+A key can hold four kinds of code: a StackSL program, a `sourceBlock { … }`, a
+`sourceBlock { x: Double -> … }` with a parameter, which is a function, and a box's GLSL shader
+(`scope.shader(box)`, [below](#a-shaders-glsl-as-a-code-key)). `codeBlend` means the same thing
+for all four:
+
+| mode | StackSL program | `sourceBlock` | `sourceBlock` function | GLSL shader |
+|---|---|---|---|---|
+| `STEP` | first program until `t` = 1 | first block until `t` = 1 | first function until `t` = 1 | first shader until `t` = 1 |
+| `STATIC` | numbers written in, one compile per `t` | the same | the same | the same |
+| `RUNTIME` | one program reading `?pc.keyframeBlend` | one block reading the live `t` | one function reading the live `t` on every call | one shader reading `pc.keyframeBlend` |
+| `MIX` | both programs run, results mixed | the same | both functions called, results mixed | both `main` bodies run, every output mixed |
+| a difference that is not a number | forked, except inside `: definition ;` | forked | forked | steps (use `MIX`) |
+
+A mode cannot always be delivered, and the plan then says why in `downgradeReason`:
+
+- A modifier chain (`0.35s3`) or random range (`0.2_0.5`) in StackSL turns `RUNTIME` into `STATIC`.
+- A StackSL program that the compiler will not fork, or a difference inside a definition, steps.
+- Two Kotlin keys written in different boxes step in every mode, because the blend has to be
+  compiled in one box. `codeBlendPlans` still lists the pair, with the reason as its `refusal`.
+
+- A GLSL integer literal (a loop count, a `layout` location) turns `RUNTIME` into `STATIC`:
+  GLSL's `mix` has no integer form.
+- A GLSL `MIX` is refused when the two shaders differ outside `main()`, have an output that is not
+  a `float` or `vecN`, or never declare `keyframeBlend`.
+- A RectSL scene ([below](#a-rectsl-scene-as-a-code-key)) blends only under `STATIC`: `RUNTIME`
+  is delivered as `STATIC`, `MIX` is refused, and a structural difference steps.
+
+Plain strings are not code to the keyframer: they step.
+
+Below, two functions differ in their numbers and in a decay that only `restless` has. Each row shows the
+key at t = 0.5 in one mode, drawn over the two looks it came from. `STEP` is still `calm`. `STATIC`
+and `RUNTIME` are the same blended function, built two ways: the numbers are halfway, and the decay
+is a fork. `MIX` calls both whole functions and averages their results.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/keyframer_examples/code_blend_modes.png" wait="3.0" capture="box" open-outputs="true" w="760" h="900" padding="16"}
+// Two looks for one shape, each a function of x. restless's offset also decays, which is not a number.
+val scope = KeyframeScope()
+val calm = scope.Key("shape" to sourceBlock { x: Double -> 0.6 * sin(2.0 * x) + 0.1 })
+val restless = scope.Key("shape" to sourceBlock { x: Double -> 0.9 * sin(3.0 * x) + 0.3 * exp(-0.4 * x) })
+
+// Draw a function of x across one turn, shifted down by row.
+fun curve(f: (Double) -> Any?, row: Int, shade: List<Double>, width: Double) = FLine().apply {
+    (0..200).forEach { i ->
+        val x = i * 2 * PI / 200
+        val p = vec(i * 3.0, row * 220.0 - (f(x) as Number).toDouble() * 90)
+        if (i == 0) moveTo(p) else lineTo(p)
+    }
+    thickness = width
+    color = vec(shade[0], shade[1], shade[2], shade[3])
+}
+
+val modes = [CodeBlendMode.STEP, CodeBlendMode.STATIC, CodeBlendMode.RUNTIME, CodeBlendMode.MIX]
+val drawn = mutableListOf<FLine>()
+val rows = modes.mapIndexed { row, mode ->
+    scope.codeBlend = CodeBlendOptions(mode = mode)
+    // The key half way between the two, in this mode: a function either way.
+    val half = scope.interpolate(calm, restless, 0.5).values["shape"] as SourceBackedFunction<Double, Any?>
+    drawn += curve(calm.values["shape"] as SourceBackedFunction<Double, Any?>, row, [0.3, 0.6, 1.0, 0.6], 1.5)
+    drawn += curve(restless.values["shape"] as SourceBackedFunction<Double, Any?>, row, [1.0, 0.6, 0.3, 0.6], 1.5)
+    drawn += curve(half, row, [0.85, 0.85, 0.85, 1.0], 2.5)
+    val plan = scope.codeBlendPlans(calm, restless).getValue("shape")
+    "| ${row + 1} | `$mode` | ${plan.effectiveMode} | ${plan.forks.size} | ${(half(1.0) as Number).f3} |"
+}
+lines(drawn, w = 640.0, h = 620.0, fitToSize = true)
+markdown(
+    "modes",
+    "faint blue: calm · faint orange: restless · grey: the key at t = 0.5\n\n" +
+        "| row | asked | delivered | forks | value at x = 1 |\n|---|---|---|---|---|\n" +
+        rows.joinToString("\n"),
+)
+```
+
+![Four rows of curves. In each row a faint blue curve (calm) and a faint orange curve (restless) are drawn with a grey curve, the key at t = 0.5. Row 1, STEP: the grey curve lies on calm. Rows 2 and 3, STATIC and RUNTIME: the same grey curve between the two. Row 4, MIX: the average of the two curves. A table below gives, for each row, the mode asked for, the mode delivered, the number of forks and the value at x = 1.](assets/keyframer_examples/code_blend_modes.png)
+
+### A shader's GLSL as a code key
+
+`scope.shader(thisBox)` keys a box's own `fragment` (pass another property name for `vertex`,
+`compute` and the rest). A key captures the shader as a `GlslString`, and applying one writes it
+back and queues the same interface-keeping pipeline update a `stack.auto` slot uses, so the module
+is not rebuilt.
+
+Under `MIX` the two shaders must share everything outside `main()`: the same inputs, outputs, push
+constants and helper functions. Each `main` body becomes a function of its own, and a generated
+`main` runs the left one, keeps every output, runs the right one, and mixes each output by
+`pc.keyframeBlend.x`. That text is the same for every `t`, so the shader compiles once and `t`
+reaches it through the push constant. Register a `keyframeBlend` lane that writes it; on a `moduleHere`
+mesh the push constant is a binding on the mesh (`quad.keyframeBlend`).
+
+Below, the two keys are orange stripes and a blue disc, and the key at `t` = 0.5 is applied to the
+box drawing the window:
+
+```diffstatic {data-lang=kotlin}
+val scope = KeyframeScope()
+scope.shader(thisBox, "fragment")
+// The push constant is bound per mesh, so the blend lane writes the quad's binding.
+scope.target("keyframeBlend", get = { null }, set = { v -> quad.keyframeBlend = { v as Vector4f } })
+scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+
+val a = scope.Key("fragment" to GlslString(stripes))
+val b = scope.Key("fragment" to GlslString(disc))
+scope.interpolate(a, b, 0.5)()
+```
+
+![A native Vulkan window: vertical stripes of dim orange and dark purple, with a large pale disc over the middle in which the stripes alternate light grey and blue, both looks at half strength](assets/keyframer_examples/shader_mix.png)
+
+Outside the disc the stripes are half their own colour and half the disc look's dark background; inside, half stripe and half disc. At `t` = 0 the window is the stripes alone, at `t` = 1 the disc alone.
+
+A structural difference between two shaders does not fork the way Kotlin and StackSL do. GLSL text
+carries no types, so nothing says a span is a value `mix` accepts, and a wrong guess gives a shader
+that does not compile. Under `STATIC` or `RUNTIME` such a pair steps, and `downgradeReason` points
+at `MIX`. The whole demo, with the plans for every mode, is the
+[`keyframe_shader_mix`](agent_transcripts.md#keyframe_shader_mix) transcript.
+
+### A RectSL scene as a code key
+
+A RectSL scene is code too. Hold it as a `RectSLString`, or key a scene box's `rectSL` with
+`scope.rectSL(box)`, and two scenes with the same rects blend their numbers and hex colours. A
+colour blends channel by channel in the values as typed. A count, such as the number before
+`repeat` or `grid`, is written back as a whole number.
+
+Only `STATIC` moves anything. The scene compiler reads every number on the CPU when it builds the
+rects, so nothing in a scene can read `t` at run time: `RUNTIME` is delivered as `STATIC` and the
+plan says why. `MIX` is refused, because a scene is a set of rects and not a value two runs could
+be mixed into. A scene with a rect, word or `{{ … }}` escape the other lacks steps, because
+RectSL has no fork.
+
+Below, two keys hold three narrow red bars and seven wide blue bars, and the window draws the key
+at `t` = 0.5. The setter compiles whatever scene it is handed:
+
+```diffstatic {data-lang=kotlin}
+var program = RectAnimationOracle.compile(narrow).program!!
+val scope = KeyframeScope()
+scope.target(
+    "scene",
+    get = { null },
+    set = { v -> program = RectAnimationOracle.compile((v as RectSLString).value).program!! },
+)
+scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
+
+val a = scope.Key("scene" to RectSLString(narrow))
+val b = scope.Key("scene" to RectSLString(wide))
+scope.interpolate(a, b, 0.5)()
+```
+
+![A native Vulkan window showing five lilac bars side by side on the left half of a black wall, each half way between the narrow red bars and the wide blue bars in width, spacing and colour](assets/keyframer_examples/rectsl_scene_keys.png)
+
+At `t` = 0.5 there are five bars, half way between three and seven, and they are purple, half way
+between red and blue. The whole demo, with a `t` slider and the plans for every mode, is the
+[`keyframe_rectsl_scene`](agent_transcripts.md#keyframe_rectsl_scene) transcript.
 
 ### Seeing what it decided
 

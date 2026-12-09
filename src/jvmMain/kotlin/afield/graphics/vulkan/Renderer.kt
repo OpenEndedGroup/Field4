@@ -180,9 +180,15 @@ object CPUSpan {
     fun version(): Long = version.get()
 }
 
-class Renderer(
+class Renderer @JvmOverloads constructor(
     private val mainWindow: Window,
-    additionalWindows: List<Window> = emptyList()
+    additionalWindows: List<Window> = emptyList(),
+    /**
+     * Which GPU to open, on a machine with more than one: `GpuChoice.Index(1)`, a UUID or a name.
+     * Defaults to [Options.gpu] (`AFIELD_VULKAN_GPU`), and with neither set to the usual rule. Two
+     * renderers in one process on two cards each pass their own.
+     */
+    val gpu: afield.graphics.vulkan.device.GpuChoice? = Options.gpu
 ) {
     // First, so it precedes every other initializer: [run] measures construction to first frame from it.
     private val constructedAtNanos = System.nanoTime()
@@ -856,8 +862,8 @@ class Renderer(
         // and on a fresh machine this is the first place the user meets Vulkan. The welcome page's
         // Vulkan panel says which of those it is and how to install what is missing.
         try {
-            instance = Instance(Options.validate)
-            physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice)
+            instance = Instance(Options.validate, directDisplays = windows.any { it.directDisplay != null })
+            physicalDevice = PhysicalDevice.createPhysicalDevice(instance, Options.preferredDevice, gpu)
             device = Device(physicalDevice, instance)
         } catch (t: Throwable) {
             throw IllegalStateException(
@@ -871,7 +877,7 @@ class Renderer(
             instance.dumpToolingInfo(instance.vkInstance, physicalDevice.vkPhysicalDevice)
         }
         graphQueue = GraphicsQueue(device, 0)
-        val primarySurface = Surface(physicalDevice, window.windowHandle)
+        val primarySurface = Surface(physicalDevice, window)
         // Prefer a different queue index for present to avoid contending with the graphics queue (which XR/runtime may also touch).
         val gfxFamily = graphQueue.queueFamilyIndex
         val gfxQueueCount = physicalDevice.vkQueueFamilyProps[gfxFamily].queueCount()
@@ -901,6 +907,11 @@ class Renderer(
         if (cleanedUp) return
         cleanedUp = true
         running = false
+        // First, before modules are released: a shader or pipeline rebuild on another thread
+        // (shader hot reload and stack.auto updates run on Runloop.miscPool) either finishes now,
+        // while its pipeline layout and the device still exist, or is refused. Updates it built
+        // that nobody installed yet come back here, destroyed below once the device is idle.
+        val orphanedUpdates = device.lifetime.close()
         // The modules boxes put on this renderer's targets die with its device; end their ledger
         // ownerships now, rather than when each box retires, so the modules and the snippet
         // classloaders that built them are not kept by the box's run scope.
@@ -916,6 +927,12 @@ class Renderer(
         presentQueue.waitIdle()
         graphQueue.waitIdle()
         device.waitIdle()
+        // Never submitted, so idle is not needed for them; they only need the device.
+        orphanedUpdates.forEach { destroy ->
+            runCatching(destroy).onFailure {
+                lprintln("warning,graphics", "destroying an uninstalled pipeline update at teardown failed: $it")
+            }
+        }
         // A final capture must complete even when no subsequent frame polls its fence.
         // Run before deferred buffer releases and before the device/fences disappear.
         windowContexts.forEachIndexed { contextIndex, ctx ->
@@ -1787,7 +1804,7 @@ class Renderer(
                 }
 
                 if (offscreen) {
-                    ctx.renderTarget.preTargets.values.forEach { it.render(cmd, imageIndex) }
+                    afield.graphics.vulkan.targets.renderTargetsCarrying(cmd, ctx.renderTarget.preTargets.values, imageIndex)
                 } else {
                     ctx.renderTarget.render(cmd, imageIndex)
                     recordedWindowCaptures = recordPendingWindowCaptures(ctx, ctxIndex, imageIndex, cmd)
@@ -1970,7 +1987,7 @@ class Renderer(
     private fun createWindowContext(window: Window, index: Int, surfaceOverride: Surface? = null): WindowContext {
         lateinit var ctxRef: WindowContext
         val ctxProvider = { ctxRef }
-        val surface = surfaceOverride ?: Surface(physicalDevice, window.windowHandle)
+        val surface = surfaceOverride ?: Surface(physicalDevice, window)
         val swapChain = SwapChain(
             device,
             surface,

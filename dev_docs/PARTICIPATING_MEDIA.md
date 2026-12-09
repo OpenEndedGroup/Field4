@@ -116,12 +116,11 @@ because the arm that fails is the arm whose numbers matter.
 
 ## The measurements, with their populations
 
-All at 96×72 = **6912 pixels**, pixel jitter off, on an M1 Max — and therefore all on
+These original measurements were all at 96×72 = **6912 pixels**, pixel jitter off, on an M1 Max — and therefore all on
 `COMPUTE_BVH`, because `supportsRayQuery` is false on this device. The harness runs every
 arm on every backend the device exposes, so these are the numbers from the only pass this
-machine can make. **No number below has been measured on `RAY_QUERY`, and nothing here
-should be read as a claim about it** until the suite runs on a device with ray queries
-enabled, where it will produce a second, separately labelled set.
+machine could make. The later [Linux/NVIDIA audit](RAY_TRACING_AUDIT.md) ran and passed every
+medium arm on both backends; its separately labelled results are linked there.
 
 | arm | what it pins | measured |
 | --- | --- | --- |
@@ -251,7 +250,8 @@ and the lamp arm's own population requires all four of its renders to be positiv
 
 And three smaller traps, for the next person:
 
-- **`--document <path>` alone loads nothing, and says so only as `boxes: []`.** Opening the
+- **A path in `--document` once opened the wrong location.** The current backdoor rejects an
+  absolute document name; split the workspace and relative document name. Historically, opening the
   demo with `field_backdoor.py --document dev_docs/agents/demos/path_tracing_medium`
   returns `ok: true` with an empty box list, because the backdoor prefixes its automation
   workspace root onto the name — the returned `sessionKey` shows it:
@@ -292,12 +292,8 @@ and bounce budget are coupled; the bounce sweep above is how large that coupling
 `fogDensity` is unchanged and still works, and enabling both attenuates whatever the
 camera sees first twice over.
 
-**And the gap that is a matter of hardware rather than scope: `RAY_QUERY` has never
-rendered a medium pixel.** The shader's ray-query variant compiles
-(`glslangValidator --target-env vulkan1.3`) and the medium code touches no traversal, so
-there is a good argument that it works — but an argument is not a measurement, and this is
-the largest open item on this page. The harness is now parameterised over backends
-specifically so that running it once on a device with ray queries closes it with numbers
-instead of reasoning. A medium and `temporalReuse` are also effectively exclusive: a
+**Hardware follow-up:** the original Mac run could not exercise `RAY_QUERY`; the subsequent
+[Linux/NVIDIA audit](RAY_TRACING_AUDIT.md) passed every medium arm on both backends.
+A medium and `temporalReuse` are also effectively exclusive: a
 bounce-0 collision leaves the history guide's `normal.w` unset, so reprojection rejects
 that pixel — traced in the code, not measured.

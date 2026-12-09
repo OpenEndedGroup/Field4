@@ -312,6 +312,8 @@ against half a second for the fillet itself.
   meshes rather than B-reps.
 - [Agent transcripts](agent_transcripts.md#solidcraft_intro) lists the SolidCraft starting points:
   `solidcraft_intro`, `chamfer_everything` and `fillet_everything`.
+- [Recovering the program](solid_notation.md#recovering-the-program) goes the other way, from a
+  sampled part back to a SolidSL program of blocks, cylinders, prisms and revolves.
 
 ## See also
 

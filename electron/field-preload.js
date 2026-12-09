@@ -101,7 +101,22 @@ window.addEventListener(
   true,
 );
 
+// How many pixels at the top of this page the tab strip covers: pages run up under the strip's
+// bottom band so a showing tab joins its page (main.js, TAB_STRIP_JOIN), and the band is 0 when the
+// strip is hidden in full screen. Page code keeps edge markers below it: chromeInsetTop(), the CSS
+// variable --field-chrome-inset-top, and a "field-chrome-inset" event on window when it changes.
+let chromeInsetTop = 0;
+const applyChromeInset = () =>
+  document.documentElement?.style.setProperty("--field-chrome-inset-top", `${chromeInsetTop}px`);
+ipcRenderer.on("field4-chrome-inset", (_event, px) => {
+  chromeInsetTop = Math.max(0, Number(px) || 0);
+  applyChromeInset();
+  window.dispatchEvent(new Event("field-chrome-inset"));
+});
+window.addEventListener("DOMContentLoaded", applyChromeInset);
+
 contextBridge.exposeInMainWorld("fieldElectron", {
+  chromeInsetTop() { return chromeInsetTop; },
   chooseKitFolder() { return ipcRenderer.invoke("field4-kit-folder"); },
   filePath(file) { return webUtils.getPathForFile(file); },
   presentGuide(state) {

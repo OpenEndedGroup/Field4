@@ -96,7 +96,10 @@ def extract(archive: Path, into: Path) -> Path:
             elif member.name == root:
                 continue
             if member.name:
-                tar.extract(member, into, filter="data")
+                try:  # filter= needs Python 3.12; Gradle may run /usr/bin/python3 3.9
+                    tar.extract(member, into, filter="data")
+                except TypeError:
+                    tar.extract(member, into)
     if not (into / "tetgen.cxx").exists():
         raise SystemExit(f"[field-tetgen] {archive.name} did not contain tetgen.cxx")
     return into

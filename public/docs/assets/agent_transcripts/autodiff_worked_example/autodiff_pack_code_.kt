@@ -28,11 +28,11 @@ fun rings(circles: List<PackedCircle>, r: Double, g: Double, b: Double) = circle
 fun worstOverlapOf(circles: List<PackedCircle>): Double {
     var worst = 0.0
     for (i in circles.indices) for (j in i + 1 until circles.size) {
-        val d = kotlin.math.hypot(
+        val d = hypot(
             (circles[i].centre.x - circles[j].centre.x).toDouble(),
             (circles[i].centre.y - circles[j].centre.y).toDouble(),
         )
-        worst = kotlin.math.max(worst, circles[i].radius + circles[j].radius - d)
+        worst = max(worst, circles[i].radius + circles[j].radius - d)
     }
     return worst
 }

@@ -52,7 +52,8 @@ Two changes in `src/jvmMain/kotlin/afield/geometry/path/PathFlattener.kt`:
 
 1. **`subdivisionErrorFor` = `max(flatnessFor, parameterSkewFor)`.** The new term is
    `|B(0.5) - (a + b) / 2|`: the gap between the curve's mid-*parameter* point and the chord's
-   mid-*point*. It is zero exactly when `t` is locally tracking distance.
+   mid-*point*. A nonzero value reveals skew at that midpoint; a zero alone does not prove that
+   `t` tracks distance, because symmetric curves can hide the skew.
 
    Neither term subsumes the other, which is why it is a `max` and not a replacement:
 
@@ -102,8 +103,8 @@ Per-consumer, worst positional error against the oracle:
 `midPoint` reads 0.000 at base for several curves purely by luck: the halfway point is the one place
 a symmetric curve's parameterisation error cancels. That is why the audit probes five fractions too.
 
-**Total length was never wrong** — worst relative error against the oracle is 1.2e-5 before and
-after. This was purely a mis-*distribution* defect, which is a useful discriminator: any candidate
+**Total length on this corpus was already close** — worst relative error against the oracle is
+1.2e-5 before and after. The measured defect was mis-*distribution*, which is a useful discriminator: any candidate
 fix that changed the reported length would have been suspect.
 
 ## Cost
@@ -187,8 +188,8 @@ both spacings live, side by side — two pure-compute boxes, no Window and no Re
 
 ```
 python3 tools/field_backdoor.py --port <free port> --with-playwright \
-  --command "transcript write arclength_spacing_demo --file dev_docs/agents/transcripts/arclength_spacing_demo.yaml" \
-  --command "transcript run arclength_spacing_demo"
+  --command "macro write arclength_spacing_demo --file dev_docs/agents/transcripts/arclength_spacing_demo.yaml" \
+  --command "macro run arclength_spacing_demo"
 ```
 
 (one invocation: the scratch document's lifetime is per-invocation, so a `write` in one call and a

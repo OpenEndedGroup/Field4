@@ -22,8 +22,8 @@ hand. The 2026-10-02 hand cull found 16 merged, clean trees — 45 GiB of free s
 `viewers/`, `arch/`, `fix/` and detached HEADs, which no prefix list would ever have finished
 covering. So the safety moved from *which branch names may be touched* to the guards below, which
 apply to every family. `--only-family` narrows a run to the named families; `--family` adds one.
-`nightly/journal` and `nightly/ci-journal` are checked above every family, so no family, however it
-is written, reaches them — and `--completed` on one of them says so rather than hinting at a flag.
+`land/lander`, `nightly/journal`, `nightly/ci-journal` and `nightly/consolidate-journal` are
+excluded above every family; `--completed` on one of them says so rather than hinting at a flag.
 
 "Both roots" means `<repo>-worktrees` plus the two agent roots. `~/.claude-worktrees` is where the
 desktop app also creates checkouts; it joined on 2026-11-06, when it held three merged, clean trees

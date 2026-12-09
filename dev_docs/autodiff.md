@@ -6,16 +6,16 @@ Before 2026-07-31 there was no AD anywhere in this repository. Every gradient wa
 `src/jvmMain/kotlin/afield/math/optimization/LeastSquares.kt`. That is a real capability gap — "differentiable
 programming" is on the standing Themes list — and this is the layer that closes it.
 
-Five files, in dependency order:
+Six files, in dependency order:
 
 | file | what it is |
 | --- | --- |
-| `afield/stdlib/autodiff.kt` | reverse mode: `ADTape`, `AD`, the op vocabulary, `grad` / `gradAt` / `valueAndGrad` / `jacobian` / `hessian` |
-| `afield/stdlib/autodiff_formula.kt` | `FnExpr` + `FnFormulas`: one declaration of each `Fn` op's semantics, walked in `Double` and in `AD`; plus `FnNonDifferentiable`, the reasoned classification of the other 90 ops |
-| `afield/stdlib/autodiff_forward.kt` | second-order forward mode: `Dual2`, `taylor2`, `secondDerivative`, `directionalDerivative`, `gradForward` |
-| `afield/stdlib/autodiff_optimize.kt` | `minimize` over SGD+momentum, Adam and line-searched L-BFGS |
-| `afield/stdlib/autodiff_fn.kt` | the Field bridge: differentiating the `Fn` graph, `FnAdMetric`, `exactFitObjective` |
-| `afield/stdlib/autodiff_geometry.kt` | `ADVec2` / `ADVec3`, planar inverse kinematics, differentiable circle packing |
+| `afield/math/autodiff/autodiff.kt` | reverse mode: `ADTape`, `AD`, the op vocabulary, `grad` / `gradAt` / `valueAndGrad` / `jacobian` / `hessian` |
+| `afield/math/autodiff/autodiff_formula.kt` | `FnExpr` + `FnFormulas`: one declaration of each `Fn` op's semantics, walked in `Double` and in `AD`; plus `FnNonDifferentiable`, the reasoned classification of the other 90 ops |
+| `afield/math/autodiff/autodiff_forward.kt` | second-order forward mode: `Dual2`, `taylor2`, `secondDerivative`, `directionalDerivative`, `gradForward` |
+| `afield/math/autodiff/autodiff_optimize.kt` | `minimize` over SGD+momentum, Adam and line-searched L-BFGS |
+| `afield/math/autodiff/autodiff_fn.kt` | the Field bridge: differentiating the `Fn` graph, `FnAdMetric`, `exactFitObjective` |
+| `afield/math/autodiff/autodiff_geometry.kt` | `ADVec2` / `ADVec3`, planar inverse kinematics, differentiable circle packing |
 
 The public worked example is `public/docs/autodiff_examples.md` ("Differentiating Functions" in the
 nav), whose four figures are `diffstatic_runner` fences the docs build **executes**, so they cannot go
@@ -66,8 +66,8 @@ abs:   (|h| - |-h|) / 2h         = (h - h) / 2h = 0
 So the analytic rule and the finite-difference oracle agree **at the kink too**, which is what lets
 `AutoDiffGradientCheckTest` check there at all instead of skipping it. It also matters downstream:
 `packCircles` is built entirely out of `relu(...)²` hinges, and at the instant two discs touch the
-even-split rule gives half the derivative a one-sided rule would, so the packing settles rather than
-chattering across the contact.
+the squared hinge has zero derivative at exact contact regardless of this convention. The tie rule
+is relevant to the unsquared `relu` itself.
 
 ## Forward mode and exact Hessians
 
@@ -317,6 +317,6 @@ three of `AutoDiffGradientCheckTest`'s tests red, so the tolerances bite.
   and at their jumps no finite-difference oracle exists to check against.
 - **Tape memory.** The tape grows with the number of *operations executed*, not with `n`. A loss over
   100k samples builds a 100k-node tape per evaluation. There is no checkpointing or chunking.
-- **Most of the `Fn` op vocabulary.** Twenty-five ops of a much larger registry; see the table
+- **Most of the `Fn` op vocabulary.** The supported subset is listed in the table
   above. Anything else falls back to finite differences (silently under `AUTO`, loudly under `EXACT`).
 - **GPU.** Everything here is CPU `Double`. Nothing is differentiated through a shader.

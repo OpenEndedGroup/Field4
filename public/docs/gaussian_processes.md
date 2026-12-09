@@ -10,8 +10,8 @@ variable, then draws five possible functions over the same grid:
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/conditioning.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
 :::static
-val xs = doubleArrayOf(-1.2, -0.35, 0.1, 0.95)
-val ys = doubleArrayOf(-0.7, 0.8, 0.35, -0.4)
+val xs: DoubleArray = [-1.2, -0.35, 0.1, 0.95]
+val ys: DoubleArray = [-0.7, 0.8, 0.35, -0.4]
 val gp = gp1D(
     xs,
     ys,
@@ -196,9 +196,9 @@ measurement; moving the measured values moves the mean and leaves the interval t
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/pins_vs_measurements.png" wait="1.5" capture="box" open-outputs="true" padding="20" embed=true name="gp-pins-vs-measurements" alt="Three panels of an orange mean between two thin orange 95% interval lines, through four white dots. Left, exact pins: the interval closes to a point at every dot. Middle, the same values as noisy measurements: the interval narrows near the dots but stays open. Right, the measurements moved to new values: the mean follows them and the interval has the same width as in the middle panel"}
 :::static
-val xs = doubleArrayOf(-1.2, -0.35, 0.1, 0.95)
-val ys = doubleArrayOf(-0.7, 0.8, 0.35, -0.4)
-val moved = doubleArrayOf(0.4, -0.5, 0.9, 0.3)
+val xs: DoubleArray = [-1.2, -0.35, 0.1, 0.95]
+val ys: DoubleArray = [-0.7, 0.8, 0.35, -0.4]
+val moved: DoubleArray = [0.4, -0.5, 0.9, 0.3]
 val grid = DoubleArray(181) { -1.8 + 3.6 * it / 180 }
 val kernel = GpKernels.rbf(lengthScale = 0.48)
 
@@ -426,8 +426,8 @@ fun measure(count: Int, rng: java.util.Random): Pair<DoubleArray, DoubleArray> {
     val xs = DoubleArray(count) { -2.0 + 4.0 * rng.nextDouble() }
     return xs to DoubleArray(count) { sin(2 * xs[it]) + (0.05 + 0.3 * abs(xs[it])) * rng.nextGaussian() }
 }
-val targets = doubleArrayOf(0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95)
-val gaussianZ = doubleArrayOf(0.674, 0.842, 1.036, 1.282, 1.440, 1.645, 1.960)
+val targets: DoubleArray = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
+val gaussianZ: DoubleArray = [0.674, 0.842, 1.036, 1.282, 1.440, 1.645, 1.960]
 val plain = DoubleArray(targets.size)
 val shaped = DoubleArray(targets.size)
 val own = DoubleArray(targets.size)
@@ -608,8 +608,8 @@ and the best reserve moves with it.
 :::static
 val penalty = 6.0
 // yesterday's wind at a few hours; the forecast hour is 20, past the last measurement
-val hours = doubleArrayOf(4.0, 7.0, 9.0, 12.0, 14.0, 16.0, 17.0)
-val wind = doubleArrayOf(6.1, 5.2, 5.8, 4.1, 3.7, 3.9, 3.0)
+val hours: DoubleArray = [4.0, 7.0, 9.0, 12.0, 14.0, 16.0, 17.0]
+val wind: DoubleArray = [6.1, 5.2, 5.8, 4.1, 3.7, 3.9, 3.0]
 val gp = gp1D(hours, wind, kernel = GpKernels.rbf(lengthScale = 4.0, variance = 4.0), mean = { 4.5 }, noiseStd = 0.4)
 val forecast = gp.predictObservation(doubleArrayOf(20.0), noiseStd = 0.4)
 val demand = 6.0
@@ -727,12 +727,12 @@ Once drawn, the function can be evaluated anywhere, in any order, including in s
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/gaussian_processes/field3d.png" wait="1.5" capture="box" open-outputs="true" padding="20"}
 :::static
-val observations = arrayOf(
-    doubleArrayOf(-0.7, -0.4, -0.5),
-    doubleArrayOf(0.6, 0.4, 0.5),
-    doubleArrayOf(-0.5, 0.6, 0.0),
-    doubleArrayOf(0.6, -0.6, 0.0),
-)
+val observations: Array<DoubleArray> = [
+    [-0.7, -0.4, -0.5],
+    [0.6, 0.4, 0.5],
+    [-0.5, 0.6, 0.0],
+    [0.6, -0.6, 0.0],
+]
 val featureModel =
     GpRbfFeatures(
             lengthScales = doubleArrayOf(0.7, 0.7, 0.9),
@@ -1263,7 +1263,7 @@ val a = featureModel.samplePath(101)
 val b = featureModel.samplePath(202)
 fun animated(x: Double, y: Double, z: Double, phase: Double): Double {
     val m = featureModel.mean(x, y, z)
-    return m + kotlin.math.cos(phase) * (a(x, y, z) - m) + kotlin.math.sin(phase) * (b(x, y, z) - m)
+    return m + cos(phase) * (a(x, y, z) - m) + sin(phase) * (b(x, y, z) - m)
 }
 ```
 
@@ -1271,12 +1271,12 @@ The same rotation drawn live: the z = 0 slice of the volume, one turn of phase e
 
 ```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/gaussian_processes/coherent_in_time.mp4" duration="4" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait="3" timeout="240" padding="20" embed=true name="gp-coherent-in-time" alt="A coolwarm heatmap of one slice of the sampled field, its warm and cool patches drifting and reshaping smoothly as the phase turns, returning to where it started after four seconds"}
 :::static
-val observations = arrayOf(
-    doubleArrayOf(-0.7, -0.4, -0.5),
-    doubleArrayOf(0.6, 0.4, 0.5),
-    doubleArrayOf(-0.5, 0.6, 0.0),
-    doubleArrayOf(0.6, -0.6, 0.0),
-)
+val observations: Array<DoubleArray> = [
+    [-0.7, -0.4, -0.5],
+    [0.6, 0.4, 0.5],
+    [-0.5, 0.6, 0.0],
+    [0.6, -0.6, 0.0],
+]
 val featureModel =
     GpRbfFeatures(lengthScales = doubleArrayOf(0.7, 0.7, 0.9), frequencyCount = 512, seed = 77)
         .fit(observations, doubleArrayOf(0.8, -0.8, -0.5, 0.6), DoubleArray(4) { 0.04 })
@@ -1285,7 +1285,7 @@ val a = featureModel.samplePath(101)
 val b = featureModel.samplePath(202)
 fun animated(x: Double, y: Double, z: Double, phase: Double): Double {
     val m = featureModel.mean(x, y, z)
-    return m + kotlin.math.cos(phase) * (a(x, y, z) - m) + kotlin.math.sin(phase) * (b(x, y, z) - m)
+    return m + cos(phase) * (a(x, y, z) - m) + sin(phase) * (b(x, y, z) - m)
 }
 
 // The z = 0 slice, one full turn of phase every four seconds.

@@ -152,6 +152,74 @@ private fun sameEditor(a: dynamic, b: dynamic): Boolean {
 }
 
 /**
+ * Mark [line] in [editor]'s model as the line [output]'s panel sits under, so that [syncOutputLine] can
+ * follow it through edits. The mark covers the whole line and does not grow at its edges: Enter at the
+ * end of the line leaves it there, Enter at its start carries it down with the text.
+ */
+private fun trackOutputLine(editor: dynamic, output: dynamic, line: Int) {
+    val model = editor.getModel() ?: return
+    val lineCount = ((model.getLineCount() as? Number)?.toInt() ?: 1).coerceAtLeast(1)
+    val target = line.coerceIn(1, lineCount)
+    val maxColumn = (model.getLineMaxColumn(target) as? Number)?.toInt() ?: 1
+    val options = js("{}")
+    options.stickiness = 1
+    val entry = js("{}")
+    entry.range = newRange(target, 1, target, maxColumn)
+    entry.options = options
+    val previous = output.lineDecorationId as? String
+    val oldIds = if (previous != null && output.lineDecorationModel === model) arrayOf(previous) else emptyArray()
+    if (previous != null && oldIds.isEmpty()) forgetOutputLine(output)
+    val ids = model.deltaDecorations(oldIds, arrayOf(entry)) as Array<String>
+    output.lineDecorationId = ids.firstOrNull()
+    output.lineDecorationModel = model
+}
+
+/** Drop the line mark [trackOutputLine] gave [output], as its panel is removed. */
+private fun forgetOutputLine(output: dynamic) {
+    val id = output.lineDecorationId as? String ?: return
+    val model = output.lineDecorationModel
+    output.lineDecorationId = null
+    output.lineDecorationModel = null
+    try {
+        if (model != null && model != undefined && model.isDisposed() != true) {
+            model.deltaDecorations(arrayOf(id), emptyArray<dynamic>())
+        }
+    } catch (_: dynamic) {
+    }
+}
+
+/**
+ * Bring `output.line`, and its zone's `afterLineNumber`, up to the line [output]'s panel is under now.
+ *
+ * Monaco moves a view zone as lines are typed above it but leaves the zone's own `afterLineNumber`
+ * alone, and re-reads that on the next `layoutZone`. Until 2026-12-05 nothing updated it, so a panel
+ * snapped back to the line it was made under the next time it resized, and [findReusableOutput]
+ * matched new output against that old line.
+ */
+private fun syncOutputLine(editor: dynamic, output: dynamic) {
+    val id = output.lineDecorationId as? String ?: return
+    val model = editor.getModel() ?: return
+    if (output.lineDecorationModel !== model) return
+    val range = model.getDecorationRange(id) ?: return
+    val line = (range.startLineNumber as? Number)?.toInt() ?: return
+    if (line == (output.line as? Number)?.toInt()) return
+    output.line = line
+    output.zone?.afterLineNumber = line
+}
+
+/** Put [output]'s panel under [line], as output for [line] has been written into it. */
+private fun moveOutputTo(editor: dynamic, output: dynamic, line: Int) {
+    if ((output.line as? Number)?.toInt() == line) return
+    output.line = line
+    val zone = output.zone ?: return
+    zone.afterLineNumber = line
+    trackOutputLine(editor, output, line)
+    editor.changeViewZones { changeAccessor: dynamic ->
+        changeAccessor.layoutZone(output.id)
+    }
+}
+
+/**
  * The output panel that output for [belowLine] should go into, or null to open a new one.
  *
  * A panel on [belowLine] itself is reused. With [allowNearby], so is a panel one line away that was
@@ -159,7 +227,9 @@ private fun sameEditor(a: dynamic, b: dynamic): Boolean {
  * (a line was typed above it), so that re-running does not leave two panels stacked. A panel written
  * in the same frame belongs to the line that wrote it. Until 2026-11-30 the nearby rule ignored the
  * frame, so `println("a")` on line 1 and `println("b")` on line 2 both landed in line 1's panel and
- * line 2 showed nothing.
+ * line 2 showed nothing. [addOutput] moves a panel it reuses this way to [belowLine]; until 2026-12-05
+ * it stayed on its old line, so a second `println` from the same line, or the same line run twice in
+ * one frame, found no panel at [belowLine] and opened another.
  */
 private fun findReusableOutput(
     editor: dynamic,
@@ -172,6 +242,7 @@ private fun findReusableOutput(
         val outputEditor = output.editor ?: return@filter false
         sameEditor(outputEditor, editor) && (output.kind as? String) == extraClass
     }
+    candidates.forEach { syncOutputLine(editor, it) }
 
     val exact = candidates
         .filter { (it.line as? Number)?.toInt() == belowLine }
@@ -327,6 +398,8 @@ private fun updateOutputControlVisibility(output: dynamic) {
 
 private fun recomputeOutputHeight(editor: dynamic, output: dynamic) {
     val zone = output.zone ?: return
+    // layoutZone re-reads the zone's afterLineNumber: bring it to where the panel is now.
+    syncOutputLine(editor, output)
     val previousSmall = (output.small as? Number)?.toInt() ?: 2
     val currentHeightPx = (zone.heightInPx as? Number)?.toInt() ?: (previousSmall * 19 + 18)
     val userCollapsed = output.userCollapsed as? Boolean ?: false
@@ -499,6 +572,7 @@ private fun clearOutputsForEditor(editor: dynamic, clearInlineDecorations: Boole
                 changeAccessor.removeZone(output.id)
             }
         }
+        outputs.forEach(::forgetOutputLine)
         outputs.forEach { output ->
             val domNode = output.domNode as? HTMLElement
             domNode?.parentElement?.removeChild(domNode)
@@ -712,6 +786,7 @@ fun clear(editor: dynamic) {
                 changeAccessor.removeZone(output.id)
             }
         }
+        outputs.forEach(::forgetOutputLine)
         for (output in outputs) {
             val domNode = output.domNode as? HTMLElement
             domNode?.parentElement?.removeChild(domNode)
@@ -738,6 +813,7 @@ fun clearErrors(editor: dynamic) {
             editor.changeViewZones { changeAccessor: dynamic ->
                 changeAccessor.removeZone(output.id)
             }
+            forgetOutputLine(output)
             val domNode = output.domNode as? HTMLElement
             domNode?.parentElement?.removeChild(domNode)
             toRemove.add(output)
@@ -764,6 +840,7 @@ fun removeNewestOutput() {
         editor.changeViewZones { changeAccessor: dynamic ->
             changeAccessor.removeZone(best.id)
         }
+        forgetOutputLine(best)
         val domNode = best.domNode as? HTMLElement
         domNode?.parentElement?.removeChild(domNode)
         knownOutputs.remove(best)
@@ -789,6 +866,7 @@ fun removeArea(id: String) {
     editor.changeViewZones { changeAccessor: dynamic ->
         changeAccessor.removeZone(id)
     }
+    forgetOutputLine(found)
     knownOutputs.remove(found)
 }
 
@@ -801,6 +879,7 @@ fun toggleArea(id: String) {
     val w = js("window")
     val editor = found.editor ?: w.globalMonacoEditor
     val zone = found.zone ?: return
+    syncOutputLine(editor, found)
     val wasCollapsed = (zone.heightInPx as? Number)?.toInt() == ((found.small as? Number)?.toInt() ?: 2) * 19 + 18
 
     val domNode = found.domNode as? HTMLElement
@@ -1723,6 +1802,7 @@ fun addOutput(
         frameMarker = frameMarker
     )
     if (found != null) {
+        moveOutputTo(editor, found, belowLine)
         found.frameMarker = frameMarker
         found.autoScroll = !replaceRichHtml
         val shouldPulse = if (replaceRichHtml) {
@@ -1916,6 +1996,7 @@ fun addOutput(
             output.autoScroll = !replaceRichHtml
             output.userCollapsed = false
             output.editor = editor
+            trackOutputLine(editor, output, belowLine)
             updateOutputControlVisibility(output)
             knownOutputs.add(output)
             if (extraClass == "error") {

@@ -12,11 +12,14 @@ For drawing and inspecting values inside those panels, see [Visualizers & Contro
 
 ## Printing beside the code
 
-Try printing a value and a few results from a loop. This run collects its output in a block under
-the first line that printed. Close the block with its ×; it comes back the next time the code
-prints.
+Try printing a value and a few results from a loop. Each line that prints gets its own block
+under it, and a line that prints more than once, like the loop, collects everything it printed in
+that one block. Close a block with its ×; it comes back the next time the code prints. Running the
+whole box again clears the last run's blocks first, so after you edit the code each block still
+sits under the line that printed it. [Fun Features](funFeatures.md#print-print-here) shows the
+one-line case, where a short result sits beside its line instead.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/box_output/print_inline.png" capture="editor" outputs="inline" wait="3" padding="10" timeout="180" embed=true name="box-output-print-inline" w="560" h="200" alt="A box's four lines of code in Field's editor. Under the first println line sits a black block holding everything the run printed, one line each: petals: 7, then 0, 1 and 4 from the loop."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/box_output/print_inline.png" capture="editor" outputs="inline" wait="3" padding="10" timeout="180" embed=true name="box-output-print-inline" w="560" h="200" alt="A box's four lines of code in Field's editor. Under the first println line a black block holds petals: 7; under the for loop a second block holds 0, 1 and 4, one per line."}
 val petals = 7
 println("petals: $petals")
 for (i in 0 until 3) println(i * i)
@@ -89,7 +92,7 @@ From code, four functions act on a box's panels by channel name:
 | `displayOpen("name")` | opens the panel. If the channel has no panel yet, it makes an empty one and opens it. |
 | `displayClose("name")` | closes the panel to its title bar. Its content and size are kept. |
 | `displayClear("name")` | removes the panel and its content. The next `display` into that channel makes a new, closed panel at the end of the list. |
-| `displayClearAll()` | removes every panel the box has. |
+| `displayClearAll()` | removes every panel the box has except two: `nested`, which holds the box's [nested boxes](funFeatures.md#nesting), and `ai-chat`, so code an AI runs does not wipe the conversation that ran it. `displayClearAll(except = ["controls", "notes"])` also keeps the panels it names, with their content, size and open state. `displayClear("ai-chat")` removes the chat by name. |
 
 The box below makes three panels, opens two of them, and then removes the third. Only `notes`
 and `chart` are left:
@@ -110,7 +113,7 @@ displayClear("scratch")
 ```
 
 `displayClearAll()` at the top of a box's code is a common way to start each run with no leftover
-panels.
+panels; name any that should survive it in `except`.
 
 With the mouse, on a panel's title bar:
 
@@ -159,7 +162,7 @@ reloading the page or opening the document in a second browser window shows them
 running anything. That memory keeps the most recent 128 panels per box.
 
 A few channel names belong to Field: `nested` holds a box's nested child boxes (the display
-functions never remove it), `ai-chat` is the box's AI chat, `layers` is the layers palette, and
+functions never remove it; its corner button switches it to [a list](funFeatures.md#the-list-view)), `ai-chat` is the box's AI chat, `layers` is the layers palette, and
 `editor:<property>` is an embedded editor for one property. Pick other names for your own output.
 
 ## Publishing a document

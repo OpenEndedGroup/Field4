@@ -4,7 +4,9 @@ Target: `afield.audio.spatial.steamaudio`, Kotlin/JVM, JDK 25+, Panama FFM.
 Upstream: Steam Audio **4.8.1** (released 2026-02-11), Apache-2.0.
 
 For using the API rather than reading about how it got here, start with
-[STEAMAUDIO_INTEGRATION.md](STEAMAUDIO_INTEGRATION.md).
+[STEAMAUDIO_INTEGRATION.md](STEAMAUDIO_INTEGRATION.md). This page records the original design,
+decisions and measurements: its proposed work, machine setup, test counts and future-tense questions
+are historical, not a current task list. Check the owning source and tests before relying on them.
 
 ## Where this lives
 
@@ -14,10 +16,10 @@ own tree and its build graph, and only the binaries are fetched.
 
 | | |
 |---|---|
-| L1, jextract output | `src/jvmMain/java/afield/four/audio/steamaudio/raw/` |
-| L2, the Kotlin API | `src/jvmMain/kotlin/afield/four/audio/steamaudio/` |
+| L1, jextract output | `src/jvmMain/java/afield/audio/spatial/steamaudio/raw/` |
+| L2, the Kotlin API | `src/jvmMain/kotlin/afield/audio/spatial/steamaudio/` |
 | Demos and probes | `src/jvmMain/kotlin/afield/examples/steamaudio/` |
-| Tests | `src/jvmTest/kotlin/afield/four/audio/steamaudio/` |
+| Tests | `src/jvmTest/kotlin/afield/audio/spatial/steamaudio/` |
 | The pin, notices and header | `native/steamaudio/` |
 | Fetch script | `tools/fetch_steamaudio_natives.py` |
 
@@ -48,7 +50,7 @@ publishing these bindings as an artifact, which Field does not do:
   jar would take. Every Field task sets that property and there is no natives jar, so there is
   nothing here for it to verify.
 
-## What is already in place and verified
+## Original development environment and evidence
 
 | Dep | Version | Location | Verified |
 |---|---|---|---|
@@ -160,7 +162,7 @@ become *denied by default*. Shipping a named module lets consumers write
 - Golden-output test: run a binaural effect over a known impulse, compare to a stored buffer.
 - CI across macOS / Linux / Windows.
 
-## Decisions I need from you
+## Decisions considered during development
 
 1. **API scope.** Bind all 216, or start with a core subset? A natural first cut is to defer
    the GPU/accelerator paths (`Embree`, `RadeonRays`, `TrueAudioNext`, `OpenCL` — ~18

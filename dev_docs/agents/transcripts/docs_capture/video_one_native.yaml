@@ -178,7 +178,7 @@ operations:
             screen.center.set(head).fma(screenDistance, forward)
             screen.rotationDegrees.set(
                 0f,
-                Math.toDegrees(kotlin.math.atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
+                Math.toDegrees(atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
                 0f,
             )
 
@@ -609,7 +609,7 @@ operations:
     box: video1_playback
     code: |
       check(movie.hasFrame)
-      check(kotlin.math.abs(movie.timestamp - .75) < .05)
+      check(abs(movie.timestamp - .75) < .05)
 - execute:
     box: video1_context
     code: |

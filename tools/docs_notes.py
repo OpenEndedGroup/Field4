@@ -77,7 +77,7 @@ from typing import Any, Callable, Iterable, Iterator
 from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import field_agent  # noqa: E402  (claude or codex: FIELD_AGENT, or ~/.afield/agent)
+import field_agent  # noqa: E402  (which agent: tools/llms.py's docs.revise and handoff)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_ORIGIN = "https://openendedgroup.com"
@@ -1855,6 +1855,11 @@ def _codex_argv(prompt: str, root: Path, partition: Partition, cli: str) -> list
     return [find_executable("codex"), "exec", "--sandbox", "workspace-write", prompt]
 
 
+def _pi_argv(prompt: str, root: Path, partition: Partition, cli: str) -> list[str]:
+    # pi asks no permissions: it has its default tools (read, bash, edit, write) in the pass's worktree.
+    return [find_executable("pi"), "-p", "--no-session", prompt]
+
+
 FIELD_AGENT_NOTE = """Field's own agent (AI4) is doing this revision. You have no shell, so every `{cli} ...` command
 below is unavailable: work through the repo tools, and record EVERY outcome by writing the JSON
 outcomes file described below with RepoWriteFileRequest (one file, all outcomes, written once at
@@ -1879,7 +1884,26 @@ def _field_argv(prompt: str, root: Path, partition: Partition, cli: str) -> list
 
 
 AGENTS = {"claude": AgentSpec("claude", _claude_argv), "codex": AgentSpec("codex", _codex_argv),
-          "field": AgentSpec("field", _field_argv)}
+          "pi": AgentSpec("pi", _pi_argv), "field": AgentSpec("field", _field_argv)}
+
+
+def revision_agent(name: str = "") -> AgentSpec:
+    """The agent a revision runs: *name* is a registration or a bare CLI (`--agent`), else the one
+    `tools/llms.py` chooses for `docs.revise`. The registration's model, effort and extra arguments
+    go in just before the prompt (the field agent's after it: it takes `--prompt` as an option)."""
+    registration = field_agent.registration(name or None, use="docs.revise")
+    spec = AGENTS[registration["cli"]]
+    extra = field_agent.llms.model_args(registration)
+    if not extra:
+        return spec
+
+    def argv(prompt: str, root: Path, partition: Partition, cli: str) -> list[str]:
+        base = spec.argv(prompt, root, partition, cli)
+        if spec.name == "field":
+            return base + extra
+        at = len(base) - 1 - base[::-1].index(prompt)
+        return base[:at] + extra + base[at:]
+    return AgentSpec(spec.name, argv)
 
 
 def agent_from_template(template: str) -> AgentSpec:
@@ -2311,7 +2335,7 @@ def revise(args: argparse.Namespace, store: Store, git: Git, control: RunControl
     if args.commit and git.staged_paths():
         raise SystemExit("--commit needs an empty index; something is already staged.")
 
-    agent = agent_from_template(args.agent_command) if args.agent_command else AGENTS[args.agent]
+    agent = agent_from_template(args.agent_command) if args.agent_command else revision_agent(args.agent)
     run_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     run_dir = git.root / ".field-backdoor" / "docs-notes" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -2764,7 +2788,11 @@ def pass_status(git: Git, store: Store) -> dict[str, Any]:
     result: dict[str, Any] = {"primary": str(git.root), "notes": counts, "handoffs": handoffs, "questions": questions,
                               "batches": batch_overview(git, notes),
                               "primaryBranch": git.run("branch", "--show-current", check=False).strip(),
-                              "pass": load_pass(git.root), "agent": field_agent.configured_agent()}
+                              "pass": load_pass(git.root),
+                              # docs.revise's registration runs the pass; handoff's CLI the terminals.
+                              "agent": field_agent.resolved("docs.revise").name,
+                              "agentDescribed": field_agent.describe(use="docs.revise"),
+                              "handoffAgent": field_agent.configured_agent("handoff")}
     state = result["pass"]
     guard = (state or {}).get("guard") or {}
     by_id = {n["id"]: n for n in notes}
@@ -3765,7 +3793,10 @@ def start_session(git: Git, store: Store, batch_key: str, driver: str = "") -> d
                 item.setdefault("handoff", {})["state"] = "taken"
                 add_entry(item, "comment", f"taken in a {batch['title']} session: {worktree}", "human")
     store.mutate(take)
-    command = f"cd {shlex.quote(str(worktree))} && {field_agent.configured_agent()} \"Read HANDOFF_SESSION.md, then let's start with the first handoff.\""
+    opening = "Read HANDOFF_SESSION.md, then let's start with the first handoff."
+    who = field_agent.resolved("handoff")
+    argv = field_agent.llms.interactive_argv(who, opening) or [who.cli if who.cli != "field" else "claude", opening]
+    command = f"cd {shlex.quote(str(worktree))} && {shlex.join(argv)}"
     session = {"batch": batch_key, "title": batch["title"], "worktree": str(worktree), "branch": branch,
                "base": base_commit, "handoffs": ids, "command": command, "createdAtEpochMs": now_ms()}
     if driver:
@@ -3808,7 +3839,8 @@ def end_session(git: Git, store: Store, batch_key: str, abandon: bool) -> int:
 
 
 def add_revise_arguments(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--agent", choices=sorted(AGENTS), default=os.environ.get("DOCS_NOTES_AGENT") or field_agent.configured_agent())
+    p.add_argument("--agent", default=os.environ.get("DOCS_NOTES_AGENT", ""),
+                   help="a registration or CLI (claude, codex, pi, field); default: tools/llms.py's docs.revise")
     p.add_argument("--agent-command", help="custom agent argv template: {prompt}, {prompt_file}, {root}")
     p.add_argument("--jobs", "-j", type=int, default=4)
     p.add_argument("--tag", action="append", default=[])

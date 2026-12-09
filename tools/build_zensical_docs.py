@@ -55,6 +55,14 @@ LOCAL_SITE_CAPTURE = re.compile(r"<!--\s*docs-capture-needs-local-site:\s*([a-zA
 ZENSICAL_STALL_ENV = "FIELD_DOCS_ZENSICAL_STALL_SEC"
 ZENSICAL_STALL_SECONDS = 120.0
 STALL_CPU_SECONDS = 1.0
+# Between "Build started" and "No issues found" zensical prints nothing for the whole render, one to
+# four minutes for the full site. On 2026-12-06 three overnight agents read that silence as the
+# known wedge: one interrupted a healthy build seconds in, and they told the user the docs build
+# "hangs at Build started", though every build left alone had finished (50-193 s). So
+# `run_zensical` prints a line this often while zensical is silent, saying whether it is working.
+ZENSICAL_HEARTBEAT_SECONDS = 20.0
+# Seconds without STALL_CPU_SECONDS of new CPU after which a heartbeat reports zensical idle.
+ZENSICAL_IDLE_REPORT_SECONDS = 10.0
 # Retry an idle wedge once when no watched files changed. A prior wedge cleared on retry, but absence
 # of changed files does not establish its cause (events can include deletions and directory changes).
 ZENSICAL_STALL_RETRIES = 1
@@ -1466,13 +1474,25 @@ def report_zensical_stall(pid: int, cwd: Path, watched: list[Path]) -> None:
             print(f"{label} unavailable: {exc}", flush=True)
 
 
+def heartbeat_line(*, silent_for: float, cpu_used: float | None, idle_for: float, stall_seconds: float) -> str:
+    """What `run_zensical` prints while zensical is silent: still working, or how close to a stall."""
+    cpu = "CPU time unreadable" if cpu_used is None else f"{cpu_used:.0f} CPU-s used"
+    if idle_for < ZENSICAL_IDLE_REPORT_SECONDS:
+        return (f"zensical: still rendering, {silent_for:.0f} s since its last line, {cpu}. It prints nothing "
+                f"until the pages are done (1-4 min for the full site); this is not a hang.")
+    return (f"zensical: idle for {idle_for:.0f} s ({cpu}); it will be stopped as wedged at "
+            f"{stall_seconds:.0f} s idle.")
+
+
 def run_zensical(command: list[str], *, cwd: Path, watched: list[Path], stall_seconds: float,
-                 env: dict[str, str] | None = None) -> ZensicalRun:
+                 env: dict[str, str] | None = None,
+                 heartbeat_seconds: float = ZENSICAL_HEARTBEAT_SECONDS) -> ZensicalRun:
     """Run zensical, echoing its output, and stop it if it wedges.
 
     Wedged is either of the two ways the file monitor holds a build open (see above): nothing printed
     and under STALL_CPU_SECONDS of CPU for [stall_seconds], or the issue report printed and no
-    "Build finished" [stall_seconds] later, however busy the monitor is. [env], when given, replaces
+    "Build finished" [stall_seconds] later, however busy the monitor is. After each [heartbeat_seconds]
+    of silence it prints whether zensical is working (`heartbeat_line`). [env], when given, replaces
     the inherited environment.
     """
     started_wall = time.time()
@@ -1501,11 +1521,12 @@ def run_zensical(command: list[str], *, cwd: Path, watched: list[Path], stall_se
 
     reader = threading.Thread(target=pump, name="zensical-output", daemon=True)
     reader.start()
-    progress = time.monotonic()
-    cpu_mark = process_cpu_seconds(proc.pid) or 0.0
+    progress = last_heartbeat = time.monotonic()
+    cpu_start = cpu_mark = process_cpu_seconds(proc.pid) or 0.0
+    poll = min(5.0, max(stall_seconds / 4, 0.1), max(heartbeat_seconds / 2, 0.1))
     while True:
         try:
-            run.returncode = proc.wait(timeout=min(5.0, max(stall_seconds / 4, 0.1)))
+            run.returncode = proc.wait(timeout=poll)
             break
         except subprocess.TimeoutExpired:
             pass
@@ -1516,6 +1537,10 @@ def run_zensical(command: list[str], *, cwd: Path, watched: list[Path], stall_se
             cpu_mark = cpu if cpu is not None else cpu_mark
             progress = now
         progress = max(progress, last_line[0])
+        if now - max(last_line[0], last_heartbeat) >= heartbeat_seconds:
+            last_heartbeat = now
+            print(heartbeat_line(silent_for=now - last_line[0], cpu_used=None if cpu is None else cpu - cpu_start,
+                                 idle_for=now - progress, stall_seconds=stall_seconds), flush=True)
         if reported_at[0] is not None and not run.finished and now - reported_at[0] > stall_seconds:
             run.stalled = f"pages rendered {now - reported_at[0]:.0f} s ago, but it never finished"
         elif now - progress > stall_seconds:
@@ -1865,7 +1890,10 @@ def run(args: argparse.Namespace) -> int:
 def main() -> int:
     args = parse_args()
     repo_root = Path(__file__).resolve().parent.parent
-    with verification_lock(repo_root, label="Zensical docs build", progress=lambda message: print(message, flush=True)):
+    # A full recapture runs for hours and takes every machine slot (machine_loads.HEAVY_LABELS).
+    full = os.environ.get("FIELD_DOCS_RUNNER_MODE", "incremental") == "always" and not args.page
+    label = "Zensical docs build (full recapture)" if full else "Zensical docs build"
+    with verification_lock(repo_root, label=label, progress=lambda message: print(message, flush=True)):
         return run(args)
 
 

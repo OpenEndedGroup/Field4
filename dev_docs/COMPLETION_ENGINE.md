@@ -141,9 +141,10 @@ verified by a context-aware fixture (`CompletionContextProbe`), not the string c
 (`CompletionCorpusProbe` / `CompletionDocScrapeProbe`).
 
 The load-bearing invariant: **completion must resolve against the box's inherited preamble and
-`@exported` aliases, not only the current snippet.** Today this works because the K1 completion
-delegate bootstraps `gatherPreambleUpwards(box)` with `Box` as an implicit receiver
-(`KotlinInterface2.kt` ~605/669). Any K2 Analysis-API replacement MUST preserve it.
+`@exported` aliases, not only the current snippet.** The default AA path passes the gathered
+preamble and implicit receiver types to the sidecar; failures or unavailable results fall back
+to the K1 delegate. See `KotlinInterface2.complete` and `KotlinEngineConfig` for the current
+selection and fallback behavior.
 
 1. **`@exported` members surface under their underscore alias.** A member marked `@exported`
    (also `@rootExported` / `@metarootExported`) in an ancestor box is republished under its
@@ -153,7 +154,7 @@ delegate bootstraps `gatherPreambleUpwards(box)` with `Box` as an implicit recei
    offer the `_name` alias** (e.g. an exported `foo()` → `_foo`).
 
 2. **`prop<Foo>(bar)` / `rootProp<Foo>(bar)` inherited properties surface.** `prop` is a *macro*
-   (`stdlib/props.kt` `macro_prop`), not a callable — it expands in the preamble to
+   (`afield/document/properties/props.kt` `macro_prop`), not a callable — it expands in the preamble to
    `var Box.bar by Inheritance<Foo>()` (+ the `Foo` import) and `val Once.bar by Onceing<Foo>()`.
    Because the preamble is inherited via `gatherPreambleUpwards`, **completion in that box and its
    descendants must offer `bar`, typed as `Foo`.** `rootProp` targets `box.root`.

@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. three descents, one valley
@@ -18,7 +18,7 @@ Rosenbrock's curved valley is the classic separator: a first-order method zig-za
 across it, a curvature model plus a line search walks along it.
 
 ```edn [field-box id="autodiff_optimizers" role="properties"]
-{"id" "autodiff_optimizers" "index" 0 "name" "three descents, one valley" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "three descents, one valley" "_tombstone" false "frame" #afield/rect [60.0 1800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_optimizers_code_.kt" "lines" 40 "characters" 1578 "sha256" "e4241eb6a739f4e2a2b6c5b063b8ac800a19c25e9124b75f428dfbc6befc07fa"}]}
+{"id" "autodiff_optimizers" "index" 0 "name" "three descents, one valley" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "three descents, one valley" "_tombstone" false "frame" #afield/rect [60.0 1800.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_optimizers_code_.kt" "lines" 40 "characters" 1554 "sha256" "b0e1f3e58cf88c04e4ab2ce5c91fb3cad24942a7fb2fea77d9d9a42ca8749a4d"}]}
 ```
 
 ```kotlin [field-property box="autodiff_optimizers" name="code" path="autodiff_optimizers_code_.kt"]
@@ -35,7 +35,7 @@ val adamRun = minimize(start, quiet.copy(method = OptimizeMethod.ADAM, learningR
 val lbfgsRun = minimize(start, quiet.copy(method = OptimizeMethod.LBFGS), rosenbrock)
 
 // Losses span 30 orders of magnitude by the end, so plot log10 to see anything at all.
-fun logLoss(values: List<Double>) = values.map { kotlin.math.log10(kotlin.math.max(it, 1e-32)) }
+fun logLoss(values: List<Double>) = values.map { log10(max(it, 1e-32)) }
 
 showSignals(
     "SGD + momentum" to logLoss(sgdRun.losses),
@@ -149,7 +149,7 @@ growing quadratically once they interpenetrate. Walls are the same shape. Every 
 differentiable, so the packing is a descent rather than a relaxation loop of nudges.
 
 ```edn [field-box id="autodiff_pack" role="properties"]
-{"id" "autodiff_pack" "index" 2 "name" "a differentiable circle packing" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a differentiable circle packing" "_tombstone" false "frame" #afield/rect [1400.0 1800.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_pack_code_.kt" "lines" 74 "characters" 2468 "sha256" "3f0077bfe2373c547c947929d7ebd3532ec21d23df86a7428b7ef8b369078861"}]}
+{"id" "autodiff_pack" "index" 2 "name" "a differentiable circle packing" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "a differentiable circle packing" "_tombstone" false "frame" #afield/rect [1400.0 1800.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_pack_code_.kt" "lines" 74 "characters" 2444 "sha256" "fcb9c01675cbe828be9d6bb7ac347fb6d5891b6200fe66c1b1eb907d95f7a5e0"}]}
 ```
 
 ```kotlin [field-property box="autodiff_pack" name="code" path="autodiff_pack_code_.kt"]
@@ -183,11 +183,11 @@ fun rings(circles: List<PackedCircle>, r: Double, g: Double, b: Double) = circle
 fun worstOverlapOf(circles: List<PackedCircle>): Double {
     var worst = 0.0
     for (i in circles.indices) for (j in i + 1 until circles.size) {
-        val d = kotlin.math.hypot(
+        val d = hypot(
             (circles[i].centre.x - circles[j].centre.x).toDouble(),
             (circles[i].centre.y - circles[j].centre.y).toDouble(),
         )
-        worst = kotlin.math.max(worst, circles[i].radius + circles[j].radius - d)
+        worst = max(worst, circles[i].radius + circles[j].radius - d)
     }
     return worst
 }
@@ -332,7 +332,7 @@ AD is not a new numeric tower you have to learn — it is ordinary Kotlin arithm
 scalar that happens to remember how it was made. `grad { }` returns a *function*.
 
 ```edn [field-box id="autodiff_basics" role="properties"]
-{"id" "autodiff_basics" "index" 4 "name" "reverse mode, forward mode, and the oracle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "reverse mode, forward mode, and the oracle" "_tombstone" false "frame" #afield/rect [60.0 60.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_basics_code_.kt" "lines" 50 "characters" 1984 "sha256" "0ff9d2d3ca5e2a6c4233d79e9c65b3cb89c113929125257fdb3793e41780fc6e"}]}
+{"id" "autodiff_basics" "index" 4 "name" "reverse mode, forward mode, and the oracle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "reverse mode, forward mode, and the oracle" "_tombstone" false "frame" #afield/rect [60.0 60.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "autodiff_basics_code_.kt" "lines" 50 "characters" 1936 "sha256" "57eadf5ae69009fa903b94288cb59a4ce54487d4390ae32b4cfdbb389e03aca8"}]}
 ```
 
 ```kotlin [field-property box="autodiff_basics" name="code" path="autodiff_basics_code_.kt"]
@@ -348,11 +348,11 @@ val taylor = xs.map { x -> taylor2(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val reverse = xs.map { x -> derivative(x) { u -> exp(-u * u) * sin(6.0 * u) } }
 val oracle = xs.map { x ->
     val h = 1e-6
-    val plain = { u: Double -> kotlin.math.exp(-u * u) * kotlin.math.sin(6.0 * u) }
+    val plain = { u: Double -> exp(-u * u) * sin(6.0 * u) }
     (plain(x + h) - plain(x - h)) / (2.0 * h)
 }
-val worstReverseVsForward = xs.indices.maxOf { kotlin.math.abs(taylor[it].first - reverse[it]) }
-val worstVsOracle = xs.indices.maxOf { kotlin.math.abs(reverse[it] - oracle[it]) }
+val worstReverseVsForward = xs.indices.maxOf { abs(taylor[it].first - reverse[it]) }
+val worstVsOracle = xs.indices.maxOf { abs(reverse[it] - oracle[it]) }
 
 // f'' comes free with the forward pass, so all three curves are one sweep.
 showSignals(

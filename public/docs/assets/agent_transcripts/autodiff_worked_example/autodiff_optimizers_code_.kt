@@ -11,7 +11,7 @@ val adamRun = minimize(start, quiet.copy(method = OptimizeMethod.ADAM, learningR
 val lbfgsRun = minimize(start, quiet.copy(method = OptimizeMethod.LBFGS), rosenbrock)
 
 // Losses span 30 orders of magnitude by the end, so plot log10 to see anything at all.
-fun logLoss(values: List<Double>) = values.map { kotlin.math.log10(kotlin.math.max(it, 1e-32)) }
+fun logLoss(values: List<Double>) = values.map { log10(max(it, 1e-32)) }
 
 showSignals(
     "SGD + momentum" to logLoss(sgdRun.losses),

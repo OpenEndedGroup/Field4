@@ -79,7 +79,7 @@ import kotlin.math.ceil
 
 class OpenAiIdeCodexBridge(
     private val runtimeConfig: AiProviderRuntimeConfig = activeAiProviderRuntimeConfig(),
-    private val client: OpenAIClient = openAiClientFromFieldConfig(),
+    private val client: OpenAIClient = openAiClientFromFieldConfig(runtimeConfig),
     model: String = Ai4ModelDefaults.flagshipModel(),
     private val log: LogSink = StdoutLog,
     private val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM
@@ -108,6 +108,13 @@ class OpenAiIdeCodexBridge(
             .effort(reasoningEffort)
             .summary(Reasoning.Summary.DETAILED)
             .build()
+    /** What a stateless request sends as `reasoning`: OpenRouter's registration effort, else nothing. */
+    private val statelessReasoning: Reasoning? =
+        runtimeConfig.openRouterReasoningEffort?.let { Reasoning.builder().effort(ReasoningEffort.of(it)).build() }
+    /** The effort the request ledger and tool-I/O log name. */
+    private val loggedReasoningEffort: String get() =
+        if (runtimeConfig.usesStatelessResponses) runtimeConfig.openRouterReasoningEffort ?: "provider-default"
+        else reasoningEffort.toString()
     private val statelessHistory = ConcurrentHashMap<String, MutableList<ResponseInputItem>>()
 
     /** The history saved for [state]'s stateless conversation, which a request may send fitted; for tests. */
@@ -118,7 +125,7 @@ class OpenAiIdeCodexBridge(
      * learned from the server's first refusal ([StatelessHistory.contextOverflow]). Null = not known yet.
      */
     @Volatile
-    private var contextTokens: Int? = if (runtimeConfig.provider == "local") configuredLocalAiContextTokens() else null
+    private var contextTokens: Int? = if (runtimeConfig.provider == "local") configuredLocalAiContextTokens(runtimeConfig.use) else null
     /** Characters per input token, from the last response's reported usage (tool schemas included). */
     @Volatile
     private var charsPerToken: Double = StatelessHistory.DEFAULT_CHARS_PER_TOKEN
@@ -296,7 +303,7 @@ class OpenAiIdeCodexBridge(
                 mapOf(
                     "model" to chatModel.toString(),
                     "provider" to runtimeConfig.provider,
-                    "reasoningEffort" to if (runtimeConfig.usesStatelessResponses) "provider-default" else reasoningEffort.toString(),
+                    "reasoningEffort" to loggedReasoningEffort,
                     "conversationId" to state.conversationId,
                     // The person's own words, apart from the instructions around them (tools/ai4_conversation_review.py).
                     "request" to turnContext?.rest,
@@ -341,7 +348,7 @@ class OpenAiIdeCodexBridge(
         // Capture attribution on the caller thread; streaming callbacks run on SDK threads.
         val requestAttribution = mapOf(
             "provider" to runtimeConfig.provider, "endpoint" to AiRequestLedger.endpoint(runtimeConfig.baseUrl),
-            "model" to modelName, "reasoningEffort" to reasoningEffort.toString(),
+            "model" to modelName, "reasoningEffort" to loggedReasoningEffort,
             "fileKey" to state.fileKey,
             "documentPath" to (ctx.focus?.document ?: ctx.fieldGraph?.info?.filename),
             "documentName" to ctx.fieldGraph?.info?.documentName,
@@ -962,12 +969,12 @@ class OpenAiIdeCodexBridge(
         if (!runtimeConfig.usesStatelessResponses) {
             params.reasoning(if (modelName.startsWith("gpt-6-luna")) Reasoning.builder().effort(ReasoningEffort.NONE).build()
                 else reasoningConfig)
-        }
+        } else statelessReasoning?.let(params::reasoning)
         val attempt = AiRequestLedger.request(mapOf("provider" to runtimeConfig.provider,
             "endpoint" to AiRequestLedger.endpoint(runtimeConfig.baseUrl), "model" to modelName,
             "fileKey" to "ai4:chat-autocomplete", "phase" to "text_completion", "maxOutputTokens" to maxOutputTokens,
-            "reasoningEffort" to if (runtimeConfig.usesStatelessResponses) "provider-default"
-                else if (modelName.startsWith("gpt-6-luna")) "none" else reasoningEffort.toString())).attempt()
+            "reasoningEffort" to if (!runtimeConfig.usesStatelessResponses && modelName.startsWith("gpt-6-luna")) "none"
+                else loggedReasoningEffort)).attempt()
         var failure: Exception? = null
         try {
             val response = responses.create(params.build())
@@ -1664,6 +1671,7 @@ class OpenAiIdeCodexBridge(
 
     private fun addReasoningIfSupported(builder: ResponseCreateParams.Builder) {
         if (!runtimeConfig.usesStatelessResponses) builder.reasoning(reasoningConfig)
+        else statelessReasoning?.let(builder::reasoning)
     }
 
     private fun extractOutputTextWithNewlines(response: Response): String {

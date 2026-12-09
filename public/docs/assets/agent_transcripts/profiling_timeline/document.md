@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 4. Record and explore
@@ -46,7 +46,7 @@ From `code`
 A small amount of CPU work at roughly 60 Hz. Increase iterations to widen the bars.
 
 ```edn [field-box id="profile_steady" role="properties"]
-{"id" "profile_steady" "index" 1 "name" "1. Steady work" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1. Steady work" "_tombstone" false "frame" #afield/rect [80.0 80.0 320.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "profile_steady_code_.kt" "lines" 7 "characters" 274 "sha256" "c200dfbf7054e1a67240e3f96fc33578a2b288ac26a088db32e5e1d80ac236d6"}]}
+{"id" "profile_steady" "index" 1 "name" "1. Steady work" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1. Steady work" "_tombstone" false "frame" #afield/rect [80.0 80.0 320.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "profile_steady_code_.kt" "lines" 7 "characters" 262 "sha256" "88e23eb0ca773cb24234790124381545a1810e90a237f3ae8b9acb026db0aae8"}]}
 ```
 
 ```kotlin [field-property box="profile_steady" name="code" path="profile_steady_code_.kt"]
@@ -54,7 +54,7 @@ A small amount of CPU work at roughly 60 Hz. Increase iterations to widen the ba
 val iterations = 18000
 var checksum = 0.0
 loop {
-    repeat(iterations) { checksum += kotlin.math.sin(it.toDouble()) }
+    repeat(iterations) { checksum += sin(it.toDouble()) }
     delay(16) // suspension should be a gap, not charged CPU time
 }
 ```
@@ -70,7 +70,7 @@ From `code`
 Sparse, longer CPU bars. Try 800000 iterations, or shorten the quiet interval.
 
 ```edn [field-box id="profile_bursts" role="properties"]
-{"id" "profile_bursts" "index" 2 "name" "2. Periodic bursts" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2. Periodic bursts" "_tombstone" false "frame" #afield/rect [80.0 250.0 320.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "profile_bursts_code_.kt" "lines" 10 "characters" 287 "sha256" "fbcf3e2cab0dd6a8ff8abff6838408249c138618fa9f053d395975bc73dccf32"}]}
+{"id" "profile_bursts" "index" 2 "name" "2. Periodic bursts" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2. Periodic bursts" "_tombstone" false "frame" #afield/rect [80.0 250.0 320.0 105.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "profile_bursts_code_.kt" "lines" 10 "characters" 275 "sha256" "741a5bf57731358b95359d79aaab345f1ca8fce85e6b58094f1ea5c5cf18e98a"}]}
 ```
 
 ```kotlin [field-property box="profile_bursts" name="code" path="profile_bursts_code_.kt"]
@@ -80,7 +80,7 @@ val quietMillis = 240
 var checksum = 0.0
 frames {
     while (frame()) {
-        repeat(iterations) { checksum += kotlin.math.cos(it.toDouble()) }
+        repeat(iterations) { checksum += cos(it.toDouble()) }
         delay(quietMillis)
     }
 }

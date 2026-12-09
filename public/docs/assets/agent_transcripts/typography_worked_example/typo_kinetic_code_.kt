@@ -39,10 +39,10 @@ animate {
     nextDisplay = elapsed + 1.0 / displayFps
     layout.eachGlyph { i ->
         val w = waveAt(elapsed, i)
-        rotation = 0.42 * kotlin.math.sin(w)
-        val s = 1.0 + 0.22 * kotlin.math.cos(w)
+        rotation = 0.42 * sin(w)
+        val s = 1.0 + 0.22 * cos(w)
         scale = vec(s, s)
-        offset = vec(0.0, 30.0 * kotlin.math.sin(w * 1.3))
+        offset = vec(0.0, 30.0 * sin(w * 1.3))
     }
     showImgGrid(
         "t = %.1fs".format(elapsed) to rasterizeText(layout, 1100, 420, window = window),

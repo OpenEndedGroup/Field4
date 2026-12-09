@@ -12,7 +12,9 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-springrep = { git = "https://github.com/springcraft-ai/springrep", rev = "a57e92b2c46b70d69eb614436c2f44f52155cb16" }
+# springrep at revision 0a296750f4d19a88a213c894fc3bbc2990888b6b with patches/*.patch applied; build.sh
+# prepares that tree.
+springrep = { path = "target/springrep" }
 
 [profile.release]
 opt-level = 3

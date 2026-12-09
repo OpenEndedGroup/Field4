@@ -39,10 +39,10 @@ println(
     "max |difference| = %.7f"
         .format(
             maxOf(
-                kotlin.math.abs(cpu.min.x - bentImport.boundsMin.x),
-                kotlin.math.abs(cpu.max.x - bentImport.boundsMax.x),
-                kotlin.math.abs(cpu.min.y - bentImport.boundsMin.y),
-                kotlin.math.abs(cpu.max.y - bentImport.boundsMax.y),
+                abs(cpu.min.x - bentImport.boundsMin.x),
+                abs(cpu.max.x - bentImport.boundsMax.x),
+                abs(cpu.min.y - bentImport.boundsMin.y),
+                abs(cpu.max.y - bentImport.boundsMax.y),
             ),
         ),
 )

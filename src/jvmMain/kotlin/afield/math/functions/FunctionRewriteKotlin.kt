@@ -70,29 +70,15 @@ import kotlin.script.experimental.api.ResultValue
  * there is no box in scope no evaluator is installed at all, so Kotlin right-hand sides are left
  * unapplied; the compiler-free `rewrite(...)` path never needs one.
  *
- * **Do not call `rewriteKotlin` (or `thisBox.rewriteFn`) from the body of the box the snippets compile
- * in.** Hydration evaluates on that box's own engine, which re-instantiates its snippet chain and so
- * re-runs the body that is already running — once per matched node, until the stack goes. It is guarded
- * now: the second hydration for a box on one thread throws [FnRewriteSelfBoxReentry], whose message
- * names the ways out. Same hazard as [afield.study.source.SourceBackedBlock], reached by a second route; see
- * `dev_docs/FN_REWRITE_SELF_BOX_REENTRY.md`.
+ * Hydration on a box whose body is already running throws
+ * [afield.study.source.SourceBackedBlockDuringOwnBody] before compiling. A second, shared in-flight
+ * guard catches nested hydration on the same thread. See `dev_docs/FN_REWRITE_SELF_BOX_REENTRY.md`.
  */
 
 /**
- * Thrown when a `@{...}` right-hand side would be compiled in a box whose body is already running —
- * the failure that used to be 172 nested body runs and a `StackOverflowError`. The in-flight set it
- * consults is [afield.study.source.hydratingBoxes], shared with [SourceBackedBlock]'s identical guard.
- *
- * `rewriteKotlin` compiles each `@{...}` in a box's live engine, and takes that box from `Box.context`:
- * itself. Evaluating a new snippet re-instantiates the engine's snippet chain, the box body is in that
- * chain, so the body runs again — and calls `rewriteKotlin` again, once per level, until the stack goes.
- * Detected on the *second* hydration for the box rather than the first, which costs one extra body run
- * and in exchange never refuses the legitimate cases (a frame loop or a control callback, where the body
- * has finished and the hydration is not nested inside another).
- *
- * The message names the three ways out, because none of them is guessable from a stack trace. See
- * `dev_docs/FN_REWRITE_SELF_BOX_REENTRY.md`. [SourceBackedBlockSelfBoxReentry] is the same guard on
- * [SourceBackedBlock]'s route, and shares this one's in-flight set.
+ * Thrown on nested hydration of a `@{...}` right-hand side for the same box and thread.
+ * The in-flight set is shared with [SourceBackedBlock]. An earlier guard rejects hydration while
+ * the box body itself is running; see `dev_docs/FN_REWRITE_SELF_BOX_REENTRY.md`.
  */
 class FnRewriteSelfBoxReentry(box: Box, source: String) : IllegalStateException(
     "This rewrite is compiling '@{$source}' in box '${box.name}' (${box.id}) — the box that is running it, " +

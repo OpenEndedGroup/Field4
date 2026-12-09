@@ -2,7 +2,7 @@
 
 Implements the 2026-10-16 [helper decisions](../box_code_first_pass/HELPER_TRIAGE.md).
 ToolPool notes remain with the house-machine agents. This change adds the eleven other approved
-facilities; the later corpus edit pass will use them. The eight earlier approvals rediscovered by the sweep are implemented in the follow-up; see
+facilities; the later corpus edit pass used them. The eight earlier approvals rediscovered by the sweep are implemented in the follow-up; see
 [their API contracts and evidence](OLDER_APPROVALS.md). Other earlier ideas remain in
 [BOX_CODE_HELPER_IDEAS.md](../BOX_CODE_HELPER_IDEAS.md).
 The corpus edit pass and its checker rules are recorded in [ADOPTION.md](ADOPTION.md).

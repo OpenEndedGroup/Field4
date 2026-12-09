@@ -384,7 +384,7 @@ val sites = [
     vec(0.4, -0.1),
 ]
 val gap: ScalarField2D = { x, y ->
-    val d = sites.map { s -> kotlin.math.hypot(x - s.x, y - s.y) }.sorted()
+    val d = sites.map { s -> hypot(x - s.x, y - s.y) }.sorted()
     d[1] - d[0]
 }
 
@@ -511,7 +511,7 @@ iso level. A strict sign-change test returns no contour for the first and cuts t
 four disconnected arcs.
 */
 val plane: ScalarField2D = { x, _ -> x } // zero set: the y axis
-val circle: ScalarField2D = { x, y -> kotlin.math.hypot(x, y) - 1.0 } // zero set: the unit circle
+val circle: ScalarField2D = { x, y -> hypot(x, y) - 1.0 } // zero set: the unit circle
 
 // nx = 4 over [-1, 1] puts a whole column of samples exactly on x = 0.
 val planeContours = generateIsoContours(plane, -1.0, 1.0, -1.0, 1.0, 4, 4, 0.0)
@@ -528,7 +528,7 @@ fun perimeter(loop: List<Vec2>): Double {
     for (i in loop.indices) {
         val a = loop[i]
         val b = loop[(i + 1) % loop.size]
-        total += kotlin.math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
+        total += hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
     }
     return total
 }
@@ -1550,6 +1550,248 @@ The [Lloyd vs e-means starting point](agent_transcripts.md#kmeans_emeans) has th
 revival and tree boxes, and the centroid trails on an epoch slider: open it, change `k`, the epoch
 counts or `stepScale`, and run them again.
 
+#### Explainable clustering: v-Means
+
+k-means answers "which centroid is nearest?", and the answer is hard to draw. **v-Means**, from
+Liantian Shan and Robert S. Laramee's *v-Means: A Visible and Explainable Clustering Algorithm*
+([arXiv:2612.02951](https://arxiv.org/abs/2612.02951)), makes every decision a line on the
+scatterplot. Around the mean of the points it cuts the plane into 60 equal angular sectors and
+measures each sector's reach: the distance to its farthest point. Where two neighbouring reaches
+differ by more than a threshold τ times the cloud's radius `R`, a boundary ray goes between them.
+Two or more rays split the points into angular regions, and each region is analysed again around
+its own centroid with 30 sectors. The occupied regions at the bottom are the clusters.
+`vec2VMeans` builds the tree; `toFLines()` draws each node's reach as a rose and its rays in
+orange:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_geometry_examples/vmeans_splits.png" wait="3.0" capture="box" open-outputs="true" w="1140" h="470" padding="14"}
+// Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
+val rng = java.util.Random(1)
+val centres = List(5) { vec(rng.nextDouble() * 10, rng.nextDouble() * 10) }
+val widths = List(5) { 0.3 + rng.nextDouble() * 0.9 }
+val points =
+    List(240) { i ->
+        val c = (i * 7) % 5
+        vec(centres[c].x + rng.nextGaussian() * widths[c], centres[c].y + rng.nextGaussian() * widths[c])
+    }
+val window = Rect(-4.0, -4.0, 18.0, 18.0)
+
+// The cloud coloured by leaf, the sector extents as roses and the boundary rays in orange.
+fun splits(tau: Double): Pair<String, List<FLine>> {
+    val r = vec2VMeans(points, VMeansOptions(threshold = tau))
+    val title = "τ = %.2f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper)
+    return title to
+        (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f))
+}
+
+showPlaneGrid(splits(0.10), splits(0.25), splits(0.50), columns = 3, cellWidth = 340, cellHeight = 340, window = window)
+```
+
+![Three panels of five blobs of points coloured by cluster, with grey sector roses and orange boundary rays from the centre: at threshold 0.10 many rays fan out and the cloud is cut into 37 clusters, at 0.25 eight rays leave 9 clusters, and at 0.50 fewer rays leave 6](assets/spatial_geometry_examples/vmeans_splits.png)
+
+`VMeansOptions` has the three settings: `sectors` (60), `threshold` (0.25) and `maxDepth` (1:
+the root's regions are split once more, and below that a region is a cluster). The threshold is
+a fraction of the root radius at every depth, so one number means the same thing throughout the
+tree. Put it on a slider to watch rays come and go:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_geometry_examples/vmeans_slider.png" wait="3.0" capture="box" open-outputs="true" w="520" h="600" padding="14"}
+// Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
+val rng = java.util.Random(1)
+val centres = List(5) { vec(rng.nextDouble() * 10, rng.nextDouble() * 10) }
+val widths = List(5) { 0.3 + rng.nextDouble() * 0.9 }
+val points =
+    List(240) { i ->
+        val c = (i * 7) % 5
+        vec(centres[c].x + rng.nextGaussian() * widths[c], centres[c].y + rng.nextGaussian() * widths[c])
+    }
+val window = Rect(-4.0, -4.0, 18.0, 18.0)
+
+fun show(tau: Double) {
+    val r = vec2VMeans(points, VMeansOptions(threshold = tau))
+    showPlaneGrid(
+        "τ = %.3f: %d clusters\nsame tree for τ in [%.3f, %.3f)".format(tau, r.leafCount, r.lower, r.upper) to
+            (r.toFLines() + r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)),
+        columns = 1,
+        cellWidth = 460,
+        cellHeight = 460,
+        window = window,
+    )
+}
+slider("threshold", min = 0.05, max = 0.6, step = 0.005, initialValue = 0.25) { show(it) }
+displayOpen("controls")
+show(0.25)
+```
+
+![A threshold slider set to 0.250 above one panel of the five blobs, coloured into 9 clusters with the orange boundary rays drawn from the centre](assets/spatial_geometry_examples/vmeans_slider.png)
+
+The same run, one decision at a time. The root's rose, the rays it gets where neighbouring
+sectors differ, each region's own rose and rays, and the clusters that come out:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_geometry_examples/vmeans_steps.png" wait="3.0" capture="box" open-outputs="true" w="1200" h="420" padding="14"}
+// Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
+val rng = java.util.Random(1)
+val centres = List(5) { vec(rng.nextDouble() * 10, rng.nextDouble() * 10) }
+val widths = List(5) { 0.3 + rng.nextDouble() * 0.9 }
+val points =
+    List(240) { i ->
+        val c = (i * 7) % 5
+        vec(centres[c].x + rng.nextGaussian() * widths[c], centres[c].y + rng.nextGaussian() * widths[c])
+    }
+val window = Rect(-4.0, -4.0, 18.0, 18.0)
+
+val r = vec2VMeans(points, VMeansOptions(threshold = 0.25))
+val grey = pointCloudFLine(points, color = vec(0.75, 0.8, 0.9, 0.7), pointSize = 1.3)
+// Which of the root's regions each point fell in.
+val region = IntArray(points.size)
+r.root.children.forEachIndexed { c, child -> child.indices.forEach { region[it] = c } }
+val byRegion = ClusterLayer("root", region).toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f)
+
+showPlaneGrid(
+    "1. 60 sectors around the mean\nfarthest point per sector" to
+        r.toFLines(maxDepth = 0, rayColor = vec(0.0, 0.0, 0.0, 0.0)) + grey,
+    "2. rays where neighbours differ\nby more than 0.25 R: ${r.root.boundaryEdges.size} rays" to
+        r.toFLines(maxDepth = 0) + byRegion,
+    "3. each region again, 30 sectors\naround its own centroid" to
+        r.toFLines(minDepth = 1, roseColor = vec(0.9, 0.92, 1.0, 0.8)) + byRegion,
+    "4. the leaves\n${r.leafCount} clusters" to
+        r.asLayer().toFLines(points, drawSpokes = false, pointSize = 1.4, pointAlpha = 0.45f),
+    columns = 4,
+    cellWidth = 280,
+    cellHeight = 280,
+    window = window,
+)
+```
+
+![Four panels: the points in grey inside the outline of 60 sector reaches, the same points coloured by root region with eight orange rays, the regions' own 30-sector roses and rays, and the final 9 clusters](assets/spatial_geometry_examples/vmeans_steps.png)
+
+**The whole threshold axis at once.** Every edge between two sectors has a score: the difference of
+their reaches over `R`. It splits for every τ below its score. So the thresholds that rebuild a
+result exactly form an interval: from the highest score that did not split up to the lowest
+score that did. `result.lower` and `result.upper` report it, and the panel titles above print
+it. At `upper` the first decision flips, so `vec2VMeansAtlas(points)` builds the tree there and
+walks on until nothing splits. That gives every distinct clustering of the data, each with its
+exact interval. `atlas.pair(i, j, tau)` then says whether points `i` and `j` share a cluster at
+`tau`, and the nearest thresholds below and above where that changes.
+
+Sampling τ on a grid instead can step over an interval completely. `atlas.compareWithGrid(0.01)`
+counts the pairs whose relationship changes somewhere and those that a grid of 0.01 never sees
+change. Below, three pairs are drawn across τ from 0 to 0.6, thick where they share a cluster:
+two from one blob, point 0 and the last point to join it, and the first pair the grid misses,
+zoomed onto its gap:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spatial_geometry_examples/vmeans_atlas.png" wait="3.0" capture="box" open-outputs="true" w="1140" h="470" padding="14"}
+// Five Gaussian blobs of uneven size and width: 240 points (the dataset VMeansTest uses).
+val rng = java.util.Random(1)
+val centres = List(5) { vec(rng.nextDouble() * 10, rng.nextDouble() * 10) }
+val widths = List(5) { 0.3 + rng.nextDouble() * 0.9 }
+val points =
+    List(240) { i ->
+        val c = (i * 7) % 5
+        vec(centres[c].x + rng.nextGaussian() * widths[c], centres[c].y + rng.nextGaussian() * widths[c])
+    }
+val window = Rect(-4.0, -4.0, 18.0, 18.0)
+
+// Every distinct tree from τ = 0 up to 0.6, and when chosen pairs share a leaf.
+val atlas = vec2VMeansAtlas(points, maxThreshold = 0.6)
+val grid = atlas.compareWithGrid(step = 0.01, maxThreshold = 0.6)
+val missed = grid.missedPairs.first()
+// Points i and i + 5 come from one blob: take the pair that shares a leaf longest. Then the last
+// point to join point 0, and the first pair the grid misses.
+val steady = (0 until points.size - 5).maxBy { i -> atlas.intervals.indices.count { atlas.together(i, i + 5, it) } }
+fun firstTogether(i: Int, j: Int) = atlas.intervals.indices.firstOrNull { atlas.together(i, j, it) } ?: -1
+val late = (1 until points.size).maxBy { j -> firstTogether(0, j) }
+val pairs = [steady to steady + 5, 0 to late, missed]
+val colors = okhslSet(pairs.size, saturation = 0.8, lightness = 0.68)
+
+// Left: the pairs on the cloud.
+val joins = pairs.mapIndexed { k, (i, j) ->
+    polylineFrom([points[i], points[j]]).also {
+        it.color = colors[k]
+        it.thickness = 2.4
+        it.pointed = true
+        it.pointSize = 3.0
+    }
+}
+val cloud = pointCloudFLine(points, color = vec(0.75, 0.8, 0.9, 0.5), pointSize = 1.2)
+
+// Middle: one row per pair across τ in [0, 0.6]; thick where the two share a leaf.
+fun x(tau: Double) = -2.0 + tau / 0.6 * 14.0
+fun rows(lo: Double, hi: Double, xOf: (Double) -> Double) = pairs.flatMapIndexed { k, (i, j) ->
+    val y = 2.0 + 4.0 * k
+    val base = polylineFrom([vec(xOf(lo), y), vec(xOf(hi), y)]).also {
+        it.color = vec(0.6, 0.7, 0.85, 0.5)
+        it.thickness = 1.0
+    }
+    val together = fline {
+        for ((m, interval) in atlas.intervals.withIndex()) {
+            val a = maxOf(lo, interval.lower)
+            val b = minOf(hi, interval.upper)
+            if (!atlas.together(i, j, m) || a >= b) continue
+            moveTo(xOf(a), y, 0.0)
+            lineTo(xOf(b), y, 0.0)
+        }
+    }
+        .also {
+            it.color = colors[k]
+            it.thickness = 7.0
+        }
+    listOf(base, together)
+}
+fun ticks(lo: Double, hi: Double, step: Double, xOf: (Double) -> Double) = fline {
+    var t = ceil(lo / step) * step
+    while (t <= hi) {
+        moveTo(xOf(t), -1.5, 0.0)
+        lineTo(xOf(t), 12.0, 0.0)
+        t += step
+    }
+}
+    .also {
+        it.color = vec(0.6, 0.7, 0.85, 0.35)
+        it.thickness = 0.6
+    }
+
+// Right: zoomed onto the window where the missed pair parts, with the 0.01 grid as ticks.
+val (mi, mj) = missed
+val flip = atlas.intervals.first { atlas.together(mi, mj, atlas.intervals.indexOf(it)) != atlas.together(mi, mj, 0) }
+val zlo = flip.lower - 0.012
+val zhi = flip.upper + 0.012
+fun zx(tau: Double) = -2.0 + (tau - zlo) / (zhi - zlo) * 14.0
+val change = atlas.pair(mi, mj, 0.0)
+
+showPlaneGrid(
+    "one blob, a late join, the grid miss\n${atlas.intervals.size} intervals in [0, 0.6]" to (listOf(cloud) + joins),
+    "τ from 0 to 0.6, thick = same leaf\nticks every 0.05" to (rows(0.0, 0.6, ::x) + ticks(0.0, 0.6, 0.05, ::x)),
+    "pair ($mi, $mj) flips at %.5f\nand back at %.5f; grid ticks 0.01".format(change.above, flip.upper) to
+        (rows(zlo, zhi, ::zx) + ticks(zlo, zhi, 0.01, ::zx)),
+    columns = 3,
+    cellWidth = 340,
+    cellHeight = 340,
+    window = window,
+)
+println(
+    "${grid.changingPairs} pairs change in [0, 0.6]; the 0.01 grid visits ${grid.gridIntervalCount} of " +
+        "${grid.intervalCount} intervals and misses ${grid.missedPairs.size} pairs: ${grid.missedPairs}",
+)
+```
+
+![Three panels: the cloud with three coloured pairs of points marked; a strip chart over thresholds 0 to 0.6 where the pink same-blob pair is together throughout, the green late pair joins only near 0.5, and the blue pair is together except for a sliver near 0.06; and a zoom onto that sliver between the 0.06 and 0.07 grid ticks](assets/spatial_geometry_examples/vmeans_atlas.png)
+
+On these 240 points there are 207 distinct clusterings between 0 and 0.6, and the 0.01 grid
+lands in 30 of them. 9 348 pairs change between sharing a cluster and not, and the grid misses
+2 of those: points 22 and 29 are apart only for τ between 0.06197 and 0.06206. The paper finds the
+same on its eight datasets: 36 of 118 111 changing pairs missed. `VMeansTest` checks the
+intervals against 4 424 directly built thresholds, including both sides of every interval edge,
+and checks that the grid misses on this seed.
+
+Three things to know when reading the pictures. A blob that holds the root's centre is cut by
+the rays that pass through it, because v-Means decides by direction from a centre, not by
+distance between points. A boundary can only fall on a sector edge, so fewer `sectors`
+give coarser cuts. And because the 60 sectors start at angle 0, rotating the data can
+change the answer.
+
+The [v-Means starting point](agent_transcripts.md#vmeans_clustering) has the threshold slider,
+the step strip and the pair atlas as boxes: open it, change `sectors` or `maxDepth`, and run them
+again.
+
 ## Up one dimension
 
 `voronoi.kt` does the exact unweighted construction in **3D**, by half-space clipping: for each site,
@@ -1924,6 +2166,9 @@ Partition observations into groups. Hierarchical linkage gives nested cuts; medo
 | `KMeansSeeding` | `GREEDY_PLUS_PLUS` (the default), `PLUS_PLUS` or `RANDOM`. [API](reference/data.md#clustering-kt). |
 | `fun vec2KMeansTree(points: List<Vec2>, shrink: Double = 2.0, options: KMeansOptions = KMeansOptions(epochs = 3), maxLevels: Int = 64): KMeansTree` | k-means on its own centroids, level after level down to one, keeping every centroid's path. [API](reference/data.md#clustering-kt). |
 | `KMeansTree`, `KMeansTreeLevel` | The levels of a `vec2KMeansTree`; `toFLines()` draws the paths as a tree. [API](reference/data.md#clustering-kt). |
+| `fun vec2VMeans(points: List<Vec2>, options: VMeansOptions = VMeansOptions()): VMeansResult` | v-Means (Shan & Laramee): split by comparing the reach of neighbouring angular sectors, recursively; every split is a ray you can draw. [API](reference/data.md#clustering-kt). |
+| `VMeansOptions`, `VMeansResult`, `VMeansNode` | Sectors, threshold and depth; the labels, the split tree, `toFLines()`, and the `[lower, upper)` threshold interval that rebuilds it. [API](reference/data.md#clustering-kt). |
+| `fun vec2VMeansAtlas(points: List<Vec2>, options: VMeansOptions = VMeansOptions(), maxThreshold: Double = Double.POSITIVE_INFINITY, maxIntervals: Int = 100_000): VMeansAtlas` | Every distinct v-Means clustering with its exact threshold interval; `pair(i, j, tau)` says when two points part, `compareWithGrid` what a threshold grid misses. [API](reference/data.md#clustering-kt). |
 | `ClusterLayer` | One clustering of one dataset: a label per sample, and a name to draw it under. [API](reference/data.md#clustering-kt). |
 | `fun asLayer(name: String = "kmedoids(k=$k)"): ClusterLayer` | This result as a [`ClusterLayer`](reference/data.md#clustering-kt-clusterlayer), so it can be stacked and drawn beside other cuts. [API](reference/data.md#clustering-kt). |
 | `fun indices(cluster: Int): IntArray` | Which samples landed in `cluster`, as indices into the original list. Empty for a cluster nothing was assigned to. [API](reference/data.md#clustering-kt). |

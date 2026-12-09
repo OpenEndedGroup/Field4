@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-08T11:38:01.325Z",
+  "documentName": "vmeans_clustering",
+  "outputs": [
+    {
+      "uid": "vmeans_atlas",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1134,
+      "height": 425,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "vmeans_slider",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "vmeans_slider",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 502,
+      "height": 545,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "vmeans_splits",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1134,
+      "height": 425,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "vmeans_steps",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1270,
+      "height": 365,
+      "path": "outputs/4.html"
+    }
+  ]
+}

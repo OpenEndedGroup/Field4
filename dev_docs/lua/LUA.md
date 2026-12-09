@@ -18,7 +18,7 @@ generated table in `dev_docs/GUARD_CORPORA.md` alone, because another branch tha
 | `src/jvmMain/kotlin/afield/lang/lua/LuaState.kt` | one `lua_State`: lock, marshalling, `run`/`load`/`call`, `runGuarded` (budget + line recording), `tick`, `callGuarded`, `close`. |
 | `src/jvmMain/resources/afield/lua/prelude.lua` | the Lua half of the API (`print`, `display`, `box` proxies, `field.named`, `line`/`lines`, `slider`/`checkbox`, `spawn`/`wait`, the guard/recorder hook, the message handler, completion). |
 | `src/jvmMain/kotlin/afield/lang/lua/LuaLanguage.kt` | `LuaExecution` (main language `lua`, code_language `Lua` → Monaco's stock `lua` grammar), the box handlers, line notes via `LastRunNotes`, completion. |
-| `src/jvmTest/kotlin/afield/lua/` | `LuaStateTest` (13), `LuaBoxTest` (12) and `LuaCatalogTest` (2), every native test an `Assume` on `LuaLibrary.isAvailable`, so without LuaJIT they are *skipped*, not passed. 27/27 passed, 0 skipped on 2026-09-30. |
+| `src/jvmTest/kotlin/afield/lang/lua/` | `LuaStateTest` (13), `LuaBoxTest` (12) and `LuaCatalogTest` (2), every native test an `Assume` on `LuaLibrary.isAvailable`, so without LuaJIT they are *skipped*, not passed. 27/27 passed, 0 skipped on 2026-09-30. |
 | `src/jvmMain/kotlin/afield/lang/lua/LuaCatalog.kt`, `src/jvmMain/resources/afield/lua/lua-stdlib.txt`, `lua-field.txt` | completion signatures: 146 Lua 5.1/LuaJIT functions and 34 Field ones, one `signature \| doc` a line. `LuaCatalogTest` holds both to a live state with the prelude in both directions (180 live = 180 catalogued). |
 | `tools/field_languages.py`, `tools/build_zensical_docs.py` | `lua` needs a language root; `requires="luajit"` is a docs native prerequisite. |
 
@@ -136,11 +136,12 @@ with their signatures, the package table under OTHER, and play's help in the pan
 only because they had been deleted for this recapture; the old pane-tall ones, 2440 px against an
 allowance of 1080–1440, would have failed it).
 
-## Not done
+## Limits recorded in the 2026-09-30 pass
 
-- Lua reaches sound only through the pattern voice (no DSP graph, no Pd bridge from Lua), and nothing uses LuaJIT's `ffi`.
-- `afield/lua` is not a `StdlibReferenceGenerator` source root, so it has no reference page (adding it
-  needs a reference regeneration).
+- That pass reached sound through the pattern voice (no DSP graph or Pd bridge from Lua), and did
+  not use LuaJIT's `ffi`. The later norns host adds another sound path, described below.
+- At that time Lua was not a `StdlibReferenceGenerator` source root. The current generator includes
+  `src/jvmMain/kotlin/afield/lang/lua/`.
 - Windows/Linux discovery paths are written and untested.
 
 ## Page audit, 2026-10-24

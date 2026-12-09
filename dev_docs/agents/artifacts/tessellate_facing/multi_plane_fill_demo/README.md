@@ -20,8 +20,8 @@ or, with a Field already running,
 open 'http://localhost:<port>/offline.html?file=dev_docs/agents/artifacts/tessellate_facing/multi_plane_fill_demo/metadata.edn'
 ```
 
-Then run the single box. It opens an orbitable three.js view of the three faces and, beside it, the
-same line counted twice.
+In Field, run the single box to open an orbitable three.js view of the three faces and, beside it,
+the same line counted twice. The offline viewer shows the source and graph but cannot execute it.
 
 ## What to look for
 

@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 3 — advances, kerning, tracking, alignment
@@ -100,7 +100,7 @@ letter about itself. These handles are the API rather than an afterthought: this
 is one layout, computed once, and a function of elapsed seconds written into it.
 
 ```edn [field-box id="typo_kinetic" role="properties"]
-{"id" "typo_kinetic" "index" 1 "name" "5 — the handles, animated (LAUNCH this one)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — the handles, animated (LAUNCH this one)" "_tombstone" false "frame" #afield/rect [60.0 780.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_kinetic_code_.kt" "lines" 52 "characters" 1854 "sha256" "0a557dfb51bf0e22ea334b8d5e4ba322d9d00d9ee0c0a2ddb1feb4c9c6d3e60a"}]}
+{"id" "typo_kinetic" "index" 1 "name" "5 — the handles, animated (LAUNCH this one)" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 — the handles, animated (LAUNCH this one)" "_tombstone" false "frame" #afield/rect [60.0 780.0 400.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_kinetic_code_.kt" "lines" 52 "characters" 1818 "sha256" "93a3e8a004b7e930cef5a25dad2a18318a68f1af7ac041eddbdb33bfd94d73a5"}]}
 ```
 
 ```kotlin [field-property box="typo_kinetic" name="code" path="typo_kinetic_code_.kt"]
@@ -145,10 +145,10 @@ animate {
     nextDisplay = elapsed + 1.0 / displayFps
     layout.eachGlyph { i ->
         val w = waveAt(elapsed, i)
-        rotation = 0.42 * kotlin.math.sin(w)
-        val s = 1.0 + 0.22 * kotlin.math.cos(w)
+        rotation = 0.42 * sin(w)
+        val s = 1.0 + 0.22 * cos(w)
         scale = vec(s, s)
-        offset = vec(0.0, 30.0 * kotlin.math.sin(w * 1.3))
+        offset = vec(0.0, 30.0 * sin(w * 1.3))
     }
     showImgGrid(
         "t = %.1fs".format(elapsed) to rasterizeText(layout, 1100, 420, window = window),
@@ -289,7 +289,7 @@ sampleByDistance and byDashing use — and then sets that glyph's rotation and p
 letters stay letters, and the spacing is even in DISTANCE rather than in curve parameter.
 
 ```edn [field-box id="typo_curve" role="properties"]
-{"id" "typo_curve" "index" 4 "name" "4 — text on a curve, by arc length" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — text on a curve, by arc length" "_tombstone" false "frame" #afield/rect [1000.0 420.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_curve_code_.kt" "lines" 47 "characters" 1866 "sha256" "8874de2cde568ef35e4aea84485b5c4d83da64e563d78a8187f25aa3376213bb"}]}
+{"id" "typo_curve" "index" 4 "name" "4 — text on a curve, by arc length" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "4 — text on a curve, by arc length" "_tombstone" false "frame" #afield/rect [1000.0 420.0 340.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_curve_code_.kt" "lines" 47 "characters" 1854 "sha256" "131b2cf17b3cee02d967d1c6d2c39cec17b65db639ae9e9f66f26e00c86ad7e3"}]}
 ```
 
 ```kotlin [field-property box="typo_curve" name="code" path="typo_curve_code_.kt"]
@@ -308,7 +308,7 @@ val circle = textCircle(radius = ring.advanceWidth / (2 * Math.PI))
 val onCircle = ring.onCurve(circle, align = TextAlign.CENTER)
 println("circle circumference ${circle.arcLength().f1} vs layout width ${ring.advanceWidth.f1}")
 println(
-    "${onCircle.glyphs.count { kotlin.math.abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
+    "${onCircle.glyphs.count { abs(it.rotation) > 0.05 }} of ${onCircle.glyphs.size} glyphs turned with the curve",
 )
 
 val wave = fline {
@@ -357,7 +357,7 @@ is what makes the result watertight, and what makes genus a meaningful question 
 letter.
 
 ```edn [field-box id="typo_mesh" role="properties"]
-{"id" "typo_mesh" "index" 5 "name" "6 — extrusion, counters and all" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — extrusion, counters and all" "_tombstone" false "frame" #afield/rect [1000.0 780.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_mesh_code_.kt" "lines" 59 "characters" 2763 "sha256" "66de641e11486e5b22648a495f6ece8dc423cb885edff77ee77ef7118471c31b"}]}
+{"id" "typo_mesh" "index" 5 "name" "6 — extrusion, counters and all" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 — extrusion, counters and all" "_tombstone" false "frame" #afield/rect [1000.0 780.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_mesh_code_.kt" "lines" 59 "characters" 2751 "sha256" "42ab100eefef84e3272ed90cefb76907393dc2634aa2372d986891aa3eb4c223"}]}
 ```
 
 ```kotlin [field-property box="typo_mesh" name="code" path="typo_mesh_code_.kt"]
@@ -395,7 +395,7 @@ val expected = flat.glyphs.sumOf { it.glyph.inkArea } * 46.0
 val measured = layoutText("o", face).toMesh(depth = 46.0, yUp = false).volume()
 println(
     "'o': ink area x depth = ${expected.f0}, mesh volume ${measured.f0}, " +
-        "relative difference ${"%.2e".format(kotlin.math.abs(expected - measured) / expected)}",
+        "relative difference ${"%.2e".format(abs(expected - measured) / expected)}",
 )
 
 /*
@@ -436,7 +436,7 @@ which is what Skia and Java2D both do — cancels a +1 outer against a -1 hole a
 counter; give it two rings wound the same way and it fills them solid.
 
 ```edn [field-box id="typo_winding" role="properties"]
-{"id" "typo_winding" "index" 6 "name" "2 — the winding convention, and what happens without it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — the winding convention, and what happens without it" "_tombstone" false "frame" #afield/rect [60.0 420.0 470.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_winding_code_.kt" "lines" 51 "characters" 1940 "sha256" "04602ab4aca96bbee29fdb4f0db0f49fdf9b895db30ac93d9f60a93cf840f112"}]}
+{"id" "typo_winding" "index" 6 "name" "2 — the winding convention, and what happens without it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 — the winding convention, and what happens without it" "_tombstone" false "frame" #afield/rect [60.0 420.0 470.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "typo_winding_code_.kt" "lines" 51 "characters" 1928 "sha256" "e5da67aba278497e386fd3772076937babafe29af8a992387b095fc92aaf8d09"}]}
 ```
 
 ```kotlin [field-property box="typo_winding" name="code" path="typo_winding_code_.kt"]
@@ -476,7 +476,7 @@ val evenOdd = rasterizeText(layout, 900, 460, window = window, fillRule = TextFi
 
 var worst = 0.0
 for (y in 0 until withConvention.height) for (x in 0 until withConvention.width) {
-    worst = maxOf(worst, kotlin.math.abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
+    worst = maxOf(worst, abs(withConvention.at(x, y, 0) - evenOdd.at(x, y, 0)).toDouble())
 }
 
 showImgGrid(

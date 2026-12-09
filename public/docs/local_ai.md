@@ -1,9 +1,10 @@
 # Local AI
 
 AI4 can use a model running on your computer or another machine you own. For example,
-Field can run on a laptop while a desktop GPU runs Qwen. Choose **Local** in
-**Welcome → AI**, enter the model server's address and model ID, and save. Chat,
-code edits, completion and AI4's Field tools then use that endpoint.
+Field can run on a laptop while a desktop GPU runs Qwen. Register the model server
+on the [LLMs page](llms.md) with its address and model ID, and choose it for AI4.
+Chat, code edits, completion and AI4's Field tools then use that endpoint, or only
+the jobs you choose it for.
 
 The address is reached by the **Field backend**, not by your browser. The computer
 running Field needs a route to the model server over your network or a private VPN
@@ -11,65 +12,64 @@ such as Tailscale. Field on a Mac can connect to inference on a Linux desktop th
 
 ## Connect Field to a model server
 
-Start the model server first, then open `/welcome` in Field and expand **AI**.
+Start the model server first, then open the LLMs page in Field (**Welcome → AI → LLMs**,
+or `/llms.html`).
 
-1. Select **Local**.
-2. Enter the **API base URL**, including `/v1`.
-3. Leave **API key** blank unless your model server requires one.
-4. Click **Check connection**. Field asks the endpoint for its available model IDs.
-5. Enter one of those IDs in **agent**. The fast and fallback roles use the same
-   model when left blank; enter other IDs if your server offers suitable alternatives.
-6. Click **Save**, then open a box's AI4 chat and send a short prompt.
+1. Under **Register an LLM**, give it a name, such as `gpu`, and choose
+   **API: OpenAI-compatible endpoint**.
+2. Enter the model ID your server serves in **Model**, and its **Base URL**, including `/v1`.
+3. Choose **Register**. If your server needs a key, paste it into the new registration's card
+   and choose **Save key**.
+4. Choose **Check** on the card. Field asks the endpoint for its model IDs and says whether
+   yours is among them.
+5. Under **What uses what**, choose it for **AI4 chat**. Small jobs and the fallback follow chat
+   unless they have registrations of their own; choose it for **AI4 small jobs** too, or for
+   only the jobs you want on it, such as **Box naming**.
+6. Open a box's AI4 chat and send a short prompt.
 
-```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1300" clip-selector="#docs-local-ai-crop" screenshot="assets/local_ai/welcome-local.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="welcome-local-ai" alt="Welcome's AI settings with Local selected, an API base URL on gpu-host, an optional API key, Check connection, agent model qwen3.8-27b, and empty fast and fallback fields that use the agent model."}
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1400x1100" clip-selector="#docs-local-ai-crop" screenshot="assets/local_ai/llms-local.png" padding="6" wait="0" timeout="120" embed=true hidden=true name="llms-local-ai" alt="The LLMs page's Register an LLM form: name gpu, kind API: OpenAI-compatible endpoint, model qwen3.8-27b, base URL http://gpu-host:8081/v1, effort its default, an empty context size learned from the server, and the key it would look for, with Register."}
 ui.eval(
     """
     document.getElementById("docs-local-ai-frame")?.remove()
     document.getElementById("docs-local-ai-crop")?.remove()
     const frame = document.createElement("iframe")
     frame.id = "docs-local-ai-frame"
-    frame.src = "/welcome"
-    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1300px;border:0;background:#111;z-index:2147483000"
+    frame.src = "/llms.html"
+    frame.style.cssText = "position:fixed;left:0;top:0;width:1400px;height:1100px;border:0;background:#111;z-index:2147483000"
     document.body.appendChild(frame)
     return true""".trimIndent(),
 )
-var localReady = false
+var formReady = false
 for (i in 0 until 80) {
     ui.pause(250)
-    localReady =
+    formReady =
         ui.eval(
                 """
                 const d = document.getElementById("docs-local-ai-frame")?.contentDocument
-                const panel = d?.getElementById("ai-settings-details")
-                if (!panel || /checking/i.test(d.getElementById("ai-settings-summary").textContent)) return false
-                const splash = d.getElementById("splash-screen")
-                if (splash && !splash.classList.contains("hidden")) return false
-                if (!panel.open) panel.querySelector("summary").click()
-                panel.querySelector('[data-ai-provider="local"]').click()
-                d.getElementById("local-ai-base-url").value = "http://gpu-host:8081/v1"
-                d.getElementById("ai-flagship-model").value = "qwen3.8-27b"
-                d.getElementById("ai-fast-model").value = ""
-                d.getElementById("ai-fallback-model").value = ""
-                panel.scrollIntoView({block:"start"})
-                return !d.getElementById("local-ai-controls").hidden""".trimIndent(),
+                const kind = d?.getElementById("llm-add-kind")
+                if (!kind) return false
+                kind.value = "api:local"
+                kind.dispatchEvent(new Event("change"))
+                d.getElementById("llm-add-name").value = "gpu"
+                d.getElementById("llm-add-model").value = "qwen3.8-27b"
+                d.getElementById("llm-add-base-url").value = "http://gpu-host:8081/v1"
+                d.getElementById("add").scrollIntoView({block:"start"})
+                return !d.getElementById("llm-add-base-url").closest("div").hidden""".trimIndent(),
             )
             .toString() == "true"
-    if (localReady) break
+    if (formReady) break
 }
-check(localReady) { "Local AI settings did not load" }
-ui.pause(1200)
+check(formReady) { "The LLMs page's form did not load" }
+ui.pause(800)
 ui.eval(
     """
     const frame = document.getElementById("docs-local-ai-frame")
-    const d = frame.contentDocument
-    const panel = d.getElementById("ai-settings-details").getBoundingClientRect()
-    const last = d.getElementById("save-ai-settings").getBoundingClientRect()
+    const box = frame.contentDocument.getElementById("add").getBoundingClientRect()
     const outer = frame.getBoundingClientRect()
     const crop = document.createElement("div")
     crop.id = "docs-local-ai-crop"
     crop.style.cssText = "position:fixed;pointer-events:none;background:transparent;z-index:2147483001;left:" +
-        (outer.left + panel.left) + "px;top:" + (outer.top + panel.top) + "px;width:" + panel.width +
-        "px;height:" + (last.bottom - panel.top + 4) + "px"
+        (outer.left + box.left) + "px;top:" + (outer.top + box.top) + "px;width:" + box.width + "px;height:" + (box.height + 4) + "px"
     document.body.appendChild(crop)
     return true""".trimIndent(),
 )
@@ -87,17 +87,16 @@ Replace the example hostname with your model computer's actual address. If you o
 Field's browser UI on a different computer, `127.0.0.1` still refers to the machine
 running the Field backend.
 
-The connection check performs model discovery. A successful check confirms that
+The check performs model discovery. A successful check confirms that
 Field can reach the server and find the selected model; your first AI4 conversation
 also exercises generation, streaming and tool use. The server must support the
 OpenAI-compatible **Responses API** (`POST /v1/responses`) and function calls.
 A server that only offers Chat Completions is insufficient for AI4.
 
-Local and hosted provider settings are stored separately. Saving Local applies to
-the next AI request; finish an active turn before switching. You can return to
-OpenAI, OpenRouter or Anthropic from the same panel. If you previously launched Field
-with provider, endpoint or model environment overrides, the panel lists them:
-remove those overrides and restart Field to use the saved settings.
+A local registration sits beside the hosted ones, and choosing it for a job applies
+to that job's next AI request; finish an active turn before switching. You can go back
+to OpenAI, OpenRouter or Anthropic on the same page. A context size left blank is learned
+from the server's first refusal of an oversized request.
 
 ## Run Qwen with llama.cpp
 

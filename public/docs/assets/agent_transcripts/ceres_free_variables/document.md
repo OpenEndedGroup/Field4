@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Ceres — a plane per face, solved as a free variable
@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="ceres_free_variables_planes" index="0" -->
 
 ```edn [field-box id="ceres_free_variables_planes" role="properties"]
-{"id" "ceres_free_variables_planes" "index" 0 "name" "Ceres — a plane per face, solved as a free variable" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ceres — a plane per face, solved as a free variable" "_tombstone" false "frame" #afield/rect [80.0 80.0 450.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ceres_free_variables_planes_code_.kt" "lines" 220 "characters" 9040 "sha256" "67ee9634ba7aa34878502397155d8b9c8c066a3b6adaa30d07c0a38b103a37bd"}]}
+{"id" "ceres_free_variables_planes" "index" 0 "name" "Ceres — a plane per face, solved as a free variable" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ceres — a plane per face, solved as a free variable" "_tombstone" false "frame" #afield/rect [80.0 80.0 450.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ceres_free_variables_planes_code_.kt" "lines" 220 "characters" 8980 "sha256" "212cc4ed6da1ac08a0aaae0ae2ea005d6b41ec74252883c3166de59330985463"}]}
 ```
 
 ````kotlin [field-property box="ceres_free_variables_planes" name="code" path="ceres_free_variables_planes_code_.kt"]
@@ -121,7 +121,7 @@ if (backend == null) {
     val expressed = solve(PlaneFormulation.HESSE_EXPRESSION)
     val opcode = solve(PlaneFormulation.HESSE)
     val agreement = expressed.points.values.indices.maxOf {
-        kotlin.math.abs(expressed.points.values[it] - opcode.points.values[it])
+        abs(expressed.points.values[it] - opcode.points.values[it])
     }
 
     val solved = seed.copy(
@@ -143,7 +143,7 @@ if (backend == null) {
             expressed.variables[2 * f].vec3() to expressed.variables[2 * f + 1].scalar
         }
     val worstUnit = planes.maxOf { (n, _) ->
-        kotlin.math.abs(kotlin.math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z) - 1.0)
+        abs(sqrt(n.x * n.x + n.y * n.y + n.z * n.z) - 1.0)
     }
     val diagnostics = solved.canonicalDiagnostics()
 
@@ -170,7 +170,7 @@ if (backend == null) {
         val corners = solved.realization!!.vertexCoordinates
         val worst = cycle.maxOf { vertexValue ->
             val p = corners[index.getValue(vertexValue)]
-            kotlin.math.abs(p.x * n.x + p.y * n.y + p.z * n.z - d)
+            abs(p.x * n.x + p.y * n.y + p.z * n.z - d)
         }
         line.filled = true
         line.stroked = true
@@ -186,7 +186,7 @@ if (backend == null) {
 
                 - normal `n` = `(${n.x.f6}, ${n.y.f6}, ${n.z.f6})`, on a sphere manifold
                 - offset `d` = `${d.f6}`
-                - `|n|` = `${"%.15f".format(kotlin.math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z))}`
+                - `|n|` = `${"%.15f".format(sqrt(n.x * n.x + n.y * n.y + n.z * n.z))}`
                 - worst corner off this plane: `${"%.3e".format(worst)}`
 
                 The residual is just `corner . n - d`, written in Kotlin and differentiated by
@@ -242,7 +242,7 @@ if (backend == null) {
 <!-- field-box id="ceres_free_variables_sphere" index="1" -->
 
 ```edn [field-box id="ceres_free_variables_sphere" role="properties"]
-{"id" "ceres_free_variables_sphere" "index" 1 "name" "Ceres — unknowns that are not points" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ceres — unknowns that are not points" "_tombstone" false "frame" #afield/rect [580.0 80.0 350.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ceres_free_variables_sphere_code_.kt" "lines" 250 "characters" 9915 "sha256" "a5055d771aa77532748f93e3c367cce7ac1802b4b095541451ef27f6859a27ac"}]}
+{"id" "ceres_free_variables_sphere" "index" 1 "name" "Ceres — unknowns that are not points" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ceres — unknowns that are not points" "_tombstone" false "frame" #afield/rect [580.0 80.0 350.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ceres_free_variables_sphere_code_.kt" "lines" 250 "characters" 9783 "sha256" "e5947d287d0044049a177410e73438061681acbdb17dcca07a10a247c9f7d9db"}]}
 ```
 
 ````kotlin [field-property box="ceres_free_variables_sphere" name="code" path="ceres_free_variables_sphere_code_.kt"]
@@ -385,11 +385,11 @@ if (backend == null) {
             return det(c) / d
         }
         val c = Vec3(column(0), column(1), column(2))
-        return c to kotlin.math.sqrt(n2(Vec3(data[0].x - c.x, data[0].y - c.y, data[0].z - c.z)))
+        return c to sqrt(n2(Vec3(data[0].x - c.x, data[0].y - c.y, data[0].z - c.z)))
     }
 
     val (trueCentre, trueRadius) = closedForm()
-    val centreError = kotlin.math.sqrt(
+    val centreError = sqrt(
         (centre.x - trueCentre.x) * (centre.x - trueCentre.x) +
             (centre.y - trueCentre.y) * (centre.y - trueCentre.y) +
             (centre.z - trueCentre.z) * (centre.z - trueCentre.z),
@@ -400,7 +400,7 @@ if (backend == null) {
         ${data.size} fixed points, two free variables, no point unknowns at all
         ceres       centre (${centre.x.f9}, ${centre.y.f9}, ${centre.z.f9})  radius ${radius.f9}
         closed form centre (${trueCentre.x.f9}, ${trueCentre.y.f9}, ${trueCentre.z.f9})  radius ${trueRadius.f9}
-        centre off by ${"%.2e".format(centreError)}, radius off by ${"%.2e".format(kotlin.math.abs(radius - trueRadius))}
+        centre off by ${"%.2e".format(centreError)}, radius off by ${"%.2e".format(abs(radius - trueRadius))}
         ${result.summary}""".trimIndent(),
     )
 
@@ -423,11 +423,11 @@ if (backend == null) {
     val shell = buildList {
         for (k in 1..7) {
             val phi = Math.PI * k / 8.0
-            val z = radius * kotlin.math.cos(phi)
-            val ring = radius * kotlin.math.sin(phi)
+            val z = radius * cos(phi)
+            val ring = radius * sin(phi)
             add(
                 circle { t ->
-                    Vec3(centre.x + ring * kotlin.math.cos(t), centre.y + ring * kotlin.math.sin(t), centre.z + z)
+                    Vec3(centre.x + ring * cos(t), centre.y + ring * sin(t), centre.z + z)
                 },
             )
         }
@@ -435,11 +435,11 @@ if (backend == null) {
             val theta = Math.PI * k / 8.0
             add(
                 circle { t ->
-                    val ring = radius * kotlin.math.sin(t)
+                    val ring = radius * sin(t)
                     Vec3(
-                        centre.x + ring * kotlin.math.cos(theta),
-                        centre.y + ring * kotlin.math.sin(theta),
-                        centre.z + radius * kotlin.math.cos(t),
+                        centre.x + ring * cos(theta),
+                        centre.y + ring * sin(theta),
+                        centre.z + radius * cos(t),
                     )
                 },
             )

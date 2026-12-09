@@ -261,7 +261,10 @@ nearly every history depth, too noisy for a firmer number; the nightly run will 
 left: resolution ~25%, lowering and codegen ~35%, and the smaller callers `PropertyReferenceLowering`
 (its constructor lists a class's functions) and `MappedEnumWhenLowering`.
 
-## What the baseline says to fix next
+## Candidates identified by the 2026-10-29 baseline
+
+These are historical candidates, not a current work queue. Check current code and measurements
+before acting on them.
 
 1. **The first run of a box builds its engine on the spot.** The engine the box made when it was
    opened (`makeKI`, bootstrapped in the background) is thrown away by the first `execute-all`;

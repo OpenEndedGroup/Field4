@@ -1,0 +1,64 @@
+{
+ "snapshots": [
+  {
+   "date": "2024-07-25",
+   "source": "the jvm-js-fullstack template, cloned",
+   "ours": {
+    "kt": 187,
+    "js": 0,
+    "html": 11,
+    "swift": 0,
+    "py": 0,
+    "rs": 0,
+    "cpp": 0,
+    "go": 0,
+    "shader": 0
+   },
+   "examples": {},
+   "vendored": 0,
+   "generated": 0,
+   "earlier_version": []
+  },
+  {
+   "date": "2025-03-22",
+   "source": "working copy `jvm-js-fullstack copy`",
+   "ours": {
+    "kt": 16212,
+    "js": 9464,
+    "html": 768,
+    "swift": 0,
+    "py": 0,
+    "rs": 0,
+    "cpp": 0,
+    "go": 0,
+    "shader": 66
+   },
+   "examples": {},
+   "vendored": 300562,
+   "generated": 0,
+   "earlier_version": []
+  },
+  {
+   "date": "2025-05-19",
+   "source": "working copy `~/temp/field4`",
+   "ours": {
+    "kt": 17529,
+    "js": 10443,
+    "html": 868,
+    "swift": 0,
+    "py": 0,
+    "rs": 0,
+    "cpp": 0,
+    "go": 0,
+    "shader": 66
+   },
+   "examples": {},
+   "vendored": 300562,
+   "generated": 18254,
+   "earlier_version": [
+    "src/commonMain/resources/static/bootstrapMonaco.js",
+    "src/commonMain/resources/static/index.html"
+   ]
+  }
+ ]
+}

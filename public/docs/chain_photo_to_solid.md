@@ -168,3 +168,5 @@ can then turn its depth map into a relief.
 
 Use [Three.js scenes](three_output.md) to show geometry in a box and
 [Meshes and 3D geometry](mesh_examples.md) to work with its vertices and faces.
+To get an editable construction program back from a sampled solid rather than a mesh, see
+[Recovering the program](solid_notation.md#recovering-the-program).

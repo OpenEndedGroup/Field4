@@ -1,5 +1,10 @@
 # A route census counts doors, not what goes through them
 
+This is the 2026-09-13 investigation and proposal, not a current security configuration guide.
+Its statement below that the same-site switch defaults to off is historical: fresh installations
+now enable it. See [the server surface inventory](server_surface_inventory.md) and
+[the public server surface guide](../public/docs/server_surface.md) for the current boundary.
+
 Written 2026-09-13 from backlog Q9. The case is `GET /api/instance-info`, but the shape is
 general and the general shape is the point.
 
