@@ -143,6 +143,8 @@ object StereoParticleRig {
         val pointBrightness: Float = opts["pointBrightness"]?.toFloat() ?: 0.4f
         /** Trail opacity at the particle's end of the trail (0.35); it fades to nothing along the trail. */
         val lineBrightness: Float = opts["lineBrightness"]?.toFloat() ?: 0.35f
+        /** The history rings take a point every this many frames (1): `history` points then span `history` x this frames. */
+        val historyEvery: Int = (opts["historyEvery"]?.toInt() ?: 1).coerceAtLeast(1)
         /**
          * `camera=ods`: 360 degrees in x with push-broom stereo (omnidirectional stereo on a
          * cylinder), the particles on a ring of radius `ring=` (3) around the viewer, eyes `ipd=`
@@ -276,9 +278,9 @@ object StereoParticleRig {
             a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
             a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n, respawn, { frameA }, { resetFrame }, defines)
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
-            a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
+            a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength, historyEvery) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
-            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines)
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery)
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
                 val slot = frameA % LEFT_RING
@@ -292,13 +294,13 @@ object StereoParticleRig {
                 var built = 0L
                 var seen = 0L
                 right.renderList.preTargets["rig:seen"] = Target { _, _ -> seen = toB.frameSeenByB }
-                val pass = historyPass(right, stateB, historyB, n, historyLength) { seen.toInt() }
+                val pass = historyPass(right, stateB, historyB, n, historyLength, historyEvery) { seen.toInt() }
                 right.renderList.preTargets["rig:history-b"] = Target { command, index ->
                     if (seen > built) { pass.render(command, index); built = seen }
                 }
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
-            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines)
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery)
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
                 rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
@@ -375,7 +377,7 @@ object StereoParticleRig {
             try { frame() } finally { lastFrame = false }
             a.graphQueue.waitIdle(); b?.graphQueue?.waitIdle()
             val lag = if (b != null) 1 else 0
-            val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag)
+            val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag, historyEvery)
             report(ringReport)
             val (startsOk, startsReport) = compareStarts(startReadA, startReadB, headA, lag, resetFrame)
             report(startsReport)
@@ -449,7 +451,7 @@ object StereoParticleRig {
         return Target { command, _ -> module.render(command, bounds) }
     }
 
-    private fun historyPass(r: Renderer, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int, frame: () -> Int): Target {
+    private fun historyPass(r: Renderer, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int, every: Int, frame: () -> Int): Target {
         val module = ComputeModule(parameters(r) { name = "rig-history-${r.physicalDevice.enumerationIndex}"; compute = HISTORY }).pointer()
         ComputeMesh(r, module).apply {
             x = (n + 255) / 256; y = 1; z = 1
@@ -458,6 +460,7 @@ object StereoParticleRig {
             push.bind("count") { n }
             push.bind("frame") { frame() }
             push.bind("len") { length }
+            push.bind("every") { every }
             module.current.meshes["rig-history"] = this
         }
         return Target { command, _ -> module.render(command, bounds) }
@@ -465,7 +468,8 @@ object StereoParticleRig {
 
     /** One eye: a texture with trails (`LINES`) and point sprites drawn into it, additively. */
     private fun eye(r: Renderer, which: String, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int,
-                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float, defines: String): RenderToTexture {
+                    w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float, defines: String,
+                    historyEvery: Int): RenderToTexture {
         val rtt = RenderToTexture(r) {
             width = w; height = h
             format = VK_FORMAT_R8G8B8A8_UNORM
@@ -490,10 +494,11 @@ object StereoParticleRig {
             name = "rig-trails-$which"; +rtt; primitiveType = lines; vertex = withDefines(TRAIL_VERTEX, defines); fragment = COLOR_FRAGMENT
         })).pointer()
         Mesh(r, trails).apply {
-            resize(n * (length - 1) * 2, 0, trails)
+            resize(n * length * 2, 0, trails)
             push.bind("history") { history }
             push.bind("state") { state }
             push.bind("brightness") { lineBrightness }
+            push.bind("every") { historyEvery }
             camera()
             trails.current.meshes["rig-trails"] = this
         }
@@ -667,7 +672,7 @@ object StereoParticleRig {
         }
 
     /** B's header says it is [lag] frames behind A's, and every ring slot but the one A wrote since holds the same bits. */
-    private fun compareRings(ra: VulkanBuffer, rb: VulkanBuffer, length: Int, frameA: Int, lag: Int): Pair<Boolean, String> {
+    private fun compareRings(ra: VulkanBuffer, rb: VulkanBuffer, length: Int, frameA: Int, lag: Int, every: Int = 1): Pair<Boolean, String> {
         val wa = MemoryUtil.memIntBuffer(ra.map(), (ra.requestedSize / 4).toInt())
         val wb = MemoryUtil.memIntBuffer(rb.map(), (rb.requestedSize / 4).toInt())
         val headerA = (0 until 4).map { wa[it] }
@@ -681,7 +686,8 @@ object StereoParticleRig {
             compared++
             if ((0 until 3).any { wa[base + it] != wb[base + it] }) differ++
         }
-        val headersOk = headerA[2] == frameA && headerB[2] == frameA - lag && headerB[3] == length
+        // Each header names the frame of its ring's newest point: the last multiple of `every`.
+        val headersOk = headerA[2] == frameA / every * every && headerB[2] == (frameA - lag) / every * every && headerB[3] == length
         val ok = headersOk && differ == 0 && compared > 0
         return ok to "history rings: A header ${headerA} (frame $frameA), B header ${headerB}; " +
             "$compared ring points compared, $differ differ" + if (ok) "" else " (expected B $lag frame(s) behind A)"
@@ -796,14 +802,17 @@ void main() {
 layout(local_size_x = 256) in;
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(std430, buffer_reference) buffer History { uint head; uint filled; uint frame; uint len; vec4 p[]; };
-layout(push_constant) uniform P { State state; History history; uint count; uint frame; uint len; } pc;
+layout(push_constant) uniform P { State state; History history; uint count; uint frame; uint len; uint every; } pc;
 void main() {
     uint i = gl_GlobalInvocationID.x;
-    // Everyone writes this frame's slot; the header comes from the frame number, not from a read.
-    uint head = pc.frame % pc.len;
+    // A point every `every` frames. Everyone writes this point's slot; the header comes from the frame
+    // number, not from a read, so card B's rebuilt rings match card A's.
+    if (pc.frame % pc.every != 0u) return;
+    uint point = pc.frame / pc.every;
+    uint head = point % pc.len;
     if (i == 0u) {
         pc.history.head = head;
-        pc.history.filled = min(pc.frame, pc.len);
+        pc.history.filled = min(point, pc.len);
         pc.history.frame = pc.frame;
         pc.history.len = pc.len;
     }
@@ -840,37 +849,43 @@ vec4 project(vec3 p, float eyeSign, float aspect) {
 #endif
 """
 
+    // A particle's trail: its current position, then its ring from the newest point back, as LINES.
     private const val TRAIL_VERTEX = """#version 460
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(std430, buffer_reference) buffer History { uint head; uint filled; uint frame; uint len; vec4 p[]; };
-layout(push_constant) uniform P { History history; State state; float brightness; float eyeSign; float aspect; uint count; } pc;
+layout(push_constant) uniform P { History history; State state; float brightness; float eyeSign; float aspect; uint count; uint every; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
+// Point a of the trail: 0 is where the particle is now, 1 the ring's newest point, and so on back.
+vec3 trailPoint(uint particle, uint a) {
+    if (a == 0u) return pc.state.s[2u * particle].xyz;
+    uint len = pc.history.len;
+    return pc.history.p[particle * len + (pc.history.head + len - (a - 1u)) % len].xyz;
+}
 void main() {
     uint len = pc.history.len;
-    uint perParticle = (len - 1u) * 2u;
+    uint perParticle = len * 2u;
     uint particle = uint(gl_VertexIndex) / perParticle;
     uint k = uint(gl_VertexIndex) % perParticle;
     uint segment = k / 2u;           // 0 is the newest
-    uint age = segment + (k & 1u);   // this end's age in frames
-    // How much of this particle's ring is its own: since its trail last started (a teleport, a reset).
+    uint a = segment + (k & 1u);     // this end's point along the trail
+    // How much of this particle's ring is its own: the points taken since its trail last started (a
+    // teleport, a reset), plus where it is now.
     uint start = particle < pc.count ? floatBitsToUint(pc.state.s[2u * particle + 1u].w) : 0u;
-    uint frame = pc.history.frame;
-    uint filled = frame >= start ? min(frame - start + 1u, pc.history.filled) : 0u;
-    if (particle >= pc.count || segment + 1u >= filled) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); color = vec4(0.0); return; }
-    uint slot = (pc.history.head + len - age) % len;
-    vec3 p = pc.history.p[particle * len + slot].xyz;
-    gl_Position = project(p, pc.eyeSign, pc.aspect);
+    uint newest = pc.history.frame / pc.every;              // the ring's newest point
+    uint first = (start + pc.every - 1u) / pc.every;        // the first point taken at or after the start
+    uint own = newest >= first ? min(newest - first + 1u, pc.history.filled) : 0u;
+    if (particle >= pc.count || segment >= own) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); color = vec4(0.0); return; }
+    gl_Position = project(trailPoint(particle, a), pc.eyeSign, pc.aspect);
 #ifdef ODS
     // A segment across the wrap point: put its older end on the newer end's side, past the edge.
     if ((k & 1u) == 1u) {
-        uint newerSlot = (pc.history.head + len - (age - 1u)) % len;
-        float xn = project(pc.history.p[particle * len + newerSlot].xyz, pc.eyeSign, pc.aspect).x;
+        float xn = project(trailPoint(particle, a - 1u), pc.eyeSign, pc.aspect).x;
         if (gl_Position.x - xn > 1.0) gl_Position.x -= 2.0; else if (gl_Position.x - xn < -1.0) gl_Position.x += 2.0;
     }
 #endif
-    float fade = 1.0 - float(age) / float(len);
+    float fade = 1.0 - float(a) / float(len + 1u);
     color = vec4(vec3(0.25, 0.55, 1.0) * fade, pc.brightness * fade);
 }
 """
