@@ -858,7 +858,9 @@ configurations.matching { it.name !in configurationsExemptFromVersionRules }.con
 repositories {
     mavenCentral()
     maven("https://packages.jetbrains.team/maven/p/compose/dev")
-    maven("https://central.sonatype.com/repository/maven-snapshots")
+    maven("https://central.sonatype.com/repository/maven-snapshots") {
+        mavenContent { snapshotsOnly() }
+    }
     maven("https://repo.kotlin.link")
     maven(url = "https://repo.clojars.org/")
 //    maven("https://jogamp.org/deployment/maven")
