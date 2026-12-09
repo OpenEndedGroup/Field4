@@ -57,174 +57,240 @@ expect:
  * 3. **Eyes** (render to texture, one per card): point sprites per particle, and each particle's
  *    trail as `LINES` through its ring, from two cameras a small distance apart.
  * 4. **Across the link** ([GpuLink], card A to card B, one frame behind so that neither card
- *    waits): the particle state, the left eye's finished image, and, with `history=copy`, the
- *    history rings. With `history=rebuild` (the default) card B runs the same history pass on the
+ *    waits): the particle state, the left eye's finished image, and, with `rings=copy`, the
+ *    history rings. With `rings=rebuild` (the default) card B runs the same history pass on the
  *    copied state instead, which builds the same rings without sending them.
  * 5. **Compositor** (card B's window): left eye from the copied image, right eye from its own
  *    texture, side by side.
  *
- * At the end it checks that card B's history rings hold exactly what card A's held a frame earlier
- * (for 32 particles across the whole ring), which tests the copies, their order and the lag
- * together, and writes both eyes as B saw them to `build/stereo-particle-rig/`. Every 120 frames it
- * prints the trip time between the cards, its bandwidth, and how long card A waited for its
- * snapshot.
+ * Every 120 frames it reports the frame rate, the trip time between the cards, its bandwidth, and
+ * how long card A waited for its snapshot. [Rig.finish] checks that card B's history rings hold
+ * exactly what card A's held a frame earlier (for 32 particles across the whole ring), which tests
+ * the copies, their order and the lag together, and writes both eyes as B saw them to
+ * `build/stereo-particle-rig/`.
  *
  * Arguments, as `key=value`: `particles` (100000), `history` (16), `eye` (`3072x512`, the size of
- * each eye's image; the rig's is `12288x2048`), `frames` (300), `rings=rebuild|copy`, `gpuA` and
- * `gpuB` (a [GpuChoice]: index, UUID or name). Without CUDA, or with one GPU, both eyes are drawn on
- * card A and the composite reads A's buffers in place: the same passes, with no link.
+ * each eye's image; the rig's is `12288x2048`), `frames` (300, for [main]), `rings=rebuild|copy`,
+ * `gpuA` and `gpuB` (a [GpuChoice]: index, UUID or name). Without CUDA, or with one GPU, both eyes
+ * are drawn on card A and the composite reads A's buffers in place: the same passes, with no link.
+ *
+ * From a box, keep it running until the box stops:
+ *
+ * ```kotlin
+ * val rig = StereoParticleRig.Rig(listOf("particles=1000000", "eye=12288x2048"))
+ * frames {
+ *     try {
+ *         while (rig.open) { rig.frame(); kotlinx.coroutines.yield() }
+ *     } finally { rig.close() }
+ * }
+ * ```
  */
 object StereoParticleRig {
     private const val STATE_BYTES = 32L
     private const val HISTORY_HEADER = 16L
     private const val SAMPLED = 32
 
+    /** Runs `frames` frame pairs, checks the last one, and exits 0 if everything held. */
     @JvmStatic
     fun main(args: Array<String>) {
         Options.enableVR = false
-        val opts = args.mapNotNull { a -> a.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
-        val n = opts["particles"]?.toInt() ?: 100_000
-        val historyLength = opts["history"]?.toInt() ?: 16
-        val (eyeW, eyeH) = (opts["eye"] ?: "3072x512").split("x").map { it.toInt() }
-        val frames = opts["frames"]?.toInt() ?: 300
-        val copyRings = opts["rings"] == "copy"
-        val historyBytes = HISTORY_HEADER + n.toLong() * historyLength * 16
-        val eyeBytes = eyeW.toLong() * eyeH * 4
-
-        val windowA = Window("stereo rig: card A (left eye)")
-        val a = Renderer(windowA, gpu = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu)
-
-        // Card B, when there is CUDA and a second GPU it can link to.
-        var foundWindow: Window? = null
-        var foundRenderer: Renderer? = null
-        var foundLink: GpuLink? = null
-        val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
-        if (noLink == null) {
-            val candidates = opts["gpuB"]?.let { listOf(it) } ?: GpuLink.partnerCandidates(a).filter { it != a.physicalDevice.enumerationIndex }.map { "$it" }
-            for (c in candidates) {
-                val w = Window("stereo rig: card B (right eye, composite)")
-                val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c)) }.getOrNull()
-                val l = r?.let { runCatching { GpuLink.between(a, it) }.onFailure { e -> println("no link to ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull() }
-                if (l != null) { foundWindow = w; foundRenderer = r; foundLink = l; break }
-                runCatching { r?.cleanup() }; w.cleanup()
+        val frames = args.firstNotNullOfOrNull { it.removePrefix("frames=").takeIf { v -> v != it }?.toInt() } ?: 300
+        val ok = runCatching {
+            Rig(args.toList()).use { rig ->
+                repeat(frames - 1) { rig.frame() }
+                rig.finish()
             }
-        }
-        val windowB = foundWindow
-        val b = foundRenderer
-        val link = foundLink
-        val right = b ?: a
-        println("card A: ${a.physicalDevice.describe()}")
-        println(if (b != null) "card B: ${b.physicalDevice.describe()}, link ${link!!.path}, lag ${link.lag}"
-            else "one card: both eyes on card A (${noLink ?: "no second GPU CUDA can link to"})")
-        println("$n particles, history $historyLength (${historyBytes / 1_000_000} MB), eyes ${eyeW}x$eyeH (${eyeBytes / 1_000_000} MB), rings ${if (b == null) "in place" else if (copyRings) "copied" else "rebuilt on B"}")
-
-        // Buffers. With a link: A's side of each mirror on A, B's on B; without: A's buffers, read in place.
-        val stateMirror = link?.mirror("state", n * STATE_BYTES)
-        val eyeMirror = link?.mirror("leftEye", eyeBytes)
-        val historyMirror = if (link != null && copyRings) link.mirror("history", historyBytes) else null
-        fun storage(r: Renderer, bytes: Long) = VulkanBuffer(r, bytes,
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT or VK_BUFFER_USAGE_TRANSFER_SRC_BIT or VK_BUFFER_USAGE_TRANSFER_DST_BIT or VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, needsDeviceAddress = true)
-        val stateA = stateMirror?.a ?: storage(a, n * STATE_BYTES)
-        val historyA = historyMirror?.a ?: storage(a, historyBytes)
-        val leftPixelsA = eyeMirror?.a ?: storage(a, eyeBytes)
-        val stateB = stateMirror?.b ?: stateA
-        val historyB = historyMirror?.b ?: if (b != null) storage(b, historyBytes) else historyA
-        val leftPixelsB = eyeMirror?.b ?: leftPixelsA
-
-        // Card A: count frames in a target (push lambdas may run more than once a dispatch), then physics, history, left eye.
-        var frameA = 0
-        a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
-        val physics = physicsPass(a, stateA, n) { frameA }
-        a.renderList.preTargets["rig:physics"] = physics
-        a.renderList.preTargets["rig:physics-barrier"] = barrier()
-        a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
-        a.renderList.preTargets["rig:history-barrier"] = barrier()
-        val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f)
-        a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
-            leftEye.render(command, index)
-            leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftPixelsA, eyeW, eyeH) }
-        }
-        a.renderList.preTargets["rig:left-eye-barrier"] = barrier()
-
-        // Card B (or A again): history from the copied state when rebuilding, then the right eye.
-        if (b != null && !copyRings) {
-            var built = 0L
-            var seen = 0L
-            right.renderList.preTargets["rig:seen"] = Target { _, _ -> seen = link!!.frameSeenByB }
-            val pass = historyPass(right, stateB, historyB, n, historyLength) { seen.toInt() }
-            right.renderList.preTargets["rig:history-b"] = Target { command, index ->
-                if (seen > built) { pass.render(command, index); built = seen }
-            }
-            right.renderList.preTargets["rig:history-b-barrier"] = barrier()
-        }
-        val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f)
-        right.renderList.preTargets["rig:right-eye"] = rightEye
-        right.renderList.preTargets["rig:right-eye-barrier"] = barrier()
-        compositor(right, leftPixelsB, rightEye, eyeW, eyeH)
-
-        // Readbacks for the last frame: both eyes as B sees them, and 32 particles' rings on each card.
-        val out = File("build/stereo-particle-rig").apply { mkdirs() }
-        val ringBytes = historyLength * 16L
-        val sampledParticles = (0 until SAMPLED).map { (it.toLong() * (n - 1) / (SAMPLED - 1)).toInt() }
-        val ringReadA = hostBuffer(a, HISTORY_HEADER + SAMPLED * ringBytes)
-        val ringReadB = hostBuffer(right, HISTORY_HEADER + SAMPLED * ringBytes)
-        val leftRead = hostBuffer(right, eyeBytes)
-        val rightRead = hostBuffer(right, eyeBytes)
-        var lastFrame = false
-        var headA = -1
-        a.renderList.preTargets["rig:readback-a"] = Target { command, _ ->
-            if (lastFrame) { copyRings(command, historyA, ringReadA, sampledParticles, ringBytes); headA = frameA }
-        }
-        right.renderList.preTargets["rig:readback-b"] = Target { command, _ ->
-            if (!lastFrame) return@Target
-            copyRings(command, historyB, ringReadB, sampledParticles, ringBytes)
-            copyBuffer(command, leftPixelsB, leftRead, eyeBytes)
-            rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightRead, eyeW, eyeH) }
-            hostBarrier(command)
-        }
-
-        var drawn = 0
-        val t0 = System.nanoTime()
-        var tLast = t0
-        val failure = runCatching {
-            repeat(frames) { i ->
-                lastFrame = i == frames - 1
-                windowA.pollEvents(); a.render()
-                if (b != null) { windowB!!.pollEvents(); b.render() }
-                drawn++
-                if ((i + 1) % 120 == 0) {
-                    val now = System.nanoTime()
-                    val fps = 120 / ((now - tLast) / 1e9)
-                    tLast = now
-                    val s = link?.stats
-                    println("frame ${i + 1}: %.1f frame pairs/s".format(fps) + (s?.let {
-                        "; trip %.2f ms (%.1f GB/s, %d MB); A waits %.2f ms for its snapshot".format(it.meanCopyMs, it.gigabytesPerSecond, it.bytesPerCopy / 1_000_000, it.meanSnapshotMs)
-                    } ?: ""))
-                }
-            }
-        }.exceptionOrNull()
-        a.graphQueue.waitIdle(); b?.graphQueue?.waitIdle()
-        val seconds = (System.nanoTime() - t0) / 1e9
-        println("$drawn of $frames frame pairs in %.1f s (%.1f per second)".format(seconds, drawn / seconds))
-        failure?.let { println("rendering stopped: $it") }
-
-        // Card B's rings must hold what card A's held one frame earlier (or the same frame, with one card).
-        val lag = if (b != null) 1 else 0
-        val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag)
-        println(ringReport)
-        savePng(leftRead, eyeW, eyeH, File(out, "left.png"))
-        savePng(rightRead, eyeW, eyeH, File(out, "right.png"))
-        val lit = litFraction(leftRead, eyeBytes) to litFraction(rightRead, eyeBytes)
-        println("eyes written to ${out.absolutePath}: left %.1f%% lit, right %.1f%% lit".format(lit.first * 100, lit.second * 100))
-
-        val ok = failure == null && drawn == frames && ringOk && lit.first > 0.001 && lit.second > 0.001
-        listOf(ringReadA, ringReadB, leftRead, rightRead).forEach { runCatching { it.cleanup() } }
-        runCatching { b?.cleanup() }; runCatching { a.cleanup() }
-        windowB?.cleanup(); windowA.cleanup()
+        }.onFailure { println("stereo particle rig: ${it.message}"); it.printStackTrace() }.getOrDefault(false)
         println(if (ok) "stereo particle rig PASSED" else "stereo particle rig FAILED")
         exitProcess(if (ok) 0 else 1)
     }
+
+    /**
+     * The two cards, their windows, the link and every pass, built from [args]; [frame] draws one
+     * frame on each card, [finish] draws a last one and checks it, [close] releases everything.
+     * Reports go to [report], `println` by default.
+     */
+    class Rig(args: List<String>, private val report: (String) -> Unit = ::println) : AutoCloseable {
+        private val opts = args.mapNotNull { a -> a.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+        val particles = opts["particles"]?.toInt() ?: 100_000
+        val historyLength = opts["history"]?.toInt() ?: 16
+        private val eyeSize = (opts["eye"] ?: "3072x512").split("x").map { it.toInt() }
+        val eyeW = eyeSize[0]
+        val eyeH = eyeSize[1]
+        val copyRings = opts["rings"] == "copy"
+        private val historyBytes = HISTORY_HEADER + particles.toLong() * historyLength * 16
+        private val eyeBytes = eyeW.toLong() * eyeH * 4
+
+        val windowA = Window("stereo rig: card A (left eye)")
+        val a = Renderer(windowA, gpu = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu)
+        val windowB: Window?
+        /** Card B's renderer, or null when both eyes are on card A. */
+        val b: Renderer?
+        /** The link from A to B, or null with one card. */
+        val link: GpuLink?
+        private val right: Renderer
+
+        /** Frame pairs drawn so far. */
+        var frames = 0L; private set
+        /** The latest report line. */
+        var status = ""; private set
+        /** False once a window is closed or [close] has run. */
+        val open: Boolean get() = !closed && !windowA.shouldClose() && windowB?.shouldClose() != true
+        private var closed = false
+
+        private var frameA = 0
+        private var lastFrame = false
+        private var headA = -1
+        private val ringBytes = historyLength * 16L
+        private val sampledParticles = (0 until SAMPLED).map { (it.toLong() * (particles - 1) / (SAMPLED - 1)).toInt() }
+        private val readbacks: List<VulkanBuffer>
+        private val ringReadA: VulkanBuffer
+        private val ringReadB: VulkanBuffer
+        private val leftRead: VulkanBuffer
+        private val rightRead: VulkanBuffer
+        private var tLast = System.nanoTime()
+
+        init {
+            // Card B, when there is CUDA and a second GPU it can link to.
+            var foundWindow: Window? = null
+            var foundRenderer: Renderer? = null
+            var foundLink: GpuLink? = null
+            val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
+            if (noLink == null) {
+                val candidates = opts["gpuB"]?.let { listOf(it) }
+                    ?: GpuLink.partnerCandidates(a).filter { it != a.physicalDevice.enumerationIndex }.map { "$it" }
+                for (c in candidates) {
+                    val w = Window("stereo rig: card B (right eye, composite)")
+                    val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c)) }.getOrNull()
+                    val l = r?.let {
+                        runCatching { GpuLink.between(a, it) }
+                            .onFailure { e -> report("no link to ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
+                    }
+                    if (l != null) { foundWindow = w; foundRenderer = r; foundLink = l; break }
+                    runCatching { r?.cleanup() }; w.cleanup()
+                }
+            }
+            windowB = foundWindow
+            b = foundRenderer
+            link = foundLink
+            right = b ?: a
+            report("card A: ${a.physicalDevice.describe()}")
+            report(if (b != null) "card B: ${b.physicalDevice.describe()}, link ${link!!.path}, lag ${link.lag}"
+                else "one card: both eyes on card A (${noLink ?: "no second GPU CUDA can link to"})")
+            report("$particles particles, history $historyLength (${historyBytes / 1_000_000} MB), eyes ${eyeW}x$eyeH (${eyeBytes / 1_000_000} MB), " +
+                "rings ${if (b == null) "in place" else if (copyRings) "copied" else "rebuilt on B"}")
+
+            // Buffers. With a link: A's side of each mirror on A, B's on B; without: A's buffers, read in place.
+            val n = particles
+            val stateMirror = link?.mirror("state", n * STATE_BYTES)
+            val eyeMirror = link?.mirror("leftEye", eyeBytes)
+            val historyMirror = if (link != null && copyRings) link.mirror("history", historyBytes) else null
+            val stateA = stateMirror?.a ?: storage(a, n * STATE_BYTES)
+            val historyA = historyMirror?.a ?: storage(a, historyBytes)
+            val leftPixelsA = eyeMirror?.a ?: storage(a, eyeBytes)
+            val stateB = stateMirror?.b ?: stateA
+            val historyB = historyMirror?.b ?: if (b != null) storage(b, historyBytes) else historyA
+            val leftPixelsB = eyeMirror?.b ?: leftPixelsA
+
+            // Card A: count frames in a target (push lambdas may run more than once a dispatch), then physics, history, left eye.
+            a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
+            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n) { frameA }
+            a.renderList.preTargets["rig:physics-barrier"] = barrier()
+            a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
+            a.renderList.preTargets["rig:history-barrier"] = barrier()
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f)
+            a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
+                leftEye.render(command, index)
+                leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftPixelsA, eyeW, eyeH) }
+            }
+            a.renderList.preTargets["rig:left-eye-barrier"] = barrier()
+
+            // Card B (or A again): history from the copied state when rebuilding, then the right eye.
+            if (link != null && !copyRings) {
+                var built = 0L
+                var seen = 0L
+                right.renderList.preTargets["rig:seen"] = Target { _, _ -> seen = link.frameSeenByB }
+                val pass = historyPass(right, stateB, historyB, n, historyLength) { seen.toInt() }
+                right.renderList.preTargets["rig:history-b"] = Target { command, index ->
+                    if (seen > built) { pass.render(command, index); built = seen }
+                }
+                right.renderList.preTargets["rig:history-b-barrier"] = barrier()
+            }
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f)
+            right.renderList.preTargets["rig:right-eye"] = rightEye
+            right.renderList.preTargets["rig:right-eye-barrier"] = barrier()
+            compositor(right, leftPixelsB, rightEye, eyeW, eyeH)
+
+            // Readbacks for the last frame: both eyes as B sees them, and 32 particles' rings on each card.
+            ringReadA = hostBuffer(a, HISTORY_HEADER + SAMPLED * ringBytes)
+            ringReadB = hostBuffer(right, HISTORY_HEADER + SAMPLED * ringBytes)
+            leftRead = hostBuffer(right, eyeBytes)
+            rightRead = hostBuffer(right, eyeBytes)
+            readbacks = listOf(ringReadA, ringReadB, leftRead, rightRead)
+            a.renderList.preTargets["rig:readback-a"] = Target { command, _ ->
+                if (lastFrame) { copyRings(command, historyA, ringReadA, sampledParticles, ringBytes); headA = frameA }
+            }
+            right.renderList.preTargets["rig:readback-b"] = Target { command, _ ->
+                if (!lastFrame) return@Target
+                copyRings(command, historyB, ringReadB, sampledParticles, ringBytes)
+                copyBuffer(command, leftPixelsB, leftRead, eyeBytes)
+                rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightRead, eyeW, eyeH) }
+                hostBarrier(command)
+            }
+        }
+
+        /** One frame on card A, then one on card B; every 120 frames, a report line. */
+        fun frame() {
+            check(!closed) { "This rig is closed" }
+            windowA.pollEvents(); a.render()
+            if (b != null) { windowB!!.pollEvents(); b.render() }
+            frames++
+            if (frames % 120 == 0L) {
+                val now = System.nanoTime()
+                val fps = 120 / ((now - tLast) / 1e9)
+                tLast = now
+                val s = link?.stats
+                status = "frame $frames: %.1f frame pairs/s".format(fps) + (s?.let {
+                    "; trip %.2f ms (%.1f GB/s, %d MB); A waits %.2f ms for its snapshot"
+                        .format(it.meanCopyMs, it.gigabytesPerSecond, it.bytesPerCopy / 1_000_000, it.meanSnapshotMs)
+                } ?: "")
+                report(status)
+            }
+        }
+
+        /**
+         * Draws a last frame with readbacks, then checks that card B's rings are card A's a frame
+         * earlier (the same frame with one card) and that both eyes drew something, and writes the
+         * eyes to [out]. True when all of that held.
+         */
+        fun finish(out: File = File("build/stereo-particle-rig")): Boolean {
+            lastFrame = true
+            try { frame() } finally { lastFrame = false }
+            a.graphQueue.waitIdle(); b?.graphQueue?.waitIdle()
+            val lag = if (b != null) 1 else 0
+            val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag)
+            report(ringReport)
+            out.mkdirs()
+            savePng(leftRead, eyeW, eyeH, File(out, "left.png"))
+            savePng(rightRead, eyeW, eyeH, File(out, "right.png"))
+            val lit = litFraction(leftRead, eyeBytes) to litFraction(rightRead, eyeBytes)
+            report("$frames frame pairs; eyes written to ${out.absolutePath}: left %.1f%% lit, right %.1f%% lit".format(lit.first * 100, lit.second * 100))
+            return ringOk && lit.first > 0.001 && lit.second > 0.001
+        }
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            runCatching { a.graphQueue.waitIdle() }; runCatching { b?.graphQueue?.waitIdle() }
+            readbacks.forEach { runCatching { it.cleanup() } }
+            runCatching { b?.cleanup() }; runCatching { a.cleanup() }
+            runCatching { windowB?.cleanup() }; runCatching { windowA.cleanup() }
+        }
+    }
+
+    private fun storage(r: Renderer, bytes: Long) = VulkanBuffer(r, bytes,
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT or VK_BUFFER_USAGE_TRANSFER_SRC_BIT or VK_BUFFER_USAGE_TRANSFER_DST_BIT or VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, needsDeviceAddress = true)
 
     private val bounds = Rectanglef(0f, 0f, 0f, 0f)
 
