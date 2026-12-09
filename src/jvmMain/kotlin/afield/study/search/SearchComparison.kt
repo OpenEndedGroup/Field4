@@ -1,5 +1,6 @@
 package afield.study.search
 
+import afield.math.statistics.sortedQuantile
 import afield.graphics.color.Color4
 import afield.media.image.Img
 import afield.media.image.withLabel
@@ -257,13 +258,7 @@ class SearchComparison<G>(
         )
 
         /** Linear-interpolated quantile of an ascending array; NaN when empty. */
-        fun quantile(sorted: DoubleArray, q: Double): Double {
-            if (sorted.isEmpty()) return Double.NaN
-            val p = q * (sorted.size - 1)
-            val i = p.toInt()
-            val f = p - i
-            return if (i + 1 < sorted.size) sorted[i] * (1 - f) + sorted[i + 1] * f else sorted[i]
-        }
+        fun quantile(sorted: DoubleArray, q: Double): Double = sortedQuantile(sorted, q)
     }
 }
 

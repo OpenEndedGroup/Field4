@@ -1,5 +1,7 @@
 package afield.graphics.render
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.graphics.scene.fabricated.GaussianSplatRenderer
 import java.nio.FloatBuffer
 import java.util.concurrent.CountDownLatch
@@ -79,7 +81,7 @@ object SplatTiles {
         /** The [q] quantile (0..1) of the per-tile counts, over all tiles. */
         fun quantile(q: Double): Int {
             val sorted = counts.sorted()
-            return if (sorted.isEmpty()) 0 else sorted[((sorted.size - 1) * q).toInt()]
+            return if (sorted.isEmpty()) 0 else sortedQuantile(sorted.size, q, QuantileMethod.LOWER) { sorted[it].toDouble() }.toInt()
         }
 
         /** [counts] as `[tileRow][tileColumn]`, row 0 at the top, ready for `showHeatmap(..., flipY = false)`. */

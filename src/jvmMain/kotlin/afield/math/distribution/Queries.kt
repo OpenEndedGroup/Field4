@@ -1,5 +1,6 @@
 package afield.math.distribution
 
+import afield.math.statistics.sortedQuantile
 import java.util.IdentityHashMap
 import java.util.SplittableRandom
 import kotlin.math.abs
@@ -202,8 +203,7 @@ internal fun quantileOfSorted(s: DoubleArray, q: Double): Estimate {
     val n = s.size
     fun at(r: Double) = s[r.toInt().coerceIn(0, n - 1)]
     val r = q * (n - 1)
-    val lo = floor(r).toInt(); val hi = ceil(r).toInt()
-    val v = s[lo] + (s[hi] - s[lo]) * (r - lo)
+    val v = sortedQuantile(s, q)
     val d = sqrt(n * q * (1 - q))
     val se = (at(r + d) - at(r - d)) / 2.0
     return Estimate(v, se, n.toLong())

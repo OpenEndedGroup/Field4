@@ -2,6 +2,8 @@
 
 package afield.app.server
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.document.text.TEXT_FRAME_REVIEW
 import afield.document.text.TEXT_RUN_ANCHOR
 import afield.document.text.reviewTextSuggestion
@@ -486,17 +488,10 @@ private object GcPauseMonitor {
         }
 
         val sorted = snapshot.sorted()
-        fun percentile(percent: Double): Double {
-            val index = kotlin.math.ceil(percent * sorted.size).toInt().coerceIn(1, sorted.size) - 1
-            return sorted[index].toDouble()
-        }
+        fun percentile(percent: Double): Double =
+            sortedQuantile(sorted.size, percent, QuantileMethod.NEAREST_RANK) { sorted[it].toDouble() }
 
-        val median = if (sorted.size % 2 == 0) {
-            val upper = sorted.size / 2
-            (sorted[upper - 1] + sorted[upper]) / 2.0
-        } else {
-            sorted[sorted.size / 2].toDouble()
-        }
+        val median = sortedQuantile(sorted.size, 0.5) { sorted[it].toDouble() }
 
         return GcPauseStats(
             monitoring = monitoring,
