@@ -18,6 +18,8 @@ import afield.graphics.vulkan.device.vkLayout
 import afield.graphics.vulkan.targets.RenderToTexture
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
+import afield.graphics.vulkan.util.bypassWindowManager
+import afield.graphics.vulkan.util.useX11Display
 import afield.math.linalg.Rectanglef
 import afield.math.linalg.vec
 import afield.media.image.saveRgbPng
@@ -48,21 +50,26 @@ expect:
  * same shape as a stereo particle piece, so the two-GPU plumbing can be measured and broken on
  * its own.
  *
- * Card A simulates and draws the left eye; card B draws the right eye and composites both into the
- * window. Every frame:
+ * Card A simulates, draws the left eye, and composites both eyes into the window it presents (the
+ * wall); card B draws the right eye from the particles it is sent and sends the image back. The
+ * particle state crosses A to B and the eye image B to A, so each direction of the PCIe link carries
+ * one of them. Every frame:
  *
  * 1. **Physics** (compute, card A): damped Verlet over a 3D gradient-noise force field, held inside
- *    a wide ellipsoid. Each particle is two `vec4`s, position and previous position.
+ *    a wide ellipsoid. Each particle is two `vec4`s, position and previous position, with the frame
+ *    its trail starts at in the second one's `w`. A teleport (`respawn=` of them each frame, at
+ *    random) moves a particle with no velocity and sets that frame to now; [Rig.resetTrails] sets
+ *    it for every particle. It travels with the state, so card B's trails restart on the same frame.
  * 2. **History** (compute): each particle's position goes into its own ring of `history` points, at
  *    one shared ring position recorded in a 16-byte header (`head`, `filled`, `frame`, `length`).
  * 3. **Eyes** (render to texture, one per card): point sprites per particle, and each particle's
  *    trail as `LINES` through its ring, from two cameras a small distance apart.
- * 4. **Across the link** ([GpuLink], card A to card B, one frame behind so that neither card
- *    waits): the particle state, the left eye's finished image, and, with `rings=copy`, the
- *    history rings. With `rings=rebuild` (the default) card B runs the same history pass on the
- *    copied state instead, which builds the same rings without sending them.
- * 5. **Compositor** (card B's window): left eye from the copied image, right eye from its own
- *    texture, side by side, or one above the other (`layout=over-under`, left eye on top).
+ * 4. **A to B** ([GpuLink], one frame behind so that neither card waits): the particle state and,
+ *    with `rings=copy`, the history rings. With `rings=rebuild` (the default) card B runs the same
+ *    history pass on the copied state instead, which builds the same rings without sending them.
+ * 5. **B to A** (a second [GpuLink], the other way, also one frame behind): card B's finished eye.
+ * 6. **Compositor** (card A's window): card B's eye as it arrived, beside or below card A's own eye
+ *    of the same simulation step, which card A keeps for the three frames that takes.
  *
  * Every 120 frames it reports the frame rate, the trip time between the cards, its bandwidth, and
  * how long card A waited for its snapshot. [Rig.finish] checks that card B's history rings hold
@@ -70,13 +77,16 @@ expect:
  * the copies, their order and the lag together, and writes both eyes as B saw them to
  * `build/stereo-particle-rig/`.
  *
- * Arguments, as `key=value`: `particles` (100000), `history` (16), `eye` (`3072x512`, the size of
+ * Arguments, as `key=value`: `particles` (100000), `history` (16), `respawn` (0.0005, the fraction
+ * of particles teleported each frame), `eye` (`3072x512`, the size of
  * each eye's image; the rig's is `12288x2048`), `frames` (300, for [main]), `rings=rebuild|copy`,
  * `gpuA` and `gpuB` (a [GpuChoice]: index, UUID or name), `layout=side-by-side|over-under`,
  * `outputs=DP-6,DP-0,DP-2,DP-4` (card B's displays, left to right, opened directly with no window
  * manager: both eyes go into one wall texture as wide as all of them and each display shows its
  * slice, with the present barrier on), and `window=x,y,w,h` / `windowA=x,y,w,h` to place the
- * ordinary windows when there are no `outputs`. With two cards, card A makes no window surface at
+ * ordinary windows when there are no `outputs`, `display=:0.1` to open the windows on that X
+ * screen (the wall's) whatever display Field started on; a placed `window=` bypasses the window
+ * manager there, so it covers the whole screen instead of one monitor. With two cards, card A makes no window surface at
  * all (`Renderer(presents = false)`), since under X a card that drives no screen cannot present.
  * On the residency rig: `eye=12816x2048 layout=over-under outputs=DP-6,DP-0,DP-2,DP-4`, with
  * `gpuA` the 03:00 card and `gpuB` the 01:00 card. Without CUDA, or with one GPU, both eyes
@@ -97,6 +107,7 @@ object StereoParticleRig {
     private const val STATE_BYTES = 32L
     private const val HISTORY_HEADER = 16L
     private const val SAMPLED = 32
+    private const val LEFT_RING = 5
 
     /** Runs `frames` frame pairs, checks the last one, and exits 0 if everything held. */
     @JvmStatic
@@ -105,7 +116,8 @@ object StereoParticleRig {
         val frames = args.firstNotNullOfOrNull { it.removePrefix("frames=").takeIf { v -> v != it }?.toInt() } ?: 300
         val ok = runCatching {
             Rig(args.toList()).use { rig ->
-                repeat(frames - 1) { rig.frame() }
+                // A scene cut a third of the way in: every trail restarts, on both cards.
+                repeat(frames - 1) { if (it == frames / 3) rig.resetTrails(); rig.frame() }
                 rig.finish()
             }
         }.onFailure { println("stereo particle rig: ${it.message}"); it.printStackTrace() }.getOrDefault(false)
@@ -130,18 +142,23 @@ object StereoParticleRig {
         private val eyeBytes = eyeW.toLong() * eyeH * 4
 
         val overUnder = opts["layout"] == "over-under"
-        /** Card B's outputs as direct displays, left to right (`outputs=DP-6,DP-0,...`); empty for one ordinary window. */
+        // `display=:0.1`: Field's native windows on that X screen (the wall's), whatever display Field started on.
+        private val previousDisplay = opts["display"]?.let { useX11Display(it) }
+        /** Card A's outputs as direct displays, left to right (`outputs=DP-6,DP-0,...`); empty for one ordinary window. */
         val outputs: List<String> = opts["outputs"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
-        // A small window at a given size, which needs no monitor: card A's is hidden when it does not present.
-        val windowA = placedWindow("stereo rig: card A (left eye)", opts["windowA"] ?: "0,0,640,360", borderless = false)
-        /** Card A's renderer. With a second card it never presents: it only simulates, draws the left eye offscreen, and sends. */
+        /** Card A's windows, which show the composite: one per output, or one window (`window=x,y,w,h`, borderless). */
+        val windowsA: List<Window> = if (outputs.isEmpty()) listOf(placedWindow("stereo rig: card A (composite)", opts["window"], borderless = true))
+            else outputs.map { Window("stereo rig: $it", directDisplay = DirectDisplay(it)) }
+        /** Card A: physics, history, the left eye, and the composite of both eyes, which it presents. */
         val a: Renderer
-        /** Card B's windows: one per output, or one ordinary window. Empty with one card. */
-        val windowsB: List<Window>
-        /** Card B's renderer, or null when both eyes are on card A. */
+        /** Card B's window: hidden and given a size, since card B never presents. Null with one card. */
+        val windowB: Window?
+        /** Card B: the right eye, from the particles it is sent, returned to A as an image. Null with one card. */
         val b: Renderer?
-        /** The link from A to B, or null with one card. */
-        val link: GpuLink?
+        /** Particle state (and with `rings=copy` the history rings), card A to card B. */
+        val toB: GpuLink?
+        /** Card B's finished eye back to card A: the other direction of the PCIe link. */
+        val toA: GpuLink?
         private val right: Renderer
 
         /** Frame pairs drawn so far. */
@@ -149,10 +166,29 @@ object StereoParticleRig {
         /** The latest report line. */
         var status = ""; private set
         /** False once a window is closed or [close] has run. */
-        val open: Boolean get() = !closed && !windowA.shouldClose() && windowsB.none { it.shouldClose() }
+        val open: Boolean get() = !closed && windowsA.none { it.shouldClose() }
         private var closed = false
 
         private var frameA = 0
+        /** Each frame this fraction of the particles teleports somewhere new, and its trail restarts there. */
+        val respawn: Float = opts["respawn"]?.toFloat() ?: 0.0005f
+        @Volatile private var resetFrame = 0
+
+        /** Restarts every particle's trail from the next frame on: a scene cut. Card B sees it with the particles. */
+        fun resetTrails() { resetFrame = frameA + 1 }
+
+        // Card A's own eye images, by simulation step, so the composite can pair the one B's
+        // returning eye shows. With both links one frame behind it is three steps old.
+        private val leftRing: List<VulkanBuffer>
+        private val leftRingStep = IntArray(LEFT_RING)
+        // The simulation step card B's eye showed, by B's frame number on the B-to-A link.
+        private val stepOfBFrame = LongArray(8)
+        /** The simulation step the latest composite shows, in both eyes. */
+        var compositeStep = 0L; private set
+        private var leftSlot = 0
+        /** False when the composite could not find A's eye of the step B's eye shows (only while starting). */
+        var pairedExactly = false; private set
+
         private var lastFrame = false
         private var headA = -1
         private val ringBytes = historyLength * 16L
@@ -160,86 +196,83 @@ object StereoParticleRig {
         private val readbacks: List<VulkanBuffer>
         private val ringReadA: VulkanBuffer
         private val ringReadB: VulkanBuffer
+        private val startReadA: VulkanBuffer
+        private val startReadB: VulkanBuffer
         private val leftRead: VulkanBuffer
         private val rightRead: VulkanBuffer
         private var tLast = System.nanoTime()
 
         init {
-            // Card A first, without a surface when a second card may present: under X a card that
-            // drives no screen cannot present at all.
-            val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
-            val gpuA = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu
-            var firstA = Renderer(windowA, gpu = gpuA, presents = noLink != null)
+            // Card A presents. With outputs, every one of its swapchains joins NVIDIA's present barrier.
+            if (outputs.isNotEmpty() && opts["presentBarrier"] != "false") Options.presentBarrier = true
+            a = Renderer(windowsA.first(), windowsA.drop(1), gpu = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu)
 
-            // Card B, when there is CUDA and a second GPU it can link to.
-            var foundWindows: List<Window> = emptyList()
+            // Card B, when there is CUDA and a second GPU it can link to, both ways. It makes no window
+            // surface: under X a card that drives no screen cannot present anyway.
+            var foundWindow: Window? = null
             var foundRenderer: Renderer? = null
-            var foundLink: GpuLink? = null
+            var foundLinks: Pair<GpuLink, GpuLink>? = null
+            val noLink = CudaDriver.loaded.exceptionOrNull()?.let { "no CUDA (${it.message})" }
             if (noLink == null) {
-                // Every output's swapchain joins NVIDIA's present barrier, so the four flip together.
-                if (outputs.isNotEmpty() && opts["presentBarrier"] != "false") Options.presentBarrier = true
                 val candidates = opts["gpuB"]?.let { listOf(it) }
-                    ?: GpuLink.partnerCandidates(firstA).filter { it != firstA.physicalDevice.enumerationIndex }.map { "$it" }
+                    ?: GpuLink.partnerCandidates(a).filter { it != a.physicalDevice.enumerationIndex }.map { "$it" }
                 for (c in candidates) {
-                    val ws = if (outputs.isEmpty()) listOf(placedWindow("stereo rig: card B (right eye, composite)", opts["window"], borderless = true))
-                        else outputs.map { Window("stereo rig: $it", directDisplay = DirectDisplay(it)) }
-                    val r = runCatching { Renderer(ws.first(), ws.drop(1), gpu = GpuChoice.parse(c)) }
+                    val w = placedWindow("stereo rig: card B (right eye)", "0,0,640,360", borderless = false)
+                    val r = runCatching { Renderer(w, gpu = GpuChoice.parse(c), presents = false) }
                         .onFailure { e -> report("no renderer on GPU $c: ${e.message}") }.getOrNull()
                     val l = r?.let {
-                        runCatching { GpuLink.between(firstA, it) }
-                            .onFailure { e -> report("no link to ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
+                        runCatching { GpuLink.between(a, it) to GpuLink.between(it, a) }
+                            .onFailure { e -> report("no link with ${r.physicalDevice.describe()}: ${e.message}") }.getOrNull()
                     }
-                    if (l != null) { foundWindows = ws; foundRenderer = r; foundLink = l; break }
-                    runCatching { r?.cleanup() }; ws.forEach { runCatching { it.cleanup() } }
+                    if (l != null) { foundWindow = w; foundRenderer = r; foundLinks = l; break }
+                    runCatching { r?.cleanup() }; w.cleanup()
                 }
             }
-            // One card after all: card A has to present, so make it again with a surface.
-            if (foundRenderer == null && !firstA.presents) {
-                runCatching { firstA.cleanup() }
-                firstA = Renderer(windowA, gpu = gpuA)
-            }
-            if (!firstA.presents) org.lwjgl.glfw.GLFW.glfwHideWindow(windowA.windowHandle)
-            a = firstA
-            windowsB = foundWindows
+            foundWindow?.let { org.lwjgl.glfw.GLFW.glfwHideWindow(it.windowHandle) }
+            windowB = foundWindow
             b = foundRenderer
-            link = foundLink
+            toB = foundLinks?.first
+            toA = foundLinks?.second
             right = b ?: a
-            report("card A: ${a.physicalDevice.describe()}")
-            report(if (b != null) "card B: ${b.physicalDevice.describe()}, link ${link!!.path}, lag ${link.lag}"
+            report("card A (physics, left eye, composite): ${a.physicalDevice.describe()}")
+            report(if (b != null) "card B (right eye, no window): ${b.physicalDevice.describe()}; links ${toB!!.path}, each one frame behind"
                 else "one card: both eyes on card A (${noLink ?: "no second GPU CUDA can link to"})")
             report("$particles particles, history $historyLength (${historyBytes / 1_000_000} MB), eyes ${eyeW}x$eyeH (${eyeBytes / 1_000_000} MB), " +
                 "rings ${if (b == null) "in place" else if (copyRings) "copied" else "rebuilt on B"}")
 
-            // Buffers. With a link: A's side of each mirror on A, B's on B; without: A's buffers, read in place.
+            // Buffers. A to B: the state (and rings). B to A: B's eye. Without a link, A's buffers in place.
             val n = particles
-            val stateMirror = link?.mirror("state", n * STATE_BYTES)
-            val eyeMirror = link?.mirror("leftEye", eyeBytes)
-            val historyMirror = if (link != null && copyRings) link.mirror("history", historyBytes) else null
+            val stateMirror = toB?.mirror("state", n * STATE_BYTES)
+            val historyMirror = if (toB != null && copyRings) toB.mirror("history", historyBytes) else null
+            val rightMirror = toA?.mirror("rightEye", eyeBytes)
             val stateA = stateMirror?.a ?: storage(a, n * STATE_BYTES)
             val historyA = historyMirror?.a ?: storage(a, historyBytes)
-            val leftPixelsA = eyeMirror?.a ?: storage(a, eyeBytes)
             val stateB = stateMirror?.b ?: stateA
             val historyB = historyMirror?.b ?: if (b != null) storage(b, historyBytes) else historyA
-            val leftPixelsB = eyeMirror?.b ?: leftPixelsA
+            val rightPixelsB = rightMirror?.a ?: storage(a, eyeBytes)     // where card B (or A, alone) puts its eye
+            val rightPixelsA = rightMirror?.b ?: rightPixelsB             // what card A composites
+            leftRing = List(LEFT_RING) { storage(a, eyeBytes) }
 
             // Card A: count frames in a target (push lambdas may run more than once a dispatch), then physics, history, left eye.
             a.renderList.preTargets["rig:tick"] = Target { _, _ -> frameA++ }
-            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n) { frameA }
+            a.renderList.preTargets["rig:physics"] = physicsPass(a, stateA, n, respawn, { frameA }, { resetFrame })
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
             val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f)
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
-                leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftPixelsA, eyeW, eyeH) }
+                val slot = frameA % LEFT_RING
+                leftRingStep[slot] = frameA
+                leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftRing[slot], eyeW, eyeH) }
             }
             a.renderList.preTargets["rig:left-eye-barrier"] = barrier()
 
-            // Card B (or A again): history from the copied state when rebuilding, then the right eye.
-            if (link != null && !copyRings) {
+            // Card B (or A again): history from the copied state when rebuilding, then the right eye, to its buffer.
+            if (toB != null && !copyRings) {
                 var built = 0L
                 var seen = 0L
-                right.renderList.preTargets["rig:seen"] = Target { _, _ -> seen = link.frameSeenByB }
+                right.renderList.preTargets["rig:seen"] = Target { _, _ -> seen = toB.frameSeenByB }
                 val pass = historyPass(right, stateB, historyB, n, historyLength) { seen.toInt() }
                 right.renderList.preTargets["rig:history-b"] = Target { command, index ->
                     if (seen > built) { pass.render(command, index); built = seen }
@@ -247,52 +280,76 @@ object StereoParticleRig {
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
             val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f)
-            right.renderList.preTargets["rig:right-eye"] = rightEye
+            right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
+                rightEye.render(command, index)
+                rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
+                // The step this image shows, under the number the B-to-A link gives this frame of B's.
+                if (toA != null) stepOfBFrame[(toA.framesA % stepOfBFrame.size).toInt()] = toB!!.frameSeenByB
+            }
             right.renderList.preTargets["rig:right-eye-barrier"] = barrier()
-            if (b != null && outputs.isNotEmpty()) report(wall(b, leftPixelsB, rightEye, eyeW, eyeH, overUnder))
-            else compositor(right, leftPixelsB, rightEye, eyeW, eyeH, overUnder)
 
-            // Readbacks for the last frame: both eyes as B sees them, and 32 particles' rings on each card.
+            // Card A: which of its own eyes goes with the right eye it now has, then the composite.
+            a.renderList.preTargets["rig:pair"] = Target { _, _ ->
+                val step = if (toA == null) frameA.toLong()
+                    else toA.frameSeenByB.let { bf -> if (bf == 0L) 0L else stepOfBFrame[(bf % stepOfBFrame.size).toInt()] }
+                val slot = (step % LEFT_RING).toInt()
+                pairedExactly = step > 0 && leftRingStep[slot].toLong() == step
+                compositeStep = step
+                leftSlot = if (pairedExactly) slot else frameA % LEFT_RING
+            }
+            val left = { leftRing[leftSlot] }
+            if (outputs.isNotEmpty()) report(wall(a, left, { rightPixelsA }, eyeW, eyeH, overUnder))
+            else compositor(a, left, { rightPixelsA }, eyeW, eyeH, overUnder)
+
+            // Readbacks for the last frame: both eyes as A composites them, and 32 particles' rings and trail starts on each card.
             ringReadA = hostBuffer(a, HISTORY_HEADER + SAMPLED * ringBytes)
             ringReadB = hostBuffer(right, HISTORY_HEADER + SAMPLED * ringBytes)
-            leftRead = hostBuffer(right, eyeBytes)
-            rightRead = hostBuffer(right, eyeBytes)
-            readbacks = listOf(ringReadA, ringReadB, leftRead, rightRead)
+            leftRead = hostBuffer(a, eyeBytes)
+            rightRead = hostBuffer(a, eyeBytes)
+            startReadA = hostBuffer(a, SAMPLED * STATE_BYTES)
+            startReadB = hostBuffer(right, SAMPLED * STATE_BYTES)
+            readbacks = listOf(ringReadA, ringReadB, leftRead, rightRead, startReadA, startReadB)
             a.renderList.preTargets["rig:readback-a"] = Target { command, _ ->
-                if (lastFrame) { copyRings(command, historyA, ringReadA, sampledParticles, ringBytes); headA = frameA }
+                if (lastFrame) {
+                    copyRings(command, historyA, ringReadA, sampledParticles, ringBytes)
+                    copyParticles(command, stateA, startReadA, sampledParticles)
+                    copyBuffer(command, leftRing[leftSlot], leftRead, eyeBytes)
+                    copyBuffer(command, rightPixelsA, rightRead, eyeBytes)
+                    hostBarrier(command)
+                    headA = frameA
+                }
             }
             right.renderList.preTargets["rig:readback-b"] = Target { command, _ ->
                 if (!lastFrame) return@Target
                 copyRings(command, historyB, ringReadB, sampledParticles, ringBytes)
-                copyBuffer(command, leftPixelsB, leftRead, eyeBytes)
-                rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightRead, eyeW, eyeH) }
-                hostBarrier(command)
+                copyParticles(command, stateB, startReadB, sampledParticles)
             }
         }
 
-        /** One frame on card A, then one on card B; every 120 frames, a report line. */
+        /** One frame on card A, then one on card B; every 120 frames, a report line with each direction of the link. */
         fun frame() {
             check(!closed) { "This rig is closed" }
-            windowA.pollEvents(); a.render()
-            if (b != null) { windowsB.firstOrNull()?.pollEvents(); b.render() }
+            windowsA.first().pollEvents(); a.render()
+            b?.render()
             frames++
             if (frames % 120 == 0L) {
                 val now = System.nanoTime()
                 val fps = 120 / ((now - tLast) / 1e9)
                 tLast = now
-                val s = link?.stats
-                status = "frame $frames: %.1f frame pairs/s".format(fps) + (s?.let {
-                    "; trip %.2f ms (%.1f GB/s, %d MB); A waits %.2f ms for its snapshot"
-                        .format(it.meanCopyMs, it.gigabytesPerSecond, it.bytesPerCopy / 1_000_000, it.meanSnapshotMs)
-                } ?: "")
+                fun leg(name: String, l: GpuLink?, waiter: String) = l?.stats?.let {
+                    "; $name %d MB in %.2f ms (%.1f GB/s), $waiter waits %.2f ms"
+                        .format(it.bytesPerCopy / 1_000_000, it.meanCopyMs, it.gigabytesPerSecond, it.meanSnapshotMs)
+                } ?: ""
+                status = "frame $frames: %.1f frame pairs/s".format(fps) + leg("A→B", toB, "A") + leg("B→A", toA, "B") +
+                    (if (b != null) "; composite shows step ${frameA - compositeStep} frames old${if (pairedExactly) "" else " (not yet paired)"}" else "")
                 report(status)
             }
         }
 
         /**
-         * Draws a last frame with readbacks, then checks that card B's rings are card A's a frame
-         * earlier (the same frame with one card) and that both eyes drew something, and writes the
-         * eyes to [out]. True when all of that held.
+         * Draws a last frame with readbacks, then checks that card B's rings and trail starts are card
+         * A's a frame earlier (the same frame with one card), that the composite paired both eyes of one
+         * step, and that both eyes drew something; writes the eyes, as A composites them, to [out].
          */
         fun finish(out: File = File("build/stereo-particle-rig")): Boolean {
             lastFrame = true
@@ -301,12 +358,16 @@ object StereoParticleRig {
             val lag = if (b != null) 1 else 0
             val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag)
             report(ringReport)
+            val (startsOk, startsReport) = compareStarts(startReadA, startReadB, headA, lag, resetFrame)
+            report(startsReport)
+            report("composite: both eyes of step $compositeStep at A's frame $headA (${headA - compositeStep} frames old), " +
+                if (pairedExactly) "paired exactly" else "NOT paired")
             out.mkdirs()
             savePng(leftRead, eyeW, eyeH, File(out, "left.png"))
             savePng(rightRead, eyeW, eyeH, File(out, "right.png"))
             val lit = litFraction(leftRead, eyeBytes) to litFraction(rightRead, eyeBytes)
             report("$frames frame pairs; eyes written to ${out.absolutePath}: left %.1f%% lit, right %.1f%% lit".format(lit.first * 100, lit.second * 100))
-            return ringOk && lit.first > 0.001 && lit.second > 0.001
+            return ringOk && startsOk && pairedExactly && lit.first > 0.001 && lit.second > 0.001
         }
 
         override fun close() {
@@ -315,7 +376,7 @@ object StereoParticleRig {
             runCatching { a.graphQueue.waitIdle() }; runCatching { b?.graphQueue?.waitIdle() }
             readbacks.forEach { runCatching { it.cleanup() } }
             runCatching { b?.cleanup() }; runCatching { a.cleanup() }
-            windowsB.forEach { runCatching { it.cleanup() } }; runCatching { windowA.cleanup() }
+            runCatching { windowB?.cleanup() }; windowsA.forEach { runCatching { it.cleanup() } }
         }
     }
 
@@ -328,9 +389,11 @@ object StereoParticleRig {
             ?: return Window(title)
         val w = Window(title, initialDimensions = afield.app.protocol.Rect(r[0], r[1], r[2], r[3]))
         if (borderless) {
+            // Under X, out of the window manager, which would fit it to one monitor; elsewhere just undecorated.
             org.lwjgl.glfw.GLFW.glfwSetWindowAttrib(w.windowHandle, org.lwjgl.glfw.GLFW.GLFW_DECORATED, org.lwjgl.glfw.GLFW.GLFW_FALSE)
             org.lwjgl.glfw.GLFW.glfwSetWindowPos(w.windowHandle, r[0].toInt(), r[1].toInt())
             org.lwjgl.glfw.GLFW.glfwSetWindowSize(w.windowHandle, r[2].toInt(), r[3].toInt())
+            w.bypassWindowManager(r[0].toInt(), r[1].toInt(), r[2].toInt(), r[3].toInt())
         }
         return w
     }
@@ -341,7 +404,7 @@ object StereoParticleRig {
 
     private val bounds = Rectanglef(0f, 0f, 0f, 0f)
 
-    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, frame: () -> Int): Target {
+    private fun physicsPass(r: Renderer, state: VulkanBuffer, n: Int, respawn: Float, frame: () -> Int, resetFrame: () -> Int): Target {
         val module = ComputeModule(parameters(r) { name = "rig-physics"; compute = PHYSICS }).pointer()
         ComputeMesh(r, module).apply {
             x = (n + 255) / 256; y = 1; z = 1
@@ -352,6 +415,8 @@ object StereoParticleRig {
             push.bind("damping") { 0.985f }
             push.bind("noiseScale") { 0.9f }
             push.bind("strength") { 6f }
+            push.bind("respawn") { respawn }
+            push.bind("resetFrame") { resetFrame() }
             module.current.meshes["rig-physics"] = this
         }
         return Target { command, _ -> module.render(command, bounds) }
@@ -400,6 +465,7 @@ object StereoParticleRig {
         Mesh(r, trails).apply {
             resize(n * (length - 1) * 2, 0, trails)
             push.bind("history") { history }
+            push.bind("state") { state }
             camera()
             trails.current.meshes["rig-trails"] = this
         }
@@ -419,20 +485,20 @@ object StereoParticleRig {
     }
 
     /**
-     * The window: the left eye from its pixels (a buffer, as copied), the right eye from its
-     * texture, side by side or, with [overUnder], left above right.
+     * The window: both eyes from their pixels on card A (its own eye from the ring, card B's as it
+     * arrived), side by side or, with [overUnder], left above right.
      */
-    private fun compositor(r: Renderer, leftPixels: VulkanBuffer, rightEye: RenderToTexture, w: Int, h: Int, overUnder: Boolean) {
+    private fun compositor(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean) {
         val module = Module(parameters(r) {
             name = "rig-compositor"
             depthTest = false
             vertex = FULLSCREEN_VERTEX
             fragment = COMPOSITOR_FRAGMENT
-            textures("rightEye" to rightEye)
         }).pointer()
         Mesh(r, module).apply {
             resize(3, 0, module)
-            push.bind("left") { leftPixels }
+            push.bind("left") { leftPixels() }
+            push.bind("right") { rightPixels() }
             push.bind("width") { w }
             push.bind("height") { h }
             push.bind("overUnder") { if (overUnder) 1 else 0 }
@@ -442,12 +508,12 @@ object StereoParticleRig {
     }
 
     /**
-     * Card B's outputs as one wall: both eyes are composited (side by side, or over-under) into one
+     * Card A's outputs as one wall: both eyes are composited (side by side, or over-under) into one
      * texture as wide as all the outputs together, before any output draws, and each output then
      * shows its own slice of it, pixel for pixel. The composite happens in the first window's frame,
-     * where the link's own waits cover the copied left eye; the outputs read only card B's texture.
+     * where the link's own waits cover card B's returned eye; the outputs read only card A's texture.
      */
-    private fun wall(r: Renderer, leftPixels: VulkanBuffer, rightEye: RenderToTexture, w: Int, h: Int, overUnder: Boolean): String {
+    private fun wall(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean): String {
         val extents = r.windows.indices.map { i -> r.windowContext(i).swapChain.swapChainExtent.let { it.width() to it.height() } }
         val wallW = extents.sumOf { it.first }
         val wallH = extents.maxOf { it.second }
@@ -464,11 +530,11 @@ object StereoParticleRig {
             depthTest = false
             vertex = FULLSCREEN_VERTEX
             fragment = COMPOSITOR_FRAGMENT
-            textures("rightEye" to rightEye)
         }).pointer()
         Mesh(r, composite).apply {
             resize(3, 0, composite)
-            push.bind("left") { leftPixels }
+            push.bind("left") { leftPixels() }
+            push.bind("right") { rightPixels() }
             push.bind("width") { w }
             push.bind("height") { h }
             push.bind("overUnder") { if (overUnder) 1 else 0 }
@@ -531,6 +597,35 @@ object StereoParticleRig {
     }
 
     // The header, then each sampled particle's whole ring.
+    // Each sampled particle's two vec4s: position, and previous position with the trail start in w.
+    private fun copyParticles(command: CommandBuffer, state: VulkanBuffer, dst: VulkanBuffer, particles: List<Int>) =
+        MemoryStack.stackPush().use { s ->
+            val regions = VkBufferCopy.calloc(particles.size, s)
+            particles.forEachIndexed { i, p -> regions[i].srcOffset(p * STATE_BYTES).dstOffset(i * STATE_BYTES).size(STATE_BYTES) }
+            vkCmdCopyBuffer(command.vkCommandBuffer, state.buffer, dst.buffer, regions)
+            hostBarrier(command)
+        }
+
+    /**
+     * Card B's trail starts are card A's a frame earlier: equal, except a particle A teleported in
+     * its newest frame (start = that frame), which B has not been sent yet. After a reset, every start
+     * is at least the reset frame.
+     */
+    private fun compareStarts(ra: VulkanBuffer, rb: VulkanBuffer, frameA: Int, lag: Int, resetFrame: Int): Pair<Boolean, String> {
+        val wa = MemoryUtil.memIntBuffer(ra.map(), (ra.requestedSize / 4).toInt())
+        val wb = MemoryUtil.memIntBuffer(rb.map(), (rb.requestedSize / 4).toInt())
+        val startsA = (0 until SAMPLED).map { wa[it * 8 + 7] }
+        val startsB = (0 until SAMPLED).map { wb[it * 8 + 7] }
+        val newest = startsA.indices.count { startsA[it] == frameA && lag > 0 }
+        val differ = startsA.indices.count { startsA[it] != startsB[it] && !(lag > 0 && startsA[it] == frameA) }
+        val teleported = startsA.count { it > maxOf(1, resetFrame) }
+        val belowReset = if (resetFrame > 0) startsA.count { it < resetFrame } else 0
+        val ok = differ == 0 && belowReset == 0
+        return ok to "trail starts: $teleported of $SAMPLED sampled particles teleported since " +
+            (if (resetFrame > 0) "the reset at frame $resetFrame" else "the start") + ", $newest in A's newest frame; " +
+            "$differ differ between the cards" + (if (resetFrame > 0) ", $belowReset start before the reset" else "")
+    }
+
     private fun copyRings(command: CommandBuffer, history: VulkanBuffer, dst: VulkanBuffer, particles: List<Int>, ringBytes: Long) =
         MemoryStack.stackPush().use { s ->
             val regions = VkBufferCopy.calloc(particles.size + 1, s)
@@ -603,9 +698,14 @@ float gnoise(vec3 p) {
 #extension GL_EXT_buffer_reference : require
 layout(local_size_x = 256) in;
 layout(std430, buffer_reference) buffer State { vec4 s[]; };
-layout(push_constant) uniform P { State state; uint count; uint frame; float dt; float damping; float noiseScale; float strength; } pc;
+layout(push_constant) uniform P { State state; uint count; uint frame; float dt; float damping; float noiseScale; float strength; float respawn; uint resetFrame; } pc;
 $NOISE
 $DOMAIN
+// An integer hash (lowbias32): an even roll per particle and frame.
+uint mix32(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+// The second vec4 is the previous position, and in w (as uint bits) the frame this particle's trail
+// starts at: the history before it is not this particle's. It crosses to card B with the rest of the
+// state, so B's rebuilt rings and drawn trails restart on exactly the frame A's do.
 void main() {
     uint i = gl_GlobalInvocationID.x;
     if (i >= pc.count) return;
@@ -614,11 +714,22 @@ void main() {
         vec3 r = hash3(vec3(float(i) * 0.013, float(i % 977u) * 0.17, 3.7));
         vec3 p = r * DOMAIN * 0.9;
         pc.state.s[2u * i] = vec4(p, 1.0);
-        pc.state.s[2u * i + 1u] = vec4(p, 0.0);
+        pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(pc.frame));
+        return;
+    }
+    // Teleport: a fraction of the particles jump somewhere new each frame, with no velocity and a new trail.
+    float roll = float(mix32(i * 0x9E3779B9u ^ mix32(pc.frame))) / 4294967296.0;
+    if (roll < pc.respawn) {
+        vec3 np = hash3(vec3(float(i) * 0.013, float(pc.frame) * 0.71, 9.1)) * DOMAIN * 0.9;
+        pc.state.s[2u * i] = vec4(np, 1.0);
+        pc.state.s[2u * i + 1u] = vec4(np, uintBitsToFloat(pc.frame));
         return;
     }
     vec3 p = pc.state.s[2u * i].xyz;
-    vec3 prev = pc.state.s[2u * i + 1u].xyz;
+    vec4 prev4 = pc.state.s[2u * i + 1u];
+    vec3 prev = prev4.xyz;
+    // resetFrame restarts every trail from that frame on.
+    uint start = max(floatBitsToUint(prev4.w), pc.resetFrame);
     float t = float(pc.frame) * pc.dt * 0.2;
     vec3 q = p * pc.noiseScale;
     vec3 a = vec3(gnoise(q + vec3(0.0, 0.0, t)), gnoise(q + vec3(31.4, 0.0, t)), gnoise(q + vec3(0.0, 47.2, t))) * pc.strength;
@@ -627,7 +738,7 @@ void main() {
     if (out_ > 0.0) a -= normalize(p / (DOMAIN * DOMAIN)) * out_ * 40.0;
     vec3 next = p + (p - prev) * pc.damping + a * pc.dt * pc.dt;
     pc.state.s[2u * i] = vec4(next, 1.0);
-    pc.state.s[2u * i + 1u] = vec4(p, 0.0);
+    pc.state.s[2u * i + 1u] = vec4(p, uintBitsToFloat(start));
 }
 """
 
@@ -666,8 +777,9 @@ vec4 project(vec3 p, float eyeSign, float aspect) {
 
     private const val TRAIL_VERTEX = """#version 460
 #extension GL_EXT_buffer_reference : require
+layout(std430, buffer_reference) buffer State { vec4 s[]; };
 layout(std430, buffer_reference) buffer History { uint head; uint filled; uint frame; uint len; vec4 p[]; };
-layout(push_constant) uniform P { History history; float eyeSign; float aspect; uint count; } pc;
+layout(push_constant) uniform P { History history; State state; float eyeSign; float aspect; uint count; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
 void main() {
@@ -677,7 +789,10 @@ void main() {
     uint k = uint(gl_VertexIndex) % perParticle;
     uint segment = k / 2u;           // 0 is the newest
     uint age = segment + (k & 1u);   // this end's age in frames
-    uint filled = pc.history.filled;
+    // How much of this particle's ring is its own: since its trail last started (a teleport, a reset).
+    uint start = particle < pc.count ? floatBitsToUint(pc.state.s[2u * particle + 1u].w) : 0u;
+    uint frame = pc.history.frame;
+    uint filled = frame >= start ? min(frame - start + 1u, pc.history.filled) : 0u;
     if (particle >= pc.count || segment + 1u >= filled) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); color = vec4(0.0); return; }
     uint slot = (pc.history.head + len - age) % len;
     vec3 p = pc.history.p[particle * len + slot].xyz;
@@ -744,20 +859,16 @@ void main() {
     private const val COMPOSITOR_FRAGMENT = """#version 460
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer Pixels { uint px[]; };
-layout(push_constant) uniform P { Pixels left; uint width; uint height; uint overUnder; } pc;
-layout(set = 0, binding = 0) uniform sampler2D rightEye;
+layout(push_constant) uniform P { Pixels left; Pixels right; uint width; uint height; uint overUnder; } pc;
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 outColor;
 void main() {
     // Which eye this pixel shows, and where in that eye: left half / right half, or top / bottom.
     bool leftEye = pc.overUnder == 1u ? uv.y < 0.5 : uv.x < 0.5;
     vec2 e = pc.overUnder == 1u ? vec2(uv.x, fract(uv.y * 2.0)) : vec2(fract(uv.x * 2.0), uv.y);
-    if (leftEye) {
-        uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
-        outColor = vec4(unpackUnorm4x8(pc.left.px[q.y * pc.width + q.x]).rgb, 1.0);
-    } else {
-        outColor = vec4(texture(rightEye, e).rgb, 1.0);
-    }
+    uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
+    uint px = leftEye ? pc.left.px[q.y * pc.width + q.x] : pc.right.px[q.y * pc.width + q.x];
+    outColor = vec4(unpackUnorm4x8(px).rgb, 1.0);
 }
 """
 }
