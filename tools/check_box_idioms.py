@@ -27,6 +27,10 @@ This is the check that retires the prose. The rules:
   ``wait()``. Inside the animation's body those names are ``Frames`` members, so a call meant for the
   helper advances or ends the animation instead, with no error: the Sound deck's ``pulsing_sphere``
   never moved because its drawing helper was called ``frame()``. Rename the helper. Blocking.
+- ``math-name-shadow``: a block declaring ``val floor`` / ``fun min`` (a kotlin.math name) that also
+  calls ``floor(...)`` / ``min(a, b)`` as the math function. Docs fences are not compiled by the
+  lander, and the reader cannot tell which one the call means. A ``fun`` counts only when a call has
+  the math arity; a local never called is fine. Rename the local. Blocking, never rewritten.
 - ``spaced-fragment-marker``: ``// %-``. The splitter accepts it (``isFragmentBreak``), but until
   2026-10-05 it matched ``//%-`` exactly, so older Field ran a spaced marker as one fragment;
   published code uses the one documented spelling.
@@ -173,6 +177,18 @@ IMPORT_LINE = re.compile(r"^\s*import\s")
 # constants (`PI`, `E`) are reported.
 MATH_SHADOW_SCOPE = re.compile(r"\b(?:Functions|FnRangeMath|SpreadsheetEvalHelpers)\b")
 MATH_CONSTANTS = {"PI", "E"}
+# `math-name-shadow`: a block that declares a value or function named like a kotlin.math function and
+# also calls that name as the math function. Docs fences are not compile-checked by the lander, and
+# a reader of `val floor = fline { ... floor(x) ... }` cannot tell which `floor` the call means (nor
+# can the compiler, once the local is a lambda or the local fun's parameters fit). Only a call is
+# reported: a local `val min` that is never called is just a name. A `fun` counts only when the block
+# calls the name with the math function's arity, so `fun round() = brush` called as `round()` passes.
+MATH_ARITY = {**{n: {1} for n in (
+    "abs sin cos tan asin acos atan sinh cosh tanh asinh acosh atanh sqrt cbrt exp expm1 ln ln1p "
+    "log2 log10 floor ceil round truncate sign").split()},
+    "min": {2}, "max": {2}, "atan2": {2}, "hypot": {2}, "log": {2}}
+MATH_DECL = re.compile(r"^\s*(?:(?:private|internal|local|inline|const|override)\s+)*(?P<kind>fun|val|var)\s+"
+                       r"(?:<[^>]*>\s*)?(?P<name>%s)\b(?!\s*\.)" % "|".join(MATH_ARITY))
 # `array-literal`: `val xs = doubleArrayOf(1.0, 2.0)` is `val xs: DoubleArray = [1.0, 2.0]`.
 ARRAY_FACTORY = re.compile(r"(?<![\w.])(?P<fn>arrayOf|doubleArrayOf|floatArrayOf|intArrayOf|longArrayOf)\s*\(")
 ARRAY_TYPES = {"doubleArrayOf": "DoubleArray", "floatArrayOf": "FloatArray", "intArrayOf": "IntArray",
@@ -500,6 +516,45 @@ def declared_names(text: str) -> set[str]:
     return set(re.findall(r"(?<![\w.])(?:fun|val|var)\s+(?:<[^>]*>\s*)?(\w+)", text))
 
 
+def _call_arities(text: str, name: str) -> list[int]:
+    """Argument counts of each bare `name(...)` call in ``text`` (not `x.name(`, not a declaration)."""
+    out = []
+    for line in text.split("\n"):
+        for m in re.finditer(r"(?<![\w.`])%s\s*\(" % re.escape(name), line):
+            if re.search(r"\bfun\s+(?:<[^>]*>\s*)?$", line[:m.start()]):
+                continue
+            close = _closing_paren(line, m.end() - 1)
+            if close < 0:
+                out.append(-1)  # spans lines: arity unknown
+                continue
+            args = line[m.end():close]
+            out.append(0 if not args.strip() else 1 + sum(
+                1 for k, c in enumerate(args) if c == "," and _depth(args, k) == 0))
+    return out
+
+
+def _depth(s: str, k: int) -> int:
+    depth = 0
+    for c in s[:k]:
+        depth += 1 if c in "([{" else (-1 if c in ")]}" else 0)
+    return depth
+
+
+def math_shadows(lines: list[str], start: int, end: int) -> list[tuple[int, str, str]]:
+    """(line index, name, kind) of each declaration that shadows a kotlin.math name the block calls."""
+    text = "\n".join(lines[start:end])
+    out = []
+    for i in range(start, end):
+        if not (m := MATH_DECL.match(lines[i])):
+            continue
+        calls = _call_arities(text, m["name"])
+        if m["kind"] == "fun":
+            calls = [a for a in calls if a in MATH_ARITY[m["name"]]]
+        if calls:
+            out.append((i, m["name"], m["kind"]))
+    return out
+
+
 def array_literal(line: str) -> tuple[str, bool] | None:
     """`(rewritten line, rewritable)` for a line holding an array factory call with arguments.
 
@@ -584,6 +639,11 @@ def check_block(lines: list[str], start: int, end: int, literals: bool = False,
     math_shadowed = bool(MATH_SHADOW_SCOPE.search(text))
     own = declared_names(text)
     out = []
+    if not math_shadowed:
+        for i, name, kind in math_shadows(lines, start, end):
+            out.append((i, "math-name-shadow",
+                        f"rename this `{kind} {name}`: the block also calls `{name}(...)`, which reads as "
+                        f"kotlin.math.{name} but may resolve to the local one", False))
     for i in range(start, end):
         line = lines[i]
         if qm := qualified_math(line, math_shadowed, own):
@@ -723,7 +783,7 @@ def fix_block(lines: list[str], start: int, end: int, literals: bool = False, he
 # The reference pages are generated from KDoc in src/; their samples are fixed at the source, and
 # the KDoc samples are not box-code corpus yet.
 GENERATED_REFERENCE = "public/docs/reference"
-REFERENCE_EXEMPT = {"qualified-math", "html-table", "array-literal"}
+REFERENCE_EXEMPT = {"qualified-math", "math-name-shadow", "html-table", "array-literal"}
 
 
 # Kotlin compiled to JS (RemoteAR, visionOS, RemoteJS boxes) has no kotlin.math default import, so
@@ -739,7 +799,7 @@ def exempt_rules(text: str, path: str = "", whole: str = "") -> set[str]:
 
 
 # A quoted listing shows recorded bytes (and an excerpt can lose the `with(Functions)` around it).
-RECORDED_EXEMPT = {"qualified-math", "array-literal", "html-table"}
+RECORDED_EXEMPT = {"qualified-math", "math-name-shadow", "array-literal", "html-table"}
 
 RECORDED_OPEN = re.compile(r"^<!-- (?P<marker>[\w-]+-source):(?P<name>[\w-]+) -->\s*$")
 
@@ -857,12 +917,26 @@ def corpus_paths(root: Path) -> list[str]:
 
 
 def scoped_paths(args: argparse.Namespace) -> list[str] | None:
+    """The scope as paths relative to ``--root``. An absolute path is taken relative to the root; one
+    outside it is a usage error (OSError), not a silently empty scope: before 2026-12-10 an absolute
+    path, or any path under another tree than ``--root``, dropped out and the run said "clean"."""
     if args.paths:
-        return args.paths
-    listing = os.environ.get("AFIELD_GUARD_CHANGED_PATHS_FILE")
-    if listing:
-        return [l.strip() for l in Path(listing).read_text(encoding="utf-8").splitlines() if l.strip()]
-    return None
+        raw = args.paths
+    elif listing := os.environ.get("AFIELD_GUARD_CHANGED_PATHS_FILE"):
+        raw = [l.strip() for l in Path(listing).read_text(encoding="utf-8").splitlines() if l.strip()]
+    else:
+        return None
+    root = args.root.resolve()
+    out = []
+    for p in raw:
+        path = Path(p)
+        if path.is_absolute():
+            try:
+                path = path.resolve().relative_to(root)
+            except ValueError:
+                raise OSError(f"{p} is not under --root {root}") from None
+        out.append(path.as_posix())
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
