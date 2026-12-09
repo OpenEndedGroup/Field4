@@ -394,7 +394,7 @@ object StereoParticleRig {
             try { frame() } finally { lastFrame = false }
             a.graphQueue.waitIdle(); b?.graphQueue?.waitIdle()
             val lag = if (b != null) 1 else 0
-            val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag, historyEvery)
+            val (ringOk, ringReport) = compareRings(ringReadA, ringReadB, historyLength, headA, lag, historyEvery, sampledParticles)
             report(ringReport)
             val (startsOk, startsReport) = compareStarts(startReadA, startReadB, headA, lag, resetFrame)
             report(startsReport)
@@ -714,22 +714,23 @@ object StereoParticleRig {
         }
 
     /** B's header says it is [lag] frames behind A's, and every ring slot but the one A wrote since holds the same bits. */
-    private fun compareRings(ra: VulkanBuffer, rb: VulkanBuffer, length: Int, frameA: Int, lag: Int, every: Int = 1): Pair<Boolean, String> {
+    private fun compareRings(ra: VulkanBuffer, rb: VulkanBuffer, length: Int, frameA: Int, lag: Int, every: Int = 1,
+                             particles: List<Int> = emptyList()): Pair<Boolean, String> {
         val wa = MemoryUtil.memIntBuffer(ra.map(), (ra.requestedSize / 4).toInt())
         val wb = MemoryUtil.memIntBuffer(rb.map(), (rb.requestedSize / 4).toInt())
         val headerA = (0 until 4).map { wa[it] }
         val headerB = (0 until 4).map { wb[it] }
-        val skip = if (lag == 0) -1 else headerA[0]
+        // The slot card A wrote in its newest frame, for a particle whose phase that frame was; B has not seen it yet.
+        fun skip(p: Int) = if (lag == 0 || (particles.getOrElse(p) { 0 } % every) != frameA % every) -1 else (frameA / every) % length
         var compared = 0
         var differ = 0
         for (p in 0 until SAMPLED) for (slot in 0 until length) {
-            if (slot == skip) continue
+            if (slot == skip(p)) continue
             val base = 4 + (p * length + slot) * 4
             compared++
             if ((0 until 3).any { wa[base + it] != wb[base + it] }) differ++
         }
-        // Each header names the frame of its ring's newest point: the last multiple of `every`.
-        val headersOk = headerA[2] == frameA / every * every && headerB[2] == (frameA - lag) / every * every && headerB[3] == length
+        val headersOk = headerA[2] == frameA && headerB[2] == frameA - lag && headerB[3] == length
         val ok = headersOk && differ == 0 && compared > 0
         return ok to "history rings: A header ${headerA} (frame $frameA), B header ${headerB}; " +
             "$compared ring points compared, $differ differ" + if (ok) "" else " (expected B $lag frame(s) behind A)"
@@ -849,18 +850,18 @@ layout(std430, buffer_reference) buffer History { uint head; uint filled; uint f
 layout(push_constant) uniform P { State state; History history; uint count; uint frame; uint len; uint every; } pc;
 void main() {
     uint i = gl_GlobalInvocationID.x;
-    // A point every `every` frames. Everyone writes this point's slot; the header comes from the frame
-    // number, not from a read, so card B's rebuilt rings match card A's.
-    if (pc.frame % pc.every != 0u) return;
+    // A point every `every` frames, strobed: particle i takes its point on the frames where
+    // frame % every == i % every, so the trails do not all step on the same frame. The slot and the
+    // header come from the frame number, not from a read, so card B's rebuilt rings match card A's.
     uint point = pc.frame / pc.every;
     uint head = point % pc.len;
     if (i == 0u) {
         pc.history.head = head;
-        pc.history.filled = min(point, pc.len);
+        pc.history.filled = min(point + 1u, pc.len);
         pc.history.frame = pc.frame;
         pc.history.len = pc.len;
     }
-    if (i >= pc.count) return;
+    if (i >= pc.count || pc.frame % pc.every != i % pc.every) return;
     pc.history.p[i * pc.len + head] = vec4(pc.state.s[2u * i].xyz, 1.0);
 }
 """
@@ -901,11 +902,17 @@ layout(std430, buffer_reference) buffer History { uint head; uint filled; uint f
 layout(push_constant) uniform P { History history; State state; float brightness; float eyeSign; float aspect; uint count; uint every; } pc;
 layout(location = 0) out vec4 color;
 $PROJECT
-// Point a of the trail: 0 is where the particle is now, 1 the ring's newest point, and so on back.
+// The frame this particle last took a ring point on: its phase is particle % every.
+uint lastPointFrame(uint particle) {
+    uint f = pc.history.frame;
+    return f - (f + pc.every - particle % pc.every) % pc.every;
+}
+// Point a of the trail: 0 is where the particle is now, 1 its ring's newest point, and so on back.
 vec3 trailPoint(uint particle, uint a) {
     if (a == 0u) return pc.state.s[2u * particle].xyz;
     uint len = pc.history.len;
-    return pc.history.p[particle * len + (pc.history.head + len - (a - 1u)) % len].xyz;
+    uint point = lastPointFrame(particle) / pc.every - (a - 1u);
+    return pc.history.p[particle * len + point % len].xyz;
 }
 void main() {
     uint len = pc.history.len;
@@ -917,9 +924,10 @@ void main() {
     // How much of this particle's ring is its own: the points taken since its trail last started (a
     // teleport, a reset), plus where it is now.
     uint start = particle < pc.count ? floatBitsToUint(pc.state.s[2u * particle + 1u].w) : 0u;
-    uint newest = pc.history.frame / pc.every;              // the ring's newest point
-    uint first = (start + pc.every - 1u) / pc.every;        // the first point taken at or after the start
-    uint own = newest >= first ? min(newest - first + 1u, pc.history.filled) : 0u;
+    uint phase = particle % pc.every;
+    uint last = particle < pc.count ? lastPointFrame(particle) : 0u;              // its newest point's frame
+    uint firstFrame = start + (phase + pc.every - start % pc.every) % pc.every;    // its first point at or after the start
+    uint own = last >= firstFrame ? min((last - firstFrame) / pc.every + 1u, pc.history.len) : 0u;
     if (particle >= pc.count || segment >= own) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); color = vec4(0.0); return; }
     gl_Position = project(trailPoint(particle, a), pc.eyeSign, pc.aspect);
 #ifdef ODS
