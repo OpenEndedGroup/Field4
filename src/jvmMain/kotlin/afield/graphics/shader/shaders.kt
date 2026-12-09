@@ -403,6 +403,25 @@ var Box._shader by Delegation<ModulePointer?>()
  * [Box.attachShader]; see [Box._shader] for the ownership rules. */
 var Box._computeShader by Delegation<ComputeModulePointer?>()
 
+/**
+ * The graphics modules this box built with `moduleHere`, one per renderer: a box whose shader draws on
+ * two GPUs (`moduleHere(parameters(cardA) { … })` and again with `cardB`) builds a module on each, and
+ * *Reload Shader* reloads every one of them from the box's `vertex` and `fragment`. [Box._shader] is
+ * the latest. A re-run replaces each renderer's entry.
+ */
+var Box._shadersByRenderer by Delegation<MutableMap<Renderer, ModulePointer>?>()
+
+/** The compute modules this box built with `computeModuleHere`, one per renderer, as [Box._shadersByRenderer]. */
+var Box._computeShadersByRenderer by Delegation<MutableMap<Renderer, ComputeModulePointer>?>()
+
+/** This box's live graphics modules, [Box._shader] first, then any it built on other renderers that are still open. */
+internal fun graphicsModulesOf(box: Box): List<ModulePointer> =
+    (listOfNotNull(box._shader) + box._shadersByRenderer.orEmpty().filterKeys { it.device.lifetime.isOpen }.values).distinct()
+
+/** This box's live compute modules, [Box._computeShader] first, as [graphicsModulesOf]. */
+internal fun computeModulesOf(box: Box): List<ComputeModulePointer> =
+    (listOfNotNull(box._computeShader) + box._computeShadersByRenderer.orEmpty().filterKeys { it.device.lifetime.isOpen }.values).distinct()
+
 /** The live ray-tracing module this box owns, or `null`. Set by [Box._rayTracingModuleHere] and
  * [Box.attachShader]; see [Box._shader]. */
 var Box._rayTracingShader by Delegation<RayTracingModulePointer?>()
@@ -4109,19 +4128,22 @@ fun reloadShader(box: Box): Boolean {
     // keep consistent with the Module path: build the Insert now, apply it once the module is live
     val insert = insertForShader(vi!!, fi!!, "_moduleHere", listOf("()"), box)
 
-    val p = pointer.current.parameters.copy().apply {
-        vertex = box._vertex!!
-        fragment = box._fragment!!
-        vertexIntrospection = vi
-        fragmentIntrospection = fi
-    }
-    attachFieldProbe(box, p)
+    // A box can draw its shader on more than one renderer (a module per GPU): reload each.
+    for (each in graphicsModulesOf(box).sortedBy { it === pointer }) {
+        val p = each.current.parameters.copy().apply {
+            vertex = box._vertex!!
+            fragment = box._fragment!!
+            vertexIntrospection = vi
+            fragmentIntrospection = fi
+        }
+        attachFieldProbe(box, p)
 
-    if (!commitModuleReload(box, "graphics shader reload", p) { onError ->
-            pointer.reload(p, forceReresolve = true, onError = onError)
-        }) {
-        restorePreparedStageSources(box, previousSources)
-        return false
+        if (!commitModuleReload(box, "graphics shader reload", p) { onError ->
+                each.reload(p, forceReresolve = true, onError = onError)
+            }) {
+            restorePreparedStageSources(box, previousSources)
+            return false
+        }
     }
     applyInsertToPreamble(box, insert)
     clearShaderErrorsForBaseProperties(box, "vertex", "fragment")
@@ -4305,14 +4327,17 @@ fun reloadComputeShader(box: Box): Boolean {
     // Rebuild/import bindings like graphics path, applied once the module is live
     val insert = buildComputeInsert(ci!!, box)
 
-    val p = pointer.current.parameters.copy().apply {
-        compute = box._compute!!
-        computeIntrospection = ci
-    }
-    attachFieldProbe(box, p)
-    if (!commitModuleReload(box, "compute shader reload", p) { onError -> pointer.reload(p, onError = onError) }) {
-        restorePreparedStageSources(box, previousSources)
-        return false
+    // One per renderer when the box dispatches its shader on more than one GPU: reload each.
+    for (each in computeModulesOf(box).sortedBy { it === pointer }) {
+        val p = each.current.parameters.copy().apply {
+            compute = box._compute!!
+            computeIntrospection = ci
+        }
+        attachFieldProbe(box, p)
+        if (!commitModuleReload(box, "compute shader reload", p) { onError -> each.reload(p, onError = onError) }) {
+            restorePreparedStageSources(box, previousSources)
+            return false
+        }
     }
     applyInsertToPreamble(box, insert)
     clearShaderErrorsForBaseProperties(box, "compute")
@@ -4359,6 +4384,12 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
     val pointer = box._computeShader ?: run {
         reportShaderStageError(box, "code", "compute shader update", "No compute shader is attached to this box.")
         return false
+    }
+    if (computeModulesOf(box).size > 1) {
+        // The in-place update keeps one pipeline; a shader dispatched on several GPUs reloads on each.
+        return withContext(Runloop.runLoop.main) {
+            isCurrentShaderGeneration(key, generation) && box._computeShader === pointer && reloadComputeShader(box)
+        }
     }
     val current = pointer.current
 
@@ -5489,9 +5520,11 @@ fun Box._moduleHere(p: Parameters = parameters {}): ModulePointer {
     }
 
     attachFieldProbe(this, p)
-    this._shader = Module(p).pointer()
-    registerStackAutoShaderOwner(this, this._shader!!)
-    return this._shader!!
+    val pointer = Module(p).pointer()
+    this._shader = pointer
+    this._shadersByRenderer = (this._shadersByRenderer ?: linkedMapOf()).also { it[p.renderer] = pointer }
+    registerStackAutoShaderOwner(this, pointer)
+    return pointer
 }
 
 /** The runtime shadertoy-module builder for the trailing-lambda call site. Resolves the [Renderer] from
@@ -5792,6 +5825,7 @@ fun Box._computeModuleHere(p: Parameters): ComputeModulePointer {
     attachFieldProbe(this, p)
     val pp = ComputeModule(p).pointer()
     this._computeShader = pp
+    this._computeShadersByRenderer = (this._computeShadersByRenderer ?: linkedMapOf()).also { it[p.renderer] = pp }
     registerStackAutoShaderOwner(this, pp)
     return pp
 }

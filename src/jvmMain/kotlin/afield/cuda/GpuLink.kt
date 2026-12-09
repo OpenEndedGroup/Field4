@@ -122,6 +122,26 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     val frameSeenByB: Long get() = copySeenByB
 
     /**
+     * A number every copy carries with it: called once in each of A's frames, as the frame's copy is
+     * queued, and [stampSeenByB] gives it back on B's side for the copy B's latest frame draws from. By
+     * default A's frame number, so it equals [frameSeenByB]. A link that sends back an image drawn from
+     * something another link brought in stamps it with what that was, so the far end knows which
+     * simulation step the image shows:
+     *
+     * ```kotlin
+     * toA.stamp = { toB.frameSeenByB }   // card B's eye shows the step card B was sent
+     * ```
+     *
+     * It is read in the same frame hook that queues the copy, after any link this renderer receives
+     * on (made earlier) has updated.
+     */
+    var stamp: () -> Long = { framesA }
+
+    /** The [stamp] of the copy renderer B's latest frame draws from (0 before the first). */
+    var stampSeenByB = 0L; private set
+    private val stamps = LongArray(16)
+
+    /**
      * Timings measured on A's streams by CUDA events. The snapshot is what A's next frame waits for;
      * the trip between the cards overlaps both cards' frames.
      */
@@ -210,6 +230,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
                 a.externalGraphicsSync(command, aSnapped.handle, lastQueued, wait = true)
                 framesA++
                 a.externalGraphicsSync(command, aWritten.handle, framesA, wait = false)
+                stamps[(framesA % stamps.size).toInt()] = stamp()
                 if (mirrors.isEmpty()) return
                 lastQueued = framesA
                 toSend.put(framesA)
@@ -225,6 +246,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             synchronized(lock) {
                 val due = lastQueued - lag
                 if (due > copySeenByB) copySeenByB = due
+                if (copySeenByB > 0) stampSeenByB = stamps[(copySeenByB % stamps.size).toInt()]
                 if (copySeenByB > 0) b.externalGraphicsSync(command, bLanded.handle, copySeenByB, wait = true)
                 framesB++
                 b.externalGraphicsSync(command, bRead.handle, framesB, wait = false)

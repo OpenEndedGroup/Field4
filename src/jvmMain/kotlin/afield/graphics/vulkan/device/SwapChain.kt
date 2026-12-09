@@ -93,6 +93,16 @@ class SwapChain(
     /** The pixel format and colour space chosen for the swapchain images. */
     var surfaceFormat: SurfaceFormat
 
+    /**
+     * True when the swapchain images are 10 bits a channel of display values (`A2B10G10R10` or
+     * `A2R10G10B10` UNORM, sRGB non-linear colour space), which [afield.graphics.vulkan.util.Window.tenBit]
+     * asks for: a shader writes sRGB-encoded values to them as they are. False for the usual 8-bit sRGB
+     * swapchain, which encodes the linear values it is given.
+     */
+    val tenBit: Boolean
+        get() = surfaceFormat.colorSpace == org.lwjgl.vulkan.KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR &&
+            surfaceFormat.imageFormat in setOf(VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK10.VK_FORMAT_A2R10G10B10_UNORM_PACK32)
+
     /** The size of the swapchain images in pixels, as agreed with the surface at creation. */
     var swapChainExtent: VkExtent2D
 
