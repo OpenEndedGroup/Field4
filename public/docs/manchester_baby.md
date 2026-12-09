@@ -22,7 +22,7 @@ in line 23 goes back to line 1. This one counts line 20 down from 5 until it goe
 :::static
 import afield.lang.emu.*
 
-val baby = SsemMachine(Ssem.assemble("""
+val source = """
     01 LDN 20   ; A = -count
     02 STO 21
     03 LDN 21   ; A = count
@@ -34,7 +34,8 @@ val baby = SsemMachine(Ssem.assemble("""
     20 NUM 5
     22 NUM 1
     23 NUM 0
-"""))
+"""
+val baby = SsemMachine(Ssem.assemble(source))
 println("stopped after " + baby.run() + " steps; count = " + baby.store[20])
 lines(baby.crt(), w = 340.0, h = 360.0)
 ```
@@ -56,7 +57,7 @@ answer, and `listing()` prints the store with each word's disassembly:
 :::static
 import afield.lang.emu.*
 
-val baby = SsemMachine(Ssem.assemble("""
+val source = """
     01 LDN 27   ; r = N
     02 STO 31
     03 LDN 31
@@ -83,7 +84,8 @@ val baby = SsemMachine(Ssem.assemble("""
     27 NUM 262144
     28 NUM 262143
     30 NUM 1
-"""))
+"""
+val baby = SsemMachine(Ssem.assemble(source))
 baby.run(10_000_000)
 println("highest factor " + baby.store[28] + " after " + baby.steps + " instructions")
 val w = baby.lastWriteTo(28)!!

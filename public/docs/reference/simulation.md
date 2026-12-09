@@ -14,7 +14,7 @@ Where the neighbours are. [Solvers](solvers.md) is Ceres, which finds the shape 
 
 The prose, with pictures: [Physics: particles, constraints and cloth](../physics.md) for the real-time stack — read it before touching `stiffness`, because it and `iterations` are not two knobs — and [Filling a solid: tetrahedral meshing with TetGen](../tetgen.md) for the meshing and the route into Kratos. Four loadable Kratos documents (thermal, flow, structural and the parameter study) and the cloth starting point are in the [Agent Transcript Gallery](../agent_transcripts.md); [Frames and the Animation Loop](../animation_time_model.md) explains why an integrator wants a fixed `dt`. `dev_docs/TETGEN.md` carries the mesher comparison that chose this route.
 
-65 source file(s), 2189 public symbol(s), 1352 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+66 source file(s), 2206 public symbol(s), 1369 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -418,6 +418,50 @@ A bounded, world-aligned rectangle of tiles, stored in reusable toroidal slots. 
 | <a id="tileresidency-kt--tileresidency--invalidate"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">invalidate</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/graphics/render/TileResidency/#L78) | Drop contents at the next move, preserving generation identities. |
 | <a id="tileresidency-kt--tileresidency--moveto"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">moveTo</span><span class="p">(</span><span class="n">px</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="n">py</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/graphics/render/TileResidency/#L80) |  |
 | <a id="tileresidency-kt--tileresidency--pack"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">pack</span><span class="p">(</span><span class="k">out</span><span class="p">:</span> <span class="nc">IntArray</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/graphics/render/TileResidency/#L115) | Four ints per slot: world tile x/y, generation, occupied. No Float precision loss. |
+
+## Ssem.kt { #ssem-kt }
+
+`src/jvmMain/kotlin/afield/lang/emu/Ssem.kt` — [read the source](source/jvmMain/afield/lang/emu/Ssem/)
+
+**Used in:** [The Manchester Baby](../manchester_baby.md)
+
+### Ssem { #ssem-kt-ssem }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">Ssem</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L43)
+
+The Manchester Baby (the Small-Scale Experimental Machine of 1948) as a Field-native core: an assembler for its seven instructions, a machine you step from a box, and its 32×32 store drawn as FLines the way the Williams-tube CRT showed it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="ssem-kt--ssem--functions"></a>[<code class="highlight"><span class="k">val</span> <span class="n">functions</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L45) | Function numbers (bits 13–15 of an instruction word). |
+| <a id="ssem-kt--ssem--assemble"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">assemble</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L56) | Assembles `source` into a 32-word store. Each line is `[`line`](visualization.md#notation-kt--line) MNEMONIC `operand``; an omitted line number means the line after the previous one. `NUM n` stores a signed number and `BNUM bits` a binary one written least significant bit first, as on the CRT. Text after `;` or `//` is a comment. Throws `IllegalArgumentException` naming the offending source line. |
+| <a id="ssem-kt--ssem--disassemble"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">disassemble</span><span class="p">(</span><span class="n">word</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L89) | Reads one instruction word back as assembly, for listings and traces. |
+
+### SsemWrite { #ssem-kt-ssemwrite }
+
+[<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">SsemWrite</span><span class="p">(</span><span class="k">val</span> <span class="n">step</span><span class="p">:</span> <span class="nc">Long</span><span class="p">,</span> <span class="k">val</span> <span class="n">fromLine</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="n">old</span><span class="p">:</span> <span class="nc">Int</span><span class="p">,</span> <span class="k">val</span> <span class="k">value</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L100)
+
+One store write made by [`SsemMachine.step`](simulation.md#ssem-kt--ssemmachine--step): which step, from which instruction line, to which line, and the value.
+
+### SsemMachine { #ssem-kt-ssemmachine }
+
+[<code class="highlight"><span class="k">class</span> <span class="nf">SsemMachine</span><span class="p">(</span><span class="n">program</span><span class="p">:</span> <span class="nc">IntArray</span> <span class="o">=</span> <span class="nc">IntArray</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span><span class="p">)</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L110)
+
+A running Manchester Baby: 32 words of store, the accumulator [`a`](simulation.md#ssem-kt--ssemmachine--a) and the control instruction [`ci`](simulation.md#ssem-kt--ssemmachine--ci). As in 1948, [`ci`](simulation.md#ssem-kt--ssemmachine--ci) is incremented *before* each fetch, so a program loaded at line 1 starts with `ci = 0`, and a jump to the address held in a store line lands one after it.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="ssem-kt--ssemmachine--store"></a>[<code class="highlight"><span class="k">val</span> <span class="n">store</span><span class="p">:</span> <span class="nc">IntArray</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L112) | The store, 32 words; edit it freely between steps. |
+| <a id="ssem-kt--ssemmachine--a"></a>[<code class="highlight"><span class="k">var</span> <span class="n">a</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L114) | The accumulator. |
+| <a id="ssem-kt--ssemmachine--ci"></a>[<code class="highlight"><span class="k">var</span> <span class="n">ci</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L116) | The control instruction (program counter), incremented before each fetch. |
+| <a id="ssem-kt--ssemmachine--stopped"></a>[<code class="highlight"><span class="k">var</span> <span class="n">stopped</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L118) | True once an `STP` has run. |
+| <a id="ssem-kt--ssemmachine--steps"></a>[<code class="highlight"><span class="k">var</span> <span class="n">steps</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L121) | Instructions executed so far. |
+| <a id="ssem-kt--ssemmachine--writes"></a>[<code class="highlight"><span class="k">val</span> <span class="n">writes</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L124) | Every store write, oldest first. |
+| <a id="ssem-kt--ssemmachine--step"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">step</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">Boolean</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L127) | Runs one instruction; returns false (and does nothing) once stopped. |
+| <a id="ssem-kt--ssemmachine--run"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">run</span><span class="p">(</span><span class="n">maxSteps</span><span class="p">:</span> <span class="nc">Int</span> <span class="o">=</span> <span class="mi">100</span><span class="n">&#95;000</span><span class="p">)</span><span class="p">:</span> <span class="nc">Int</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L149) | Steps until `STP` or `maxSteps`; returns the number of steps taken. |
+| <a id="ssem-kt--ssemmachine--lastwriteto"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">lastWriteTo</span><span class="p">(</span><span class="n">line</span><span class="p">:</span> <span class="nc">Int</span><span class="p">)</span><span class="p">:</span> <span class="nc">SsemWrite</span><span class="o">?</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L156) | The most recent write to store `line`, or null if the program never wrote it. |
+| <a id="ssem-kt--ssemmachine--listing"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">listing</span><span class="p">(</span><span class="p">)</span><span class="p">:</span> <span class="nc">String</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L159) | The store as text, one line per word: line number, bits (LSB first) and disassembly. |
+| <a id="ssem-kt--ssemmachine--crt"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">crt</span><span class="p">(</span><span class="n">cell</span><span class="p">:</span> <span class="nc">Double</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">FLine</span><span class="p">&gt;</span></code>](source/jvmMain/afield/lang/emu/Ssem/#L170) | The store as the CRT showed it: a dot per set bit on a 32×32 grid, rows top to bottom, bit 0 at the left, with the row [`ci`](simulation.md#ssem-kt--ssemmachine--ci) points at tinted, plus the accumulator as a row beneath. Pass the result to `lines(...)`. |
 
 ## alife_bonded.kt { #alife-bonded-kt }
 

@@ -1,3 +1,5 @@
+@file:afield.runtime.completion.CompletionCategory("Simulation")
+
 package afield.lang.emu
 
 import afield.geometry.path.FLine
