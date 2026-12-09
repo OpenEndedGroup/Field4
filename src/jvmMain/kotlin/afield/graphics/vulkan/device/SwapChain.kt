@@ -197,7 +197,7 @@ class SwapChain(
             supportsTransferSrc =
                 (surfCapabilities.supportedUsageFlags() and VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0
 
-            surfaceFormat = calcSurfaceFormat(physicalDevice, surface)
+            surfaceFormat = calcSurfaceFormat(physicalDevice, surface, window.tenBit)
 
             swapChainExtent = calcSwapChainExtent(window, surfCapabilities)
 
@@ -482,7 +482,7 @@ class SwapChain(
         return result
     }
 
-    private fun calcSurfaceFormat(physicalDevice: PhysicalDevice, surface: Surface): SurfaceFormat {
+    private fun calcSurfaceFormat(physicalDevice: PhysicalDevice, surface: Surface, tenBit: Boolean = false): SurfaceFormat {
         return MemoryStack.stackPush().use { stack ->
             val ip = stack.mallocInt(1)
             vkCheck(
@@ -524,6 +524,21 @@ class SwapChain(
                     }
                 }
                 lprintln("warning,hdr", "[HDR] no HDR surface format available; falling back to sRGB")
+            }
+
+            // A 10-bit swapchain when the window asks for one (Window.tenBit): unorm, sRGB colour space.
+            if (tenBit) {
+                for (fmt in listOf(VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK10.VK_FORMAT_A2R10G10B10_UNORM_PACK32)) {
+                    for (i in 0 until numFormats) {
+                        val sf = surfaceFormats[i]
+                        if (sf.format() == fmt && sf.colorSpace() == KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                            lprintln("info,graphics", "[10-bit] selected surface format $fmt")
+                            return@use SurfaceFormat(fmt, sf.colorSpace())
+                        }
+                    }
+                }
+                val offered = (0 until numFormats).joinToString { "${surfaceFormats[it].format()}/${surfaceFormats[it].colorSpace()}" }
+                lprintln("warning,graphics", "[10-bit] asked for, but this surface offers no 10-bit format (under X the screen must be depth 30); offered: $offered")
             }
 
             // Default / fallback: prefer B8G8R8A8_SRGB + SRGB_NONLINEAR

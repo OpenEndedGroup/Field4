@@ -151,6 +151,12 @@ object StereoParticleRig {
          * (0.064) apart. Otherwise a flat stereo pair looking at an ellipsoid.
          */
         val ods = opts["camera"] == "ods"
+        /**
+         * `tenBit=1`: a 10-bit path. Eyes render in 16-bit float, are packed sRGB-encoded to
+         * 10:10:10:2 (4 bytes a pixel, as RGBA8) for the buffers and the B-to-A trip, and the
+         * composite goes to a 10-bit swapchain when the screen offers one (under X: depth 30).
+         */
+        val tenBit = opts["tenBit"].let { it == "1" || it == "true" }
         val ipd: Float = opts["ipd"]?.toFloat() ?: 0.064f
         val ringRadius: Float = opts["ring"]?.toFloat() ?: 3f
         private val defines = if (!ods) "" else {
@@ -226,7 +232,10 @@ object StereoParticleRig {
         init {
             // Card A presents. With outputs, every one of its swapchains joins NVIDIA's present barrier.
             if (outputs.isNotEmpty() && opts["presentBarrier"] != "false") Options.presentBarrier = true
+            if (tenBit) windowsA.forEach { it.tenBit = true }
             a = Renderer(windowsA.first(), windowsA.drop(1), gpu = opts["gpuA"]?.let(GpuChoice::parse) ?: Options.gpu)
+            report("card A's swapchain: format ${a.swapChain.surfaceFormat.imageFormat}" +
+                (if (tenBit) if (a.swapChain.surfaceFormat.imageFormat in TEN_BIT_FORMATS) " (10-bit)" else " (asked for 10-bit; the screen offers none)" else ""))
 
             // Card B, when there is CUDA and a second GPU it can link to, both ways. It makes no window
             // surface: under X a card that drives no screen cannot present anyway.
@@ -280,12 +289,16 @@ object StereoParticleRig {
             a.renderList.preTargets["rig:physics-barrier"] = barrier()
             a.renderList.preTargets["rig:history"] = historyPass(a, stateA, historyA, n, historyLength, historyEvery) { frameA }
             a.renderList.preTargets["rig:history-barrier"] = barrier()
-            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery)
+            var packSlot = 0
+            val leftEye = eye(a, "left", stateA, historyA, n, historyLength, eyeW, eyeH, eyeSign = -1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery, tenBit)
+            val packLeft = if (tenBit) packPass(a, leftEye, eyeW, eyeH) { leftRing[packSlot] } else null
             a.renderList.preTargets["rig:left-eye"] = Target { command, index ->
                 leftEye.render(command, index)
                 val slot = frameA % LEFT_RING
                 leftRingStep[slot] = frameA
-                leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftRing[slot], eyeW, eyeH) }
+                packSlot = slot
+                if (tenBit) packLeft!!.render(command, index)
+                else leftEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, leftRing[slot], eyeW, eyeH) }
             }
             a.renderList.preTargets["rig:left-eye-barrier"] = barrier()
 
@@ -300,10 +313,12 @@ object StereoParticleRig {
                 }
                 right.renderList.preTargets["rig:history-b-barrier"] = barrier()
             }
-            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery)
+            val rightEye = eye(right, "right", stateB, historyB, n, historyLength, eyeW, eyeH, eyeSign = 1f, pointSize, pointBrightness, lineBrightness, defines, historyEvery, tenBit)
+            val packRight = if (tenBit) packPass(right, rightEye, eyeW, eyeH) { rightPixelsB } else null
             right.renderList.preTargets["rig:right-eye"] = Target { command, index ->
                 rightEye.render(command, index)
-                rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
+                if (tenBit) packRight!!.render(command, index)
+                else rightEye.recordColorTransferSource(command) { image -> copyImageToBuffer(command, image, rightPixelsB, eyeW, eyeH) }
                 // The step this image shows, under the number the B-to-A link gives this frame of B's.
                 if (toA != null) stepOfBFrame[(toA.framesA % stepOfBFrame.size).toInt()] = toB!!.frameSeenByB
             }
@@ -319,8 +334,10 @@ object StereoParticleRig {
                 leftSlot = if (pairedExactly) slot else frameA % LEFT_RING
             }
             val left = { leftRing[leftSlot] }
-            if (outputs.isNotEmpty()) report(wall(a, left, { rightPixelsA }, eyeW, eyeH, overUnder))
-            else compositor(a, left, { rightPixelsA }, eyeW, eyeH, overUnder)
+            // 10-bit pixels are sRGB-encoded: straight out to a 10-bit swapchain, decoded for an sRGB one.
+            val decode = { tenBit && a.swapChain.surfaceFormat.imageFormat !in TEN_BIT_FORMATS }
+            if (outputs.isNotEmpty()) report(wall(a, left, { rightPixelsA }, eyeW, eyeH, overUnder, tenBit, decode))
+            else compositor(a, left, { rightPixelsA }, eyeW, eyeH, overUnder, tenBit, decode)
 
             // Readbacks for the last frame: both eyes as A composites them, and 32 particles' rings and trail starts on each card.
             ringReadA = hostBuffer(a, HISTORY_HEADER + SAMPLED * ringBytes)
@@ -384,9 +401,9 @@ object StereoParticleRig {
             report("composite: both eyes of step $compositeStep at A's frame $headA (${headA - compositeStep} frames old), " +
                 if (pairedExactly) "paired exactly" else "NOT paired")
             out.mkdirs()
-            savePng(leftRead, eyeW, eyeH, File(out, "left.png"))
-            savePng(rightRead, eyeW, eyeH, File(out, "right.png"))
-            val lit = litFraction(leftRead, eyeBytes) to litFraction(rightRead, eyeBytes)
+            savePng(leftRead, eyeW, eyeH, File(out, "left.png"), tenBit)
+            savePng(rightRead, eyeW, eyeH, File(out, "right.png"), tenBit)
+            val lit = litFraction(leftRead, eyeBytes, tenBit) to litFraction(rightRead, eyeBytes, tenBit)
             report("$frames frame pairs; eyes written to ${out.absolutePath}: left %.1f%% lit, right %.1f%% lit".format(lit.first * 100, lit.second * 100))
             return ringOk && startsOk && pairedExactly && lit.first > 0.001 && lit.second > 0.001
         }
@@ -469,10 +486,10 @@ object StereoParticleRig {
     /** One eye: a texture with trails (`LINES`) and point sprites drawn into it, additively. */
     private fun eye(r: Renderer, which: String, state: VulkanBuffer, history: VulkanBuffer, n: Int, length: Int,
                     w: Int, h: Int, eyeSign: Float, pointSize: Float, pointBrightness: Float, lineBrightness: Float, defines: String,
-                    historyEvery: Int): RenderToTexture {
+                    historyEvery: Int, float16: Boolean): RenderToTexture {
         val rtt = RenderToTexture(r) {
             width = w; height = h
-            format = VK_FORMAT_R8G8B8A8_UNORM
+            format = if (float16) VK_FORMAT_R16G16B16A16_SFLOAT else VK_FORMAT_R8G8B8A8_UNORM
             useDepth = false
             clearFirst = true
             clearColor = vec(0.0, 0.0, 0.0, 1.0)
@@ -522,7 +539,8 @@ object StereoParticleRig {
      * The window: both eyes from their pixels on card A (its own eye from the ring, card B's as it
      * arrived), side by side or, with [overUnder], left above right.
      */
-    private fun compositor(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean) {
+    private fun compositor(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean,
+                           packed10: Boolean = false, decode: () -> Boolean = { false }) {
         val module = Module(parameters(r) {
             name = "rig-compositor"
             depthTest = false
@@ -536,6 +554,8 @@ object StereoParticleRig {
             push.bind("width") { w }
             push.bind("height") { h }
             push.bind("overUnder") { if (overUnder) 1 else 0 }
+            push.bind("packed10") { if (packed10) 1 else 0 }
+            push.bind("decode") { if (decode()) 1 else 0 }
             module.current.meshes["rig-compositor"] = this
         }
         r.renderList += "rig-compositor" to module
@@ -547,7 +567,8 @@ object StereoParticleRig {
      * shows its own slice of it, pixel for pixel. The composite happens in the first window's frame,
      * where the link's own waits cover card B's returned eye; the outputs read only card A's texture.
      */
-    private fun wall(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean): String {
+    private fun wall(r: Renderer, leftPixels: () -> VulkanBuffer, rightPixels: () -> VulkanBuffer, w: Int, h: Int, overUnder: Boolean,
+                     packed10: Boolean = false, decode: () -> Boolean = { false }): String {
         val extents = r.windows.indices.map { i -> r.windowContext(i).swapChain.swapChainExtent.let { it.width() to it.height() } }
         val wallW = extents.sumOf { it.first }
         val wallH = extents.maxOf { it.second }
@@ -572,6 +593,8 @@ object StereoParticleRig {
             push.bind("width") { w }
             push.bind("height") { h }
             push.bind("overUnder") { if (overUnder) 1 else 0 }
+            push.bind("packed10") { if (packed10) 1 else 0 }
+            push.bind("decode") { if (decode()) 1 else 0 }
             composite.current.meshes["rig-wall-composite"] = this
         }
         wall += "composite" to composite
@@ -599,6 +622,25 @@ object StereoParticleRig {
             val sc = r.windowContext(i).swapChain
             "${extents[i].first}x${extents[i].second}, present barrier ${sc.presentBarrierEnabled}"
         } + "), eyes ${if (overUnder) "over-under" else "side by side"}"
+    }
+
+    private val TEN_BIT_FORMATS = setOf(VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK_FORMAT_A2R10G10B10_UNORM_PACK32)
+
+    /** Packs [eye] into the buffer [dst] gives, as 10:10:10:2 sRGB-encoded pixels. */
+    private fun packPass(r: Renderer, eye: RenderToTexture, w: Int, h: Int, dst: () -> VulkanBuffer): Target {
+        val module = ComputeModule(parameters(r) {
+            name = "rig-pack-${r.physicalDevice.enumerationIndex}"
+            compute = PACK
+            textures("eye" to eye)
+        }).pointer()
+        ComputeMesh(r, module).apply {
+            x = (w + 15) / 16; y = (h + 15) / 16; z = 1
+            push.bind("pixels") { dst() }
+            push.bind("width") { w }
+            push.bind("height") { h }
+            module.current.meshes["rig-pack"] = this
+        }
+        return Target { command, _ -> module.render(command, bounds) }
     }
 
     private fun barrier() = Target { command, _ ->
@@ -693,18 +735,20 @@ object StereoParticleRig {
             "$compared ring points compared, $differ differ" + if (ok) "" else " (expected B $lag frame(s) behind A)"
     }
 
-    private fun litFraction(buf: VulkanBuffer, bytes: Long): Double {
+    private fun litFraction(buf: VulkanBuffer, bytes: Long, packed10: Boolean = false): Double {
         val px = MemoryUtil.memIntBuffer(buf.map(), (bytes / 4).toInt())
+        val colour = if (packed10) 0x3fffffff else 0xffffff
         var lit = 0
-        for (i in 0 until px.capacity()) if ((px[i] and 0xffffff) != 0) lit++
+        for (i in 0 until px.capacity()) if ((px[i] and colour) != 0) lit++
         return lit.toDouble() / px.capacity()
     }
 
-    private fun savePng(buf: VulkanBuffer, w: Int, h: Int, file: File) {
+    private fun savePng(buf: VulkanBuffer, w: Int, h: Int, file: File, packed10: Boolean = false) {
         val px = MemoryUtil.memIntBuffer(buf.map(), w * h)
         saveRgbPng(file, w, h) { x, y ->
             val v = px[y * w + x]
-            ((v and 0xff) shl 16) or (v and 0xff00) or ((v shr 16) and 0xff)
+            if (packed10) (((v shr 2) and 0xff) shl 16) or (((v shr 12) and 0xff) shl 8) or ((v shr 22) and 0xff)
+            else ((v and 0xff) shl 16) or (v and 0xff00) or ((v shr 16) and 0xff)
         }
     }
 
@@ -947,16 +991,42 @@ void main() {
     private const val COMPOSITOR_FRAGMENT = """#version 460
 #extension GL_EXT_buffer_reference : require
 layout(std430, buffer_reference) buffer Pixels { uint px[]; };
-layout(push_constant) uniform P { Pixels left; Pixels right; uint width; uint height; uint overUnder; } pc;
+layout(push_constant) uniform P { Pixels left; Pixels right; uint width; uint height; uint overUnder; uint packed10; uint decode; } pc;
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 outColor;
+// RGBA8 (linear, for an sRGB swapchain to encode), or 10:10:10:2 holding sRGB-encoded values.
+vec3 unpack(uint px) {
+    return pc.packed10 == 1u ? vec3(px & 1023u, (px >> 10) & 1023u, (px >> 20) & 1023u) / 1023.0 : unpackUnorm4x8(px).rgb;
+}
+vec3 srgbDecode(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 void main() {
     // Which eye this pixel shows, and where in that eye: left half / right half, or top / bottom.
     bool leftEye = pc.overUnder == 1u ? uv.y < 0.5 : uv.x < 0.5;
     vec2 e = pc.overUnder == 1u ? vec2(uv.x, fract(uv.y * 2.0)) : vec2(fract(uv.x * 2.0), uv.y);
     uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
     uint px = leftEye ? pc.left.px[q.y * pc.width + q.x] : pc.right.px[q.y * pc.width + q.x];
-    outColor = vec4(unpackUnorm4x8(px).rgb, 1.0);
+    vec3 rgb = unpack(px);
+    outColor = vec4(pc.decode == 1u ? srgbDecode(rgb) : rgb, 1.0);
+}
+
+"""
+
+    // An eye (16-bit float) to its buffer as 10:10:10:2, sRGB-encoded so the 10 bits go where the eye sees them.
+    private const val PACK = """#version 460
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 16, local_size_y = 16) in;
+layout(std430, buffer_reference) buffer Pixels { uint px[]; };
+layout(push_constant) uniform P { Pixels pixels; uint width; uint height; } pc;
+layout(set = 0, binding = 0) uniform sampler2D eye;
+vec3 srgbEncode(vec3 c) {
+    c = clamp(c, 0.0, 1.0);
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+void main() {
+    uvec2 q = gl_GlobalInvocationID.xy;
+    if (q.x >= pc.width || q.y >= pc.height) return;
+    uvec3 u = uvec3(round(srgbEncode(texelFetch(eye, ivec2(q), 0).rgb) * 1023.0));
+    pc.pixels.px[q.y * pc.width + q.x] = u.r | (u.g << 10) | (u.b << 20) | (3u << 30);
 }
 """
 }
