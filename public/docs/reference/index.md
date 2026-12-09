@@ -590,7 +590,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 - [brief](solvers.md#brief-kt)
 - [clojure](languages.md#clojureinterface-kt)
-- [emu](simulation.md#ssem-kt)
+- [emu](simulation.md#i8080-kt)
 - [fieldml](languages.md#fieldmlcompiler-kt)
     - [ast](languages.md#expr-kt)
     - [core](languages.md#core-kt)
@@ -739,7 +739,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46426 public symbols across 2053 source files**, 28171 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46448 public symbols across 2054 source files**, 28185 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -756,7 +756,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
-| [Simulation](simulation.md) | 66 | 2206 | 1369 (62%) | Making a shape behave. |
+| [Simulation](simulation.md) | 67 | 2228 | 1383 (62%) | Making a shape behave. |
 | [Imaging](imaging.md) | 56 | 976 | 532 (54%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 25 | 1461 | 1331 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
@@ -1556,6 +1556,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [HrtfProbe.kt](examples.md#hrtfprobe-kt) | Examples | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [HtcEyeTracker.kt](graphics.md#htceyetracker-kt) | Graphics | 0 | 0 | Native binding for `XR_HTC_eye_tracker`, which Field's LWJGL version does not generate. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [Hyperbezier.kt](graphics.md#hyperbezier-kt) | Graphics | 16 | 15 | The hyperbezier curve family, ported from Raph Levien's hyperbezier (linebender.org/blog/hyperbezier/, August 2026); `fitHyperbezierCubics` is what draws one into an `FLine`. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>emu/<wbr></small> [I8080.kt](simulation.md#i8080-kt) | Simulation | 22 | 14 |  | [The Manchester Baby](../manchester_baby.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>conversation/<wbr></small> [IdeChatHelpers.kt](ai4.md#idechathelpers-kt) | AI4 | 7 | 2 | The entry points an editor or chat panel calls to run one AI4 turn against a box's code. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr></small> [Image.kt](graphics.md#image-kt) | Graphics | 25 | 18 | `Image` wraps a `VkImage` and its memory, created from an `Image.ImageData` description, including the external-memory exports used to hand frames to other processes. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [ImageLayouts.kt](graphics.md#imagelayouts-kt) | Graphics | 4 | 3 | Maps Field's logical image layouts to the layout handed to Vulkan, collapsing to `GENERAL` when the driver supports `VK_KHR_unified_image_layouts`. |  |
