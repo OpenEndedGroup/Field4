@@ -161,6 +161,12 @@ open class Queue(private val device: Device, queueFamilyIndex: Int, queueIndex: 
         Queue(device, getPresentQueueFamilyIndex(device, surface), queueIndex) {
         companion object {
             private fun getPresentQueueFamilyIndex(device: Device, surface: Surface): Int {
+                // No surface (a renderer that never presents): the first graphics family.
+                if (surface.vkSurface == 0L) {
+                    val props = device.physicalDevice.vkQueueFamilyProps
+                    return (0 until props.capacity()).firstOrNull { (props[it].queueFlags() and VK10.VK_QUEUE_GRAPHICS_BIT) != 0 }
+                        ?: throw RuntimeException("No graphics queue family")
+                }
                 var index = -1
                 MemoryStack.stackPush().use { stack ->
                     val physicalDevice = device.physicalDevice

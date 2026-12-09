@@ -188,7 +188,15 @@ class Renderer @JvmOverloads constructor(
      * Defaults to [Options.gpu] (`AFIELD_VULKAN_GPU`), and with neither set to the usual rule. Two
      * renderers in one process on two cards each pass their own.
      */
-    val gpu: afield.graphics.vulkan.device.GpuChoice? = Options.gpu
+    val gpu: afield.graphics.vulkan.device.GpuChoice? = Options.gpu,
+    /**
+     * False for a renderer that never shows anything: it makes no window surface and its swapchain
+     * allocates its own images ([Surface.none]), and frames record only the pre-targets (compute,
+     * render-to-textures, interop) with [desktopPresentationEnabled] off. This is how a GPU that
+     * drives no display, such as the simulation card of a one-card-per-eye rig under X, renders.
+     * One window only.
+     */
+    val presents: Boolean = true
 ) {
     // First, so it precedes every other initializer: [run] measures construction to first frame from it.
     private val constructedAtNanos = System.nanoTime()
@@ -877,7 +885,9 @@ class Renderer @JvmOverloads constructor(
             instance.dumpToolingInfo(instance.vkInstance, physicalDevice.vkPhysicalDevice)
         }
         graphQueue = GraphicsQueue(device, 0)
-        val primarySurface = Surface(physicalDevice, window)
+        require(presents || windows.size == 1) { "A renderer that does not present has one window, not ${windows.size}" }
+        if (!presents) desktopPresentationEnabled = false
+        val primarySurface = if (presents) Surface(physicalDevice, window) else Surface.none(physicalDevice)
         // Prefer a different queue index for present to avoid contending with the graphics queue (which XR/runtime may also touch).
         val gfxFamily = graphQueue.queueFamilyIndex
         val gfxQueueCount = physicalDevice.vkQueueFamilyProps[gfxFamily].queueCount()
