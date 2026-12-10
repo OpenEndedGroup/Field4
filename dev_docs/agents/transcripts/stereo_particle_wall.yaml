@@ -5,6 +5,8 @@ docs:
     why: "What each box does, what crosses the PCIe link each frame, and what waits on what."
   - page: "multi_gpu.md#gpulink"
     why: "The reference for links, mirrors, lag and stamps."
+# `camera` is eyes' own property, which both draw shaders include; the starting point keeps it.
+persistentProperties: [camera]
 operations:
   - create:
       box: stereo_wall_settings
@@ -77,6 +79,22 @@ operations:
           useX11Display(":0.1")
 
           once.cardA {
+              /*
+              A workaround for some NVIDIA craziness: the first window a Field process opens on the wall's
+              screen never reaches the outputs (the driver never flips it; why is not yet known), and the next
+              one does. So draw a few frames into a throwaway window first, close it, then open the real one.
+              */
+              val warmUp = Window("wall warm-up", initialDimensions = Rect(0.0, 0.0, eyeWidth.toDouble(), 2.0 * eyeHeight))
+              warmUp.bypassWindowManager(0, 0, eyeWidth, 2 * eyeHeight)
+              warmUp.tenBit = true
+              val warmRenderer = Renderer(warmUp, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
+              repeat(5) {
+                  warmUp.pollEvents()
+                  warmRenderer.render()
+              }
+              warmRenderer.cleanup()
+              warmUp.cleanup()
+
               // Both eyes, over-under.
               wall = Window("wall", initialDimensions = Rect(0.0, 0.0, eyeWidth.toDouble(), 2.0 * eyeHeight))
               wall.bypassWindowManager(0, 0, eyeWidth, 2 * eyeHeight)
@@ -170,39 +188,35 @@ operations:
         w: 160.0
         h: 80.0
       properties:
+        camera: |
+          // The camera both eyes draw through: all 360 degrees around the viewer across the eye's width, with
+          // push-broom (omnidirectional) stereo. Every column is seen by an eye on a circle of radius halfIpd
+          // looking along it. x is the azimuth (0 straight ahead, along -z; the wrap is directly behind), y the
+          // cylinder's perspective, scaled so that the eye's height is what its aspect gives (12816 x 2048:
+          // about 53 degrees). eyeSign is -1 for the left eye, +1 for the right.
+          vec4 project(vec3 p, float eyeSign, float aspect, float halfIpd) {
+              const float PI = 3.14159265;
+              float d = max(length(p.xz), abs(halfIpd) * 1.001);
+              float theta = atan(p.x, -p.z) - eyeSign * asin(halfIpd / d);
+              theta = mod(theta + PI, 2.0 * PI) - PI;
+              float rho = sqrt(d * d - halfIpd * halfIpd);
+              return vec4(theta / PI, p.y * aspect / (rho * PI), 0.5, 1.0);
+          }
         code: |
           /*
           The two eyes, a render-to-texture on each card: `leftEye` on card A, `rightEye` on card B, in
           16-bit float. The boxes beneath draw into both.
 
-          `camera` is the projection both eyes draw through, as GLSL: all 360 degrees around the viewer
-          across the wall's width, with push-broom stereo. The draw shaders include it with
-          `#include "eyes.camera"`; after editing it, run this box again and reload `trails` and `points`.
+          `camera` (this box's property) is the projection both eyes draw through: all 360 degrees around
+          the viewer across the wall's width, with push-broom stereo. The draw shaders include it with
+          `#include "eyes.camera"`; after editing it, reload `trails` and `points`.
 
           Card B's eye goes back to card A as packed 10-bit pixels, straight after it is drawn.
           */
           import org.lwjgl.vulkan.VK10.*
 
-          prop<String>(camera)
           prop<RenderToTexture>(leftEye)
           prop<RenderToTexture>(rightEye)
-
-          camera =
-              """
-              // The camera both eyes draw through: all 360 degrees around the viewer across the eye's width, with
-              // push-broom (omnidirectional) stereo. Every column is seen by an eye on a circle of radius halfIpd
-              // looking along it. x is the azimuth (0 straight ahead, along -z; the wrap is directly behind), y the
-              // cylinder's perspective, scaled so that the eye's height is what its aspect gives (12816 x 2048:
-              // about 53 degrees). eyeSign is -1 for the left eye, +1 for the right.
-              vec4 project(vec3 p, float eyeSign, float aspect, float halfIpd) {
-                  const float PI = 3.14159265;
-                  float d = max(length(p.xz), abs(halfIpd) * 1.001);
-                  float theta = atan(p.x, -p.z) - eyeSign * asin(halfIpd / d);
-                  theta = mod(theta + PI, 2.0 * PI) - PI;
-                  float rho = sqrt(d * d - halfIpd * halfIpd);
-                  return vec4(theta / PI, p.y * aspect / (rho * PI), 0.5, 1.0);
-              }
-              """.trimIndent()
 
           fun eyeOn(card: Renderer) =
               RenderToTexture(card) {
