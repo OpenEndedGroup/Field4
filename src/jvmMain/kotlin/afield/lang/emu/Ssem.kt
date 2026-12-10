@@ -148,6 +148,7 @@ class SsemMachine(program: IntArray = IntArray(32)) {
 
     /** Steps until `STP` or [maxSteps]; returns the number of steps taken. */
     fun run(maxSteps: Int = 100_000): Int {
+        if (stopped) return 0
         var n = 0
         while (n < maxSteps && step()) n++
         return if (stopped) n + 1 else n

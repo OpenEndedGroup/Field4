@@ -99,4 +99,11 @@ class SsemTest {
         m.run()
         assertEquals(7, m.crt(trace = m.lastWriteTo(20)).size)
     }
+
+    @Test
+    fun runOnAStoppedMachineTakesNoSteps() {
+        val baby = SsemMachine(Ssem.assemble("1 STP"))
+        assertEquals(1, baby.run())
+        assertEquals(0, baby.run())
+    }
 }

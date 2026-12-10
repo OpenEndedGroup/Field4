@@ -65,4 +65,29 @@ class I8080Test {
         assertEquals(listOf(0x00, 0x02), listOf(m.memory[w.pc + 1], m.memory[w.pc + 2]))
         assertEquals(0x32, m.memory[w.pc])
     }
+
+    @Test
+    fun daaAddsPackedBcd() {
+        fun bcd(x: Int, y: Int): I8080Machine = I8080Machine(I8080.assemble("MVI A, $x\nADI $y\nDAA\nHLT")).also { it.run() }
+        bcd(0x38, 0x45).let { assertEquals(0x83, it.a); assertTrue(!it.carry) }   // 38 + 45 = 83
+        bcd(0x09, 0x09).let { assertEquals(0x18, it.a); assertTrue(!it.carry) }   // low-nibble carry: needs aux carry
+        bcd(0x99, 0x01).let { assertEquals(0x00, it.a); assertTrue(it.carry && it.zero) }
+        bcd(0x75, 0x48).let { assertEquals(0x23, it.a); assertTrue(it.carry) }    // 75 + 48 = 123
+    }
+
+    @Test
+    fun auxCarryRoundTripsThroughPsw() {
+        val m = I8080Machine(I8080.assemble("LXI SP, 0x1000\nMVI A, 0x0F\nADI 1\nPUSH PSW\nPOP B\nHLT"))
+        m.run()
+        assertTrue(m.auxCarry)
+        assertEquals(0x10, m.r[1] and 0x10)
+        assertEquals(0, I8080Machine(I8080.assemble("INR A\nHLT")).also { it.run() }.let { if (it.auxCarry) 1 else 0 })
+    }
+
+    @Test
+    fun runOnAHaltedMachineTakesNoSteps() {
+        val m = I8080Machine(I8080.assemble("HLT"))
+        assertEquals(1, m.run())
+        assertEquals(0, m.run())
+    }
 }

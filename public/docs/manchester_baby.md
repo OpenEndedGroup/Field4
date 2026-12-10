@@ -221,8 +221,8 @@ markdown("terminal", "~~~text\n" + altair.terminal.toString().replace("\r", "") 
 println(altair.dump(0, 64))
 ```
 
-The core covers every documented 8080 instruction except `DAA`, and does not keep the auxiliary
-carry flag; `writes` records every memory write the way the Baby's does. `input` holds characters
+The core covers every documented 8080 instruction, including `DAA` and the auxiliary carry flag
+(`auxCarry`) it reads, so packed-BCD arithmetic works; `writes` records every memory write the way the Baby's does. `input` holds characters
 for the program to read with `IN 1`.
 
 ??? aside "Why not emuStudio"
