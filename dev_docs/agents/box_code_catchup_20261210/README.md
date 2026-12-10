@@ -73,6 +73,10 @@ reference links and the recaptured figure. The built-site link gate passed acros
 with a source mirror and all 5,366 distinct local targets resolved. The asset checker flagged
 an unrelated Solid Notation capture as unused, and the rendered page contains that image.
 
+The first landing precheck found that the generated StackSL study word guide on `main`
+was missing the cheatsheet's section on state across frames. Its generator restored
+that section, and the focused check passed. The regenerated guide is in a separate commit.
+
 ## Remaining review
 
 This bounded pass accounts for four paths and keeps the existing baseline. The pinned
