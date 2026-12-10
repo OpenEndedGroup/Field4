@@ -72,6 +72,24 @@ void main() {
     if (local.y > eyeH * 0.60 && local.y < eyeH * 0.66) c = vec3(rampAt);
     if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1);
 
+    // The ring: two stripes running round the whole wall, one dark grey ramp that rises and falls once
+    // over all four outputs (so it joins itself where output 4 meets output 1) and turns once a minute.
+    // The upper stripe is rounded to 8 bits here, the lower is sent as it is: on a 10-bit path the
+    // lower is four times as finely stepped (100-pixel bands above, 25 below), on an 8-bit one the two
+    // are the same.
+    float around = fract(f.x / pc.width + pc.time / 60.0);
+    float ring = 0.04 + 0.25 * (1.0 - abs(2.0 * around - 1.0));
+    bool eightBit = local.y > eyeH * 0.75 && local.y < eyeH * 0.82;
+    bool asSent = local.y > eyeH * 0.83 && local.y < eyeH * 0.90;
+    if (eightBit) c = vec3(floor(ring * 255.0 + 0.5) / 255.0);
+    if (asSent) c = vec3(ring);
+    // Each stripe's bits, at the left of every panel.
+    if (eightBit || asSent) {
+        float top = eyeH * (eightBit ? 0.75 : 0.83), tall = eyeH * 0.07;
+        vec2 bq = (local - vec2(260.0, top + tall * 0.85)) / (tall * 0.35) * vec2(1.0, -1.0);
+        if (number(bq, eightBit ? 8u : 10u) > 0.0) c = vec3(0.9);
+    }
+
     // Colour bars along the bottom of each panel.
     if (local.y > eyeH - 160.0 && local.y < eyeH - 40.0) {
         int bar = int(local.x / (outW / 8.0));

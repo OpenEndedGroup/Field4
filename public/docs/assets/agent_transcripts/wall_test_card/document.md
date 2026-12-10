@@ -89,11 +89,16 @@ shows the frame number: the bar should cross output edges without a break or a t
 The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
 shows about 26 steps in it, a 10-bit one about 102.
 
+Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
+outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the
+shader; the lower, marked 10, is sent as it is. On the wall at depth 30 the upper shows bands about
+100 pixels wide and the lower bands a quarter of that; on an 8-bit path they look the same.
+
 The card is this box's `fragment` property (open it with the editor's property switcher, `f1` or
 `ctrl-P`); edit it and reload (`alt-r`).
 
 ```edn [field-box id="wall_test_card_card" role="properties"]
-{"id" "wall_test_card_card" "index" 1 "name" "test card" "parents" ["root" "wall_test_card_wall"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "wall_test_card_wall"} "name" "test card" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wall_test_card_card_vertex_.glsl" "lines" 6 "characters" 219 "sha256" "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a"} {"name" "fragment" "language" "glsl" "path" "wall_test_card_card_fragment_.glsl" "lines" 104 "characters" 4774 "sha256" "53b227c10b8a2b6277535c7bcf35edd426cd932fac8d48447695a53313741a1e"} {"name" "code" "language" "kotlin" "path" "wall_test_card_card_code_.kt" "lines" 32 "characters" 1503 "sha256" "478a74b62629a155dbe1cd5c47e4865b56c18fb7efc42c1cf56678ab1f9b3c18"}]}
+{"id" "wall_test_card_card" "index" 1 "name" "test card" "parents" ["root" "wall_test_card_wall"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "wall_test_card_wall"} "name" "test card" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wall_test_card_card_vertex_.glsl" "lines" 6 "characters" 219 "sha256" "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a"} {"name" "fragment" "language" "glsl" "path" "wall_test_card_card_fragment_.glsl" "lines" 122 "characters" 5885 "sha256" "64908539b5f1fead68e97e1b2cff1d7ed0dd219184d880396efe8c75022db2dd"} {"name" "code" "language" "kotlin" "path" "wall_test_card_card_code_.kt" "lines" 37 "characters" 1895 "sha256" "75a2703a6deed8efcea8fa5ea31edfe2bcd46fe147f9e9454da67b8054d19d3d"}]}
 ```
 
 ```glsl [field-property box="wall_test_card_card" name="vertex" path="wall_test_card_card_vertex_.glsl"]
@@ -180,6 +185,24 @@ void main() {
     if (local.y > eyeH * 0.60 && local.y < eyeH * 0.66) c = vec3(rampAt);
     if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1);
 
+    // The ring: two stripes running round the whole wall, one dark grey ramp that rises and falls once
+    // over all four outputs (so it joins itself where output 4 meets output 1) and turns once a minute.
+    // The upper stripe is rounded to 8 bits here, the lower is sent as it is: on a 10-bit path the
+    // lower is four times as finely stepped (100-pixel bands above, 25 below), on an 8-bit one the two
+    // are the same.
+    float around = fract(f.x / pc.width + pc.time / 60.0);
+    float ring = 0.04 + 0.25 * (1.0 - abs(2.0 * around - 1.0));
+    bool eightBit = local.y > eyeH * 0.75 && local.y < eyeH * 0.82;
+    bool asSent = local.y > eyeH * 0.83 && local.y < eyeH * 0.90;
+    if (eightBit) c = vec3(floor(ring * 255.0 + 0.5) / 255.0);
+    if (asSent) c = vec3(ring);
+    // Each stripe's bits, at the left of every panel.
+    if (eightBit || asSent) {
+        float top = eyeH * (eightBit ? 0.75 : 0.83), tall = eyeH * 0.07;
+        vec2 bq = (local - vec2(260.0, top + tall * 0.85)) / (tall * 0.35) * vec2(1.0, -1.0);
+        if (number(bq, eightBit ? 8u : 10u) > 0.0) c = vec3(0.9);
+    }
+
     // Colour bars along the bottom of each panel.
     if (local.y > eyeH - 160.0 && local.y < eyeH - 40.0) {
         int bar = int(local.x / (outW / 8.0));
@@ -225,6 +248,11 @@ shows the frame number: the bar should cross output edges without a break or a t
 
 The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
 shows about 26 steps in it, a 10-bit one about 102.
+
+Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
+outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the
+shader; the lower, marked 10, is sent as it is. On the wall at depth 30 the upper shows bands about
+100 pixels wide and the lower bands a quarter of that; on an 8-bit path they look the same.
 
 The card is this box's `fragment` property (open it with the editor's property switcher, `f1` or
 `ctrl-P`); edit it and reload (`alt-r`).
