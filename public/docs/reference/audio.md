@@ -4,7 +4,7 @@
 
 Sound that arrives from, or leaves for, somewhere other than Field's own signal graph: analysis products written by an offline tool, the network protocols that carry control data, the Dirt sample library on disk, an Ableton Live set read off the filesystem, and Sonic Pi driven as an owned child process with no window of its own. `SoundPathMap.kt` is the one to read first: the declared, re-derived-from-the-code map of every route Field has from a box to something audible, which [Making a sound in Field: every path there is](../sound_paths.md) renders as a page. [Sonic Pi](../sonic_pi.md) covers owned mode in full.
 
-109 source file(s), 2799 public symbol(s), 1506 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+110 source file(s), 2801 public symbol(s), 1507 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -4675,6 +4675,20 @@ The single-program clips on `faust.md`: the sawtooth through a low-pass with its
 | <a id="faustsounddocs-kt--faustsounddocs--render"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">render</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span><span class="p">:</span> <span class="nc">Pair</span><span class="p">&lt;</span><span class="nc">FloatArray</span><span class="p">,</span> <span class="nc">FloatArray</span><span class="p">&gt;</span></code>](source/jvmMain/afield/audio/synth/FaustSoundDocs/#L103) | Renders clip `name` as left and right channels. |
 | <a id="faustsounddocs-kt--faustsounddocs--renderwav"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">renderWav</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">outPath</span><span class="p">:</span> <span class="nc">String</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/FaustSoundDocs/#L123) | Offline-renders clip `name` to a stereo 16-bit WAV at `outPath`: the docs fence's entry point. |
 | <a id="faustsounddocs-kt--faustsounddocs--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/FaustSoundDocs/#L133) |  |
+
+## FetchSpeechModels.kt { #fetchspeechmodels-kt }
+
+`src/jvmMain/kotlin/afield/audio/synth/FetchSpeechModels.kt` — [read the source](source/jvmMain/afield/audio/synth/FetchSpeechModels/)
+
+### FetchSpeechModels { #fetchspeechmodels-kt-fetchspeechmodels }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">FetchSpeechModels</span></code>](source/jvmMain/afield/audio/synth/FetchSpeechModels/#L10)
+
+Fetches the tiny-voca model and its phonemizer's data files into the ONNX model cache, so a docs build has them before `spectral_examples.md`'s speech clips run.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="fetchspeechmodels-kt--fetchspeechmodels--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/audio/synth/FetchSpeechModels/#L12) |  |
 
 ## LiveStrokeVoice.kt { #livestrokevoice-kt }
 
