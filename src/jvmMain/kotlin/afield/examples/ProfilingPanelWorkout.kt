@@ -12,7 +12,7 @@ object ProfilingPanelWorkout {
             for (corner in listOf("nw", "ne", "sw", "se")) {
                 page.evaluate("""() => Object.assign(document.getElementById('profile-timeline').style,
                     {left:'80px',top:'80px',right:'auto',bottom:'auto',width:'1100px',height:'600px'})""")
-                val before = page.locator("#profile-timeline").boundingBox()
+                val before = checkNotNull(page.locator("#profile-timeline").boundingBox()) { "#profile-timeline has no box on the page" }
                 val x = if (corner.endsWith("w")) before.x+6 else before.x+before.width-6
                 val y = if (corner.startsWith("n")) before.y+6 else before.y+before.height-6
                 val dx = if (corner.endsWith("w")) 70.0 else -70.0
@@ -22,7 +22,7 @@ object ProfilingPanelWorkout {
                 try {
                     repeat(10) { i -> page.mouse().move(x+dx*(i+1)/10, y+dy*(i+1)/10) }
                 } finally { page.mouse().up() }
-                val after = page.locator("#profile-timeline").boundingBox()
+                val after = checkNotNull(page.locator("#profile-timeline").boundingBox()) { "#profile-timeline has no box on the page" }
                 check(after.width < before.width-50 && after.height < before.height-25) { "Corner $corner did not resize: ${after.width} x ${after.height}" }
             }
         }
