@@ -6385,6 +6385,19 @@ walks through it.
 
 [Open →](offline.html?file=assets/agent_transcripts/stacksl_population_particles/metadata.edn)
 
+### glsl_invocation_state_particles
+
+**Half a million particles that remember their own speed, in plain GLSL.** Three boxes: a renderer,
+a compute box with a `stateHere` block whose shader includes `fieldState` and keeps two values per
+particle with `fieldStateGet(name)` and `fieldStateSet(name, v)`, and a draw box beneath it that
+draws them twice. On the left each particle is coloured by its speed this frame; on the right by the
+speed it has smoothed over the last second, with a white glow that fades for half a second after it
+was last fast. Edit either line of state in the compute shader and re-run the box: the names keep
+their registers, so the picture carries on from where it was.
+[From plain GLSL](stacksl_examples.md#from-plain-glsl) walks through it.
+
+[Open →](offline.html?file=assets/agent_transcripts/glsl_invocation_state_particles/metadata.edn)
+
 ## Graphics building blocks
 
 <!-- transcript-index: verified-by = compile -->

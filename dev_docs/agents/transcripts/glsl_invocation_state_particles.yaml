@@ -1,0 +1,203 @@
+name: glsl_invocation_state_particles
+description: >
+  Half a million particles in a drifting vortex flow, drawn twice side by side: on the left coloured
+  by their speed this frame, on the right by a speed each particle smooths over the last second and
+  a glow that fades after it was last fast, both kept frame to frame in plain GLSL with
+  fieldStateGet and fieldStateSet. A renderer, a compute box beneath it with stateHere, and a draw box
+  beneath that.
+docs:
+  - page: "stacksl_examples.md#from-plain-glsl"
+    why: "The page's GLSL example: the same state block StackSL's words use, read and written by name from a compute shader."
+operations:
+  - create:
+      box: glsl_state_renderer
+      name: renderer
+      frame: { x: 40, y: 40, w: 300, h: 100 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          // The particles move a 60th of a second each frame, so hold the loop to 60 frames a second.
+          Options.maxFrameRate = 60.0
+          // once: re-running this box keeps the existing window and renderer
+          once.renderer {
+              window = Window("GLSL state particles", initialDimensions = Rect(80.0, 80.0, 640.0, 320.0))
+              Renderer(window)
+          }
+          println("renderer ready")
+          // the frame loop runs as this box's coroutine; stopping the box stops rendering
+          start(renderer::run)
+  - create:
+      box: glsl_state_particles
+      name: glsl state particles
+      frame: { x: 380, y: 40, w: 320, h: 100 }
+      properties:
+        compute: |
+          #version 450
+          #extension GL_EXT_buffer_reference : require
+          layout(local_size_x = 64) in;
+          layout(std430, buffer_reference) buffer Vec4s {
+              vec4 a[];
+          };
+          layout(push_constant) uniform Step {
+              Vec4s particles; // xy position, zw velocity
+              Vec4s speeds; // the left picture's colours
+              Vec4s colors; // the right picture's
+              uint frame;
+              uint count;
+          } pc;
+          // The box's stateHere block: fieldStateGet(name) is what this particle set last frame.
+          #include "fieldState"
+
+          uint pcg(uint v) {
+              uint state = v * 747796405u + 2891336453u;
+              uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+              return (word >> 22u) ^ word;
+          }
+
+          float unit(uint h) {
+              return float(h) / 4294967295.0;
+          }
+
+          vec2 flow(vec2 p, float t) {
+              vec2 v = vec2(0.0);
+              for (int k = 0; k < 6; k++) {
+                  float a = t * (0.07 + 0.03 * float(k)) + 1.1 * float(k);
+                  vec2 d = p - 0.6 * vec2(cos(a), sin(1.3 * a + float(k)));
+                  v += (k % 2 == 0 ? 0.02 : -0.02) * vec2(-d.y, d.x) / (dot(d, d) + 0.004);
+              }
+              return v;
+          }
+
+          vec3 palette(float t) {
+              return clamp(vec3(1.5 * t, 1.5 * t - 0.4, 0.3 + 2.0 * t - 1.5 * t * t), 0.0, 1.0);
+          }
+
+          void main() {
+              uint i = gl_GlobalInvocationID.x;
+              if (i >= pc.count) return;
+              vec2 x = pc.particles.a[i].xy;
+              uint h1 = pcg(i ^ pcg(pc.frame));
+              uint h2 = pcg(h1);
+              uint h3 = pcg(h2);
+              if (unit(h1) < 0.002 || abs(x.x) > 1.0 || abs(x.y) > 1.0) x = vec2(unit(h2), unit(h3)) * 2.0 - 1.0;
+              vec2 v = flow(x, float(pc.frame) / 60.0);
+              x += v / 60.0;
+              pc.particles.a[i] = vec4(x, v);
+              float speed = clamp(length(v) * 1.5, 0.0, 1.0);
+
+              // Speed smoothed over about a second: last frame's value moved a 60th of the way.
+              float smoothed = mix(fieldStateGet(smoothed).x, speed, 1.0 / 60.0);
+              fieldStateSet(smoothed, vec4(smoothed));
+              // A glow that is full while the particle is fast and fades over half a second after.
+              float glow = speed > 0.6 ? 1.0 : fieldStateGet(glow).x * 0.97;
+              fieldStateSet(glow, vec4(glow));
+
+              pc.speeds.a[i] = vec4(palette(speed), 1.0);
+              pc.colors.a[i] = vec4(max(palette(smoothed) * 0.6, vec3(glow)), 1.0);
+          }
+        code: |
+          val N = 500_000
+
+          // Before computeModuleHere: the two names the shader keeps, smoothed and glow, take one
+          // register each, 40 bytes a particle a register, 38 MiB.
+          stateHere(capacity = N, registers = 2)
+
+          val particles = defaultBuffer { size = N.vec4s }.buffer
+          val speeds = defaultBuffer { size = N.vec4s }.buffer
+          val colors = defaultBuffer { size = N.vec4s }.buffer
+          particles.write {
+              for (i in 0 until N) put(vec(Math.random() * 2 - 1, Math.random() * 2 - 1, 0.0, 0.0))
+          }
+
+          val module = computeModuleHere {}
+          val step = ComputeMesh()
+          module += "step" to step
+          renderer += "glsl state particles" to module
+          step.particles = { particles }
+          step.speeds = { speeds }
+          step.colors = { colors }
+          step.frame = { renderer.frameCounter.toInt() }
+          step.count = { N }
+          step.x = (N + 63) / 64
+          step.y = 1
+          step.z = 1
+
+          // Publish the buffers to the draw box beneath this one.
+          prop<FrameBufferGroup>(particleBuffer) = particles
+          prop<FrameBufferGroup>(speedBuffer) = speeds
+          prop<FrameBufferGroup>(colorBuffer) = colors
+          prop<Int>(particleCount) = N
+  - create:
+      box: glsl_state_particles_draw
+      name: draw particles
+      frame: { x: 380, y: 200, w: 320, h: 100 }
+      properties:
+        vertex: |
+          #version 450
+          #extension GL_EXT_buffer_reference : require
+          layout(std430, buffer_reference) buffer Vec4s {
+              vec4 a[];
+          };
+          layout(push_constant) uniform Draw {
+              Vec4s particles;
+              Vec4s colors;
+              float aspectRatio;
+              float pointSize;
+              float offset; // where this copy sits, left or right
+          } pc;
+          layout(location = 0) out vec4 color;
+
+          // One point per particle: a single vertex reads its position once, so a particle that wraps
+          // round the edge while the compute pass runs cannot stretch across the window.
+          void main() {
+              uint i = gl_VertexIndex;
+              vec2 p = pc.particles.a[i].xy * 0.92;
+              gl_Position = vec4(p.x / pc.aspectRatio + pc.offset, p.y, 0.0, 1.0);
+              gl_PointSize = pc.pointSize;
+              color = vec4(pc.colors.a[i].rgb, 0.5);
+          }
+        fragment: |
+          #version 450
+          layout(location = 0) in vec4 color;
+          layout(location = 0) out vec4 outColor;
+          void main() {
+              outColor = color;
+          }
+        code: |
+          val module = moduleHere {
+              primitiveType = points
+          }
+          renderer += "glsl state particles draw" to module
+
+          // The same particles twice, coloured this frame and as kept; the buffers come from the compute box
+          // above, which published them with `prop`.
+          fun copy(name: String, colors: () -> FrameBufferGroup, offset: Float): Mesh {
+              val m = Mesh()
+              module += name to m
+              m.particles = { particleBuffer }
+              m.colors = colors
+              m.aspectRatio = { window.width / window.height.toFloat() }
+              m.pointSize = { 2f }
+              m.offset = { offset }
+              // One vertex per particle and no index buffer.
+              m.set(particleCount, 0) {}
+              return m
+          }
+          copy("speed", { speedBuffer }, -0.5f)
+          copy("kept", { colorBuffer }, 0.5f)
+  - connect: { parent: glsl_state_renderer, child: glsl_state_particles }
+  - connect: { parent: glsl_state_particles, child: glsl_state_particles_draw }
+  - launch: { box: glsl_state_renderer, property: code, strand: renderer } # renderer first: it owns the loop
+  - await: { wait: pending }
+  - wait: { frames: 3 }
+  - launch: { box: glsl_state_particles, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 5 }
+  - launch: { box: glsl_state_particles_draw, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 30 }

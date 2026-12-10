@@ -2560,6 +2560,15 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
             ?: throw IllegalStateException(
                 "Include '$FIELD_STATS_INCLUDE_NAME' requires fieldStatsHere(...) or useFieldStats(...)."
             )
+        INVOCATION_STATE_INCLUDE_NAME -> inside._invocationState?.let { state ->
+            if (kind != null && kind !in INVOCATION_STATE_STAGES) throw IllegalStateException(
+                "Include '$INVOCATION_STATE_INCLUDE_NAME' keeps state per invocation in compute, vertex, fragment, mesh " +
+                    "and task shaders, not in a ${kind.name.lowercase().removeSuffix("_shader").replace('_', ' ')} shader."
+            )
+            state.glslIncludeSource(kind)
+        } ?: throw IllegalStateException(
+            "Include '$INVOCATION_STATE_INCLUDE_NAME' requires stateHere(capacity = …) in this box, before the module."
+        )
         FIELD_QUANTILE_WARP_INCLUDE_NAME -> fieldQuantileWarpIncludeSource()
         // Packaged pure functions must be available to macro expansion/completion before
         // a resources box has executed. An explicit include-root registration still wins.
@@ -2596,7 +2605,9 @@ private fun builtInShaderInclude(inside: Box, includePath: String, kind: ShaderK
     }
 }
 
-private fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): ShaderIncludeResolver = ShaderIncludeResolver { request ->
+/** What answers a stage's `#include` lines when shaderc compiles it for [inside]: built-in includes
+ * (`fieldStats`, `fieldState`, ...), registered roots, then box properties. Internal for tests. */
+internal fun shaderIncludeResolverFor(inside: Box, defaultProperty: String): ShaderIncludeResolver = ShaderIncludeResolver { request ->
     val includePath = request.requestedPath.trim()
 
     builtInShaderInclude(inside, includePath, shaderKindForProperty(defaultProperty, ShaderKind.COMPUTE_SHADER))?.let { builtIn ->
@@ -2727,11 +2738,15 @@ private fun preprocess(
         }
     }
 
-    return runShaderTemplate(
+    val expanded = runShaderTemplate(
         stackAutoSlotsAfterPushConstants(sourceWithCopiedPushConstants),
         listOf(stackAutoTemplateResolverFor(inside, stackAutoEmitted, kind)) + getShaderTemplateResolverForBox(inside),
         includeResolver
     )
+    // The whole stage is expanded now: hand out the registers its GLSL names, so `#include "fieldState"`
+    // (resolved later, by shaderc) defines each one.
+    if (includeStack.isEmpty()) inside._invocationState?.glslRegisters(kind, expanded)
+    return expanded
 }
 
 /**

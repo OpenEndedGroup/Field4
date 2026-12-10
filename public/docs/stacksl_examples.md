@@ -1724,6 +1724,32 @@ keeps them when it is bound to a new program. Editing a threshold therefore leav
 where it was; a name the new program no longer uses goes back to the block, and starts at zero for
 whoever takes it next.
 
+### From plain GLSL
+
+The block is not StackSL's alone. A compute, vertex, fragment, mesh or task shader in the same box
+reaches it with `#include "fieldState"`, then reads a register by name with `fieldStateGet(name)`,
+which gives what this invocation set last frame (zero at first), and keeps a value for the next frame
+with `fieldStateSet(name, v)`. Here each particle smooths its own speed over about a second and keeps
+a glow that fades after it was last fast:
+
+```diffstatic {data-lang=glsl}
+#include "fieldState"
+
+// ... in main(), after moving the particle:
+float smoothed = mix(fieldStateGet(smoothed).x, speed, 1.0 / 60.0);
+fieldStateSet(smoothed, vec4(smoothed));
+float glow = speed > 0.6 ? 1.0 : fieldStateGet(glow).x * 0.97;
+fieldStateSet(glow, vec4(glow));
+```
+
+The box makes the block as before, `stateHere(capacity = N, registers = 2)`, one register for each
+name. Names are found in the shader's text when the module builds and handed registers from the
+same pool the box's `stack.auto` slots draw on, so a shader and a slot never collide, and running
+out names every holder. A stage keeps its registers by name across edits, like a slot. The values
+are `vec4`s, keyed by the same invocation number, and `FIELD_INVOCATION_ID` defined before the
+include renumbers them in the same way. A name must be written out, not built by a macro, for the
+module to see it.
+
 ### State limits
 
 <div class="field-data-table" markdown>
@@ -1733,7 +1759,7 @@ whoever takes it next.
 | Capacity | An id at or past `capacity` reads 0 and keeps nothing, and the log says once which id it saw and what to raise the capacity to. |
 | Registers | `stateHere(registers = …)` holds 1 to 64, 4 by default, shared by the box's slots. Running out refuses the program with an error naming each register's holder. |
 | Memory | `40 × capacity × registers` bytes: 160 MiB for a million invocations and four registers. One block holds at most 2 GiB. |
-| No block | A slot that uses a state word in a box without `stateHere` is refused, with the call to add. |
+| No block | A slot that uses a state word, or a shader that includes `fieldState`, in a box without `stateHere` is refused, with the call to add. |
 | Installing | The first program to use state adds the block's buffers to the shader, so the module reloads instead of updating in place. |
 | Overdraw | Two fragments that shade the same pixel in one frame both write its register, and which one is kept is not defined. |
 | Neighbours | `<<name` reads this invocation's own register. Reading another's needs a neighbourhood, which a fragment shader does not have. |
