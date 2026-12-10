@@ -57,15 +57,16 @@ launches are not qualified platforms for this beta.
 
 Building these docs yourself, with their captures, needs more: the native libraries some pages run
 (Csound, Polyvector, the paint library) build with Flex, Bison, Rust, OpenCV, Boost, Eigen and
-libsndfile. `./gradlew checkDocsSystemPrerequisites` lists whatever is missing and prints the
-command that installs it; on Ubuntu 26.04 that is
+libsndfile, and the Lua pages need LuaJIT. `./gradlew checkDocsSystemPrerequisites` lists whatever is
+missing and prints the command that installs it; on Ubuntu 26.04 that is
 
 ```diffstatic {data-lang=bash}
-sudo apt install bison flex libboost-dev libeigen3-dev libopencv-dev libsndfile1-dev rustup && rustup default stable
+sudo apt install bison flex libboost-dev libeigen3-dev libluajit-5.1-2 libopencv-dev libsndfile1-dev rustup && rustup default stable
 ```
 
 Rust comes from `rustup` because Ubuntu's own `cargo` package (Rust 1.93) is older than the 1.95
-that SolidCraft needs.
+that SolidCraft needs. Ubuntu has no Manifold package, so `./gradlew buildDocsNativePrerequisites`
+builds Manifold from source, along with the other native libraries and the speech model.
 
 A Vulkan driver is needed for **native graphics examples**, rather than for the editor itself.
 Install your distribution's Vulkan loader and the driver for your GPU. On Linux, Mesa supplies

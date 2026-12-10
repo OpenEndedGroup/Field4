@@ -2,9 +2,9 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28201 of 46462 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28202 of 46464 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
-**2115 undocumented entry points** (types, top-level functions and values) and 15348 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
+**2115 undocumented entry points** (types, top-level functions and values) and 15349 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
 Ranking is by payoff, from signals the generator already has: files that a worked example page demonstrably calls come first, then types before functions before values, then the widest gaps. Write the KDoc next to the declaration, then run `./gradlew generateCodebaseReference` — the reference pages and this list both follow from the source.
 
@@ -1139,6 +1139,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [FM1FirmwareCheck.kt](../src/jvmMain/kotlin/afield/audio/synth/FM1FirmwareCheck.kt) | Audio | — | 0 | 1 | 50% |
 | [FM1HookCheck.kt](../src/jvmMain/kotlin/afield/audio/synth/FM1HookCheck.kt) | Audio | — | 0 | 1 | 50% |
 | [FaustSoundDocs.kt](../src/jvmMain/kotlin/afield/audio/synth/FaustSoundDocs.kt) | Audio | — | 0 | 1 | 92% |
+| [FetchSpeechModels.kt](../src/jvmMain/kotlin/afield/audio/synth/FetchSpeechModels.kt) | Audio | — | 0 | 1 | 50% |
 | [HeadTrackedSpatialSmokeTest.kt](../src/jvmMain/kotlin/afield/audio/synth/HeadTrackedSpatialSmokeTest.kt) | Patterns | — | 0 | 1 | 50% |
 | [MarfSmokeTest.kt](../src/jvmMain/kotlin/afield/audio/synth/MarfSmokeTest.kt) | Patterns | — | 0 | 1 | 50% |
 | [OrcaHeadless.kt](../src/jvmMain/kotlin/afield/audio/synth/OrcaHeadless.kt) | Patterns | — | 0 | 1 | 83% |

@@ -57,7 +57,7 @@ class Present(unittest.TestCase):
     def test_every_requirement_can_be_installed_by_each_manager(self):
         for r in prereq.REQUIREMENTS:
             self.assertTrue(r.apt and r.dnf and r.pacman, r.name)
-            self.assertTrue(r.command or r.pkg_config or r.header, r.name)
+            self.assertTrue(r.command or r.pkg_config or r.header or r.shared_library, r.name)
 
 
 if __name__ == "__main__":
