@@ -60,17 +60,20 @@ From `code`
 The same two values, drawn as a star with twice as many points.
 
 ```edn [field-box id="nested_workshop_sketch_b" role="properties"]
-{"id" "nested_workshop_sketch_b" "index" 2 "name" "Sketch B" "parents" ["root" "nested_workshop_bench"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "nested_workshop_bench"} "name" "Sketch B" "_tombstone" false "frame" #afield/rect [20.0 370.0 300.0 100.0] "nestedIn" #afield/box "nested_workshop_bench"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_sketch_b_code_.kt" "lines" 18 "characters" 633 "sha256" "948e6b054bbba9ae9d4ad4bc39233a9353d5545f13fc3c4b8673d16f48c41056"}]}
+{"id" "nested_workshop_sketch_b" "index" 2 "name" "Sketch B" "parents" ["root" "nested_workshop_bench"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "nested_workshop_bench"} "name" "Sketch B" "_tombstone" false "frame" #afield/rect [20.0 370.0 300.0 100.0] "nestedIn" #afield/box "nested_workshop_bench"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_sketch_b_code_.kt" "lines" 21 "characters" 691 "sha256" "85600ecd4608f1c662667f03c644287bf5e5a3cd20582d9db7cd1e55b7291e31"}]}
 ```
 
 ```kotlin [field-property box="nested_workshop_sketch_b" name="code" path="nested_workshop_sketch_b_code_.kt"]
 // The same two values, drawn as a star with twice as many points.
+val innerRadiusRatio = 0.45
+val question = "how many points?"
+
 val star = fline {
+    breakNext()
     for (i in 0..2 * sides) {
-        val a = PI * i / sides
-        val r = if (i % 2 == 0) size else size * 0.45
-        val p = vec(110 + r * cos(a), 110 + r * sin(a))
-        if (i == 0) moveTo(p) else lineTo(p)
+        val angle = PI * i / sides
+        val radius = if (i % 2 == 0) size else size * innerRadiusRatio
+        lineTo(110 + radius * cos(angle), 110 + radius * sin(angle))
     }
     color = vec(0.92, 0.59, 0.27, 1.0)
     thickness = 2.0
@@ -78,9 +81,9 @@ val star = fline {
 lines(star, w = 220.0, h = 220.0)
 
 go {
-    val answer = thisBox.sendAndAwait<String, String>("how many points?").getOrNull()
-    markdown("${answer ?: "nobody answered"}")
-    check(answer == "Workshop heard 'how many points?' from Sketch B") { "got $answer" }
+    val answer = thisBox.sendAndAwait<String, String>(question).getOrNull()
+    markdown((answer ?: "nobody answered").md)
+    check(answer == "Workshop heard '$question' from ${thisBox.name}") { "got $answer" }
 }
 ```
 
@@ -95,16 +98,18 @@ From `code`
 Two levels down: size from Workshop, sides from Bench.
 
 ```edn [field-box id="nested_workshop_sketch_a" role="properties"]
-{"id" "nested_workshop_sketch_a" "index" 3 "name" "Sketch A" "parents" ["root" "nested_workshop_bench"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "nested_workshop_bench"} "name" "Sketch A" "_tombstone" false "frame" #afield/rect [20.0 20.0 300.0 100.0] "nestedIn" #afield/box "nested_workshop_bench"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_sketch_a_code_.kt" "lines" 18 "characters" 644 "sha256" "60f9bb3ad77581158eb2c4d0fc439e0e196327831d4517b18cd2be3cb33691b2"}]}
+{"id" "nested_workshop_sketch_a" "index" 3 "name" "Sketch A" "parents" ["root" "nested_workshop_bench"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "nested_workshop_bench"} "name" "Sketch A" "_tombstone" false "frame" #afield/rect [20.0 20.0 300.0 100.0] "nestedIn" #afield/box "nested_workshop_bench"} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_sketch_a_code_.kt" "lines" 20 "characters" 655 "sha256" "ec83280b05ab5207a6f6f109fc6287bed94f6eef8da8a2441c56704dc2173b4d"}]}
 ```
 
 ```kotlin [field-property box="nested_workshop_sketch_a" name="code" path="nested_workshop_sketch_a_code_.kt"]
 // Two levels down: size from Workshop, sides from Bench.
+val question = "how big?"
+
 val polygon = fline {
+    breakNext()
     for (i in 0..sides) {
-        val a = 2 * PI * i / sides
-        val p = vec(110 + size * cos(a), 110 + size * sin(a))
-        if (i == 0) moveTo(p) else lineTo(p)
+        val angle = 2 * PI * i / sides
+        lineTo(110 + size * cos(angle), 110 + size * sin(angle))
     }
     color = vec(0.48, 0.85, 1.0, 1.0)
     thickness = 2.0
@@ -113,9 +118,9 @@ lines(polygon, w = 220.0, h = 220.0)
 
 // Sketch A answers no Strings, nor does Bench: the question goes to Workshop.
 go {
-    val answer = thisBox.sendAndAwait<String, String>("how big?").getOrNull()
-    markdown("${answer ?: "nobody answered"}")
-    check(answer == "Workshop heard 'how big?' from Sketch A") { "got $answer" }
+    val answer = thisBox.sendAndAwait<String, String>(question).getOrNull()
+    markdown((answer ?: "nobody answered").md)
+    check(answer == "Workshop heard '$question' from ${thisBox.name}") { "got $answer" }
 }
 ```
 
@@ -130,12 +135,12 @@ From `code`
 Read the nesting back: nested is what a box holds, nestedIn what holds it.
 
 ```edn [field-box id="nested_workshop_plan" role="properties"]
-{"id" "nested_workshop_plan" "index" 4 "name" "Plan" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Plan" "_tombstone" false "frame" #afield/rect [1240.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_plan_code_.kt" "lines" 14 "characters" 793 "sha256" "8fc26b867e5d2a4a88320ecdac5d69e4b92e92736efdc5eee2969783fc6cfdea"}]}
+{"id" "nested_workshop_plan" "index" 4 "name" "Plan" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Plan" "_tombstone" false "frame" #afield/rect [1240.0 60.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "nested_workshop_plan_code_.kt" "lines" 14 "characters" 785 "sha256" "b2d949cc871e2cc59b12b8d9261338af29d7c7408d983124bc3955523581d275"}]}
 ```
 
 ```kotlin [field-property box="nested_workshop_plan" name="code" path="nested_workshop_plan_code_.kt"]
 // Read the nesting back: nested is what a box holds, nestedIn what holds it.
-val workshop = thisBox.named("Workshop")
+val workshop = named("Workshop")
 val bench = workshop.nested.single()
 val sketches = bench.nested.map { it.name }.sorted()
 markdown(

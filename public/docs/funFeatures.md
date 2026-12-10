@@ -237,17 +237,19 @@ You can remove output areas you no longer want to see by ++alt++-clicking their 
 
 ![](assets/screenshot_38.png)
 
-Programmatic control over output areas is through these functions (see
-[Box Output](box_output.md) for what each one does, and for the other mouse gestures):
+Use `displayClearAll` to clear a box's output areas between runs and name any panels you
+want to keep. [Box Output](box_output.md) covers the other panel actions and mouse gestures.
 
 ```diffstatic {data-lang=kotlin}
-displayOpen("foo")
-displayClose("foo")
-displayClear("foo")
+markdown("controls", "Radius: 20")
+markdown("notes", "Try a larger radius")
+
 displayClearAll(except = ["controls"])
 ```
 
-`displayClearAll` never removes the panel that holds a box's [nested boxes](#nesting) or its AI chat.
+Change `except` to `["notes"]` and run the box again to keep the `notes` panel. See
+[`displayClearAll`](reference/visualization.md#outputs-kt--displayclearall) for the panels Field
+always keeps, including [nested boxes](#nesting) and AI chat.
 
 And output areas without content are handy — progress bars are useful for showing you how a box is getting through its processing:
 
@@ -1029,7 +1031,14 @@ ui.pause(600)
 
 Click a row to select that box, and double-click it to go back to the canvas with that box open in the editor. Each property name is a link that opens that property in the editor. Click a column header to sort by it. The list keeps up with edits as you make them, and a document remembers which view each nest was showing when it was saved.
 
-[nested_workshop](agent_transcripts.md#nested_workshop) is a nest two levels deep: Workshop publishes a size, Bench inside it a number of sides, and the two sketches inside Bench draw from both.
+[nested_workshop](agent_transcripts.md#nested_workshop) is a nest two levels deep. Workshop
+publishes `size`, the radius of each drawing, and Bench inside it publishes `sides`. Change
+either value, run its box, then rerun the two sketches. Both draw an [`FLine`](reference/graphics.md#fline-kt-fline)
+from the inherited values and use [`breakNext()`](reference/graphics.md#fline-kt--fline--breaknext)
+to start the path at the first point. The star's `innerRadiusRatio` sets how far its inner
+points sit from the center, as a fraction of the size. Plan reads the graph with
+[`nested`](reference/workspace.md#nesting-kt--nested) and
+[`nestedIn`](reference/workspace.md#nesting-kt--nestedin).
 
 ## Referencing
 
