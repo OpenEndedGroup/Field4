@@ -107,6 +107,8 @@ object DemoTranscriptExecSmokeTest {
     internal val EXECUTE = setOf(
         // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
         "busy_beaver",
+        // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.
+        "manchester_baby",
         // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
         "pinwheel_calculator",
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
