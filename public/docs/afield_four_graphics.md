@@ -3320,6 +3320,8 @@ measures RectSL's differentiable raster against exact area.
   [OpenDLSS-NR](open_dlss_nr.md) applies a neural filter to rendered images.
 - [Particles, cloth and constraints](physics.md) covers particle and constraint simulation.
   [Pressure membranes](pressure_membranes.md) builds inflated surfaces from pressure and tension.
+- [Multi-GPU](multi_gpu.md) puts a renderer on each of several GPUs, copies buffers between them
+  every frame, and draws a million particles in stereo across an LED wall, one card per eye.
 - In a headset, put [stereo video in a room](stereo_video.md), use
   [body and hand tracking](body_tracking.md), or place an [eye-tracked gaze marker](openxr_eye_intersection.md).
 
