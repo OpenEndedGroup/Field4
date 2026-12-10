@@ -1,0 +1,89 @@
+name: intel_8087_logarithm
+description: How the Intel 8087 takes a logarithm - Briggs's pseudo-division on a 64-bit fixed-point mantissa, drawn as a convergence staircase with a slider, its constant table, the error with and without the rational correction, and the same shift-and-add loop as a CORDIC rotation for sine and cosine.
+docs:
+  - page: intel_8087_logarithm.md#shift-add-and-look-up
+    why: "The staircase and its stages slider."
+  - page: intel_8087_logarithm.md#the-table
+    why: "The table of ln(1 + 2^-k)."
+  - page: intel_8087_logarithm.md#the-rational-step
+    why: "The error curve."
+  - page: intel_8087_logarithm.md#the-same-loop-turned-sideways
+    why: "The rotating vector and its stage slider."
+operations:
+  - create:
+      box: briggs_staircase
+      name: pseudo-division staircase
+      frame: { x: 40.0, y: 200.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          val x = 0.73
+          val run = Briggs8087.trace(x, stages = 16)
+
+          println("factors used, k = 1..16: " + run.factors)
+          println("table sum alone   " + run.cordicOnly + "   (remainder e = " + run.remainder + ")")
+          println("with correction   " + run.corrected)
+          println("kotlin ln         " + ln(x))
+          println("64-bit result     0x" + run.correctedFixed.toString(16))
+
+          fun draw(shown: Int) = lines(run.staircase(shown), w = 620.0, h = 380.0)
+
+          controlGroup("Pseudo-division") {
+              slider("stages shown", min = 0.0, max = 16.0, initialValue = 10.0) { draw(it.toInt()) }
+          }
+          displayOpen("Pseudo-division")
+          draw(10)
+  - execute: { box: briggs_staircase, property: code }
+  - create:
+      box: briggs_table
+      name: the table
+      frame: { x: 40.0, y: 360.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          val rows = (1..16).joinToString("\n") { k ->
+              val factor = 1.0 + Math.scalb(1.0, -k)
+              val entry = Briggs8087.tableValue(k)
+              "| $k | $factor | ${"%.17f".format(entry)} | ${"%.6f".format(entry / Math.scalb(1.0, -k))} |"
+          }
+          markdown("table", "| k | 1 + 2^-k | ln(1 + 2^-k) | ln(1 + 2^-k) / 2^-k |\n|---|---|---|---|\n" + rows)
+  - execute: { box: briggs_table, property: code }
+  - create:
+      box: briggs_error
+      name: error with and without the rational step
+      frame: { x: 40.0, y: 520.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          lines(Briggs8087.errorCurve(maxStages = 24, samples = 40), w = 620.0, h = 320.0)
+
+          for (stages in [4, 8, 16]) {
+              val raw = Briggs8087.errorUlps(0.61, stages, correct = false)
+              val corrected = Briggs8087.errorUlps(0.61, stages, correct = true)
+              println("ln 0.61, $stages stages: sum alone off by $raw, corrected off by $corrected units of 2^-64")
+          }
+  - execute: { box: briggs_error, property: code }
+  - create:
+      box: cordic_rotation
+      name: CORDIC rotation
+      frame: { x: 40.0, y: 680.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          val theta = 1.0
+
+          fun draw(shown: Int) = lines(Briggs8087.rotationDrawing(theta, shown = shown, stages = 24), w = 380.0, h = 380.0)
+
+          controlGroup("CORDIC rotation") {
+              slider("stage", min = 0.0, max = 24.0, initialValue = 6.0) { draw(it.toInt()) }
+          }
+          displayOpen("CORDIC rotation")
+          draw(6)
+
+          val (s, c) = Briggs8087.sinCos(theta, stages = 50)
+          println("50 stages: sin " + s + " (error " + (s - sin(theta)) + "), cos " + c + " (error " + (c - cos(theta)) + ")")
+  - execute: { box: cordic_rotation, property: code }

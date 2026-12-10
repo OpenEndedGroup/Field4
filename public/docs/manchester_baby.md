@@ -237,6 +237,8 @@ for the program to read with `IN 1`.
 
 * Open the [manchester_baby](agent_transcripts.md#manchester_baby) starting point for both programs
   and the Altair in one document.
+* [How the 8087 takes a logarithm](intel_8087_logarithm.md) for the shift-and-add arithmetic
+  inside Intel's floating-point coprocessor, rebuilt bit for bit.
 * [Busy Beavers](busy_beaver.md) for another very small computer, run to the end and drawn whole.
 * The [University of Manchester's Baby pages](https://www.cs.manchester.ac.uk/about/history/baby/)
   for the machine's history and the reconstruction.

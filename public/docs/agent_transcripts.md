@@ -105,6 +105,15 @@ See [Busy Beavers](busy_beaver.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
 
+### intel_8087_logarithm
+
+**How the Intel 8087 takes a logarithm.** Briggs's pseudo-division on a 64-bit fixed-point
+mantissa: a convergence staircase with a slider, the table of ln(1 + 2^-k), the error with and
+without the rational correction, and the same shift-and-add loop rotating a vector for sine and
+cosine. See [How the 8087 Takes a Logarithm](intel_8087_logarithm.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/intel_8087_logarithm/metadata.edn)
+
 ### manchester_baby
 
 **The Manchester Baby in a box.** A countdown and the 1948 highest-factor search assembled from a
