@@ -425,7 +425,7 @@ class AdaptiveQuantileWarp(
         merged.sort()
 
         val rawInputKnots = DoubleArray(probabilities.size) { index ->
-            empiricalQuantile(merged, probabilities[index])
+            sortedQuantile(merged, probabilities[index])
         }
         val strictInputKnots = makeStrictlyIncreasing(
             values = rawInputKnots,
@@ -848,16 +848,6 @@ private fun packQuantileWarpPushConstants(inputKnots: DoubleArray, targetKnots: 
         packed[index + 8] = targetKnots[index].toFloat()
     }
     return packed
-}
-
-private fun empiricalQuantile(sorted: DoubleArray, p: Double): Double {
-    if (sorted.size == 1) return sorted[0]
-    val index = p * (sorted.size - 1)
-    val lo = floor(index).toInt()
-    val hi = ceil(index).toInt()
-    if (lo == hi) return sorted[lo]
-    val t = index - lo
-    return lerp(sorted[lo], sorted[hi], t)
 }
 
 private fun makeStrictlyIncreasing(

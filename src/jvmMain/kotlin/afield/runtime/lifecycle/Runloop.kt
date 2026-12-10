@@ -1,5 +1,7 @@
 package afield.runtime.lifecycle
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.app.server.app
 import afield.data.table.div
 import afield.data.table.minus
@@ -469,18 +471,9 @@ private class RunloopTimingMonitor(private val sampleCapacity: Int = 8192) {
         work.sort()
 
         fun Long.nsToMs(): Double = this / 1_000_000.0
-        fun percentile(sorted: LongArray, percent: Double): Double {
-            val index = ceil(percent * sorted.size).toInt().coerceIn(1, sorted.size) - 1
-            return sorted[index].nsToMs()
-        }
-        fun median(sorted: LongArray): Double {
-            val middle = sorted.size / 2
-            return if (sorted.size % 2 == 0) {
-                (sorted[middle - 1].nsToMs() + sorted[middle].nsToMs()) / 2.0
-            } else {
-                sorted[middle].nsToMs()
-            }
-        }
+        fun percentile(sorted: LongArray, percent: Double): Double =
+            sortedQuantile(sorted.size, percent, QuantileMethod.NEAREST_RANK) { sorted[it].nsToMs() }
+        fun median(sorted: LongArray): Double = sortedQuantile(sorted.size, 0.5) { sorted[it].nsToMs() }
 
         val intervalSumNs = intervals.sum()
         val ticksPerSecond = if (intervalSumNs > 0L) {

@@ -1,5 +1,8 @@
 package afield.examples.four
 
+import afield.math.statistics.quantile
+import afield.math.statistics.median
+import afield.math.statistics.QuantileMethod
 import afield.media.image.savePng
 import afield.document.graph.Box
 import afield.graphics.render.Mesh
@@ -413,8 +416,8 @@ object ShapeAsciiGpuSmoke {
         return future.get(20, TimeUnit.SECONDS)
     }
 
-    private fun median(v: List<Double>): Double = percentile(v, 0.5)
-    private fun percentile(v: List<Double>, q: Double): Double = if (v.isEmpty()) Double.NaN else v.sorted()[(q * (v.size - 1)).toInt()]
+    private fun median(v: List<Double>): Double = v.median(QuantileMethod.LOWER)
+    private fun percentile(v: List<Double>, q: Double): Double = v.quantile(q, QuantileMethod.LOWER)
     private fun ms(v: Double) = "%.3f".format(v)
     private fun pct(v: Double) = "%.2f%%".format(100 * v)
 

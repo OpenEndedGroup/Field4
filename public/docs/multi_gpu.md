@@ -130,6 +130,10 @@ renderer += moduleHere {
 }
 ```
 
+```diffstatic_runner {data-lang=kotlin screenshot="assets/multi_gpu/wall-test-card.png" capture="native-window" capture-profile="residency-wall" native-wait-frames="30" wait="2" timeout="300" max-width="1600" embed=true hidden=true name="wall-test-card" macro-file="../../dev_docs/agents/transcripts/wall_test_card.yaml" capture-box="wall_test_card_wall" alt="The test card across the whole wall: eight panels, four outputs side by side and two eyes over-under, labelled 1L to 4L on a dark teal ground above 1r to 4r on a dark purple one. Each panel has a faint grid, a thin white circle, a grey ramp across its middle, colour bars along its bottom and the same frame number in yellow at its top right; a small red cross sits near the centre of each eye, and a white bar crosses both eyes at the same place in the fourth output."}
+// dev_docs/agents/transcripts/wall_test_card.yaml, box "wall"
+```
+
 What the card checks, panel by panel (each output's half of each eye is one panel):
 
 | On each panel | What it shows |
@@ -152,14 +156,17 @@ launch `wall`, then `test card`. Stop `wall` to close the window.
 The second document is a million particles drifting through a noise field in a ring around the
 viewer, each drawn as a point and a trail of its last positions, in stereo across the whole wall.
 Each eye is 12816x2048 and draws every particle and every trail: 32 million line segments an eye
-with the default 16-point trails. Drawing both on one card would halve the frame rate, so each card
-draws one.
+with the default 16-point trails. Each card draws one.
 
 Card A, the card that drives the wall, simulates the particles, keeps each one's trail in a ring,
 draws the left eye and shows both eyes. Card B is sent the particles, builds the same rings from
 them, draws the right eye and sends the image back. The particles cross the PCIe link one way and
 the eye comes back the other: a PCIe link carries its full bandwidth in each direction at once, so
 each direction carries one of them, and neither crowds the other.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/multi_gpu/stereo-particles.png" capture="native-window" capture-profile="residency-wall" native-wait-frames="120" wait="10" timeout="600" max-width="1600" embed=true hidden=true name="stereo-particles" macro-file="../../dev_docs/agents/transcripts/stereo_particle_wall.yaml" capture-box="stereo_wall_card_a" alt="Both eyes on the wall, the left eye above the right: wisps and curls of pale blue trails, a million of them, filling the ring around the viewer across the full width, darker gaps between the clouds. The two eyes are the same scene a little offset from one another."}
+// dev_docs/agents/transcripts/stereo_particle_wall.yaml, box "card A · wall"
+```
 
 ![The boxes of the stereo particle document, from settings through the two cards and the link to the eyes and the passes that draw into them](assets/multi_gpu/boxes.svg)
 
@@ -311,26 +318,26 @@ card A simulated it.
 
 ## Measurements
 
-On this rig, two RTX PRO 6000 Blackwell cards, each on PCIe 5.0 x8, with peer access between them:
+On this rig, two RTX PRO 6000 Blackwell cards, each on PCIe 5.0 x8, with peer access between them,
+running the stereo particles at their settings (a million particles, `historyLength = 16`,
+`historyEvery = 6`), as the `report` box prints them:
 
 | | |
 | --- | --- |
-| trip between the cards | about 27.6 GB/s, in each direction at once |
-| the particles, A to B | 32 MB a frame at a million particles, about 1.2 ms |
-| one eye, B to A | 105 MB a frame at 12816x2048, about 3.8 ms |
-| what a card waits for | its own snapshot, about 0.2 ms |
+| frame rate | 60 a second, the wall's refresh |
+| each eye, on its own card | 9 to 11 ms |
+| the particles, A to B | 32 MB a frame in 1.2 to 1.3 ms (25 to 27 GB/s) |
+| one eye, B to A | 104 MB a frame in 3.8 ms (27.4 GB/s) |
+| what a sending card waits for | its own snapshot, 0.12 to 0.16 ms |
+| the composite | 4 frames of card A behind |
 
-At 60 Hz each direction has 16.7 ms a frame, so at these sizes about a third of each direction is
-in use. Sending the rings as well, rather than rebuilding them on card B, adds 256 MB a frame to
-A to B; rebuilding them costs card B a compute pass of well under a millisecond.
+Both directions run at once, each at about 27 GB/s. At 60 Hz each has 16.7 ms a frame, so at these
+sizes A to B is busy for under a tenth of each frame and B to A for under a quarter. Rebuilding
+the rings on card B, rather than sending them, keeps 256 MB a frame off the A to B direction.
 
-??? aside "How the copies came to be driven from threads"
-    The first version of `GpuLink` queued its copies on CUDA streams that waited on the frames'
-    Vulkan semaphores. Once the eyes took most of a frame (`historyEvery = 14`, `historyLength = 16`
-    on a million particles), the rig fell from 60 frames a second to one, with card B at 100% and
-    card A idle: a CUDA stream waiting on unfinished Vulkan work on the same card competed with
-    that work for the card. Since then the waits are on the CPU, and CUDA is only given work whose
-    inputs are finished.
+The eyes cost what their trails cover. At `historyEvery = 2` each eye takes about 3 ms; at 14 the
+trails are seven times as long, each eye takes 30 to 55 ms, and the wall falls to 3 or 4 frames a
+second, while the link's copies take what they take at 60.
 
 ## Reference
 
@@ -358,9 +365,9 @@ X.
 `moduleHere(parameters(card) { … })` and `computeModuleHere(parameters(card) { … })` build the
 box's module on `card`. A box can call them once for each card: each call makes a module from the
 same shader properties, and *Reload Shader* (`alt-r`) reloads every one. `Mesh(card, module)` and
-`ComputeMesh(card)` make meshes on that card. Add a graphics module to a card's window with
-`card += module`, a compute module to its compute pass with `card += "name" to module`, and either
-to a render-to-texture with `target += "name" to module`.
+`ComputeMesh(card, module)` make meshes on that card, in that module. Add a graphics module to a
+card's window with `card += module`, a compute module to its compute pass with
+`card += "name" to module`, and either to a render-to-texture with `target += "name" to module`.
 
 ### GpuLink
 
@@ -384,6 +391,12 @@ Everything `a` writes to `.a` in a frame is in that frame's copy. Write `.b` onl
 landing may overwrite it. The two renderers have to take turns, one frame of `a` and then one of
 `b`, which two renderer boxes running `start(card::run)` do. A link in each direction between two
 cards is two links, `between(a, b)` and `between(b, a)`, and their copies share nothing.
+
+!!! warning "If one renderer stops, the other stops too"
+    A copy waits for `b` to finish with the slot it lands in, and `a`'s next frame waits for its
+    copy to leave. So if `b` stops drawing, because its box threw or was stopped, `a` stops a
+    frame or two later, its window frozen. Stop and restart both renderer boxes, and the link box
+    after them.
 
 ### Packed pixels
 

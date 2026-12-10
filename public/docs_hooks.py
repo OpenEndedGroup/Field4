@@ -927,6 +927,10 @@ CAPTURE_PROFILE_PLATFORMS = {
     "local-weights": "",
 }
 
+# Profiles whose host has no browser for the capture Chromium: the residency rig runs Ubuntu 26.04,
+# for which Playwright ships none. Their captures are native windows, which need no page.
+BROWSERLESS_CAPTURE_PROFILES = {"residency-wall"}
+
 
 def capture_profile_enabled(profile: str | None) -> bool:
     if profile is None:
@@ -5934,7 +5938,7 @@ def build_backdoor_command(
         sys.executable,
         str((repo_root / "tools" / "field_backdoor.py").resolve()),
         "--json",
-        "--with-playwright",
+        *([] if options.capture_profile in BROWSERLESS_CAPTURE_PROFILES else ["--with-playwright"]),
         "--port",
         str(port),
         "--timeout",

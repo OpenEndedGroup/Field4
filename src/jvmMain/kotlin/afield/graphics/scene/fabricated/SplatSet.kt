@@ -1,5 +1,7 @@
 package afield.graphics.scene.fabricated
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.document.workspace.loaderFile
 import afield.runtime.completion.CompletesPath
 import afield.graphics.scene.GltfSupport
@@ -168,7 +170,7 @@ class SplatSet(initialCapacity: Int = 1024) {
 
         // The demo's percentileFromSorted: index floor((n - 1) p) into the sorted values.
         private fun percentile(sorted: List<Float>, p: Double): Float =
-            sorted[((sorted.size - 1) * p).toInt().coerceIn(0, sorted.size - 1)]
+            sortedQuantile(sorted.size, p, QuantileMethod.LOWER) { sorted[it].toDouble() }.toFloat()
 
         /**
          * Load a Gaussian-splat `.ply` (the 3DGS layout, or PlayCanvas's compressed one), decoded

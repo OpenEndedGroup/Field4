@@ -2,6 +2,8 @@
 
 package afield.animation.mocap
 
+import afield.math.statistics.quantile
+import afield.math.statistics.QuantileMethod
 import afield.runtime.lifecycle.ReleasePolicy
 import afield.runtime.lifecycle.RunScope
 import org.json.JSONArray
@@ -122,8 +124,7 @@ class MotionSession(private val backend: MotionBackend, val queueCapacity: Int =
     }
     fun visibleDelayPercentile(fraction: Double): Double? = synchronized(lock) {
         require(fraction in 0.0..1.0)
-        val sorted = delaySamples.sorted()
-        if (sorted.isEmpty()) null else sorted[(fraction * sorted.lastIndex).toInt()]
+        if (delaySamples.isEmpty()) null else delaySamples.quantile(fraction, QuantileMethod.LOWER)
     }
     fun queued(): Int = synchronized(lock) { queue.size }
     private fun submit(operation: MotionOperation, time: Double, payload: JSONObject): CompletableFuture<MotionApplied?> {

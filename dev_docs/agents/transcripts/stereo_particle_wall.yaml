@@ -32,7 +32,7 @@ operations:
           prop<Int>(particleCount) = 1_000_000
           // Each trail: this many points, one every historyEvery steps (strobed by particle).
           prop<Int>(historyLength) = 16
-          prop<Int>(historyEvery) = 14
+          prop<Int>(historyEvery) = 6
           // Each eye; the wall is 12816x4096 with the eyes over-under.
           prop<Int>(eyeWidth) = 12816
           prop<Int>(eyeHeight) = 2048
@@ -182,7 +182,7 @@ operations:
               float theta = atan(p.x, -p.z) - eyeSign * asin(halfIpd / d);
               theta = mod(theta + PI, 2.0 * PI) - PI;
               float rho = sqrt(d * d - halfIpd * halfIpd);
-              return vec4(theta / PI, -p.y * aspect / (rho * PI), 0.5, 1.0);
+              return vec4(theta / PI, p.y * aspect / (rho * PI), 0.5, 1.0);
           }
         code: |
           /*
@@ -337,7 +337,7 @@ operations:
           header, so it crosses to card B with them.
           */
           val physics = computeModuleHere(parameters(cardA) {})
-          val m = ComputeMesh(cardA)
+          val m = ComputeMesh(cardA, physics)
           physics += "step" to m
           // The history pass reads what this one wrote.
           physics += "written" to computeBarrier()
@@ -383,11 +383,11 @@ operations:
               uint pad1;
               vec4 s[];
           };
-          // Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-          // step it was built at and the ring's length.
+          // Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+          // points were taken at, the step it was last built at and the ring's length.
           layout(std430, buffer_reference) buffer History {
               uint head;
-              uint filled;
+              uint start;
               uint step;
               uint len;
               vec4 p[];
@@ -411,8 +411,9 @@ operations:
               uint point = step / pc.every;
               uint head = point % pc.len;
               if (i == 0u) {
+                  // A new ring (len 0), or the simulation started over: slots before this step hold nothing of it.
+                  if (pc.history.len == 0u || step < pc.history.start) pc.history.start = step;
                   pc.history.head = head;
-                  pc.history.filled = min(point + 1u, pc.len);
                   pc.history.step = step;
                   pc.history.len = pc.len;
               }
@@ -450,11 +451,11 @@ operations:
           val onA = computeModuleHere(parameters(cardA) {})
           val onB = computeModuleHere(parameters(cardB) {})
 
-          val a = ComputeMesh(cardA)
+          val a = ComputeMesh(cardA, onA)
           a.particles = { particles.a }
           a.history = { historyA }
 
-          val b = ComputeMesh(cardB)
+          val b = ComputeMesh(cardB, onB)
           b.particles = { particles.b }
           b.history = { historyB }
 
@@ -492,11 +493,11 @@ operations:
               uint pad1;
               vec4 s[];
           };
-          // Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-          // step it was built at and the ring's length.
+          // Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+          // points were taken at, the step it was last built at and the ring's length.
           layout(std430, buffer_reference) buffer History {
               uint head;
-              uint filled;
+              uint start;
               uint step;
               uint len;
               vec4 p[];
@@ -537,8 +538,8 @@ operations:
               uint segment = k / 2u; // 0 is the newest
               uint a = segment + (k & 1u); // this end's point along the trail
               // How much of the ring is this particle's own: the points taken since its trail last started
-              // (a teleport), plus where it is now.
-              uint start = floatBitsToUint(pc.particles.s[2u * particle + 1u].w);
+              // (a teleport) or the ring did, whichever is later, plus where it is now.
+              uint start = max(floatBitsToUint(pc.particles.s[2u * particle + 1u].w), pc.history.start);
               uint phase = particle % pc.every;
               uint last = lastPointStep(particle);
               uint first = start + (phase + pc.every - start % pc.every) % pc.every;
@@ -749,10 +750,8 @@ operations:
         vertex: |
           #version 460
           // One triangle that covers the window: three vertices and no vertex data.
-          layout(location = 0) out vec2 uv;
           void main() {
               vec2 p = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
-              uv = p;
               gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
           }
         fragment: |
@@ -769,7 +768,6 @@ operations:
               uint height;
               uint decode;
           } pc;
-          layout(location = 0) in vec2 uv;
           layout(location = 0) out vec4 outColor;
 
           vec3 unpack(uint px) {
@@ -779,12 +777,12 @@ operations:
               return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
           }
 
-          // Over-under: the left eye in the top half of the window, the right eye in the bottom.
+          // Over-under: the left eye in the top half of the window, the right eye in the bottom. The window
+          // is one eye wide and two high, and its pixels count from the top, as the eyes' rows do.
           void main() {
-              bool leftEye = uv.y < 0.5;
-              vec2 e = vec2(uv.x, fract(uv.y * 2.0));
-              uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
-              uint i = q.y * pc.width + q.x;
+              uvec2 f = uvec2(gl_FragCoord.xy);
+              bool leftEye = f.y < pc.height;
+              uint i = (f.y % pc.height) * pc.width + min(f.x, pc.width - 1u);
               vec3 rgb = unpack(leftEye ? pc.left.px[i] : pc.right.px[i]);
               // A 10-bit swapchain takes the encoded values as they are; an sRGB one is given them decoded.
               outColor = vec4(pc.decode == 1u ? srgbDecode(rgb) : rgb, 1.0);

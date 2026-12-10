@@ -7099,6 +7099,52 @@
         "public/docs/assets/agent_transcripts/stencil_bridges/sb_judge_code_.kt": "46f79b95c5acf01953d7f994d512940cebbbe97c4e70261d11c8f427d54c0b29"
       }
     },
+    "assets/agent_transcripts/stereo_particle_wall/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-10T00:31:31.609Z",
+      "channels": 1,
+      "file": "assets/web_publications/stereo_particle_wall/document/metadata.edn",
+      "files": {
+        "assets/web_publications/stereo_particle_wall/document/metadata.edn": "790a0907912d96006dc2d0449bd0ceb5fec0e7fba3406d46caa8ba5d59406982",
+        "assets/web_publications/stereo_particle_wall/document/outputs.json": "56a5f53a587c2352f5eb5c8a0c9d90efb53639699ab89d7f4081f0ea3a4caed2",
+        "assets/web_publications/stereo_particle_wall/outputs/0.html": "182b9fa71b32be89bd80a44a256aed6810121ca37898fc30f224dac3724214a1"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/stereo_particle_wall/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/stereo_particle_wall.yaml": "3429d7682ef9ee71bbae8aa621f39a23bb2e9bbd5aba4cfdcf810b2d4647c830",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/guides/multi_gpu-gpulink.md": "a3c347ae2c8d5f0960af7a5cabcffe694a5f194708c71e7f3980c126a9f91680",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/guides/multi_gpu-stereo-particles-one-card-per-eye.md": "ba87e677cdae815a2e21683e178a9472c3721763bc426feacc48f2f62cfae0b7",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/metadata.edn": "ab6631a5ebcd1e701627148b10a732b7f32a54f9ae135e67437767a91022d400",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_card_a_code_.kt": "6f260444791286739314066cf3f5d9cddbe6e571764282c42f9b3e8babad6e16",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_card_b_code_.kt": "a4eab3b969c8c63807002d7a4fdcb1c07aac83f288bc8cb8f4dafdecd4e64ec8",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_composite_code_.kt": "453bea5ce58bd7498f4834af3a5a2ffab12db092c0d7de0dccc06d00c81e424c",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_composite_fragment_.glsl": "39d0f62d02af3295973dc73d9b8d483403fdde373c69257e7e80826f9cddec1f",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_composite_vertex_.glsl": "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_eyes_code_.kt": "b0a00f788b3b8567b7b0eb9eb31825f16a868447371064ffa0753bb2c0347417",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_history_code_.kt": "82f4759dcac58fedaf2b04308b68c8ffef008e789254b2d6e56e7d69f92269f5",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_history_compute_.glsl": "e00f603326bc7d46812143cb6be60cfdba34e7d4f09326c654c9e6e1fbee0743",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_link_code_.kt": "8c8ee1568c9cd11ab5d6f7dc896c5a31f4e74226399d25138e7cb266b284fb3c",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_physics_code_.kt": "69d39f6156101a1eae127937e1177bb2a3bdf3e9505a9864eb7430cdb69fb7b4",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_physics_compute_.glsl": "07d9a1be0a1b711406b292ca10ba9d29d5b446979630bac194b2dc0312366273",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_points_code_.kt": "722d0a143cf1b74bd815c3d42aa053acfe76ea17e63726e34ae0fdd37ce0ff03",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_points_fragment_.glsl": "407316d19bd0631a3052208d11166d7c44feda2f29f4780c2a3009ffa31ec4e1",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_points_vertex_.glsl": "dd6c5ea07941f73c28e350b638939981f1f9a53f62c344c5e61d45b8c59dfdcd",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_report_code_.kt": "bd90159d28dd5cf710e1dda98366f39204c7a1ed04445425f7e5b5ad381e5db8",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_settings_code_.kt": "05eb97dbf083410e6fd3bfd71517f529164f915cd6d9986c44b8f13e9ed58dd8",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_code_.kt": "d2f2dfa996a9871a40b34eae29dfad6258f1973256dc8c006540bc853d21aeba",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_fragment_.glsl": "e7a0930e96898a6da26e7d5ec0c9245f44fabe0ab95106152bfc5fac1ae3936c",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_vertex_.glsl": "6a8d688b74f48c4660564f925a0ddb954848dbaabf2d30824b995fce6a768da1",
+        "public/docs/assets/multi_gpu/stereo-particles.png": "0159f022c03695923d4dbaaec77172657e62fa1702f6119496d7167c7deb168c",
+        "public/docs/multi_gpu.md#capture-box=stereo_wall_card_a": "4f5431ce7e3e8c788b76f88a5dc67b0bf82b5004932bfc85dd86c5823d55854a"
+      },
+      "supplementalSources": [
+        "public/docs/assets/multi_gpu/stereo-particles.png",
+        "public/docs/multi_gpu.md#capture-box=stereo_wall_card_a"
+      ]
+    },
     "assets/agent_transcripts/stereo_rtt_composite/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:32:20.716Z",
@@ -7640,6 +7686,36 @@
         "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_splits_code_.kt": "72e9bd5603b62468efce998073c36779c9e923bffc26647aac51ab7c967606e9",
         "public/docs/assets/agent_transcripts/vmeans_clustering/vmeans_steps_code_.kt": "bcd56844c29bdfe66a71ea6097ae24a00ca9dc48fa92b6acb07203b366359e2c"
       }
+    },
+    "assets/agent_transcripts/wall_test_card/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-10T00:31:28.569Z",
+      "channels": 1,
+      "file": "assets/web_publications/wall_test_card/document/metadata.edn",
+      "files": {
+        "assets/web_publications/wall_test_card/document/metadata.edn": "4d1396697969c0c63c04f73bbf4c57891745ea133baacd406a5dd1422f75d3ba",
+        "assets/web_publications/wall_test_card/document/outputs.json": "4faf40cae6d527bb216141985152696bbee39b3956d4dc48301741ae8f1d5c91",
+        "assets/web_publications/wall_test_card/outputs/0.html": "c3177ed5506030d750e63371948af42aa1dbcf9a460c8c24594da81c9039fe83"
+      },
+      "kinds": [
+        "native-image"
+      ],
+      "outputs": "assets/web_publications/wall_test_card/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/wall_test_card.yaml": "d7b8136dc1b54375f6de737339036016fda0e29fef8f72bff772c05b063f1a77",
+        "public/docs/assets/agent_transcripts/wall_test_card/guides/multi_gpu-a-test-card-for-the-wall.md": "492b5ffc2ab6c4c1b7796f3372feeeb772211c90bfebf4a7e8403a43b06e62d6",
+        "public/docs/assets/agent_transcripts/wall_test_card/metadata.edn": "2276850bd9b581f88dbbf2ffc25dd86adf4585006637d489f50656113990d219",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_code_.kt": "478a74b62629a155dbe1cd5c47e4865b56c18fb7efc42c1cf56678ab1f9b3c18",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "53b227c10b8a2b6277535c7bcf35edd426cd932fac8d48447695a53313741a1e",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_vertex_.glsl": "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_wall_code_.kt": "078863b8ecd2c5bd47c1e4ccbfd591028eae0300646bab946eeda8d309edfa12",
+        "public/docs/assets/multi_gpu/wall-test-card.png": "5630ecd668d99f4f4b9b465a285fd975684dc1dbb9150c59a2f83ed81a420ffa",
+        "public/docs/multi_gpu.md#capture-box=wall_test_card_wall": "1e8da3fc3612eaa834d0946f9211fbf2fcb340135eb934e46d9dd2331f71b274"
+      },
+      "supplementalSources": [
+        "public/docs/assets/multi_gpu/wall-test-card.png",
+        "public/docs/multi_gpu.md#capture-box=wall_test_card_wall"
+      ]
     },
     "assets/agent_transcripts/waveform_morph_studies/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",

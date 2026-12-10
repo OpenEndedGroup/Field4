@@ -1,6 +1,8 @@
 @file:afield.runtime.completion.CompletionCategory("Internal")
 package afield.media.reconstruction
 
+import afield.math.statistics.median
+import afield.math.statistics.QuantileMethod
 import afield.document.graph.Box
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.Target
@@ -29,7 +31,7 @@ import kotlin.system.exitProcess
  */
 object OidnComputeSpike {
     private fun ms(t0: Long)=(System.nanoTime()-t0)/1e6
-    private fun median(v: List<Double>)=v.sorted().let { if(it.isEmpty()) Double.NaN else it[it.size/2] }
+    private fun median(v: List<Double>)=v.median(QuantileMethod.HIGHER)
     class Capture(val color: FloatArray,val albedo: FloatArray,val normal: FloatArray,val vulkan: FloatArray,val texture: FloatArray,val scale: Float)
 
     /** The box-facing path: install beside an installed tracer, denoise at N samples, show through `tracer.output`. */

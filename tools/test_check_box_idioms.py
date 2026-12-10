@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -524,3 +526,66 @@ class HelperAdoptionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MathNameShadowTests(unittest.TestCase):
+    PATH = "public/docs/page.md"
+
+    def rules(self, code: str) -> list[tuple[int, str]]:
+        f = Fixture({self.PATH: f"```kotlin\n{code}\n```\n"})
+        try:
+            return [(x.line, x.rule) for x in idioms.process(self.PATH, f.root, fix=False)
+                    if x.rule == "math-name-shadow"]
+        finally:
+            f.close()
+
+    def test_a_local_value_named_like_the_math_function_it_calls_is_blocking(self):
+        # The planted case: evolving_creatures.md's ground line was `val floor = fline { ... floor(x) ... }`.
+        code = "val floor = fline {\n    for (x in floor(c.x).toInt()..3) moveTo(x, 0)\n}"
+        self.assertEqual(self.rules(code), [(2, "math-name-shadow")])
+        f = Fixture({self.PATH: f"```kotlin\n{code}\n```\n"})
+        try:
+            self.assertEqual(f.run(), 1)
+        finally:
+            f.close()
+
+    def test_a_local_fun_counts_only_when_called_with_the_math_arity(self):
+        self.assertEqual(self.rules("fun round() = brush()\nstroke(round())"), [])
+        self.assertEqual(self.rules("fun exp(u: V, t: Double, k: Double) = u\nexp(u, 1.0, k)"), [])
+        self.assertEqual(self.rules("fun min(a: Double, b: Double) = a\nval m = min(x, y)"), [(2, "math-name-shadow")])
+
+    def test_a_shadowing_name_never_called_and_member_calls_pass(self):
+        self.assertEqual(self.rules("val min = range.min!!\nval max = range.max!!\nprintln(max - min)"), [])
+        self.assertEqual(self.rules("val log = mutableListOf<String>()\nlog.add(\"x\")\nlog(\"y\").size"), [(2, "math-name-shadow")])
+        self.assertEqual(self.rules("val floor = 0.0\nval y = kotlin.math.floor(x)"), [])
+
+    def test_inside_with_functions_the_names_are_not_kotlin_math(self):
+        self.assertEqual(self.rules("with(Functions) {\n    val sin = 1.0\n    sin(sin)\n}"), [])
+
+
+class RootTests(unittest.TestCase):
+    def test_absolute_paths_under_the_root_are_checked_not_dropped(self):
+        # Before 2026-12-10 an absolute path fell out of the scope and the run reported "clean".
+        f = Fixture({"public/docs/a.md": "```kotlin\nval r = Box.context.get()!!\n```\n"})
+        try:
+            self.assertEqual(f.run("--paths", str(f.root / "public/docs/a.md")), 1)
+        finally:
+            f.close()
+
+    def test_a_path_outside_the_root_is_a_usage_error(self):
+        f = Fixture({"public/docs/a.md": "```kotlin\nval a = 1\n```\n"})
+        try:
+            self.assertEqual(f.run("--paths", str(idioms.REPO_ROOT / "public/docs/index.md")), 2)
+        finally:
+            f.close()
+
+    def test_a_root_elsewhere_checks_that_tree_not_this_checkout(self):
+        f = Fixture({"public/docs/a.md": "```kotlin\nval r = Box.context.get()!!\n```\n"})
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(f.run(), 1)
+            self.assertIn("public/docs/a.md:2:", out.getvalue())
+            self.assertNotIn("evolving_creatures", out.getvalue())
+        finally:
+            f.close()

@@ -1,5 +1,7 @@
 package afield.simulation.agents
 
+import afield.math.statistics.quantile
+import afield.math.statistics.QuantileMethod
 import afield.media.image.Img
 import kotlin.math.PI
 import kotlin.math.abs
@@ -610,8 +612,7 @@ class OrbitRadii {
     /** The [q] quantile (`0..1`) of the recorded distances. */
     fun quantile(q: Double): Double {
         require(samples.isNotEmpty()) { "no samples yet" }
-        val sorted = samples.sorted()
-        return sorted[((sorted.size - 1) * q.coerceIn(0.0, 1.0)).roundToInt()]
+        return samples.quantile(q.coerceIn(0.0, 1.0), QuantileMethod.NEAREST)
     }
 
     /** Median recorded distance. */

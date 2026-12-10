@@ -2349,11 +2349,11 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderFieldQuantileWarpSmokeTest { #shaderfieldquantilewarpsmoketest-kt-shaderfieldquantilewarpsmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L23)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L24)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L26) |  |
+| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L27) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 
@@ -2415,13 +2415,13 @@ A Renderer torn down while other threads are rebuilding pipelines on its device.
 
 ### ShapeAsciiGpuSmoke { #shapeasciigpusmoke-kt-shapeasciigpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ShapeAsciiGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L63)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShapeAsciiGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L66)
 
 Runs the GPU matcher of `ascii_shape.md` on a real renderer and checks it against the CPU.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shapeasciigpusmoke-kt--shapeasciigpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L81) |  |
+| <a id="shapeasciigpusmoke-kt--shapeasciigpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L84) |  |
 
 ## SlugRenderSmoke.kt { #slugrendersmoke-kt }
 
