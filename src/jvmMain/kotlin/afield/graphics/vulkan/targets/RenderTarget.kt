@@ -57,6 +57,12 @@ class RenderTarget(
     /** Targets rendered before any of this one's render-pass work, by name — where an upload or streaming copy goes, since a transfer cannot be recorded inside dynamic rendering. */
     var preTargets = mutableMapOf<String, Target>()
 
+    /** [others] in the order they render: insertion order, each [RendersAfter] entry moved behind its target. */
+    fun othersInOrder(): Collection<Target> {
+        orderRendersAfter(others)
+        return others.values
+    }
+
     @JvmName("plusAssign")
     operator fun plusAssign(m : Pair<String, ModulePointer>) {
         if (m.first in modules) modules.remove(m.first) // allow reordering
@@ -332,8 +338,7 @@ class RenderTarget(
         }
 
         // Render any chained targets after we've finished this one, each RendersAfter pass after its target.
-        orderRendersAfter(others)
-        renderTargetsCarrying(command, others.values, index)
+        renderTargetsCarrying(command, othersInOrder(), index)
     }
 
     private fun setViewportAndScissor(cmd: VkCommandBuffer, rect: Rect, stack: MemoryStack) {

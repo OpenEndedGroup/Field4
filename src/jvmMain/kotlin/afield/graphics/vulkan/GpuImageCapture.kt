@@ -65,6 +65,18 @@ internal object GpuImageCapture {
                 put(r, g, b, a)
             }
 
+            // 10-bit unorm, as a 10-bit swapchain is: the values are already display-encoded, so each
+            // channel keeps its top eight bits.
+            VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+            VK_FORMAT_A2R10G10B10_UNORM_PACK32 -> repeat(pixelCount) {
+                val px = staging.getInt()
+                val low = ((px ushr 2) and 0xff).toByte()
+                val g = ((px ushr 12) and 0xff).toByte()
+                val high = ((px ushr 22) and 0xff).toByte()
+                val a = (((px ushr 30) and 3) * 85).toByte()
+                if (format == VK_FORMAT_A2B10G10R10_UNORM_PACK32) put(low, g, high, a) else put(high, g, low, a)
+            }
+
             VK_FORMAT_R16G16B16A16_SFLOAT -> repeat(pixelCount) {
                 put(
                     linearFloatChannelToSrgbByte(halfFloatToFloat(staging.getShort())),
