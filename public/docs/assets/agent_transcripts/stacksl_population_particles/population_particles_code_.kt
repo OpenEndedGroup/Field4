@@ -38,7 +38,9 @@ prop<Int>(particleCount) = N
 
 // Left: speed, spread evenly over the palette by its rank among all the speeds.
 module.speed = "input z rank palette saturate"
-// Right: the fastest tenth white, the rest dim. Try ".z>p50" or "input z zscore 0.3 * 0.5 + saturate",
-// or, with the memory above, "0.08 white input z rank 0.9 0.8 latch select" (white from the 90th
-// percentile until below the 80th) or "input .z>p90 1 0.05 follow" (lit when fast, fading as it slows).
+/*
+Right: the fastest tenth white, the rest dim. Try ".z>p50" or "input z zscore 0.3 * 0.5 + saturate",
+or, with the memory above, "0.08 white input z rank 0.9 0.8 latch select" (white from the 90th
+percentile until below the 80th) or "input .z>p90 1 0.05 follow" (lit when fast, fading as it slows).
+*/
 module.color = "0.08 white input .z>p90 select"
