@@ -7689,12 +7689,12 @@
     },
     "assets/agent_transcripts/wall_test_card/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-10T00:31:28.569Z",
+      "capturedAt": "2026-12-10T01:24:37.298Z",
       "channels": 1,
       "file": "assets/web_publications/wall_test_card/document/metadata.edn",
       "files": {
-        "assets/web_publications/wall_test_card/document/metadata.edn": "4d1396697969c0c63c04f73bbf4c57891745ea133baacd406a5dd1422f75d3ba",
-        "assets/web_publications/wall_test_card/document/outputs.json": "4faf40cae6d527bb216141985152696bbee39b3956d4dc48301741ae8f1d5c91",
+        "assets/web_publications/wall_test_card/document/metadata.edn": "7f0ae6affaff6dfddc8d2e8d1b42ef9eef02c91707177233d3ffbfb8741d087c",
+        "assets/web_publications/wall_test_card/document/outputs.json": "1129f0e50c1f48ca0511a352c317901dc5117d10f3ba1620025d7b2affb4ea7a",
         "assets/web_publications/wall_test_card/outputs/0.html": "c3177ed5506030d750e63371948af42aa1dbcf9a460c8c24594da81c9039fe83"
       },
       "kinds": [
@@ -7702,11 +7702,11 @@
       ],
       "outputs": "assets/web_publications/wall_test_card/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/wall_test_card.yaml": "d7b8136dc1b54375f6de737339036016fda0e29fef8f72bff772c05b063f1a77",
+        "dev_docs/agents/transcripts/wall_test_card.yaml": "02f7155bbcaa9392430b76df601a4050cd86f86beaf6069d7e1eba2344b83794",
         "public/docs/assets/agent_transcripts/wall_test_card/guides/multi_gpu-a-test-card-for-the-wall.md": "492b5ffc2ab6c4c1b7796f3372feeeb772211c90bfebf4a7e8403a43b06e62d6",
-        "public/docs/assets/agent_transcripts/wall_test_card/metadata.edn": "2276850bd9b581f88dbbf2ffc25dd86adf4585006637d489f50656113990d219",
-        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_code_.kt": "478a74b62629a155dbe1cd5c47e4865b56c18fb7efc42c1cf56678ab1f9b3c18",
-        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "53b227c10b8a2b6277535c7bcf35edd426cd932fac8d48447695a53313741a1e",
+        "public/docs/assets/agent_transcripts/wall_test_card/metadata.edn": "323b05da6558a1194d0335a976b0d946c1a71515967a104fd6d4f3c5e80ed8b4",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_code_.kt": "75a2703a6deed8efcea8fa5ea31edfe2bcd46fe147f9e9454da67b8054d19d3d",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "64908539b5f1fead68e97e1b2cff1d7ed0dd219184d880396efe8c75022db2dd",
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_vertex_.glsl": "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a",
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_wall_code_.kt": "078863b8ecd2c5bd47c1e4ccbfd591028eae0300646bab946eeda8d309edfa12",
         "public/docs/assets/multi_gpu/wall-test-card.png": "5630ecd668d99f4f4b9b465a285fd975684dc1dbb9150c59a2f83ed81a420ffa",

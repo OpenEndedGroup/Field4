@@ -11,6 +11,11 @@ shows the frame number: the bar should cross output edges without a break or a t
 The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
 shows about 26 steps in it, a 10-bit one about 102.
 
+Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
+outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the
+shader; the lower, marked 10, is sent as it is. On the wall at depth 30 the upper shows bands about
+100 pixels wide and the lower bands a quarter of that; on an 8-bit path they look the same.
+
 The card is this box's `fragment` property (open it with the editor's property switcher, `f1` or
 `ctrl-P`); edit it and reload (`alt-r`).
 */
