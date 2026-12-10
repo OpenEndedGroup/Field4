@@ -708,6 +708,9 @@ object MacroRegistry {
         callRewrite["fieldStatsHere"] = { box, id, args ->
             box.macro_fieldStatsHere(args)
         }
+        callRewrite["stateHere"] = { box, id, args ->
+            box.macro_stateHere(args)
+        }
         callRewrite["shadertoyHere"] = { box, id, args ->
             box.macro_shadertoyHere(args)
         }

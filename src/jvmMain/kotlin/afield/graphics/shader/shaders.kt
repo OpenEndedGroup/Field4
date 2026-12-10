@@ -156,6 +156,7 @@ import afield.runtime.macros.stripPreambleSupplierTag
 import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompileResult
 import afield.lang.stacksl.StackSLPopulationOptions
+import afield.lang.stacksl.StackSLStateOptions
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLSeverity
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -441,6 +442,13 @@ var Box._fieldProbeAutoController by Delegation<ShaderFieldAutoController?>()
  * [Box.useFieldStats] (consumer).
  */
 var Box._fieldStatsBinding by Delegation<ShaderFieldStatsBinding?>()
+
+/**
+ * The box's per-invocation state block, from [Box.stateHere]: where its `stack.auto` slots' `<<name`,
+ * `>>name`, `latch`, `follow`, `age` and `rising` keep their registers. A slot that uses one in a box
+ * without a block is refused with the call to add.
+ */
+var Box._invocationState by Delegation<ShaderInvocationState?>()
 
 // `once.vertex { ... }` / `once.fragment { ... }` etc. seed a box's shader-source property once,
 // mirroring `once.renderer { window = Window(...); Renderer(window) }`. `moduleHere { }` builds its
@@ -821,6 +829,34 @@ private fun shaderRecordedChannels(box: Box): Set<Int> {
         literalRecordVec4Channel.findAll(source).flatMap { m -> (0..3).map { m.groupValues[1].toInt() + it } }
 }
 
+/**
+ * Where [box]'s slot [slot] keeps the state its `<<name`, `>>name`, `latch`, `follow`, `age` and `rising`
+ * ask for: registers of the box's own `stateHere` block, or a refusal saying what is missing. Null when
+ * the box has no block, which the compiler reports as "call stateHere".
+ */
+private fun stackAutoState(box: Box?, slot: String, stage: ShaderKind?): StackSLStateOptions? {
+    val state = box?._invocationState ?: return null
+    if (stage != null && stage !in INVOCATION_STATE_STAGES) return StackSLStateOptions(
+        { null },
+        refusal = "state words keep state per invocation in compute, vertex, fragment, mesh and task shaders, " +
+            "not in a ${stage.name.lowercase().removeSuffix("_shader").replace('_', ' ')} shader."
+    )
+    return StackSLStateOptions(
+        register = { name -> state.register(slot, name) },
+        exhausted = { state.registersExhaustedMessage(slot) }
+    )
+}
+
+/** Tell [box]'s state block which registers [slot]'s program now keeps, or that its compile failed. */
+private fun stackAutoStateSettled(box: Box?, slot: String, result: StackSLCompileResult?) {
+    val state = box?._invocationState ?: return
+    when {
+        result == null -> state.registersCompiled(slot, emptySet())
+        result.ok -> state.registersCompiled(slot, result.analysis.stateRegisters.map { it.name }.toSet())
+        else -> state.registersRolledBack(slot)
+    }
+}
+
 /** Tell [box]'s stats block how many populations [slot]'s program now holds, or that its compile failed. */
 private fun stackAutoPopulationsSettled(box: Box?, slot: String, result: StackSLCompileResult?) {
     val binding = box?._fieldStatsBinding?.takeIf { it.producer } ?: return
@@ -835,9 +871,18 @@ private fun stackAutoPopulationsSettled(box: Box?, slot: String, result: StackSL
  * population. The include is guarded, so a shader that includes `fieldStats` itself as well still
  * compiles. */
 private fun withPopulationInclude(box: Box?, result: StackSLCompileResult, glsl: String, stage: ShaderKind?): String {
-    if (result.analysis.populations.isEmpty()) return glsl
-    val stats = box?._fieldStatsBinding?.stats ?: return glsl
-    return stats.includeSource(producer = true, stage = stage) + "\n" + glsl
+    val withState = withStateInclude(box, result, glsl, stage)
+    if (result.analysis.populations.isEmpty()) return withState
+    val stats = box?._fieldStatsBinding?.stats ?: return withState
+    return stats.includeSource(producer = true, stage = stage) + "\n" + withState
+}
+
+/** [glsl] with the box's state include for [stage] in front when the program keeps state. Guarded, so
+ * two slots of one shader share one copy. */
+private fun withStateInclude(box: Box?, result: StackSLCompileResult, glsl: String, stage: ShaderKind?): String {
+    if (result.analysis.stateRegisters.isEmpty()) return glsl
+    val state = box?._invocationState ?: return glsl
+    return state.includeSource(stage) + "\n" + glsl
 }
 
 /**
@@ -858,6 +903,7 @@ private fun compileStackAutoShaderFunctionReporting(
     target.entrypoint?.let(::validateStackAutoEntrypointName)
     if (source.isBlank()) {
         stackAutoPopulationsSettled(box, name, null)
+        stackAutoStateSettled(box, name, null)
         return defaultStackAutoShaderFunction(name) to null
     }
 
@@ -872,11 +918,13 @@ private fun compileStackAutoShaderFunctionReporting(
             declareSamplers = false,
             externalizeConstants = false,
             sampleTextures = listOf(target.sampleTexture),
-            populations = stackAutoPopulations(box, name, stage)
+            populations = stackAutoPopulations(box, name, stage),
+            state = stackAutoState(box, name, stage)
         )
     )
 
     stackAutoPopulationsSettled(box, name, result)
+    stackAutoStateSettled(box, name, result)
     if (result.ok) return withPopulationInclude(box, result, result.glsl, stage) to stackAutoReportFor(name, result)
 
     val diagnostics = result.diagnostics
@@ -1005,10 +1053,12 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     if (source.isBlank()) {
         StackAutoNumbers.baked(box, name, source)
         stackAutoPopulationsSettled(box, name, null)
+        stackAutoStateSettled(box, name, null)
         return block + defaultStackAutoShaderFunction(name)
     }
     val populations = stackAutoPopulations(box, name, kind)
-    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations)
+    val state = stackAutoState(box, name, kind)
+    val live = StackAutoNumbers.compileLive(name, source, target.sampleTexture, target.entrypoint, populations, state)
     if (live == null) {
         // More numbers than the block holds: compiled as it always was, numbers baked in.
         val (glsl, report) = compileStackAutoShaderFunctionReporting(target, source, box, kind)
@@ -1018,6 +1068,7 @@ private fun liveStackAutoShaderFunctionFor(box: Box, target: StackAutoShaderTarg
     }
     val (glsl, result) = live
     stackAutoPopulationsSettled(box, name, result)
+    stackAutoStateSettled(box, name, result)
     if (!result.ok) {
         val diagnostics = result.diagnostics.filter { it.severity == StackSLSeverity.ERROR }.ifEmpty { result.diagnostics }.joinToString("\n") { it.toString() }
         throw IllegalArgumentException("Unable to compile stack.auto.${target.key}:\n$diagnostics")
@@ -1745,6 +1796,101 @@ fun Box.macro_fieldStatsHere(args: List<String>): Insert {
 fun Box.useFieldStats(stats: ShaderFieldStats): ShaderFieldStats {
     _fieldStatsBinding = ShaderFieldStatsBinding(stats, producer = false)
     return stats
+}
+
+/**
+ * Allocate this box's per-invocation state block, where its `stack.auto` slots keep state from one frame
+ * to the next: `<<name` and `>>name`, and `latch`, `follow`, `age` and `rising`.
+ *
+ * Call it before the module, as `fieldStatsHere` is: `val state = stateHere(capacity = 1_000_000)`. The
+ * capacity is how many invocations keep state — the dispatch's size for a compute shader, the vertex
+ * count for a vertex shader, the target's width × height for a fragment shader — and the block takes
+ * 40 bytes per invocation per register, 160 MiB for a million invocations and the default four
+ * registers.
+ *
+ * This is a **macro**, like [Box.fieldStatsHere], so the block exists before the module in the same code
+ * compiles its slots; every argument has to be an integer literal. Calling it again with the same numbers
+ * keeps the block, and the state in it.
+ *
+ * @param capacity how many invocation ids keep state, `0 until capacity`
+ * @param registers how many registers the box's slots share, 1..64
+ * @param descriptorSet descriptor set holding both state buffers
+ * @param binding SSBO binding of the register buffer
+ * @param statusBinding SSBO binding of the small status buffer ids past the capacity are reported in
+ */
+fun Box.stateHere(
+    capacity: Int,
+    registers: Int = 4,
+    descriptorSet: Int = 0,
+    binding: Int = INVOCATION_STATE_DEFAULT_BINDING,
+    statusBinding: Int = INVOCATION_STATE_DEFAULT_STATUS_BINDING
+): ShaderInvocationState = _stateHere(capacity, registers, descriptorSet, binding, statusBinding)
+
+/**
+ * The real work behind [Box.stateHere], what the macro rewrites the call to. Keeps the box's existing
+ * block when every number matches, so re-running the box keeps its state; any change makes a fresh,
+ * empty block.
+ */
+fun Box._stateHere(
+    capacity: Int,
+    registers: Int = 4,
+    descriptorSet: Int = 0,
+    binding: Int = INVOCATION_STATE_DEFAULT_BINDING,
+    statusBinding: Int = INVOCATION_STATE_DEFAULT_STATUS_BINDING
+): ShaderInvocationState {
+    _invocationState?.takeIf {
+        it.box === this &&
+            it.capacity == capacity &&
+            it.registers == registers &&
+            it.descriptorSet == descriptorSet &&
+            it.binding == binding &&
+            it.statusBinding == statusBinding
+    }?.let { return it }
+    return ShaderInvocationState(this, capacity, registers, descriptorSet, binding, statusBinding)
+        .also { _invocationState = it }
+}
+
+/**
+ * Macro expansion for `stateHere(...)`: allocate the block now, at expansion time, so a module in the same
+ * code compiles its slots against it, and rewrite the call to [Box._stateHere]. Every argument must be an
+ * integer literal; underscores are fine (`1_000_000`).
+ */
+fun Box.macro_stateHere(args: List<String>): Insert {
+    val call = args.joinToString("").trim()
+    val body = call.removePrefix("(").removeSuffix(")").trim()
+    val values = linkedMapOf<String, Int?>(
+        "capacity" to null,
+        "registers" to 4,
+        "descriptorSet" to 0,
+        "binding" to INVOCATION_STATE_DEFAULT_BINDING,
+        "statusBinding" to INVOCATION_STATE_DEFAULT_STATUS_BINDING
+    )
+    val positionalNames = values.keys.toList()
+    var positionalIndex = 0
+    body.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { argument ->
+        val (name, valueText) = if ('=' in argument) {
+            argument.substringBefore('=').trim() to argument.substringAfter('=').trim()
+        } else {
+            require(positionalIndex < positionalNames.size) { "stateHere has too many positional arguments." }
+            positionalNames[positionalIndex++] to argument
+        }
+        require(name in values) { "Unknown stateHere argument '$name'." }
+        values[name] = valueText.replace("_", "").toIntOrNull()
+            ?: throw IllegalArgumentException(
+                "stateHere argument '$name' must be an integer literal, so the module's slots can compile against the block."
+            )
+    }
+    val capacity = requireNotNull(values["capacity"]) {
+        "stateHere needs a capacity: how many invocations keep state, for example stateHere(capacity = 1_000_000)."
+    }
+    _stateHere(
+        capacity = capacity,
+        registers = values.getValue("registers")!!,
+        descriptorSet = values.getValue("descriptorSet")!!,
+        binding = values.getValue("binding")!!,
+        statusBinding = values.getValue("statusBinding")!!
+    )
+    return Insert(here = "_stateHere$call")
 }
 
 /**
@@ -2485,6 +2631,17 @@ private fun attachFieldProbe(box: Box, parameters: Parameters) {
         parameters.ssboResolver = { requested ->
             when (requested.name) {
                 in FIELD_STATS_BUFFER_NAMES -> binding.stats.bufferFor(requested.name, parameters.renderer)
+                else -> previousResolver(requested)
+            }
+        }
+    }
+
+    box._invocationState?.let { state ->
+        parameters.invocationState = state
+        val previousResolver = parameters.ssboResolver
+        parameters.ssboResolver = { requested ->
+            when (requested.name) {
+                in INVOCATION_STATE_BUFFER_NAMES -> state.bufferFor(requested.name, parameters.renderer)
                 else -> previousResolver(requested)
             }
         }
@@ -3851,7 +4008,7 @@ private suspend fun updateShader(box: Box, key: ShaderReloadKey, generation: Lon
             vi,
             fi
         )
-        if (!abiCheck.compatible && box._fieldStatsBinding?.producer == true &&
+        if (!abiCheck.compatible && (box._fieldStatsBinding?.producer == true || box._invocationState != null) &&
             fieldStatsBuffersChangedAcross(
                 listOf(current.parameters.vertexIntrospection ?: current.vi, current.parameters.fragmentIntrospection ?: current.fi),
                 listOf(vi, fi)
@@ -4322,7 +4479,7 @@ fun reloadComputeShader(box: Box): Boolean {
 
 /** [fieldStatsBuffersChanged] over a pipeline's stages together: the buffers any stage declares. */
 private fun fieldStatsBuffersChangedAcross(before: List<Introspection>, after: List<Introspection>): Boolean {
-    val statsBuffers = FIELD_STATS_BUFFER_NAMES
+    val statsBuffers = FIELD_STATS_BUFFER_NAMES + INVOCATION_STATE_BUFFER_NAMES
     fun declared(stages: List<Introspection>) = stages.map { stage -> stage.ssbo.map { it.name }.toSet() }
     val a = declared(before)
     val b = declared(after)
@@ -4330,9 +4487,10 @@ private fun fieldStatsBuffersChangedAcross(before: List<Introspection>, after: L
     return changed.isNotEmpty() && changed.all { it in statsBuffers }
 }
 
-/** True when the storage buffers [before] and [after] declare differ, and differ only by fieldStats's. */
+/** True when the storage buffers [before] and [after] declare differ, and differ only by the fieldStats and
+ * state blocks' buffers, which a slot brings with it when it starts measuring a population or keeping state. */
 private fun fieldStatsBuffersChanged(before: Introspection, after: Introspection): Boolean {
-    val statsBuffers = FIELD_STATS_BUFFER_NAMES
+    val statsBuffers = FIELD_STATS_BUFFER_NAMES + INVOCATION_STATE_BUFFER_NAMES
     val a = before.ssbo.map { it.name }.toSet()
     val b = after.ssbo.map { it.name }.toSet()
     val changed = (a - b) + (b - a)
@@ -4366,7 +4524,7 @@ private suspend fun updateComputeShader(box: Box, key: ShaderReloadKey, generati
         current.parameters.computeIntrospection ?: current.ci,
         ci
     )
-    if (!abiCheck.compatible && box._fieldStatsBinding?.producer == true &&
+    if (!abiCheck.compatible && (box._fieldStatsBinding?.producer == true || box._invocationState != null) &&
         fieldStatsBuffersChanged(current.parameters.computeIntrospection ?: current.ci, ci)
     ) {
         // A slot's population words (`rank`, `.>p75`, …) bring the box's fieldStats buffers with them, so

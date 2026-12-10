@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-258 source file(s), 836 public symbol(s), 379 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+259 source file(s), 838 public symbol(s), 380 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -1916,6 +1916,20 @@ Example demonstrating the usage of ImageReducer utility class.
 | <a id="imagereducerexample-kt--imagereducerexample--runonce"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runOnce</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L25) | Example 1: "Just do it once" - synchronous one-shot execution |
 | <a id="imagereducerexample-kt--imagereducerexample--runperframe"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runPerFrame</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L47) | Example 2: "Do it every frame" - install into RenderTarget.others |
 | <a id="imagereducerexample-kt--imagereducerexample-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L78) |  |
+
+## InvocationStateGpuSmoke.kt { #invocationstategpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/InvocationStateGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/)
+
+### InvocationStateGpuSmoke { #invocationstategpusmoke-kt-invocationstategpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">InvocationStateGpuSmoke</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L41)
+
+StackSL state words on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="invocationstategpusmoke-kt--invocationstategpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L46) |  |
 
 ## KeyframeSweepDemo.kt { #keyframesweepdemo-kt }
 
