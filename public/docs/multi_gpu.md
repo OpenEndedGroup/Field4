@@ -245,7 +245,7 @@ right += r named "trails"
 ```
 
 Each mesh reads its own card's buffers: card A's the particles it simulated and the rings it
-built, card B's the copies. Reloading the box's shader (`alt-r`) reloads both modules.
+built, card B's the copies. Reloading the box's shader (++alt+r++) reloads both modules.
 
 The particles carry the simulation step they are at in their header. `physics` writes it, and
 `history` reads it from the particles rather than from a counter of its own, so card B's rings are
@@ -364,7 +364,7 @@ X.
 
 `moduleHere(parameters(card) { … })` and `computeModuleHere(parameters(card) { … })` build the
 box's module on `card`. A box can call them once for each card: each call makes a module from the
-same shader properties, and *Reload Shader* (`alt-r`) reloads every one. `Mesh(card, module)` and
+same shader properties, and *Reload Shader* (++alt+r++) reloads every one. `Mesh(card, module)` and
 `ComputeMesh(card, module)` make meshes on that card, in that module. Add a graphics module to a
 card's window with `card += module`, a compute module to its compute pass with
 `card += "name" to module`, and either to a render-to-texture with `target += "name" to module`.
