@@ -111,12 +111,12 @@ def manifold_library_path(repo_root: Path) -> Path:
 
     Deliberately shaped differently from [ceres_library_path], because the two
     optional native dependencies are: the Ceres wrapper is built into `build/` by a
-    task in this repo, so there is exactly one path to check. Manifold is installed
+    task in this repo, so there is exactly one path to check. Manifold is usually installed
     by a package manager, so this walks the same candidate list `ManifoldLibrary`
     does and returns the first hit — falling back to the first candidate so the
-    "missing" message names a plausible place rather than nothing. `repo_root` is
-    unused for the same reason, and is kept so every entry in
-    NATIVE_PREREQUISITES has one signature.
+    "missing" message names a plausible place rather than nothing. The last candidate
+    is where `./gradlew buildManifoldNative` installs it when there is no package
+    (Ubuntu 26.04).
     """
     override = os.environ.get("AFIELD_MANIFOLD_LIBRARY", "").strip()
     if override:
@@ -133,6 +133,7 @@ def manifold_library_path(repo_root: Path) -> Path:
             "/usr/lib/aarch64-linux-gnu",
         ]
     candidates = [Path(root, name) for root in roots]
+    candidates.append(repo_root / "build" / "field-manifold" / "install" / "lib" / name)
     return next((c for c in candidates if c.exists()), candidates[0])
 
 
@@ -522,7 +523,7 @@ def loris_executable_path(repo_root: Path) -> Path:
 NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     "loris": (loris_executable_path, "./gradlew buildLorisNative"),
     "ceres": (ceres_library_path, "./gradlew buildCeresRedistributable"),
-    "manifold": (manifold_library_path, "brew install manifold"),
+    "manifold": (manifold_library_path, "./gradlew buildManifoldNative"),
     "solidcraft": (solidcraft_library_path, "./gradlew buildSolidCraftNative"),
     "tetgen": (tetgen_library_path, "./gradlew buildTetgenNative"),
     "opennurbs": (opennurbs_library_path, "./gradlew buildOpenNurbsNative"),
@@ -545,11 +546,7 @@ NATIVE_PREREQUISITES: dict[str, tuple[Any, str]] = {
     "browser-bridge": (browser_bridge_library_path, "./gradlew buildFieldBrowserBridge"),
     "electron-runtime": (electron_runtime_path, "./gradlew electronInstall"),
     "dirt-samples": (dirt_samples_root_path, "./gradlew fetchDocsDirtSamples"),
-    "tiny-voca": (
-        tiny_voca_model_path,
-        "run any speak(...) once to fetch it, e.g. uv run --project . --group backdoor python "
-        "tools/run_field_tests.py --id speech.tiny-voca.smoke",
-    ),
+    "tiny-voca": (tiny_voca_model_path, "./gradlew fetchDocsSpeechModels"),
     "steam-audio": (steam_audio_library_path, "./gradlew fetchSteamAudioNatives"),
     "jep": (
         jep_library_path,

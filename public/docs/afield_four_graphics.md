@@ -618,9 +618,9 @@ v.xy += particleShapeForce2D(b, 0.1, 0.02, false);
 For a rotated or moved shape, transform the particle into the shape's frame first and rotate the
 returned force back.
 
-To colour particles by where each one's speed falls among all of them, rather than against a speed
-you picked, give the compute shader a StackSL slot: `input z rank palette` ranks each particle
-against last frame's speeds, and `.z>p90` picks out the fastest tenth however fast that is.
+To colour particles by their speed relative to the rest, give the compute shader a StackSL slot.
+`input z rank palette` ranks each particle against last frame's speeds, and `.z>p90` picks out
+the fastest tenth as their speeds change.
 [A million particles](stacksl_examples.md#a-million-particles) runs that scene; the box needs a
 `fieldStatsHere(...)` block before `computeModuleHere`.
 
@@ -3191,10 +3191,10 @@ at 12. The task shader makes the cut again every frame, so moving the camera or 
 nothing on the CPU; `view.drawnTriangles()` makes the same cut on the CPU when you want the count,
 which is how the box prints it when the slider moves.
 
-A task or mesh shader can also measure what it handles: a StackSL slot in either stage records into
-the box's `fieldStats` block like a compute shader does, one value per invocation, and its population
-words compare each value with last frame's
-([In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader)).
+A task or mesh shader can measure what it handles too. A StackSL slot records one value per
+invocation in the box's `fieldStats` block, and population words compare each value with last
+frame's values. See [In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader)
+for another use of these words.
 
 ### A billion triangles { #cluster-lod-billion }
 

@@ -17,8 +17,8 @@
       "edited": false
     },
     "public/docs/afield_four_graphics.md": {
-      "blob": "ed3d62ce211eb3acce65bd412864075df2aae132",
-      "reviewed": "2026-12-05",
+      "blob": "98bfbb4275b0dcad64b59d16120458b0140bc024",
+      "reviewed": "2026-12-10",
       "edited": true
     },
     "public/docs/ai4_live_iframe.md": {
@@ -32,11 +32,15 @@
       "reviewed": "2026-12-05",
       "edited": false
     },
+    "public/docs/ai4_painting.md": {
+      "blob": "8167814b805b42b0c70257f3a64a6bb57bdcd2f2",
+      "reviewed": "2026-12-10",
+      "edited": true
+    },
     "public/docs/box_output.md": {
-      "blob": "ff34f1f61e42bdb77c4bf07374a02d173d21d7af",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/chain_kirigami_solid.md": {
       "blob": "0b839767241bfc7f762b33238f472d8177dd26e3",
@@ -56,14 +60,14 @@
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
     "public/docs/evolving_creatures.md": {
-      "blob": "842a117208d74e81a6e622959c2cd02b0cf7a73f",
-      "reviewed": "2026-12-04",
+      "blob": "e4f98eae56a44eb4205cd78f43eab74d21bfd96f",
+      "reviewed": "2026-12-10",
       "edited": false
     },
     "public/docs/explainer_teichmuller.md": {
-      "blob": "4cd17f8c6a68250fe89e2a2bde56e1cc5dbd321a",
-      "reviewed": "2026-12-04",
-      "edited": true
+      "blob": "3fc35f336b883e7c17b920a95e603cde001fa09e",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/files_and_paths.md": {
       "blob": "dc166f75319cfbd65049f862f655160d557928e1",
@@ -77,9 +81,9 @@
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
     "public/docs/funFeatures.md": {
-      "blob": "1776c17d995e04ec6bc683663ee49ad86551c976",
-      "reviewed": "2026-12-05",
-      "edited": true
+      "blob": "b921868d551bc039b9f570698e0cfb77c7bcd0db",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/kirigami.md": {
       "blob": "93e1ddf17ae9b754d3a0ddcaab7af455143b254f",
@@ -88,10 +92,9 @@
       "note": "docs(voice): partial catchup ea17a2fc8d"
     },
     "public/docs/kotlin_in_the_head.md": {
-      "blob": "cb7f447642983c3455fd7dadbf5da32eb56a158c",
-      "reviewed": "2026-11-29",
-      "edited": true,
-      "note": "docs(voice): partial catchup d862eb855f"
+      "blob": "316031732940a1f145cee89d147baee7e5757bd6",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/marking_menus.md": {
       "blob": "389b70c77dcfeb9c83715ff08671cec78d31e935",
@@ -99,24 +102,24 @@
       "edited": false
     },
     "public/docs/mesh_examples.md": {
-      "blob": "04e0f57067ffa5cc4d0a5da0b7f1ea3d73fddb5a",
-      "reviewed": "2026-12-04",
+      "blob": "4d124dd4acb2e517440ca83c3006faf4b450e969",
+      "reviewed": "2026-12-10",
       "edited": false
     },
     "public/docs/moving_around_the_canvas.md": {
-      "blob": "9429c1f543805fc8fb802cc3cd34ed4dc7f047e7",
-      "reviewed": "2026-12-05",
-      "edited": true
+      "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/output_panel_sizing.md": {
-      "blob": "28a3db67d9d1cad2726373cfcc0b9d5573dac63c",
-      "reviewed": "2026-12-05",
+      "blob": "b796ccde65ea3e437f19fb2fa8e94ec80e21210b",
+      "reviewed": "2026-12-10",
       "edited": false
     },
     "public/docs/spectral_geometry.md": {
-      "blob": "a92d8dfbe38b99701278cea8c9f7bd9244179148",
-      "reviewed": "2026-12-05",
-      "edited": true
+      "blob": "7d180bac294fea80efb30d9f2608e8d103e4d7b8",
+      "reviewed": "2026-12-10",
+      "edited": false
     },
     "public/docs/staging.md": {
       "blob": "31a5a0ef75daa5136dd75b62797734bc4b02151a",

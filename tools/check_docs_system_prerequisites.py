@@ -26,10 +26,12 @@ from build_solidcraft_native import version_tuple  # noqa: E402
 class Requirement:
     name: str
     needed_by: str
-    # One of these must hold: a command on PATH, a pkg-config module, or a header in a system include dir.
+    # One of these must hold: a command on PATH, a pkg-config module, a header in a system include
+    # dir, or a shared library in a system library dir.
     command: str | None = None
     pkg_config: tuple[str, ...] = ()
     header: str | None = None
+    shared_library: str | None = None
     # Package names by package manager.
     apt: str = ""
     dnf: str = ""
@@ -59,11 +61,16 @@ REQUIREMENTS = [
                 dnf="opencv-devel", pacman="opencv"),
     Requirement("Boost", "Polyvector", header="boost/version.hpp", apt="libboost-dev",
                 dnf="boost-devel", pacman="boost"),
+    Requirement("LuaJIT", "Lua boxes", shared_library="libluajit-5.1.so.2",
+                apt="libluajit-5.1-2", dnf="luajit", pacman="luajit"),
     Requirement("Eigen", "Polyvector", pkg_config=("eigen3",), header="eigen3/Eigen/Core",
                 apt="libeigen3-dev", dnf="eigen3-devel", pacman="eigen"),
 ]
 
 INCLUDE_DIRS = [Path("/usr/include"), Path("/usr/local/include")]
+# The directories LuaLibrary searches on Linux, and Fedora's lib64.
+LIBRARY_DIRS = [Path("/usr/local/lib"), Path("/usr/lib"), Path("/usr/lib/x86_64-linux-gnu"),
+                Path("/usr/lib/aarch64-linux-gnu"), Path("/usr/lib64")]
 
 
 def find_command(name: str) -> str | None:
@@ -102,6 +109,8 @@ def present(req: Requirement) -> bool:
     if any(has_pkg_config(m) for m in req.pkg_config):
         return True
     if req.header and any((d / req.header).exists() for d in INCLUDE_DIRS):
+        return True
+    if req.shared_library and any((d / req.shared_library).exists() for d in LIBRARY_DIRS):
         return True
     return False
 

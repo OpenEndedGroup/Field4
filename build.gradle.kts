@@ -4263,6 +4263,27 @@ val fetchDocsDirtSamples = tasks.register("fetchDocsDirtSamples") {
     }
 }
 
+// The tiny-voca speech model and its phonemizer's data files, which spectral_examples.md's speech
+// clips need. speak(...) fetches them on first use; afield.audio.synth.FetchSpeechModels is that
+// fetch on its own, reading the same pinned URLs and digests. Skipped once both the model and the
+// lexicon are in the ONNX cache (AFIELD_ONNX_CACHE_ROOT, else ~/.afield/onnx/models).
+//
+//     ./gradlew fetchDocsSpeechModels
+tasks.register<JavaExec>("fetchDocsSpeechModels") {
+    javaLauncher.set(javaToolchains.fieldLauncher())
+    group = "documentation"
+    description = "Fetches the tiny-voca speech model and phonemizer data the docs' speech clips use (checksummed)."
+    classpath = sourceSets["jvmMain"].runtimeClasspath
+    mainClass.set("afield.audio.synth.FetchSpeechModels")
+    workingDir = projectDir
+    jvmArgs(requiredRunJvmArgs())
+    val onnxRoot = System.getenv("AFIELD_ONNX_CACHE_ROOT")?.takeIf { it.isNotBlank() }?.let(::File)
+        ?: File(System.getProperty("user.home"), ".afield/onnx/models")
+    onlyIf("the tiny-voca model or lexicon is not cached yet") {
+        !File(onnxRoot, "tiny-voca/model.onnx").isFile || !File(onnxRoot, "tiny-voca/phonemizer/lexicon.tsv").isFile
+    }
+}
+
 // Build libpd — Pure Data as a C library — into build/field-libpd, for afield.audio.pd.
 //
 // There is no wrapper: afield.audio.pd binds z_libpd.h directly through FFM. The script shallow-clones
@@ -4456,6 +4477,7 @@ val docsNativeTaskNames = listOf(
     "buildPrincipalCurvesNative", "buildPolyvectorNative", "buildPaintNative", "buildLibpdNative",
     "buildCsoundNative", "buildFieldBrowserBridge", "electronInstall", "fetchDocsDirtSamples",
     "fetchSteamAudioNatives", "buildLorisNative", "buildD2LayoutHelper", "buildSolidCraftNative",
+    "buildManifoldNative", "fetchDocsSpeechModels",
 )
 val checkDocsSystemPrerequisites = tasks.register<Exec>("checkDocsSystemPrerequisites") {
     group = "documentation"
@@ -4613,11 +4635,12 @@ tasks.register("smokeCeres") {
 // The Manifold binding's smoke. Deliberately much thinner than the Ceres block above it, because the
 // two optional native dependencies are shaped differently: Ceres needs a wrapper this repo builds and
 // a `-D` pointing at it, while Manifold ships its own C ABI (`libmanifoldc`) that `brew install
-// manifold` puts somewhere ManifoldLibrary already looks. So there is nothing to build, nothing to
-// point at, and no artifact to declare as an input — and the smoke skips cleanly, exit code 0, when
-// the library is absent, since a clone without it must still pass `check`.
+// manifold` puts somewhere ManifoldLibrary already looks (where there is no package, as on Ubuntu,
+// buildManifoldNative below builds one into a place it also looks). So there is nothing to point
+// at and no artifact to declare as an input — and the smoke skips cleanly, exit code 0, when the
+// library is absent, since a clone without it must still pass `check`.
 //
-//     brew install manifold          # once
+//     brew install manifold          # once (Linux: ./gradlew buildManifoldNative)
 //     ./gradlew smokeManifold
 tasks.register<JavaExec>("smokeManifold") {
     javaLauncher.set(javaToolchains.fieldLauncher())
@@ -4627,6 +4650,19 @@ tasks.register<JavaExec>("smokeManifold") {
     mainClass.set("afield.geometry.solid.manifold.ManifoldSmokeTest")
     workingDir = projectDir
     jvmArgs(requiredRunJvmArgs())
+}
+
+// Manifold where no package manager has it (Ubuntu 26.04): the pinned release with its C binding,
+// built into build/field-manifold/install, the last place ManifoldLibrary looks. When a system
+// libmanifoldc is already where ManifoldLibrary looks first (Homebrew, /usr/local, ...), the
+// script says so and builds nothing; --force builds anyway.
+//
+//     ./gradlew buildManifoldNative
+tasks.register<Exec>("buildManifoldNative") {
+    group = "build"
+    description = "Builds Manifold 3.5.5's libmanifoldc into build/field-manifold/install, unless a system one exists (needs cmake)."
+    inputs.file("tools/build_manifold_native.py")
+    commandLine(listOf(nativeBuildPython, "tools/build_manifold_native.py"))
 }
 
 // SolidCraft is an opt-in native CAD dependency. Neither compilation nor `check` fetches Rust
