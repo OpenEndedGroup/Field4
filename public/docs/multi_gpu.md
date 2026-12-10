@@ -143,6 +143,7 @@ What the card checks, panel by panel (each output's half of each eye is one pane
 | a 1-pixel white border | every output edge and every eye edge is where it should be |
 | a circle | square pixels: it is round |
 | two grey ramps | the second is the darkest tenth of the first: about 26 steps on an 8-bit path, about 102 on a 10-bit one |
+| two stripes, marked 8 and 10, running round the whole wall | one dark ramp, rounded to 8 bits in the upper stripe and sent as it is in the lower: on a 10-bit path the lower's bands are a quarter as wide (25 pixels against 100), on an 8-bit one the two are the same; it turns once a minute and joins itself where output 4 meets output 1 |
 | colour bars | the channels are in order |
 | a red cross, at the wall's centre | stereo pairing: 40 pixels left in the left eye, right in the right |
 | a white bar sweeping the wall every 4 s | the four outputs are in step: it crosses their edges without a break or a tear |
