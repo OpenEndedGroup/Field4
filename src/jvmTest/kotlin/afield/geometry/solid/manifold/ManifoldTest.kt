@@ -52,6 +52,22 @@ import kotlin.test.fail
  */
 class ManifoldTest {
 
+    /**
+     * Runs without the library. Every candidate is a whole path to the library file, and the
+     * `buildManifoldNative` install is the last one, absolute. A Linux machine whose only Manifold
+     * is that install used to resolve to the relative `build` directory instead.
+     */
+    @Test
+    fun `every searched path names the library file and the built one comes last`() {
+        val paths = ManifoldLibrary.searchedPaths
+        for (path in paths) {
+            assertEquals(ManifoldLibrary.fileName, path.fileName.toString(), "candidate $path")
+        }
+        val built = paths.last()
+        assertTrue(built.isAbsolute, "the built install is searched by absolute path: $built")
+        assertTrue(built.endsWith(java.nio.file.Path.of("build", "field-manifold", "install", "lib", ManifoldLibrary.fileName)))
+    }
+
     // ==========================================================================================
     // Primitives: the exact ones
     // ==========================================================================================

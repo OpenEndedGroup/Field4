@@ -460,6 +460,23 @@ black white input length .>p75 select
 | `.>p75`, `.<=p10`, `.<pmean` | `v -- mask` | compare `v.x` with a percentile or the mean, with `>`, `>=`, `<` or `<=`. |
 | `.y>p90` | `v -- mask` | the same comparison on the lane named before it. |
 
+## State from frame to frame
+
+In a compute, vertex, fragment, mesh or task shader, each invocation can keep values of its own from one frame to the next. This turns a particle white when it passes the 80th percentile and keeps it white until it falls below the 70th:
+
+```stacksl
+black white input length rank 0.8 0.7 latch select
+```
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `<<name` | `-- v` | the value register `name` held at the end of the last frame this invocation ran; 0 at first. |
+| `>>name` | `v --` | nothing; `v` is what `name` holds at the end of this frame. Not writing it keeps last frame's value. |
+| `latch` | `v on off -- mask` | 1 from when `v.x` goes above `on.x` until it goes below `off.x`, then 0 until it is above `on.x` again. |
+| `follow` | `v rise fall -- env` | moves toward `v` by `rise.x` of the way a frame where `v` is above it and by `fall.x` where below: with `1 0.05` it lights at once and falls to about a third in 20 frames. |
+| `age` | `mask -- n` | how many frames running `mask.x` has been above 0.5; 0 while it is not. |
+| `rising` | `mask -- pulse` | 1 on the frame `mask.x` goes above 0.5, 0 otherwise. |
+
 ## Copyable patterns
 
 Centered soft ring:

@@ -37,8 +37,33 @@
       "reviewed": "2026-12-10",
       "edited": true
     },
+    "public/docs/aiFeatures.md": {
+      "blob": "0d80f7c7f64dc26683f2131c96868ccf730515b7",
+      "reviewed": "2026-12-10",
+      "edited": true
+    },
+    "public/docs/animation_time_model.md": {
+      "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
+      "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/ascii_shape.md": {
+      "blob": "6eaff01f1d52e37d943380258ec16a1928bb03e6",
+      "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/automating_field.md": {
+      "blob": "3e26877e67dc7f1c14ee74d8625a7be2a7dfb4df",
+      "reviewed": "2026-12-10",
+      "edited": true
+    },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
+      "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/capture_limits.md": {
+      "blob": "75c66b83ffcb0ff12c42328a91b693cc1757b88b",
       "reviewed": "2026-12-10",
       "edited": false
     },
@@ -81,7 +106,7 @@
       "note": "docs(voice): partial catchup ac7b91cad4"
     },
     "public/docs/funFeatures.md": {
-      "blob": "b921868d551bc039b9f570698e0cfb77c7bcd0db",
+      "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
       "reviewed": "2026-12-10",
       "edited": false
     },

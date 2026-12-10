@@ -1,5 +1,5 @@
 // Read the nesting back: nested is what a box holds, nestedIn what holds it.
-val workshop = thisBox.named("Workshop")
+val workshop = named("Workshop")
 val bench = workshop.nested.single()
 val sketches = bench.nested.map { it.name }.sorted()
 markdown(

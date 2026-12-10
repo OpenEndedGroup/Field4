@@ -819,7 +819,9 @@ object ManifoldLibrary : NativeCapability {
                 else -> listOf("/usr/local/lib", "/usr/lib", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu")
             }.map { Path.of(it, fileName) }
             val built = Path.of("build", "field-manifold", "install", "lib", fileName).toAbsolutePath()
-            return explicit + conventional + built
+            // A Path is an Iterable<Path>, so `list + built` would append its name segments one by
+            // one, and the relative `build` directory would "exist" and be dlopen'ed.
+            return explicit + conventional + listOf(built)
         }
 
     /**
