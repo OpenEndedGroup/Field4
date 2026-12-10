@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-10T00:31:31.609Z",
+  "documentName": "stereo_particle_wall",
+  "outputs": [
+    {
+      "uid": "stereo_wall_card_a",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1600,
+      "height": 511,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}
