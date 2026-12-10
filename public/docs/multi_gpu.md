@@ -172,8 +172,9 @@ each direction carries one of them, and neither crowds the other.
 ![The boxes of the stereo particle document, from settings through the two cards and the link to the eyes and the passes that draw into them](assets/multi_gpu/boxes.svg)
 
 Every box but `settings` publishes what it makes with `prop`, and the boxes beneath read it by name.
-The shaders are all in properties (`compute`, `vertex`, `fragment`, and `camera`, which both draw
-shaders include), so every one of them can be edited and reloaded while the wall runs.
+The shaders are all in properties (`compute`, `vertex`, `fragment`), so every one of them can be
+edited and reloaded while the wall runs. The projection both draw shaders share is GLSL text that
+`eyes` publishes as `prop<String>(camera)`, and they include it with `#include "eyes.camera"`.
 
 ### The link
 
