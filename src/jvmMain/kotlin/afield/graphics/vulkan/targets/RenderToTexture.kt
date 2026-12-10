@@ -1739,6 +1739,13 @@ open class RenderToTexture(
                     meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
             )
             statsProducers.forEach { it.beforeGraphicsProducer(command, renderer) }
+            // State blocks the pass's shaders keep per-invocation state in: their frame number brought up to date
+            // outside the pass, where a buffer update can go.
+            val invocationStates = afield.graphics.vulkan.util.invocationStatesIn(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            invocationStates.forEach { it.beforeUse(command, renderer, rowWidth = width) }
 
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
@@ -1775,6 +1782,7 @@ open class RenderToTexture(
                 probe?.endStatistics(command)
             }
             statsProducers.forEach { it.afterGraphicsProducer(command, renderer) }
+            invocationStates.forEach { it.afterUse(renderer, graphics = true) }
 
             CPUSpan.time(cpuFinish) {
                 // --- Automatic color mipmap recompute (if requested & supported) ---
