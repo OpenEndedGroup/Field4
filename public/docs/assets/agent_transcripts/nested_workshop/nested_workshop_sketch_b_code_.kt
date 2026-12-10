@@ -1,10 +1,13 @@
 // The same two values, drawn as a star with twice as many points.
+val innerRadiusRatio = 0.45
+val question = "how many points?"
+
 val star = fline {
+    breakNext()
     for (i in 0..2 * sides) {
-        val a = PI * i / sides
-        val r = if (i % 2 == 0) size else size * 0.45
-        val p = vec(110 + r * cos(a), 110 + r * sin(a))
-        if (i == 0) moveTo(p) else lineTo(p)
+        val angle = PI * i / sides
+        val radius = if (i % 2 == 0) size else size * innerRadiusRatio
+        lineTo(110 + radius * cos(angle), 110 + radius * sin(angle))
     }
     color = vec(0.92, 0.59, 0.27, 1.0)
     thickness = 2.0
@@ -12,7 +15,7 @@ val star = fline {
 lines(star, w = 220.0, h = 220.0)
 
 go {
-    val answer = thisBox.sendAndAwait<String, String>("how many points?").getOrNull()
-    markdown("${answer ?: "nobody answered"}")
-    check(answer == "Workshop heard 'how many points?' from Sketch B") { "got $answer" }
+    val answer = thisBox.sendAndAwait<String, String>(question).getOrNull()
+    markdown((answer ?: "nobody answered").md)
+    check(answer == "Workshop heard '$question' from ${thisBox.name}") { "got $answer" }
 }
