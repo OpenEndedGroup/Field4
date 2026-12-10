@@ -216,7 +216,8 @@ class StackSLStateTest {
             "input length .>p90 rising            // 1 on the frame it gets there",
             "input length surprise 4 > 0.1 0.01 follow   // builds while rare, drains slowly while not",
             "<<held >h\ninput length rank  0.8 <h 0.01 * 0.2 min -  >  =on\n<h 1 + <on * >>held",
-            "0.08 white input z rank 0.9 0.8 latch select"
+            "0.08 white input z rank 0.9 0.8 latch select",
+            "input .z>p90 1 0.05 follow"
         )
         for (example in examples) {
             channel = 8
