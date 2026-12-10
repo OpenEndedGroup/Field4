@@ -38,6 +38,22 @@ class Present(unittest.TestCase):
         with mock.patch("shutil.which", which_only()):
             self.assertFalse(prereq.present(flex))
 
+    def test_a_cargo_older_than_solidcrafts_minimum_is_missing(self):
+        cargo = next(r for r in prereq.REQUIREMENTS if r.name == "cargo (Rust)")
+        for version, expected in (("cargo 1.93.1 (083ac5135 2025-11-28)", False),
+                                  ("cargo 1.95.0 (f2d3ce0bd 2026-03-21)", True),
+                                  ("cargo 1.104.0", True)):
+            with mock.patch("shutil.which", which_only("cargo")), \
+                    mock.patch.object(prereq, "command_version", return_value=version), \
+                    mock.patch.object(prereq.Path, "home", return_value=prereq.Path("/nonexistent")):
+                self.assertEqual(prereq.present(cargo), expected, version)
+
+    def test_apt_gets_rustup_and_a_default_toolchain(self):
+        missing = [r for r in prereq.REQUIREMENTS if r.name in ("cargo (Rust)", "flex")]
+        with mock.patch("shutil.which", which_only("apt-get")):
+            self.assertEqual(prereq.install_command(missing),
+                             "sudo apt install flex rustup && rustup default stable")
+
     def test_every_requirement_can_be_installed_by_each_manager(self):
         for r in prereq.REQUIREMENTS:
             self.assertTrue(r.apt and r.dnf and r.pacman, r.name)

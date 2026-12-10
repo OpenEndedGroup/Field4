@@ -3751,6 +3751,39 @@
         "public/docs/assets/agent_transcripts/madp_geometry/triangle_lesson_notes_.md": "af2b13589c34d93ce81e6437abd73a744aacc5b61c745e4a4aba6a7d51c61601"
       }
     },
+    "assets/agent_transcripts/manchester_baby/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-10T03:37:15.101Z",
+      "channels": 5,
+      "file": "assets/web_publications/manchester_baby/document/metadata.edn",
+      "files": {
+        "assets/web_publications/manchester_baby/document/metadata.edn": "ede649074491e017fd30c7278a6dc39b82be53dc245e2ebd182259bd8dc84a49",
+        "assets/web_publications/manchester_baby/document/outputs.json": "336ae655c122a8a93a97c62ea3e5e18ae04ecdc54ce21ec67920c726403529ee",
+        "assets/web_publications/manchester_baby/outputs/0.html": "9778e0bf1633a3e8515194c81dab15d788a4688fde1583f8012cfee14caf364f",
+        "assets/web_publications/manchester_baby/outputs/1.html": "96d46d681dde1bde81133dcda7f3816933a4757a1da0a12c990797c293c42d73",
+        "assets/web_publications/manchester_baby/outputs/2.html": "3d72c6e3339cca5b3d09db97bd989fcac6d0dcc075b2975623e95a0b9163ed39",
+        "assets/web_publications/manchester_baby/outputs/3.html": "36b7d5b236a7b18096d0cb83135587636ca7e01802b77770409d5a9e1fa1d966",
+        "assets/web_publications/manchester_baby/outputs/4.html": "d8e1814f909fb9018508d4cd2b2a4337bf9c47925c1ab0433d9ae8555b2e8326"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/manchester_baby/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/manchester_baby.yaml": "1da3d92008b37753ce887e979a2eba639e2d58e9d20f05b67877d12110ee1bfa",
+        "public/docs/assets/agent_transcripts/manchester_baby/altair_hello_code_.kt": "7af98c710dfa7c06329147397d32c4dc5e03eafce6e7915ded6ab8e1a7e3261d",
+        "public/docs/assets/agent_transcripts/manchester_baby/baby_countdown_code_.kt": "8973ed0ef1993eca7aebea5ff93ebfa7e9212863888f90b8f1c4f9ebe4992033",
+        "public/docs/assets/agent_transcripts/manchester_baby/baby_factor_code_.kt": "7c53df5979b60b9b5d055862e739f9a7d535dbc63e317009bdfe075dfc5ee5aa",
+        "public/docs/assets/agent_transcripts/manchester_baby/baby_running_code_.kt": "1411f8fc6b53127088d1bef0417a1405896553bd7ae00465c66cf63b1754ebf8",
+        "public/docs/assets/agent_transcripts/manchester_baby/baby_trace_code_.kt": "52c5596a3841470a7942eb3b01f3304206b7da08a77fbd1ebc9f3d0c0947b2a1",
+        "public/docs/assets/agent_transcripts/manchester_baby/guides/manchester_baby-a-program-in-a-box.md": "4ec0a0ecce3800a67b2351cbe076c02af239aa1e961ab53a42e2f8b2b48c0abd",
+        "public/docs/assets/agent_transcripts/manchester_baby/guides/manchester_baby-an-8080-and-the-altair-terminal.md": "50ada15c2efaa0e3c2da1f567426116fa7ac19915bb66e0a69c768c130cbc9a1",
+        "public/docs/assets/agent_transcripts/manchester_baby/guides/manchester_baby-the-first-program-highest-factor.md": "6bec17f173aeb65191d6838a21231962cde1381f753a747be593fe7e14870e5e",
+        "public/docs/assets/agent_transcripts/manchester_baby/guides/manchester_baby-watching-it-run.md": "b27267107a9bf44e5e9a1b8c696158642713438efa0530d20525218de8e558d4",
+        "public/docs/assets/agent_transcripts/manchester_baby/guides/manchester_baby-where-a-value-came-from.md": "bc54b8836c373415e00158f268b249c71ba575f795dc4ab32a83b95b77fe0f87",
+        "public/docs/assets/agent_transcripts/manchester_baby/metadata.edn": "1b3e1cfe657da59873d0fa2ba08aff5f6c4f9d8c33df70da83b39bcdd116fa97"
+      }
+    },
     "assets/agent_transcripts/manifold_solids/metadata.edn": {
       "captureDigest": "a2318218a682baece211e4fd7f466131cd6bcf02746a4f6d6939536e8b42b492",
       "capturedAt": "2026-12-07T15:02:44.914Z",

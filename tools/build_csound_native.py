@@ -61,7 +61,8 @@ def library_relative() -> Path:
 
 
 def target_name() -> str:
-    return "CsoundLib64" if platform.system() == "Darwin" else "libcsound64"
+    # CMake target names, which are not the file names: csound64 builds libcsound64.so.
+    return "CsoundLib64" if platform.system() == "Darwin" else "csound64"
 
 
 def run(command: list[str], what: str) -> None:

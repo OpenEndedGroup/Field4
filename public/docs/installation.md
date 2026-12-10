@@ -61,8 +61,11 @@ libsndfile. `./gradlew checkDocsSystemPrerequisites` lists whatever is missing a
 command that installs it; on Ubuntu 26.04 that is
 
 ```diffstatic {data-lang=bash}
-sudo apt install bison cargo flex libboost-dev libeigen3-dev libopencv-dev libsndfile1-dev
+sudo apt install bison flex libboost-dev libeigen3-dev libopencv-dev libsndfile1-dev rustup && rustup default stable
 ```
+
+Rust comes from `rustup` because Ubuntu's own `cargo` package (Rust 1.93) is older than the 1.95
+that SolidCraft needs.
 
 A Vulkan driver is needed for **native graphics examples**, rather than for the editor itself.
 Install your distribution's Vulkan loader and the driver for your GPU. On Linux, Mesa supplies

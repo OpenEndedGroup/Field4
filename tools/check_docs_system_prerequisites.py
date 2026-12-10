@@ -17,6 +17,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_solidcraft_native import RUST_VERSION as SOLIDCRAFT_RUST_VERSION  # noqa: E402
+from build_solidcraft_native import version_tuple  # noqa: E402
+
 
 @dataclass(frozen=True)
 class Requirement:
@@ -30,6 +34,10 @@ class Requirement:
     apt: str = ""
     dnf: str = ""
     pacman: str = ""
+    # For a command: the oldest `<command> --version` that will do.
+    minimum: str = ""
+    # A command to run after the apt install.
+    apt_then: str = ""
 
 
 REQUIREMENTS = [
@@ -43,8 +51,10 @@ REQUIREMENTS = [
     Requirement("bison", "Csound", command="bison", apt="bison", dnf="bison", pacman="bison"),
     Requirement("libsndfile", "Csound", pkg_config=("sndfile",), apt="libsndfile1-dev",
                 dnf="libsndfile-devel", pacman="libsndfile"),
-    Requirement("cargo (Rust)", "the paint library, SolidCraft", command="cargo", apt="cargo",
-                dnf="cargo", pacman="rust"),
+    # Ubuntu 26.04's cargo package is Rust 1.93, older than SolidCraft's minimum, so apt gets rustup.
+    Requirement("cargo (Rust)", "the paint library, SolidCraft", command="cargo", apt="rustup",
+                dnf="cargo", pacman="rust", minimum=SOLIDCRAFT_RUST_VERSION,
+                apt_then="rustup default stable"),
     Requirement("OpenCV", "Polyvector", pkg_config=("opencv4", "opencv"), apt="libopencv-dev",
                 dnf="opencv-devel", pacman="opencv"),
     Requirement("Boost", "Polyvector", header="boost/version.hpp", apt="libboost-dev",
@@ -56,11 +66,28 @@ REQUIREMENTS = [
 INCLUDE_DIRS = [Path("/usr/include"), Path("/usr/local/include")]
 
 
-def has_command(name: str) -> bool:
-    if shutil.which(name):
-        return True
+def find_command(name: str) -> str | None:
+    if found := shutil.which(name):
+        return found
     # rustup installs into ~/.cargo/bin, which non-login shells often lack.
-    return name == "cargo" and (Path.home() / ".cargo" / "bin" / "cargo").exists()
+    home_cargo = Path.home() / ".cargo" / "bin" / "cargo"
+    return str(home_cargo) if name == "cargo" and home_cargo.exists() else None
+
+
+def command_version(path: str) -> str:
+    return subprocess.run([path, "--version"], text=True, capture_output=True).stdout.strip()
+
+
+def has_command(req: Requirement) -> bool:
+    path = find_command(req.command)
+    if path is None:
+        return False
+    if not req.minimum:
+        return True
+    try:
+        return version_tuple(command_version(path)) >= version_tuple(req.minimum)
+    except ValueError:
+        return False
 
 
 def has_pkg_config(module: str) -> bool:
@@ -70,7 +97,7 @@ def has_pkg_config(module: str) -> bool:
 
 
 def present(req: Requirement) -> bool:
-    if req.command and has_command(req.command):
+    if req.command and has_command(req):
         return True
     if any(has_pkg_config(m) for m in req.pkg_config):
         return True
@@ -85,7 +112,8 @@ def install_command(missing: list[Requirement]) -> str:
                                        ("pacman", "pacman", "sudo pacman -S --needed")):
         if shutil.which(manager):
             packages = sorted({getattr(r, attribute) for r in missing if getattr(r, attribute)})
-            return f"{prefix} {' '.join(packages)}"
+            then = [r.apt_then for r in missing if r.apt_then] if attribute == "apt" else []
+            return " && ".join([f"{prefix} {' '.join(packages)}", *then])
     return "install them with your distribution's package manager"
 
 
@@ -97,7 +125,12 @@ def main() -> int:
     if not missing:
         print("docs system prerequisites: all present")
         return 0
-    lines = [f"  {r.name} (for {r.needed_by})" for r in missing]
+    def describe(r: Requirement) -> str:
+        path = find_command(r.command) if r.command else None
+        too_old = f": {command_version(path)} is older than {r.minimum}" if path and r.minimum else ""
+        return f"  {r.name} (for {r.needed_by}){too_old}"
+
+    lines = [describe(r) for r in missing]
     print("The documentation's native prerequisites need tools and libraries this machine lacks:\n"
           + "\n".join(lines) + "\nInstall them with:\n  " + install_command(missing), file=sys.stderr)
     return 1

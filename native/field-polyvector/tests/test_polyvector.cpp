@@ -166,6 +166,9 @@ int main(int argc, char** argv) {
     // Equivalence with the reference implementation on one of its own sample drawings. The numbers are
     // from the reference CLI built from the same pinned commit (tools/validate_polyvector.py checks
     // all six samples point for point); this library drops the reference's single-point "curves".
+    // The total length is the macOS one. On Linux (GCC, Ubuntu 26.04's OpenCV and Eigen) the
+    // reference CLI and this library both give 7181 px, identical point for point, so the length
+    // check allows 0.1%: it is there to catch a different algorithm, not a different libm.
     if (argc > 1) {
         std::string path = std::string(argv[1]) + "/sample_inputs/banana_tree.png";
         cv::Mat img = cv::imread(path, cv::IMREAD_COLOR), gray;
@@ -178,7 +181,7 @@ int main(int argc, char** argv) {
             Result r = run(c);
             double total = 0;
             for (auto& cv : r.curves) total += length(cv);
-            CHECK(r.curves.size() == 99 && std::fabs(total - 7178) < 1, "banana_tree: %zu curves, %.0f px (reference: 99, 7178)", r.curves.size(), total);
+            CHECK(r.curves.size() == 99 && std::fabs(total - 7178) < 7.2, "banana_tree: %zu curves, %.0f px (reference: 99, 7178)", r.curves.size(), total);
             std::printf("banana_tree: %zu curves, %.0f px\n", r.curves.size(), total);
         }
     }
