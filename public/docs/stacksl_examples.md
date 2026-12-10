@@ -1601,6 +1601,134 @@ keeps drawing its previous program.
 
 </div>
 
+## State from frame to frame
+
+Population words compare an invocation with all the others, but every frame they start again from
+nothing. A box with a state block lets each invocation keep values of its own from one frame to the
+next, so a particle that has turned white can stay white, and a pixel can fade instead of switching
+off:
+
+```diffstatic {data-lang=stacksl}
+black white input z rank 0.8 0.7 latch select
+```
+
+`latch` is a switch with two thresholds. It turns on when its value goes above 0.8, here the 80th
+percentile, since the value is a rank, and stays on until the value goes below 0.7. In between it
+keeps whatever it was last frame. A value that hovers around one threshold then cannot flicker
+across it: it has to travel the whole band.
+
+The figure runs the grid from [Population statistics](#population-statistics) on its field, held
+still this time, with fresh grain added every frame, `input z input 40 * noise4 0.15 * +`: the
+kind of jitter a camera or a simulation brings. The columns are six frames running. The top row
+paints the top quarter white with no memory:
+
+```diffstatic {data-lang=stacksl}
+black white input z input 40 * noise4 0.15 * + .>p75 select
+```
+
+The middle row latches the rank between the 70th and the 80th percentiles:
+
+```diffstatic {data-lang=stacksl}
+black white input z input 40 * noise4 0.15 * + rank 0.8 0.7 latch select
+```
+
+and the bottom row lets each pixel follow the top row's mask, lighting at once and falling 5% of
+the way to black each frame it is off:
+
+```diffstatic {data-lang=stacksl}
+input z input 40 * noise4 0.15 * + .>p75 1 0.05 follow
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-memory.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-memory" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_memory" alt="Three rows of six consecutive frames of white blobs on black. In the top row the blobs' edges are ragged and change from frame to frame. In the middle row the same blobs have clean edges that stay the same across all six frames. In the bottom row the blobs are a little larger, with soft grey fringes"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+Both thresholded rows paint a quarter of the field white in every frame. Without memory, 5.1% of
+the pixels change colour from one frame to the next, all of them at the blobs' edges, where the
+grain carries a pixel back and forth across the 75th percentile. With the latch, 0.6% do: a pixel
+has to be carried right across the band to change, and the grain rarely carries it that far. The
+follow keeps each blob's fringe lit for a few frames after the grain last carried it over, so
+its edge is a soft grey that changes slowly, and the blobs cover a third of the field rather than
+a quarter. The numbers are from a run of the same box, which writes them to its `white` output.
+
+### The words
+
+`<<name` pushes the value the register `name` held at the end of the last frame this invocation
+ran, zero at first, and `>>name` sets what it holds at the end of this one. A read is always last
+frame's value, whatever order the program reads and writes in, so this counts the frames each
+invocation has run:
+
+```diffstatic {data-lang=stacksl}
+<<n 1 + >>n <<n
+```
+
+`latch`, `follow`, `age` and `rising` are built on the same registers, each keeping one of its own:
+
+```diffstatic {data-lang=stacksl}
+input length .>p90 age 5 >=          // above p90 for five frames running
+input length .>p90 rising            // 1 on the frame it gets there
+input length surprise 4 > 0.1 0.01 follow   // builds while rare, drains slowly while not
+```
+
+Registers can carry anything a program can compute. This one makes a threshold easier to keep the
+longer a particle has kept it: the cutoff starts at the 80th percentile and drops a point for every
+frame the particle has stayed above it, down to the 60th. `held` counts those frames, and goes back
+to 0 the first frame the particle is below:
+
+```diffstatic {data-lang=stacksl}
+<<held >h
+input length rank  0.8 <h 0.01 * 0.2 min -  >  =on
+<h 1 + <on * >>held
+```
+
+The [cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame) has each word's stack effect.
+
+### Setting it up
+
+The registers live in a state block, which the box makes before the module, as it makes its
+`fieldStats` block, with how many invocations keep state:
+
+```diffstatic {data-lang=kotlin}
+val stats = fieldStatsHere(channels = 8)
+// One register a particle for the latch: 40 MiB.
+val state = stateHere(capacity = 1_000_000, registers = 1)
+val module = computeModuleHere {}
+module.color = "0.08 white input z rank 0.9 0.8 latch select"
+```
+
+A register is a `vec4` per invocation, kept twice with the frame each was written in, 40 bytes in
+all. A read takes the newer of the two written before this frame and a write goes to the other, so
+a vertex the GPU shades twice in a frame, or a module dispatched twice, steps once, and an
+invocation that skips frames picks up where it left off. The frame number advances the first time
+the block is used in a renderer frame, so a frame that does not use it does not age it.
+
+Each invocation is known by a number from 0: its global invocation index in a compute, mesh or task
+shader, `gl_VertexIndex` (plus 65,536 per instance) in a vertex shader, and `x + width × y` of the
+pixel it shades in a fragment shader. Define `FIELD_INVOCATION_ID` before the slot to number them
+yourself, for example by particle id after a sort; the population sketch samples by the same id.
+
+Registers are given to slots by name, and anonymous ones by their order in the program, and a slot
+keeps them when it is bound to a new program. Editing a threshold therefore leaves every latch
+where it was; a name the new program no longer uses goes back to the block, and starts at zero for
+whoever takes it next.
+
+### State limits
+
+<div class="field-data-table" markdown>
+
+| Limit | What happens |
+| --- | --- |
+| Capacity | An id at or past `capacity` reads 0 and keeps nothing, and the log says once which id it saw and what to raise the capacity to. |
+| Registers | `stateHere(registers = …)` holds 1 to 64, 4 by default, shared by the box's slots. Running out refuses the program with an error naming each register's holder. |
+| Memory | `40 × capacity × registers` bytes: 160 MiB for a million invocations and four registers. One block holds at most 2 GiB. |
+| No block | A slot that uses a state word in a box without `stateHere` is refused, with the call to add. |
+| Installing | The first program to use state adds the block's buffers to the shader, so the module reloads instead of updating in place. |
+| Overdraw | Two fragments that shade the same pixel in one frame both write its register, and which one is kept is not defined. |
+| Neighbours | `<<name` reads this invocation's own register. Reading another's needs a neighbourhood, which a fragment shader does not have. |
+| CPU | The CPU backend refuses the words, as it refuses population words. |
+
+</div>
+
 ## Volumetric noise
 
 The [volumetric word reference](stacksl_cheatsheet.md#volumetric-noise) records arities, defaults and output channels. The examples here show how those channels behave in a volume.

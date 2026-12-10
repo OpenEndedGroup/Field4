@@ -540,6 +540,8 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 val fieldProbe = parameters.fieldProbe?.takeIf { FIELD_PROBE_BUFFER_NAME in uniforms }
                 val fieldStats = parameters.fieldStats
                     ?.takeIf { it.producer && FIELD_STATS_PARTIAL_BUFFER_NAME in uniforms }
+                val invocationState = parameters.invocationState
+                    ?.takeIf { afield.graphics.vulkan.util.INVOCATION_STATE_BUFFER_NAME in uniforms }
 
                 val marks = if (profiler != null) afield.graphics.vulkan.Renderer.ModuleMarks(parameters.name) else null
                 var psScope: GpuProfiler.PipeStatScope? = null
@@ -557,6 +559,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                     target.render(command, parameters.renderer.currentImage)
                 }
 
+                invocationState?.beforeUse(command, parameters.renderer)
                 fieldStats?.stats?.beforeProducer(command, parameters.renderer)
 
                 zeroBefore.values.forEach { buffer ->
@@ -585,6 +588,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 }
 
                 fieldStats?.stats?.afterProducer(command, parameters.renderer)
+                invocationState?.afterUse(parameters.renderer, graphics = false)
 
                 after.values.forEach { target ->
                     target.render(command, parameters.renderer.currentImage)

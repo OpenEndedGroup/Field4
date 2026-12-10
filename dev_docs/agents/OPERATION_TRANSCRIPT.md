@@ -85,6 +85,17 @@ operations:
       wait: pending
 ```
 
+A starting point (the transcript saved as a document, `public/docs/assets/agent_transcripts/`)
+keeps only the properties Field saves: `code`, the shader properties, `notes` and the rest of
+`Box.ioPersistentProperties`. Any other property a `create` sets exists while the transcript runs
+and in no copy of its starting point, and `checkAgentTranscripts` fails on it. Build such a value
+in the box's code (`prop<String>(camera) = ...`), or, for one the reader runs or another box reads
+by name (a preset, a shader fragment pulled in with `{% property %}`), list it at the top level:
+
+```yaml
+persistentProperties: [sunset, twilight, space]
+```
+
 ### Keep frames small: `300 x 100`, widened only to fit the name
 
 A box's frame is a **labelled rectangle**, nothing more. The code lives in the shared

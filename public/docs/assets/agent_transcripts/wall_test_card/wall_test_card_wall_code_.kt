@@ -22,6 +22,22 @@ prop<Renderer>(renderer)
 useX11Display(":0.1")
 
 once.renderer {
+    /*
+    A workaround for some NVIDIA craziness: the first window a Field process opens on the wall's
+    screen never reaches the outputs (the driver never flips it; why is not yet known), and the next
+    one does. So draw a few frames into a throwaway window first, close it, then open the real one.
+    */
+    val warmUp = Window("wall warm-up", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
+    warmUp.bypassWindowManager(0, 0, 12816, 4096)
+    warmUp.tenBit = true
+    val warmRenderer = Renderer(warmUp, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
+    repeat(5) {
+        warmUp.pollEvents()
+        warmRenderer.render()
+    }
+    warmRenderer.cleanup()
+    warmUp.cleanup()
+
     window = Window("wall", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
     // Out of the window manager, at exactly the wall's geometry, before the renderer sizes its swapchain.
     window.bypassWindowManager(0, 0, 12816, 4096)

@@ -763,6 +763,38 @@ each invocation appends its value and a compute pass after the render pass folds
 0.1 ms a frame over a million vertices; see
 [In a vertex or fragment shader](stacksl_examples.md#in-a-vertex-or-fragment-shader).
 
+## State from frame to frame
+
+In a compute, vertex, fragment, mesh or task shader, each invocation can keep values of its own from
+one frame to the next. This turns a particle white when it passes the 80th percentile and keeps it
+white until it falls below the 70th:
+
+```diffstatic {data-lang=stacksl}
+black white input length rank 0.8 0.7 latch select
+```
+
+The values live in registers of the box's state block, which it makes with
+`stateHere(capacity = …)` before the module, the capacity being how many invocations keep state.
+A read is always last frame's value, whatever order the program reads and writes in.
+[State from frame to frame](stacksl_examples.md#state-from-frame-to-frame) has the whole box.
+
+<div data-code-lang="stacksl" markdown>
+
+| Word | Stack | Pushes |
+| --- | --- | --- |
+| `<<name` | `-- v` | the value register `name` held at the end of the last frame this invocation ran; 0 at first. |
+| `>>name` | `v --` | nothing; `v` is what `name` holds at the end of this frame. Not writing it keeps last frame's value. |
+| `latch` | `v on off -- mask` | 1 from when `v.x` goes above `on.x` until it goes below `off.x`, then 0 until it is above `on.x` again. |
+| `follow` | `v rise fall -- env` | moves toward `v` by `rise.x` of the way a frame where `v` is above it and by `fall.x` where below: with `1 0.05` it lights at once and falls to about a third in 20 frames. |
+| `age` | `mask -- n` | how many frames running `mask.x` has been above 0.5; 0 while it is not. |
+| `rising` | `mask -- pulse` | 1 on the frame `mask.x` goes above 0.5, 0 otherwise. |
+
+</div>
+
+Each `<<name` name, and each `latch`, `follow`, `age` and `rising`, takes one register. A register
+costs 40 bytes an invocation: one register over a million particles is 40 MiB, and the block's
+default four are 160 MiB.
+
 ## Copyable patterns
 
 Centered soft ring:

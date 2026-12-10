@@ -1682,13 +1682,18 @@ class ShaderFieldStats(
      * The GLSL that puts an invocation's value in its channel's sample when its id is one of the sampled
      * ones. The id hashes under a threshold set from last frame's count, so about [sampleTarget] values a
      * frame are kept, and the same invocations are kept every frame: the sketch's error then moves only
-     * when the values do. [stage] gives the id when the shader does not define `FIELD_STATS_SAMPLE_ID`.
+     * when the values do. [stage] gives the id when the shader defines neither `FIELD_STATS_SAMPLE_ID` nor
+     * `FIELD_INVOCATION_ID`, the id per-invocation state keys by too.
      */
     private fun sampleRecorderSource(stage: ShaderKind): String = """
         ${sampleBufferDeclaration()}
 
         #ifndef FIELD_STATS_SAMPLE_ID
+        #ifdef FIELD_INVOCATION_ID
+        #define FIELD_STATS_SAMPLE_ID FIELD_INVOCATION_ID
+        #else
         #define FIELD_STATS_SAMPLE_ID ${defaultSampleId(stage)}
+        #endif
         #endif
 
         uint fieldStatsSampleHash(uint v) {

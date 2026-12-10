@@ -85,6 +85,7 @@ class StackSLCpuExpansionTest {
      * is checked. The four that are hard-coded there are checked for value. `populations` is the
      * slot's `fieldStats` channel source on the GPU; the CPU backend has no population to measure,
      * so it leaves it unset and the compiler refuses population words there with what to call.
+     * `state` is the same for the box's `stateHere` registers: the CPU backend has none.
      */
     @Test
     fun `the CPU backend's stack-auto options match the production expansion path`() {
@@ -93,7 +94,7 @@ class StackSLCpuExpansionTest {
 
         assertEquals(
             setOf("prefix", "entrypoint", "useEntrypointAsRoot", "tolerant", "includeHeader",
-                "declareSamplers", "externalizeConstants", "sampleTextures", "populations"),
+                "declareSamplers", "externalizeConstants", "sampleTextures", "populations", "state"),
             production.keys,
             "the production stack.auto option set changed; StackSLCpu.stackAutoOptions must follow it"
         )
@@ -113,6 +114,11 @@ class StackSLCpuExpansionTest {
         // passes none; a population word is therefore not a CPU-backend feature yet.
         assertTrue("stackAutoPopulations(" in production.getValue("populations"), production.getValue("populations"))
         assertEquals(null, mine.populations)
+
+        // `state` likewise: production hands out the box's stateHere registers to `<<name`, `latch`
+        // and the rest; the CPU backend has no persistent invocations, so it passes none.
+        assertTrue("stackAutoState(" in production.getValue("state"), production.getValue("state"))
+        assertEquals(null, mine.state)
 
         // And the per-call ones are shaped the same way: one sampler name, `main` as the root.
         assertTrue("listOf(" in production.getValue("sampleTextures"), production.getValue("sampleTextures"))

@@ -166,7 +166,9 @@ data class Parameters(
     var imageFormat: Int = renderer.swapChain.surfaceFormat.imageFormat,
     val labelColor: Vec4 = Vec4(0.15f, 0.45f, 0.85f, 1f),
     var fieldProbe: ShaderFieldProbe? = null,
-    var fieldStats: ShaderFieldStatsBinding? = null
+    var fieldStats: ShaderFieldStatsBinding? = null,
+    /** The box's `stateHere` block, which a slot's `<<name`, `>>name`, `latch`, `follow`, `age` and `rising` keep state in. */
+    var invocationState: afield.graphics.vulkan.util.ShaderInvocationState? = null
 
 ) {
     /**

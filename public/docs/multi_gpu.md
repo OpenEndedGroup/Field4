@@ -92,6 +92,19 @@ prop<Renderer>(renderer)
 useX11Display(":0.1")
 
 once.renderer {
+    // Working around NVIDIA: the first window a Field process opens on the wall's screen is never
+    // flipped, so draw a few frames into a throwaway one first.
+    val warmUp = Window("wall warm-up", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
+    warmUp.bypassWindowManager(0, 0, 12816, 4096)
+    warmUp.tenBit = true
+    val warmRenderer = Renderer(warmUp, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
+    repeat(5) {
+        warmUp.pollEvents()
+        warmRenderer.render()
+    }
+    warmRenderer.cleanup()
+    warmUp.cleanup()
+
     window = Window("wall", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
     // Out of the window manager, at exactly the wall's geometry, before the renderer sizes its swapchain.
     window.bypassWindowManager(0, 0, 12816, 4096)
@@ -107,6 +120,12 @@ to the wall's screen, whatever display Field started on, so the editor stays whe
 [`bypassWindowManager`](reference/graphics.md#x11windows-kt--bypasswindowmanager) takes the window
 out of the window manager, which would otherwise decorate it and fit it to one of the four
 monitors, and holds it at the size it is given.
+
+The first window a Field process opens on the wall's screen never reaches the outputs: the card
+draws into it, a capture of it shows the frame, and the wall goes on showing whatever it showed
+before. A second window is flipped. So the box works around the driver: it draws five frames into a
+throwaway window and closes it before it opens the real one. Why the first is never flipped is not
+yet known.
 
 The card is drawn by an ordinary `moduleHere`, with the shader in the box's `fragment` property, so
 it can be edited and reloaded while it is on the wall:
@@ -142,7 +161,7 @@ What the card checks, panel by panel (each output's half of each eye is one pane
 | a grid, every 256 and 1024 pixels | pixel-for-pixel mapping, from each panel's own corner |
 | a 1-pixel white border | every output edge and every eye edge is where it should be |
 | a circle | square pixels: it is round |
-| two grey ramps | the second is the darkest tenth of the first: about 26 steps on an 8-bit path, about 102 on a 10-bit one |
+| two grey ramps | the second is a tenth of the first, from mid grey up: about 26 steps on an 8-bit path, about 102 on a 10-bit one |
 | two stripes, marked 8 and 10, running round the whole wall | one dark ramp, rounded to 8 bits in the upper stripe and sent as it is in the lower: on a 10-bit path the lower's bands are a quarter as wide (25 pixels against 100), on an 8-bit one the two are the same; it turns once a minute and joins itself where output 4 meets output 1 |
 | colour bars | the channels are in order |
 | a red cross, at the wall's centre | stereo pairing: 40 pixels left in the left eye, right in the right |
@@ -173,7 +192,9 @@ each direction carries one of them, and neither crowds the other.
 
 Every box but `settings` publishes what it makes with `prop`, and the boxes beneath read it by name.
 The shaders are all in properties (`compute`, `vertex`, `fragment`, and `camera`, which both draw
-shaders include), so every one of them can be edited and reloaded while the wall runs.
+shaders include with `#include "eyes.camera"`), so every one of them can be edited and reloaded
+while the wall runs. `camera` is not a property Field saves of its own accord, so the starting point
+lists it under `persistentProperties`.
 
 ### The link
 

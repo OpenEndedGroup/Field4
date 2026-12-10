@@ -13,7 +13,9 @@ layout(location = 0) out vec4 outColor;
 float segment(vec2 p, vec2 a, vec2 b, float w) {
     vec2 pa = p - a, ba = b - a;
     float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-    return step(length(pa - ba * h), w);
+    float L = length(pa - ba * h);
+    float Lw = fwidth(L);
+    return smoothstep(L-Lw, L+Lw, w);
 }
 float glyph(vec2 p, int bits) {
     if (p.x < -0.2 || p.x > 1.2 || p.y < -0.2 || p.y > 2.2) return 0.0;
@@ -66,11 +68,15 @@ void main() {
     float r = length(local - centre), radius = min(outW, eyeH) * 0.42;
     if (abs(r - radius) < 2.0) c = vec3(0.9);
 
-    // Ramps, in output code values: a full ramp across each panel, then the darkest tenth of it
+    // Ramps, in output code values: a full ramp across each panel, then a tenth of it, from mid grey up,
     // stretched across the panel. An 8-bit path shows 256 (and 26) steps; a 10-bit one, 1024 (and 102).
     float rampAt = local.x / outW;
+
+    // if you really want to see 8 bits even on a 10 bit clean path
+    //    rampAt = floor(rampAt*256)/256.0;
+
     if (local.y > eyeH * 0.60 && local.y < eyeH * 0.66) c = vec3(rampAt);
-    if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1);
+    if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1+0.5);
 
     // The ring: two stripes running round the whole wall, one dark grey ramp that rises and falls once
     // over all four outputs (so it joins itself where output 4 meets output 1) and turns once a minute.
@@ -87,7 +93,7 @@ void main() {
     if (eightBit || asSent) {
         float top = eyeH * (eightBit ? 0.75 : 0.83), tall = eyeH * 0.07;
         vec2 bq = (local - vec2(260.0, top + tall * 0.85)) / (tall * 0.35) * vec2(1.0, -1.0);
-        if (number(bq, eightBit ? 8u : 10u) > 0.0) c = vec3(0.9);
+        c = mix(c, vec3(0.9), number(bq, eightBit ? 8u : 10u));
     }
 
     // Colour bars along the bottom of each panel.
@@ -101,11 +107,12 @@ void main() {
     vec2 q = (local - vec2(outW * 0.5 - 520.0, eyeH * 0.5 + 360.0)) / 360.0 * vec2(1.0, -1.0);
     float ink = digit(q, out_ + 1);
     ink = max(ink, glyph(q - vec2(1.7, 0.0), leftEye ? 0x38 : 0x50));
-    if (ink > 0.0) c = vec3(1.0);
+    if (ink > 0.0) c += vec3(1.0)*ink;
 
     // The frame counter, small, top right of each panel.
     vec2 fq = (local - vec2(outW - 80.0, 220.0)) / 90.0 * vec2(1.0, -1.0);
-    if (number(fq, pc.frame) > 0.0) c = vec3(1.0, 0.9, 0.3);
+    float num = number(fq, pc.frame);
+    if (num > 0.0) c = vec3(1.0, 0.9, 0.3)*num;
 
     // Stereo pairing: a cross at the wall's centre, shifted 40 px left in the left eye and right in the right.
     vec2 wallLocal = vec2(f.x, local.y) - vec2(pc.width * 0.5 + (leftEye ? -40.0 : 40.0), eyeH * 0.5);

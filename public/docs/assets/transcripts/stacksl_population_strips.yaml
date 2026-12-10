@@ -4,8 +4,9 @@ description: >
   (agent_graphics_context, launched by graphics-context=true) that runs a 192x192 grid of pixels
   through two stack.auto slots, signal and pixel, changes the signal's level and spread at a chosen
   frame, and keeps the frames around that change. Each figure is one row per program, the frames
-  read back from the GPU after the run and drawn as a strip into one of the five figure boxes
-  beneath it, which the page captures one at a time.
+  read back from the GPU after the run and drawn as a strip into one of the six figure boxes
+  beneath it, which the page captures one at a time. The box also keeps per-pixel state
+  (stateHere), which the memory figure's latch and follow use.
 operations:
   - create:
       box: population_strips
@@ -54,6 +55,8 @@ operations:
           val W = 192
           val H = 192
           val stats = fieldStatsHere(channels = 8)
+          // State for the memory figure's latch and follow: one id per pixel, W * H of them.
+          stateHere(capacity = 36_864)
 
           val shots = defaultBuffer { size = (8 * W * H).vec4s }.buffer
           val compute = computeModuleHere {}
@@ -89,7 +92,8 @@ operations:
 
           fun ARGB(c: Float) = (c.coerceIn(0f, 1f) * 255).toInt()
 
-          suspend fun Frames.row(r: Row, from: Vector4f, to: Vector4f): Pair<IntArray, List<Double>> {
+          // [at] are the frames to keep, as offsets from the change; as many as [offsets].
+          suspend fun Frames.row(r: Row, from: Vector4f, to: Vector4f, at: IntArray = offsets): Pair<IntArray, List<Double>> {
               stats.sketchHalfLife = r.halfLife
               stats.strobeFrames = r.strobe
               before = from
@@ -102,8 +106,8 @@ operations:
               val c0 = now() + 20
               after = to
               change = c0
-              keep = IntArray(8) { k -> if (k < offsets.size) c0 + offsets[k] else -1 }
-              while (now() < c0 + offsets.last() + 6) frame()
+              keep = IntArray(8) { k -> if (k < at.size) c0 + at[k] else -1 }
+              while (now() < c0 + at.last() + 6) frame()
               t0 = System.nanoTime()
               while (System.nanoTime() - t0 < 0.5e9) frame()
               val px = IntArray(offsets.size * W * H)
@@ -197,6 +201,17 @@ operations:
                   row(Row("qscore", "input z qscore 0.25 * 0.5 + saturate"), plain, shift).first,
               )
               show("words", strip(words))
+
+              // A steady field with fresh grain every frame, six frames running: the flicker a latch and a
+              // follow are for.
+              val grainy = "input z input 40 * noise4 0.15 * +"
+              val running = intArrayOf(0, 1, 2, 3, 4, 5)
+              val memory = listOf(
+                  row(Row(".>p75 on grain", "black white $grainy .>p75 select"), plain, plain, running).first,
+                  row(Row("rank 0.8 0.7 latch", "black white $grainy rank 0.8 0.7 latch select"), plain, plain, running).first,
+                  row(Row(".>p75 1 0.05 follow", "$grainy .>p75 1 0.05 follow"), plain, plain, running).first,
+              )
+              show("memory", strip(memory))
               stats.sketchHalfLife = 0.0
               stats.strobeFrames = 1
               markdown("white", log.joinToString("\n\n"))
@@ -239,15 +254,24 @@ operations:
       properties:
         code: |-
           // population strips draws this figure
+  - create:
+      box: population_memory
+      name: population memory
+      frame: { x: 7380, y: 1000, w: 300, h: 60 }
+      properties:
+        code: |-
+          // population strips draws this figure
   - connect: { parent: agent_graphics_context, child: population_strips }
   - connect: { parent: population_strips, child: population_cutoff }
   - connect: { parent: population_strips, child: population_normalize }
   - connect: { parent: population_strips, child: population_equalize }
   - connect: { parent: population_strips, child: population_settle }
   - connect: { parent: population_strips, child: population_words }
+  - connect: { parent: population_strips, child: population_memory }
   - execute: { box: population_cutoff }
   - execute: { box: population_normalize }
   - execute: { box: population_equalize }
   - execute: { box: population_settle }
   - execute: { box: population_words }
+  - execute: { box: population_memory }
   - launch: { box: population_strips, property: code }

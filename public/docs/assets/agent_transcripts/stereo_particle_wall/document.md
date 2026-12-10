@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 11 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "camera"]}
 ```
 
 ## 1. settings
@@ -80,7 +80,7 @@ taken out of the window manager, which would otherwise fit it to one monitor. NV
 straight to the outputs.
 
 ```edn [field-box id="stereo_wall_card_a" role="properties"]
-{"id" "stereo_wall_card_a" "index" 1 "name" "card A · wall" "parents" ["root" "stereo_wall_settings"] "children" ["stereo_wall_link"] "properties" {"children" #{#afield/box "stereo_wall_link"} "parents" #{#afield/box "root" #afield/box "stereo_wall_settings"} "name" "card A · wall" "_tombstone" false "frame" #afield/rect [40.0 200.0 160.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stereo_wall_card_a_code_.kt" "lines" 35 "characters" 1404 "sha256" "6f260444791286739314066cf3f5d9cddbe6e571764282c42f9b3e8babad6e16"}]}
+{"id" "stereo_wall_card_a" "index" 1 "name" "card A · wall" "parents" ["root" "stereo_wall_settings"] "children" ["stereo_wall_link"] "properties" {"children" #{#afield/box "stereo_wall_link"} "parents" #{#afield/box "root" #afield/box "stereo_wall_settings"} "name" "card A · wall" "_tombstone" false "frame" #afield/rect [40.0 200.0 160.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stereo_wall_card_a_code_.kt" "lines" 51 "characters" 2149 "sha256" "9bfa94a610e9d069c048b081fb04e00d5276222b6b2e2ad13a554801d67770f7"}]}
 ```
 
 ```kotlin [field-property box="stereo_wall_card_a" name="code" path="stereo_wall_card_a_code_.kt"]
@@ -106,6 +106,22 @@ prop<Renderer>(cardA)
 useX11Display(":0.1")
 
 once.cardA {
+    /*
+    A workaround for some NVIDIA craziness: the first window a Field process opens on the wall's
+    screen never reaches the outputs (the driver never flips it; why is not yet known), and the next
+    one does. So draw a few frames into a throwaway window first, close it, then open the real one.
+    */
+    val warmUp = Window("wall warm-up", initialDimensions = Rect(0.0, 0.0, eyeWidth.toDouble(), 2.0 * eyeHeight))
+    warmUp.bypassWindowManager(0, 0, eyeWidth, 2 * eyeHeight)
+    warmUp.tenBit = true
+    val warmRenderer = Renderer(warmUp, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
+    repeat(5) {
+        warmUp.pollEvents()
+        warmRenderer.render()
+    }
+    warmRenderer.cleanup()
+    warmUp.cleanup()
+
     // Both eyes, over-under.
     wall = Window("wall", initialDimensions = Rect(0.0, 0.0, eyeWidth.toDouble(), 2.0 * eyeHeight))
     wall.bypassWindowManager(0, 0, eyeWidth, 2 * eyeHeight)
@@ -221,6 +237,14 @@ println("A to B: ${toB.path}, lag ${toB.lag}; B to A: ${toA.path}, lag ${toA.lag
 
 ### Narrative
 
+From `camera`
+
+The camera both eyes draw through: all 360 degrees around the viewer across the eye's width, with
+push-broom (omnidirectional) stereo. Every column is seen by an eye on a circle of radius halfIpd
+looking along it. x is the azimuth (0 straight ahead, along -z; the wrap is directly behind), y the
+cylinder's perspective, scaled so that the eye's height is what its aspect gives (12816 x 2048:
+about 53 degrees). eyeSign is -1 for the left eye, +1 for the right.
+
 From `code` tags: `#include`
 
 The two eyes, a render-to-texture on each card: `leftEye` on card A, `rightEye` on card B, in
@@ -233,7 +257,23 @@ the viewer across the wall's width, with push-broom stereo. The draw shaders inc
 Card B's eye goes back to card A as packed 10-bit pixels, straight after it is drawn.
 
 ```edn [field-box id="stereo_wall_eyes" role="properties"]
-{"id" "stereo_wall_eyes" "index" 4 "name" "eyes" "parents" ["root" "stereo_wall_link"] "children" ["stereo_wall_trails" "stereo_wall_points" "stereo_wall_composite" "stereo_wall_report"] "properties" {"children" #{#afield/box "stereo_wall_trails" #afield/box "stereo_wall_points" #afield/box "stereo_wall_composite" #afield/box "stereo_wall_report"} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "eyes" "_tombstone" false "frame" #afield/rect [220.0 520.0 160.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stereo_wall_eyes_code_.kt" "lines" 32 "characters" 1177 "sha256" "b0a00f788b3b8567b7b0eb9eb31825f16a868447371064ffa0753bb2c0347417"}]}
+{"id" "stereo_wall_eyes" "index" 4 "name" "eyes" "parents" ["root" "stereo_wall_link"] "children" ["stereo_wall_trails" "stereo_wall_points" "stereo_wall_composite" "stereo_wall_report"] "properties" {"children" #{#afield/box "stereo_wall_trails" #afield/box "stereo_wall_points" #afield/box "stereo_wall_composite" #afield/box "stereo_wall_report"} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "eyes" "_tombstone" false "frame" #afield/rect [220.0 520.0 160.0 80.0]} "blockProperties" [{"name" "camera" "language" "text" "lines" 13 "characters" 857 "sha256" "db664c70374ebbc62df2a4c2b4c1e014a6ccd7a4b7c92b498074d723b1d4a3a5"} {"name" "code" "language" "kotlin" "path" "stereo_wall_eyes_code_.kt" "lines" 32 "characters" 1177 "sha256" "b0a00f788b3b8567b7b0eb9eb31825f16a868447371064ffa0753bb2c0347417"}]}
+```
+
+```text [field-property box="stereo_wall_eyes" name="camera"]
+// The camera both eyes draw through: all 360 degrees around the viewer across the eye's width, with
+// push-broom (omnidirectional) stereo. Every column is seen by an eye on a circle of radius halfIpd
+// looking along it. x is the azimuth (0 straight ahead, along -z; the wrap is directly behind), y the
+// cylinder's perspective, scaled so that the eye's height is what its aspect gives (12816 x 2048:
+// about 53 degrees). eyeSign is -1 for the left eye, +1 for the right.
+vec4 project(vec3 p, float eyeSign, float aspect, float halfIpd) {
+    const float PI = 3.14159265;
+    float d = max(length(p.xz), abs(halfIpd) * 1.001);
+    float theta = atan(p.x, -p.z) - eyeSign * asin(halfIpd / d);
+    theta = mod(theta + PI, 2.0 * PI) - PI;
+    float rho = sqrt(d * d - halfIpd * halfIpd);
+    return vec4(theta / PI, p.y * aspect / (rho * PI), 0.5, 1.0);
+}
 ```
 
 ```kotlin [field-property box="stereo_wall_eyes" name="code" path="stereo_wall_eyes_code_.kt"]

@@ -544,12 +544,12 @@
     },
     "assets/agent_transcripts/atmospheric_sky/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-11-29T22:37:59.069Z",
+      "capturedAt": "2026-12-10T02:39:27.629Z",
       "channels": 4,
       "file": "assets/web_publications/atmospheric_sky/document/metadata.edn",
       "files": {
-        "assets/web_publications/atmospheric_sky/document/metadata.edn": "bc76c92bbb3b326dbc3a6d1750903093490bc1cb13edb8f3795772a3b0784f81",
-        "assets/web_publications/atmospheric_sky/document/outputs.json": "45ecd25d3150bfb037b038728df020dbb3c5fa876cbf353703923bd833629eb8",
+        "assets/web_publications/atmospheric_sky/document/metadata.edn": "2bc732ff4bb2a8ca3f1d601a725c0fe6870875f47ab079ae55a7e25dfb2ed0d4",
+        "assets/web_publications/atmospheric_sky/document/outputs.json": "f1c9409bdf19f53e6003e0b0551d218b2ad9d55144806c2479af324934bcec0b",
         "assets/web_publications/atmospheric_sky/outputs/0.html": "2271408560c2a7432665590ec2c95379efaa83ab0ed0257202149a08beb0b427",
         "assets/web_publications/atmospheric_sky/outputs/1.html": "25cb4a5a74e4f8c75272c5977ff1240eac6fafd47bbe72b19d76e2e6442cf7bc",
         "assets/web_publications/atmospheric_sky/outputs/2.html": "c26de0844cc4e22a84887b1146a66438c1d80d6de8c8eac55bd16bf706f8da18",
@@ -560,7 +560,7 @@
       ],
       "outputs": "assets/web_publications/atmospheric_sky/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/atmospheric_sky.yaml": "385c8fa3ea9cbcfe2a6a971cb0d7df1641704520030372034b89341ee76bb785",
+        "dev_docs/agents/transcripts/atmospheric_sky.yaml": "fd2af5babec5b809a805d716c8ab734705359b15c50f8802fc71b1e82c700825",
         "public/docs/afield_four_graphics.md#capture-box=atmospheric_sky": "fe13d4a7f8572006d8685ff0d4f448b732f89972692f539b835eee946539b2e5",
         "public/docs/assets/afield_four_graphics/atmospheric-sky-noon.png": "238d525aa09166862ae28122fad1d02ba7617a67e20fea0fa9a34e0a4411469c",
         "public/docs/assets/afield_four_graphics/atmospheric-sky-space.png": "d5a329e7d04ff6a7f9d9a2efe7e7a2c6b3abbb356190af511cfb145063372626",
@@ -571,7 +571,7 @@
         "public/docs/assets/agent_transcripts/atmospheric_sky/atmospheric_sky_fragment_.glsl": "4199d44357e6911d8dc0ce582557ebbfcd5385edb86285176144091a9bbae88a",
         "public/docs/assets/agent_transcripts/atmospheric_sky/atmospheric_sky_vertex_.glsl": "8f3504d8801a4398f2518ca9de09a3f9f4b72e4eb43044567049caf473214b5a",
         "public/docs/assets/agent_transcripts/atmospheric_sky/guides/afield_four_graphics.md": "36b7775f4396796ddbd225b6c9b776584a03a8a00527116cd8240df5735acd5f",
-        "public/docs/assets/agent_transcripts/atmospheric_sky/metadata.edn": "54c5024f6ee66dae1d77be1733e52e3e19f77272e0e605c4ca66cf5ae25ae655"
+        "public/docs/assets/agent_transcripts/atmospheric_sky/metadata.edn": "1a1f926f7c54ded900a93f75b6268ef4c183f946bf9202a03241ccd835b3c7df"
       },
       "supplementalSources": [
         "public/docs/afield_four_graphics.md#capture-box=atmospheric_sky",
@@ -7101,12 +7101,12 @@
     },
     "assets/agent_transcripts/stereo_particle_wall/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-10T00:31:31.609Z",
+      "capturedAt": "2026-12-10T02:39:32.737Z",
       "channels": 1,
       "file": "assets/web_publications/stereo_particle_wall/document/metadata.edn",
       "files": {
-        "assets/web_publications/stereo_particle_wall/document/metadata.edn": "790a0907912d96006dc2d0449bd0ceb5fec0e7fba3406d46caa8ba5d59406982",
-        "assets/web_publications/stereo_particle_wall/document/outputs.json": "56a5f53a587c2352f5eb5c8a0c9d90efb53639699ab89d7f4081f0ea3a4caed2",
+        "assets/web_publications/stereo_particle_wall/document/metadata.edn": "9fb0f7bb79d5155edbeb9ad23582a2d6cb231a6c47acd68052b60af564de617f",
+        "assets/web_publications/stereo_particle_wall/document/outputs.json": "104ec581e0361782cbfe47550d1a0bb68e653b6442fc76da7865021adf4d77a6",
         "assets/web_publications/stereo_particle_wall/outputs/0.html": "182b9fa71b32be89bd80a44a256aed6810121ca37898fc30f224dac3724214a1"
       },
       "kinds": [
@@ -7114,11 +7114,11 @@
       ],
       "outputs": "assets/web_publications/stereo_particle_wall/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/stereo_particle_wall.yaml": "3429d7682ef9ee71bbae8aa621f39a23bb2e9bbd5aba4cfdcf810b2d4647c830",
+        "dev_docs/agents/transcripts/stereo_particle_wall.yaml": "46f4099dbd496f0426c299ae2fb121226bdd3a419312cbb021c2660ee37c901b",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/guides/multi_gpu-gpulink.md": "a3c347ae2c8d5f0960af7a5cabcffe694a5f194708c71e7f3980c126a9f91680",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/guides/multi_gpu-stereo-particles-one-card-per-eye.md": "ba87e677cdae815a2e21683e178a9472c3721763bc426feacc48f2f62cfae0b7",
-        "public/docs/assets/agent_transcripts/stereo_particle_wall/metadata.edn": "ab6631a5ebcd1e701627148b10a732b7f32a54f9ae135e67437767a91022d400",
-        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_card_a_code_.kt": "6f260444791286739314066cf3f5d9cddbe6e571764282c42f9b3e8babad6e16",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/metadata.edn": "4f13127117662aafc2446826fd22ddd5913bab1df5e7daff0bf0e1ec0ab68c88",
+        "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_card_a_code_.kt": "9bfa94a610e9d069c048b081fb04e00d5276222b6b2e2ad13a554801d67770f7",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_card_b_code_.kt": "a4eab3b969c8c63807002d7a4fdcb1c07aac83f288bc8cb8f4dafdecd4e64ec8",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_composite_code_.kt": "453bea5ce58bd7498f4834af3a5a2ffab12db092c0d7de0dccc06d00c81e424c",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_composite_fragment_.glsl": "39d0f62d02af3295973dc73d9b8d483403fdde373c69257e7e80826f9cddec1f",
@@ -7689,12 +7689,12 @@
     },
     "assets/agent_transcripts/wall_test_card/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-10T01:24:37.298Z",
+      "capturedAt": "2026-12-10T02:39:29.783Z",
       "channels": 1,
       "file": "assets/web_publications/wall_test_card/document/metadata.edn",
       "files": {
-        "assets/web_publications/wall_test_card/document/metadata.edn": "7f0ae6affaff6dfddc8d2e8d1b42ef9eef02c91707177233d3ffbfb8741d087c",
-        "assets/web_publications/wall_test_card/document/outputs.json": "1129f0e50c1f48ca0511a352c317901dc5117d10f3ba1620025d7b2affb4ea7a",
+        "assets/web_publications/wall_test_card/document/metadata.edn": "db9c7f7f99f8af161f2380c9a36238a0eb91f9fcd0d212099a743ccb2caaaf2f",
+        "assets/web_publications/wall_test_card/document/outputs.json": "39eb576cd335c8772bf6da96d2a4861858dea331916ecaeaa507692073b1c91e",
         "assets/web_publications/wall_test_card/outputs/0.html": "c3177ed5506030d750e63371948af42aa1dbcf9a460c8c24594da81c9039fe83"
       },
       "kinds": [
@@ -7702,13 +7702,13 @@
       ],
       "outputs": "assets/web_publications/wall_test_card/document/outputs.json",
       "sources": {
-        "dev_docs/agents/transcripts/wall_test_card.yaml": "02f7155bbcaa9392430b76df601a4050cd86f86beaf6069d7e1eba2344b83794",
+        "dev_docs/agents/transcripts/wall_test_card.yaml": "74a35b5cb06f1c8d50e386b549467d7b4c32f7c4f4649d226ebc091e05487049",
         "public/docs/assets/agent_transcripts/wall_test_card/guides/multi_gpu-a-test-card-for-the-wall.md": "492b5ffc2ab6c4c1b7796f3372feeeb772211c90bfebf4a7e8403a43b06e62d6",
-        "public/docs/assets/agent_transcripts/wall_test_card/metadata.edn": "323b05da6558a1194d0335a976b0d946c1a71515967a104fd6d4f3c5e80ed8b4",
-        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_code_.kt": "75a2703a6deed8efcea8fa5ea31edfe2bcd46fe147f9e9454da67b8054d19d3d",
-        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "64908539b5f1fead68e97e1b2cff1d7ed0dd219184d880396efe8c75022db2dd",
+        "public/docs/assets/agent_transcripts/wall_test_card/metadata.edn": "07955e8121867d2a7af0bee9c447946c70487a1bc060efc6b06dd21ae430f72e",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_code_.kt": "035bf1c12474ca86f09f7bd74712c62d93279086d92aa2bddf2d1d59f6bdeec1",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "517dbd9bf8b5369ffc0247e465d4a6d1848da4a728de88dd6a2a2d1f1eb44c20",
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_vertex_.glsl": "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a",
-        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_wall_code_.kt": "078863b8ecd2c5bd47c1e4ccbfd591028eae0300646bab946eeda8d309edfa12",
+        "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_wall_code_.kt": "590d0302331734127b9319451f88309dd5dad7ea389df34e721ba1e7d33baced",
         "public/docs/assets/multi_gpu/wall-test-card.png": "5630ecd668d99f4f4b9b465a285fd975684dc1dbb9150c59a2f83ed81a420ffa",
         "public/docs/multi_gpu.md#capture-box=wall_test_card_wall": "1e8da3fc3612eaa834d0946f9211fbf2fcb340135eb934e46d9dd2331f71b274"
       },
@@ -8607,7 +8607,7 @@
         "public/docs/assets/agent_transcripts/lua_demo/lua_spawned_code_.kt": "29a7ff9d2a5cf9e88857b199308b7386d061a37e4103cd59faa76607a3391993",
         "public/docs/assets/agent_transcripts/lua_demo/lua_thisbox_code_.kt": "1610a02cdc2cf9c29961ada1a1cecd14ce9f830fb4ba175cdc133f106929f0ac",
         "public/docs/assets/agent_transcripts/lua_demo/lua_wave_code_.kt": "0d5c6abc6e576fc9f7f22974d4114ab117bddb2494af4677ae053b839ca6d8fa",
-        "public/docs/assets/agent_transcripts/lua_demo/metadata.edn": "6920dab9f443cf73c79e5eef4470e8c0b51021f5905e6d7f4402c109603920dc"
+        "public/docs/assets/agent_transcripts/lua_demo/metadata.edn": "e0400a2a2f56b880015ae5fab4b2e6b8e75249c835bde615adc02cfaa01b8966"
       }
     },
     "assets/agent_transcripts/macro_recorder_stamp/metadata.edn": {
@@ -8630,7 +8630,7 @@
       "sources": {
         "dev_docs/agents/transcripts/norns_demo.yaml": "62e796fe9074c9bae5adf32d4ccfb01a8785427afc7468089b83751eaed99920",
         "public/docs/assets/agent_transcripts/norns_demo/guides/lua.md": "1be416cb33c0809ee9ca8dc8a9d8442aa651623034085273f4995df9b2c296d0",
-        "public/docs/assets/agent_transcripts/norns_demo/metadata.edn": "9de146e2b9a09a038909b4678d096ac636fe71909710fd42018fbe20e4d7336d",
+        "public/docs/assets/agent_transcripts/norns_demo/metadata.edn": "4c028cc554844a1dcc56daf6a88094e6939188cec3f7b2400f55864ef6d3e5e7",
         "public/docs/assets/agent_transcripts/norns_demo/norns_anima_render_code_.kt": "096384740c0be46482425746b3d33018fd9328c636211e5a576e6822af4c6a16",
         "public/docs/assets/agent_transcripts/norns_demo/norns_fetch_code_.kt": "e914526afcc1f8e890b618dfa868862d086e7e66eb6bfea36d648cd99f47011e",
         "public/docs/assets/agent_transcripts/norns_demo/norns_noiz_code_.kt": "8d203c72027251f5a92d79aee5f30393540585ac7fe5e6aa8dd0e013da2fdc83",
