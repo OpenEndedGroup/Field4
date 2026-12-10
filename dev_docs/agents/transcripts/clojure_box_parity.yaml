@@ -14,6 +14,8 @@ description: |
 docs:
   - page: clojure.md
     why: "Explains Clojure boxes: errors, controls and values from parents."
+# Properties of this transcript's own that its boxes read or the reader runs; the starting point keeps them.
+persistentProperties: [speed]
 operations:
   - create:
       box: cparity_root

@@ -3,6 +3,8 @@ description: Live Field regression for templated material shaders, includes, ref
 docs:
   - page: path_tracing.md#material-shaders-in-a-field-box
     why: "Explains templated material shaders and their reloads."
+# Properties of this transcript's own that its boxes read or the reader runs; the starting point keeps them.
+persistentProperties: [pathTracePaint]
 operations:
   - create:
       box: path_trace_renderer
