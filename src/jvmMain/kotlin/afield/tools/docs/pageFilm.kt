@@ -229,7 +229,7 @@ private fun film(browser: Browser, request: AgentPageFilm, timeline: FilmTimelin
         var lastFrameResult: JsonElement? = null
         val encoder = if (framesDir == null) FlightEncoder(output, request.fps, request.width, request.height) else null
         val dragging = request.dragDx != 0.0 || request.dragDy != 0.0
-        val viewport = page.viewportSize()
+        val viewport = checkNotNull(page.viewportSize()) { "the capture page has no viewport size" }
         val x0 = request.dragX ?: (viewport.width / 2.0)
         val y0 = request.dragY ?: (viewport.height / 2.0)
         try {
