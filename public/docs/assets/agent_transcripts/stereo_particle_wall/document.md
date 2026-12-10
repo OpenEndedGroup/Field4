@@ -27,7 +27,7 @@ historyLength and the eye size size buffers: change one, run this box, then run 
 box after it again. The others are read every frame: change one and run this box.
 
 ```edn [field-box id="stereo_wall_settings" role="properties"]
-{"id" "stereo_wall_settings" "index" 0 "name" "settings" "parents" ["root"] "children" ["stereo_wall_card_a" "stereo_wall_card_b"] "properties" {"children" #{#afield/box "stereo_wall_card_a" #afield/box "stereo_wall_card_b"} "parents" #{#afield/box "root"} "name" "settings" "_tombstone" false "frame" #afield/rect [40.0 40.0 160.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stereo_wall_settings_code_.kt" "lines" 29 "characters" 1475 "sha256" "0baad52bd60f11a0ec802a87886df99e33f1dc662b94bcfe066ff58b98310e5d"}]}
+{"id" "stereo_wall_settings" "index" 0 "name" "settings" "parents" ["root"] "children" ["stereo_wall_card_a" "stereo_wall_card_b"] "properties" {"children" #{#afield/box "stereo_wall_card_a" #afield/box "stereo_wall_card_b"} "parents" #{#afield/box "root"} "name" "settings" "_tombstone" false "frame" #afield/rect [40.0 40.0 160.0 80.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "stereo_wall_settings_code_.kt" "lines" 29 "characters" 1474 "sha256" "05eb97dbf083410e6fd3bfd71517f529164f915cd6d9986c44b8f13e9ed58dd8"}]}
 ```
 
 ```kotlin [field-property box="stereo_wall_settings" name="code" path="stereo_wall_settings_code_.kt"]
@@ -47,7 +47,7 @@ box after it again. The others are read every frame: change one and run this box
 prop<Int>(particleCount) = 1_000_000
 // Each trail: this many points, one every historyEvery steps (strobed by particle).
 prop<Int>(historyLength) = 16
-prop<Int>(historyEvery) = 14
+prop<Int>(historyEvery) = 6
 // Each eye; the wall is 12816x4096 with the eyes over-under.
 prop<Int>(eyeWidth) = 12816
 prop<Int>(eyeHeight) = 2048
@@ -286,7 +286,7 @@ across the link each frame. The step comes from the particles' header, so card B
 step its particles are at.
 
 ```edn [field-box id="stereo_wall_history" role="properties"]
-{"id" "stereo_wall_history" "index" 5 "name" "history" "parents" ["root" "stereo_wall_link"] "children" ["stereo_wall_trails"] "properties" {"children" #{#afield/box "stereo_wall_trails"} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "history" "_tombstone" false "frame" #afield/rect [220.0 680.0 160.0 80.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "stereo_wall_history_compute_.glsl" "lines" 49 "characters" 1648 "sha256" "a9147ccf1b2e9f2faba7d22075149d22f8a6c4375927ab1b7081f2bf80068e72"} {"name" "code" "language" "kotlin" "path" "stereo_wall_history_code_.kt" "lines" 50 "characters" 1346 "sha256" "9ec16abcfeda3ca463eaf1a2548616093bd4614289bcfb55a1af8500656f6fb7"}]}
+{"id" "stereo_wall_history" "index" 5 "name" "history" "parents" ["root" "stereo_wall_link"] "children" ["stereo_wall_trails"] "properties" {"children" #{#afield/box "stereo_wall_trails"} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "history" "_tombstone" false "frame" #afield/rect [220.0 680.0 160.0 80.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "stereo_wall_history_compute_.glsl" "lines" 50 "characters" 1818 "sha256" "e00f603326bc7d46812143cb6be60cfdba34e7d4f09326c654c9e6e1fbee0743"} {"name" "code" "language" "kotlin" "path" "stereo_wall_history_code_.kt" "lines" 50 "characters" 1356 "sha256" "82f4759dcac58fedaf2b04308b68c8ffef008e789254b2d6e56e7d69f92269f5"}]}
 ```
 
 ```glsl [field-property box="stereo_wall_history" name="compute" path="stereo_wall_history_compute_.glsl"]
@@ -303,11 +303,11 @@ layout(std430, buffer_reference) buffer Particles {
     uint pad1;
     vec4 s[];
 };
-// Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-// step it was built at and the ring's length.
+// Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+// points were taken at, the step it was last built at and the ring's length.
 layout(std430, buffer_reference) buffer History {
     uint head;
-    uint filled;
+    uint start;
     uint step;
     uint len;
     vec4 p[];
@@ -331,8 +331,9 @@ void main() {
     uint point = step / pc.every;
     uint head = point % pc.len;
     if (i == 0u) {
+        // A new ring (len 0), or the simulation started over: slots before this step hold nothing of it.
+        if (pc.history.len == 0u || step < pc.history.start) pc.history.start = step;
         pc.history.head = head;
-        pc.history.filled = min(point + 1u, pc.len);
         pc.history.step = step;
         pc.history.len = pc.len;
     }
@@ -372,11 +373,11 @@ historyB =
 val onA = computeModuleHere(parameters(cardA) {})
 val onB = computeModuleHere(parameters(cardB) {})
 
-val a = ComputeMesh(cardA)
+val a = ComputeMesh(cardA, onA)
 a.particles = { particles.a }
 a.history = { historyA }
 
-val b = ComputeMesh(cardB)
+val b = ComputeMesh(cardB, onB)
 b.particles = { particles.b }
 b.history = { historyB }
 
@@ -407,7 +408,7 @@ Trails: each particle's ring, drawn as LINES into both eyes. One shader (this bo
 eye, card B's from its copies into the right. Edit the shader and reload (`alt-r`): both reload.
 
 ```edn [field-box id="stereo_wall_trails" role="properties"]
-{"id" "stereo_wall_trails" "index" 6 "name" "trails" "parents" ["root" "stereo_wall_eyes" "stereo_wall_history"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_eyes" #afield/box "stereo_wall_history"} "name" "trails" "_tombstone" false "frame" #afield/rect [400.0 680.0 160.0 80.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "stereo_wall_trails_vertex_.glsl" "lines" 79 "characters" 3115 "sha256" "90d4f79a08b0d356958634af8523da940755c7c1a286a7fffc34c3134f26f71f"} {"name" "fragment" "language" "glsl" "path" "stereo_wall_trails_fragment_.glsl" "lines" 6 "characters" 127 "sha256" "e7a0930e96898a6da26e7d5ec0c9245f44fabe0ab95106152bfc5fac1ae3936c"} {"name" "code" "language" "kotlin" "path" "stereo_wall_trails_code_.kt" "lines" 59 "characters" 1608 "sha256" "d2f2dfa996a9871a40b34eae29dfad6258f1973256dc8c006540bc853d21aeba"}]}
+{"id" "stereo_wall_trails" "index" 6 "name" "trails" "parents" ["root" "stereo_wall_eyes" "stereo_wall_history"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_eyes" #afield/box "stereo_wall_history"} "name" "trails" "_tombstone" false "frame" #afield/rect [400.0 680.0 160.0 80.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "stereo_wall_trails_vertex_.glsl" "lines" 79 "characters" 3205 "sha256" "6a8d688b74f48c4660564f925a0ddb954848dbaabf2d30824b995fce6a768da1"} {"name" "fragment" "language" "glsl" "path" "stereo_wall_trails_fragment_.glsl" "lines" 6 "characters" 127 "sha256" "e7a0930e96898a6da26e7d5ec0c9245f44fabe0ab95106152bfc5fac1ae3936c"} {"name" "code" "language" "kotlin" "path" "stereo_wall_trails_code_.kt" "lines" 59 "characters" 1608 "sha256" "d2f2dfa996a9871a40b34eae29dfad6258f1973256dc8c006540bc853d21aeba"}]}
 ```
 
 ```glsl [field-property box="stereo_wall_trails" name="vertex" path="stereo_wall_trails_vertex_.glsl"]
@@ -423,11 +424,11 @@ layout(std430, buffer_reference) buffer Particles {
     uint pad1;
     vec4 s[];
 };
-// Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-// step it was built at and the ring's length.
+// Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+// points were taken at, the step it was last built at and the ring's length.
 layout(std430, buffer_reference) buffer History {
     uint head;
-    uint filled;
+    uint start;
     uint step;
     uint len;
     vec4 p[];
@@ -468,8 +469,8 @@ void main() {
     uint segment = k / 2u; // 0 is the newest
     uint a = segment + (k & 1u); // this end's point along the trail
     // How much of the ring is this particle's own: the points taken since its trail last started
-    // (a teleport), plus where it is now.
-    uint start = floatBitsToUint(pc.particles.s[2u * particle + 1u].w);
+    // (a teleport) or the ring did, whichever is later, plus where it is now.
+    uint start = max(floatBitsToUint(pc.particles.s[2u * particle + 1u].w), pc.history.start);
     uint phase = particle % pc.every;
     uint last = lastPointStep(particle);
     uint first = start + (phase + pc.every - start % pc.every) % pc.every;
@@ -703,16 +704,14 @@ stamped with (`toA.stampSeenByB`, set up in `link`). The shader is this box's `f
 Card A's eyes of its last six frames, by the frame the link gives each.
 
 ```edn [field-box id="stereo_wall_composite" role="properties"]
-{"id" "stereo_wall_composite" "index" 8 "name" "composite" "parents" ["root" "stereo_wall_eyes"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_eyes"} "name" "composite" "_tombstone" false "frame" #afield/rect [760.0 680.0 160.0 80.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "stereo_wall_composite_vertex_.glsl" "lines" 8 "characters" 265 "sha256" "da5183417ee884bfb8aaa267f486557518e5cffc4718da39365d3eb6218bfbf7"} {"name" "fragment" "language" "glsl" "path" "stereo_wall_composite_fragment_.glsl" "lines" 33 "characters" 1160 "sha256" "6619bbbd3e2436db57d0056115db57db3ee210febb6906b5dbdc9cd6305d691d"} {"name" "code" "language" "kotlin" "path" "stereo_wall_composite_code_.kt" "lines" 25 "characters" 1234 "sha256" "453bea5ce58bd7498f4834af3a5a2ffab12db092c0d7de0dccc06d00c81e424c"}]}
+{"id" "stereo_wall_composite" "index" 8 "name" "composite" "parents" ["root" "stereo_wall_eyes"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_eyes"} "name" "composite" "_tombstone" false "frame" #afield/rect [760.0 680.0 160.0 80.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "stereo_wall_composite_vertex_.glsl" "lines" 6 "characters" 219 "sha256" "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a"} {"name" "fragment" "language" "glsl" "path" "stereo_wall_composite_fragment_.glsl" "lines" 32 "characters" 1167 "sha256" "39d0f62d02af3295973dc73d9b8d483403fdde373c69257e7e80826f9cddec1f"} {"name" "code" "language" "kotlin" "path" "stereo_wall_composite_code_.kt" "lines" 25 "characters" 1234 "sha256" "453bea5ce58bd7498f4834af3a5a2ffab12db092c0d7de0dccc06d00c81e424c"}]}
 ```
 
 ```glsl [field-property box="stereo_wall_composite" name="vertex" path="stereo_wall_composite_vertex_.glsl"]
 #version 460
 // One triangle that covers the window: three vertices and no vertex data.
-layout(location = 0) out vec2 uv;
 void main() {
     vec2 p = vec2((gl_VertexIndex << 1) & 2, gl_VertexIndex & 2);
-    uv = p;
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }
 ```
@@ -731,7 +730,6 @@ layout(push_constant) uniform P {
     uint height;
     uint decode;
 } pc;
-layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 outColor;
 
 vec3 unpack(uint px) {
@@ -741,12 +739,12 @@ vec3 srgbDecode(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
-// Over-under: the left eye in the top half of the window, the right eye in the bottom.
+// Over-under: the left eye in the top half of the window, the right eye in the bottom. The window
+// is one eye wide and two high, and its pixels count from the top, as the eyes' rows do.
 void main() {
-    bool leftEye = uv.y < 0.5;
-    vec2 e = vec2(uv.x, fract(uv.y * 2.0));
-    uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
-    uint i = q.y * pc.width + q.x;
+    uvec2 f = uvec2(gl_FragCoord.xy);
+    bool leftEye = f.y < pc.height;
+    uint i = (f.y % pc.height) * pc.width + min(f.x, pc.width - 1u);
     vec3 rgb = unpack(leftEye ? pc.left.px[i] : pc.right.px[i]);
     // A 10-bit swapchain takes the encoded values as they are; an sRGB one is given them decoded.
     outColor = vec4(pc.decode == 1u ? srgbDecode(rgb) : rgb, 1.0);
@@ -797,7 +795,7 @@ Each run starts over from step 1, which seeds the particles. The step is written
 header, so it crosses to card B with them.
 
 ```edn [field-box id="stereo_wall_physics" role="properties"]
-{"id" "stereo_wall_physics" "index" 9 "name" "physics" "parents" ["root" "stereo_wall_link"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "physics" "_tombstone" false "frame" #afield/rect [40.0 680.0 160.0 80.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "stereo_wall_physics_compute_.glsl" "lines" 100 "characters" 4119 "sha256" "07d9a1be0a1b711406b292ca10ba9d29d5b446979630bac194b2dc0312366273"} {"name" "code" "language" "kotlin" "path" "stereo_wall_physics_code_.kt" "lines" 32 "characters" 1132 "sha256" "6c91bf18c4161a33568a9fcd6b15b29bd55983b4e6244a67a07f42bcf96fc3d4"}]}
+{"id" "stereo_wall_physics" "index" 9 "name" "physics" "parents" ["root" "stereo_wall_link"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "stereo_wall_link"} "name" "physics" "_tombstone" false "frame" #afield/rect [40.0 680.0 160.0 80.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "stereo_wall_physics_compute_.glsl" "lines" 100 "characters" 4119 "sha256" "07d9a1be0a1b711406b292ca10ba9d29d5b446979630bac194b2dc0312366273"} {"name" "code" "language" "kotlin" "path" "stereo_wall_physics_code_.kt" "lines" 32 "characters" 1141 "sha256" "69d39f6156101a1eae127937e1177bb2a3bdf3e9505a9864eb7430cdb69fb7b4"}]}
 ```
 
 ```glsl [field-property box="stereo_wall_physics" name="compute" path="stereo_wall_physics_compute_.glsl"]
@@ -913,7 +911,7 @@ Each run starts over from step 1, which seeds the particles. The step is written
 header, so it crosses to card B with them.
 */
 val physics = computeModuleHere(parameters(cardA) {})
-val m = ComputeMesh(cardA)
+val m = ComputeMesh(cardA, physics)
 physics += "step" to m
 // The history pass reads what this one wrote.
 physics += "written" to computeBarrier()

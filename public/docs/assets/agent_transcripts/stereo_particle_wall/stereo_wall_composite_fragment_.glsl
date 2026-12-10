@@ -11,7 +11,6 @@ layout(push_constant) uniform P {
     uint height;
     uint decode;
 } pc;
-layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 outColor;
 
 vec3 unpack(uint px) {
@@ -21,12 +20,12 @@ vec3 srgbDecode(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
-// Over-under: the left eye in the top half of the window, the right eye in the bottom.
+// Over-under: the left eye in the top half of the window, the right eye in the bottom. The window
+// is one eye wide and two high, and its pixels count from the top, as the eyes' rows do.
 void main() {
-    bool leftEye = uv.y < 0.5;
-    vec2 e = vec2(uv.x, fract(uv.y * 2.0));
-    uvec2 q = uvec2(min(e.x, 0.9999) * float(pc.width), min(e.y, 0.9999) * float(pc.height));
-    uint i = q.y * pc.width + q.x;
+    uvec2 f = uvec2(gl_FragCoord.xy);
+    bool leftEye = f.y < pc.height;
+    uint i = (f.y % pc.height) * pc.width + min(f.x, pc.width - 1u);
     vec3 rgb = unpack(leftEye ? pc.left.px[i] : pc.right.px[i]);
     // A 10-bit swapchain takes the encoded values as they are; an sRGB one is given them decoded.
     outColor = vec4(pc.decode == 1u ? srgbDecode(rgb) : rgb, 1.0);

@@ -7,7 +7,7 @@ Each run starts over from step 1, which seeds the particles. The step is written
 header, so it crosses to card B with them.
 */
 val physics = computeModuleHere(parameters(cardA) {})
-val m = ComputeMesh(cardA)
+val m = ComputeMesh(cardA, physics)
 physics += "step" to m
 // The history pass reads what this one wrote.
 physics += "written" to computeBarrier()

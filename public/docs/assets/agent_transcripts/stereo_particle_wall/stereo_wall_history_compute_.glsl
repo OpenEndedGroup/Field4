@@ -11,11 +11,11 @@ layout(std430, buffer_reference) buffer Particles {
     uint pad1;
     vec4 s[];
 };
-// Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-// step it was built at and the ring's length.
+// Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+// points were taken at, the step it was last built at and the ring's length.
 layout(std430, buffer_reference) buffer History {
     uint head;
-    uint filled;
+    uint start;
     uint step;
     uint len;
     vec4 p[];
@@ -39,8 +39,9 @@ void main() {
     uint point = step / pc.every;
     uint head = point % pc.len;
     if (i == 0u) {
+        // A new ring (len 0), or the simulation started over: slots before this step hold nothing of it.
+        if (pc.history.len == 0u || step < pc.history.start) pc.history.start = step;
         pc.history.head = head;
-        pc.history.filled = min(point + 1u, pc.len);
         pc.history.step = step;
         pc.history.len = pc.len;
     }

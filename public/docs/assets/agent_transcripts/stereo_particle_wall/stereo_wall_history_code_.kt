@@ -28,11 +28,11 @@ historyB =
 val onA = computeModuleHere(parameters(cardA) {})
 val onB = computeModuleHere(parameters(cardB) {})
 
-val a = ComputeMesh(cardA)
+val a = ComputeMesh(cardA, onA)
 a.particles = { particles.a }
 a.history = { historyA }
 
-val b = ComputeMesh(cardB)
+val b = ComputeMesh(cardB, onB)
 b.particles = { particles.b }
 b.history = { historyB }
 

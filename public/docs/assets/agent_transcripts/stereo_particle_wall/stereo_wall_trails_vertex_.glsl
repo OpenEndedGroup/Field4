@@ -10,11 +10,11 @@ layout(std430, buffer_reference) buffer Particles {
     uint pad1;
     vec4 s[];
 };
-// Each particle's ring of past positions, after a header: the newest slot, how many are filled, the
-// step it was built at and the ring's length.
+// Each particle's ring of past positions, after a header: the newest slot, the step the ring's first
+// points were taken at, the step it was last built at and the ring's length.
 layout(std430, buffer_reference) buffer History {
     uint head;
-    uint filled;
+    uint start;
     uint step;
     uint len;
     vec4 p[];
@@ -55,8 +55,8 @@ void main() {
     uint segment = k / 2u; // 0 is the newest
     uint a = segment + (k & 1u); // this end's point along the trail
     // How much of the ring is this particle's own: the points taken since its trail last started
-    // (a teleport), plus where it is now.
-    uint start = floatBitsToUint(pc.particles.s[2u * particle + 1u].w);
+    // (a teleport) or the ring did, whichever is later, plus where it is now.
+    uint start = max(floatBitsToUint(pc.particles.s[2u * particle + 1u].w), pc.history.start);
     uint phase = particle % pc.every;
     uint last = lastPointStep(particle);
     uint first = start + (phase + pc.every - start % pc.every) % pc.every;

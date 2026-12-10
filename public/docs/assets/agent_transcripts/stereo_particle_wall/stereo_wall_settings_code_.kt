@@ -14,7 +14,7 @@ box after it again. The others are read every frame: change one and run this box
 prop<Int>(particleCount) = 1_000_000
 // Each trail: this many points, one every historyEvery steps (strobed by particle).
 prop<Int>(historyLength) = 16
-prop<Int>(historyEvery) = 14
+prop<Int>(historyEvery) = 6
 // Each eye; the wall is 12816x4096 with the eyes over-under.
 prop<Int>(eyeWidth) = 12816
 prop<Int>(eyeHeight) = 2048
