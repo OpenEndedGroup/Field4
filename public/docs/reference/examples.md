@@ -28,13 +28,13 @@ Drives `GeometryAgentTools` end to end with **no language model**, and writes do
 
 ### AgentTranscriptMaterializer { #agenttranscriptmaterializer-kt-agenttranscriptmaterializer }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L55)
+[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L56)
 
 Turns every agent transcript under `dev_docs/agents/transcripts/` into a loadable Field **document** — a `<out>/<name>/metadata.edn` scene an editor/welcome can open, run and edit. This is how the transcript corpus becomes both the docs gallery workspace and the welcome "starting points": one source of truth (the yaml), documents derived at build time.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L105) |  |
+| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L106) |  |
 
 ## Ai4RateLimitRetrySmokeTest.kt { #ai4ratelimitretrysmoketest-kt }
 

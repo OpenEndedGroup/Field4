@@ -8,8 +8,8 @@ pixels), two grey ramps, colour bars, and a centre cross shifted left and right 
 (stereo pairing). A white bar sweeps across all four outputs every four seconds and a counter
 shows the frame number: the bar should cross output edges without a break or a tear.
 
-The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
-shows about 26 steps in it, a 10-bit one about 102.
+The second ramp is a tenth of the first, from mid grey up, stretched across the panel: an 8-bit
+path shows about 26 steps in it, a 10-bit one about 102.
 
 Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
 outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the

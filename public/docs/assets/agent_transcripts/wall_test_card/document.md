@@ -26,7 +26,7 @@ outputs.
 Launch this box first. Stop it to close the window.
 
 ```edn [field-box id="wall_test_card_wall" role="properties"]
-{"id" "wall_test_card_wall" "index" 0 "name" "wall" "parents" ["root"] "children" ["wall_test_card_card"] "properties" {"children" #{#afield/box "wall_test_card_card"} "parents" #{#afield/box "root"} "name" "wall" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "wall_test_card_wall_code_.kt" "lines" 37 "characters" 1630 "sha256" "078863b8ecd2c5bd47c1e4ccbfd591028eae0300646bab946eeda8d309edfa12"}]}
+{"id" "wall_test_card_wall" "index" 0 "name" "wall" "parents" ["root"] "children" ["wall_test_card_card"] "properties" {"children" #{#afield/box "wall_test_card_card"} "parents" #{#afield/box "root"} "name" "wall" "_tombstone" false "frame" #afield/rect [40.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "wall_test_card_wall_code_.kt" "lines" 53 "characters" 2342 "sha256" "590d0302331734127b9319451f88309dd5dad7ea389df34e721ba1e7d33baced"}]}
 ```
 
 ```kotlin [field-property box="wall_test_card_wall" name="code" path="wall_test_card_wall_code_.kt"]
@@ -54,6 +54,22 @@ prop<Renderer>(renderer)
 useX11Display(":0.1")
 
 once.renderer {
+    /*
+    A workaround for some NVIDIA craziness: the first window a Field process opens on the wall's
+    screen never reaches the outputs (the driver never flips it; why is not yet known), and the next
+    one does. So draw a few frames into a throwaway window first, close it, then open the real one.
+    */
+    val warmUp = Window("wall warm-up", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
+    warmUp.bypassWindowManager(0, 0, 12816, 4096)
+    warmUp.tenBit = true
+    val warmRenderer = Renderer(warmUp, gpu = GpuChoice.parse("ec064e23-504c-3a44-d6ea-30be2f7af951"))
+    repeat(5) {
+        warmUp.pollEvents()
+        warmRenderer.render()
+    }
+    warmRenderer.cleanup()
+    warmUp.cleanup()
+
     window = Window("wall", initialDimensions = Rect(0.0, 0.0, 12816.0, 4096.0))
     // Out of the window manager, at exactly the wall's geometry, before the renderer sizes its swapchain.
     window.bypassWindowManager(0, 0, 12816, 4096)
@@ -86,8 +102,8 @@ pixels), two grey ramps, colour bars, and a centre cross shifted left and right 
 (stereo pairing). A white bar sweeps across all four outputs every four seconds and a counter
 shows the frame number: the bar should cross output edges without a break or a tear.
 
-The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
-shows about 26 steps in it, a 10-bit one about 102.
+The second ramp is a tenth of the first, from mid grey up, stretched across the panel: an 8-bit
+path shows about 26 steps in it, a 10-bit one about 102.
 
 Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
 outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the
@@ -98,7 +114,7 @@ The card is this box's `fragment` property (open it with the editor's property s
 `ctrl-P`); edit it and reload (`alt-r`).
 
 ```edn [field-box id="wall_test_card_card" role="properties"]
-{"id" "wall_test_card_card" "index" 1 "name" "test card" "parents" ["root" "wall_test_card_wall"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "wall_test_card_wall"} "name" "test card" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wall_test_card_card_vertex_.glsl" "lines" 6 "characters" 219 "sha256" "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a"} {"name" "fragment" "language" "glsl" "path" "wall_test_card_card_fragment_.glsl" "lines" 122 "characters" 5885 "sha256" "64908539b5f1fead68e97e1b2cff1d7ed0dd219184d880396efe8c75022db2dd"} {"name" "code" "language" "kotlin" "path" "wall_test_card_card_code_.kt" "lines" 37 "characters" 1895 "sha256" "75a2703a6deed8efcea8fa5ea31edfe2bcd46fe147f9e9454da67b8054d19d3d"}]}
+{"id" "wall_test_card_card" "index" 1 "name" "test card" "parents" ["root" "wall_test_card_wall"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "wall_test_card_wall"} "name" "test card" "_tombstone" false "frame" #afield/rect [40.0 200.0 300.0 100.0]} "blockProperties" [{"name" "vertex" "language" "glsl" "path" "wall_test_card_card_vertex_.glsl" "lines" 6 "characters" 219 "sha256" "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a"} {"name" "fragment" "language" "glsl" "path" "wall_test_card_card_fragment_.glsl" "lines" 129 "characters" 6098 "sha256" "517dbd9bf8b5369ffc0247e465d4a6d1848da4a728de88dd6a2a2d1f1eb44c20"} {"name" "code" "language" "kotlin" "path" "wall_test_card_card_code_.kt" "lines" 37 "characters" 1903 "sha256" "035bf1c12474ca86f09f7bd74712c62d93279086d92aa2bddf2d1d59f6bdeec1"}]}
 ```
 
 ```glsl [field-property box="wall_test_card_card" name="vertex" path="wall_test_card_card_vertex_.glsl"]
@@ -126,7 +142,9 @@ layout(location = 0) out vec4 outColor;
 float segment(vec2 p, vec2 a, vec2 b, float w) {
     vec2 pa = p - a, ba = b - a;
     float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-    return step(length(pa - ba * h), w);
+    float L = length(pa - ba * h);
+    float Lw = fwidth(L);
+    return smoothstep(L-Lw, L+Lw, w);
 }
 float glyph(vec2 p, int bits) {
     if (p.x < -0.2 || p.x > 1.2 || p.y < -0.2 || p.y > 2.2) return 0.0;
@@ -179,11 +197,15 @@ void main() {
     float r = length(local - centre), radius = min(outW, eyeH) * 0.42;
     if (abs(r - radius) < 2.0) c = vec3(0.9);
 
-    // Ramps, in output code values: a full ramp across each panel, then the darkest tenth of it
+    // Ramps, in output code values: a full ramp across each panel, then a tenth of it, from mid grey up,
     // stretched across the panel. An 8-bit path shows 256 (and 26) steps; a 10-bit one, 1024 (and 102).
     float rampAt = local.x / outW;
+
+    // if you really want to see 8 bits even on a 10 bit clean path
+    //    rampAt = floor(rampAt*256)/256.0;
+
     if (local.y > eyeH * 0.60 && local.y < eyeH * 0.66) c = vec3(rampAt);
-    if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1);
+    if (local.y > eyeH * 0.67 && local.y < eyeH * 0.73) c = vec3(rampAt * 0.1+0.5);
 
     // The ring: two stripes running round the whole wall, one dark grey ramp that rises and falls once
     // over all four outputs (so it joins itself where output 4 meets output 1) and turns once a minute.
@@ -200,7 +222,7 @@ void main() {
     if (eightBit || asSent) {
         float top = eyeH * (eightBit ? 0.75 : 0.83), tall = eyeH * 0.07;
         vec2 bq = (local - vec2(260.0, top + tall * 0.85)) / (tall * 0.35) * vec2(1.0, -1.0);
-        if (number(bq, eightBit ? 8u : 10u) > 0.0) c = vec3(0.9);
+        c = mix(c, vec3(0.9), number(bq, eightBit ? 8u : 10u));
     }
 
     // Colour bars along the bottom of each panel.
@@ -214,11 +236,12 @@ void main() {
     vec2 q = (local - vec2(outW * 0.5 - 520.0, eyeH * 0.5 + 360.0)) / 360.0 * vec2(1.0, -1.0);
     float ink = digit(q, out_ + 1);
     ink = max(ink, glyph(q - vec2(1.7, 0.0), leftEye ? 0x38 : 0x50));
-    if (ink > 0.0) c = vec3(1.0);
+    if (ink > 0.0) c += vec3(1.0)*ink;
 
     // The frame counter, small, top right of each panel.
     vec2 fq = (local - vec2(outW - 80.0, 220.0)) / 90.0 * vec2(1.0, -1.0);
-    if (number(fq, pc.frame) > 0.0) c = vec3(1.0, 0.9, 0.3);
+    float num = number(fq, pc.frame);
+    if (num > 0.0) c = vec3(1.0, 0.9, 0.3)*num;
 
     // Stereo pairing: a cross at the wall's centre, shifted 40 px left in the left eye and right in the right.
     vec2 wallLocal = vec2(f.x, local.y) - vec2(pc.width * 0.5 + (leftEye ? -40.0 : 40.0), eyeH * 0.5);
@@ -246,8 +269,8 @@ pixels), two grey ramps, colour bars, and a centre cross shifted left and right 
 (stereo pairing). A white bar sweeps across all four outputs every four seconds and a counter
 shows the frame number: the bar should cross output edges without a break or a tear.
 
-The second ramp is the darkest tenth of the first, stretched across the panel: an 8-bit path
-shows about 26 steps in it, a 10-bit one about 102.
+The second ramp is a tenth of the first, from mid grey up, stretched across the panel: an 8-bit
+path shows about 26 steps in it, a 10-bit one about 102.
 
 Below the ramps, in each eye, the ring: one dark grey ramp rising and falling once round all four
 outputs, turning once a minute, in two stripes. The upper one, marked 8, is rounded to 8 bits in the
