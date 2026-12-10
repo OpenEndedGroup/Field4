@@ -38,7 +38,7 @@ start(renderer::run)
 <!-- field-box id="population_particles" index="1" -->
 
 ```edn [field-box id="population_particles" role="properties"]
-{"id" "population_particles" "index" 1 "name" "population particles" "parents" ["root" "population_renderer"] "children" ["population_particles_draw"] "properties" {"children" #{#afield/box "population_particles_draw"} "parents" #{#afield/box "root" #afield/box "population_renderer"} "name" "population particles" "_tombstone" false "frame" #afield/rect [380.0 40.0 320.0 100.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "population_particles_compute_.glsl" "lines" 58 "characters" 1957 "sha256" "3c57583261217620db6ce1ceec84ab2a6f8d207ff32ac87547e7545916bca5c5"} {"name" "code" "language" "kotlin" "path" "population_particles_code_.kt" "lines" 38 "characters" 1437 "sha256" "3daa0e262f26989665d35b58c8eb5f532413cce6dcbffd748de306f14b655686"}]}
+{"id" "population_particles" "index" 1 "name" "population particles" "parents" ["root" "population_renderer"] "children" ["population_particles_draw"] "properties" {"children" #{#afield/box "population_particles_draw"} "parents" #{#afield/box "root" #afield/box "population_renderer"} "name" "population particles" "_tombstone" false "frame" #afield/rect [380.0 40.0 320.0 100.0]} "blockProperties" [{"name" "compute" "language" "glsl" "path" "population_particles_compute_.glsl" "lines" 58 "characters" 1957 "sha256" "3c57583261217620db6ce1ceec84ab2a6f8d207ff32ac87547e7545916bca5c5"} {"name" "code" "language" "kotlin" "path" "population_particles_code_.kt" "lines" 46 "characters" 1819 "sha256" "adc77fa0994fddd151a7953eaa4852878c2377ac0773a12bfa36cf9960e56ad6"}]}
 ```
 
 ```glsl [field-property box="population_particles" name="compute" path="population_particles_compute_.glsl"]
@@ -111,6 +111,10 @@ val stats = fieldStatsHere(channels = 8)
 // frames at 60 a second), so the cutoff holds still while the vortices drift.
 stats.sketchHalfLife = 20.0 * 60
 
+// Memory each particle keeps from frame to frame, for the slots' latch, follow, age and rising:
+// two registers a particle, 80 MiB.
+stateHere(capacity = 1_000_000, registers = 2)
+
 val particles = defaultBuffer { size = N.vec4s }.buffer
 val speeds = defaultBuffer { size = N.vec4s }.buffer
 val colors = defaultBuffer { size = N.vec4s }.buffer
@@ -139,7 +143,11 @@ prop<Int>(particleCount) = N
 
 // Left: speed, spread evenly over the palette by its rank among all the speeds.
 module.speed = "input z rank palette saturate"
-// Right: the fastest tenth white, the rest dim. Try ".z>p50" or "input z zscore 0.3 * 0.5 + saturate".
+/*
+Right: the fastest tenth white, the rest dim. Try ".z>p50" or "input z zscore 0.3 * 0.5 + saturate",
+or, with the memory above, "0.08 white input z rank 0.9 0.8 latch select" (white from the 90th
+percentile until below the 80th) or "input .z>p90 1 0.05 follow" (lit when fast, fading as it slows).
+*/
 module.color = "0.08 white input .z>p90 select"
 ```
 

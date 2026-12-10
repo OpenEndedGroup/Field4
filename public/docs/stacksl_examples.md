@@ -1537,6 +1537,18 @@ than a tenth of the particles pass the old 90th percentile and the white spreads
 square; the ranks on the left, read from the same slow sketch, run up into cream. A
 shorter half-life keeps the white nearer a tenth, at the price of more flicker at its edges.
 
+The compute box also makes a state block, so its slots can use the words of
+[State from frame to frame](#state-from-frame-to-frame):
+
+```diffstatic {data-lang=kotlin}
+// Memory each particle keeps from frame to frame: two registers a particle, 80 MiB.
+stateHere(capacity = 1_000_000, registers = 2)
+```
+
+With it, `0.08 white input z rank 0.9 0.8 latch select` turns a particle white when it passes the
+90th percentile and keeps it white until it drops below the 80th, and `input .z>p90 1 0.05 follow`
+lights a particle when it is fast and lets it fade as it slows.
+
 The scene is the [particle transcript](agent_transcripts.md#stacksl_population_particles), also a
 starting point on Field's welcome page.
 
