@@ -8,7 +8,7 @@ object ThreeFeatureReviewWorkout {
             val page = checkNotNull(afield.app.server.globalPlaywriteContext)
             val frame = page.frames().first { it.url().contains("_features") }
             frame.locator("#feature-mode").selectOption("region")
-            val canvas = frame.locator("canvas").first().boundingBox()
+            val canvas = checkNotNull(frame.locator("canvas").first().boundingBox()) { "the inspector frame has no canvas on the page" }
             val center = frame.evaluate("""() => {
                 const api=FieldInspector, source=api.sources().find(s=>s.source.id==='quad');
                 return api.project(source.id,[-40,15,0]);

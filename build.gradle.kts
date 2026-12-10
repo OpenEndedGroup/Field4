@@ -1139,7 +1139,7 @@ kotlin {
                 implementation("org.dyn4j:dyn4j:5.0.2")
                 implementation("ai.koog:koog-agents:0.5.0")
 
-                implementation("com.microsoft.playwright:playwright:1.57.0")
+                implementation("com.microsoft.playwright:playwright:1.65.2")
 
 
                 // for parse tree rewriting — still useful for remote js
