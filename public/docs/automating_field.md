@@ -120,8 +120,8 @@ check("- move:" in ops) { "the recorded macro has no move: " + ops }
 
 ## Macros in guides and notes
 
-A document's guide pages and its box notes can run macros, so a reader presses play instead
-of following steps by hand. By default, a macro started from a page uses the current selection,
+Put a macro in a document's guide or a box's notes, and your reader can press play to run it.
+By default, a macro started from a page uses the current selection,
 just like **Run** in the Macro Recorder. Add `selection: fixed` at the top level of a saved
 macro or an inline block to run it once using its authored box IDs, even with several boxes selected.
 
@@ -132,10 +132,10 @@ the open macro, and the link shows a ▶ in front of its text:
 [Run the setup](field://macro/setup?scope=document)
 ```
 
-To keep the macro in the page itself, write its YAML in a `field-macro` fence. The page folds the
-block to one line: a play button, the macro's `title:` (or its `name:`), and how many operations
-it has, so a long transcript takes no more room than a heading. Click the line to read the YAML;
-press ▶ to run it. The YAML runs from the page and is not saved as a macro.
+To keep a macro in the page itself, write its YAML in a `field-macro` fence. The page folds the
+block to one line with a play button, the macro's `title:` (or `name:`), and its operation count.
+Click the line to read the YAML; press ▶ to run it. The YAML runs from the page and is not saved
+as a macro.
 
 ````diffstatic {data-lang=markdown}
 ```field-macro
@@ -154,8 +154,8 @@ operations:
 ```
 ````
 
-Here that block is in the notes of a box called `sketch`. The notes reader shows it folded, and
-pressing ▶ has just built and launched Greeter below it:
+Here the block is in the notes of a box called `sketch`. Pressing ▶ has built and launched
+Greeter on the canvas:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1100x460" clip="0,0,1100,460" screenshot="assets/automating_field/note-macro-ran.png" transcript="assets/transcripts/note_macro_setup.yaml" document="docs-automating-note-macro" fresh-document=true hide-toasts=true padding="8" wait="0" timeout="150" embed=true hidden=true name="note-macro-ran" alt="The notes of the box sketch open beside the canvas: a heading Ring sketch, a sentence, and the folded macro block, a play button with Build the greeter and 2 operations. On the canvas, sketch and the Greeter box the macro has just created."}
 ui.eval("window.navigateToBoxProperty('note_sketch', 'notes', null, null); return true")
@@ -183,7 +183,7 @@ val state =
 check("\"w\":0" !in state) { "the notes reader closed after the run: " + state }
 ```
 
-Click the line and the YAML unfolds under it:
+Click the line to unfold the YAML:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="window" viewport="1100x700" clip-selector=".afield-notes-preview" screenshot="assets/automating_field/note-macro-open.png" transcript="assets/transcripts/note_macro_setup.yaml" document="docs-automating-note-macro-open" fresh-document=true hide-toasts=true padding="8" wait="0" timeout="150" embed=true hidden=true name="note-macro-open" alt="The same notes with the macro block unfolded: under the line Build the greeter, 2 operations, the YAML with its create and launch operations."}
 ui.eval("window.navigateToBoxProperty('note_sketch', 'notes', null, null); return true")
