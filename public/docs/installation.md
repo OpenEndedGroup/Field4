@@ -55,6 +55,15 @@ libraries, normally present on a full desktop installation. Minimal installation
 the launcher reports missing shared libraries by name. Alpine/musl, WSL and headless desktop
 launches are not qualified platforms for this beta.
 
+Building these docs yourself, with their captures, needs more: the native libraries some pages run
+(Csound, Polyvector, the paint library) build with Flex, Bison, Rust, OpenCV, Boost, Eigen and
+libsndfile. `./gradlew checkDocsSystemPrerequisites` lists whatever is missing and prints the
+command that installs it; on Ubuntu 26.04 that is
+
+```diffstatic {data-lang=bash}
+sudo apt install bison cargo flex libboost-dev libeigen3-dev libopencv-dev libsndfile1-dev
+```
+
 A Vulkan driver is needed for **native graphics examples**, rather than for the editor itself.
 Install your distribution's Vulkan loader and the driver for your GPU. On Linux, Mesa supplies
 Intel/AMD drivers; NVIDIA users need a matching proprietary driver with Vulkan support. The

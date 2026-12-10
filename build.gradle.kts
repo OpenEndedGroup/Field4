@@ -4449,13 +4449,28 @@ val buildCeresRedistributable = tasks.register("buildCeresRedistributable") {
 // the page declared no `requires=` at all, so the preflight that exists precisely to catch this
 // could not see either of them. The bridge is skipped on Windows, where
 // BrowserHandleTransport.forThisPlatform has no producer bridge to offer.
+// The system tools and libraries those native builds need (flex, cargo, OpenCV, ...), checked before
+// any of them starts, so a fresh Linux install hears about all of them at once with one install line.
+val docsNativeTaskNames = listOf(
+    "buildCeresRedistributable", "buildTetgenNative", "buildOpenNurbsNative", "buildMorseSmaleNative",
+    "buildPrincipalCurvesNative", "buildPolyvectorNative", "buildPaintNative", "buildLibpdNative",
+    "buildCsoundNative", "buildFieldBrowserBridge", "electronInstall", "fetchDocsDirtSamples",
+    "fetchSteamAudioNatives", "buildLorisNative", "buildD2LayoutHelper", "buildSolidCraftNative",
+)
+val checkDocsSystemPrerequisites = tasks.register<Exec>("checkDocsSystemPrerequisites") {
+    group = "documentation"
+    description = "Fails, with one install command, if the system tools and libraries the docs native prerequisites build with are missing (Linux)."
+    commandLine(rootPythonCommand + listOf("tools/check_docs_system_prerequisites.py"))
+}
+
 tasks.register<Exec>("buildDocsNativePrerequisites") {
     group = "documentation"
     description = "Builds and verifies all native dependencies required by documentation captures."
-    dependsOn(buildCeresRedistributable, buildTetgenNative, buildOpenNurbsNative, buildMorseSmaleNative, buildPrincipalCurvesNative, buildPolyvectorNative, buildPaintNative, buildLibpdNative, buildCsoundNative, buildFieldBrowserBridge, electronInstall, fetchDocsDirtSamples, fetchSteamAudioNatives, "buildLorisNative", buildD2LayoutHelper)
-    dependsOn("buildSolidCraftNative")
+    dependsOn(checkDocsSystemPrerequisites)
+    dependsOn(docsNativeTaskNames)
     commandLine(rootPythonCommand + listOf("tools/check_docs_native_prerequisites.py"))
 }
+tasks.matching { it.name in docsNativeTaskNames }.configureEach { mustRunAfter(checkDocsSystemPrerequisites) }
 
 val smokeCeresGeometryPrimitives = tasks.register<JavaExec>("smokeCeresGeometryPrimitives") {
     configureCeresSmokeTask(

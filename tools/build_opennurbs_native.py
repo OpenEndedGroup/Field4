@@ -127,6 +127,9 @@ def main() -> int:
         "CMAKE_BUILD_TYPE": "Release",
         "FIELD_OPENNURBS_SOURCE_DIR": str(source),
         "FIELD_OPENNURBS_VERSION": OPENNURBS_VERSION,
+        # OpenNURBS's bundled android_uuid declares cmake_minimum_required below 3.5, which CMake 4
+        # (Ubuntu 26.04, current Homebrew) refuses to configure. Earlier CMakes ignore this.
+        "CMAKE_POLICY_VERSION_MINIMUM": "3.5",
     }
     run(["cmake", "-S", str(WRAPPER), "-B", str(build)] +
         [f"-D{key}={value}" for key, value in defines.items()], "configure")
