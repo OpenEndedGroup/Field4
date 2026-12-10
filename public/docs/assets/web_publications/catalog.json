@@ -7101,13 +7101,13 @@
     },
     "assets/agent_transcripts/stereo_particle_wall/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-10T02:39:32.737Z",
+      "capturedAt": "2026-12-10T03:26:57.714Z",
       "channels": 1,
       "file": "assets/web_publications/stereo_particle_wall/document/metadata.edn",
       "files": {
         "assets/web_publications/stereo_particle_wall/document/metadata.edn": "9fb0f7bb79d5155edbeb9ad23582a2d6cb231a6c47acd68052b60af564de617f",
-        "assets/web_publications/stereo_particle_wall/document/outputs.json": "104ec581e0361782cbfe47550d1a0bb68e653b6442fc76da7865021adf4d77a6",
-        "assets/web_publications/stereo_particle_wall/outputs/0.html": "182b9fa71b32be89bd80a44a256aed6810121ca37898fc30f224dac3724214a1"
+        "assets/web_publications/stereo_particle_wall/document/outputs.json": "57dc05ca63e8d3c7d75150eece202656c11bb66eb26812a80a1d2dffa7fd4626",
+        "assets/web_publications/stereo_particle_wall/outputs/0.html": "3d760b8bbd0a289eb3d0fc101283b7ca0d81c01f0229a000b53f043a4578c4da"
       },
       "kinds": [
         "native-image"
@@ -7137,7 +7137,7 @@
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_code_.kt": "d2f2dfa996a9871a40b34eae29dfad6258f1973256dc8c006540bc853d21aeba",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_fragment_.glsl": "e7a0930e96898a6da26e7d5ec0c9245f44fabe0ab95106152bfc5fac1ae3936c",
         "public/docs/assets/agent_transcripts/stereo_particle_wall/stereo_wall_trails_vertex_.glsl": "6a8d688b74f48c4660564f925a0ddb954848dbaabf2d30824b995fce6a768da1",
-        "public/docs/assets/multi_gpu/stereo-particles.png": "0159f022c03695923d4dbaaec77172657e62fa1702f6119496d7167c7deb168c",
+        "public/docs/assets/multi_gpu/stereo-particles.png": "693248a55c10817f27d0eee292641565ccfc4c70d2327cbc1d5414b3b7bcce58",
         "public/docs/multi_gpu.md#capture-box=stereo_wall_card_a": "4f5431ce7e3e8c788b76f88a5dc67b0bf82b5004932bfc85dd86c5823d55854a"
       },
       "supplementalSources": [
@@ -7689,13 +7689,13 @@
     },
     "assets/agent_transcripts/wall_test_card/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-10T02:39:29.783Z",
+      "capturedAt": "2026-12-10T03:26:54.205Z",
       "channels": 1,
       "file": "assets/web_publications/wall_test_card/document/metadata.edn",
       "files": {
         "assets/web_publications/wall_test_card/document/metadata.edn": "db9c7f7f99f8af161f2380c9a36238a0eb91f9fcd0d212099a743ccb2caaaf2f",
-        "assets/web_publications/wall_test_card/document/outputs.json": "39eb576cd335c8772bf6da96d2a4861858dea331916ecaeaa507692073b1c91e",
-        "assets/web_publications/wall_test_card/outputs/0.html": "c3177ed5506030d750e63371948af42aa1dbcf9a460c8c24594da81c9039fe83"
+        "assets/web_publications/wall_test_card/document/outputs.json": "d450ebfabba7236cce8951c6f064c12e9898cff7e55e9aa73a16e537037e1822",
+        "assets/web_publications/wall_test_card/outputs/0.html": "21cd86fbbcab2077f468931ecd56dba354aebf02b005bb0b0510d8ead4328029"
       },
       "kinds": [
         "native-image"
@@ -7709,8 +7709,8 @@
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_fragment_.glsl": "517dbd9bf8b5369ffc0247e465d4a6d1848da4a728de88dd6a2a2d1f1eb44c20",
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_card_vertex_.glsl": "dca62461f73a45afbbb7bb8f8724fd04453e0f70c56607974bccd92b83520b3a",
         "public/docs/assets/agent_transcripts/wall_test_card/wall_test_card_wall_code_.kt": "590d0302331734127b9319451f88309dd5dad7ea389df34e721ba1e7d33baced",
-        "public/docs/assets/multi_gpu/wall-test-card.png": "5630ecd668d99f4f4b9b465a285fd975684dc1dbb9150c59a2f83ed81a420ffa",
-        "public/docs/multi_gpu.md#capture-box=wall_test_card_wall": "1e8da3fc3612eaa834d0946f9211fbf2fcb340135eb934e46d9dd2331f71b274"
+        "public/docs/assets/multi_gpu/wall-test-card.png": "c67362979de7904c18043410c1861befe87d039d2c1d269e72ff617c063f73b6",
+        "public/docs/multi_gpu.md#capture-box=wall_test_card_wall": "4fba46c9f96ca610f6cbbdca9f61c5bf0afb35662320d551f031c52c0e1bcd96"
       },
       "supplementalSources": [
         "public/docs/assets/multi_gpu/wall-test-card.png",
