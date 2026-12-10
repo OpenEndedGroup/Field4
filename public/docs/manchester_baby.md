@@ -196,7 +196,7 @@ lines(baby.crt(trace = w), w = 370.0, h = 360.0)
 board on ports 0 and 1. Waiting on the status port and writing to the data port is how an Altair
 program talks to its terminal, and what it writes collects in `terminal`:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/altair_hello.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="A dark terminal panel in the box output reading HELLO, WORLD and, on the next line, THIS IS AN 8080 IN A FIELD BOX"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/manchester_baby/altair_hello.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="The box's terminal output channel, a plain monospaced text block reading HELLO, WORLD and, on the next line, THIS IS AN 8080 IN A FIELD BOX"}
 :::static
 import afield.lang.emu.*
 
@@ -217,11 +217,7 @@ val source = """
 """
 val altair = I8080Machine(I8080.assemble(source))
 println("halted after " + altair.run() + " instructions")
-display(
-    "terminal",
-    "<pre style='background:#101010;color:#f0f0f0;font:16px monospace;padding:14px;margin:0'>" +
-        altair.terminal.toString().replace("\r", "") + "</pre>",
-)
+markdown("terminal", "~~~text\n" + altair.terminal.toString().replace("\r", "") + "~~~")
 println(altair.dump(0, 64))
 ```
 

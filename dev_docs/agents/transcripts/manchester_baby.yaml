@@ -209,11 +209,6 @@ operations:
           """
           val altair = I8080Machine(I8080.assemble(source))
           println("halted after " + altair.run() + " instructions")
-          display(
-              "terminal",
-              "<pre style='background:#101010;color:#f0f0f0;font:16px monospace;padding:14px;margin:0'>" +
-                  altair.terminal.toString().replace("\r", "") +
-                  "</pre>",
-          )
+          markdown("terminal", "~~~text\n" + altair.terminal.toString().replace("\r", "") + "~~~")
           println(altair.dump(0, 64))
   - execute: { box: altair_hello, property: code }
