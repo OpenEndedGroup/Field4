@@ -6,8 +6,10 @@ copies buffers from one card to the other every frame. Boxes say which card each
 runs on, and the same shader, in one box, can draw on all of them.
 
 This page is built around the machine it was made for: two NVIDIA RTX PRO 6000 Blackwell cards
-driving a stereo LED wall, one card per eye. The wall is four 3204x4096 outputs in a row, 12816x4096
-in all, with the left eye above the right. One card drives the wall's outputs and the other drives
+driving a stereo LED wall, one card per eye. The wall is the 12k stereoscopic LED wall at the
+[Visualization Research Centre](https://vrc.hkbu.edu.hk/) at Hong Kong Baptist University, which we
+have access to. It is four 3204x4096 outputs in a row, 12816x4096 in all, with the left eye above
+the right. One card drives the wall's outputs and the other drives
 nothing at all. Two documents run on it: a test card for the wall, and a million particles drawn in
 stereo, simulated on one card and sent to the other.
 
