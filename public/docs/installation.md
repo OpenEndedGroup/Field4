@@ -316,6 +316,10 @@ for the deliberate cross-origin exceptions and integration settings.
   `--server-only` to skip desktop bridge compilation.
 - **Missing Electron shared library**: install the library named by the launcher using your
   distribution's package manager; `--server-only` is also available.
+- **Linux Electron sandbox**. On the first desktop launch, Field checks the sandbox after
+  downloading Electron. If the user namespace probe fails and the bundled helper needs setup,
+  an interactive terminal offers to configure the helper with `sudo`. You can decline and
+  run `./field.sh --server-only` to open Field in your browser.
 - **Linux browser GPU problems**: the desktop uses Chromium's normal backend selection.
   `FIELD_ELECTRON_ANGLE_VULKAN=1` explicitly requests its optional Vulkan backend; unset it
   for ordinary desktop use. Field's native Vulkan renderer is configured separately.
