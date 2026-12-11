@@ -23,12 +23,14 @@ into the sum. Then k = 3, 4, and so on. Each multiplication is `product + (produ
 each stage either uses its factor or skips it, which makes one quotient bit. When the product gets
 to 1, the sum of the table entries is −ln 0.73.
 
-The figure plots both quantities on a log scale of the distance each still has to go. The amber
-staircase is the product, the cyan one is the sum, and the row of lamps shows which factors were
-used. Every stage takes about one more bit, so both staircases climb at the same rate. Drag
+The figure plots both quantities on a log scale of the distance each still has to go. The wide
+amber staircase is the product, the cyan one on top of it is the sum, and the row of lamps shows
+which factors were used. The two gaps stay almost equal all the way, because ln(1 − e) is close
+to −e. A stage that uses its factor closes the gap by about a bit or more; a stage that skips it
+leaves the gap where it was, which is the long flat step from k = 6 to 10 for 0.73. Drag
 `stages shown` to step through the run:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/intel_8087_logarithm/staircase.png" capture="box" open-outputs="true" wait="4.0" padding="20" embed=true alt="Two staircases on a dark background climbing from lower left to upper right, amber for the product approaching 1 and cyan for the sum of table logarithms approaching minus ln 0.73, bright for the first ten stages and faint for the rest. Beneath them is a row of sixteen green lamps, lit where a factor one plus two to the minus k was used, with a slider labelled stages shown"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/intel_8087_logarithm/staircase.png" capture="box" open-outputs="true" wait="4.0" padding="20" embed=true alt="Two staircases on a dark background climbing from lower left to upper right, a wide amber one for the product approaching 1 and a thin cyan one on top of it for the sum of table logarithms approaching minus ln 0.73, bright for the first ten stages and faint for the rest. Beneath them is a row of sixteen green lamps, lit where a factor one plus two to the minus k was used, with a slider labelled stages shown"}
 :::static
 import afield.lang.emu.*
 
@@ -80,9 +82,9 @@ rational is already exact to the last bit. Here that is −2·atanh(z), with z =
 atanh z ≈ z(15 − 4z²) / (15 − 9z²), all in the same 64-bit fixed point. The figure takes the worst
 error over 40 arguments across [0.5, 1) and plots it against the number of stages. The table sum
 alone (amber) gains one bit a stage. With the correction (cyan) the error falls about seven times
-as fast, and reaches the last bit of the mantissa, 2^-64, after about ten stages:
+as fast, and reaches the last few bits of the mantissa, near 2^-64, after about eight stages:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/intel_8087_logarithm/error.png" capture="box" open-outputs="true" wait="6.0" padding="20" embed=true alt="Error on a log scale from 2 to the 0 at the top to 2 to the minus 68 at the bottom against stages 1 to 24. The amber line for the table sum alone falls in a straight diagonal of one bit per stage; the cyan line with the rational correction falls steeply and flattens at the bottom near 2 to the minus 64 after about ten stages"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/intel_8087_logarithm/error.png" capture="box" open-outputs="true" wait="6.0" padding="20" embed=true alt="Error on a log scale from 2 to the 0 at the top to 2 to the minus 68 at the bottom against stages 1 to 24. The amber line for the table sum alone falls in a straight diagonal of one bit per stage; the cyan line with the rational correction falls steeply and flattens at the bottom near 2 to the minus 64 after about eight stages"}
 :::static
 import afield.lang.emu.*
 

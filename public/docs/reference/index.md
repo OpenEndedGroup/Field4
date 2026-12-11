@@ -590,7 +590,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 - [brief](solvers.md#brief-kt)
 - [clojure](languages.md#clojureinterface-kt)
-- [emu](simulation.md#i8080-kt)
+- [emu](simulation.md#briggs8087-kt)
 - [fieldml](languages.md#fieldmlcompiler-kt)
     - [ast](languages.md#expr-kt)
     - [core](languages.md#core-kt)
@@ -739,7 +739,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46503 public symbols across 2058 source files**, 28233 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46522 public symbols across 2059 source files**, 28252 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -756,7 +756,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
-| [Simulation](simulation.md) | 67 | 2228 | 1383 (62%) | Making a shape behave. |
+| [Simulation](simulation.md) | 68 | 2247 | 1402 (62%) | Making a shape behave. |
 | [Imaging](imaging.md) | 56 | 976 | 532 (54%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 25 | 1461 | 1331 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
@@ -966,6 +966,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>brief/<wbr></small> [BriefEditorExtensionWorkout.kt](examples.md#briefeditorextensionworkout-kt) | Examples | 3 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>brief/<wbr></small> [BriefLowering.kt](solvers.md#brieflowering-kt) | Solvers | 43 | 43 | Resolution and lowering: a `BriefSyntax` becomes a `BriefProgram`, and a `BriefProgram` becomes an `afield.math.optimization.ceres.GeometryModel` solved through the real Ceres backend. | [Shapes from constraints: Ceres in Field](../ceres.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>brief/<wbr></small> [BriefSolveSmoke.kt](examples.md#briefsolvesmoke-kt) | Examples | 1 | 1 |  |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>lang/<wbr>emu/<wbr></small> [Briggs8087.kt](simulation.md#briggs8087-kt) | Simulation | 19 | 19 |  |  |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>app/<wbr>server/<wbr></small> [browsing.kt](workspace.md#browsing-kt) | Workspace · internal | 44 | 9 | The object inspector behind `/browse`: a live, clickable tree of any value, reached from a box with `Inspector.linkFor`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spatial/<wbr></small> [bspot.kt](graphics.md#bspot-kt) | Graphics | 11 | 11 | One-to-one matching between two equally sized 2D point clouds, at a million points a side, using BSP-OT: every source point gets exactly one target and every target is used exactly once, with the total squared travel distance kept small. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spatial/<wbr></small> [BspOt3D.kt](graphics.md#bspot3d-kt) | Graphics | 5 | 5 |  |  |

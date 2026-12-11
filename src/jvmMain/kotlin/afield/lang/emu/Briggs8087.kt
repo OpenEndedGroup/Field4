@@ -295,8 +295,9 @@ object Briggs8087 {
             out += FLine().apply { moveTo(left, y).lineTo(right, y); color = grid; thickness = 0.6 }
             out += label("2^-$b", 8.0, y + 4, dim, 10.0)
         }
-        fun series(value: (Int) -> Double, colour: Vec4): List<FLine> {
-            val bright = FLine().apply { color = colour; thickness = 2.0 }
+        // the two gaps are nearly equal (ln(1 - e) ≈ -e), so the product is drawn wide and the sum on top of it
+        fun series(value: (Int) -> Double, colour: Vec4, width: Double): List<FLine> {
+            val bright = FLine().apply { color = colour; thickness = width }
             val faint = FLine().apply { color = vec(colour.x, colour.y, colour.z, 0.25); thickness = 1.0 }
             var prevY = yAt(value(0))
             bright.moveTo(xAt(0), prevY)
@@ -309,8 +310,8 @@ object Briggs8087 {
             }
             return listOf(faint, bright)
         }
-        out += series({ i -> 1.0 - (if (i == 0) t.mantissa else t.stages[i - 1].product) }, amber)
-        out += series({ i -> target - (if (i == 0) 0.0 else t.stages[i - 1].sum) }, cyan)
+        out += series({ i -> 1.0 - (if (i == 0) t.mantissa else t.stages[i - 1].product) }, amber, 7.0)
+        out += series({ i -> target - (if (i == 0) 0.0 else t.stages[i - 1].sum) }, cyan, 2.0)
         val s = t.stages.getOrNull(shown - 1)
         out += label("product  " + "%.12f".format(s?.product ?: t.mantissa), left, 18.0, amber)
         out += label("sum of logs  " + "%.12f".format(s?.sum ?: 0.0) + "   -ln m = " + "%.12f".format(target), left + 230, 18.0, cyan)
@@ -363,8 +364,8 @@ object Briggs8087 {
         }
         out += curve(raw, amber)
         out += curve(cor, cyan)
-        out += label("table sum alone", left + 8, top + 14, amber)
-        out += label("with rational correction", left + 180, top + 14, cyan)
+        out += label("table sum alone", right - 200, yAt(-36.0), amber)
+        out += label("with rational correction", right - 200, yAt(-56.0), cyan)
         return out
     }
 
