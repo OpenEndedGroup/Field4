@@ -7,7 +7,7 @@ Options.enableHDR = false
 Options.profiling = false
 
 once.renderer {
-    window = Window("Field")
+    window = Window("Field", initialDimensions = Rect(80.0, 80.0, 720.0, 720.0))
     Renderer(window)
 }
 
