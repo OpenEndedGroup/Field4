@@ -109,6 +109,8 @@ object DemoTranscriptExecSmokeTest {
         "pat_song_transcription",
         // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
         "busy_beaver",
+        // enigma.md: Enigma I model, its path, rotor, stepping and crib figures; pure CPU.
+        "enigma_machine",
         // manchester_baby.md, The 8087 takes a logarithm: Briggs8087 pseudo-division, its error curve and CORDIC rotation; pure CPU.
         "intel_8087_logarithm",
         // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.
