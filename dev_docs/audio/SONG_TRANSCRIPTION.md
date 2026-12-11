@@ -65,3 +65,14 @@ Round 3 (2026-12-11):
   compared with the track by a human listener; demo box 4 plays both.
 - No ccMixter, FMA or Wikimedia full band track with a stated BPM and an anonymous download turned up
   in one search pass. This beat is a produced loop, not a band recording.
+
+Round 4 (2026-12-11):
+
+- Two runner-captured clips sit beside the round trip, written and heard. `PatSongTranscriptionDocs`
+  (Origin.STAND_IN_SYNTH in DocsAudioProvenance; the guard now expects 220 fences and 32 stand-in
+  synth fences) renders the page's mix, then `patRenderSong(patTranscribeSong(mix))`. Written: 4.05 s,
+  RMS 0.266. Heard: 4.00 s, RMS 0.267. Each is about 700 KB.
+- `sd(k4)` in an emitted snare line is not a bug. `(k4)` is Field's documented Kolakoski extension
+  (TidalPatterns.kt `Kolakoski`), which `patCondense` uses when it is shorter. It parses in Field, and
+  the condenser checks it against Field's own parser. It is not Strudel notation, so emitted code that
+  uses it will not paste into Strudel.

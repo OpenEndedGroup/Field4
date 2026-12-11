@@ -239,6 +239,17 @@ showPatRollOf(
 println(song.code)
 ```
 
+Listen to the song as written, then as heard: the mix transcribed and played back from the code
+the transcriber wrote.
+
+```diffstatic_runner {data-lang=kotlin audio="assets/audio_render_analysis/song-written.wav" audio-spec="written" audio-renderer="afield.audio.synth.PatSongTranscriptionDocs" embed=true hidden=true name="song-written-audio"}
+// Offline-rendered by PatSongTranscriptionDocs.renderWav("written").
+```
+
+```diffstatic_runner {data-lang=kotlin audio="assets/audio_render_analysis/song-heard.wav" audio-spec="heard" audio-renderer="afield.audio.synth.PatSongTranscriptionDocs" embed=true hidden=true name="song-heard-audio"}
+// Offline-rendered by PatSongTranscriptionDocs.renderWav("heard").
+```
+
 The box prints the code it would hand you:
 
 ```diffstatic {data-lang=kotlin}

@@ -185,4 +185,15 @@ class PatSongTranscriptionTest {
         val wav = afield.audio.engine.WavFloatArrayLoader.loadWavToFloatArray("public/docs/assets/audio_ai_muscriptor/source.wav")
         println(patTranscribeSong(wav.samples, wav.sampleRate).code)
     }
+
+    /** The page's two clips: both sound, and the heard one is as long as the written one to within 10%. */
+    @Test
+    fun `the docs clips, written and heard, are both audible and comparable`() {
+        val written = PatSongTranscriptionDocs.render("written")
+        val heard = PatSongTranscriptionDocs.render("heard")
+        fun rms(x: FloatArray) = kotlin.math.sqrt(x.sumOf { it.toDouble() * it } / x.size)
+        println("written ${written.size} samples rms %.4f, heard ${heard.size} samples rms %.4f".format(rms(written), rms(heard)))
+        assertTrue(rms(written) > 1e-3 && rms(heard) > 1e-3, "both clips must sound")
+        assertTrue(abs(written.size - heard.size) <= written.size / 10, "lengths ${written.size} vs ${heard.size}")
+    }
 }
