@@ -13,13 +13,11 @@
  * 16-step grid, tempo, key and chords, bass pitch. No code from it was seen or copied.
  *
  * **What this is good for, and what it is not.** On material rendered by Field's own voices the parts
- * come back nearly exactly — `PatSongTranscriptionTest` asserts it per part. On real sampled drums
- * (the Dirt library) kick, snare and bass survive. Hats are the weak class: on the committed
- * `pat-dirt-study.wav` a hat on every step is found one time in four, because each rises out of the
- * last one's tail; above 7 kHz that file is a continuous wash. Tempo comes from [patEstimateGridTempo]
- * over [patDetectMixOnsetSamples], both in `PatOnsetDetection.kt`, so there is one onset detector in the
- * package; untold, the study file reads 192 BPM (the slowest grid that holds its hats; 96 with hats at
- * thirty-seconds). The autocorrelation this replaced read it as 120, a 5:4 error. Nothing here separates a lead from a pad, nothing finds
+ * come back nearly exactly — `PatSongTranscriptionTest` asserts it per part. On a Field render through
+ * real Dirt drum samples (`pat-dirt-study.wav`, the easy case) kick and snare survive and hats are the weak
+ * class: above 7 kHz that file is a continuous wash, and most hats carry no rise to find. Tempo comes from
+ * [patEstimateSongTempo] over [patDetectMixOnsetSamples] and [patEstimateGridTempo], all on the one onset
+ * detector in `PatOnsetDetection.kt`. Nothing here separates a lead from a pad, nothing finds
  * the downbeat (bar 1 starts at the first step the grid found), and swing is quantised away. Every one
  * of those limits is written into [PatSongTranscription.warnings] rather than left for a listener to
  * discover.
@@ -40,7 +38,7 @@ import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sqrt
 
-/** Steps per bar the song transcriber writes: sixteenths in four-four, as Toaster and most drum machines do. */
+/** Steps per bar the song transcriber writes by default: sixteenths in four-four, as Toaster and most drum machines do. */
 const val PAT_SONG_STEPS_PER_BAR: Int = 16
 
 /** One part of a [PatSongTranscription]: a name, its notation, and the voice that plays it back. */
@@ -57,8 +55,9 @@ class PatSongPart(
     /** Step indices (bar-major) that start an event, with the token that starts there. */
     val events: List<Pair<Int, String>>
         get() = bars.flatMapIndexed { bar, steps ->
-            steps.trim().split(Regex("\\s+")).mapIndexedNotNull { i, token ->
-                if (token == "~" || token == "_") null else (bar * PAT_SONG_STEPS_PER_BAR + i) to token
+            val tokens = steps.trim().split(Regex("\\s+"))
+            tokens.mapIndexedNotNull { i, token ->
+                if (token == "~" || token == "_") null else (bar * tokens.size + i) to token
             }
         }
 
@@ -73,7 +72,7 @@ class PatSongTranscription(
     /** Seconds from the start of the buffer to step 0. */
     val offsetSeconds: Double,
     val bars: Int,
-    /** `C major`, `A minor`, … or `?` when the chroma was too flat to say. */
+    /** `C major`, `A minor`, … or `no key` when no bar held a chord or the chroma was too flat to say. */
     val key: String,
     /** One chord name per bar (`C`, `Am`, `N` for none). */
     val chords: List<String>,
@@ -123,20 +122,32 @@ data class PatSongStepFeatures(
 )
 
 /**
- * Estimate the tempo of a buffer and the offset of its first sixteenth.
+ * A tempo for [patTranscribeSong]: beats per minute, where step 0 falls, and how many grid steps a beat
+ * holds (4 for sixteenths, 8 for thirty-seconds).
+ */
+data class PatSongTempo(val bpm: Double, val offsetSeconds: Double, val stepsPerBeat: Int = 4)
+
+/**
+ * Estimate the tempo of a buffer, the offset of its first step, and the grid it needs.
  *
- * Onsets come from [patDetectMixOnsetSamples] and the tempo from [patEstimateGridTempo]: the slowest
- * tempo whose sixteenth grid the onsets fall on. Half- and double-time remain genuinely ambiguous, and
- * the slowest-fitting rule resolves them toward the slower reading only when the faster one adds nothing.
+ * Onsets come from [patDetectMixOnsetSamples] and the grid from [patEstimateGridTempo]: the slowest
+ * sixteenth grid the onsets fall on. That grid answers how fine the music is, not where the beat is, so a
+ * grid faster than [preferredMaxBpm] is read as half the tempo with twice the steps per beat. On
+ * `pat-dirt-study.wav` the grid alone said 192 BPM, an octave error. The file is 96 BPM with hats on
+ * thirty-seconds, and that is what this returns.
  */
 fun patEstimateSongTempo(
     samples: FloatArray,
     sampleRate: Int,
     minBpm: Double = 60.0,
-    maxBpm: Double = 200.0
-): Pair<Double, Double> {
-    val tempo = patEstimateGridTempo(patDetectMixOnsetSamples(samples, sampleRate), sampleRate, minBpm, maxBpm)
-    return tempo.bpm to tempo.offsetSeconds
+    maxBpm: Double = 200.0,
+    preferredMaxBpm: Double = 140.0
+): PatSongTempo {
+    val grid = patEstimateGridTempo(patDetectMixOnsetSamples(samples, sampleRate), sampleRate, minBpm, maxBpm)
+    var bpm = grid.bpm
+    var stepsPerBeat = 4
+    while (bpm > preferredMaxBpm && bpm / 2 >= minBpm) { bpm /= 2; stepsPerBeat *= 2 }
+    return PatSongTempo(bpm, grid.offsetSeconds, stepsPerBeat)
 }
 
 private fun lowpass(samples: FloatArray, hz: Double, sampleRate: Int, passes: Int): FloatArray {
@@ -217,6 +228,8 @@ internal fun patTriadNotation(name: String): String {
  * @param bpm the tempo, when it is known. Left null it is estimated by [patEstimateSongTempo] and the
  *   estimate is reported in the warnings, because a wrong tempo makes every later answer wrong at once.
  * @param bars how many bars to transcribe; null takes as many whole bars as the buffer holds.
+ * @param stepsPerBeat grid steps per beat. Null takes 4 when [bpm] is given and the estimate's own
+ *   choice otherwise, which is 8 when the hits fall on thirty-seconds.
  * @param bassRange the bass register in MIDI. Above it the pad is louder than the bass; below it the kick
  *   is. The default (38..57, D2–A3) assumes a kick below 70 Hz and chords voiced from C4 up, which is how [patTriadNotation] writes them back.
  */
@@ -227,20 +240,23 @@ fun patTranscribeSong(
     offsetSeconds: Double? = null,
     bars: Int? = null,
     bassRange: IntRange = 38..57,
-    hitThreshold: Double = 0.18
+    hitThreshold: Double = 0.18,
+    stepsPerBeat: Int? = null
 ): PatSongTranscription {
     val warnings = mutableListOf<String>()
-    val (estimatedBpm, estimatedOffset) =
-        if (bpm != null && offsetSeconds != null) bpm to offsetSeconds else patEstimateSongTempo(samples, sampleRate)
-    val tempo = bpm ?: estimatedBpm.also {
+    val estimate = if (bpm != null) null else patEstimateSongTempo(samples, sampleRate)
+    val tempo = bpm ?: estimate!!.bpm.also {
         warnings += "tempo was estimated, not declared: ${"%.1f".format(it)} BPM; a half- or double-time " +
             "reading would halve or double every part"
     }
-    val offset = offsetSeconds ?: if (bpm != null) patEstimateSongTempoPhase(samples, sampleRate, bpm) else estimatedOffset
-    val stepSec = 60.0 / tempo / 4.0
+    val perBeat = stepsPerBeat ?: estimate?.stepsPerBeat ?: 4
+    val stepsPerBar = 4 * perBeat
+    val offset = offsetSeconds ?: estimate?.offsetSeconds
+        ?: patEstimateSongTempoPhase(samples, sampleRate, tempo * perBeat / 4.0)
+    val stepSec = 60.0 / tempo / perBeat
     val totalSec = samples.size.toDouble() / sampleRate
-    val barCount = bars ?: ((totalSec - offset + stepSec * 0.5) / (stepSec * PAT_SONG_STEPS_PER_BAR)).toInt().coerceAtLeast(1)
-    val steps = barCount * PAT_SONG_STEPS_PER_BAR
+    val barCount = bars ?: ((totalSec - offset + stepSec * 0.5) / (stepSec * stepsPerBar)).toInt().coerceAtLeast(1)
+    val steps = barCount * stepsPerBar
     warnings += "bar 1 starts at the first grid step (${"%.3f".format(offset)} s); the downbeat is not detected"
 
     // ── per-step band rises ─────────────────────────────────────────────────────────────────
@@ -337,32 +353,35 @@ fun patTranscribeSong(
         val prevSlot = if (i > 0) bassSlots[i - 1] else "~"
         val prev = if (i > 0) bassMidi[i - 1] else Double.NaN
         val continues = prevSlot != "~" && !prev.isNaN() && round(prev).toInt() == midi &&
-            bassRise[i] < 1.6 && i % PAT_SONG_STEPS_PER_BAR != 0 && bassLevel[i] >= 0.5 * heldLevel
+            bassRise[i] < 1.6 && i % stepsPerBar != 0 && bassLevel[i] >= 0.5 * heldLevel
         if (continues) bassSlots[i] = "_"
         else { bassSlots[i] = midi.toString(); heldLevel = bassLevel[i] }
     }
 
     // ── chords and key ───────────────────────────────────────────────────────────────────────
-    val barSamples = (stepSec * PAT_SONG_STEPS_PER_BAR * sampleRate).toInt()
+    val barSamples = (stepSec * stepsPerBar * sampleRate).toInt()
     val offsetSamples = (offset * sampleRate).toInt()
     val barChroma = (0 until barCount).map { b ->
         chroma(samples, offsetSamples + b * barSamples, offsetSamples + (b + 1) * barSamples, sampleRate)
     }
     val chords = barChroma.map { patNameTriad(it) }
     val total = DoubleArray(12).also { acc -> barChroma.forEach { c -> for (k in 0 until 12) acc[k] += c[k] } }
-    var key = "?"
+    var key = "no key"
     var keyScore = 0.3
+    // No chord in any bar means nothing tonal was heard, and a key profile matched against drum chroma is
+    // noise: `pat-dirt-study.wav`, drums only, used to report "E minor" with every chord N.
+    if (chords.all { it == "N" }) keyScore = Double.POSITIVE_INFINITY
     for (root in 0 until 12) {
         val maj = correlate(total, KK_MAJOR, root)
         val min = correlate(total, KK_MINOR, root)
         if (maj > keyScore) { keyScore = maj; key = "${PITCH_NAMES[root]} major" }
         if (min > keyScore) { keyScore = min; key = "${PITCH_NAMES[root]} minor" }
     }
-    if (barCount < 4) warnings += "key from $barCount bar(s) of chroma is a guess between relatives at best"
+    if (barCount < 4 && key != "no key") warnings += "key from $barCount bar(s) of chroma is a guess between relatives at best"
 
     // ── parts ─────────────────────────────────────────────────────────────────────────────────
     fun barsOf(slot: (Int) -> String): List<String> = (0 until barCount).map { b ->
-        (0 until PAT_SONG_STEPS_PER_BAR).joinToString(" ") { slot(b * PAT_SONG_STEPS_PER_BAR + it) }
+        (0 until stepsPerBar).joinToString(" ") { slot(b * stepsPerBar + it) }
     }
     val parts = listOf(
         patSongPart("kick", barsOf { if (kickHit[it]) "bd" else "~" }),

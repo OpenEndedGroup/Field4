@@ -19,7 +19,7 @@ Findings worth keeping (2026-12-11):
 - Normalising band rises by the 90th percentile instead of the maximum did not help dense hats and
   broke snares on Dirt samples (snare F 1.00 -> 0.40); reverted.
 - Measured: round trip on Field voices, every part F 1.00; Dirt bd/sd/hh under synth bass F 1.00;
-  `public/docs/assets/audio_render_analysis/pat-dirt-study.wav` with tempo given: kick 0.96, snare
+  `public/docs/assets/audio_render_analysis/pat-dirt-study.wav` (a Field render through real Dirt samples, drums only, not a recording) with tempo given: kick 0.96, snare
   1.00, hat P 1.00 / R 0.26. Untold, its tempo reads 120 vs a true 96/192 — the 120 prior beats a
   5:4 relation. The Sonic Pi recording (`audio_ai_muscriptor/source.wav`) gives 133 BPM, no chords,
   plausible but unverifiable kick/snare.
@@ -46,3 +46,22 @@ Round 2 (2026-12-11, judged "continue"):
   and broke snares; percentile scaling broke snares (F 0.40). Both were reverted.
 - Capture `public/docs/assets/audio_render_analysis/song_real_dirt.png` shows the real file: kick
   (one extra) and snare match, and 9 of 32 hats come back.
+
+Round 3 (2026-12-11):
+
+- **Relabelled.** `pat-dirt-study.wav` is a Field render through real Dirt samples (7.5 s, drums
+  only), the easy case, not a recording.
+- **Octave fixed.** `patEstimateSongTempo` reads a grid faster than 140 BPM as half the tempo with
+  twice the steps per beat (`PatSongTempo.stepsPerBeat`). The study file is now 96.0 BPM at eight
+  steps a beat, and its parts score the same as at 192 (kick 0.96, snare 1.00, hat recall 0.26).
+- **No key without chords.** When every bar's chord is N, the key is `no key`. The study file used to
+  say E minor.
+- **A real track.** "hiphop1 85BPM C#min" by Jghoffman418, CC BY 4.0
+  (https://freesound.org/people/Jghoffman418/sounds/710123/). Freesound's original download needs a
+  login, so the asset is the anonymous HQ preview MP3, converted to 32 kHz mono WAV (1.4 MB; credit in
+  `freesound-710123-hiphop1-85bpm.credit.txt` beside it). Untold tempo 85.02 against the stated 85.
+  Key C# major against the stated C# minor: right tonic, wrong mode. Snare on 2 and 4 from bar 5,
+  none before. There is no ground truth for the kicks and hats. The transcription has not been
+  compared with the track by a human listener; demo box 4 plays both.
+- No ccMixter, FMA or Wikimedia full band track with a stated BPM and an anonymous download turned up
+  in one search pass. This beat is a produced loop, not a band recording.

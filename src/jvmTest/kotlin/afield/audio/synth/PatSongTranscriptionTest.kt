@@ -80,7 +80,7 @@ class PatSongTranscriptionTest {
     }
 
     @Test
-    fun `real Dirt drum samples under a synth bass, measured`() {
+    fun `Dirt drum samples under a synth bass, measured`() {
         val library = DirtRender.libraryOrNull() ?: return println("no Dirt-Samples on this machine; skipped")
         val ref = reference()
         val drums = patRenderStereoDirt(pat("<[$kick]>").stack(pat(snare)).stack(pat(hat)), cycles = 2, cps = cps, library = library)
@@ -101,13 +101,13 @@ class PatSongTranscriptionTest {
     }
 
     /**
-     * A committed recording with a known answer: `public/docs/assets/audio_render_analysis/pat-dirt-study.wav`,
-     * twelve cycles of `{bd ~ sd ~, hh*8}` at 1.6 cps through the pinned Dirt samples (its
-     * `render-provenance.json` says so). At 192 BPM a bar is two cycles: kick on 0 and 8, snare on 4 and
-     * 12, a hat on every step.
+     * The easy case: `public/docs/assets/audio_render_analysis/pat-dirt-study.wav` is not a recording but a
+     * Field render through real Dirt samples, 7.5 s of drums only — twelve cycles of `{bd ~ sd ~, hh*8}` at
+     * 1.6 cps (its `render-provenance.json` says so). One cycle is one beat at 96 BPM. Told 192 BPM, a bar
+     * of sixteen steps is two cycles: kick on 0 and 8, snare on 4 and 12, a hat on every step.
      */
     @Test
-    fun `a committed Dirt recording with a known pattern`() {
+    fun `a Field render through real Dirt samples, with a known pattern`() {
         val wav = afield.audio.engine.WavFloatArrayLoader.loadWavToFloatArray("public/docs/assets/audio_render_analysis/pat-dirt-study.wav")
         val bars = 6
         fun every(vararg steps: Int, token: String) = (0 until bars).flatMap { b -> steps.map { b * 16 + it to token } }
@@ -131,16 +131,52 @@ class PatSongTranscriptionTest {
         assertTrue(scores[1].f >= 0.95, scores[1].describe())
         assertTrue(scores[2].precision >= 0.95 && scores[2].recall >= 0.2, scores[2].describe())
 
-        val (est, offset) = patEstimateSongTempo(wav.samples, wav.sampleRate)
-        println("untold: %.2f BPM, offset %.4f s".format(est, offset))
+        // Drums only: no chord anywhere, so no key. It used to say "E minor".
+        assertEquals("no key", told.key, "a drums-only file has no key")
+
+        val tempo = patEstimateSongTempo(wav.samples, wav.sampleRate)
+        println("untold: $tempo")
         val untold = patTranscribeSong(wav.samples, wav.sampleRate)
         println(untold.describe())
-        // Measured 2026-12-11: 191.99 BPM (it was 120 under the old autocorrelation, a 5:4 error). 192 and
-        // 96 are the same piece; 192 is the slowest tempo whose sixteenth grid holds every hat, which at
-        // 96 would be thirty-seconds. Pinned at 192, with the kick and snare it implies.
-        assertTrue(abs(est - 192.0) < 1.0, "tempo untold: $est (96 with hats at 192)")
-        val kickUntold = patScoreSongPart("kick", kickRef, untold.part("kick").events, stepTolerance = 0)
-        println("untold " + kickUntold.describe())
+        // Measured 2026-12-11: 96.0 BPM with eight steps a beat. The grid alone said 192 (and before that
+        // the autocorrelation said 120, a 5:4 error); a grid above 140 is now read as half the tempo with
+        // thirty-second steps, so the hats still have somewhere to go.
+        assertTrue(abs(tempo.bpm - 96.0) < 0.5, "tempo untold: $tempo")
+        assertEquals(8, tempo.stepsPerBeat, "hats on every thirty-second need eight steps a beat")
+        val untoldBars = untold.bars
+        fun every32(vararg steps: Int, token: String) = (0 until untoldBars).flatMap { b -> steps.map { b * 32 + it to token } }
+        val untoldScores = listOf(
+            patScoreSongPart("kick", every32(0, 8, 16, 24, token = "bd"), untold.part("kick").events),
+            patScoreSongPart("snare", every32(4, 12, 20, 28, token = "sd"), untold.part("snare").events),
+            patScoreSongPart("hat", every32(*IntArray(32) { it }, token = "hh"), untold.part("hat").events)
+        )
+        untoldScores.forEach { println("untold " + it.describe()) }
+        assertTrue(untoldScores[0].f >= 0.9 && untoldScores[1].f >= 0.9, untoldScores.joinToString { it.describe() })
+    }
+
+    /**
+     * A real track: "hiphop1 85BPM C#min" by Jghoffman418 (freesound.org/people/Jghoffman418/sounds/710123,
+     * CC BY 4.0), drums, 808 bass, piano chords and a xylophone line, stated 85 BPM in C♯ minor. There is
+     * no ground truth for the parts, so only what is stated is asserted.
+     */
+    @Test
+    fun `a CC BY hip-hop track, checked against its stated tempo and key`() {
+        val wav = afield.audio.engine.WavFloatArrayLoader.loadWavToFloatArray(
+            "public/docs/assets/audio_render_analysis/freesound-710123-hiphop1-85bpm.wav"
+        )
+        val tempo = patEstimateSongTempo(wav.samples, wav.sampleRate)
+        val untold = patTranscribeSong(wav.samples, wav.sampleRate)
+        val told = patTranscribeSong(wav.samples, wav.sampleRate, bpm = 85.0)
+        println("untold tempo: $tempo")
+        println(untold.describe())
+        println(untold.code)
+        println(told.describe())
+        println(told.code)
+        // Measured 2026-12-11: untold 85.02 BPM against the stated 85, four steps a beat. Key "C# major"
+        // against the stated C# minor: the tonic is right and the mode is wrong (bars alternate C#m and C#,
+        // and six of eight read major). Pinned as measured, the mode as a known miss.
+        assertTrue(abs(tempo.bpm - 85.0) < 1.0, "tempo untold: $tempo, stated 85")
+        assertTrue(untold.key.startsWith("C# "), "key ${untold.key}, stated C# minor")
     }
 
     /** A real-time Sonic Pi recording with no notation to compare against: reported, not scored. */

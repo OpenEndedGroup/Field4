@@ -85,3 +85,31 @@ operations:
           // Four seconds a window: each window is transcribed on its own, as a live listener would.
           val windows = patTranscribeSongWindows(first + second, windowSeconds = 4.0, bpm = 120.0)
           for ((i, w) in windows.withIndex()) println("── window ${i + 1}\n${w.code}")
+  - create:
+      box: song_real_track
+      name: 4 · a real CC BY track, then its transcription
+      frame: { x: 1600.0, y: 40.0, w: 460.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.audio.engine.WavFloatArrayLoader
+
+          // "hiphop1 85BPM C#min" by Jghoffman418, CC BY 4.0: freesound.org/people/Jghoffman418/sounds/710123
+          val path = "%docs/assets/audio_render_analysis/freesound-710123-hiphop1-85bpm.wav".path
+          val wav = WavFloatArrayLoader.loadWavToFloatArray(path.toString())
+          display(
+              "track",
+              afield.audio.engine.WavFloatArrayWriter.encodeStereo16(
+                  wav.samples,
+                  wav.samples,
+                  wav.sampleRate,
+                  normalizePeak = 0.9f,
+              ),
+          )
+
+          val song = patTranscribeSong(wav.samples, wav.sampleRate)
+          println(song.code)
+          val heard = patRenderSong(song)
+          display(
+              "transcription",
+              afield.audio.engine.WavFloatArrayWriter.encodeStereo16(heard, heard, PatSoundDocs.SR, normalizePeak = 0.9f),
+          )
