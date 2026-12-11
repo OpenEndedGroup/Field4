@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-11T11:56:54.450Z",
+  "documentName": "intel_8087_logarithm",
+  "outputs": [
+    {
+      "uid": "cordic_rotation",
+      "channel": "CORDIC rotation",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "cordic_rotation",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "briggs_staircase",
+      "channel": "Pseudo-division",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "briggs_staircase",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "briggs_error",
+      "channel": "lines",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "briggs_table",
+      "channel": "table",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 392,
+      "height": 407,
+      "path": "outputs/5.html"
+    }
+  ]
+}

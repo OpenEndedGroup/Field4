@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-11T11:56:49.592Z",
+  "documentName": "pat_song_transcription",
+  "outputs": [
+    {
+      "uid": "song_known",
+      "channel": "mix",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "song_known",
+      "channel": "written",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1116,
+      "height": 527,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "song_heard",
+      "channel": "heard",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 1116,
+      "height": 527,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "song_heard",
+      "channel": "played back",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "song_real_track",
+      "channel": "transcription",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "song_real_track",
+      "channel": "track",
+      "open": true,
+      "warnings": [
+        "Live media omitted"
+      ],
+      "kinds": [],
+      "width": 428,
+      "height": 62,
+      "path": "outputs/5.html"
+    }
+  ]
+}
