@@ -159,10 +159,11 @@ const layerOf = n => n.index ? "index" : n.kind;
 const LAYERS = [["page", "pages"], ["transcript", "transcripts"], ["code", "code"], ["reference", "reference"], ["index", "catalogues"]];
 const shown = { page: true, transcript: true, code: true, reference: false, index: false };
 const EDGE_LABELS = { links: "links", opens: "opens transcript", documents: "transcript → page", cites: "cites file",
-                      calls: "calls (fences)", mentions: "mentions (prose)", reference: "reference → file", usedIn: "used in" };
+                      calls: "calls (fences)", mentions: "mentions (prose)", reference: "reference → file", usedIn: "used in",
+                      similar: "similar meaning" };
 // Code edges start off: a selected node shows all its own edges anyway, and 7,000 lines from the
 // core to the shell are a haze. Switched on, they draw at a fraction of the docs edges' strength.
-const edgeOn = { links: true, opens: true, documents: true, cites: false, calls: false, mentions: false, reference: false, usedIn: false };
+const edgeOn = { links: true, opens: true, documents: true, cites: false, calls: false, mentions: false, reference: false, usedIn: false, similar: false };
 const present = new Set(nodes.map(layerOf)), presentKinds = new Set();
 for (const [, , m] of GRAPH.links) kinds.forEach(k => { if (m & bit[k]) presentKinds.add(k); });
 function checkboxes(host, entries, state) {
@@ -449,7 +450,7 @@ const GRAVITY = 0.02, FOCUS_LENGTH = 9, FOCUS_STRENGTH = 0.4, FOCUS_SLACK = 0.05
 const ALPHA_DECAY = 1 - Math.pow(0.001, 1 / 1350), VELOCITY_DECAY = 0.5, SPRING = 4.7, CAMERA_SPRING = 2.7;
 const FLAT_CHARGE = 2.5;
 const CHARGE = { page: -60, transcript: -25, reference: -60, code: -10 };
-const LINK_LENGTH = { links: 30, opens: 24, documents: 24, cites: 14, calls: 14, mentions: 18, reference: 40, usedIn: 18 };
+const LINK_LENGTH = { links: 30, opens: 24, documents: 24, cites: 14, calls: 14, mentions: 18, reference: 40, usedIn: 18, similar: 26 };
 let settled = false, flat = false, build = 0, inSim = [];
 const worker = new Worker(URL.createObjectURL(new Blob(
   [document.getElementById("force").textContent, "\n", document.getElementById("force-worker").textContent], { type: "text/javascript" })));
