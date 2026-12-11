@@ -42,6 +42,11 @@
       "reviewed": "2026-12-10",
       "edited": true
     },
+    "public/docs/alife_examples.md": {
+      "blob": "6431cbbb7092d62495cdcd910d1ca9ce5fc7023a",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-10",
@@ -50,6 +55,46 @@
     "public/docs/ascii_shape.md": {
       "blob": "6eaff01f1d52e37d943380258ec16a1928bb03e6",
       "reviewed": "2026-12-10",
+      "edited": false
+    },
+    "public/docs/audio_ai_analysis.md": {
+      "blob": "24dfb6f645f5c07278b75a1e9b6e4325838e2f37",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_codec.md": {
+      "blob": "1ad166a396895d7637d4863c5ee39048c215d2b6",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_corpus_microscope.md": {
+      "blob": "96998a8f4ccdbca003847438591d9fb54722d806",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_gesture_board.md": {
+      "blob": "89dcf14f314330b9f0d5b6fae3724d892d3fc778",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_spectral_embeddings.md": {
+      "blob": "8ca175e868231bd8392e7fed732b44a64572907f",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_ai_speech_embeddings.md": {
+      "blob": "a404458eb9d6dbf41595f5a8b9a7fcc498350e02",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_curves.md": {
+      "blob": "110bd7b4e029ed6c840b75857142fbbc8442b64c",
+      "reviewed": "2026-12-11",
+      "edited": true
+    },
+    "public/docs/audio_render_analysis.md": {
+      "blob": "e0504cbb1575334d7c7f4f2b80b3a5dc0c2c7f3e",
+      "reviewed": "2026-12-11",
       "edited": false
     },
     "public/docs/automating_field.md": {
