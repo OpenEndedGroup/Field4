@@ -131,7 +131,8 @@ class GlslInvocationStateTest {
     @Test
     fun `the include without stateHere says what to call`() {
         val box = Box("glsl-state-missing")
-        val error = assertFailsWith<IllegalStateException> {
+        // shaderc reports the include's refusal as a compile error, with the message as written.
+        val error = assertFailsWith<Throwable> {
             shaderIncludeResolverFor(box, "fragment").let {
                 Introspection(bodies.getValue(ShaderKind.FRAGMENT_SHADER), ShaderKind.FRAGMENT_SHADER, includeResolver = it)
             }
