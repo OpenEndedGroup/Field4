@@ -799,13 +799,19 @@ function details() {
     list.sort((a, b) => nodes[a[0]].label.localeCompare(nodes[b[0]].label)).slice(0, 300).forEach(([j, m]) => box.append(nodeRow(j, m)));
     host.append(box);
   };
-  const split = (list, pred) => list.filter(([j]) => pred(nodes[j]));
+  // A similar edge has no direction and is not a link, so it is listed on its own and taken out
+  // of what an edge contributes to the other groups.
+  const similarBit = bit.similar || 0;
+  const linked = list => list.map(([j, m]) => [j, m & ~similarBit]).filter(([, m]) => m);
+  const split = (list, pred) => linked(list).filter(([j]) => pred(nodes[j]));
   const handWritten = m => m.kind === "page" && !m.index, generated = m => m.kind === "reference" || m.index;
+  const both = out[selected].concat(inc[selected]);
   group("Links to pages", split(out[selected], handWritten));
   group("Linked from", split(inc[selected], handWritten));
-  group("Reference and catalogues", split(out[selected].concat(inc[selected]), generated));
-  group("Transcripts", split(out[selected].concat(inc[selected]), m => m.kind === "transcript"));
-  group("Code", split(out[selected].concat(inc[selected]), m => m.kind === "code"));
+  group("Similar in meaning", both.filter(([, m]) => m & similarBit).map(([j]) => [j, similarBit]));
+  group("Reference and catalogues", split(both, generated));
+  group("Transcripts", split(both, m => m.kind === "transcript"));
+  group("Code", split(both, m => m.kind === "code"));
 }
 
 // ---- search: nodes, and packages (which fly the camera there)

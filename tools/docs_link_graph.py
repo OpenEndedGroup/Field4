@@ -1077,9 +1077,15 @@ def write_site_map(site_dir: Path, repo_root: Path = REPO_ROOT) -> Path:
     """The published site's map (``docs_map.md`` embeds it): every page, transcript, reference
     page and reached source file, linking to the built pages. Written into a built site by
     ``tools/build_zensical_docs.py``. No git history: a clean checkout's full ``--numstat`` log
-    takes minutes, and the age colourings are for us, not for a reader."""
+    takes minutes, and the age colourings are for us, not for a reader. The ``similar`` edges come
+    from the LSA backend: it needs nothing beyond the docs group, downloads nothing and gives the
+    same edges for the same pages."""
+    import docs_meaning  # beside this script
+
     out_dir = site_dir / SITE_MAP_DIR
     graph = build_graph(repo_root, transcripts=True, code=True, reference=True, history=None)
+    docs_meaning.add_meaning(graph, repo_root, out_dir, "lsa", split_fences=split_fences, strings=strings_in,
+                             skip={page_key(p) for p in INDEX_PAGES}, quiet=True)
     analyse(graph, out_dir, top=1, now=time.time(), options={"transcripts": True, "code": True, "reference": True})
     return write_view(graph, out_dir, site_root="../../")
 
