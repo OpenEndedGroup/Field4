@@ -2993,7 +2993,7 @@ halves, each simplified to a quarter of its triangles. On the left the halves we
 freely; on the right with their borders locked (`meshopt_SimplifyLockBorder`), so the seam keeps
 every vertex it started with:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/afield_four_graphics/cluster-lod-seams.png" capture="box" open-outputs="true" wait="2" timeout="180" embed=true name="cluster-lod-seams" requires="meshoptimizer" macro-file="../../dev_docs/agents/transcripts/nanite_cluster_lod.yaml" capture-box="lod_crack" alt="Two unrolled wireframes of a torus strip, orange half above the seam and blue half below. Left, simplified separately: the long triangles of the two halves meet the seam at different vertices. Right, with locked borders: both halves keep the dense row of seam vertices and meet exactly."}
 // dev_docs/agents/transcripts/nanite_cluster_lod.yaml, box "locked borders"
 val lockL = ClusterLod.simplify(pos, left, target, lockBorder = true).first
 ```

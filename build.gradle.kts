@@ -4477,7 +4477,7 @@ val docsNativeTaskNames = listOf(
     "buildPrincipalCurvesNative", "buildPolyvectorNative", "buildPaintNative", "buildLibpdNative",
     "buildCsoundNative", "buildFieldBrowserBridge", "electronInstall", "fetchDocsDirtSamples",
     "fetchSteamAudioNatives", "buildLorisNative", "buildD2LayoutHelper", "buildSolidCraftNative",
-    "buildManifoldNative", "fetchDocsSpeechModels",
+    "buildManifoldNative", "fetchDocsSpeechModels", "prepareMeshoptimizer",
 )
 val checkDocsSystemPrerequisites = tasks.register<Exec>("checkDocsSystemPrerequisites") {
     group = "documentation"
