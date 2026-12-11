@@ -175,12 +175,13 @@ named register and the macros `fieldStateGet(name)` / `fieldStateSet(name, v)` o
 Allocation is the one StackSL uses. After the top-level `preprocess` of a stage has expanded every
 template and `{% property %}` include, `glslRegisters(stage, expanded)` scans the text for
 `fieldStateGet(` / `fieldStateSet(` names and calls `register(slot, name)` /
-`registersCompiled(slot, names)` with slot `glsl.<stage>` (`glslStateSlot`). shaderc resolves the
+`registersCompiled(slot, names)` with slot `glsl.<property>` (`glslStateSlot`), the shader property the stage is compiled from (`compute`, `fragment`, or a module's own source property). shaderc resolves the
 `#include` later, so the defines see the registers already handed out. Exhaustion throws
-`registersExhaustedMessage`, which now names GLSL holders as "the compute shader trail".
+`registersExhaustedMessage`, which now names GLSL holders as "the shader in 'compute' trail".
 
-Decisions: one slot per stage, because a vertex and a fragment invocation of one module have
-different ids, so sharing a name across stages would mean nothing. Names are found textually, outside comments, so a
+Decisions: one slot per shader property. A first cut keyed by stage, so two compute modules of one box
+with different names gave back each other's registers on every recompile (GlslInvocationStateTest now
+pins this). A property identifies one module's stage stably across re-runs. Names are found textually, outside comments, so a
 name built by another macro is not seen (it fails to compile naming `FIELD_STATE_REG_x`). StackSL
 still emits numeric `fieldStateRead(Nu)`: the shared form is the allocator and the include, not the
 call spelling, and a StackSL `<<n` and a GLSL `fieldStateGet(n)` in one box are different registers
@@ -191,5 +192,5 @@ RectSL is not wired: it is its own front-end, and it was not examined beyond thi
 
 Verified by `GlslInvocationStateTest` (compute, vertex, fragment and mesh with shaderc; allocation,
 keep, give-back and shared exhaustion) and by the third module of `four.invocation-state.gpu`, a GLSL
-counter on the same block as the StackSL slots, which must step with StackSL's `<<n` once a frame (observed one frame ahead of it, constant; why is not yet understood).
+counter on the same block as the StackSL slots, whose value must equal the block's frame number minus one. Read from GLSL, StackSL's register holds what StackSL reads, one behind: the StackSL modules in that harness miss the block's first frame (both registers are born at frame 1), a start-up question about GpuProbe dispatch, not about the read/write.
 Demo: `dev_docs/agents/transcripts/glsl_invocation_state_particles.yaml`.

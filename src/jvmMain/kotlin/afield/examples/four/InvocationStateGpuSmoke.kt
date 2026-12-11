@@ -128,10 +128,17 @@ object InvocationStateGpuSmoke {
                 uint i = gl_GlobalInvocationID.x;
                 vec4 g = fieldStateGet(glslCount);
                 fieldStateSet(glslCount, g + vec4(1.0));
-                pc.out_.v[i] = g;
+                // Beside it, StackSL's count register read from GLSL, and the block's frame number.
+                pc.out_.v[i] = vec4(g.x, fieldStateRead(COUNT_REGISTER).x, float(fieldState.words[0]),
+                    float(fieldState.words[4u + COUNT_REGISTER]) * 100.0 + float(fieldState.words[4u + FIELD_STATE_REG_glslCount]));
             }
         """.trimIndent()
-        val glslRegisters = state.glslRegisters(ShaderKind.COMPUTE_SHADER, glslBody)
+        val glslRegisters = state.glslRegisters("glslA", glslBody)
+        // A second GLSL module's names, then the first recompiled: the second keeps its register.
+        val wake = state.glslRegisters("glslB", glslBody.replace("glslCount", "wake")).getValue("wake")
+        state.glslRegisters("glslA", glslBody)
+        check(state.registerMap()["glsl.glslB#wake"] == wake) { "recompiling one GLSL module gave back another's register: ${state.registerMap()}" }
+        state.glslRegisters("glslB", "")
         check(glslRegisters.keys == setOf("glslCount") && glslRegisters.values.single() !in
             state.registerMap().filterKeys { !it.startsWith("glsl.") }.values) { "the GLSL name did not get a register of its own: ${state.registerMap()}" }
         val glslShader = """
@@ -140,7 +147,8 @@ object InvocationStateGpuSmoke {
             layout(local_size_x = 64) in;
             layout(std430, buffer_reference) buffer Vec4s { vec4 v[]; };
             layout(push_constant) uniform Push { Vec4s out_; } pc;
-            ${state.glslIncludeSource(ShaderKind.COMPUTE_SHADER)}
+            ${state.glslIncludeSource(ShaderKind.COMPUTE_SHADER, "glslA")}
+            const uint COUNT_REGISTER = ${state.registerMap().getValue("count#n")}u;
             $glslBody
         """.trimIndent()
         val glslOut = probe.fixture("glsl.out", INVOCATIONS * 4)
@@ -171,8 +179,12 @@ object InvocationStateGpuSmoke {
             }
             probe.exactly("second module's follow", eb[0], ea[0])
             val g = probe.read(glslOut)
-            // The GLSL counter may start a frame apart from StackSL's (it was observed one ahead), but must
-            // then step with it, once a frame.
+            probe.exactly("the GLSL counter has counted every frame of the block before this one", g[0], g[2] - 1)
+            probe.exactly("GLSL reads StackSL's register as StackSL does", g[1], a[0])
+            // StackSL's counter is one behind: read from GLSL its register holds the same, and both registers
+            // were handed out before the first frame, so the StackSL modules missed the block's first frame
+            // (a harness start-up question, not the read and write). It must step with the GLSL one after.
+            println("glsl-vs-stacksl: glsl g=${g[0]} stacksl-reg-from-glsl=${g[1]} stacksl count=${a[0]} block frame=${g[2]} born(count*100+glsl)=${g[3]} renderer frame=${ea[1]}")
             val lead = g[0] - a[0]
             if (glslLead == null) glslLead = lead
             probe.exactly("the GLSL module's fieldStateGet steps with StackSL's <<n", lead, glslLead!!)

@@ -96,7 +96,7 @@ class GlslInvocationStateTest {
             assertTrue(introspection.valid, "the $kind did not compile:\n$glsl")
             assertEquals(INVOCATION_STATE_BUFFER_NAMES, introspection.ssbo.map { it.name }.filter { it in INVOCATION_STATE_BUFFER_NAMES }.toSet())
         }
-        // Five names across four stages, each its own register, keyed by stage like a stack.auto slot.
+        // Five names across four stages, each its own register, keyed by the property each stage comes from.
         val map = state.registerMap()
         assertEquals(setOf("glsl.compute#trail", "glsl.vertex#speed", "glsl.fragment#glow", "glsl.fragment#hits", "glsl.mesh#phase"), map.keys)
         assertEquals(5, map.values.toSet().size)
@@ -124,8 +124,28 @@ class GlslInvocationStateTest {
         val error = assertFailsWith<IllegalStateException> {
             preprocess(box, bodies.getValue(ShaderKind.FRAGMENT_SHADER), ShaderKind.FRAGMENT_SHADER)
         }
-        assertTrue("stack.auto.program n" in error.message!! && "the compute shader trail" in error.message!!, error.message)
+        assertTrue("stack.auto.program n" in error.message!! && "the shader in 'compute' trail" in error.message!!, error.message)
         assertTrue("glsl.fragment#glow" !in state.registerMap(), "a refused stage keeps nothing")
+    }
+
+    @Test
+    fun `two compute modules of one box keep their own registers when one recompiles`() {
+        val box = Box("glsl-state-two-modules")
+        val state = box.stateHere(capacity = 64, registers = 4)
+        val compute = bodies.getValue(ShaderKind.COMPUTE_SHADER)
+        val other = compute.replace("trail", "wake")
+        preprocessFromProperty(box, compute, ShaderKind.COMPUTE_SHADER, "compute")
+        preprocessFromProperty(box, other, ShaderKind.COMPUTE_SHADER, "computeB")
+        val before = state.registerMap()
+        assertEquals(setOf("glsl.compute#trail", "glsl.computeB#wake"), before.keys)
+        // Recompiling the first, as a re-run does, must not give back the second's register.
+        preprocessFromProperty(box, compute, ShaderKind.COMPUTE_SHADER, "compute")
+        assertEquals(before, state.registerMap())
+        // And each module's include defines only its own names.
+        val includeB = state.glslIncludeSource(ShaderKind.COMPUTE_SHADER, "computeB")
+        assertTrue("FIELD_STATE_REG_wake" in includeB && "FIELD_STATE_REG_trail" !in includeB, includeB)
+        val glsl = preprocessFromProperty(box, other, ShaderKind.COMPUTE_SHADER, "computeB")
+        assertTrue(Introspection(glsl, ShaderKind.COMPUTE_SHADER, includeResolver = shaderIncludeResolverFor(box, "computeB")).valid)
     }
 
     @Test

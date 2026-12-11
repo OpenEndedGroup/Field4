@@ -1745,7 +1745,7 @@ fieldStateSet(glow, vec4(glow));
 The box makes the block as before, `stateHere(capacity = 500_000, registers = 2)`, one register for each
 name. Names are found in the shader's text when the module builds and handed registers from the
 same pool the box's `stack.auto` slots draw on, so a shader and a slot never collide, and running
-out names every holder. A stage keeps its registers by name across edits, like a slot. The values
+out names every holder. Each shader property keeps its own names, so two modules of one box, each compiled from its own property, never share or give back each other's registers, and a property keeps its registers by name across edits, like a slot. The values
 are `vec4`s, keyed by the same invocation number, and `FIELD_INVOCATION_ID` defined before the
 include renumbers them in the same way. A name must be written out, not built by a macro, for the
 module to see it.

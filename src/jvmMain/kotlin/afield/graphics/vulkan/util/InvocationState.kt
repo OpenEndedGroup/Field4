@@ -48,9 +48,10 @@ private val glslComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/""")
 fun glslStateNames(glsl: String): Set<String> =
     glslStateNameUse.findAll(glslComment.replace(glsl, " ")).map { it.groupValues[1] }.toCollection(LinkedHashSet())
 
-/** The slot a plain GLSL shader of [stage] holds its named registers under, beside StackSL's `stack.auto` slots. */
-fun glslStateSlot(stage: ShaderKind?): String =
-    "glsl." + (stage?.name?.lowercase()?.removeSuffix("_shader") ?: "shader")
+/** The slot the GLSL in shader property [property] (`compute`, `fragment`, or a module's own source property)
+ * holds its named registers under, beside StackSL's `stack.auto` slots. One per property, so two modules
+ * of one box, each compiled from its own property, never give back each other's registers. */
+fun glslStateSlot(property: String): String = "glsl.$property"
 
 /** Default binding for the register buffer, 58, below the fieldStats buffers. */
 const val INVOCATION_STATE_DEFAULT_BINDING = 58
@@ -199,16 +200,16 @@ class ShaderInvocationState(
     }
 
     private fun slotText(slot: String) =
-        if (slot.startsWith("glsl.")) "the ${slot.removePrefix("glsl.")} shader" else "stack.auto.$slot"
+        if (slot.startsWith("glsl.")) "the shader in '${slot.removePrefix("glsl.")}'" else "stack.auto.$slot"
 
     /**
-     * Hand out the registers a plain GLSL shader of [stage] names in [glsl], through the same allocation
+     * Hand out the registers the GLSL compiled from shader property [property] names in [glsl], through the same allocation
      * `stack.auto` slots use, and give back the ones it no longer names. Throws, with what to raise, when
      * the block has too few. Returns the register of each name.
      */
     @Synchronized
-    fun glslRegisters(stage: ShaderKind?, glsl: String): Map<String, Int> {
-        val slot = glslStateSlot(stage)
+    fun glslRegisters(property: String, glsl: String): Map<String, Int> {
+        val slot = glslStateSlot(property)
         val names = glslStateNames(glsl)
         val out = LinkedHashMap<String, Int>()
         for (name in names) {
@@ -225,14 +226,14 @@ class ShaderInvocationState(
     }
 
     /**
-     * What `#include "fieldState"` brings into a GLSL shader of [stage]: [includeSource], then a
-     * `FIELD_STATE_REG_name` for each register the shader names, and `fieldStateGet(name)` /
+     * What `#include "fieldState"` brings into a GLSL shader of [stage] compiled from shader property
+     * [property]: [includeSource], then a `FIELD_STATE_REG_name` for each register that property names, and `fieldStateGet(name)` /
      * `fieldStateSet(name, v)` over them. A name the shader has not been scanned for is a compile error
      * naming `FIELD_STATE_REG_name`.
      */
     @Synchronized
-    fun glslIncludeSource(stage: ShaderKind?): String {
-        val prefix = glslStateSlot(stage) + "#"
+    fun glslIncludeSource(stage: ShaderKind?, property: String): String {
+        val prefix = glslStateSlot(property) + "#"
         val names = registerKeys.entries.filter { it.key.startsWith(prefix) }
         return buildString {
             appendLine(includeSource(stage))
