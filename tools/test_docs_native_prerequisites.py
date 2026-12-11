@@ -15,6 +15,7 @@ from build_zensical_docs import (  # noqa: E402
     ceres_library_path,
     check_native_prerequisites,
     tetgen_library_path,
+    meshoptimizer_library_path,
     opennurbs_library_path,
     paint_library_path,
     dirt_samples_root_path,
@@ -226,6 +227,31 @@ class TetgenLibraryPathTests(unittest.TestCase):
         self.assertIs(resolve, tetgen_library_path)
         self.assertEqual("./gradlew buildTetgenNative", how_to_build)
 
+
+
+class MeshoptimizerLibraryPathTests(unittest.TestCase):
+    """meshoptimizer, kept in step with `afield.geometry.mesh.MeshoptimizerLibrary.location` by hand:
+    the override, else the path `prepareMeshoptimizer` records in build/meshoptimizer.path."""
+
+    def test_the_environment_override_wins(self):
+        os.environ["AFIELD_MESHOPTIMIZER_LIBRARY"] = "/somewhere/liblwjgl_meshoptimizer.dylib"
+        self.addCleanup(os.environ.pop, "AFIELD_MESHOPTIMIZER_LIBRARY", None)
+        self.assertEqual(
+            meshoptimizer_library_path(Path("/repo")), Path("/somewhere/liblwjgl_meshoptimizer.dylib")
+        )
+
+    def test_it_reads_the_path_prepare_meshoptimizer_records(self):
+        os.environ.pop("AFIELD_MESHOPTIMIZER_LIBRARY", None)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "build").mkdir()
+            (root / "build/meshoptimizer.path").write_text("/opt/lib/liblwjgl_meshoptimizer.dylib\n")
+            self.assertEqual(meshoptimizer_library_path(root), Path("/opt/lib/liblwjgl_meshoptimizer.dylib"))
+
+    def test_it_is_registered_so_a_fence_may_declare_it(self):
+        resolve, how_to_build = NATIVE_PREREQUISITES["meshoptimizer"]
+        self.assertIs(resolve, meshoptimizer_library_path)
+        self.assertEqual("./gradlew prepareMeshoptimizer", how_to_build)
 
 
 class OpenNurbsLibraryPathTests(unittest.TestCase):
