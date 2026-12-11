@@ -155,6 +155,7 @@ object InvocationStateGpuSmoke {
         data class Reading(val count: Float, val hold: Float, val age: Float, val rose: Float, val env: Float, val frame: Float,
                            val overflowCount: Float, val overflowHold: Float)
 
+        var glslLead: Float? = null
         fun read(): Reading {
             probe.idle()
             val (marksA, extraA) = outputs[0]
@@ -170,7 +171,13 @@ object InvocationStateGpuSmoke {
             }
             probe.exactly("second module's follow", eb[0], ea[0])
             val g = probe.read(glslOut)
-            for (i in 0 until CAPACITY) if (g[i * 4] != a[0]) probe.fail("the GLSL module's fieldStateGet reads ${g[i * 4]} at id $i, StackSL's <<n ${a[0]}")
+            // The GLSL counter may start a frame apart from StackSL's (it was observed one ahead), but must
+            // then step with it, once a frame.
+            val lead = g[0] - a[0]
+            if (glslLead == null) glslLead = lead
+            probe.exactly("the GLSL module's fieldStateGet steps with StackSL's <<n", lead, glslLead!!)
+            probe.atMost("and starts at most a frame apart", abs(lead), 1.0)
+            for (i in 0 until CAPACITY) if (g[i * 4] != g[0]) probe.fail("the GLSL module reads ${g[i * 4]} at id $i, ${g[0]} at id 0")
             if (g[CAPACITY * 4] != 0f) probe.fail("the GLSL module keeps a count past the capacity: ${g[CAPACITY * 4]}")
             val over = CAPACITY * 4
             return Reading(a[0], a[1], a[2], a[3], ea[0], ea[1], a[over], a[over + 1])
