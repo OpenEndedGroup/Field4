@@ -45,9 +45,9 @@ object Enigma {
     val rotors: Map<String, Rotor> = listOf(
         Rotor("I", "EKMFLGDQVZNTOWYHXUSPAIBRCJ", 'Q'),
         Rotor("II", "AJDKSIRUXBLHWTMCQGZNPYFVOE", 'E'),
-        Rotor("III", "BDFHJLCPRTXVZNMYESGOKUAWQI", 'V'),
+        Rotor("III", "BDFHJLCPRTXVZNYEIWGAKMUSQO", 'V'),
         Rotor("IV", "ESOVPZJAYQUIRHXLNFTGKDCMWB", 'J'),
-        Rotor("V", "VZBRGITYUPSDNHLWKFCQMXOAEJ", 'Z'),
+        Rotor("V", "VZBRGITYUPSDNHLXAWMJQOFECK", 'Z'),
     ).associateBy { it.name }
 
     /** Reflector B (UKW-B), the one in service from 1937. */
@@ -184,7 +184,7 @@ object Enigma {
             val start = "${'A' + n / 676}${'A' + n / 26 % 26}${'A' + n % 26}"
             val m = Machine(order, start, rings)
             repeat(offset) { m.step() }
-            if (p.indices.all { m.press(p[it]).lamp == c[offset + it] }) hits += start
+            if (p.indices.all { m.step(); 'A' + m.scramble(p[it] - 'A') == c[offset + it] }) hits += start
         }
         return hits
     }

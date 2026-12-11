@@ -11,6 +11,7 @@ class EnigmaTest {
     fun publishedVectors() {
         assertEquals("BDZGO", Enigma.Machine(positions = "AAA").encipher("AAAAA"))
         assertEquals("EWTYX", Enigma.Machine(positions = "AAA", rings = "BBB").encipher("AAAAA"))
+        assertEquals("ILBDAAMTAZ", Enigma.Machine(positions = "AAA").encipher("HELLOWORLD"))
     }
 
     /** The middle rotor steps on two presses in a row, and takes the left one with it. */
