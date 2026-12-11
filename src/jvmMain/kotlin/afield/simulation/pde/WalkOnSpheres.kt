@@ -70,10 +70,12 @@ class WosBoundary(private val segments: DoubleArray, private val values: DoubleA
                 if (pts.size < 2) continue
                 pts.add(pts[0])
                 for (i in 0 until pts.size - 1) {
-                    val a = pts[i]
-                    val b = pts[i + 1]
-                    seg.add(a.x); seg.add(a.y); seg.add(b.x); seg.add(b.y)
-                    v.add(value(a.x, a.y)); v.add(value(b.x, b.y))
+                    val ax = pts[i].x.toDouble()
+                    val ay = pts[i].y.toDouble()
+                    val bx = pts[i + 1].x.toDouble()
+                    val by = pts[i + 1].y.toDouble()
+                    seg.add(ax); seg.add(ay); seg.add(bx); seg.add(by)
+                    v.add(value(ax, ay)); v.add(value(bx, by))
                 }
             }
             return WosBoundary(seg.toDoubleArray(), v.toDoubleArray())

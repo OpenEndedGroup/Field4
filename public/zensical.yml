@@ -487,6 +487,9 @@ nav:
       # above: nothing on it is about working in a document. It stays inside one subsystem and has
       # no hop checks, which is why it is not under "Long Way Round".
       - Flow Grain and Motion: flow_grain.md
+      # A Monte Carlo PDE solver as a render-to-texture feedback loop: the same ping-pong shape as
+      # the pages above, accumulating random walks instead of trails.
+      - Walk on Spheres: walk_on_spheres.md
       - Stroke Studio: stroke_studio.md
       - Puppet Browser: puppet_browser.md
       - Fabricate Renderer: fabricate_renderer.md

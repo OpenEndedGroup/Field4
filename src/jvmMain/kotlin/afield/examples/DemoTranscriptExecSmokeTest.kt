@@ -1011,6 +1011,9 @@ object DemoTranscriptExecSmokeTest {
         "keyframe_rectsl_scene",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
+        // Walk on Spheres: its own renderer parent, a float ping-pong target and a view box;
+        // captured by walk_on_spheres.md. WalkOnSpheresTest covers the CPU solver without a GPU.
+        "walk_on_spheres_gpu",
         // A million particles coloured by StackSL population words, in their own Window + Renderer; its
         // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
         // covers the words and the fieldStats passes without a GPU.
