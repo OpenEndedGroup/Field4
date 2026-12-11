@@ -1015,6 +1015,9 @@ object DemoTranscriptExecSmokeTest {
         // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
         // covers the words and the fieldStats passes without a GPU.
         "stacksl_population_particles",
+        // Half a million particles keeping per-particle state from plain GLSL (fieldStateGet/Set) in their
+        // own Window + Renderer; GlslInvocationStateTest and four.invocation-state.gpu cover it without it.
+        "glsl_invocation_state_particles",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
