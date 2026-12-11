@@ -27,7 +27,12 @@ operations:
           // 120 BPM, one cycle per bar.
           val mix = patRenderSongParts(parts.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
           display("mix", afield.audio.engine.WavFloatArrayWriter.encodeStereo16(mix, mix, PatSoundDocs.SR, normalizePeak = 0.9f))
-          showPatRollOf(*parts.map { it.name to it.pattern }.toTypedArray(), title = "the song as written", cycles = 2, channel = "written")
+          showPatRollOf(
+              *parts.map { it.name to it.pattern }.toTypedArray(),
+              title = "the song as written",
+              cycles = 2,
+              channel = "written",
+          )
   - create:
       box: song_heard
       name: 2 · heard back as pat — tempo, drums, bass, chords, key
@@ -50,9 +55,17 @@ operations:
           println(song.code)
           song.warnings.forEach { println("! $it") }
           for (w in written) println(patScoreSongPart(w.name, w.events, song.part(w.name).events).describe())
-          showPatRollOf(*song.parts.map { it.name to it.pattern }.toTypedArray(), title = "the song as heard", cycles = song.bars, channel = "heard")
+          showPatRollOf(
+              *song.parts.map { it.name to it.pattern }.toTypedArray(),
+              title = "the song as heard",
+              cycles = song.bars,
+              channel = "heard",
+          )
           val again = patRenderSong(song)
-          display("played back", afield.audio.engine.WavFloatArrayWriter.encodeStereo16(again, again, PatSoundDocs.SR, normalizePeak = 0.9f))
+          display(
+              "played back",
+              afield.audio.engine.WavFloatArrayWriter.encodeStereo16(again, again, PatSoundDocs.SR, normalizePeak = 0.9f),
+          )
   - create:
       box: song_changes
       name: 3 · the song changes, the code rewrites itself

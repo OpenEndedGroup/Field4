@@ -228,7 +228,12 @@ val mix = FloatArray(2205) + patRenderSongParts(written.map { it.pattern to it.v
 val song = patTranscribeSong(mix)
 
 val lanes = written.flatMap { w -> [w.name to w.pattern, "→ heard" to song.part(w.name).pattern] }
-showPatRollOf(*lanes.toTypedArray(), title = "written, then heard", subtitle = song.describe().lines().first(), cycles = 2)
+showPatRollOf(
+    *lanes.toTypedArray(),
+    title = "written, then heard",
+    subtitle = song.describe().lines().first(),
+    cycles = 2,
+)
 println(song.code)
 ```
 
@@ -239,9 +244,11 @@ The box prints the code it would hand you:
 val kick = pat("bd ~!7 bd ~ bd ~!5")
 val snare = pat("sd(2,16,4)") with cutoff(1800)
 val hat = pat("hh(4,16,2)")
-val bass = pat("<[43(k4) 46(1,4,2) 48(k4) 46(1,4,2)] [41(k4) 45(1,4,2) 48(k4) 45(1,4,2)]>") with cutoff(500) with gain(0.6)
+val bass =
+    pat("<[43(k4) 46(1,4,2) 48(k4) 46(1,4,2)] [41(k4) 45(1,4,2) 48(k4) 45(1,4,2)]>") with cutoff(500) with gain(0.6)
 val chords = pat("<[60,64,67] [65,69,72]>") with gain(0.25)
 val song = kick.stack(snare.stack(hat.stack(bass.stack(chords))))
+
 // cps = 0.4993 (one cycle is one bar)
 ```
 
