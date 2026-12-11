@@ -293,7 +293,7 @@ field drops back to speckle and re-converges around the disk's new place:
 
 To do it yourself, open the `walk_on_spheres_gpu` starting point, or replay the transcript
 (`macro write wos --file dev_docs/agents/transcripts/walk_on_spheres_gpu.yaml`, then
-`macro run wos`). The render window opens with the solve. Press Alt+D on the canvas to open the
+`macro run wos`). The render window opens with the solve. Press ++alt+d++ on the canvas to open the
 drawing layer: the grey frame beside `wos solve` is the square, and the red and blue circles in it
 are the disks. Drag one, resize it, delete it, or draw a new ellipse or a freehand stroke inside
 the frame, coloured red, blue or anything else, and the render window starts again from speckle
