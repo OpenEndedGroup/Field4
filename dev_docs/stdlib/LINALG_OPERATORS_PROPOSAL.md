@@ -10,7 +10,7 @@ reads as a sentence, typed while a picture is running, with no allocation surpri
 mental model per type. The proposal is long on purpose (it was asked for "rich and full"), and
 then ranked, so that a first landing can take the top tier and stop.
 
-## What exists today
+## What existed at the initial survey
 
 So that nothing below duplicates it (survey of `src/` on 2026-11-25):
 
@@ -198,8 +198,8 @@ Implemented, with these changes from the table below:
 - The matrix builders live on a new `Matrix4f` companion, so `Mat4.translate(v)` (with the new
   `typealias Mat4 = Matrix4f`) is a qualified name rather than a top-level `translate`.
 
-These change how whole drawings are written, so they need more design care, and a quick vote before
-they are built.
+The original proposal called for extra design care and a vote because these change how whole
+drawings are written. The implemented differences are listed above.
 
 | Proposed | Meaning | Note |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ The first pass moved the pages whose captures are CPU-only: `explainer_lights` (
 (`((b - a) x (c - a)).length`, `a dot (b x c)`), each with its transcript. The Linear algebra
 guide keeps its in-place and destination examples on purpose.
 
-What real callers showed, not yet acted on:
+What callers showed in that 2026-11-26 pass (check current code before treating these as open):
 
 - `.deg` is a `Float`, and it leaks: `explainer_lights` rewritten with `degrees.deg` failed
   `checkBoxCodeCompiles` because `min(230 / down, x / across)` then mixes `Float` and `Double`, so
@@ -253,9 +253,9 @@ What real callers showed, not yet acted on:
 | Implicit `Vec2 ↔ Complex` conversion | Kotlin has none, and an extension `times` both ways (Tier 1) gives the useful half. |
 | Operators on arena and segment vectors that return arena values | Arena values must not escape their scope; an expression-style operator makes that easy to do by accident. Arena code keeps the destination methods. |
 
-## Suggested first landing
+## Original suggested landing sequence
 
-The `/` fix has landed on its own branch. Tier 1 goes next, in two branches. The first, in the generator: `.deg/.turns/.rad`, `.dir`, `.angle`,
+The `/` fix had landed on its own branch when this sequence was written. It proposed Tier 1 in two branches. The first, in the generator: `.deg/.turns/.rad`, `.dir`, `.angle`,
 `angleTo`, `dot`, `dist`, `.sq`, `near`, `.perp`, `rot`, `about … rot`, the `Vec2`/`Vec3d`/`Vector3fc`
 cross forms, and the complex additions (`.im`, `cis`, `z.n`, `rot`, `v * z`, `sqrt`, `sin`, `cos`,
 `Number` on the left of `Hypercomplex`), each with a row in `linear_algebra_api.md`'s generated

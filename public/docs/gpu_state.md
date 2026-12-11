@@ -416,6 +416,7 @@ The example's [README](https://github.com/OpenEndedGroup/Field4/blob/main/dev_do
   scene.
 - [StackSL Examples](stacksl_examples.md) and the [StackSL
   Cheatsheet](stacksl_cheatsheet.md) — the language in the force slot, its vocabulary, and the arity
-  rule the report above is checking.
+  rule the report above is checking. Its [population words](stacksl_cheatsheet.md#population-statistics)
+  (`rank`, `zscore`, `.>p75`) compare a particle with last frame's whole population through `fieldStats`.
 - [Frames and the Animation Loop](animation_time_model.md) — what `frameCounter` is counting, and what
   a `loop {}` does that makes a binding inside one land late.

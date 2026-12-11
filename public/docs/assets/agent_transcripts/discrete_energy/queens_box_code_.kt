@@ -6,7 +6,7 @@ val n = 12
 val queens = DiscreteEnergy(n, n)
 queens.allDifferent((0 until n).toList())
 for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
-    if (kotlin.math.abs(x - y) == b - a) 1.0 else 0.0
+    if (abs(x - y) == b - a) 1.0 else 0.0
 }
 
 val s = EnergyState(queens).reset(kotlin.random.Random(4))

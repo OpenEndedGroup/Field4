@@ -1658,7 +1658,7 @@ val f = ramp(0.0, 1.0).pow(2.0)
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/pow-exp-log.png" wait="1.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1200" name="functions-ref-pow-exp-log"}
 :::static
 with(Functions) {
-    val f = (gaussian(0.5, 0.12, 1.0) + constant(1.2)).log(kotlin.math.E).exp()
+    val f = (gaussian(0.5, 0.12, 1.0) + constant(1.2)).log(E).exp()
     f.plot()
 }
 ```
@@ -2574,6 +2574,451 @@ to tell: it is how far each sample is from what the other 59 predict there, comp
 refitting. Here the gaussian's 0.043 beats the thin plate's 0.100. `smoothing` stops the surface
 passing exactly through the samples, for noisy data, and `RbfField(dimension)` with `add` and
 `removeAt` builds one sample at a time, in any number of dimensions.
+
+
+#### rbfSdfReconstruction2D: sharp corners from a sampled distance field
+
+Marching squares only reads a distance field where it crosses a cell edge, so on a coarse grid it
+cuts every corner. A sample of a *distance* field says more than that: the shape touches the circle of
+radius `|d|` around the sample, at the point the gradient leads to. `rbfSdfReconstruction2D` collects
+those implied points, and fits an `RbfField` through the samples near the edge (with their distances)
+and the implied points (with distance 0). Outside a corner every sample's circle touches the corner
+itself, which is exactly where marching squares has nothing to go on.
+
+The method is from Cheng and Gingold, ["RBF Your SDF"](https://arxiv.org/abs/2609.06209) (ACM TOG,
+CC-BY-4.0). Large grids are split into blocks, each with its own fit, blended by a partition of unity.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1240" h="540" name="functions-ref-rbfsdfreconstruction" alt="three square panels over the same dotted 10 by 10 grid: a rectangle with tangent circles around the samples near its edge and yellow implied points along the edges and on the corners; the marching squares outline with all four corners bevelled; and the reconstructed outline, square at the corners"}
+// a rectangle's signed distance, negative inside, sampled on a coarse 10 x 10 grid over [-1, 1]²
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val n = 10
+val field = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+val marched = generateIsoContours(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, 0.0)
+val rebuilt = generateIsoContours({ x, y -> field(x, y) }, -1.0, 1.0, -1.0, 1.0, 8 * n, 8 * n, 0.0)
+
+fun outline(contours: List<List<Vec2>>, color: Vec4) =
+    contours
+        .filter { it.size >= 2 }
+        .map { c ->
+            polylineFrom(c, 0, closed = true).also {
+                it.color = color
+                it.thickness = 1.6
+            }
+        }
+fun circle(cx: Double, cy: Double, r: Double) =
+    polylineFrom(List(48) { vec(cx + r * cos(it * PI / 24), cy + r * sin(it * PI / 24)) }, 0, closed = true)
+
+val truth = polylineFrom([vec(-0.53, -0.47), vec(0.61, -0.47), vec(0.61, 0.57), vec(-0.53, 0.57)], 0, closed = true).also {
+    it.color = vec(1.0, 1.0, 1.0, 0.35)
+    it.thickness = 1.0
+}
+val circles =
+    field.bandSamples
+        .filter { abs(it[2]) < 0.2 }
+        .map { s ->
+            circle(s[0], s[1], abs(s[2])).also {
+                it.color = if (s[2] > 0) vec(0.98, 0.6, 0.4, 0.35) else vec(0.45, 0.7, 1.0, 0.35)
+                it.thickness = 0.8
+            }
+        }
+val implied = pointCloudFLine(field.impliedPoints, color = vec(1.0, 0.85, 0.3, 1.0), pointSize = 1.6)
+val grid = pointCloudFLine(
+    List((n + 1) * (n + 1)) { vec(-1.0 + 2.0 * (it % (n + 1)) / n, -1.0 + 2.0 * (it / (n + 1)) / n) },
+    color = vec(1.0, 1.0, 1.0, 0.25),
+    pointSize = 0.8,
+)
+
+showPlaneGrid(
+    "tangent circles\nsamples within 0.2 of the edge; ${field.impliedPoints.size} implied points (yellow)" to
+        (circles + truth + implied + grid),
+    "marching squares, 10 x 10\ncorners cut off" to (listOf(truth, grid) + outline(marched, vec(0.62, 0.9, 1.0, 0.95))),
+    "RBF through samples + implied points\nsame 10 x 10 samples" to
+        (listOf(truth, grid) + outline(rebuilt, vec(1.0, 0.82, 0.42, 0.95))),
+    columns = 3,
+    cellWidth = 290,
+    cellHeight = 290,
+    yUp = true,
+)
+```
+
+`rbfSdfReconstruction3D` does the same over a cube of samples; polygonize it with `marchingCubes` on a
+grid finer than the samples. Below, each shape is sampled on the same 10 × 10 × 10 grid. Marching cubes
+bevels every edge and corner. The reconstruction keeps them, though its faces come out a little
+lumpy within a couple of cells of an edge, because the RBF overshoots around the implied points there, and under the turned cube of the last pair
+it grows a spurious lobe where the two cubes' samples disagree:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_3d.png" wait="3.0" wait-output="true" capture="box" embed="true" open-outputs="true" name="functions-ref-rbfsdfreconstruction-3d" alt="six shaded solids in three rows, marching cubes on the left and the RBF reconstruction on the right: a cube, an L of two boxes, and two overlapping cubes with one turned; the marching-cubes versions have bevelled edges and clipped corners, the reconstructions have sharp edges and corners with slightly wavy faces"}
+// a cube, a union of two boxes, and a union of two cubes, one turned, each sampled on the same
+// coarse 10 x 10 x 10 grid
+fun box(x: Double, y: Double, z: Double, c: Vec3, e: Vec3): Double {
+    val qx = abs(x - c.x) - e.x
+    val qy = abs(y - c.y) - e.y
+    val qz = abs(z - c.z) - e.z
+    return sqrt(max(qx, 0.0).pow(2) + max(qy, 0.0).pow(2) + max(qz, 0.0).pow(2)) + min(max(qx, max(qy, qz)), 0.0)
+}
+fun cube(x: Double, y: Double, z: Double) = box(x, y, z, vec(0.03, 0.04, -0.02), vec(0.55, 0.55, 0.55))
+fun twoBoxes(x: Double, y: Double, z: Double) = min(
+    box(x, y, z, vec(-0.13, -0.21, 0.02), vec(0.62, 0.34, 0.43)),
+    box(x, y, z, vec(0.21, 0.17, -0.05), vec(0.31, 0.6, 0.36)),
+)
+// the turned cube is built with Field's own SDF helpers: a box at the origin, rotated about z, moved
+val turn = PI / 7
+val turned =
+    sdfBox(vec(0.72, 0.72, 0.72))
+        .rotated(Quat(0f, 0f, sin(turn / 2).f, cos(turn / 2).f))
+        .translated(vec(0.24, 0.2, 0.12))
+fun twoCubes(x: Double, y: Double, z: Double) =
+    min(box(x, y, z, vec(-0.2, -0.16, -0.08), vec(0.4, 0.4, 0.4)), turned(vec(x, y, z)).toDouble())
+
+val n = 10
+val bounds = boundsAround(vec(0, 0, 0), 1.0)
+// marching cubes straight on the samples
+fun marched(sdf: (Double, Double, Double) -> Double) =
+    marchingCubes({ p -> sdf(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() }, bounds, n, n, n)
+// the RBF reconstruction from the same samples, polygonized on a grid four times finer
+fun rebuilt(sdf: (Double, Double, Double) -> Double): TriMesh {
+    val field = rbfSdfReconstruction3D(sdf, extent = 1.0, n = n)
+    return marchingCubes(
+        { p -> field(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() },
+        bounds,
+        4 * n,
+        4 * n,
+        4 * n,
+    )
+}
+
+showMeshGrid(
+    "cube: marching cubes, 10³ samples" to marched(::cube),
+    "cube: RBF from the same samples" to rebuilt(::cube),
+    "two boxes: marching cubes" to marched(::twoBoxes),
+    "two boxes: RBF from the same samples" to rebuilt(::twoBoxes),
+    "two cubes, one turned: marching cubes" to marched(::twoCubes),
+    "two cubes: RBF from the same samples" to rebuilt(::twoCubes),
+    columns = 2,
+    cellWidth = 340,
+    view = MeshView(yawDegrees = 38.0, pitchDegrees = 30.0, wireframe = false),
+    facts = false,
+)
+```
+
+A single square or cube is a special case: all its corners are convex, and outside a convex corner
+every sample points at the corner. Where two shapes are unioned, the outline also has concave corners,
+where the edges cross. Samples there point at one edge or the other, never at the corner itself, so
+the implied points only reach it from the sides. A union built with `min` adds a second problem: inside
+the solid it is not a true distance, and samples there point at the buried edges of the parts.
+`rbfSdfReconstruction2D` drops implied points that land inside the solid, but near a concave corner
+the reconstruction stays soft:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_union.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" name="functions-ref-rbfsdfreconstruction-union" alt="three square panels over a dotted 12 by 12 grid showing two overlapping squares, the second turned: the implied points along the outline; the marching squares outline with every corner cut; and the RBF outline, sharp at the outer corners and still rounded at the two concave corners where the squares meet"}
+// two overlapping squares, the second turned by 1/14 of a turn: convex corners on the outside, and
+// two concave corners where the edges cross
+fun square(x: Double, y: Double, cx: Double, cy: Double, half: Double, angle: Double): Double {
+    val dx = x - cx
+    val dy = y - cy
+    val u = abs(cos(angle) * dx + sin(angle) * dy) - half
+    val v = abs(-sin(angle) * dx + cos(angle) * dy) - half
+    return hypot(max(u, 0.0), max(v, 0.0)) + min(max(u, v), 0.0)
+}
+fun union(x: Double, y: Double) = min(square(x, y, -0.22, -0.17, 0.42, 0.0), square(x, y, 0.27, 0.21, 0.38, PI / 7))
+
+val n = 12
+val field = rbfSdfReconstruction2D(::union, extent = 1.0, n = n)
+val marched = generateIsoContours(::union, -1.0, 1.0, -1.0, 1.0, n, n, 0.0)
+val rebuilt = generateIsoContours({ x, y -> field(x, y) }, -1.0, 1.0, -1.0, 1.0, 8 * n, 8 * n, 0.0)
+// the true outline, traced finely, to draw underneath
+val truth = generateIsoContours(::union, -1.0, 1.0, -1.0, 1.0, 400, 400, 0.0)
+
+fun outline(contours: List<List<Vec2>>, color: Vec4, thickness: Double) =
+    contours
+        .filter { it.size >= 2 }
+        .map { c ->
+            polylineFrom(c, 0, closed = true).also {
+                it.color = color
+                it.thickness = thickness
+            }
+        }
+val under = outline(truth, vec(1.0, 1.0, 1.0, 0.4), 1.0)
+val grid = pointCloudFLine(
+    List((n + 1) * (n + 1)) { vec(-1.0 + 2.0 * (it % (n + 1)) / n, -1.0 + 2.0 * (it / (n + 1)) / n) },
+    color = vec(1.0, 1.0, 1.0, 0.25),
+    pointSize = 0.8,
+)
+val implied = pointCloudFLine(field.impliedPoints, color = vec(1.0, 0.85, 0.3, 1.0), pointSize = 1.4)
+
+showPlaneGrid(
+    "implied points\n${field.impliedPoints.size} from ${field.bandSamples.size} samples" to (under + grid + implied),
+    "marching squares, 12 x 12\nevery corner cut" to (under + grid + outline(marched, vec(0.62, 0.9, 1.0, 0.95), 1.6)),
+    "RBF from the same samples\nconvex corners sharp, concave ones still soft" to
+        (under + grid + outline(rebuilt, vec(1.0, 0.82, 0.42, 0.95), 1.6)),
+    columns = 3,
+    cellWidth = 290,
+    cellHeight = 290,
+    yUp = true,
+)
+```
+
+Measured over the part of the outline within 0.05 of both squares (`RbfSdfUnionTest`), the concave
+corners are where both methods do worst. The reconstruction is only a little better there on coarse
+grids (0.098 against 0.140 at 10 cells, 0.061 against 0.077 at 16) and pulls clearly ahead at 24 (0.006
+against 0.071). For two cubes the concave edges are no better than marching cubes at all: 0.130
+against 0.124 at 10 cells and 0.054 against 0.051 at 16, while the whole surface is twice as close
+(0.056 against 0.123 at 16).
+
+`SdfReconstructionError` measures either result against the true shape. Here is the
+Hausdorff distance (the worst gap, in either direction) for the rectangle, the cube and the two unions,
+at several grid sizes, with the reconstruction contoured at eight times (2D) or four times (3D) the sample grid:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_error.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1240" h="1300" name="functions-ref-rbfsdfreconstruction-error" alt="two log-scale line charts of error against grid cells per side: for the single rectangle and cube the RBF lines sit three to ten times below marching squares and cubes; for the two unions the RBF lines are lower too, but by a narrower margin"}
+/*
+error against grid resolution: marching squares / cubes on the samples, and the RBF
+reconstruction from the same samples, for a rectangle, a cube, and the unions of two turned
+squares and two turned cubes
+*/
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val outline =
+    (0 until 800).map { k ->
+        val t = (k % 200) / 200.0
+        when (k / 200) {
+            0 -> vec(-0.53 + 1.14 * t, -0.47)
+            1 -> vec(0.61, -0.47 + 1.04 * t)
+            2 -> vec(0.61 - 1.14 * t, 0.57)
+            else -> vec(-0.53, 0.57 - 1.04 * t)
+        }
+    }
+val sizes2 = [8, 12, 16, 24, 32]
+val squares = sizes2.map { n ->
+    SdfReconstructionError.hausdorff2D(
+        generateIsoContours(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, 0.0),
+        ::rectangle,
+        outline,
+    )
+}
+val rebuilt2 = sizes2.map { n ->
+    val field = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+    val contours = generateIsoContours({ x, y -> field(x, y) }, -1.0, 1.0, -1.0, 1.0, 8 * n, 8 * n, 0.0)
+    SdfReconstructionError.hausdorff2D(contours, ::rectangle, outline)
+}
+
+fun cube(x: Double, y: Double, z: Double): Double {
+    val qx = abs(x - 0.03) - 0.55
+    val qy = abs(y - 0.04) - 0.55
+    val qz = abs(z + 0.02) - 0.55
+    return sqrt(max(qx, 0.0).pow(2) + max(qy, 0.0).pow(2) + max(qz, 0.0).pow(2)) + min(max(qx, max(qy, qz)), 0.0)
+}
+// points on the cube's six faces, for the distance from the true surface back to each mesh
+val surface =
+    (0..2).flatMap { axis ->
+        listOf(-1.0, 1.0).flatMap { side ->
+            (0..30).flatMap { a ->
+                (0..30).map { b ->
+                    val p = DoubleArray(3)
+                    p[axis] = [0.03, 0.04, -0.02][axis] + side * 0.55
+                    p[(axis + 1) % 3] = [0.03, 0.04, -0.02][(axis + 1) % 3] - 0.55 + 1.1 * a / 30
+                    p[(axis + 2) % 3] = [0.03, 0.04, -0.02][(axis + 2) % 3] - 0.55 + 1.1 * b / 30
+                    p
+                }
+            }
+        }
+    }
+val bounds = boundsAround(vec(0, 0, 0), 1.0)
+val sizes3 = [6, 8, 12, 16]
+val cubes = sizes3.map { n ->
+    val mesh = marchingCubes({ p -> cube(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() }, bounds, n, n, n)
+    SdfReconstructionError.mesh(mesh, ::cube, surface).first
+}
+val rebuilt3 = sizes3.map { n ->
+    val field = rbfSdfReconstruction3D(::cube, extent = 1.0, n = n)
+    val mesh = marchingCubes(
+        { p -> field(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() },
+        bounds,
+        4 * n,
+        4 * n,
+        4 * n,
+    )
+    SdfReconstructionError.mesh(mesh, ::cube, surface).first
+}
+
+// a square or cube of half-size `half` at `c`, turned `angle` about z: its distance, and its outline
+fun turned(p: DoubleArray, c: DoubleArray, half: Double, angle: Double): Double {
+    val dx = p[0] - c[0]
+    val dy = p[1] - c[1]
+    val local: DoubleArray = [
+        cos(angle) * dx + sin(angle) * dy,
+        -sin(angle) * dx + cos(angle) * dy,
+        if (p.size > 2) p[2] - c[2] else 0.0,
+    ]
+    val q = DoubleArray(p.size) { abs(local[it]) - half }
+    return sqrt(q.sumOf { max(it, 0.0).pow(2) }) + min(q.max(), 0.0)
+}
+fun toWorld(l: DoubleArray, c: DoubleArray, angle: Double): DoubleArray {
+    val xy: DoubleArray = [c[0] + cos(angle) * l[0] - sin(angle) * l[1], c[1] + sin(angle) * l[0] + cos(angle) * l[1]]
+    return if (l.size > 2) xy + (c[2] + l[2]) else xy
+}
+
+val squareA: DoubleArray = [-0.22, -0.17]
+val squareB: DoubleArray = [0.27, 0.21]
+fun twoSquares(x: Double, y: Double) =
+    min(turned(doubleArrayOf(x, y), squareA, 0.42, 0.0), turned(doubleArrayOf(x, y), squareB, 0.38, PI / 7))
+val unionOutline =
+    listOf(squareA to 0.42 to 0.0, squareB to 0.38 to PI / 7)
+        .flatMap { (ch, angle) ->
+            val (c, half) = ch
+            (0 until 1200).map { k ->
+                val t = -half + 2 * half * (k % 300) / 300
+                val l = when (k / 300) {
+                    0 -> doubleArrayOf(t, -half)
+                    1 -> doubleArrayOf(half, t)
+                    2 -> doubleArrayOf(-t, half)
+                    else -> doubleArrayOf(-half, -t)
+                }
+                toWorld(l, c, angle)
+            }
+        }
+        .filter { abs(twoSquares(it[0], it[1])) < 1e-7 }
+        .map { vec(it[0], it[1]) }
+val unionSquares = sizes2.map { n ->
+    SdfReconstructionError.hausdorff2D(
+        generateIsoContours(::twoSquares, -1.0, 1.0, -1.0, 1.0, n, n, 0.0),
+        ::twoSquares,
+        unionOutline,
+    )
+}
+val unionRebuilt2 = sizes2.map { n ->
+    val field = rbfSdfReconstruction2D(::twoSquares, extent = 1.0, n = n)
+    SdfReconstructionError.hausdorff2D(
+        generateIsoContours({ x, y -> field(x, y) }, -1.0, 1.0, -1.0, 1.0, 8 * n, 8 * n, 0.0),
+        ::twoSquares,
+        unionOutline,
+    )
+}
+
+val cubeA: DoubleArray = [-0.2, -0.16, -0.08]
+val cubeB: DoubleArray = [0.24, 0.2, 0.12]
+fun twoCubes(x: Double, y: Double, z: Double) =
+    min(turned(doubleArrayOf(x, y, z), cubeA, 0.4, 0.0), turned(doubleArrayOf(x, y, z), cubeB, 0.36, PI / 7))
+val unionSurface =
+    listOf(cubeA to 0.4 to 0.0, cubeB to 0.36 to PI / 7)
+        .flatMap { (ch, angle) ->
+            val (c, half) = ch
+            (0..2).flatMap { axis ->
+                listOf(-1.0, 1.0).flatMap { side ->
+                    (0..30).flatMap { a ->
+                        (0..30).map { b ->
+                            val l = DoubleArray(3)
+                            l[axis] = side * half
+                            l[(axis + 1) % 3] = -half + 2 * half * a / 30
+                            l[(axis + 2) % 3] = -half + 2 * half * b / 30
+                            toWorld(l, c, angle)
+                        }
+                    }
+                }
+            }
+        }
+        .filter { abs(twoCubes(it[0], it[1], it[2])) < 1e-7 }
+val unionCubes = sizes3.map { n ->
+    val mesh =
+        marchingCubes({ p -> twoCubes(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() }, bounds, n, n, n)
+    SdfReconstructionError.mesh(mesh, ::twoCubes, unionSurface).first
+}
+val unionRebuilt3 = sizes3.map { n ->
+    val field = rbfSdfReconstruction3D(::twoCubes, extent = 1.0, n = n)
+    val mesh = marchingCubes(
+        { p -> field(p.x.toDouble(), p.y.toDouble(), p.z.toDouble()).toFloat() },
+        bounds,
+        4 * n,
+        4 * n,
+        4 * n,
+    )
+    SdfReconstructionError.mesh(mesh, ::twoCubes, unionSurface).first
+}
+
+val single = Chart("one rectangle, one cube: Hausdorff distance", "grid cells per side", "error (log)", null)
+single.yKind = ScaleKind.LOG
+single.line("marching squares, rectangle", sizes2, squares)
+single.line("RBF, rectangle", sizes2, rebuilt2)
+single.line("marching cubes, cube", sizes3, cubes)
+single.line("RBF, cube", sizes3, rebuilt3)
+showChart(single, "single")
+
+val unions = Chart("two squares, two cubes: Hausdorff distance", "grid cells per side", "error (log)", null)
+unions.yKind = ScaleKind.LOG
+unions.line("marching squares, two squares", sizes2, unionSquares)
+unions.line("RBF, two squares", sizes2, unionRebuilt2)
+unions.line("marching cubes, two cubes", sizes3, unionCubes)
+unions.line("RBF, two cubes", sizes3, unionRebuilt3)
+showChart(unions, "unions")
+```
+
+Marching cubes barely improves on the cube as the grid gets finer, because each corner is still cut by
+a fraction of a cell; the reconstruction gets closer at every step there. On the rectangle it is not
+monotonic (16 cells is worse than 12), because the edges wobble near the corners (below). The gradient comes from central
+differences of the samples, so a sample whose stencil straddles a crease of the distance field has a
+gradient shorter than 1. Those are left out as sources of implied points (`eikonalTolerance`).
+
+The wobble along a straight edge is not spread evenly. Each block's fit is one cubic RBF through all its
+data, and a corner packs many implied points and radial distances into a small space; the fit
+overshoots around them, and the overshoot dies away along the edge over two or three cells. Far from a
+corner a straight edge needs no RBF at all: a distance field there is a plane, and every sample's tangent
+line, `d + g·(p − sample)`, gives the exact value. So where the four samples of a cell trust their gradient
+and their tangent lines agree to within `flatTolerance` (0.05 of a cell by default), the field is their
+blended prediction, and the RBF takes over where they disagree. The chart is the rectangle at 16 cells,
+the largest error on its outline at each distance from the nearest corner, with that switched off
+(`flatTolerance = 0.0`) and on:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/functions_examples/reference/rbfsdfreconstruction_edge.png" wait="2.0" wait-output="true" capture="box" embed="true" open-outputs="true" w="1000" h="560" name="functions-ref-rbfsdfreconstruction-edge" alt="a line chart of the largest field error on the rectangle's outline against distance from the nearest corner in cells: both lines start at 0.012 beside the corner and fall together to about 0.002 at 1.75 cells; beyond that the line without the tangent-line snap levels off near 0.001, while the line with it falls below and reaches zero past three cells"}
+// the largest |field| on the rectangle's outline, binned by distance to the nearest corner in cells
+fun rectangle(x: Double, y: Double): Double {
+    val qx = abs(x - 0.04) - 0.57
+    val qy = abs(y - 0.05) - 0.52
+    return hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0)
+}
+val n = 16
+val cell = 2.0 / n
+val corners = [vec(-0.53, -0.47), vec(0.61, -0.47), vec(0.61, 0.57), vec(-0.53, 0.57)]
+val outline =
+    (0 until 1600).map { k ->
+        val a = corners[k / 400]
+        val b = corners[(k / 400 + 1) % 4]
+        val t = (k % 400) / 400.0
+        vec(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+    }
+val snapOff = RbfSdfReconstruction2D(::rectangle, -1.0, 1.0, -1.0, 1.0, n, n, flatTolerance = 0.0)
+val snapOn = rbfSdfReconstruction2D(::rectangle, extent = 1.0, n = n)
+val bins = (0 until 8).map { it * 0.5 + 0.25 }
+fun worst(field: RbfSdfReconstruction2D) = bins.map { mid ->
+    outline
+        .filter { p ->
+            abs(corners.minOf { hypot((p.x - it.x).toDouble(), (p.y - it.y).toDouble()) } / cell - mid) < 0.25
+        }
+        .maxOf { abs(field(it.x.toDouble(), it.y.toDouble())) }
+}
+val chart = Chart(
+    "rectangle, 16 cells: edge error by distance from the corner",
+    "cells from the nearest corner",
+    "largest |field|",
+    null,
+)
+chart.line("RBF only (flatTolerance = 0)", bins, worst(snapOff))
+chart.line("with tangent-line snap (default)", bins, worst(snapOn))
+showChart(chart, "edge")
+```
+
+Within two cells of a corner the snap changes nothing, because there the four samples see different
+edges and disagree. Further out it takes over a little at a time, and past three cells the error is gone. Over the whole outline
+(more than a cell from any corner, `RbfSdfEdgeErrorTest`) it halves the mean error on the square and
+rectangle at every grid size, cuts the union's by a quarter to a third, and leaves the star, whose edges
+are only two or three cells long, nearly unchanged. The largest error never moves: it sits next to a
+corner. Other knobs do not do better everywhere. A thin-plate kernel halves that largest error on the
+square, rectangle and union but makes the star and the union's Hausdorff distance worse; RBF smoothing
+helps at 10 and 16 cells and hurts at 24; a wider or narrower band trades one shape against another.
 
 
 ### Timeline, granular, and stream filters

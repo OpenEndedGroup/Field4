@@ -25,11 +25,47 @@
   ],
   "code": true,
   "files": {
+    "dev_docs/agents/transcripts/actor_relay.yaml": {
+      "blob": "4f7259754e73ebe3a313b3d0d747cf38433ee02e",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed both Kotlin bodies; live default and edited lap count, with full chart and census"
+    },
+    "dev_docs/agents/transcripts/box_graph_demo.yaml": {
+      "blob": "fea6af41ebed28fc6fec0e41fa7106608904e1d4",
+      "reviewed": "2026-12-05",
+      "edited": true,
+      "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
+    },
+    "dev_docs/agents/transcripts/frames_lifecycle.yaml": {
+      "blob": "708b51559d6c813cd39ca46de6de0a2a4945d41b",
+      "reviewed": "2026-12-10",
+      "edited": false,
+      "note": "Reviewed both default-math-import changes and checked live defaults, a 0.3-second trail and a 1.5-second stop."
+    },
+    "dev_docs/agents/transcripts/nested_workshop.yaml": {
+      "blob": "e0332f50ac767777199e681187c34d60361dad9a",
+      "reviewed": "2026-12-10",
+      "edited": true,
+      "note": "Reviewed all five Kotlin bodies and matched both default drawing paths. Checked edited radius, sides, star ratio and question in live Field."
+    },
     "dev_docs/agents/transcripts/pinwheel_calculator.yaml": {
       "blob": "168bc8e9ee89a76a379dda11b2c1c7c81e319f9c",
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    },
+    "public/docs/box_output.md": {
+      "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
+      "reviewed": "2026-12-10",
+      "edited": false,
+      "note": "Reviewed the changed print-capture metadata and inspected the default and edited inline output in live Field."
+    },
+    "public/docs/funFeatures.md": {
+      "blob": "ca5dba107c7f67453fe4321844c7f674e6bb7317",
+      "reviewed": "2026-12-10",
+      "edited": true,
+      "note": "Ran the panel exclusion fence with both channel choices and drove the Nesting list capture from the revised transcript."
     },
     "public/docs/pinwheel_calculator.md": {
       "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",

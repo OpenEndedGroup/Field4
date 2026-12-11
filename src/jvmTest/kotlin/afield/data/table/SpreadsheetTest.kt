@@ -239,4 +239,28 @@ class SpreadsheetTest {
         assertEquals("40", display("C1"))
         assertNotNull(sheet.getPropertyRaw("spreadsheet", null) as? String)
     }
+
+    /**
+     * Kotlin names that look like cells. `.v2` after a cell is the member, and `Vec2` is the type, not
+     * column VEC: both used to be read as cell references, so `listOf(A1.v2, A2.v2)` and
+     * `listOf<Vec2>(...)` failed to compile and a spline could not be built from cells.
+     */
+    @Test
+    fun membersAndTypeNamesAreNotCellReferences() {
+        sheet.editSpreadsheet(broadcast = false) {
+            formula("A1", "vec(0.0, 0.0)")
+            formula("A2", "vec(100.0, 40.0)")
+            formula("A3", "vec(200.0, -20.0)")
+            formula("B1", "listOf(A1.v2, A2.v2, A3.v2).size")
+            formula("B2", "listOf<Vec2>(A1.v2, A3.v2).last().x")
+            formula("B3", "afield.geometry.path.clothoidSplineFrom(listOf(A1.v2, A2.v2, A3.v2))")
+            formula("B4", "B3.width")
+            formula("C1", "a1.v2.y + A2.y")
+        }
+        assertEquals("3", display("B1"), error("B1"))
+        assertEquals("200", display("B2"), error("B2"))
+        assertTrue(sheet.getSpreadsheetCellValue("B3") is FLine, "B3 is ${display("B3")}: ${error("B3")}")
+        assertEquals("200", display("B4"), error("B4"))
+        assertEquals("40", display("C1"), error("C1"))
+    }
 }

@@ -15,6 +15,7 @@ import afield.app.client.ensureBoxVisibleForNavigation
 import afield.app.client.main
 import afield.app.client.mainTranslation
 import afield.app.client.mainZoom
+import afield.app.client.glideCanvasCamera
 import afield.app.client.moveCanvasCamera
 import afield.app.client.resetCanvasZoom
 import afield.app.client.selectBox
@@ -322,13 +323,23 @@ fun captureBookmark(bookmarkNumber: Int): Bookmark {
     )
 }
 
+/** How long restoring a bookmark takes to glide the camera there and fade its layers in and out. */
+const val BOOKMARK_TRANSITION_MS = 1000.0
+
 /**
- * Restores the scroll/pan position of the main canvas
+ * Restores the scroll/pan position of the main canvas. With [animate] the camera glides there over
+ * [BOOKMARK_TRANSITION_MS]; a split canvas, or a bookmark saved split, jumps, since its panes are
+ * rearranged rather than moved.
  */
-fun restoreScrollPosition(position: ScrollPosition) {
+fun restoreScrollPosition(position: ScrollPosition, animate: Boolean = false) {
     try {
+        val zoom = position.zoom ?: mainZoom
+        if (animate && position.panes.isNullOrEmpty() && !CanvasCamera.isSplit) {
+            glideCanvasCamera(position.x, position.y, zoom, BOOKMARK_TRANSITION_MS) { canvasGestures.rebuildConnectionGroup() }
+            return
+        }
         // Zoom first, so the panes' translations are clamped at the zoom they were saved at.
-        moveCanvasCamera(position.x, position.y, position.zoom ?: mainZoom)
+        moveCanvasCamera(position.x, position.y, zoom)
         position.panes?.let { CanvasCamera.restoreView(it, position.paneX, position.paneY, position.paneOwnX, position.paneOwnY) }
         canvasGestures.rebuildConnectionGroup()
     } catch (e: dynamic) {
@@ -421,21 +432,24 @@ fun restoreNestingState(state: Map<String, NestingInfo>) {
 }
 
 /**
- * Restores complete state from a bookmark
+ * Restores complete state from a bookmark. With [animate] (the keys, the panel and the palette) the
+ * camera glides to the saved view while layers fade, both over [BOOKMARK_TRANSITION_MS]; without, it
+ * all lands at once.
  */
-fun restoreBookmark(bookmark: Bookmark) {
+fun restoreBookmark(bookmark: Bookmark, animate: Boolean = true) {
     try {
         bookmarkDebug("restoring bookmark ${bookmark.name} at ${bookmark.timestamp}")
         bookmarkDebug(bookmark.toString())
 
         bookmark.layerState?.let { layers ->
-            setVisibleLayers(layers.visible.toSet())
-            if (activeLayer != layers.active) setActiveLayer(layers.active)
-            setDrawingLayerVisible(layers.drawingVisible)
+            val fade = if (animate) BOOKMARK_TRANSITION_MS else 0.0
+            if (layers.visible.toSet() != visibleLayers) setVisibleLayers(layers.visible.toSet(), animated = animate, duration = fade)
+            if (activeLayer != layers.active) setActiveLayer(layers.active, animated = animate, duration = fade)
+            setDrawingLayerVisible(layers.drawingVisible, fade)
         }
 
         // Restore scroll position
-        if (bookmark.restoreView) bookmark.scrollPosition?.let { restoreScrollPosition(it) }
+        if (bookmark.restoreView) bookmark.scrollPosition?.let { restoreScrollPosition(it, animate) }
 
         // Restore nesting state first (before selecting boxes)
         bookmark.nestingState?.let { restoreNestingState(it) }
@@ -562,11 +576,12 @@ fun saveBookmarkSlot(bookmarkNumber: Int) {
 }
 
 /**
- * Restores a bookmark by slot number (1-9)
+ * Restores a bookmark by slot number (1-9), gliding there unless [animate] is false (tests that
+ * check the camera on the next frame).
  */
 @OptIn(ExperimentalJsExport::class)
 @JsExport
-fun restoreBookmarkSlot(bookmarkNumber: Int) {
+fun restoreBookmarkSlot(bookmarkNumber: Int, animate: Boolean = true) {
     if (bookmarkNumber < 1 || bookmarkNumber > 9) {
         notify("Invalid bookmark number: $bookmarkNumber", "error")
         return
@@ -577,7 +592,7 @@ fun restoreBookmarkSlot(bookmarkNumber: Int) {
         val bookmark = bookmarkData.bookmarks.find { it.id == "bookmark_$bookmarkNumber" }
 
         if (bookmark != null) {
-            restoreBookmark(bookmark)
+            restoreBookmark(bookmark, animate)
         } else {
             notify("Bookmark $bookmarkNumber not set", "bookmarks")
         }
@@ -708,7 +723,14 @@ private var bookmarksPanelRenderedJson: String? = null
 private fun ensureBookmarksPanel(): FieldPanel = bookmarksPanel ?: FieldPanel("bookmarks-panel", "Bookmarks") {
     bookmarksPanelTimer?.let { window.clearInterval(it) }
     bookmarksPanelTimer = null
-}.also { bookmarksPanel = it }
+}.also { panel ->
+    // On the title row, beside the close button, rather than a row of its own above the slots.
+    panel.headActions.insertBefore(
+        panelButton("Reset view", "Zoom back to 100% and close every output panel (Alt+H)") { resetViewAndCloseOutputs() },
+        panel.headActions.firstChild
+    )
+    bookmarksPanel = panel
+}
 
 @OptIn(ExperimentalJsExport::class)
 @JsExport
@@ -738,11 +760,6 @@ fun refreshBookmarksPanel(force: Boolean = false) {
     val slots = loadBookmarks().bookmarks.associateBy { it.id }
     panel.status.textContent = "${slots.size} of 9 slots saved · Shift+F1–F9 restores, Cmd+Shift+F1–F9 saves"
     panel.body.innerHTML = ""
-    val top = FieldPanel.el("div", "field-panel-actions bookmark-top", null)
-    top.appendChild(panelButton("Reset view", "Zoom back to 100% and close every output panel (Alt+H)") {
-        resetViewAndCloseOutputs()
-    })
-    panel.body.appendChild(top)
     for (slot in 1..9) {
         panel.body.appendChild(bookmarkCard(slot, slots["bookmark_$slot"]))
     }
@@ -822,6 +839,8 @@ private fun bookmarkCard(slot: Int, bookmark: Bookmark?): HTMLElement {
     val open = outputs.values.sumOf { channels -> channels.count { it.value } }
     val closed = outputs.values.sumOf { channels -> channels.count { !it.value } }
     line("output panels", "$open open, $closed closed")
+    // Bookmarks saved before layers were recorded leave the layers alone on restore; say nothing.
+    bookmark.layerState?.let { layers -> line("layers", layerSummary(layers)) }
     val pills = el("div", "bookmark-pills", null)
     outputs.forEach { (uid, channels) ->
         channels.filter { it.value }.keys.forEach { channel ->
@@ -855,6 +874,13 @@ private fun bookmarkCard(slot: Int, bookmark: Bookmark?): HTMLElement {
     card.appendChild(options)
     return card
 }
+
+/** "default, sketches · sketches active · drawing hidden": what restoring puts back. */
+private fun layerSummary(layers: BookmarkLayerState): String = buildList {
+    add(layers.visible.sorted().joinToString(", ").ifEmpty { "none shown" })
+    layers.active?.let { add("$it active") }
+    if (!layers.drawingVisible) add("drawing hidden")
+}.joinToString(" · ")
 
 private fun boxLabel(uid: String): String {
     val box = findBoxByUid(uid) ?: return "missing box"

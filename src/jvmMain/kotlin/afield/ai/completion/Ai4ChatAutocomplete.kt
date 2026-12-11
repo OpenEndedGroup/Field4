@@ -48,8 +48,8 @@ object Ai4ChatAutocomplete {
     private fun bridge(): LlmBridge {
         val revision = aiProviderConfigRevision()
         activeBridge?.takeIf { bridgeRevision == revision }?.let { return it }
-        val model = Ai4ModelDefaults.envOrDefault("AFIELD_AI4_CHAT_AUTOCOMPLETE_MODEL", Ai4ModelDefaults.fastModel())
-        return createLlmBridge(model = model, log = SilentLog, reasoningEffort = LlmReasoningEffort.LOW).also {
+        val model = Ai4ModelDefaults.envOrDefault("AFIELD_AI4_CHAT_AUTOCOMPLETE_MODEL", Ai4ModelDefaults.modelFor("ai4.autocomplete"))
+        return createLlmBridge(model = model, log = SilentLog, reasoningEffort = LlmReasoningEffort.LOW, use = "ai4.autocomplete").also {
             activeBridge = it
             bridgeRevision = revision
         }

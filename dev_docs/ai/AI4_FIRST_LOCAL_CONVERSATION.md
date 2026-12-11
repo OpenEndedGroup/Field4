@@ -77,7 +77,7 @@ neither number can be reproduced. The second (2026-11-06) is committed:
 
 ```bash
 uv run --project . python tools/ai4_symbol_search_cases.py      # logs -> src/jvmTest/resources/ai4/workspace_symbol_search_cases.jsonl
-./gradlew jvmTest -x checkTestTreeWrites --tests 'afield.ai.tools.WorkspaceSymbolSearchEvalTest'
+./gradlew jvmTest --tests 'afield.ai.tools.WorkspaceSymbolSearchEvalTest'
 cat build/reports/ai4/workspace_symbol_search_eval.txt
 ```
 

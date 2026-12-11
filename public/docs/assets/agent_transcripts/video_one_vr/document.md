@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 1 · Headset / preview / Field pane
@@ -141,7 +141,7 @@ loop { frame() }
 <!-- field-box id="video1_screen" index="1" -->
 
 ```edn [field-box id="video1_screen" role="properties"]
-{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3472 "sha256" "c3139ba6efcb73b0e5171a33dc6b05f74d2877f68a973a43709a67bf946aa7f3"}]}
+{"id" "video1_screen" "index" 1 "name" "2 · Stereo screen placement" "parents" ["root" "video1_context"] "children" ["video1_shader" "video1_playback" "video1_accumulation"] "properties" {"children" #{#afield/box "video1_shader" #afield/box "video1_playback" #afield/box "video1_accumulation"} "parents" #{#afield/box "root" #afield/box "video1_context"} "name" "2 · Stereo screen placement" "_tombstone" false "frame" #afield/rect [600.0 0.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "video1_screen_code_.kt" "lines" 88 "characters" 3460 "sha256" "7aa18cd976d088149e530b575ef1759db1c13278c5a0948455e13e18a4c5b3f6"}]}
 ```
 
 ```kotlin [field-property box="video1_screen" name="code" path="video1_screen_code_.kt"]
@@ -183,7 +183,7 @@ fun recenterScreen() {
     screen.center.set(head).fma(screenDistance, forward)
     screen.rotationDegrees.set(
         0f,
-        Math.toDegrees(kotlin.math.atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
+        Math.toDegrees(atan2(-forward.x.toDouble(), -forward.z.toDouble())).toFloat(),
         0f,
     )
 

@@ -28,7 +28,9 @@ import kotlin.concurrent.thread
  * turns a request into an argv, refusing anything the page would never send, and hands long text
  * (a reply, a note, a new ROUTINE.md) over stdin rather than the command line. All routes are
  * loopback + same-site: the answers carry the checkout's path and the machine's reports, and the
- * actions change what runs tonight.
+ * actions change what runs tonight. The `sign-in-*` actions, and the `machine` part of the status,
+ * belong to the LLMs page's "Sign-in for scheduled runs" panel (`/llms.html`), which calls these
+ * routes; the Routines page only warns when a runner cannot sign in.
  */
 
 /** The routine names `routines.py` accepts; anything else is refused before a process starts. */
@@ -37,15 +39,21 @@ private val routineName = Regex("[a-z][a-z0-9-]{1,40}")
 /** The schedulers `routines.py install` renders for. */
 internal val routineHarnesses = setOf("prompt", "launchd", "cron")
 
-/** The runners `routines.py configure` and `start` take; empty clears a choice. */
-internal val routineRunners = setOf("", "claude", "codex", "field")
+/**
+ * What `routines.py configure` and `start` take as a runner: a CLI registration from `llms.json`
+ * (`claude`, `codex`, `pi`, `field`, or one with its own model, such as `claude-opus-5-5`); empty
+ * clears a choice. `routines.py` refuses a name that is not registered.
+ */
+private val routineRunner = Regex("([a-z0-9][a-z0-9._-]{0,47})?")
+
+internal fun isRoutineRunner(value: String): Boolean = routineRunner.matches(value)
 
 /** The efforts `routines.py configure` and `start` take; empty clears a choice. */
-internal val routineEfforts = setOf("", "low", "medium", "high", "xhigh", "max")
+internal val routineEfforts = setOf("", "off", "minimal", "low", "medium", "high", "xhigh", "max")
 
 private val routineCron = Regex("[0-9*/,\\- ]{9,64}")
-private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:\\[\\]-]{0,63})?")
-private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc)")
+private val routineModel = Regex("([A-Za-z0-9][A-Za-z0-9._:/@\\[\\]-]{0,127})?")
+private val routineMessageId = Regex("\\d{8}-\\d{6}-\\d{6}-(routine|marc|lander)")
 
 /** A token from `claude setup-token`, once whitespace is gone: a paste of one that the terminal
  * wrapped arrives with a line break inside it. */
@@ -109,7 +117,22 @@ data class RoutineAction(
     val text: String = "",
     val file: String = "",
     val notes: List<RoutineNote> = emptyList(),
+    /** A run's log, as the Runs tab lists it: what `continue` and `handoff` pick up. */
+    val source: String = "",
 )
+
+/**
+ * `continue` and `handoff` start a Field terminal rather than answering: the fixed command
+ * `tools/routines.py resume|handoff <name> <log>`, which checks the log is the routine's own,
+ * gives the agent the scheduler job's environment (the Claude token never passes through here or
+ * the page) and becomes the agent in the run's folder. The page names neither command nor folder.
+ */
+internal fun routineTerminalArguments(request: RoutineAction): List<String>? {
+    val mode = mapOf("continue" to "resume", "handoff" to "handoff")[request.action] ?: return null
+    val log = routineReportArguments(request.name, request.source) ?: return null
+    if (!request.source.endsWith(".log")) return null
+    return listOf("tools/routines.py", mode, log[1], log[2])
+}
 
 /** A `routines.py` invocation: its arguments, and what goes to its stdin. */
 internal data class RoutineCommand(val arguments: List<String>, val stdin: String? = null)
@@ -130,7 +153,7 @@ internal fun routineActionCommand(request: RoutineAction): RoutineCommand? {
             val runner = request.runner.orEmpty()
             val model = request.model.orEmpty()
             val effort = request.effort.orEmpty()
-            if (!named || runner !in routineRunners || !routineModel.matches(model) || effort !in routineEfforts) return null
+            if (!named || !isRoutineRunner(runner) || !routineModel.matches(model) || effort !in routineEfforts) return null
             val flags = listOf("--runner" to runner, "--model" to model, "--effort" to effort)
                 .filter { it.second.isNotEmpty() }.map { "${it.first}=${it.second}" }
             RoutineCommand(listOf("start", name, "--json") + flags)
@@ -193,7 +216,7 @@ private fun configureCommand(request: RoutineAction): RoutineCommand? {
     val schedule = request.schedule?.trim()
     val valid = routineName.matches(request.name) &&
         (schedule.isNullOrEmpty() || routineCron.matches(schedule)) &&
-        (request.runner == null || request.runner in routineRunners) &&
+        (request.runner == null || isRoutineRunner(request.runner)) &&
         (request.model == null || routineModel.matches(request.model)) &&
         (request.effort == null || request.effort in routineEfforts) &&
         (request.note == null || request.note.length <= 4000) &&
@@ -275,6 +298,16 @@ internal fun Route.installRoutinesRoutes(policy: DocsAccessPolicy) {
         if (call.refuseUnlessSameSiteDocsClient(docsPassPolicy(policy))) return@post
         val checkout = routinesCheckout() ?: return@post call.respond(HttpStatusCode.ServiceUnavailable, NO_ROUTINES_CHECKOUT)
         val request = call.receive<RoutineAction>()
+        if (request.action == "continue" || request.action == "handoff") {
+            val arguments = routineTerminalArguments(request)
+                ?: return@post call.respond(HttpStatusCode.BadRequest, "not a run log of ${request.name}")
+            val title = "${request.name}: " + if (request.action == "continue") "its own session" else "handoff"
+            return@post startCodeTerminal(docsNotesPython() + arguments, checkout, title, 120, 36)
+                .fold(
+                    { call.respondText(routineJson.encodeToString(TerminalInfo.serializer(), it), ContentType.Application.Json) },
+                    { call.respond(HttpStatusCode.Conflict, it.message ?: "could not start a terminal") },
+                )
+        }
         val command = routineActionCommand(request)
             ?: return@post call.respond(HttpStatusCode.BadRequest, "not a valid ${request.action} request")
         // Proposing an edit waits for the landing queue to take it; everything else answers at once.

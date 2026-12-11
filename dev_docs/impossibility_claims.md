@@ -11,7 +11,7 @@ first, because it is the only part that will convince anyone.
 ## The six weeks nobody could detect
 
 `DOCS_RUNNER_GPU_CAPTURES.md` carried a section headed **"Known limitation: compute + draw in ONE
-box"**. It was written the way this repo writes its best work: a reproduction with the exact exception
+box"** (the historical version is in Git at `369df6e11bf3`). It was written with a reproduction and the exact exception
 text, a causal chain naming three source files, a ruled-out alternative, and a named fix. A capability
 table above it had a `❌` pointing at it. Anyone reading it would have concluded, correctly on the
 evidence presented, that the feature was out of reach and that the fix was known.

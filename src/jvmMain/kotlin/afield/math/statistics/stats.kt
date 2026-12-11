@@ -1050,9 +1050,9 @@ fun buildSummaryStats(
     filtered.sort()
     val min = filtered.first()
     val max = filtered.last()
-    val q1 = quantileSorted(filtered, 0.25)
-    val median = quantileSorted(filtered, 0.5)
-    val q3 = quantileSorted(filtered, 0.75)
+    val q1 = sortedQuantile(filtered, 0.25)
+    val median = sortedQuantile(filtered, 0.5)
+    val q3 = sortedQuantile(filtered, 0.75)
     val iqr = q3 - q1
 
     var sum = 0.0
@@ -1079,7 +1079,7 @@ fun buildSummaryStats(
         .map { abs(it - median) }
         .sorted()
         .toDoubleArray()
-        .let { quantileSorted(it, 0.5) }
+        .let { sortedQuantile(it, 0.5) }
 
     val skewness = if (populationStdDev > 0.0 && n > 2) {
         (m3 / n.toDouble()) / populationStdDev.pow(3)
@@ -1313,9 +1313,9 @@ fun buildHistogram(
     val min = values.first()
     val max = values.last()
     val range = max - min
-    val q1 = quantileSorted(values, 0.25)
-    val median = quantileSorted(values, 0.5)
-    val q3 = quantileSorted(values, 0.75)
+    val q1 = sortedQuantile(values, 0.25)
+    val median = sortedQuantile(values, 0.5)
+    val q3 = sortedQuantile(values, 0.75)
 
     if (range == 0.0) {
         val w = max(ulp(min) * 8.0, 1e-9)
@@ -1551,9 +1551,9 @@ fun seriesPlotToSvg(
         yMin0 - d / 2.0 to yMax0 + d / 2.0
     } else yMin0 to yMax0
 
-    val q1 = quantileSorted(sorted, 0.25)
-    val med = quantileSorted(sorted, 0.5)
-    val q3 = quantileSorted(sorted, 0.75)
+    val q1 = sortedQuantile(sorted, 0.25)
+    val med = sortedQuantile(sorted, 0.5)
+    val q3 = sortedQuantile(sorted, 0.75)
 
     val xMaxIndex = (values.lastIndex).coerceAtLeast(1).toDouble()
 
@@ -1910,8 +1910,8 @@ private fun clampLongToInt(v: Long): Int =
 private fun freedmanDiaconisWidth(sorted: DoubleArray): Double {
     val n = sorted.size
     if (n < 2) return Double.NaN
-    val q1 = quantileSorted(sorted, 0.25)
-    val q3 = quantileSorted(sorted, 0.75)
+    val q1 = sortedQuantile(sorted, 0.25)
+    val q3 = sortedQuantile(sorted, 0.75)
     val iqr = q3 - q1
     if (!(iqr > 0.0)) return Double.NaN
     return 2.0 * iqr * n.toDouble().pow(-1.0 / 3.0)
@@ -1928,18 +1928,6 @@ private fun scottWidth(sorted: DoubleArray): Double {
     val sigma = sqrt(varSum / (n - 1))
     if (!(sigma > 0.0)) return Double.NaN
     return 3.5 * sigma * n.toDouble().pow(-1.0 / 3.0)
-}
-
-/** Linear interpolation of the empirical quantile for sorted data. */
-private fun quantileSorted(sorted: DoubleArray, p: Double): Double {
-    require(p in 0.0..1.0) { "p must be in [0,1]" }
-    val n = sorted.size
-    if (n == 0) return Double.NaN
-    if (n == 1) return sorted[0]
-    val x = (n - 1) * p
-    val i = floor(x).toInt()
-    val frac = x - i
-    return if (i >= n - 1) sorted[n - 1] else sorted[i] * (1 - frac) + sorted[i + 1] * frac
 }
 
 /**

@@ -512,7 +512,7 @@ operations:
           for (i in 0 until day.size - 1) {
               val a = iss.geodetic(day[i])!!.copy(heightKm = 20.0)
               val b = iss.geodetic(day[i + 1])!!.copy(heightKm = 20.0)
-              if (kotlin.math.abs(a.longitudeDeg - b.longitudeDeg) > 180) continue // wrapped round the date line
+              if (abs(a.longitudeDeg - b.longitudeDeg) > 180) continue // wrapped round the date line
               val seen = here.look(iss, day[i])!!.elevationDeg >= 10.0
               segment(world(a), world(b), if (seen) vec(1.0, 0.6, 0.2, 1.0) else vec(1.0, 0.6, 0.2, 0.18))
           }
@@ -526,8 +526,8 @@ operations:
           // Start the camera 2.6 Earth radii out, above Chicago as it is when the clock starts.
           val g0 = clock.gmst()
           val c0 = Xyz(
-              kotlin.math.cos(g0) * c.x - kotlin.math.sin(g0) * c.y,
-              kotlin.math.sin(g0) * c.x + kotlin.math.cos(g0) * c.y,
+              cos(g0) * c.x - sin(g0) * c.y,
+              sin(g0) * c.x + cos(g0) * c.y,
               c.z,
           ) * (2.6 / c.length)
           camera.at = vec(c0.y, c0.z + 0.5, c0.x) // one unit is one Earth radius
@@ -617,7 +617,7 @@ operations:
         for (i in 0 until day.size - 1) {
             val a = iss.geodetic(day[i])!!.copy(heightKm = 20.0)
             val b = iss.geodetic(day[i + 1])!!.copy(heightKm = 20.0)
-            if (kotlin.math.abs(a.longitudeDeg - b.longitudeDeg) > 180) continue // wrapped round the date line
+            if (abs(a.longitudeDeg - b.longitudeDeg) > 180) continue // wrapped round the date line
             val seen = here.look(iss, day[i])!!.elevationDeg >= 10.0
             segment(world(a), world(b), if (seen) vec(1.0, 0.6, 0.2, 1.0) else vec(1.0, 0.6, 0.2, 0.18))
         }
@@ -631,8 +631,8 @@ operations:
         // Start the camera 2.6 Earth radii out, above Chicago as it is when the clock starts.
         val g0 = clock.gmst()
         val c0 = Xyz(
-            kotlin.math.cos(g0) * c.x - kotlin.math.sin(g0) * c.y,
-            kotlin.math.sin(g0) * c.x + kotlin.math.cos(g0) * c.y,
+            cos(g0) * c.x - sin(g0) * c.y,
+            sin(g0) * c.x + cos(g0) * c.y,
             c.z,
         ) * (2.6 / c.length)
         camera.at = vec(c0.y, c0.z + 0.5, c0.x) // one unit is one Earth radius

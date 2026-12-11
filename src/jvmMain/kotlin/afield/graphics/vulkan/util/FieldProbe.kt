@@ -13,6 +13,7 @@
 
 package afield.graphics.vulkan.util
 
+import afield.math.statistics.sortedQuantile
 import afield.document.graph.Box
 import afield.runtime.lifecycle.AnimationClock
 import afield.ui.output.displayClear
@@ -330,13 +331,7 @@ data class FieldProbeSnapshot(
     fun percentile(alpha: Double): Double {
         val values = cachedSortedScalarValues ?: return Double.NaN
         if (values.isEmpty()) return Double.NaN
-        if (values.size == 1) return values.first()
-        val t = alpha.coerceIn(0.0, 1.0)
-        val scaled = t * (values.size - 1)
-        val lo = scaled.toInt()
-        val hi = min(lo + 1, values.lastIndex)
-        val frac = scaled - lo
-        return values[lo] * (1.0 - frac) + values[hi] * frac
+        return sortedQuantile(values, alpha.coerceIn(0.0, 1.0))
     }
 
     /**

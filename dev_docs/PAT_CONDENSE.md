@@ -3,7 +3,7 @@
 Built on `nightly/2026-09-10/1-pattern-structure-synthesis`, on top of `c08b19003`.
 
 `src/jvmMain/kotlin/afield/audio/synth/PatCondense.kt` takes a rhythm — a boolean step mask, a
-`PatPattern<String>`, a `PatTranscription`, or a mini-notation string — and returns the shortest
+`PatPattern<String>`, a `PatTranscription`, or a mini-notation string — and searches for a short
 string in Field's own mini-notation whose parse renders to an **identical** event set, together with
 the structure it found and the compression it achieved.
 
@@ -197,8 +197,8 @@ measured above it is false.
 
 # the figure (roll 11 of the piano-roll gallery)
 python3 tools/run_field_tests.py --id synth.pat.gallery --port <p>
-python3 tools/field_backdoor.py --port <p> run-jvm-main \
-    afield.audio.synth.PatPianoRollGallery --arg "$PWD/dev_docs/assets/pat_gallery"
+uv run --project . --group backdoor python tools/field_backdoor.py --port <p> \
+    --command 'run-jvm-main afield.audio.synth.PatPianoRollGallery --arg /tmp/pat_gallery'
 
 # the demo
 ./field.sh dev_docs/agents/demos/pattern_condense --read-only

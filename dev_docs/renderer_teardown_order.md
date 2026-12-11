@@ -36,7 +36,10 @@ happens. JVM exit (`exitProcess`) does not run renderer cleanup at all.
    by `RENDERER_TEARDOWN_JOIN_MS` (2 s). A box still running at the deadline is logged by name
    (`renderer teardown for box …: N box(es) still running after 2000 ms, disposing anyway`), and
    teardown goes ahead anyway.
-4. `Renderer.cleanup()`: it waits for the queues and the device to go idle, drains deferred
+4. `Renderer.cleanup()`: it first closes the device's `DeviceLifetime`, which waits for any
+   pipeline rebuild running on another thread to finish and refuses later ones (see
+   [Rebuilds on other threads](#rebuilds-on-other-threads-the-2026-12-01-abort)). Then it waits
+   for the queues and the device to go idle, drains deferred
    releases, calls `AutoDisposer.releaseOwner(device)` for everything still device-owned, destroys
    the VMA allocator and then the device. The windows are destroyed after it.
 
@@ -70,6 +73,47 @@ no way to see those.
   running with a dead renderer. The renderer box then carries a **`relaunch-stopped-dependents`**
   action that starts them again, see [Relaunching what teardown stopped](#relaunching-what-teardown-stopped).
 
+- Since 2026-12-03 a shader or pipeline rebuild on another thread cannot outlive the device.
+  `Module.buildPipelineUpdate` and `ComputeModule.buildPipelineUpdate` (which shader hot reload and
+  `stack.auto` updates run on `Runloop.miscPool`) build inside `device.lifetime.whileOpen`, a read
+  lock; `Renderer.cleanup()` takes the write lock before anything else, so a build either finishes
+  first or throws `DeviceClosedException`. That is a lock, like `Queue.submit`'s. See
+  [Rebuilds on other threads](#rebuilds-on-other-threads-the-2026-12-01-abort).
+
+## Rebuilds on other threads: the 2026-12-01 abort
+
+`java-2026-12-01-041605.ips`: a smoke JVM 28 s old aborted on `afield-misc-2` in
+`libVkLayer_khronos_validation` `vvl::GetDeviceFromKey` ← `CreateShaderModule`. The validation
+layer aborts when it is handed a `VkDevice` it does not know, here one already destroyed. The run
+was a nightly agent's `gpu_state.yaml` scene (`stack.auto` slots on a compute box), whose backdoor
+reported `macro run s → TimeoutError` the same second. No renderer thread was left in the
+process, so the renderer had been disposed.
+
+Teardown steps 2 and 3 stop and join the jobs boxes own. A shader update is not one of them: it
+runs on `shaderReloadScope` (`shaders.kt`) on `Runloop.miscPool`, compiles with shaderc there,
+then calls `buildPipelineUpdate` (`vkCreateShaderModule`, `vkCreateGraphicsPipelines` /
+`vkCreateComputePipelines`) on `parameters.renderer.device` before it hops to the main runloop to
+install the result. A teardown that ran during the compile destroyed the device, and the build
+then created a shader module on it.
+
+The fix is `DeviceLifetime` (`afield/graphics/vulkan/device/DeviceLifetime.kt`), owned by
+`Device`:
+
+- `buildPipelineUpdate` runs under `whileOpen`, so teardown waits for it, or it is refused with
+  `DeviceClosedException`; the shader update reports that at `info` and returns false, with no
+  error on the box.
+- A built update is registered with `hold`. `installPipelineUpdate` and
+  `destroyUnusedPipelineUpdate` claim it first. If teardown began between the build and the
+  main-thread install, `close()` hands its destroy action back to `Renderer.cleanup()`, which runs
+  it after `waitIdle`, so it is neither leaked to `vkDestroyDevice` nor destroyed twice.
+- The main-thread continuation in `updateShader` / `updateComputeShader` treats a closed device
+  as a stale update.
+- `close()` from inside `whileOpen` on the same thread throws instead of deadlocking.
+
+Tests: `DeviceLifetimeTest` (fast) for the ordering, and the smoke `four.shader-update.teardown-race`
+(`ShaderUpdateTeardownRaceSmoke`), which rebuilds a graphics and a compute module in a loop on two
+threads and calls `Renderer.cleanup()` in the middle, under the validation layer.
+
 ## Relaunching what teardown stopped
 
 Teardown remembers the dependents it stopped (`beginRendererTeardown` returns them, parents
@@ -93,13 +137,14 @@ The record lives in memory (`rendererTeardownStopped` in `agent_backdoor.kt`), n
 document, so it does not survive a Field restart. That is the right lifetime: after a restart
 nothing is running and there is nothing to put back.
 
-One wrinkle for automation. When the action launches the renderer box itself, the backdoor
-reports the action `ok: false`, because a second `Renderer` in the same JVM prints the Vulkan
+One wrinkle observed in the 2026-09-26 automation run: when the action launched the renderer box
+itself, the backdoor reported `ok: false`, because a second `Renderer` in the same JVM printed the Vulkan
 loader's layer dump to that box as stderr (`VK | objects: Instance…: Using layer
 configurations …`) and the backdoor counts stderr output as an execution error. The relaunch
 itself succeeded (the log line above, and every box running afterwards). Relaunch the renderer
-box with `launch @rend --no-fail-on-error` first, and the action then launches only children and
-reports `ok: true`.
+box with `launch @rend --no-fail-on-error` first, and the action then launched only children and
+reported `ok: true`. This was a diagnostic workaround for that run; inspect current diagnostics
+and renderer liveness rather than treating a waived verdict as a successful launch.
 
 ## Why: the crash
 

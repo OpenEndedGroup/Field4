@@ -94,6 +94,26 @@ observation. See [Field Probes](field_probes.md#close-the-loop-on-a-distribution
 
 [Open →](offline.html?file=assets/agent_transcripts/adaptive_distribution_feedback/metadata.edn)
 
+### busy_beaver
+
+**The busy beaver champions as space-time diagrams.** BB(2), BB(3) and BB(4) side by side, the
+five-state champion's 47,176,870 steps drawn whole and reached in milliseconds by a run-length
+macro simulation, and a transition table you can edit while the diagram redraws.
+See [Busy Beavers](busy_beaver.md).
+
+![The five-state busy beaver champion's whole run as two tall pictures, a widening pale triangle of 1s over time in steps and in macro moves](assets/busy_beaver/bb5.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
+
+### manchester_baby
+
+**The Manchester Baby in a box.** A countdown and the 1948 highest-factor search assembled from a
+string, run on a Field-native SSEM core, listed word by word, drawn as the 32×32 CRT store, and
+asked which instruction last wrote a store line; then the CRT animated while it runs, and an
+8080 Altair printing hello world to its terminal. See [The Manchester Baby](manchester_baby.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/manchester_baby/metadata.edn)
+
 ### pinwheel_calculator
 
 A pinwheel calculator you can crank: a crank-angle slider scrubs 9999 + 1 so the carry ripples
@@ -257,7 +277,9 @@ A physically modelled grand piano, ported from [coopiano](https://github.com/pet
 Start with `a4` for a rendered note and its spectrum, `string` for the shape of a vibrating string,
 or `piece` for a short phrase. The other boxes explore pedals, moving stiffness, close microphones,
 prepared strings and playing sound through the piano. `live`, `close live` and `prepared live` put
-controls on an instrument you can play. See `Piano` in [Synthesis](reference/synthesis.md) and the
+controls on an instrument you can play. `string sheet` tunes a string in a spreadsheet: length, mass
+per length and tension in units, the tension left free, and an assertion that the string sounds A3,
+so the sheet solves for the tension (528 N) and the box plays the note. See `Piano` in [Synthesis](reference/synthesis.md) and the
 [piano tour](sound.md#a-physically-modelled-piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/physical_piano/metadata.edn)
@@ -272,6 +294,20 @@ loop locked, improvised with mordents, turns and trills, and changed by hand; `l
 audio engine. See [Weights, then lock what you liked](pattern_language.md#weights-then-lock-what-you-liked).
 
 [Open →](offline.html?file=assets/agent_transcripts/muse_sequencer/metadata.edn)
+
+### shaded_relief
+
+**Shaded relief of Corsica, lit like Rayshader.** The relief sections of
+[engraved maps](engraved_atlas.md#light-and-shadow) as five boxes: "light passes" shows slope
+light, cast shadows, ambient occlusion and their product; "shaded relief" the colour relief with
+the engraving printed over it; "before and after" the coast around Calvi from the old and new
+maps; "geography" towns, a railway and Monte Cinto drawn in longitude and latitude and projected
+onto the map; and "sun slider" moves the sun. Downloads the zoom 11 and 12 terrain tiles (about 110) on first run.
+
+![Four grey views of north-west Corsica: slope light, cast shadows, ambient occlusion and their product](assets/engraved_atlas/relief_layers.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#light-and-shadow)
 
 ### uncrossed_leapers
 
@@ -455,9 +491,20 @@ Two sheets that solve for their cells. In **Temperature**, Celsius and Fahrenhei
 and one assertion relates them: type a number into either and the other follows. In **Rectangle**,
 width and height are held to an area of 40 and a width of at most 6. Run each box, then type into a
 variable cell. [Solving for cells](spreadsheets.md#solving-for-cells) explains `free`, `eq`, `le`
-and `ge`.
+and `ge`. For a variable with units, see `string sheet` in [physical_piano](#physical_piano).
 
 [Open →](offline.html?file=assets/agent_transcripts/spreadsheet_constraints/metadata.edn)
+
+### rail_cube
+
+**Rail Cube train-track layouts.** The 47-point trefoil layout with a slider that builds it block by
+block, scored and checked for a knot, and a launched search that finds every layout of a medium set
+of blocks while you watch.
+See [Rail Cube Layouts](rail_cube.md).
+
+![A 9 by 7 by 6 box of translucent coloured cubes with a pale rail winding through them in a trefoil knot](assets/rail_cube/trefoil.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/rail_cube/metadata.edn)
 
 ### marf_field_clocks
 
@@ -532,7 +579,7 @@ See [Reading Saved AI4 Chats](ai4_chat_archive.md).
 
 **The repo tools Field's agent edits a checkout with**, in one box. It makes a three-file toy checkout
 in a temporary directory, then searches it, patches a misspelling, and reads the line back, all through
-the same tools AI4 calls when `FIELD_AGENT=field` hands it a docs revision or a landing question. The
+the same tools AI4 calls when a docs revision or a landing question runs on the `field` registration ([LLMs and Keys](llms.md)). The
 rest of its output is what the job's scope refuses: a path outside the readable list, `..`, a symbolic
 link out of the root, `.git`, a read-only page, and a generated file. No model and no API key.
 
@@ -956,8 +1003,8 @@ leaves are the numbers written in the pattern text, so `fitGradient` tunes a *rh
 the node: its op, its role-tagged knobs (`atom0.sigma`, `atom1.attack`, `cps`) and their values. Box 2
 fits a two-bump target from a seed with the right structure and the wrong numbers, plots the two on
 top of each other, and prints the fitted gesture back out as pattern text you can paste anywhere. Box
-3 is the real limit: the same fit with the two heights *swapped* stalls, because re-assigning values
-between atoms is a permutation rather than a direction.
+3 shows a difficult starting point: the same fit stalls when the high/low heights are reversed and
+their values also differ from the target.
 
 ![Two plots, target and fitted, lying on top of each other, above the fitted pattern text and the RMSE before and after](assets/pattern_language/fn-fit.png)
 
@@ -1073,7 +1120,10 @@ adding a second one: run it twice and the counter restarts in a new colour. It a
 frame rate, which is a different number on every machine. Box 4 is yours to drive: stop it inside
 its eight seconds, let it run out, or re-run it, and compare which cleanup lines appear. `.end { }`
 runs when the loop is cancelled, not when it finishes. Its cleanup lines collect in a separate channel that keeps the last
-twelve across launches, so an earlier run's lines are still there to compare.
+twelve across launches, so an earlier run's lines are still there to compare. Boxes 5 and 6 show a
+message handler using frames: 5 glides a disc to each point it is sent, over many frames, and only
+then replies; 6 sends it four corners with `sendAndAwait`, one after another, and prints how many
+frames each glide took.
 
 Every box redraws on a clock, 30 times a second at most, rather than on every frame, because the
 loop runs thousands of frames a second and drawing each one floods the output.
@@ -1194,7 +1244,9 @@ rules side by side on a ring. From the measuring sections of [Drawing with FLine
 **Curvature-continuous splines.** Three boxes: `clothoidSplineFrom` and `cubicSplineFrom` through the
 same eight points, with curvature combs and curvature plotted against distance; seven points on a
 circle giving the circle back; and a closed round shape with its comb. From [Drawing with
-FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom).
+FLines](fline_examples.md#curvature-continuous-splines-clothoidsplinefrom). Box 7 keeps splines in a
+[spreadsheet](spreadsheets.md#values-that-carry-units-vectors-and-drawings): points in cells, a clothoid and a
+cubic through them drawn in the grid, and a spline through box 1's knots, read from that box by name.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/clothoid_spline.png" capture="box" open-outputs="true" wait="3.0" embed=true hidden=true timeout="120" padding="12" name="gallery-clothoid-spline" alt="A rounded closed shape in blue through six white points, with grey curvature teeth along its inside" macro-file="../../dev_docs/agents/transcripts/clothoid_spline.yaml" capture-box="clothoid-spline-shape"}
 // The transcript builds and runs all three boxes; this is the closed-shape box.
@@ -1367,7 +1419,40 @@ parents, reads 9 because Right was connected first. Beside them, Studio holds pl
 Sketch finds with `fromContext` and `fromContextWithNameOrNull`. Disconnect Bloom from Right and
 re-run it to see it read 7.
 
+Below them, messages travel the other way. Bee asks itself a number and a question with
+`sendAndAwait`; it handles neither, so each climbs to the nearest box above it that handles its type.
+Comb, which answers `Int`s, doubles the number, and the question goes past Comb to Hive. Run Bee and
+watch the arcs Field draws between the boxes ([Actors and message passing](funFeatures.md#actors-message-passing)).
+
 [Open →](offline.html?file=assets/agent_transcripts/box_graph_demo/metadata.edn)
+
+### actor_relay
+
+**Boxes as actors.** Five relays pass a token round a ring. Each relay's `onMessage<Int>` holds the
+token for a moment, reports the hop and sends the token to the next relay by name. The report is a
+`Pair`, which no relay handles, so it climbs to their parent, Ring, which draws every hop as a
+sequence chart, one lane per relay. After two laps Ring asks each relay how often it held the token
+with `sendAndAwait` and checks the answers. Run **Ring** and watch the canvas: an orange arc for
+each send, a purple branch where Ring answers for a relay, a green arc for each reply. See
+[Actors and message passing](funFeatures.md#actors-message-passing).
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/actor_relay.png" capture="box" open-outputs="true" wait="4.0" embed=true hidden=true timeout="180" padding="12" name="gallery-actor-relay" alt="Ring's outputs after two laps: a sequence chart with five grey lanes, one per relay, and an orange line stepping from lane to lane down ten hops, dot by dot, then a census listing each of the five relays as having held the token 2 times" macro-file="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring"}
+// The transcript builds the ring and runs Ring; this is Ring after the token's two laps.
+```
+
+[Open →](offline.html?file=assets/agent_transcripts/actor_relay/metadata.edn)
+
+### nested_workshop
+
+**Boxes inside boxes, and two layers.** Workshop holds Bench and Bench holds two sketches, so the
+canvas shows Workshop alone: open its nested area to find Bench, and Bench's to find the sketches.
+Nesting connects a box to the box it is in, so `size` from Workshop and `sides` from Bench both reach
+the sketches, which draw a polygon and a star from them, and a question a sketch sends itself climbs
+past Bench to Workshop. Plan reads the nesting back with `nested` and `nestedIn`. Workshop is on the
+`default` and `show` layers with a position on each: solo `show` in the layers panel and it moves. See
+[Nesting](funFeatures.md#nesting) and [Layers](layers.md#a-different-layout-on-each-layer).
+
+[Open →](offline.html?file=assets/agent_transcripts/nested_workshop/metadata.edn)
 
 ### mesh_geometry_examples
 
@@ -1524,6 +1609,22 @@ seeding and re-run.
 
 [Open →](offline.html?file=assets/agent_transcripts/kmeans_emeans/metadata.edn)
 
+### vmeans_clustering
+
+The [v-Means](spatial_geometry_examples.md#explainable-clustering-v-means) part of the
+clustering examples as four boxes, after Shan and Laramee's
+[v-Means](https://arxiv.org/abs/2612.02951). *v-Means splits at three thresholds* draws each
+node's sector reaches and orange boundary rays over 240 points at τ = 0.10, 0.25 and 0.50.
+*v-Means on a threshold slider* does the same for one τ you drag. *v-Means step by step* shows the
+root's sectors, its rays, each region's own sectors and the clusters. *v-Means pair atlas* builds
+every distinct clustering with `vec2VMeansAtlas`, draws three pairs across the threshold axis, and
+zooms onto a pair that a 0.01 threshold grid never sees part. Change `sectors`, `maxDepth` or the
+data and re-run.
+
+![Three panels of five blobs of points with orange boundary rays from the centre, cut into 37, 9 and 6 clusters as the threshold rises](assets/spatial_geometry_examples/vmeans_splits.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/vmeans_clustering/metadata.edn)
+
 ### alife_evolution
 
 The other half of [spatial artificial life](alife_examples.md): four boxes that
@@ -1624,7 +1725,8 @@ The moving ten are the same systems as time evolutions, through `Box.animateEvol
 schedule (how many steps, over how many seconds, on what ramp) plus a way to draw the state, with the step
 counter burned into every frame so each clip shows how far it got. They must be **launched**
 rather than run: a `Frames` that is only built never runs. None of the twenty opens a `Window` or a
-`Renderer`.
+`Renderer`. Each band is also on a [layer](layers.md) of its own, `measure` or `moving`: solo one in the
+layers panel (++alt+l++) to see that band alone.
 
 ![Two magma-coloured trail fields from the same 6000 agents: the sensing population has drawn a branching network of bright filaments and closed loops, the blind control is a featureless uniform disc](assets/alife_examples/physarum.png)
 
@@ -2196,22 +2298,14 @@ headlessly.
 
 ### confluence_grid
 
-The companion to the scene above, in 3D and all at once: **twenty λ-term reductions running together —
-five terms across, four schedulers down — and every row lands on the same shape.** One box, pure CPU;
-the 3D is a Three.js viewer in the box's own output panel, so there is no window and no GPU. Interaction
-nets are *strongly* confluent, which is more than Church-Rosser: the four cells of a row do not merely
-agree on the answer, they take the **same number of reactions** and finish on the same beat. What
-differs is *which* reaction fires at each beat, and there is real choice about that, so the four columns
-visit different intermediate graphs and different peak sizes on the way to one answer. The box prints
-its own verdict per row — `one answer: true` when the four de Bruijn keys agree with each other *and*
-with `referenceNormalOrder`, and `identical pose: true` when the four final layouts are point-for-point
-equal. That second claim is the hard one, because `Net.relax` is 2D and path-dependent:
-four isomorphic graphs draw four different ways and the picture then claims the opposite of the theorem.
-The final pose is therefore a three-round Weisfeiler-Leman refinement — a node's label is its type folded
-with its neighbours' labels, in **port order** — so the ordering is a structural invariant and nothing
-reads an id or an insertion order. (A pose by BFS depth alone is not enough: on `3^3`, ten `DUP`s
-leave sibling order ambiguous.) The box does **not** use `frames { }`, because a frames loop in a box with no `Window`/`Renderer` gets
-*zero* ticks, so it drives its own clock with a sleep loop.
+The companion to the scene above shows twenty λ-term reductions at once: five terms in rows and
+four schedulers in columns. A Three.js viewer displays the graphs in the box's output panel.
+The schedules can visit different intermediate graphs and take different numbers of reactions.
+For each row, the box compares its answers with an independent normal-order evaluator, checks
+that every graph has landed, and compares positioned nodes and edges. In the recorded run, all
+answers and landings agree; the positioned graphs match for `succ two` and `3^3` only. The
+Weisfeiler-Leman and breadth-first layout is a heuristic, not a canonical labelling. The transcript
+uses a `frames { }` loop and does not require a native renderer.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/agent_transcripts_gallery/confluence_grid.png" capture="box" open-outputs="true" wait="25" embed=true hidden=true timeout="300" padding="12" name="gallery-confluence-grid" alt="A Three.js view of twenty small interaction-net graphs in four columns of five, each at its final pose after reduction" macro-file="../../dev_docs/agents/transcripts/confluence_grid.yaml" capture-box="confluence_grid"}
 // The transcript launches the grid; this captures it after the reductions finish.
@@ -2270,6 +2364,17 @@ it up to date with `onChange`. `custom types` defines an overshoot, a wobble and
 other three, advances 90 frames, and stops.
 
 [Open →](offline.html?file=assets/agent_transcripts/keyframe_editor/metadata.edn)
+
+### look_families
+
+Saved looks measured from box code, from
+[Look families from a box](keyframer_examples.md#look-families-from-a-box). `Saved glow looks` saves
+eight glow looks that vary in radius, intensity and falloff and exports its keyframe scope.
+`Look families`, beneath it, calls
+[`savedLooks`](keyframer_examples.md#look-families-from-a-box), prints the two looks nearest to `soft`
+and shows a table of three families with the distance at which each joins. CI executes both boxes.
+
+[Open →](offline.html?file=assets/agent_transcripts/look_families/metadata.edn)
 
 ### gesture_to_keyframes
 
@@ -2527,6 +2632,20 @@ same shape through Field's own `marchingCubes` and names the difference.
 ![A gyroid-thickened torus drawn as a pale wireframed surface, its rim rippling in and out where the gyroid cuts it, captioned 14869 verts, 29738 tris, chi=0 genus 1, watertight, volume 17750.1245, and "29738 triangles, genus 1, guaranteed closed"](assets/manifold/levelset.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/manifold_solids/metadata.edn)
+
+### support_free_printing
+
+**Print without supports.** Two boxes from [Printing without supports](manifold.md#printing-without-supports).
+*A gyroid sheet, trimmed to an overhang angle* slices a gyroid sheet into 0.5 mm layers and trims
+each layer so it steps out no further past the layer below than an overhang angle allows, drawing
+the sheet as designed beside the trimmed stack in 3D. Drag the slider to change the angle; the box
+prints the measured worst overhang and how many layers exceed the limit (none). *One spiral
+toolpath through a flaring vase* trims a twisted star vase the same way and threads every trimmed
+layer into one continuous spiral. Both need Manifold (`brew install manifold`).
+
+![Two blocks of stacked layer contours in 3D: the gyroid sheet as designed in pale blue, and the trimmed sheet in orange](assets/manifold/support_free_gyroid.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/support_free_printing/metadata.edn)
 
 ### solidcraft_intro
 
@@ -3198,6 +3317,20 @@ whole derivative to whichever child is nearest, and it presents as a *converged*
 
 [Open →](offline.html?file=assets/agent_transcripts/solidsl_inverse/metadata.edn)
 
+### solidsl_structure_search
+
+**Recover the construction program, not just its numbers.** `searchProgram` takes a sampled solid and
+searches for a program of blocks, cylinders, extruded prisms and revolved profiles, joined and cut,
+that matches it, after ICAD. A genetic search changes the structure and `fitParameters` tunes each
+candidate's numbers. Three boxes, each running its own searches for 10 to 30 seconds: a plate with
+two bosses recovered as a block and two cylinders, the fitness curves of an L-bracket and of the
+plate climbing as the search adds the hole and the bosses, and the bracket's best program printed at every step, with its population after the
+first and the last generation.
+
+![A flat plate with two bosses beside the program the search recovered from 1200 samples of it](assets/solid_notation/structure_plate.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/solidsl_structure_search/metadata.edn)
+
 ### stacksl_fit_demo
 
 The fitting demo from [StackSL examples](stacksl_examples.md): every literal in a StackSL program
@@ -3302,6 +3435,20 @@ draw the grid, exp(tε) as a 30-term series, and exp in the quaternions against 
 [Linear Algebra](linear_algebra.md#spinny-algebras-complex-dual-and-quaternion-numbers) has the walkthrough.
 
 [Open ↗](offline.html?file=assets/agent_transcripts/spinny_algebras/metadata.edn)
+
+### rbf_sdf_corners
+
+A rectangle's signed distance sampled on a 10 × 10 grid, rebuilt two ways: marching squares, which
+bevels every corner, and `rbfSdfReconstruction2D`, which fits an RBF through the samples and the
+points their tangent circles imply and keeps the corners square. The next boxes do the same in 3D for
+a cube, two boxes and two turned cubes, shown as solids; then for two turned squares, whose concave
+corners stay soft; the fourth plots the error of both methods against grid size; and the last plots
+the edge error by distance from the nearest corner, with and without the tangent-line snap. Run the
+boxes in order.
+[Functions examples](functions_examples.md#rbfsdfreconstruction2d-sharp-corners-from-a-sampled-distance-field)
+explains the implied tangent points and the measured errors.
+
+[Open ↗](offline.html?file=assets/agent_transcripts/rbf_sdf_corners/metadata.edn)
 
 ## Service-backed composition scenes
 
@@ -3422,6 +3569,17 @@ the lens. The second scatters points along the letters A, H and O and counts the
 graph. Plain Kotlin, no optional libraries.
 
 [Open →](offline.html?file=assets/agent_transcripts/mapper_explorer/metadata.edn)
+
+### flag_complex_explorer
+
+[Flag complexes and graph reductions](flag_complexes.md). The first box reduces a wheel graph to a
+point, one deletion per slider step, with the vertex or edge about to go and its link picked out.
+The second draws the fourteen-vertex graph from arXiv:2611.37649 that has no holes yet cannot be
+reduced, beside its one-edge extension that can. Plain Kotlin, no optional libraries.
+
+![Two panels of fourteen dots around a circle joined by grey chords: left, the graph with no holes that cannot be reduced, zero deletions; right, the same graph with one extra edge, reducing to a point](assets/flag_complexes/g14.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/flag_complex_explorer/metadata.edn)
 
 ## External-service live-coding scenes
 
@@ -4469,6 +4627,29 @@ here are captures of that window, taken by the docs capture pipeline from these 
 carries none, there is no such capture: run the scene yourself and grab its window with a follow-on
 `native-screenshot` backdoor command (with `--with-playwright`).
 
+### keyframe_shader_mix
+
+**A box's fragment shader as a code key, blended on the GPU.** Two keys hold orange stripes and a
+blue disc for the same quad. Under `MIX` the key at t = 0.5 becomes one generated shader that runs
+both `main` bodies and mixes their output by the `keyframeBlend` push constant, so the native window
+shows both looks at half strength. A second box prints what `STATIC`, `RUNTIME` and `MIX` make of a
+numbers-only pair, a structural pair and a pair whose interfaces differ, which `MIX` refuses.
+
+Walkthrough: [A shader's GLSL as a code key](keyframer_examples.md#a-shaders-glsl-as-a-code-key).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/keyframe_shader_mix/metadata.edn)
+
+### keyframe_rectsl_scene
+
+**A RectSL scene as a code key.** Two keys hold three narrow red bars and seven wide blue bars. Under
+`STATIC` the key at the `t` slider is the scene with its numbers and colours written in, so the
+native window shows five purple bars half way between the two. A second box prints what `STATIC`,
+`RUNTIME` and `MIX` make of a numbers-only pair and of a pair where one scene has an extra rect.
+
+Walkthrough: [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
+
+[Open ↗](offline.html?file=assets/agent_transcripts/keyframe_rectsl_scene/metadata.edn)
+
 ### bonded_organisms
 
 [Bonded-particle organisms](alife_examples.md#13-bonded-particle-organisms) after
@@ -4717,6 +4898,18 @@ which draws it. Needs a GPU.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_terrain_3d/metadata.edn) ·
 [Walkthrough](engraved_atlas.md#the-same-terrain-in-3d)
 
+### shaded_relief_3d
+
+**Corsica as a solid relief block.** [In three dimensions](engraved_atlas.md#in-three-dimensions)
+on the Vulkan renderer: a renderer and "relief block", a mesh from `reliefBlock` whose top is
+textured with the CPU shaded relief. Drag to orbit, with sliders for the sun and for turning the
+block. Needs a GPU, and downloads the zoom 11 terrain tiles (98) on first run.
+
+![Corsica as a solid block, shaded relief on top and striped earth walls](assets/engraved_atlas/relief_block.png)
+
+[Open ↗](offline.html?file=assets/agent_transcripts/shaded_relief_3d/metadata.edn) ·
+[Walkthrough](engraved_atlas.md#in-three-dimensions)
+
 ### gpu_state
 
 A stateful GPU simulation: 40,000 particles whose positions and velocities live in a
@@ -4948,6 +5141,43 @@ same two boxes are lessons 10 and 10b of `canonical_graphics`;
   [`installInto`](reference/alife.md#alife-lbm-kt--shaderlatticeboltzmannsystem--installinto).
 
 [Open →](offline.html?file=assets/agent_transcripts/lattice_boltzmann_cylinder/metadata.edn)
+
+### box_of_smoke
+
+**Smoke in a closed box**, by the stable-fluids method with a real pressure solve. Three boxes: a
+renderer that opens a portrait window, a smoke box that builds a [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) and
+publishes it as `smoke`, with sliders for the pressure sweeps, buoyancy, vorticity confinement and
+the view, and a measure box beneath it (not launched by the transcript) that reads back one frame's
+velocity before and after the projection and tabulates the divergence of both for a sweep of Jacobi
+counts. Launch the measure box to see how far each count gets, cold and warm-started. The smoke
+box's `fragment` tab is the velocity step.
+[Smoke in a box: a pressure solve](afield_four_graphics.md#box-of-smoke) walks through it.
+
+![Billowing grey smoke filling most of a dark box, fed by a bright jet near the floor](assets/afield_four_graphics/box-of-smoke.png)
+
+- Building and measuring the smoke:
+  [`ShaderSmokeSystem`](reference/alife.md#alife-smoke-kt-shadersmokesystem) —
+  [`installInto`](reference/alife.md#alife-smoke-kt--shadersmokesystem--installinto),
+  [`measureDivergence`](reference/alife.md#alife-smoke-kt--shadersmokesystem--measuredivergence).
+
+[Open →](offline.html?file=assets/agent_transcripts/box_of_smoke/metadata.edn)
+
+### smoke_flow_topology
+
+**The skeleton of the smoke's flow.** The renderer and smoke box of `box_of_smoke`, and a topology
+box beneath the smoke that lets the plume rise, reads its velocity back with `smoke.readFlow()` at
+three moments and once before the pressure solve, and draws the critical points and separatrices of
+each, blurred by three cells, over the density. It prints how many points each has with and
+without the blur, and how long the readback took.
+[Flow from a simulation](vector_field_topology.md#flow-from-a-simulation) walks through it.
+
+![Four dark panels of rising smoke with orange and blue separatrices looping around the centres of its rolls](assets/vector_field_topology/smoke.png)
+
+- Reading the flow back:
+  [`readFlow`](reference/alife.md#alife-smoke-kt--shadersmokesystem--readflow),
+  [`SmokeFlow`](reference/alife.md#alife-smoke-kt-smokeflow).
+
+[Open →](offline.html?file=assets/agent_transcripts/smoke_flow_topology/metadata.edn)
 
 ### forest_fire
 
@@ -6112,6 +6342,49 @@ GPU only; elsewhere the CUDA box stops with the reason. See
 
 [Open →](offline.html?file=assets/agent_transcripts/cuda_particles/metadata.edn)
 
+### wall_test_card
+
+**A test card for a stereo LED wall**: four 3204x4096 outputs in a row, the two eyes over-under.
+Two boxes: one opens a window covering the wall's whole X screen, past the window manager, with a
+renderer on the GPU that drives it; the other draws the card with one fragment shader. Each output
+shows its number and eye, a pixel grid, borders, a circle, grey ramps that tell an 8-bit path from
+a 10-bit one, colour bars, a stereo cross, and a bar sweeping across all four outputs. Linux, X and
+the residency rig's GPU (chosen by UUID); see
+[Multi-GPU](multi_gpu.md#a-test-card-for-the-wall).
+
+[Open →](offline.html?file=assets/agent_transcripts/wall_test_card/metadata.edn)
+
+### stereo_particle_wall
+
+**A million particles in stereo, one GPU per eye.** Card A simulates the particles, keeps each
+one's trail in a ring, draws the left eye and shows both eyes on the wall; card B is sent the
+particles, rebuilds the rings, draws the right eye and sends it back. Eleven boxes, every shader in
+a property: the two renderers, a `GpuLink` each way, the eyes, physics, history, trails, points, the
+composite and a report of each card's time and each direction's bandwidth. Linux with two NVIDIA
+GPUs (chosen by UUID) under X; see
+[Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye).
+
+- The link between the cards: [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink).
+
+[Open →](offline.html?file=assets/agent_transcripts/stereo_particle_wall/metadata.edn)
+
+### stacksl_population_particles
+
+**A million particles that colour themselves by how they rank.** Three boxes: a renderer that opens a
+wide window and holds the loop to 60 frames a second, a compute box with a `fieldStatsHere` block and
+two `stack.auto` slots that moves the particles through six drifting vortices, and a draw box
+beneath it that draws them twice. On the left the `speed` slot, `input z rank palette saturate`,
+spreads their speeds over the palette; on the right the `color` slot,
+`0.08 white input .z>p90 select`, paints white every particle above the 90th percentile. The block's
+`sketchHalfLife` is 20 seconds, so the percentiles move slowly and the white spreads as the vortices
+crowd together. Re-run the compute box with another program in either slot, or a shorter
+`sketchHalfLife`, and the picture recalibrates while it runs. [A million particles](stacksl_examples.md#a-million-particles)
+walks through it.
+
+<video controls muted loop playsinline preload="metadata" src="assets/stacksl/population-particles.mp4" style="max-width:100%;height:auto" aria-label="The same million particles drawn twice side by side, drifting with six vortices. On the left they are coloured by speed, from orange where they are slowest through blue to cream where they are fastest; on the right they are dim grey, and white wherever the left picture is cream. As the vortices crowd together the cream and the white spread from about a fifth of the square to nearly half, and draw back a little as they part"></video>
+
+[Open →](offline.html?file=assets/agent_transcripts/stacksl_population_particles/metadata.edn)
+
 ## Graphics building blocks
 
 <!-- transcript-index: verified-by = compile -->
@@ -6381,4 +6654,3 @@ The aurora-over-hills session from [Talking a shader into existence](stacksl_con
 including the turn that traced the mound and the measured half-speed slowdown.
 
 ![The first edit at 0, 6 and 12 seconds above the flat grey it replaced: green-to-violet rays over a blue band and a black hill](assets/stacksl_conversation/aurora/images/9dc529444cb531f565d6.png)
-

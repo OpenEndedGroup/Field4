@@ -3,6 +3,7 @@ package afield.examples
 import afield.document.graph.Box
 import afield.document.graph.METAROOT_ID
 import afield.tools.automation.OperationTranscript
+import afield.document.persistence.Edn
 import afield.document.persistence.SavingContext
 import afield.app.server.SessionInformation
 import afield.document.graph.isTrue
@@ -131,6 +132,7 @@ object AgentTranscriptMaterializer {
             try {
                 val boxes = materializeOne(yaml, name, outRoot)
                 val metadata = File(File(outRoot, name), SavingContext.METADATA_EDN)
+                val dropped by lazy { droppedProperties(loadOps(yaml), metadata) }
                 when {
                     !metadata.isFile ->
                         failures.add("$name: no ${SavingContext.METADATA_EDN} written to ${metadata.parent}")
@@ -138,6 +140,15 @@ object AgentTranscriptMaterializer {
                         failures.add("$name: ${SavingContext.METADATA_EDN} is empty")
                     boxes == 0 ->
                         failures.add("$name: materialized document has zero boxes")
+                    dropped.isNotEmpty() ->
+                        failures.add(
+                            "$name: the transcript sets ${dropped.joinToString { "`$it`" }}, " +
+                                "which the saved starting point does not keep, so every copy of it is without them. " +
+                                "Build the value in the box's code instead (`prop<String>(camera) = ...`), keep it in " +
+                                "a property Field saves (code, vertex, fragment, compute, notes, ...), or, for one the " +
+                                "reader runs or another box reads, list it under the transcript's top-level " +
+                                "`persistentProperties:`."
+                        )
                     else -> {
                         materialized++
                         println("[materialize] PASS $name — $boxes box(es) -> ${metadata.parentFile.name}/")
@@ -149,15 +160,13 @@ object AgentTranscriptMaterializer {
                 System.err.println("[error] $msg")
                 t.printStackTrace(System.err)
             } finally {
-                // Defensive for any future structural op that explicitly reaches a Kotlin engine.
-                // Ordinary create ops skip KI initialization in materializeOne: pristine starting
-                // points need box state, not hundreds of asynchronously bootstrapped compilers.
-                thisSessionInfo.get()?.boxes?.values?.forEach { box ->
-                    if (box.id != "root" && box.id != METAROOT_ID) {
-                        box.disposeKi()
-                    }
+                // Saving starts a file watcher even in a scratch session. Close it before
+                // materializing the next transcript, along with any engines the graph opened.
+                try {
+                    thisSessionInfo.get()?.cleanup()
+                } finally {
+                    thisSessionInfo.remove()
                 }
-                thisSessionInfo.remove()
             }
         }
 
@@ -235,10 +244,14 @@ object AgentTranscriptMaterializer {
         // but invoked here so the transcript yaml never needs a `save` op of its own.
         val info = thisSessionInfo.get()
         val boxes = boxesForSave(info)
-        // This standalone harness does not run the normal @RunsAt startup registry. Add the
-        // language-root properties (main language, KotlinJS, FieldML) only while saving documents that actually use them; leaving the
-        // global persistence set enlarged would rewrite every unrelated generated starting point.
-        val languageProperties = listOf("mainLanguage", "isKotlinJsRoot", "isFieldMLRoot")
+        // This standalone harness does not run the normal @RunsAt startup registry, where each
+        // language registers its root marker (`isLuaRoot`, `isPdRoot`, ...) as persistent. Add the main
+        // language and every `is…Root` marker a box here carries only while saving documents that use
+        // them; leaving the global persistence set enlarged would rewrite every unrelated generated
+        // starting point.
+        val languageRoot = Regex("""is[A-Z]\w*Root""")
+        val languageProperties = (listOf("mainLanguage") +
+            boxes.flatMap { box -> box.properties.keys.filter { languageRoot.matches(it) } }).distinct()
         val addedLanguageProperties = languageProperties.filter { property ->
             boxes.any { it.getPropertyRaw(property) != null } && Box.ioPersistentProperties.add(property)
         }
@@ -246,6 +259,9 @@ object AgentTranscriptMaterializer {
         try {
             if (target.exists()) target.deleteRecursively()
             target.mkdirs()
+            // Properties of the transcript's own that its boxes read (a preset to run, a value another box
+            // looks up): the document keeps them, and its header carries them to every copy.
+            Box.recordDocumentPersistentProperties(target.absolutePath, declaredPersistentProperties(yaml))
             val latch = CountDownLatch(1)
             SavingContext().save(target.absolutePath, boxes, message = "agent transcript: $name", onComplete = { latch.countDown() })
             check(latch.await(30, TimeUnit.SECONDS)) {
@@ -271,6 +287,33 @@ object AgentTranscriptMaterializer {
             Box.ioPersistentProperties.removeAll(addedLanguageProperties)
         }
         return boxes.count { it.id != "root" }
+    }
+
+    /** The transcript's top-level `persistentProperties:` list: its own property names a save keeps. */
+    internal fun declaredPersistentProperties(yaml: File): List<String> =
+        ((Yaml().load<Any?>(yaml.readText()) as? Map<*, *>)?.get("persistentProperties") as? List<*>).orEmpty()
+            .mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+
+    /**
+     * The properties [ops]' `create` operations give their boxes that the saved [metadata] does not
+     * hold, as `box.property`. Building the graph sets any property a transcript names, but a save
+     * writes only the ones Field persists, so the rest exist in a transcript run and in no copy of
+     * its starting point: `#include "eyes.camera"` resolved in every run of stereo_particle_wall and
+     * failed in the first copy anyone opened. A blank value is not counted (an empty `preamble` is
+     * stripped on purpose).
+     */
+    internal fun droppedProperties(ops: List<Map<String, Any?>>, metadata: File): List<String> {
+        val saved = ((Edn.read(metadata.readText()) as? Map<*, *>)?.get("boxes") as? List<*>).orEmpty()
+            .filterIsInstance<Map<*, *>>()
+            .associate { box -> box["id"].toString() to (box["properties"] as? Map<*, *>)?.keys?.map { it.toString() }.orEmpty().toSet() }
+        return ops.flatMap { op ->
+            val create = op["create"] as? Map<*, *> ?: return@flatMap emptyList()
+            val id = create["box"]?.toString() ?: return@flatMap emptyList()
+            val kept = saved[id].orEmpty()
+            (create["properties"] as? Map<*, *>).orEmpty()
+                .filter { (key, value) -> key.toString() !in kept && !(value is String && value.isBlank()) }
+                .map { (key, _) -> "$id.$key" }
+        }
     }
 
     /** Preserve a transcript's saved drawing and viewport state without adding empty roots elsewhere. */
@@ -336,7 +379,12 @@ object AgentTranscriptMaterializer {
             fun slug(heading: String) = java.text.Normalizer.normalize(heading, java.text.Normalizer.Form.NFKD)
                 .replace(Regex("\\p{M}"), "").lowercase()
                 .replace(Regex("[^\\p{L}\\p{N}\\s_-]"), "").trim().replace(Regex("\\s+"), "-")
-            val section = if (anchor.isEmpty()) null else headings.firstOrNull { slug(it) == anchor }
+            // A heading may carry an explicit id, `## Title {#id}`, which the site uses in place of
+            // the slug; the title shown is the text before it.
+            val explicitId = Regex("\\s*\\{#([^}\\s]+)\\}\\s*$")
+            fun idOf(heading: String) = explicitId.find(heading)?.groupValues?.get(1) ?: slug(heading)
+            val section = if (anchor.isEmpty()) null else headings.firstOrNull { idOf(it) == anchor }
+                ?.replace(explicitId, "")
                 ?: throw IllegalArgumentException("docs page '${entry.page}' has no heading with id '$anchor'")
             val title = if (section == null) pageTitle else "$pageTitle · $section"
             var file = pagePath.removeSuffix(".md").replace('/', '-') + if (anchor.isEmpty()) "" else "-$anchor"

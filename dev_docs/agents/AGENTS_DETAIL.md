@@ -8,7 +8,7 @@ this file, and the summary in `AGENTS.md` if the rule itself changed.
 
 ## 2. Run it
 
-- `./field.sh` builds JS and runs the JVM server (wraps `./gradlew runJvm`).
+- `./field.sh` builds the JVM jar and JS, then starts the JVM server using its generated launch spec.
   - It runs in the foreground when stdin is a tty, or when it senses an agent
     (`CLAUDECODE`, `CLAUDE_CODE_ENTRYPOINT`, `CODEX_SANDBOX*`); otherwise it opens a detached GUI
     terminal (a Finder/Explorer double-click). If the sensing misses your agent, set
@@ -77,8 +77,10 @@ Never merge into `main` yourself. Commit on your topic branch, then
 `uv run python tools/land.py enqueue` and stop: the lander merges it, regenerates the generated
 artifacts, runs the full guard once and fast-forwards `main`, one branch at a time. A failure comes
 back as a bounce with its reason; fix the branch and enqueue again. When you need the outcome, run
-the `tools/land.py wait <id>` that `enqueue` prints as a background command (exit 0 landed, 1
-bounced) instead of polling; when you come back to a branch, `tools/land.py mine` lists what
+the `tools/land.py wait <id> --timeout 540` that `enqueue` prints, in the foreground or as a
+background command (exit 0 landed, 1 bounced, 3 still pending at the timeout: run it again). It
+prints a line whenever the item moves up the queue or its landing changes step, so its output is
+the progress: polling `status` or tailing a copy of its output beside it only repeats it; when you come back to a branch, `tools/land.py mine` lists what
 happened to every attempt to land it. `tools/land.py retract [branch|id]` takes a queued item back out
 before the lander starts it. To push, `enqueue --push` (pushes `main` once that item lands);
 to bring in work from `origin`, `tools/land.py sync [--push]` lands `origin/main` through the queue.
@@ -117,6 +119,9 @@ hand-merging generated files.
   Electron app (the RTT view): with `FIELD_DOCS_CAPTURE_PROFILES=macos-electron` on macOS the
   runner captures through this checkout's Electron over CDP (`playwright-open --electron`);
   everywhere else the committed capture is retained.
+- `capture-profile="residency-wall"` is for the stereo wall's two RTX PRO 6000 cards
+  (`multi_gpu.md`): regenerated only on that machine, with
+  `FIELD_DOCS_CAPTURE_PROFILES=residency-wall` and X on `:0`; everywhere else retained.
 - `capture-profile="electron"` is the same capture for output that needs Electron but nothing
   macOS-only (a `web()` page, whose framing relief and frame bridge are Electron's): it is
   regenerated on macOS or Linux with `FIELD_DOCS_CAPTURE_PROFILES=electron`.
@@ -201,7 +206,7 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
 
 Field has more than one main loop, and conflating them makes bugs hard fast.
 
-- `afield.runtime.lifecycle.Runloop` (`src/jvmMain/kotlin/afield/Runloop.kt`), started from `Server.kt`, advances
+- `afield.runtime.lifecycle.Runloop` (`src/jvmMain/kotlin/afield/runtime/lifecycle/Runloop.kt`), started from `Server.kt`, advances
   the coarse frame counter (`Runloop.frame`), runs `preRun` / `main.frame()` / `postRun` once per
   tick, and hosts main-thread coordination: UI, box/runtime bookkeeping, websocket-adjacent work,
   graphics setup that must step with the app frame, and low-rate control updates (graph/query
@@ -228,25 +233,25 @@ Field has more than one main loop, and conflating them makes bugs hard fast.
 ### Outputs
 
 - Each box has an output area of resizable "disclosure" panels, one per channel.
-- `display("channel", "<b>hello</b>")` (`HasOutput`/`DefaultOutput` in `afield/outputs.kt`) goes
+- `display("channel", "<b>hello</b>")` (`HasOutput`/`DefaultOutput` in `afield/ui/output/outputs.kt`) goes
   through the `displayProxy` installed by execution (`execution.kt` → `Set_output` in `rpc.kt`);
-  the frontend inserts the HTML and runs its `<script>` tags (`afield/outputareas.kt` +
+  the frontend inserts the HTML and runs its `<script>` tags (`src/jsMain/kotlin/outputareas.kt` +
   `src/commonMain/resources/outputareas2.js`).
 - `print`/`println` and the `_print(...)`/`_println(...)` macros are separate: they emit
   `Message("output")` / `Output` for inline, editor-adjacent output (`execution.kt`, macros in
-  `afield/macros/macros.kt`).
+  `afield/runtime/macros/macros.kt`).
 - `displayOpen(...)`, `displayClose(...)`, `displayClear(...)`, `displayClearAll()` send
   `output-control` (`outputs.kt`, handled in `outputareas.kt`).
 - Iframe embeds: `logs(...)` → `/logs`, `tree(...)` → `/tree`, `column(...)` → `/browse`
-  (`afield/server/browsing.kt`; `logs.html`, `tree.html`, `browser.html`).
+  (`afield/app/server/browsing.kt`; `logs.html`, `tree.html`, `browser.html`).
 - Widgets: the controls DSL in `outputs.kt` (`slider`, `vec2Control`, `checkbox`, `stringInput`,
   `colorPicker`, `controlGroup`, `syncToProperty`) → `sliders.js` → `*-update` handlers in
   `Server.kt` (`slider-`, `vec2-`, `checkbox-`, `string-`, `color-update`) → your callbacks.
 
 ### Slideshows and `withChat`
 
-- `Box.slideShow { step(...) { ... } }` (`afield/SlideShow.kt`; examples in
-  `afield/slideshow_example.kt`; notes in `dev_docs/SLIDESHOW_FEATURE.md`,
+- `Box.slideShow { step(...) { ... } }` (`afield/ui/slides/SlideShow.kt`; examples in
+  `afield/examples/slideshow_example.kt`; notes in `dev_docs/SLIDESHOW_FEATURE.md`,
   `SLIDESHOW_ANNOTATIONS.md`, `INTERACTIVE_GUIDES.md`).
 - A step can show an anchored note (`note(...)` / `markdownNote(...)` via `ShowSlideNote`,
   rendered by the `show-slide-note` handler in `Main.kt`); select a box, switch property and
@@ -259,14 +264,14 @@ Field has more than one main loop, and conflating them makes bugs hard fast.
   step's `linkCallback("name") { ... }`; `[[next]]`/`[[back]]` are expanded by `SlideMarkdown`.
 - Chat: `SlideStepBuilder.withChat(...)` adds a collapsible Discussion under a note;
   `Box.withChat(...)` mounts the same UI into an output channel (`display("chat", ...)`) via
-  `mountSharedChat(...)` from `Main.kt`. Field proxies chat RPC through `afield/server/chat.kt` to
+  `mountSharedChat(...)` from `Main.kt`. Field proxies chat RPC through `afield/app/server/chat.kt` to
   an external service (`CHAT_SERVER_URL`, default `http://localhost:5002`). The old Python
   service was retired; the chat UI and proxy remain pending redesign.
 
 ### Drawing layer (Excalidraw)
 
-- An Excalidraw scene laid over the whole canvas for notation: `src/jsMain/kotlin/afield/drawingLayer.kt`, toggled by `toggle-drawing-layer` (Alt+D). Off, it is visible but inert; on, it owns mouse and keyboard until toggled back.
-- Scene coordinates are Field world coordinates. The canvas camera is `screen = world * mainZoom + mainTranslation`, so Excalidraw's zoom is `mainZoom` and its scroll is `mainTranslation / mainZoom`. The camera state lives in `CanvasCamera` (`canvasCamera.kt`, held per pane for the planned split canvas, `dev_docs/workspace/SPLIT_PANES_PLAN.md`); `mainTranslation` and `mainZoom` are read-only views of it, and `applyViewportTranslation` in `Main.kt` is its only writer, which brings the drawing layer, grid, connections and `set-viewport` along. Outside `Main.kt`, move it with `moveCanvasCamera`.
+- An Excalidraw scene laid over the whole canvas for notation: `src/jsMain/kotlin/afield/app/canvas/drawingLayer.kt`, toggled by `toggle-drawing-layer` (Alt+D). Off, it is visible but inert; on, it owns mouse and keyboard until toggled back.
+- Scene coordinates are Field world coordinates. The canvas camera is `screen = world * mainZoom + mainTranslation`, so Excalidraw's zoom is `mainZoom` and its scroll is `mainTranslation / mainZoom`. The camera state lives in `CanvasCamera` (`canvasCamera.kt`, held per pane for the split canvas, `dev_docs/workspace/SPLIT_PANES_PLAN.md`); `mainTranslation` and `mainZoom` are read-only views of it, and `applyViewportTranslation` in `Main.kt` is its only writer, which brings the drawing layer, grid, connections and `set-viewport` along. Outside `Main.kt`, move it with `moveCanvasCamera`.
 
 ### Notation: box code ↔ the drawing
 
@@ -286,21 +291,21 @@ Field has more than one main loop, and conflating them makes bugs hard fast.
 
 ### Canvas panels
 
-Floating panels over the canvas are built on `FieldPanel` (`src/jsMain/kotlin/afield/fieldPanel.kt`,
+Floating panels over the canvas are built on `FieldPanel` (`src/jsMain/kotlin/afield/app/client/fieldPanel.kt`,
 `.field-panel` in `field.css`): title, status line, close, Escape, and keys/mouse-downs kept off the
 canvas. The bookmarks panel (`alt+b`, `bookmarks.kt`), the layers panel (`alt+l`, `layersPanel.kt`) and
 the Macro Recorder (`commands.kt`) use it; build the next one on it.
 
 ## 6. Vulkan graphics (Field 4)
 
-The Vulkan stack under `src/jvmMain/kotlin/afield/four/` is built on LWJGL (Vulkan, VMA,
+The Vulkan stack under `src/jvmMain/kotlin/afield/graphics/vulkan/` is built on LWJGL (Vulkan, VMA,
 shaderc, SPIRV-Cross via the `spvc` bindings) with optional OpenXR targets for VR.
 `Renderer.kt` owns instance/device/queues/swapchain and runs the frame loop;
 `util/Options.kt` holds global toggles (validation, VR, vsync, SDK hints). The file-by-file map
 is `src/VULKAN_GRAPHICS_SYSTEM.md`. On macOS, `Options.doVulkanSDK()` uses the loader from
 `VULKAN_SDK` or the newest `~/VulkanSDK/<version>` and pins `VK_DRIVER_FILES` to that SDK's
 KosmicKrisp manifest by default on Apple silicon with macOS 26+ (MoltenVK elsewhere, or with
-`AFIELD_VULKAN_DRIVER=moltenvk`, which the IOSurface features still need;
+`AFIELD_VULKAN_DRIVER=moltenvk`, which direct Metal-object image import/export needs;
 `dev_docs/KOSMICKRISP.md`). `Window` and `Instance` call it themselves, so no entrypoint can skip
 it. With no SDK, LWJGL's bundled MoltenVK is used.
 `afield.graphics.vulkan.util.VulkanProbe` probes loader, driver, layers and SDK in a child JVM and shows them
@@ -352,11 +357,11 @@ code, and a landing runs it on what it changed.
   aside — keep writing them. Mechanics: `pymdownx.details` supplies `???` (`public/zensical.yml`);
   `aside` is styled in `public/docs/stylesheets/extra.css` (search `??? aside`) as a float with a
   negative right margin, no JS; bodies are indented four spaces.
-- Docs inside Field: `switch-to-docs-iframe` (`src/jsMain/kotlin/afield/commands.kt`) shows an
+- Docs inside Field: `switch-to-docs-iframe` (`src/jsMain/kotlin/afield/app/client/commands.kt`) shows an
   overlay wired in `bootstrapMonaco.js`, defaulting to `/field-docs/`. That route serves this
   checkout's `public/field4/` when the page is built and proxies `https://openendedgroup.com/field4/`
   otherwise (`AFIELD_DOCS_MIRROR_SOURCE=local|upstream`, `AFIELD_DOCS_MIRROR_DIR`;
-  `afield/server/docsAnnotations.kt`; `dev_docs/DOCS_IFRAME_MODE.md`); both inject the annotation
+  `afield/app/server/docsAnnotations.kt`; `dev_docs/DOCS_IFRAME_MODE.md`); both inject the annotation
   panel. Docs pages drive Field through `window.FieldAPI` (`docsIframeApi.js`).
 - Human notes on the docs are a revision queue: `tools/docs_notes.py` (stdlib; `queue`, `brief
   <page>`, `sync`, `resolve`/`question`/`memory`, and `revise`, which runs one agent per page in
@@ -380,7 +385,7 @@ code, and a landing runs it on what it changed.
   counts as generated; every other page's search entries get boost 2, which the build's patched
   Zensical worker multiplies into the field weight (`tools/docs_search_boost.py`). So a new
   generator should write that marker, or its pages will outrank the prose.
-- `exportToDocumentation(...)` (`afield/docs/doc.kt`) turns boxes with metadata into docs-ready
+- `exportToDocumentation(...)` (`afield/tools/docs/doc.kt`) turns boxes with metadata into docs-ready
   Markdown plus captured assets.
 - Read-only offline viewer: `offline.html`, `offline-viewer.js`, `edn-parser.js` in
   `src/commonMain/resources`; canonical vendored assets in `src/jsMain/resources/monaco/min`,

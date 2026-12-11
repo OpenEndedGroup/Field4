@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Img basics — build, resample, luma, HSV, threshold
@@ -139,7 +139,7 @@ From `code`
 A square whose corners are at exactly known coordinates.
 
 ```edn [field-box id="imaging_features" role="properties"]
-{"id" "imaging_features" "index" 2 "name" "features — Harris / FAST corners and Hough lines" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "features — Harris / FAST corners and Hough lines" "_tombstone" false "frame" #afield/rect [80.0 1340.0 430.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_features_code_.kt" "lines" 54 "characters" 2503 "sha256" "7aebcd64a456980c9969b69bcda3e1403e7a0901271eef265cf1c7d1427ff5ab"}]}
+{"id" "imaging_features" "index" 2 "name" "features — Harris / FAST corners and Hough lines" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "features — Harris / FAST corners and Hough lines" "_tombstone" false "frame" #afield/rect [80.0 1340.0 430.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_features_code_.kt" "lines" 54 "characters" 2479 "sha256" "43237482b1c2456e1f6459210061f563158e78d584fe79c4e76d5cc849ff9806"}]}
 ```
 
 ```kotlin [field-property box="imaging_features" name="code" path="imaging_features_code_.kt"]
@@ -162,8 +162,8 @@ for (t in 0 until 2400) {
 }
 for (i in 0 until 3600) {
     val a = 2.0 * PI * i / 3600
-    val x = (600 + 220 * kotlin.math.cos(a)).toInt()
-    val y = (1500 + 220 * kotlin.math.sin(a)).toInt()
+    val x = (600 + 220 * cos(a)).toInt()
+    val y = (1500 + 220 * sin(a)).toInt()
     if (x in 0..1999 && y in 0..1999) lineMask.set(x, y, 0, 1f)
 }
 // threshold is a vote count, so it scales with the number of edge pixels on a line.
@@ -273,7 +273,7 @@ version tracked 0 of 125 seeds at this size. Coarse octaves survive to the top o
 pyramid; the fine ones sharpen the final refinement.
 
 ```edn [field-box id="imaging_motion" role="properties"]
-{"id" "imaging_motion" "index" 4 "name" "motion — Lucas–Kanade flow and the homography RANSAC fits to it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "motion — Lucas–Kanade flow and the homography RANSAC fits to it" "_tombstone" false "frame" #afield/rect [80.0 2180.0 520.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_motion_code_.kt" "lines" 63 "characters" 2891 "sha256" "6d8e33ced85d7224a8240ae491ba7694fd9137bc11af1a00b8cdebccafddd18f"}]}
+{"id" "imaging_motion" "index" 4 "name" "motion — Lucas–Kanade flow and the homography RANSAC fits to it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "motion — Lucas–Kanade flow and the homography RANSAC fits to it" "_tombstone" false "frame" #afield/rect [80.0 2180.0 520.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_motion_code_.kt" "lines" 63 "characters" 2819 "sha256" "ae56c3a16973b77fe713b8340350ca5c3bbdb268071724577850e4ca764c259c"}]}
 ```
 
 ```kotlin [field-property box="imaging_motion" name="code" path="imaging_motion_code_.kt"]
@@ -288,10 +288,10 @@ pyramid; the fine ones sharpen the final refinement.
 val a =
     Img.generate(2000, 2000) { x, y ->
         (0.5 +
-                0.20 * kotlin.math.sin(x * 0.021) * kotlin.math.cos(y * 0.017) +
-                0.14 * kotlin.math.sin((x + y) * 0.011) +
-                0.10 * kotlin.math.sin(x * 0.21) * kotlin.math.cos(y * 0.17) +
-                0.06 * kotlin.math.cos((x - 2.0 * y) * 0.07))
+                0.20 * sin(x * 0.021) * cos(y * 0.017) +
+                0.14 * sin((x + y) * 0.011) +
+                0.10 * sin(x * 0.21) * cos(y * 0.17) +
+                0.06 * cos((x - 2.0 * y) * 0.07))
             .toFloat()
             .coerceIn(0f, 1f)
     }
@@ -347,7 +347,7 @@ lines(flow.toFLines(scale = 6.0, minMagnitude = 0.5))
 <!-- field-box id="imaging_edges" index="5" -->
 
 ```edn [field-box id="imaging_edges" role="properties"]
-{"id" "imaging_edges" "index" 5 "name" "gradients + Canny + the FLines the edges become" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gradients + Canny + the FLines the edges become" "_tombstone" false "frame" #afield/rect [80.0 920.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_edges_code_.kt" "lines" 39 "characters" 1670 "sha256" "1d7fd7b774a7ff1613133fb56fe114c3d77b63402bf9a3178a8aa6d74e6fa309"}]}
+{"id" "imaging_edges" "index" 5 "name" "gradients + Canny + the FLines the edges become" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "gradients + Canny + the FLines the edges become" "_tombstone" false "frame" #afield/rect [80.0 920.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "imaging_edges_code_.kt" "lines" 39 "characters" 1658 "sha256" "f9c53f205d05c0609efcba409cc76b55799a14123a453aefbe1372ec4515a65e"}]}
 ```
 
 ```kotlin [field-property box="imaging_edges" name="code" path="imaging_edges_code_.kt"]
@@ -358,7 +358,7 @@ val src =
         if (x in 1200..1850 && y in 300..950) v = 0.68f
         val tx = x - 2100.0
         val ty = y - 400.0
-        if (ty in 0.0..600.0 && kotlin.math.abs(tx) <= ty * 0.5) v = 0.95f
+        if (ty in 0.0..600.0 && abs(tx) <= ty * 0.5) v = 0.95f
         v
     }
 

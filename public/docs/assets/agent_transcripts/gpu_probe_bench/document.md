@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 1 - a window, because there is no headless mode
@@ -51,7 +51,7 @@ gradient is a backward difference, so the two are exact adjoints and div.grad is
 precisely the 5-point Laplacian the Jacobi sweeps invert.
 
 ```edn [field-box id="probe_chain" role="properties"]
-{"id" "probe_chain" "index" 1 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 230 "characters" 8455 "sha256" "c63348a7d82ad446a8718570166428bed2813398b4119c2178383bf04a83765b"}]}
+{"id" "probe_chain" "index" 1 "name" "3 - divergence, 12 Jacobi sweeps, project" "parents" ["root" "probe_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "probe_renderer"} "name" "3 - divergence, 12 Jacobi sweeps, project" "_tombstone" false "frame" #afield/rect [520.0 200.0 460.0 160.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "probe_chain_code_.kt" "lines" 224 "characters" 8285 "sha256" "1153add037599d3a5da611bb9f0f75091e716a59219b0f8b28f1aa40b3085012"}]}
 ```
 
 ```kotlin [field-property box="probe_chain" name="code" path="probe_chain_code_.kt"]
@@ -145,14 +145,8 @@ for (j in 0 until N) for (i in 0 until N) {
     val x = (i + 0.5) / N
     val y = (j + 0.5) / N
     val o = (j * N + i) * 4
-    seeded[o] =
-        (kotlin.math.sin(2 * Math.PI * x * 3) * kotlin.math.cos(2 * Math.PI * y * 2) +
-                0.5 * kotlin.math.sin(2 * Math.PI * x * 9))
-            .toFloat()
-    seeded[o + 1] =
-        (kotlin.math.cos(2 * Math.PI * x * 2) * kotlin.math.sin(2 * Math.PI * y * 3) +
-                0.5 * kotlin.math.sin(2 * Math.PI * y * 7))
-            .toFloat()
+    seeded[o] = (sin(2 * Math.PI * x * 3) * cos(2 * Math.PI * y * 2) + 0.5 * sin(2 * Math.PI * x * 9)).toFloat()
+    seeded[o + 1] = (cos(2 * Math.PI * x * 2) * sin(2 * Math.PI * y * 3) + 0.5 * sin(2 * Math.PI * y * 7)).toFloat()
 }
 probe.upload(velocity, seeded)
 probe.fill(pressureA, 0f)
@@ -175,7 +169,7 @@ fun divergenceOf(f: FloatArray): FloatArray {
 
 fun maxAbs(a: FloatArray): Float {
     var m = 0f
-    for (v in a) if (v.isFinite()) m = maxOf(m, kotlin.math.abs(v))
+    for (v in a) if (v.isFinite()) m = maxOf(m, abs(v))
     return m
 }
 
@@ -228,7 +222,7 @@ frames {
         var worstErr = 0f
         var worstAt = -1
         for (id in 0 until CELLS) {
-            val e = kotlin.math.abs(gpuDiv[id * 4] - cpuDiv[id])
+            val e = abs(gpuDiv[id * 4] - cpuDiv[id])
             if (e > worstErr) {
                 worstErr = e
                 worstAt = id

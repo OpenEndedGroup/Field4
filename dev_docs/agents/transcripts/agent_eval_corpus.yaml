@@ -29,13 +29,11 @@ operations:
                   .eachCount()
                   .toSortedMap()
                   .entries
-                  .joinToString("") { "<tr><td>${it.key}</td><td>${it.value}</td></tr>" }
-          val dropped =
-              corpus.rejectionCounts().entries.take(12).joinToString("") { "<tr><td>${it.key}</td><td>${it.value}</td></tr>" }
-          display(
+                  .joinToString("\n") { "| ${it.key} | ${it.value} |" }
+          val dropped = corpus.rejectionCounts().entries.take(12).joinToString("\n") { "| ${it.key} | ${it.value} |" }
+          markdown(
               "main",
-              "<table><tr><th>kind / split</th><th>tasks</th></tr>$rows</table>" +
-                  "<table><tr><th>dropped because</th><th>boxes</th></tr>$dropped</table>",
+              "| kind / split | tasks |\n|---|---|\n$rows\n\n| dropped because | boxes |\n|---|---|\n$dropped",
           )
   - create:
       box: corpus_one_task

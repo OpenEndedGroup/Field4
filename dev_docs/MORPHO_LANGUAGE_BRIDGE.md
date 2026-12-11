@@ -67,7 +67,7 @@ root's children into boxes of your language is `applyRuntimeToggle`
 (`LanguageRuntimeSupport.kt:43#fun applyRuntimeToggle(`). Call it
 (`MorphoInterface.kt:416#fun morphoTopologyNeedsUpdating(values: Collection<Box>) {`) rather than
 writing your own root propagation. The whole block is a near-copy of the one in
-`afield/forth/ForthInterface.kt`.
+`afield/lang/forth/ForthInterface.kt`.
 
 A language that fails to register raises nothing. It simply never appears and Field carries on,
 which is why `MorphoRegistrationTest` drives the real registry rather than asserting that the
@@ -183,7 +183,7 @@ then asserts the property is absent rather than present-and-null.
 
 Getting a language *registered* in Field is nearly free: registration proper is sixty lines, and
 those sixty were a copy. What costs is the other three things — carrying the language's data across
-a process boundary, deciding what running the language should *do*, and reading the other
+the JVM/Graal guest boundary, deciding what running the language should *do*, and reading the other
 implementation carefully enough not to disagree with it by accident. Steps 1, 2 and 6 are most of
 the bridge between them.
 

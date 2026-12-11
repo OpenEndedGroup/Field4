@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 0 - a window and a renderer, which gpu_skin needs
@@ -400,7 +400,7 @@ println("Drag `time` (0 to 2 s) in the controls above, or on /controllers.")
 println("At time 0 and 2 the tube is straight; the extreme is at time 1.")
 ```
 
-## 6. 4 - the same deformation on the GPU, no shader change
+## 6. 4 - CPU-skinned deformation drawn on the GPU
 
 <!-- field-box id="gpu_skin" index="5" -->
 
@@ -419,7 +419,7 @@ x = -1.982. The line it prints is the tip's x and the mesh's top y, so the pose 
 well as a picture.
 
 ```edn [field-box id="gpu_skin" role="properties"]
-{"id" "gpu_skin" "index" 5 "name" "4 - the same deformation on the GPU, no shader change" "parents" ["root" "skin_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "skin_renderer"} "name" "4 - the same deformation on the GPU, no shader change" "_tombstone" false "frame" #afield/rect [40.0 360.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 68 "characters" 2867 "sha256" "f381ffed9c7e67194e49fd897cc764aa12e74a78b45bec5ba9fee65276b237b5"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 1922 "sha256" "9ec6b8384f13067b5354df4bc2c1ade603caa8da41e193672baac442f469e7de"}]}
+{"id" "gpu_skin" "index" 5 "name" "4 - CPU-skinned deformation drawn on the GPU" "parents" ["root" "skin_renderer"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "skin_renderer"} "name" "4 - CPU-skinned deformation drawn on the GPU" "_tombstone" false "frame" #afield/rect [40.0 360.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 68 "characters" 2872 "sha256" "c69ecda2eb1e954164aea72dbe7efc77054bd1d89ae0947ea573bc54613a7cf7"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 1922 "sha256" "9ec6b8384f13067b5354df4bc2c1ade603caa8da41e193672baac442f469e7de"}]}
 ```
 
 ```kotlin [field-property box="gpu_skin" name="code" path="gpu_skin_code_.kt"]
@@ -461,7 +461,7 @@ inst.applyToMesh(m, camera, Matrix4f(), reuseBuffers = true)
 
 val minX = (0 until out.vertexCount).minOf { out.position[it * 3] }
 val maxY = (0 until out.vertexCount).maxOf { out.position[it * 3 + 1] }
-println("gpu skinned at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
+println("CPU-skinned pose at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
 
 loop {
     frame()
@@ -771,7 +771,7 @@ void main()
 <!-- field-box id="path_trace" index="7" -->
 
 ```edn [field-box id="path_trace" role="properties"]
-{"id" "path_trace" "index" 7 "name" "3 - the refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - the refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [680.0 200.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 58 "characters" 2378 "sha256" "8ffd51d524eb1c0b39d2808bdeac4ae02b698c95a68514c76ca5a0fd7f230dc4"}]}
+{"id" "path_trace" "index" 7 "name" "3 - the refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - the refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [680.0 200.0 600.0 136.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 58 "characters" 2330 "sha256" "34190fb88d2e8c7fc40d8ae570ae3f0d976807f1145b0a6b9cdc2aba989bec0a"}]}
 ```
 
 ```kotlin [field-property box="path_trace" name="code" path="path_trace_code_.kt"]
@@ -823,10 +823,10 @@ println(
     "max |difference| = %.7f"
         .format(
             maxOf(
-                kotlin.math.abs(cpu.min.x - bentImport.boundsMin.x),
-                kotlin.math.abs(cpu.max.x - bentImport.boundsMax.x),
-                kotlin.math.abs(cpu.min.y - bentImport.boundsMin.y),
-                kotlin.math.abs(cpu.max.y - bentImport.boundsMax.y),
+                abs(cpu.min.x - bentImport.boundsMin.x),
+                abs(cpu.max.x - bentImport.boundsMax.x),
+                abs(cpu.min.y - bentImport.boundsMin.y),
+                abs(cpu.max.y - bentImport.boundsMax.y),
             ),
         ),
 )

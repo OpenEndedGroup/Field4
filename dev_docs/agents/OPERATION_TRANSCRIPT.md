@@ -85,12 +85,24 @@ operations:
       wait: pending
 ```
 
+A starting point (the transcript saved as a document, `public/docs/assets/agent_transcripts/`)
+keeps only the properties Field saves: `code`, the shader properties, `notes` and the rest of
+`Box.ioPersistentProperties`. Any other property a `create` sets exists while the transcript runs
+and in no copy of its starting point, and `checkAgentTranscripts` fails on it. Build such a value
+in the box's code (`prop<String>(camera) = ...`), or, for one the reader runs or another box reads
+by name (a preset, a shader fragment pulled in with `{% property %}`), list it at the top level:
+
+```yaml
+persistentProperties: [sunset, twilight, space]
+```
+
 ### Keep frames small: `300 x 100`, widened only to fit the name
 
 A box's frame is a **labelled rectangle**, nothing more. The code lives in the shared
-Monaco pane, not inside the box, and output is drawn in a panel anchored *below* the box
-whose width is a fixed 520px and whose height comes from its content. So a tall box buys
-no extra code and no extra output — it only spends canvas.
+Monaco pane, not inside the box, and output is drawn in a panel anchored *below* the box.
+Open panels usually size themselves to their content and can also be resized by hand; see
+[output panel sizing](../OUTPUT_PANEL_SIZING.md). A tall box buys no extra code or output —
+it only spends canvas.
 
 Start at `w: 300.0, h: 100.0`. Widen `w` only enough for the box's `name` to fit
 (~6.2px per character at the title's 10px monospace, plus ~126px of padding and slack,
@@ -98,9 +110,8 @@ rounded up to 10) and cap it at `620.0`. Never grow `h`.
 
 The default was `200 x 50` until 2026-09-13. That was 100px too narrow and 50px too short
 in practice — small enough that a box read as a sliver against its own output — so the whole
-corpus, the demo documents and the ceiling all grew by `+100 w` / `+50 h` together. Note
-that a box past 520 wide now overhangs the output panel beneath it, which is why `620.0` is
-a cap and not a target.
+corpus, the demo documents and the ceiling all grew by `+100 w` / `+50 h` together. The
+`620.0` ceiling is a cap, not a target.
 
 Leave real vertical room between boxes: an *expanded* output panel is often 150–350px
 tall, so boxes stacked 190px apart will have their outputs land on the next box's title.
@@ -130,7 +141,7 @@ any of `box` / `uid` / `id` / `target`.
 | `move` (`frame`, `set-rect`) | Move/resize a box | `box`, `to` (or `frame`) |
 | `connect` / `disconnect` | Change parent→child graph topology | `parent`, `child` |
 | `execute` (`execute-fragment`) | Run a code fragment **once**, awaited | `box`, `property`, `code` (a snippet) or `recordedCode` + `line`, `codeSource` |
-| `launch` (`launch-all`, `launch-fragment`) | Launch the box's **current** code as a running job; Kotlin-only groups use the awaited batch path | `box`, `property`, `strand`, `codeSource` |
+| `launch` (`launch-all`, `launch-fragment`) | Launch the box's **current** code as a running job; each launch in a group awaits its setup verdict | `box`, `property`, `strand`, `codeSource` |
 | `stop` (`stop-all`, `stop-box`) | Stop a running job | `box` |
 | `wait` | Sleep, or wait N real runloop frames | `millis`/`ms`/`seconds`, `frames`, `pending` |
 | `await` (`sync`, `settle`, `wait-pending`) | **Barrier**: drain all pending fragments/launches | `wait: pending` |
@@ -217,12 +228,20 @@ under the document root. Prefer **stable ids** (`particles`, `renderer`) over ge
 ones — later `connect`/`launch`/`edit` ops reference the box by that id, and `box(id)`
 is memoised per session so every op sees the same instance.
 
+A box's layers are properties like any other: `layers: "default,show"` puts it on two, and
+`layerFrames` gives it a position on each, as a map from layer name to `{ x, y, w, h }`, which
+`create` turns into the `Rect`s the layers panel moves the box to
+(`nested_workshop.yaml`). Keep `default` in the list: a document opens showing only `default`, so
+a box on other layers alone is hidden until someone opens the layers panel.
+
 ### connect / disconnect
 
 `connect` is a **direct back-end graph mutation** (`parent.connect(child)`), not a
 front-end RPC. `parent` accepts `parent`/`from`/`source`/`box`; `child` accepts
 `child`/`to`/`target`. This is the transcript equivalent of selecting the parent and
-pressing `g` in the UI. For Field 4, a graphics example box must be connected
+pressing `g` in the UI. Add `nested: true` to nest the child inside the parent as well
+(`- connect: { parent: bench, child: sketch, nested: true }`): it then sits in the parent's
+nested area rather than on the canvas, and its `frame` is in that area's coordinates. For Field 4, a graphics example box must be connected
 **beneath** the renderer box before it launches, so it inherits the `Renderer` context.
 
 ### execute vs launch
@@ -257,11 +276,9 @@ why on `info,operation-transcript`; `MacroReplayCode` (`MacroReplayCode.kt`) hol
 
 - **`execute`** runs a fragment once and returns (`executeFragmentAndWait` — it joins,
   so it does not stall a headless server). Use it for one-shot setup or a computed result.
-- **`launch`** starts a running job. A group whose targets all use
-  `KotlinExecution` goes through `launchBatchAndWait`, which captures replies and
-  waits for the batch's launch barrier. If any target uses another execution
-  runtime, the current implementation dispatches each `launchAll` without that
-  shared awaited-batch guarantee. **This is the primary execution verb** for
+- **`launch`** starts a running job. A group launches its boxes in order, waiting for each
+  setup verdict before starting the next. Kotlin uses `launchBatchAndWait`; other runtimes use
+  `awaitEngineLaunch` and a request-specific execution verdict. **This is the primary execution verb** for
   renderers, compute loops, and draw loops. A renderer box's launched code should
   end in `start(renderer::run)`.
 
@@ -304,8 +321,8 @@ reports `applied=N skipped=0 errors=0` with the code's output in `output`.
 
 `save` snapshots the live boxes (excluding the synthetic root and tombstoned boxes) and
 calls `SavingContext.save(path, boxes)`. That path writes `metadata.edn`, configured
-sidecar properties, and `document.md`; directory initialization seeds `README.md` and
-`AGENTS.md` only when their templates exist and the destinations do not. On a changed
+sidecar properties, and `document.md`; directory initialization seeds `AGENTS.md` when its
+template exists and the destination does not. On a changed
 save, the history/metrics machinery runs as part of `SavingContext`. The transcript op
 waits up to 30 seconds on the save callback and fails if it times out. Callers that
 require durable evidence may additionally inspect the target files. This is how an
@@ -375,9 +392,9 @@ regenerated preamble both survive.
   which ops that reference your boxes are skipped, or CLI `launch`/`run` silently create
   an empty box. To reopen a saved document, either `save` it **into** a workspace dir and
   open it by its relative name, or point `--workspace` at the save location's parent.
-  Attaching to an existing Field does not inherit that Field's launcher workspace:
-  operating on a real document therefore requires both `--workspace <parent>` and
-  `--document <name>`. Check those values and a plausible nonzero `boxCount` with
+  Attaching to an existing Field uses that server's workspace: omit `--workspace`, or pass the
+  exact `serverWorkspace` reported by the server, along with `--document <name>`. Check the
+  server-reported workspace and a plausible nonzero `boxCount` with
   `--command status` before replaying a transcript into a mature document. If this is
   intentional live work in the user's already-running Field, add `--attach-existing`;
   this preserves checkout identity checks while allowing source edits newer than that
@@ -409,7 +426,7 @@ regenerated preamble both survive.
     (or whatever the name is) for the same reason — the preamble that would inject that
     accessor is only regenerated/propagated once the connection exists.
   Fix: `connect: { parent: <renderer-box>, child: <this-box> }` before the `launch`, per
-  [Worked example B](#worked-example-b--vulkan-graphics-renderer--compute--draw). Don't
+  [Worked example B](#worked-example-b--field-4-graphics-renderer--compute--draw). Don't
   assume a `fromContext()`-based helper "does the wiring for you" just because it looks
   automatic from the call site — it still walks the box graph, so the graph has to be
   built first.
@@ -498,7 +515,7 @@ Run it with `--with-playwright` (for capture) and a `native-screenshot` after th
 `await`. The renderer/compute/draw `output` lines confirm all three boxes ran; the
 native screenshot shows the rendered particle cloud. The topology rule is load-bearing:
 graphics children must be connected beneath the launched renderer, and the renderer must
-be launched first. See [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md#graphics-context-mode)
+be launched first. See [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md#graphics-topology)
 and [`transcripts/graphics_renderer_launch.yaml`](./transcripts/graphics_renderer_launch.yaml)
 for the reusable renderer-parent pattern the docs runner uses.
 

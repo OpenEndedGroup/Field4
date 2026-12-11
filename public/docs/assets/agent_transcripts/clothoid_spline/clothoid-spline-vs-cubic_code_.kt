@@ -1,4 +1,4 @@
-val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * kotlin.math.sin(i * 0.9)) }
+val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * sin(i * 0.9)) }
 
 val cubic = cubicSplineFrom(knots).apply {
     thickness = 3.0

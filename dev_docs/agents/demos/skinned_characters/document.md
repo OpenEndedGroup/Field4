@@ -642,12 +642,12 @@ println("Drag `time` (0 to 2 s) in the controls above, or on /controllers.")
 println("At time 0 and 2 the tube is straight; the extreme is at time 1.")
 ```
 
-## 7. 4 - The same deformation on the GPU, no shader change
+## 7. 4 - CPU-skinned deformation drawn on the GPU
 
 <!-- field-box id="gpu_skin" index="6" -->
 
 ```edn [field-box id="gpu_skin" role="properties"]
-{"id" "gpu_skin" "index" 6 "name" "4 - The same deformation on the GPU, no shader change" "parents" ["root" "f5e60137-f514-4c01-865c-5af02f1d8eee"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "f5e60137-f514-4c01-865c-5af02f1d8eee"} "name" "4 - The same deformation on the GPU, no shader change" "_tombstone" false "frame" #afield/rect [700.0 226.0 600.0 136.0] "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 40 "characters" 1400 "sha256" "1b36dbea8241a7207b91579b946706a8c6a2e39382ad6fa1820eb1e64a093db4"} {"name" "preamble" "language" "text" "lines" 81 "characters" 5450 "sha256" "f06f1a765abc44dfe220c15003c7e0867955b0f2736e2ccbbfb5d9309ffaf8f5"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 2005 "sha256" "b60636fbbef4538818bb7caddee9f3d5ccc0a3be1b248282d52c72cebc731a7c"}]}
+{"id" "gpu_skin" "index" 6 "name" "4 - CPU-skinned deformation drawn on the GPU" "parents" ["root" "f5e60137-f514-4c01-865c-5af02f1d8eee"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "f5e60137-f514-4c01-865c-5af02f1d8eee"} "name" "4 - CPU-skinned deformation drawn on the GPU" "_tombstone" false "frame" #afield/rect [700.0 226.0 600.0 136.0] "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "gpu_skin_code_.kt" "lines" 40 "characters" 1405 "sha256" "6711c396523e5101af87a8a38cd63ee552253c5db49b6993316ed8fe5fe4aaba"} {"name" "preamble" "language" "text" "lines" 81 "characters" 5450 "sha256" "f06f1a765abc44dfe220c15003c7e0867955b0f2736e2ccbbfb5d9309ffaf8f5"} {"name" "fragment" "language" "glsl" "path" "gpu_skin_fragment_.glsl" "lines" 10 "characters" 260 "sha256" "f337a9d388363610b81ec88dbcd02debc876320eb9daf0a17366a0778ee0fd5b"} {"name" "vertex" "language" "glsl" "path" "gpu_skin_vertex_.glsl" "lines" 77 "characters" 2005 "sha256" "b60636fbbef4538818bb7caddee9f3d5ccc0a3be1b248282d52c72cebc731a7c"}]}
 ```
 
 ```kotlin [field-property box="gpu_skin" name="code" path="gpu_skin_code_.kt"]
@@ -686,7 +686,7 @@ inst.applyToMesh(m, camera, Matrix4f(), reuseBuffers = true)
 
 val minX = (0 until out.vertexCount).minOf { out.position[it * 3] }
 val maxY = (0 until out.vertexCount).maxOf { out.position[it * 3 + 1] }
-println("gpu skinned at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
+println("CPU-skinned pose at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
 
 loop { frame() }
 
@@ -898,7 +898,7 @@ void main()
 <!-- field-box id="path_trace" index="7" -->
 
 ```edn [field-box id="path_trace" role="properties"]
-{"id" "path_trace" "index" 7 "name" "3 - The refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0] "preamble" "" "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 51 "characters" 2076 "sha256" "013f4b30bac7f4229c30bbacb094f44226a821fa2ad95f7f194f3580d0c8175c"}]}
+{"id" "path_trace" "index" 7 "name" "3 - The refusal PathTraceGltf used to make" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "3 - The refusal PathTraceGltf used to make" "_tombstone" false "frame" #afield/rect [60.0 226.0 600.0 136.0] "preamble" "" "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "path_trace_code_.kt" "lines" 51 "characters" 2028 "sha256" "dd2239437599b0ae6d041cb4c232727f1dd8f3b23a95f85857c82df45123ada6"}]}
 ```
 
 ```kotlin [field-property box="path_trace" name="code" path="path_trace_code_.kt"]
@@ -943,10 +943,10 @@ println(
     "max |difference| = %.7f"
         .format(
             maxOf(
-                kotlin.math.abs(cpu.min.x - bentImport.boundsMin.x),
-                kotlin.math.abs(cpu.max.x - bentImport.boundsMax.x),
-                kotlin.math.abs(cpu.min.y - bentImport.boundsMin.y),
-                kotlin.math.abs(cpu.max.y - bentImport.boundsMax.y),
+                abs(cpu.min.x - bentImport.boundsMin.x),
+                abs(cpu.max.x - bentImport.boundsMax.x),
+                abs(cpu.min.y - bentImport.boundsMin.y),
+                abs(cpu.max.y - bentImport.boundsMax.y),
             ),
         ),
 )

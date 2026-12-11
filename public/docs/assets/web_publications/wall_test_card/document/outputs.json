@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-10T03:26:54.205Z",
+  "documentName": "wall_test_card",
+  "outputs": [
+    {
+      "uid": "wall_test_card_wall",
+      "channel": "Vulkan window · still image",
+      "open": true,
+      "path": "outputs/0.html",
+      "width": 1600,
+      "height": 511,
+      "kinds": [
+        "native-image"
+      ],
+      "warnings": []
+    }
+  ]
+}

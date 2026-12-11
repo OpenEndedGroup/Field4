@@ -53,6 +53,6 @@ not settled. A periodic approximant (no rim) would settle them.
 
 ## Notes
 - `deBruijnTiling(symmetry = 4)` is Ammann–Beenker (four families at 45°: squares and 45°
-  rhombi). `symmetry = 8` is eight families at 22.5° (four rhombus types), which
-  `debruijn_tilings.md` labels Ammann–Beenker in its gallery title; that label looks wrong.
+  rhombi). `symmetry = 8` is eight families at 22.5° (four rhombus types). The public parameter
+  table previously conflated those two settings; it has been corrected.
 - K2 here rejected `IntArray.mapNotNull { map[it] }` with an ambiguity error; a plain loop works.

@@ -765,7 +765,7 @@ in the memory's repository, with an account of what it changed in `dreams/`. Set
 AI4 can also work on Field's own checkout, outside any document. The chat panel on a box gets these
 tools for the checkout Field is running from, so a conversation can add a page to the docs, register a
 transcript or run a smoke test. Set `AFIELD_AI4_REPO_TOOLS=off` to withhold them. A job can also name a
-checkout of its own: set `FIELD_AGENT=field` (or put `field` in `~/.afield/agent`) and the landing
+checkout of its own: choose **Field AI4** for **Coding agent** on the [LLMs page](llms.md) (or set `FIELD_AGENT=field` for one run) and the landing
 queue's fixer, its `huh?`, and `tools/docs_notes.py revise` ask AI4 instead of `claude` or `codex`.
 
 - `RepoReadFileRequest`, `RepoListFilesRequest` and `RepoSearchRequest` read the checkout, and

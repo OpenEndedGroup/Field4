@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 8 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. renderer
@@ -103,7 +103,7 @@ N-queens: one variable per row, its value the column of that row's queen. Column
 and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
 
 ```edn [field-box id="queens_box" role="properties"]
-{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 33 "characters" 1345 "sha256" "b04d5a2025e19eec22fdb679490c8d8969701d75bdedaf0f027b2dab1d7cea87"}]}
+{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 33 "characters" 1333 "sha256" "f88ec57318a7d07d0e2af884da849c55d9afe176b5f2cdba948d8e42b1fab27d"}]}
 ```
 
 ```kotlin [field-property box="queens_box" name="code" path="queens_box_code_.kt"]
@@ -115,7 +115,7 @@ val n = 12
 val queens = DiscreteEnergy(n, n)
 queens.allDifferent((0 until n).toList())
 for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
-    if (kotlin.math.abs(x - y) == b - a) 1.0 else 0.0
+    if (abs(x - y) == b - a) 1.0 else 0.0
 }
 
 val s = EnergyState(queens).reset(kotlin.random.Random(4))
@@ -156,7 +156,7 @@ stop moving, greedy moves and annealed Gibbs finish the board on the CPU. Re-run
 after this one has finished: it restarts the GPU descent to compare it with the CPU.
 
 ```edn [field-box id="sudoku_gpu" role="properties"]
-{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 66 "characters" 2484 "sha256" "c2359267910f71084ba6e0b830235bc2550ac8f22b283e7f10fcfa93e33e817d"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
+{"id" "sudoku_gpu" "index" 3 "name" "descend on the GPU" "parents" ["root" "sudoku_rules"] "children" ["sudoku_check"] "properties" {"children" #{#afield/box "sudoku_check"} "parents" #{#afield/box "root" #afield/box "sudoku_rules"} "name" "descend on the GPU" "_tombstone" false "frame" #afield/rect [800.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_gpu_code_.kt" "lines" 66 "characters" 2472 "sha256" "ab9d2db96eeb1b1707225cae7fdfde08b618d00c6329894ac4c7915db67f7740"} {"name" "compute" "language" "glsl" "path" "sudoku_gpu_compute_.glsl" "lines" 53 "characters" 1878 "sha256" "5e638635a8ba9d70e4ba87e4cc9d67b9a97ad60bb9726a02f8df5106c3059a42"}]}
 ```
 
 ```kotlin [field-property box="sudoku_gpu" name="code" path="sudoku_gpu_code_.kt"]
@@ -210,7 +210,7 @@ frames {
         // compare beliefs only across real GPU steps, not across frames where the clock did not move
         if (step != lastStep) {
             model.readGpuBeliefs(buf, step, state)
-            val moved = state.p.indices.maxOf { kotlin.math.abs(state.p[it] - previous[it]) }
+            val moved = state.p.indices.maxOf { abs(state.p[it] - previous[it]) }
             state.p.copyInto(previous)
             lastStep = step
             if (step % 2 == 0) display("board", sudokuBoard(state, "GPU step $step"))
@@ -296,7 +296,7 @@ Restarts the GPU descent, lets it take exactly 40 steps, freezes it, reads the b
 compares them with 40 steps of MeanFieldDescent on the CPU. Then lets it run on.
 
 ```edn [field-box id="sudoku_check" role="properties"]
-{"id" "sudoku_check" "index" 4 "name" "GPU against CPU" "parents" ["root" "sudoku_gpu"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sudoku_gpu"} "name" "GPU against CPU" "_tombstone" false "frame" #afield/rect [800.0 520.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_check_code_.kt" "lines" 26 "characters" 972 "sha256" "bc259d0f48517f9d5bec44426d75f73fe5e131546075e5c936bcd705840138c8"}]}
+{"id" "sudoku_check" "index" 4 "name" "GPU against CPU" "parents" ["root" "sudoku_gpu"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "sudoku_gpu"} "name" "GPU against CPU" "_tombstone" false "frame" #afield/rect [800.0 520.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_check_code_.kt" "lines" 26 "characters" 960 "sha256" "06a8dfc439ea70a0af02358cadeb4f61c82ea3d226648a3f043eb7442450c682"}]}
 ```
 
 ```kotlin [field-property box="sudoku_check" name="code" path="sudoku_check_code_.kt"]
@@ -320,7 +320,7 @@ frames {
     val cpu = EnergyState(sudokuEnergy)
     val descent = MeanFieldDescent(sudokuEnergy)
     repeat(clock.step) { descent.step(cpu) }
-    val worst = gpu.p.indices.maxOf { kotlin.math.abs(gpu.p[it] - cpu.p[it]) }
+    val worst = gpu.p.indices.maxOf { abs(gpu.p[it] - cpu.p[it]) }
     println(
         "after ${clock.step} steps: largest GPU-CPU belief difference $worst, same board = ${gpu.assignment.contentEquals(cpu.assignment)}",
     )

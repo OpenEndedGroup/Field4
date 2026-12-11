@@ -25,6 +25,9 @@ private fun stableDebugString(name: String): ByteBuffer =
     stableDebugStrings.computeIfAbsent(name) { MemoryUtil.memUTF8(it, true) }
 
 fun Device.nameObject(handle: Long, type: Int, name: String) {
+    // A null handle names nothing, and the loader dereferences it (a surface or swapchain of a
+    // renderer that does not present is 0).
+    if (handle == 0L) return
     if (!Options.validate) return
     if (!Options.debugObjectNames) return
     if (this.vkDevice.getCapabilitiesInstance().vkSetDebugUtilsObjectNameEXT == 0L) return

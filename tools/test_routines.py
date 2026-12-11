@@ -14,10 +14,12 @@ import json
 import os
 import plistlib
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -25,6 +27,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routines  # noqa: E402
+from testing_waits import wait_until  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -52,6 +55,10 @@ class Isolated(unittest.TestCase):
         env = mock.patch.dict("os.environ", {"FIELD_WORKTREE_BASE": str(self.tmp / "wt"), "FIELD_WORKSPACE": str(self.tmp / "ws")})
         env.start()
         self.addCleanup(env.stop)
+        import llms
+        isolation = llms.isolated(home / ".afield")
+        isolation.__enter__()
+        self.addCleanup(isolation.__exit__, None, None, None)
 
 
 class FieldScheduler(Isolated):
@@ -73,7 +80,6 @@ class FieldScheduler(Isolated):
         self.assertEqual(state["exit"], 3)
 
     def test_detached_ticks_start_overlapping_routines_side_by_side_once_each(self):
-        import time
         env = mock.patch.dict(os.environ, {"HOME": str(self.tmp / "home")})
         env.start()
         self.addCleanup(env.stop)
@@ -81,8 +87,14 @@ class FieldScheduler(Isolated):
         stamps.mkdir()
         for name in ("alpha", "beta"):
             script = self.tmp / f"{name}.py"
-            script.write_text(f"import time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).write_text(str(time.time()))\n"
-                              "time.sleep(1.5)\n")
+            other = "beta" if name == "alpha" else "alpha"
+            # A rendezvous, not a stopwatch: each exits 0 only if it sees the other start while it
+            # still runs, which a scheduler that waited for the first could never give it.
+            script.write_text(f"import sys, time\nfrom pathlib import Path\nPath({str(stamps / name)!r}).touch()\n"
+                              "deadline = time.monotonic() + 60\n"
+                              f"while not Path({str(stamps / other)!r}).exists():\n"
+                              "    if time.monotonic() > deadline: sys.exit(7)\n"
+                              "    time.sleep(0.05)\n")
             # Due this very minute, so the slot is open whichever minute the test runs in.
             now = routines.local_clock()
             write_routine(self.tmp, name, kind="command", command=shlex.join([sys.executable, str(script)]),
@@ -91,26 +103,29 @@ class FieldScheduler(Isolated):
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
-            for _ in range(50):
-                if all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock())) for r in routines_):
-                    break
-                time.sleep(0.1)
+            self.assertTrue(wait_until(lambda: all(routines._claimed(r.name, routines.latest_slot(r, routines.local_clock()))
+                                                   for r in routines_)), "a dispatched routine never claimed its slot")
             self.assertEqual(routines.tick(routines_, self.tmp, False, detach=True), 0)
         self.assertEqual(out.getvalue().count("dispatched"), 2, out.getvalue())
-        for _ in range(100):
-            if all((stamps / n).exists() for n in ("alpha", "beta")) and not any(routines._running(n) for n in ("alpha", "beta")):
-                break
-            time.sleep(0.1)
-        started = [float((stamps / n).read_text()) for n in ("alpha", "beta")]
-        self.assertLess(abs(started[0] - started[1]), 1.0, "the second waited for the first")
+        def finished(name):
+            path = routines.RUN_LOGS / name / "last-run.json"
+            return path.exists() and not routines._running(name)
+        self.assertTrue(wait_until(lambda: all(finished(n) for n in ("alpha", "beta")), timeout=120), "the routines never finished")
         for name in ("alpha", "beta"):
             state = json.loads((routines.RUN_LOGS / name / "last-run.json").read_text())
-            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"))
+            self.assertEqual((state["exit"], state["trigger"]), (0, "schedule"), f"{name} never saw the other running beside it")
 
-    def test_claude_routine_runs_may_launch_agents(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+    def test_claude_routine_runs_in_auto_mode_with_every_tool(self):
+        # the playbooks wait on builds with Monitor and launch agents with Agent; a fixed tool list
+        # under acceptEdits denied the first (2026-12-04)
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             argv = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True)
-        self.assertIn("Agent", argv[argv.index("--allowedTools") + 1].split())
+        self.assertEqual(argv[argv.index("--permission-mode") + 1], "auto")
+        self.assertNotIn("--allowedTools", argv)
+        import llms  # noqa: PLC0415
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            fixer = llms.headless_argv({"cli": "claude"}, edits=True)
+        self.assertEqual(fixer[fixer.index("--permission-mode") + 1], "acceptEdits", "the lander's fixer keeps its narrower contract")
 
     def test_late_wakeup_leaves_the_missed_slot_visible_to_audit(self):
         write_routine(self.tmp, "alpha", kind="command", command="false")
@@ -127,6 +142,8 @@ class FieldScheduler(Isolated):
         job = routines.scheduler_plist(self.tmp, ["alpha"], "codex")
         self.assertEqual(job["StartInterval"], 60)
         self.assertEqual(job["EnvironmentVariables"], {"FIELD_AGENT": "codex"})
+        # Its runs inherit this; at "Background" their builds crawl while holding the machine slot.
+        self.assertEqual(job["ProcessType"], "Standard")
         path = routines.scheduler_path()
         path.parent.mkdir(parents=True)
         path.write_bytes(plistlib.dumps(job))
@@ -137,6 +154,33 @@ class FieldScheduler(Isolated):
         with self.assertRaises(subprocess.TimeoutExpired):
             routines.run_bounded([sys.executable, "-c", "import time; time.sleep(30)"],
                                  timeout=0.05, input=None)
+
+    def test_a_capped_run_takes_down_commands_in_their_own_process_group(self):
+        # An agent's shell tool starts each command in a group of its own, as this child does.
+        pid_file = self.tmp / "child.pid"
+        script = ("import subprocess, sys, time\n"
+                  "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True)\n"
+                  f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+                  "time.sleep(60)\n")
+        # The cap must fire after the script has started its child; on a loaded host the script's
+        # own start can outlast a short cap, so lengthen it until the child exists.
+        for cap in (2, 10, 60):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                routines.run_bounded([sys.executable, "-c", script], timeout=cap, input=None)
+            if pid_file.exists() and pid_file.read_text():
+                break
+        else:
+            self.fail("the capped script never started its child")
+        child = int(pid_file.read_text())
+        def gone():
+            try:
+                os.kill(child, 0)
+            except ProcessLookupError:
+                return True
+            return False
+        if not wait_until(gone, timeout=30):
+            os.kill(child, signal.SIGKILL)
+            self.fail("the command in its own process group outlived the capped run")
 
 
 class TheCheckoutsRoutines(unittest.TestCase):
@@ -172,6 +216,17 @@ class Format(Isolated):
         self.assertIn("missing.sh, which does not exist", faults)
         self.assertIn("not a five-field cron expression", faults)
         self.assertIn("unknown key `colour`", faults)
+
+    def test_branches_names_the_routine_a_branch_belongs_to(self) -> None:
+        write_routine(self.tmp, "alpha", branches=r"^nightly/\d{4}-\d{2}-\d{2}/")
+        write_routine(self.tmp, "beta", branches=r"^nightly/ci/\d")
+        found = routines.discover(self.tmp)
+        self.assertEqual(routines.branch_owner("nightly/2026-12-05/1-rbf-sdf-corners", found), "alpha")
+        self.assertEqual(routines.branch_owner("nightly/ci/2026-12-05-warnings", found), "beta")
+        self.assertIsNone(routines.branch_owner("nightly/journal", found))
+        self.assertEqual(routines.check(self.tmp), [])
+        write_routine(self.tmp, "gamma", branches="^nightly/(")
+        self.assertIn("branches is not a regex", "\n".join(routines.check(self.tmp)))
 
     def test_check_follows_repo_paths_in_the_body(self) -> None:
         folder = write_routine(self.tmp, "delta")
@@ -233,12 +288,14 @@ class Install(Isolated):
         self.assertEqual([(e["Hour"], e["Minute"]) for e in plist["StartCalendarInterval"]],
                          [(h, 20) for h in (0, 4, 8, 12, 16, 20)])
         self.assertTrue(plist["LowPriorityIO"])
+        self.assertEqual(plist["ProcessType"], "Background")  # a command takes no machine slot
 
     def test_launchd_weekly(self) -> None:
         write_routine(self.tmp, "weekly", schedule="30 21 * * 0")
         rendered = routines.render_install(routines.find("weekly", self.tmp), "launchd", self.tmp)
         plist = plistlib.loads(rendered["text"].split("-->\n", 1)[1].encode())
         self.assertEqual(plist["StartCalendarInterval"], {"Minute": 30, "Hour": 21, "Weekday": 0})
+        self.assertEqual(plist["ProcessType"], "Standard")  # an agent's builds do
 
     def test_cron_line(self) -> None:
         write_routine(self.tmp, "alpha", schedule="2 5 * * *")
@@ -431,6 +488,35 @@ class ScheduleHealth(Isolated):
         (folder / 'last-run.json').write_text(json.dumps(state))
         self.assertEqual(self.health()['state'], 'failed')
 
+    def test_a_picked_up_failure_stops_raising_the_alarm_but_a_success_needs_no_note(self):
+        # 2026-12-03: nightly-ci hit its 4 h cap at 04:33, was resumed and landed by 09:00, and
+        # the 12:31 audit still sent "nightly-ci: failed", because nothing wrote the pickup down.
+        import json
+        folder = routines.RUN_LOGS / 'alpha'
+        folder.mkdir(parents=True, exist_ok=True)
+        log, older = folder / '20261106-050000-000000.log', folder / '20261105-050000-000000.log'
+        log.write_text('# routine alpha at 2026-11-06T05:00:00+01:00 in /tmp\n# exit 124\n')
+        older.write_text('# routine alpha at 2026-11-05T05:00:00+01:00 in /tmp\n# exit 1\n')
+        state = {'startedAt': '2026-11-06T05:00:00+01:00', 'log': str(log), 'exit': 124}
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(older), 'resume'))
+        with routines.routine_lock('alpha'):
+            self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'failed')
+        with mock.patch.object(routines, 'local_clock', return_value=self.now):
+            note = routines.record_pickup(self.routine, str(log), 'resume in a terminal')
+        self.assertEqual(note, {'by': 'resume in a terminal', 'at': self.now.isoformat()})
+        result = self.health()
+        self.assertEqual(result['state'], 'picked-up')
+        self.assertIn('Runner exited 124; picked up', result['message'])
+        self.assertEqual(json.loads((folder / 'last-run.json').read_text())['exit'], 124)
+        state['exit'] = 0
+        (folder / 'last-run.json').write_text(json.dumps(state))
+        self.assertIsNone(routines.record_pickup(self.routine, str(log), 'resume'))
+        self.assertEqual(self.health()['state'], 'recorded')
+        with self.assertRaises(SystemExit):
+            routines.record_pickup(self.routine, '/etc/passwd', 'resume')
+
     def test_catch_up_executes_once_and_records_completion(self):
         import json
         import shlex
@@ -470,6 +556,70 @@ class ScheduleHealth(Isolated):
         with mock.patch.object(routines, 'local_clock', return_value=self.now), redirect_stdout(io.StringIO()):
             self.assertEqual(routines.run(self.routine, self.tmp, catch_up=True), 2)
         self.assertFalse((routines.RUN_LOGS / 'alpha' / 'last-run.json').exists())
+
+    def journal_lock(self, hours_old: float) -> Path:
+        self.routine.meta['journal'] = 'nightly/ci-journal'
+        journal = self.tmp / 'wt' / 'ci-journal'
+        journal.mkdir(parents=True, exist_ok=True)
+        lock = journal / '.ci-lock'
+        lock.write_text('2026-11-06T05:00:00')
+        then = time.time() - hours_old * 3600
+        os.utime(lock, (then, then))
+        return lock
+
+    def scheduled_run(self, spawn_effect=None):
+        slot = self.now.replace(hour=5, minute=0)
+        with mock.patch.object(routines, 'local_clock', return_value=self.now), \
+                mock.patch.object(routines, 'run_bounded', side_effect=spawn_effect, return_value=0) as spawn, \
+                redirect_stdout(io.StringIO()):
+            code = routines.run(self.routine, self.tmp, scheduled_slot=slot)
+        logs = sorted((routines.RUN_LOGS / 'alpha').glob('2*.log'))
+        return code, spawn, logs[-1].read_text() if logs else ''
+
+    def test_live_journal_lock_skips_the_slot_once_and_says_so(self):
+        # 2026-12-05: a silent skip left the slot unclaimed, so the scheduler dispatched it again on
+        # every wake (about 200 times) and nothing said why the night never ran.
+        lock = self.journal_lock(hours_old=1)
+        code, spawn, log = self.scheduled_run()
+        self.assertEqual(code, 0)
+        spawn.assert_not_called()
+        self.assertIn('# not run: journal lock', log)
+        self.assertTrue(lock.exists())
+        self.assertTrue(routines._claimed('alpha', self.now.replace(hour=5, minute=0)))
+        self.assertEqual(self.health(journal_locks=[lock])['state'], 'unknown')
+
+    def test_stale_journal_lock_is_cleared_and_the_night_runs(self):
+        # A run the runner ended at its runtime-hours never deleted its `.ci-lock`; the next night
+        # must not inherit it.
+        lock = self.journal_lock(hours_old=24)
+        self.assertNotEqual(self.health(journal_locks=[lock])['state'], 'unknown')
+        code, spawn, log = self.scheduled_run()
+        self.assertEqual(code, 0)
+        spawn.assert_called_once()
+        self.assertFalse(lock.exists())
+        self.assertIn('# cleared stale journal lock', log)
+
+    def test_lock_younger_than_the_playbook_takeover_age_is_kept(self):
+        self.routine.meta['runtime-hours'] = '1'
+        lock = self.journal_lock(hours_old=3)
+        _, spawn, _ = self.scheduled_run()
+        spawn.assert_not_called()
+        self.assertTrue(lock.exists())
+
+    def test_run_ended_at_its_runtime_hours_deletes_the_lock_it_wrote(self):
+        self.routine.meta['journal'] = 'nightly/ci-journal'
+        journal = self.tmp / 'wt' / 'ci-journal'
+        journal.mkdir(parents=True)
+        lock = journal / '.ci-lock'
+
+        def write_lock_then_time_out(argv, **kwargs):
+            lock.write_text('started')
+            raise subprocess.TimeoutExpired(argv, 1)
+
+        code, _, log = self.scheduled_run(write_lock_then_time_out)
+        self.assertEqual(code, 124)
+        self.assertFalse(lock.exists())
+        self.assertIn('left by this run', log)
 
     def test_audit_returns_nonzero_for_missing_adopted_routine(self):
         with mock.patch.object(routines, 'adopted', return_value=['test scheduler']), mock.patch.object(routines, 'local_clock', return_value=self.now), redirect_stdout(io.StringIO()):
@@ -520,24 +670,27 @@ class Factory(Isolated):
 
     def setUp(self) -> None:
         super().setUp()
-        import field_agent
-        saved = os.environ.pop("FIELD_AGENT", None)
-        self.addCleanup(lambda: saved is not None and os.environ.__setitem__("FIELD_AGENT", saved))
-        patcher = mock.patch.object(field_agent, "AGENT_FILE", self.tmp / "no-agent-file")
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def test_configure_round_trips_and_empty_clears(self):
+        import llms
         write_routine(self.tmp, "alpha")
         result = routines.configure("alpha", self.tmp, enabled=True, schedule="30 2 * * 3", runner="codex",
                                     model="gpt-x", effort="high", note="be brief")
-        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "runner": "codex",
-                                           "model": "gpt-x", "effort": "high", "note": "be brief"})
+        # The runner, model and effort are a registration in llms.json now, not this entry.
+        self.assertEqual(result["entry"], {"enabled": True, "schedule": "30 2 * * 3", "note": "be brief"})
+        data = llms.load()
+        self.assertEqual(data["uses"]["routine.alpha"], "codex-gpt-x-high")
+        self.assertEqual(data["registrations"]["codex-gpt-x-high"], {"cli": "codex", "model": "gpt-x", "effort": "high"})
+        self.assertEqual(routines.runner_choice(routines.find("alpha", self.tmp), {})["registration"], "codex-gpt-x-high")
         self.assertTrue(any("not installed" in w for w in result["warnings"]))
         routines.configure("alpha", self.tmp, schedule="", model="")
         entry = routines.load_config(self.tmp)["routines"]["alpha"]
         self.assertNotIn("schedule", entry)
-        self.assertNotIn("model", entry)
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "codex-high", "the same CLI and effort, no model")
+        routines.configure("alpha", self.tmp, runner="pi")
+        self.assertEqual(llms.load()["uses"]["routine.alpha"], "pi", "a bare CLI is its plainest registration")
+        routines.configure("alpha", self.tmp, runner="", model="", effort="")
+        self.assertNotIn("routine.alpha", llms.load()["uses"], "all three empty: inherit `routines` again")
         self.assertEqual(routines.enabled_names(routines.load_config(self.tmp)), {"alpha"})
 
     def test_configure_refuses_what_the_dispatcher_cannot_run(self):
@@ -560,26 +713,42 @@ class Factory(Isolated):
         self.assertEqual((entry["schedule"], entry["suggestedSchedule"]), ("0 3 * * *", "0 1 * * *"))
 
     def test_runner_choice_order_and_recommendation(self):
+        import llms
         write_routine(self.tmp, "alpha", runner="codex", **{"codex-model": "gpt-rec", "claude-model": "opus", "effort": "medium"})
         routine = routines.find("alpha", self.tmp)
-        self.assertEqual(routines.runner_choice(routine, {}),
-                         {"runner": "codex", "model": "gpt-rec", "effort": "medium", "source": "routine"})
+        choice = routines.runner_choice(routine, {})
+        self.assertEqual({k: choice[k] for k in ("runner", "registration", "model", "effort")},
+                         {"runner": "codex", "registration": "codex", "model": "gpt-rec", "effort": "medium"})
+        self.assertEqual(choice["source"], "suggested by routine.alpha")
         with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
-            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus")
-            machine = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"})
-            self.assertEqual((machine["runner"], machine["model"], machine["source"]), ("codex", "gpt-mine", "this machine"))
-        # A machine model chosen for codex is not handed to claude.
-        explicit = routines.runner_choice(routine, {"runner": "codex", "model": "gpt-mine"}, runner="claude")
+            self.assertEqual(routines.runner_choice(routine, {})["model"], "opus", "FIELD_AGENT outranks the suggestion")
+        llms.add("codex-mine", {"cli": "codex", "model": "gpt-mine"})
+        llms.set_use("routine.alpha", "codex-mine")
+        mine = routines.runner_choice(routine, {})
+        self.assertEqual((mine["runner"], mine["model"], mine["source"]), ("codex", "gpt-mine", "llms.json: routine.alpha"))
+        with mock.patch.dict(os.environ, {"FIELD_AGENT": "claude"}):
+            self.assertEqual(routines.runner_choice(routine, {})["registration"], "codex-mine",
+                             "the routine's own choice outranks FIELD_AGENT")
+        llms.set_use("routine.alpha", "")
+        llms.set_use("routines", "pi")
+        self.assertEqual(routines.runner_choice(routine, {})["runner"], "pi", "`routines` outranks the suggestion")
+        # A model chosen for codex is not handed to claude.
+        explicit = routines.runner_choice(routine, {}, runner="claude")
         self.assertEqual((explicit["runner"], explicit["model"]), ("claude", "opus"))
+        llms.set_use("routines", "")
         write_routine(self.tmp, "plain")
-        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default")
+        self.assertEqual(routines.runner_choice(routines.find("plain", self.tmp), {})["source"], "default (inherited from agent)")
 
     def test_agent_argv_flags(self):
-        with mock.patch("field_agent.find_executable", side_effect=lambda name: f"/bin/{name}"):
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
             codex = routines.agent_argv({"runner": "codex", "model": "m", "effort": "max"}, scheduled=True)
             claude = routines.agent_argv({"runner": "claude", "model": "opus", "effort": "high"}, scheduled=False)
-        self.assertEqual(codex[-6:], ["--ephemeral", "--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+            named = routines.agent_argv({"runner": "claude", "model": "", "effort": ""}, scheduled=True, session_id="s-1")
+        # No --ephemeral: Codex keeps the session, so the page can open it again.
+        self.assertEqual(codex[-5:], ["--model", "m", "-c", "model_reasoning_effort=xhigh", "-"])
+        self.assertNotIn("--ephemeral", codex)
         self.assertEqual(claude[-4:], ["--model", "opus", "--effort", "high"])
+        self.assertEqual(named[-2:], ["--session-id", "s-1"])
 
     def test_check_knows_the_recommendation_keys(self):
         write_routine(self.tmp, "good", runner="claude", **{"claude-model": "opus", "effort": "high"})
@@ -651,6 +820,33 @@ class Factory(Isolated):
                 self.assertEqual(routines.run(routine, self.tmp), 0)
         self.assertEqual(seen.read_text(), "mine")
 
+    def test_claude_runs_wait_for_their_background_agents_and_say_when_they_were_stopped(self):
+        seen = self.tmp / "seen"
+        fake = self.tmp / "claude"
+        fake.write_text(f"#!{sys.executable}\nimport os\nopen({str(seen)!r}, 'w').write(os.environ.get('CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', '-'))\n")
+        fake.chmod(0o755)
+        write_routine(self.tmp, "alpha", runner="claude")
+        routine = routines.find("alpha", self.tmp)
+        # The caller's own value wins (setdefault), so run without one: a session resumed with
+        # CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ran this suite on 2026-12-03 and saw its own 0.
+        without = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"}
+        with mock.patch("llms.find_executable", return_value=str(fake)), \
+                mock.patch.dict("os.environ", without, clear=True), \
+                mock.patch.object(routines, "KeepAwake"), redirect_stdout(io.StringIO()):
+            self.assertEqual(routines.run(routine, self.tmp), 0)
+        self.assertEqual(seen.read_text(), routines.claude_background_wait(routine))
+        self.assertNotEqual(seen.read_text(), "-")
+        # The line `claude -p` printed on 3 December, when it gave up on self-improve's agents.
+        log = ("# routine alpha at 2026-12-03T03:45:42+01:00 in /r\n# runner: claude\n"
+               'Background tasks still running 10m after the last turn (subagent "Nightly branch 1 box-of-smoke", '
+               'shell "cd /w/1 &&", subagent "Nightly branch 2 lens apertures"); stopping them. '
+               "Set CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 to wait indefinitely.\n\n"
+               "All three agents are running, and I'll judge their branches once their notifications arrive.\n\n# exit 0\n")
+        verdict = routines._verdict(routine, log)
+        self.assertEqual(verdict, "could not finish: Claude stopped 2 background agents (Nightly branch 1 box-of-smoke, "
+                                  "Nightly branch 2 lens apertures) 10m after its last turn")
+        self.assertIsNone(routines.stopped_background(log.replace("stopping them", "waiting")))
+
     def test_a_run_that_could_not_sign_in_says_so_and_the_machine_section_flags_it(self):
         failed = ("# routine alpha at 2026-12-02T19:15:49+01:00 in /r\n# runner: claude\n"
                   "Failed to authenticate: this login reached its time limit and cannot be renewed.\n\n# exit 1\n")
@@ -672,7 +868,7 @@ class Factory(Isolated):
         routine = routines.find("alpha", self.tmp)
         self.assertTrue(routines._verdict(routine, failed).startswith("could not sign in to claude"))
         found = {"claude": "/bin/claude", "codex": None}
-        with mock.patch("field_agent.find_executable", side_effect=found.get):
+        with mock.patch("llms.find_executable", side_effect=found.get):
             machine = routines.machine_state(self.tmp, routines.discover(self.tmp), routines.load_config(self.tmp))
             by = {r["runner"]: r for r in machine["runners"]}
             self.assertEqual(by["claude"]["usedBy"], ["alpha"])
@@ -765,6 +961,66 @@ class Factory(Isolated):
             with self.assertRaises(SystemExit):
                 routines.configure("alpha", self.tmp, paused_elsewhere=bad)
 
+    def test_a_runs_session_is_read_from_its_log_and_resumed_only_while_it_exists(self):
+        projects, sessions = self.tmp / "claude-projects", self.tmp / "codex-sessions"
+        for name, value in (("CLAUDE_PROJECTS", projects), ("CODEX_SESSIONS", sessions)):
+            patcher = mock.patch.object(routines, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        sid = "0b7d1c2e-1111-4222-8333-944455556666"
+        claude_head = f"# routine alpha at 2026-12-03T00:32:00+01:00 in {self.tmp}\n# runner: claude\n# session: claude {sid}\n"
+        self.assertEqual(routines.run_session(claude_head),
+                         {"agent": "claude", "id": sid, "cwd": str(self.tmp), "resumable": False})
+        (projects / "-x").mkdir(parents=True)
+        (projects / "-x" / f"{sid}.jsonl").write_text("{}")
+        self.assertTrue(routines.run_session(claude_head)["resumable"])
+        codex_head = ("# routine beta at 2026-12-02T15:05:53+01:00 in /r\nOpenAI Codex v0.169.0\n--------\n"
+                      f"session id: {sid}\n--------\nuser\n")
+        self.assertEqual(routines.run_session(codex_head)["agent"], "codex")
+        self.assertFalse(routines.run_session(codex_head)["resumable"])
+        (sessions / "2026/12/02").mkdir(parents=True)
+        (sessions / "2026/12/02" / f"rollout-2026-12-02T15-06-00-{sid}.jsonl").write_text("{}")
+        self.assertTrue(routines.run_session(codex_head)["resumable"])
+        self.assertIsNone(routines.run_session("# routine gamma at 2026-12-03T00:00:00+01:00 in /r\nplain output\n"))
+
+        write_routine(self.tmp, "alpha", runner="claude")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261203-003200-000000.log"
+        log.write_text(claude_head + "work\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv, cwd = routines.resume_argv(routine, str(log))
+            self.assertEqual(argv, ["/bin/claude", "--resume", sid])
+            self.assertEqual(cwd, self.tmp)
+            for bad in ("/etc/passwd", str(self.tmp / "elsewhere.log")):
+                with self.assertRaises(SystemExit):
+                    routines.resume_argv(routine, bad)
+            (projects / "-x" / f"{sid}.jsonl").unlink()
+            with self.assertRaisesRegex(SystemExit, "use Hand off"):
+                routines.resume_argv(routine, str(log))
+
+    def test_a_handoff_brief_says_what_the_run_did_and_starts_its_agent_on_it(self):
+        write_routine(self.tmp, "alpha", runner="codex")
+        logs = routines.RUN_LOGS / "alpha"
+        logs.mkdir(parents=True)
+        log = logs / "20261202-150553-000000.log"
+        log.write_text("# routine alpha at 2026-12-02T15:05:53+01:00 in /r\nOpenAI Codex v0.169.0\n"
+                       "exec\n/bin/zsh -lc 'ls' in /r\n succeeded in 3ms:\nfile\n"
+                       "codex\nQueued docs/teaching-code-x for landing.\ntokens used\n1,000\n"
+                       "Queued docs/teaching-code-x for landing.\n\n# exit 0\n")
+        routine = routines.find("alpha", self.tmp)
+        asked = routines.post("alpha", "routine", "Land this one?", "docs/teaching-code-x is ready")
+        with mock.patch("llms.find_executable", side_effect=lambda name: f"/bin/{name}"):
+            argv, cwd = routines.handoff_argv(routine, str(log), self.tmp)
+        brief = logs / "handoffs" / "20261202-150553-000000.md"
+        text = brief.read_text()
+        self.assertEqual(argv[0], "/bin/codex")
+        self.assertIn(str(brief), argv[1])
+        self.assertIn("runner codex; exit 0", text)
+        self.assertIn("Queued docs/teaching-code-x for landing.", text.split("## What it said last")[1])
+        self.assertIn(asked["id"], text)
+
     def test_mailbox_thread_and_inbox_delivers_once(self):
         write_routine(self.tmp, "alpha")
         asked = routines.post("alpha", "routine", "Digest", "Card 1?\nCard 2?")
@@ -781,6 +1037,19 @@ class Factory(Isolated):
             routines.message("alpha", "../../etc")
         with self.assertRaises(SystemExit):
             routines.set_state("alpha", answer["id"], "answered")
+
+    def test_the_landers_bounce_waits_for_the_next_run_beside_marcs_messages(self):
+        write_routine(self.tmp, "alpha")
+        bounced = routines.post("alpha", "lander", "Bounced: nightly/x", "Why:\n\n    a guard failed\n")
+        self.assertTrue(bounced["id"].endswith("-lander"))
+        self.assertEqual(routines.mail_counts("alpha"), {"open": 0, "unread": 1, "total": 1})
+        text = routines.inbox("alpha")
+        self.assertIn("from the lander", text)
+        self.assertIn("a guard failed", text)
+        self.assertEqual(routines.message("alpha", bounced["id"])["state"], "delivered")
+        self.assertEqual(routines.set_state("alpha", bounced["id"], "archived")["state"], "archived")
+        with self.assertRaises(SystemExit):
+            routines.set_state("alpha", bounced["id"], "answered")
 
     def test_margin_notes_anchor_to_the_message_and_reach_the_inbox_in_order(self):
         write_routine(self.tmp, "alpha")
@@ -829,22 +1098,13 @@ class Factory(Isolated):
         routine = routines.find("slow", self.tmp)
         # The child process computes RUN_LOGS from HOME, the same folder the patch points this one at.
         routines.start(routine, self.tmp)
-        import time
         def child_started():
             return any("started" in log.read_text() for log in (routines.RUN_LOGS / "slow").glob("2*.log"))
-        for _ in range(100):
-            if routines._running("slow") and child_started():
-                break
-            time.sleep(0.1)
-        self.assertTrue(routines._running("slow"))
+        self.assertTrue(wait_until(lambda: routines._running("slow") and child_started()), "the background run never started")
         with self.assertRaises(SystemExit):
             routines.start(routine, self.tmp)
         routines.stop(routine)
-        for _ in range(100):
-            if not routines._running("slow"):
-                break
-            time.sleep(0.1)
-        self.assertFalse(routines._running("slow"))
+        self.assertTrue(wait_until(lambda: not routines._running("slow")), "stop did not end the run")
         state = json.loads((routines.RUN_LOGS / "slow" / "last-run.json").read_text())
         self.assertEqual((state["exit"], state["trigger"]), (130, "manual"))
 

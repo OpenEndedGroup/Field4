@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.util.graphicsFieldStatsProducers
 import afield.graphics.vulkan.device.vkLayout
 import afield.math.linalg.Vector2f
 import afield.math.linalg.Vector3f
@@ -2792,6 +2793,21 @@ class OpenXRHmdTarget(
                     modules.forEach { (_, mp) -> mp.prepareSampledImagesFor(cmd) }
                     meshModules.forEach { (_, mp) -> mp.prepareSampledImagesFor(cmd) }
 
+                    // Statistics blocks this eye's vertex, fragment, mesh and task shaders record into:
+                    // reset before the pass and reduced after it, once per eye.
+                    val statsProducers = graphicsFieldStatsProducers(
+                        modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                            meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+                    )
+                    statsProducers.forEach { it.beforeGraphicsProducer(cmd, renderer) }
+                    // State blocks the pass's shaders keep per-invocation state in: their frame number brought up to date
+                    // outside the pass, where a buffer update can go.
+                    val invocationStates = afield.graphics.vulkan.util.invocationStatesIn(
+                        modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                            meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+                    )
+                    invocationStates.forEach { it.beforeUse(cmd, renderer, rowWidth = sc.width) }
+
                     // Flushes a carried barrier batch, which may not be issued inside a rendering instance.
                     afield.graphics.vulkan.device.BarrierRecorder.work(cmd.vkCommandBuffer, "OpenXRHmdTarget.rendering")
                     cmd.inRenderPassInstance = true
@@ -2818,6 +2834,8 @@ class OpenXRHmdTarget(
                     KHRDynamicRendering.vkCmdEndRenderingKHR(cmd.vkCommandBuffer)
                     cmd.inRenderPassInstance = false
                     cmd.flushDeferredGraphicsHostReadBarriers()
+                    statsProducers.forEach { it.afterGraphicsProducer(cmd, renderer) }
+                    invocationStates.forEach { it.afterUse(renderer, graphics = true) }
 
                     // End per-eye GPU timing
                     ps?.let { p ->

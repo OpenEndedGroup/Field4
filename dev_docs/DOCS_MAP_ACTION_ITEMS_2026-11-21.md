@@ -1,5 +1,7 @@
 # Docs map: action items (2026-11-21)
 
+> Historical snapshot from 2026-11-21, not a current work queue. Re-run the graph command below before acting on its counts or recommendations.
+
 What the [map of the docs](../public/docs/docs_map.md) says about the site, as things to do. Every
 figure comes from `tools/docs_link_graph.py --transcripts --code` on `main` (c3c5f36ee1), whose
 `report.md` has the full tables: "Orphans", "Spokes", "Dead ends", "Reach of each section's main

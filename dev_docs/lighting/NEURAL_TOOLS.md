@@ -18,8 +18,9 @@ User walkthroughs and Starting Points are `ray_reconstruction`, `optical_flow`, 
 `tools/lighting/neural_capabilities.cpp` is a physical-device-only probe. Its JSON explicitly says
 `enabledByProbe: false`. Field separately enables supported optical flow and cooperative-vector
 inference. The latter also requires the Slang output's replicated-composite and Vulkan memory-model
-features. Training is advertised on this device but is not enabled or exercised by the Field adapter.
-The offline training script uses NumPy, with no optional GPU-training dependency.
+features. At this checkpoint training was advertised but not exercised by the Field adapter; the
+later GPU-training implementation and its verification are in [ADVANCED_VULKAN.md](ADVANCED_VULKAN.md).
+The original offline training script uses NumPy, with no optional GPU-training dependency.
 
 NVIDIA's SDK libraries and neural-shading distribution retain their own licenses; no NVIDIA binary,
 header, or pretrained network is bundled here. The RR sample is Apache-2.0. The Field MLP weights are

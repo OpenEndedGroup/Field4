@@ -111,7 +111,7 @@ whole-response context, code revisions, interruption and sidecar/portable-docume
 
 ## Next slices
 
-The current structure can grow into explicit organising parents, moves and transclusions;
+The current structure can grow into explicit organising parents and transclusions;
 comparison columns; synthesis runs with several parents and deduplicated shared ancestry; and
 parallel dispatch with shared-property revision checks. These operations are not exposed yet.
 The first slice tests the paragraph-reply experience against the existing harness before those

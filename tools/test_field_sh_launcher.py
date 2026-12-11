@@ -390,6 +390,23 @@ class FieldShLauncherTests(unittest.TestCase):
             attrs.unlink()
             pointer.unlink()
 
+    def test_normal_launch_restores_cached_lfs_before_starting(self) -> None:
+        attrs = self.sandbox.checkout / ".gitattributes"
+        pointer = self.sandbox.checkout / "missing.jar"
+        git = self.sandbox.command_bin / "git"
+        attrs.write_text("missing.jar filter=lfs diff=lfs merge=lfs -text\n")
+        pointer.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:123\nsize 456\n")
+        git.write_text('#!/bin/sh\n[ "$1 $2" = "lfs checkout" ] || exit 1\nprintf restored > missing.jar\n')
+        git.chmod(0o755)
+        try:
+            result = self.sandbox.run(_resolved_shells()["sh"])
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pointer.read_text(), "restored")
+        finally:
+            attrs.unlink()
+            pointer.unlink()
+            git.unlink()
+
     # --- premises -------------------------------------------------------------------------------
     #
     # Each of these asserts something this module would otherwise assume. Without them a rewrite of
@@ -696,6 +713,25 @@ class FieldShLauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sandbox.backend_argv(), ["--workspace", str(sandbox.workspace)])
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux Electron sandbox")
+    def test_unusable_electron_sandbox_is_reported_before_starting_backend(self) -> None:
+        sandbox = self.sandbox
+        launch = sandbox.checkout / "build" / "field-launch"
+        electron = launch / "electron-bin"
+        electron.write_text("#!/bin/sh\nexit 99\n")
+        electron.chmod(0o755)
+        (launch / "electron").write_text(f"{electron}\n")
+        # The sandbox PATH excludes unshare and this fixture has no setuid helper.
+        result = sandbox.run(_resolved_shells()["sh"], str(sandbox.workspace))
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Electron needs a Linux sandbox", result.stderr)
+        self.assertIn("--server-only", result.stderr)
+        self.assertEqual(sandbox.backend_argv(), [])
+
+        result = sandbox.run(_resolved_shells()["sh"], "--server-only", str(sandbox.workspace))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sandbox.backend_argv(), ["--workspace", str(sandbox.workspace)])
+
     def test_a_document_that_does_not_exist_is_rejected_before_gradle(self) -> None:
         """The document flag's own reason to be parsed out here. A missing workspace is at least an
         error later on; a missing *document* is not — Field creates one on save (dir.kt mkdirs its
@@ -926,6 +962,26 @@ class FieldShLauncherTests(unittest.TestCase):
                     self.assertNotIn("stub gradlew", result.stdout)
         finally:
             flag.write_text(current)
+
+    def test_offline_reuses_a_compatible_gradle_graalvm(self) -> None:
+        sandbox = self.sandbox
+        gradle_home = sandbox.root / "gradle-home"
+        jdk = gradle_home / "jdks" / "graalvm_community-25"
+        java = jdk / "bin" / "java"
+        java.parent.mkdir(parents=True)
+        java.write_text("#!/bin/sh\n")
+        java.chmod(0o755)
+        (jdk / "release").write_text('JAVA_VERSION="25.0.5.1"\nGRAALVM_VERSION="25.6.5.1"\n')
+        result = sandbox.run(
+            _resolved_shells()["sh"], "--offline", str(sandbox.workspace),
+            extra_env={
+                "AFIELD_SKIP_BUILD": "0",
+                "AFIELD_SKIP_TOOLCHAIN_PROVISION": "0",
+                "GRADLE_USER_HOME": str(gradle_home),
+            },
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"-Dorg.gradle.java.installations.paths={jdk}", result.stdout)
 
     def test_without_the_flag_gradle_is_not_offline(self) -> None:
         """Offline is opt-in only: no flag, no --offline, and nothing said about it."""

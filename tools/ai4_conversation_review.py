@@ -248,14 +248,13 @@ def render(reviews: list[dict]) -> str:
 
 
 def configured_context_tokens() -> int:
-    props = Path.home() / ".afield" / "ai-models.properties"
+    """The window of the registration `ai4.chat` resolves to (`tools/llms.py`, which imports the
+    legacy `local.contextTokens` setting), else 0."""
     try:
-        for line in props.read_text(encoding="utf-8").splitlines():
-            if line.strip().startswith("local.contextTokens="):
-                return int(line.split("=", 1)[1].strip())
-    except (OSError, ValueError):
-        pass
-    return 0
+        from tools import llms
+        return int(llms.resolve("ai4.chat").registration.get("contextTokens") or 0)
+    except Exception:  # no registry and nothing to import: percentages are simply left out
+        return 0
 
 
 def main(argv: list[str] | None = None) -> int:

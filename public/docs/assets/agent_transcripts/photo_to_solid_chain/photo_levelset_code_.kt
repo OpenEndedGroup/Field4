@@ -9,7 +9,7 @@ Solid.scope {
     // plaqueVolume, not volume: the field describes the plaque, and `volume` is the plaque
     // UNION the frame. Comparing against the wrong one of those reads as a 7% disagreement.
     val marched = PhotoToSolidChain.marchedPlaque(mount.depth, mount.footprintZ, edge)
-    val apart = kotlin.math.abs(marched.volume - mount.plaqueVolume) / mount.plaqueVolume
+    val apart = abs(marched.volume - mount.plaqueVolume) / mount.plaqueVolume
     markdown(
         buildString {
             appendLine(

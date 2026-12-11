@@ -104,9 +104,8 @@ import java.io.File
 Offline rendering pulls the JDK's Gervill synthesizer faster than real time, which
 needs `com.sun.media.sound.AudioSynthesizer.openStream`. `java.desktop` does not
 export that package, so it only works in a JVM launched with
-`--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED`. Field's own JVM is not,
-so this box will normally report the live route instead - and say so, rather than
-pretending to have rendered something.
+`--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED`. Field's normal launcher supplies that export. A JVM launched without it reports
+the live route instead rather than pretending to have rendered something.
 */
 val clip = MidiClip.of(
     [

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-08T11:38:05.463Z",
+  "documentName": "support_free_printing",
+  "outputs": [
+    {
+      "uid": "support_free_vase",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "support_free_vase",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 820,
+      "height": 460,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "support_free_gyroid",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "support_free_gyroid",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 820,
+      "height": 440,
+      "path": "outputs/3.html"
+    }
+  ]
+}

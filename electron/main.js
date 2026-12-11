@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const { useAngleVulkan } = require("./gpu-policy.cjs");
 const { remoteFieldUrl, isRemoteFieldUrl, configureRemoteSession } = require("./remote-field.cjs");
 const { discoverRemoteFields } = require("./field-discovery.cjs");
+const tabPanes = require("./tab-panes.cjs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const {
@@ -30,6 +31,9 @@ const FIELD_DEFAULT_FONT_FAMILY = {
     process.platform === "darwin" ? "Menlo" : process.platform === "win32" ? "Consolas" : "DejaVu Sans Mono",
 };
 const TAB_STRIP_HEIGHT = 44;
+// The bottom of the strip that the pages run up under: the band below a showing tab is the page
+// itself, seen through the strip, so the tab joins its page (createTabStripMarkup's `joined`).
+const TAB_STRIP_JOIN = 8;
 const TAB_STRIP_REVEAL_ZONE_HEIGHT = 6;
 const TAB_TRAFFIC_LIGHT_INSET = process.platform === "darwin" ? 88 : 12;
 const TAB_WINDOW_CONTROL_INSET = process.platform === "win32" ? 150 : 12;
@@ -387,7 +391,7 @@ function installPageBackgroundGuard(tab) {
   webContents.on("dom-ready", insert);
 }
 
-function createTabStripMarkup() {
+function createTabStripMarkup({ join = TAB_STRIP_JOIN } = {}) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -426,24 +430,55 @@ function createTabStripMarkup() {
       letter-spacing: 0;
     }
 
+    /* The page is transparent below the strip: while a tab is dragged the view grows to cover the
+       window (so the drag keeps the pointer however fast it moves) and draws the drop zones there. */
     html, body {
       margin: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg);
+      background: transparent;
       color: var(--text);
       user-select: none;
     }
 
     #tabstrip {
-      height: 100%;
+      position: relative;
+      height: ${TAB_STRIP_HEIGHT}px;
       display: flex;
       align-items: center;
       gap: 0;
       padding: 7px var(--window-control-inset) 0 var(--traffic-inset);
-      background: var(--bg);
       -webkit-app-region: drag;
+    }
+
+    /* The strip's colour is a layer of its own, so it can have holes. Joined, its bottom band is cut
+       away under each showing tab (--holes, set by markHoles()) and the page, which runs up under the
+       strip, shows through: the tab and its page are one surface. */
+    #tabstrip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      pointer-events: none;
+    }
+
+    body.joined #tabstrip::before {
+      -webkit-mask:
+        linear-gradient(#000, #000) top / 100% calc(100% - ${join}px) no-repeat,
+        var(--holes, linear-gradient(#000, #000)) bottom / 100% ${join}px no-repeat;
+    }
+
+    #tabstrip > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    body.joined .tab,
+    body.joined .tab.active,
+    body.joined .tab.shown {
+      border-bottom-color: transparent;
+      background-clip: padding-box;
     }
 
     #tabs {
@@ -498,6 +533,109 @@ function createTabStripMarkup() {
 
     .tab.active:hover {
       border-bottom-color: var(--tab-active-bg);
+    }
+
+    /* In split view each pane's tabs sit above it, in a group as wide as the pane. The tab showing
+       in the unfocused pane is joined to its page like the active tab, but dimmer. */
+    .tab-group {
+      position: relative;
+      flex: 0 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-group::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-group.left {
+      flex: 0 0 auto;
+    }
+
+    .tab-group.right {
+      margin-left: ${tabPanes.DIVIDER_WIDTH}px;
+    }
+
+    .tab-group.right::before {
+      content: "";
+      position: absolute;
+      left: -${tabPanes.DIVIDER_WIDTH / 2 + 1}px;
+      top: 6px;
+      bottom: 8px;
+      width: 1px;
+      background: var(--tab-separator);
+    }
+
+    /* Tabs in a split group shrink to fit their pane, as a browser's do, before the group scrolls. */
+    .tab-group.left .tab, .tab-group.right .tab {
+      flex: 0 1 200px;
+      min-width: 72px;
+    }
+
+    .tab.shown {
+      border-bottom-color: var(--tab-active-bg);
+      color: var(--text);
+      opacity: 0.6;
+    }
+
+    body.dragging-tab .tab-group {
+      overflow: visible;
+    }
+
+    /* Where a tab dragged down out of the strip would open. */
+    #drop-zone {
+      position: fixed;
+      top: ${TAB_STRIP_HEIGHT + 8}px;
+      bottom: 8px;
+      width: calc(50% - 12px);
+      box-sizing: border-box;
+      border: 2px solid rgba(111, 155, 232, 0.85);
+      border-radius: 8px;
+      background: rgba(111, 155, 232, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #drop-zone[hidden] { display: none; }
+    #drop-zone.left { left: 8px; }
+    #drop-zone.right { right: 8px; }
+
+    #drop-zone span {
+      padding: 6px 12px;
+      border-radius: 5px;
+      background: rgba(20, 20, 20, 0.85);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    /* Dragging a tab: it follows the pointer along the strip, and a bar marks where it will land. */
+    .tab.dragging {
+      z-index: 1;
+      opacity: 1;
+      background: var(--tab-hover-bg);
+      transition: none;
+    }
+
+    .tab.dragging.out {
+      opacity: 0.35;
+    }
+
+    .tab.drop-before {
+      box-shadow: inset 2px 0 0 rgba(111, 155, 232, 0.9);
+    }
+
+    .tab.drop-after {
+      box-shadow: inset -2px 0 0 rgba(111, 155, 232, 0.9);
+    }
+
+    body.dragging-tab, body.dragging-tab .tab {
+      cursor: grabbing;
     }
 
     .tab-label {
@@ -559,6 +697,11 @@ function createTabStripMarkup() {
     .tab-add:hover {
       background: transparent;
       color: var(--text);
+    }
+
+    /* Hidden while a Welcome tab is open, when it does nothing. Without this, the display above beats [hidden]. */
+    .tab-add[hidden] {
+      display: none;
     }
 
     .tab-spacer {
@@ -725,7 +868,7 @@ function createTabStripMarkup() {
     }
   </style>
 </head>
-<body>
+<body class="${join > 0 ? 'joined' : ''}">
   <div id="tabstrip">
     <div id="tabs"></div>
     <button id="tab-add" class="tab-add" type="button" aria-label="Open welcome tab">+</button>
@@ -754,6 +897,7 @@ function createTabStripMarkup() {
     </div>
     <button id="remote-open" class="tool-button" type="button" aria-label="Open remote Field" title="Open remote Field…"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.6" ry="6.3"/><path d="M1.9 6h12.2M1.9 10h12.2"/></svg></button>
   </div>
+  <div id="drop-zone" hidden><span></span></div>
   <script>
     const tabsNode = document.getElementById('tabs');
     const addButton = document.getElementById('tab-add');
@@ -826,33 +970,90 @@ function createTabStripMarkup() {
     document.getElementById('find-next').addEventListener('click', () => window.fieldTabs.findStep(true));
     document.getElementById('find-close').addEventListener('click', () => window.fieldTabs.findClose());
 
+    const dropZone = document.getElementById('drop-zone');
+    const STRIP_HEIGHT = ${TAB_STRIP_HEIGHT};
+    const DIVIDER_WIDTH = ${tabPanes.DIVIDER_WIDTH};
+    // A drag in progress, and the state that arrived during it: rebuilding #tabs mid-drag would drop
+    // the pointer capture, so render() waits until the drag ends.
+    let drag = null;
+    let pendingState = null;
+    let suppressClick = false;
+    let lastState = null;
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function tabHtml(tab) {
+      const title = escapeHtml(tab.title || 'Welcome');
+      const classes = (tab.active ? ' active' : tab.shown ? ' shown' : '') + (tab.utility ? ' utility' : '');
+      return '<button type="button" class="tab' + classes + '" data-tab-id="' + escapeHtml(tab.id) +
+        '" title="' + title + '" aria-pressed="' + (tab.active ? 'true' : 'false') + '">' +
+        '<span class="tab-label">' + title + '</span>' +
+        '<span class="tab-close" data-tab-close="' + escapeHtml(tab.id) + '" aria-label="Close ' + title + '">&times;</span>' +
+        '</button>';
+    }
+
+    // Cut the strip's bottom band away under each showing tab (clipped to its group, which may be
+    // scrolled), so the page beneath shows through. While a tab is dragged the band is whole.
+    function markHoles() {
+      if (!document.body.classList.contains('joined')) return;
+      const spans = drag ? [] : Array.from(tabsNode.querySelectorAll('.tab.active, .tab.shown')).map((node) => {
+        const rect = node.getBoundingClientRect();
+        const clip = node.closest('.tab-group').getBoundingClientRect();
+        return [Math.max(rect.left, clip.left), Math.min(rect.right, clip.right)];
+      }).filter(([left, right]) => right - left > 1).sort((a, b) => a[0] - b[0]);
+      if (!spans.length) {
+        tabStrip.style.removeProperty('--holes');
+        return;
+      }
+      const stops = ['#000 0px'];
+      for (const [left, right] of spans) {
+        stops.push('#000 ' + left + 'px', 'transparent ' + left + 'px', 'transparent ' + right + 'px', '#000 ' + right + 'px');
+      }
+      tabStrip.style.setProperty('--holes', 'linear-gradient(to right, ' + stops.join(', ') + ')');
+    }
+    tabsNode.addEventListener('scroll', markHoles, true);
+
+    // Split, each pane's tabs sit in a group above it: the left group as wide as the left pane (less
+    // the strip's inset for the window controls), the right group starting over the right pane.
     function render(state) {
+      if (drag) {
+        pendingState = state;
+        return;
+      }
+      lastState = state;
       renderPageTools(state?.page || null);
       const tabs = Array.isArray(state?.tabs) ? state.tabs : [];
       welcomeOpen = tabs.some((tab) => tab.welcome);
       addButton.hidden = welcomeOpen;
       addButton.disabled = welcomeOpen;
-      tabsNode.innerHTML = tabs.map((tab) => {
-        const title = String(tab.title || 'Welcome')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-        const activeClass = (tab.active ? ' active' : '') + (tab.utility ? ' utility' : '');
-        return \`
-          <button type="button" class="tab\${activeClass}" data-tab-id="\${tab.id}" title="\${title}" aria-pressed="\${tab.active ? 'true' : 'false'}">
-            <span class="tab-label">\${title}</span>
-            <span class="tab-close" data-tab-close="\${tab.id}" aria-label="Close \${title}">&times;</span>
-          </button>
-        \`;
+      const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+      const groups = state?.panes?.split ? state.panes.groups : [{ tabIds: tabs.map((tab) => tab.id) }];
+      const inset = tabsNode.getBoundingClientRect().left;
+      tabsNode.innerHTML = groups.map((group, index) => {
+        const side = groups.length === 2 ? (index === 0 ? ' left' : ' right') : '';
+        const style = groups.length === 2 && index === 0
+          ? ' style="width:' + Math.max(0, group.x + group.width - inset) + 'px"'
+          : '';
+        const tabsHtml = group.tabIds.map((id) => byId.get(id)).filter(Boolean).map(tabHtml).join('');
+        return '<div class="tab-group' + side + '" data-group="' + index + '"' + style + '>' + tabsHtml + '</div>';
       }).join('');
 
       tabsNode.querySelectorAll('[data-tab-id]').forEach((node) => {
         node.addEventListener('click', (event) => {
           const closeNode = event.target.closest('[data-tab-close]');
-          if (closeNode) return;
+          if (closeNode || suppressClick) return;
           window.fieldTabs.activateTab(node.getAttribute('data-tab-id'));
+        });
+        node.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          window.fieldTabs.tabMenu(node.getAttribute('data-tab-id'));
         });
       });
 
@@ -863,7 +1064,139 @@ function createTabStripMarkup() {
           window.fieldTabs.closeTab(node.getAttribute('data-tab-close'));
         });
       });
+      markHoles();
     }
+    window.addEventListener('resize', () => {
+      if (!drag && lastState) render(lastState);
+    });
+
+    // Drag a tab along the strip to reorder it, into the other pane's group to move it there, or down
+    // out of the strip onto the left or right half of the page to show it on that side. For as long
+    // as a tab is pressed this view covers the whole window (the main process grows it, see
+    // setStripExpanded), so the pointer never leaves it, however fast it moves.
+    const DRAG_THRESHOLD = 5;
+    function groupNodes() {
+      return Array.from(tabsNode.querySelectorAll('.tab-group'));
+    }
+    function clearDropMarks() {
+      tabsNode.querySelectorAll('.drop-before, .drop-after')
+        .forEach((node) => node.classList.remove('drop-before', 'drop-after'));
+    }
+    // Where the dragged tab would land: below the strip, a side of the window; in it, a group and the
+    // index of the tab it would sit before in that group (its length for the end).
+    function dropTarget(clientX, clientY) {
+      if (clientY > STRIP_HEIGHT + 4) return { side: clientX < window.innerWidth / 2 ? 'left' : 'right' };
+      const groupsEls = groupNodes();
+      let group = 0;
+      if (groupsEls.length === 2 && clientX >= groupsEls[1].getBoundingClientRect().left - DIVIDER_WIDTH / 2) group = 1;
+      const nodes = Array.from(groupsEls[group].querySelectorAll('[data-tab-id]'));
+      let index = nodes.length;
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (nodes[i] === drag.node) continue;
+        const rect = nodes[i].getBoundingClientRect();
+        if (clientX < rect.left + rect.width / 2) { index = i; break; }
+      }
+      return { group, index, nodes };
+    }
+    function showDropZone(side) {
+      dropZone.hidden = !side;
+      if (!side) return;
+      const split = !!lastState?.panes?.split;
+      dropZone.className = side;
+      dropZone.firstElementChild.textContent = split
+        ? (side === 'left' ? 'Move to the left' : 'Move to the right')
+        : (side === 'left' ? 'Split left' : 'Split right');
+    }
+    function endDrag(commit, event) {
+      const finished = drag;
+      drag = null;
+      if (!finished) return;
+      document.body.classList.remove('dragging-tab');
+      finished.node.classList.remove('dragging', 'out');
+      finished.node.style.transform = '';
+      clearDropMarks();
+      showDropZone(null);
+      try { finished.node.releasePointerCapture(finished.pointerId); } catch (_) {}
+      if (finished.moved) {
+        // The click that follows this pointerup belongs to the drag, not to "activate this tab".
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+      }
+      const target = finished.target;
+      if (commit && finished.moved && target) {
+        if (target.side) window.fieldTabs.splitTab(finished.id, target.side);
+        else window.fieldTabs.moveTab(finished.id, target.group, target.index);
+      }
+      window.fieldTabs.dragTab('end');
+      if (pendingState) {
+        const state = pendingState;
+        pendingState = null;
+        render(state);
+      } else {
+        markHoles();
+      }
+    }
+    tabsNode.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || drag) return;
+      const node = event.target.closest('[data-tab-id]');
+      if (!node || event.target.closest('[data-tab-close]')) return;
+      drag = {
+        id: node.getAttribute('data-tab-id'),
+        node,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+        target: null,
+      };
+      node.setPointerCapture(event.pointerId);
+      window.fieldTabs.dragTab('start');
+    });
+    document.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      // A release this page never saw (the button is up): end the drag rather than leave the
+      // expanded strip lying over the window.
+      if (event.buttons === 0) {
+        endDrag(false, event);
+        return;
+      }
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        drag.moved = true;
+        document.body.classList.add('dragging-tab');
+        drag.node.classList.add('dragging');
+        markHoles();
+      }
+      clearDropMarks();
+      const target = dropTarget(event.clientX, event.clientY);
+      drag.target = target;
+      if (target.side) {
+        drag.node.classList.add('out');
+        drag.node.style.transform = '';
+        showDropZone(target.side);
+        return;
+      }
+      showDropZone(null);
+      drag.node.classList.remove('out');
+      drag.node.style.transform = 'translateX(' + dx + 'px)';
+      const nodes = target.nodes;
+      const from = nodes.indexOf(drag.node);
+      if (from >= 0 && (target.index === from || target.index === from + 1)) return;
+      if (target.index < nodes.length) nodes[target.index].classList.add('drop-before');
+      else if (nodes.length) nodes[nodes.length - 1].classList.add('drop-after');
+    });
+    document.addEventListener('pointerup', (event) => {
+      if (drag && event.pointerId === drag.pointerId) endDrag(true, event);
+    });
+    document.addEventListener('pointercancel', (event) => {
+      if (drag && event.pointerId === drag.pointerId) endDrag(false, event);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (drag && event.key === 'Escape') endDrag(false, null);
+    });
+    window.addEventListener('blur', () => endDrag(false, null));
 
     addButton.addEventListener('click', () => {
       if (welcomeOpen) return;
@@ -925,8 +1258,9 @@ function createTabStripMarkup() {
     });
     document.body.addEventListener('mouseenter', () => window.fieldTabs.revealTabs());
     document.body.addEventListener('mouseleave', () => {
-      if (remoteForm.hidden) window.fieldTabs.hideTabs();
+      if (remoteForm.hidden && !drag) window.fieldTabs.hideTabs();
     });
+    document.fonts?.ready?.then(markHoles);
     window.fieldTabs.onState(render);
     window.fieldTabs.ready();
   </script>
@@ -955,6 +1289,88 @@ function createTabRevealMarkup() {
   <script>
     document.body.addEventListener('mouseenter', () => window.fieldTabs.revealTabs());
     document.body.addEventListener('mousemove', () => window.fieldTabs.revealTabs());
+  </script>
+</body>
+</html>`;
+}
+
+// The bar between the two panes of a split view. Pressed, the view grows to cover both panes (see
+// onDividerDrag), so the drag keeps the pointer however fast it moves, and draws the bar where the
+// main process says it now is; let go, it shrinks back to the bar. A double-click puts the bar back
+// in the middle.
+function createPaneDividerMarkup() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      cursor: col-resize;
+      user-select: none;
+    }
+    #bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: ${TAB_STRIP_BACKGROUND};
+    }
+    #bar::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2px;
+      height: 32px;
+      margin: -16px 0 0 -1px;
+      border-radius: 1px;
+      background: rgba(173, 173, 173, 0.35);
+    }
+    body:hover #bar, body.dragging #bar {
+      background: #3b3d43;
+    }
+    body.dragging #bar {
+      width: ${tabPanes.DIVIDER_WIDTH}px;
+    }
+  </style>
+</head>
+<body>
+  <div id="bar"></div>
+  <script>
+    const bar = document.getElementById('bar');
+    let pointerId = null;
+    window.fieldTabs.onDividerAt((at) => {
+      document.body.classList.toggle('dragging', !!at);
+      bar.style.left = at ? at.x + 'px' : '0';
+    });
+    document.body.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      pointerId = event.pointerId;
+      document.body.setPointerCapture(pointerId);
+      window.fieldTabs.dragDivider('start');
+    });
+    const end = (event) => {
+      if (pointerId === null || (event && event.pointerId !== pointerId)) return;
+      pointerId = null;
+      window.fieldTabs.dragDivider('end');
+    };
+    document.body.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== pointerId) return;
+      // A release this page never saw: stop, rather than leave the bar covering both panes.
+      if (event.buttons === 0) end(event);
+      else window.fieldTabs.dragDivider('move');
+    });
+    document.body.addEventListener('pointerup', end);
+    document.body.addEventListener('pointercancel', end);
+    window.addEventListener('blur', () => end(null));
+    document.body.addEventListener('dblclick', () => window.fieldTabs.dragDivider('reset'));
   </script>
 </body>
 </html>`;
@@ -1233,8 +1649,13 @@ function createMainWindow() {
       sandbox: false,
     },
   });
-  setViewBackground(tabStripView);
-  const tabStripUrl = `data:text/html;charset=UTF-8,${encodeURIComponent(createTabStripMarkup())}`;
+  // Transparent: the strip's page paints its own bar, and while a tab is pressed the view covers the
+  // window (setStripExpanded) with the pages showing through.
+  setViewBackground(tabStripView, "#00000000");
+  // Pages run up under the strip's bottom band, so a showing tab joins its page. A capture window
+  // (CAPTURE_SIZE) keeps the page exactly the size asked for, below the strip.
+  const tabJoin = CAPTURE_SIZE ? 0 : TAB_STRIP_JOIN;
+  const tabStripUrl = `data:text/html;charset=UTF-8,${encodeURIComponent(createTabStripMarkup({ join: tabJoin }))}`;
   win.contentView.addChildView(tabStripView);
   tabStripView.webContents.loadURL(tabStripUrl, {
     baseURLForDataURL: TAB_STRIP_ASSET_BASE_URL,
@@ -1254,11 +1675,41 @@ function createMainWindow() {
     baseURLForDataURL: TAB_STRIP_ASSET_BASE_URL,
   });
 
+  // Split view's divider, attached only while the window is split. Its page draws the bar; the view
+  // itself is transparent, because while the bar is dragged it covers both panes.
+  const chromeView = (markup, background) => {
+    const view = new WebContentsView({
+      webPreferences: {
+        preload: TAB_STRIP_PRELOAD,
+        contextIsolation: true,
+        sandbox: false,
+      },
+    });
+    setViewBackground(view, background);
+    view.webContents.loadURL(`data:text/html;charset=UTF-8,${encodeURIComponent(markup)}`, {
+      baseURLForDataURL: TAB_STRIP_ASSET_BASE_URL,
+    });
+    return view;
+  };
+  const dividerView = chromeView(createPaneDividerMarkup(), "#00000000");
+  let dividerAttached = false;
+  // While the divider or a tab is pressed, its view covers the whole content area (transparent but
+  // for what it draws), so the pointer cannot leave it and every move and the release arrive there.
+  let dividerDragging = false;
+  let stripExpanded = false;
+
   let nextTabId = 0;
   let nextRemoteSessionId = 0;
   const tabs = [];
   const remoteSessions = new Map();
+  // Which tabs are showing: one, or two side by side (tab-panes.cjs). `activeTabId` is the focused
+  // one — the tab the strip's find bar, back/forward and the window title follow.
+  const panes = tabPanes.createPanes();
   let activeTabId = null;
+  const syncActiveTabId = () => {
+    activeTabId = tabPanes.focusedTabId(panes);
+  };
+  const isShownTab = (tab) => !!tab && tabPanes.isShown(panes, tab.id);
   let tabStripRevealedInFullScreen = false;
 
   const currentBounds = () => {
@@ -1304,7 +1755,8 @@ function createMainWindow() {
         tabId: dead.id,
         url: dead.url,
       });
-      if (activeTabId === dead.id) activeTabId = null;
+      tabPanes.removeTab(panes, dead.id);
+      syncActiveTabId();
     }
   };
 
@@ -1401,16 +1853,34 @@ function createMainWindow() {
   const sendTabState = ({ focusFind = false } = {}) => {
     if (tabStripView.webContents.isDestroyed()) return;
     tabStripView.webContents.send("tabs-state", {
-      tabs: tabs.map((tab) => ({
-        id: tab.id,
-        title: tab.title,
-        active: tab.id === activeTabId,
-        welcome: !tab.remoteOrigin && isWelcomeUrl(tab.url),
-        utility: isUtilityUrl(tab.url),
-      })),
+      // In strip order: the left group's tabs, then the right group's.
+      tabs: tabPanes.allTabIds(panes)
+        .map((id) => tabs.find((tab) => tab.id === id))
+        .filter(Boolean)
+        .map((tab) => ({
+          id: tab.id,
+          title: tab.title,
+          active: tab.id === activeTabId,
+          shown: isShownTab(tab),
+          welcome: !tab.remoteOrigin && isWelcomeUrl(tab.url),
+          utility: isUtilityUrl(tab.url),
+        })),
       activeTabId,
+      panes: paneState(),
       page: pageToolsState(activeTab(), focusFind),
     });
+  };
+
+  // What the strip needs to put each group's tabs above its pane: the panes' extents in the window.
+  const paneState = () => {
+    if (!tabPanes.isSplit(panes)) return { split: false, focused: 0 };
+    const { width, height } = currentBounds();
+    const placed = tabPanes.layout(panes, { width, height }).panes;
+    return {
+      split: true,
+      focused: panes.focused,
+      groups: panes.groups.map((tabIds, index) => ({ tabIds, x: placed[index].x, width: placed[index].width })),
+    };
   };
 
   const syncWindowTitle = () => {
@@ -1421,36 +1891,62 @@ function createMainWindow() {
   const isTabStripVisible = () =>
     !win.isFullScreen() || tabStripRevealedInFullScreen;
 
+  // The strip and the reveal zone sit over the pages, and the divider over the gap between them.
+  // Views are re-stacked only when that order has to change (a page was attached, the strip shown or
+  // hidden, the divider added or removed): taking a view out and putting it back drops a press in
+  // progress, which is what made a dragged divider let go as soon as the pointer left it.
+  let chromeOrder = null;
   const ensureChromeOnTop = () => {
-    try {
-      win.contentView.removeChildView(tabStripView);
-    } catch (_) {
-      // View is either not attached yet or already on top.
+    const order = `${isTabStripVisible()}|${dividerAttached}`;
+    if (order === chromeOrder) return;
+    chromeOrder = order;
+    for (const view of [dividerView, tabStripView, tabRevealView]) {
+      try {
+        win.contentView.removeChildView(view);
+      } catch (_) {
+        // Not attached.
+      }
     }
-    try {
-      win.contentView.removeChildView(tabRevealView);
-    } catch (_) {
-      // View is either not attached yet or already on top.
-    }
+    if (dividerAttached) win.contentView.addChildView(dividerView);
     // A hidden strip must be detached, not just shrunk to zero height: a WebContentsView keeps
     // answering the window's drag hit-test with its last `-webkit-app-region: drag` rectangle
     // while it stays attached, so in full screen the top TAB_STRIP_HEIGHT pixels of the canvas
     // went dead. Detaching it unregisters that drag region.
-    if (isTabStripVisible()) {
-      win.contentView.addChildView(tabStripView);
-    }
+    if (isTabStripVisible()) win.contentView.addChildView(tabStripView);
     win.contentView.addChildView(tabRevealView);
   };
+
+  // Attach the shown tabs' views and detach the rest. A detached page stops painting, which is
+  // what keeps a window of many documents cheap.
+  const syncShownViews = () => {
+    for (const tab of tabs) {
+      const shown = isShownTab(tab);
+      if (shown === !!tab.attached) continue;
+      try {
+        if (shown) win.contentView.addChildView(tab.view);
+        else win.contentView.removeChildView(tab.view);
+      } catch (_) {
+        // Already in that state.
+      }
+      tab.attached = shown;
+      // A newly attached page went on top of the strip and the divider.
+      if (shown) chromeOrder = null;
+    }
+    dividerAttached = tabPanes.isSplit(panes);
+    if (!dividerAttached) dividerDragging = false;
+  };
+
+  const contentTop = () => (isTabStripVisible() ? TAB_STRIP_HEIGHT - tabJoin : 0);
 
   const applyLayout = () => {
     const { width, height } = currentBounds();
     const stripVisible = isTabStripVisible();
-    const tabOffset = stripVisible ? TAB_STRIP_HEIGHT : 0;
+    const tabOffset = contentTop();
     tabStripView.setBounds({
       x: 0,
       y: 0,
       width,
-      height: stripVisible ? TAB_STRIP_HEIGHT : 0,
+      height: stripVisible ? (stripExpanded ? height : TAB_STRIP_HEIGHT) : 0,
     });
     tabRevealView.setBounds({
       x: 0,
@@ -1458,15 +1954,39 @@ function createMainWindow() {
       width,
       height: stripVisible ? 0 : TAB_STRIP_REVEAL_ZONE_HEIGHT,
     });
-    const tab = activeTab();
-    if (!tab) return;
-    tab.view.setBounds({
-      x: 0,
-      y: tabOffset,
-      width,
-      height: Math.max(0, height - tabOffset),
-    });
+    const placed = tabPanes.layout(panes, { width, height, top: tabOffset });
+    for (const pane of placed.panes) {
+      const tab = tabs.find((candidate) => candidate.id === pane.tabId);
+      if (!tab) continue;
+      tab.view.setBounds({ x: pane.x, y: pane.y, width: pane.width, height: pane.height });
+    }
+    // Tell each page how much of its top the strip now covers (field-preload.js, chromeInsetTop).
+    const covered = stripVisible ? tabJoin : 0;
+    for (const tab of tabs) sendChromeInset(tab, covered);
+    if (placed.divider) {
+      dividerView.setBounds(dividerDragging
+        ? { x: 0, y: placed.divider.y, width, height: placed.divider.height }
+        : placed.divider);
+      if (!dividerView.webContents.isDestroyed()) {
+        dividerView.webContents.send("divider-at", dividerDragging ? { x: placed.divider.x } : null);
+      }
+    }
     ensureChromeOnTop();
+  };
+
+  const sendChromeInset = (tab, covered, force = false) => {
+    if (!force && tab.chromeInset === covered) return;
+    const contents = liveContents(tab);
+    if (!contents) return;
+    tab.chromeInset = covered;
+    contents.send("field4-chrome-inset", covered);
+  };
+
+  // A tab pressed in the strip: the strip covers the window until it is let go.
+  const setStripExpanded = (expanded) => {
+    if (stripExpanded === expanded) return;
+    stripExpanded = expanded;
+    applyLayout();
   };
 
   const maybeOpenDevTools = (tab) => {
@@ -1483,37 +2003,72 @@ function createMainWindow() {
     if (!next) return;
 
     const previous = activeTab();
-    if (previous && previous !== next) {
-      try {
-        win.contentView.removeChildView(previous.view);
-      } catch (_) {
-        // The previous view may already be detached.
-      }
-    }
-
-    activeTabId = next.id;
+    tabPanes.showTab(panes, next.id);
+    syncActiveTabId();
     diagnosticLog("tab-activated", {
       windowId: win.id,
       previousTabId: previous?.id || null,
       tabId: next.id,
       webContentsId: contentsId(next),
       url: contentsUrl(next),
+      shownTabIds: panes.shown.slice(),
     });
+    showPanes();
+  };
 
-    try {
-      win.contentView.removeChildView(next.view);
-    } catch (_) {
-      // The next view is not attached yet.
-    }
-    win.contentView.addChildView(next.view);
-    ensureChromeOnTop();
+  // After `panes` changed: attach and place the shown views, update the strip and title, and give
+  // the focused page the keyboard.
+  const showPanes = ({ focus = true } = {}) => {
+    syncShownViews();
     applyLayout();
     syncWindowTitle();
     sendTabState();
+    const next = activeTab();
     maybeOpenDevTools(next);
-    setImmediate(() => {
-      liveContents(next)?.focus();
-    });
+    if (focus && next) {
+      setImmediate(() => {
+        liveContents(next)?.focus();
+      });
+    }
+  };
+
+  const splitTabTo = (tabId, side) => {
+    reapDeadTabs();
+    if (!tabPanes.splitTab(panes, tabId, side)) return;
+    syncActiveTabId();
+    diagnosticLog("tab-split", { windowId: win.id, tabId, side, groups: panes.groups, shownTabIds: panes.shown.slice() });
+    showPanes();
+  };
+
+  const unsplitPanes = () => {
+    if (!tabPanes.isSplit(panes)) return;
+    tabPanes.unsplit(panes);
+    syncActiveTabId();
+    diagnosticLog("tab-unsplit", { windowId: win.id, tabId: activeTabId });
+    showPanes();
+  };
+
+  // A tab dropped in the strip: reordered within its group, or moved into the other one.
+  const moveTab = (tabId, group, index) => {
+    const shownBefore = panes.shown.join("|");
+    if (!tabPanes.moveTab(panes, tabId, Math.floor(Number(group) || 0), Number(index))) return;
+    syncActiveTabId();
+    if (panes.shown.join("|") === shownBefore) {
+      sendTabState();
+      return;
+    }
+    diagnosticLog("tab-moved-group", { windowId: win.id, tabId, groups: panes.groups, shownTabIds: panes.shown.slice() });
+    showPanes();
+  };
+
+  // A page clicked or typed in becomes the focused pane.
+  const focusShownTab = (tab) => {
+    const index = tabPanes.paneOf(panes, tab.id);
+    if (index < 0 || index === panes.focused) return;
+    tabPanes.focusPane(panes, index);
+    syncActiveTabId();
+    syncWindowTitle();
+    sendTabState();
   };
 
   const closeTab = (tabId) => {
@@ -1538,7 +2093,7 @@ function createMainWindow() {
       return;
     }
 
-    const wasActive = activeTabId === tabId;
+    const wasShown = isShownTab(tab);
     tabs.splice(index, 1);
 
     try {
@@ -1546,19 +2101,21 @@ function createMainWindow() {
     } catch (_) {
       // The tab may be inactive.
     }
+    tab.attached = false;
     liveContents(tab)?.destroy();
 
-    if (!wasActive) {
+    // Its pane shows a neighbour from the same group; a side's last tab ends the split.
+    tabPanes.removeTab(panes, tabId);
+    syncActiveTabId();
+    if (!wasShown) {
       sendTabState();
       return;
     }
-
-    const replacement = tabs[index] || tabs[index - 1] || tabs[0];
-    if (replacement) {
-      activateTab(replacement.id);
-    } else {
-      openTab(welcomeUrl);
+    if (activeTabId) {
+      showPanes();
+      return;
     }
+    openTab(welcomeUrl);
   };
 
   const openTab = (
@@ -1768,12 +2325,15 @@ function createMainWindow() {
       event.preventDefault();
       closeFind(tab);
     });
+    tab.view.webContents.on("focus", () => focusShownTab(tab));
     tab.view.webContents.on("did-navigate-in-page", (_event, url) => {
       diagnosticLog("tab-did-navigate-in-page", tabDetails({ targetUrl: url }));
       updateTitle(url);
     });
     tab.view.webContents.on("dom-ready", () => {
       diagnosticLog("tab-dom-ready", tabDetails());
+      // A new page starts knowing nothing of the strip over it.
+      sendChromeInset(tab, isTabStripVisible() ? tabJoin : 0, true);
     });
     tab.view.webContents.on("did-finish-load", () => {
       diagnosticLog("tab-did-finish-load", tabDetails());
@@ -1846,6 +2406,7 @@ function createMainWindow() {
     );
 
     tabs.push(tab);
+    tabPanes.addTab(panes, tab.id);
     if (activate) {
       activateTab(tab.id);
     } else {
@@ -1901,6 +2462,9 @@ function createMainWindow() {
       tabId: tab.id,
       webContentsId: event.sender.id,
       active: tab.id === activeTabId,
+      // In split view two tabs are visible; `active` is the focused one, `pane` says which side.
+      visible: isShownTab(tab),
+      pane: tabPanes.paneName(panes, tab.id),
       title: tab.title,
       url: contentsUrl(tab),
       document: (() => {
@@ -2059,6 +2623,69 @@ function createMainWindow() {
   const onTabsReady = onlyFromStrip(() => sendTabState());
   const onTabActivate = onlyFromStrip((tabId) => activateTab(tabId));
   const onTabClose = onlyFromStrip((tabId) => closeTab(tabId));
+  const onTabMove = onlyFromStrip((tabId, group, index) => moveTab(tabId, group, index));
+  const onTabSplit = onlyFromStrip((tabId, side) => splitTabTo(tabId, side === "left" ? "left" : "right"));
+  const onTabDrag = onlyFromStrip((phase) => setStripExpanded(phase === "start"));
+
+  const onTabMenu = onlyFromStrip((tabId) => {
+    const tab = tabs.find((candidate) => candidate.id === tabId);
+    if (!tab) return;
+    const split = tabPanes.isSplit(panes);
+    const group = tabPanes.groupOf(panes, tabId);
+    // Unsplit, a tab can leave for a side of its own only if another tab stays behind.
+    const canSplit = split || tabs.length > 1;
+    const template = [
+      {
+        label: split ? "Move to Left Pane" : "Split Left",
+        enabled: canSplit && !(split && group === 0),
+        click: () => splitTabTo(tabId, "left"),
+      },
+      {
+        label: split ? "Move to Right Pane" : "Split Right",
+        enabled: canSplit && !(split && group === 1),
+        click: () => splitTabTo(tabId, "right"),
+      },
+    ];
+    if (split) {
+      template.push({ label: "Close Split View", click: () => unsplitPanes() });
+    }
+    template.push({ type: "separator" }, { label: "Close Tab", click: () => closeTab(tabId) });
+    Menu.buildFromTemplate(template).popup({ window: win });
+  });
+
+  // Pressing the divider grows its view over both panes (applyLayout, while `dividerDragging`) so the
+  // drag cannot lose the pointer; moves arrive at pointer rate, and the panes are placed at most once
+  // per turn of the event loop. The position is the cursor's own.
+  let dividerLayoutQueued = false;
+  const onDividerDrag = (event, phase) => {
+    if (event.sender !== dividerView.webContents || !tabPanes.isSplit(panes)) return;
+    if (phase === "start") {
+      dividerDragging = true;
+      applyLayout();
+      return;
+    }
+    if (phase === "reset") {
+      tabPanes.setRatio(panes, 0.5);
+    } else if (phase === "move" || phase === "end") {
+      const x = screen.getCursorScreenPoint().x - win.getContentBounds().x;
+      tabPanes.setRatio(panes, tabPanes.ratioAt(x, currentBounds().width));
+      if (phase === "end") dividerDragging = false;
+    } else {
+      return;
+    }
+    if (phase === "end" || phase === "reset") {
+      applyLayout();
+      sendTabState();
+      return;
+    }
+    if (dividerLayoutQueued) return;
+    dividerLayoutQueued = true;
+    setImmediate(() => {
+      dividerLayoutQueued = false;
+      applyLayout();
+      sendTabState();
+    });
+  };
   const onOpenWelcomeTab = onlyFromStrip(() => {
     const existing = tabs.find((tab) => !tab.remoteOrigin && isWelcomeUrl(tab.url));
     if (existing) {
@@ -2178,8 +2805,11 @@ function createMainWindow() {
       return null;
     }
   };
+  // A tab that is showing, in either pane of a split, may capture itself and reach its live frames;
+  // a hidden tab may not.
+  const shownTabFor = (sender) => tabs.find((tab) => isShownTab(tab) && liveContents(tab) === sender) || null;
   const onHistoryCaptureWindow = async (event) => {
-    const tab = activeTab();
+    const tab = shownTabFor(event.sender);
     const contents = liveContents(tab);
     if (!contents || event.sender !== contents) return null;
     const payload =
@@ -2193,12 +2823,12 @@ function createMainWindow() {
   // channel to one iframe and gives it a unique name; Electron resolves that name again in its
   // frame tree. No independently launched capture page or remote debugging port is involved.
   const onLiveOutputIframe = async (event, request) => {
-    const tab = activeTab();
+    const tab = shownTabFor(event.sender);
     const contents = liveContents(tab);
     if (!contents || event.sender !== contents ||
         event.senderFrame?.routingId !== contents.mainFrame.routingId ||
         event.senderFrame?.processId !== contents.mainFrame.processId) {
-      throw new Error("The requesting Field tab is no longer active");
+      throw new Error("The requesting Field tab is no longer visible");
     }
     if (!request || typeof request.id !== "string" ||
         request.frameName !== `field-live-iframe-${request.id}`) {
@@ -2341,6 +2971,11 @@ function createMainWindow() {
   ipcMain.on("field4-tabs-ready", onTabsReady);
   ipcMain.on("field4-tabs-activate", onTabActivate);
   ipcMain.on("field4-tabs-close", onTabClose);
+  ipcMain.on("field4-tabs-move", onTabMove);
+  ipcMain.on("field4-tabs-split", onTabSplit);
+  ipcMain.on("field4-tabs-drag", onTabDrag);
+  ipcMain.on("field4-tabs-menu", onTabMenu);
+  ipcMain.on("field4-tabs-divider", onDividerDrag);
   ipcMain.on("field4-tabs-open-welcome", onOpenWelcomeTab);
   ipcMain.handle("field4-tabs-open-remote", onOpenRemoteTab);
   ipcMain.handle("field4-tabs-discover-remote", onDiscoverRemoteFields);
@@ -2360,11 +2995,11 @@ function createMainWindow() {
   ipcMain.removeHandler("field4-web-profile");
   ipcMain.handle("field4-web-profile", (event, request) => {
     // Only a Field page (never a remote tab or a framed site) may reach a profile's cookies.
-    const tab = activeTab();
+    const tab = shownTabFor(event.sender);
     const contents = liveContents(tab);
     if (!contents || event.sender !== contents || tab.remoteOrigin ||
         event.senderFrame?.routingId !== contents.mainFrame.routingId) {
-      throw new Error("Web profiles answer only the active Field tab");
+      throw new Error("Web profiles answer only a visible Field tab");
     }
     return require("./web-profiles.cjs").handleProfileRequest(request, event.sender, {
       session,
@@ -2400,6 +3035,11 @@ function createMainWindow() {
     ipcMain.removeListener("field4-tabs-ready", onTabsReady);
     ipcMain.removeListener("field4-tabs-activate", onTabActivate);
     ipcMain.removeListener("field4-tabs-close", onTabClose);
+    ipcMain.removeListener("field4-tabs-move", onTabMove);
+    ipcMain.removeListener("field4-tabs-split", onTabSplit);
+    ipcMain.removeListener("field4-tabs-drag", onTabDrag);
+    ipcMain.removeListener("field4-tabs-menu", onTabMenu);
+    ipcMain.removeListener("field4-tabs-divider", onDividerDrag);
     ipcMain.removeListener("field4-tabs-open-welcome", onOpenWelcomeTab);
     ipcMain.removeHandler("field4-tabs-open-remote");
     ipcMain.removeHandler("field4-tabs-discover-remote");

@@ -1,5 +1,7 @@
 # Follow-up prose
 
+> Historical handoff. The rewrite-guard and graph-fit prose follow-ups were resolved in December 2026. The tool-throughput observation below remains an unimplemented optimization idea.
+
 - dev_docs/FN_REWRITE_SELF_BOX_REENTRY.md and the introductory FunctionRewriteKotlin.kt KDoc
   describe the older second-hydration guard. SourceBackedFnRewriteNumberExpression.hydrate now
   first checks BoxBodyRun.isRunning and throws SourceBackedBlockDuringOwnBody. Add a current

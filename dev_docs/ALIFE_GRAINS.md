@@ -33,7 +33,9 @@ the method description; nothing copied.
   their own channel.
 - Short clips (<1 s) show "0:00" in the audio player; the breeder's random gen-0 children are often
   that short.
-- Kotlin daemon OOM on a cold worktree: pass a distinct `-Pkotlin.daemon.jvmargs=-Xmx13g`.
+- The original cold-worktree run hit a Kotlin daemon OOM and used a larger private daemon. Treat
+  that as a historical diagnosis; inspect the current error and available memory before changing
+  daemon settings.
 
 ## Follow-up pass (2026-11-11, branch claude/grains-next-641cc6)
 Worked the page's "next builds" list. Done:

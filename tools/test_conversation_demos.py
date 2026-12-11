@@ -10,9 +10,8 @@ function packager's check was failing on main):
   `tools/package_stackauto_conversation.py` and `tools/package_function_conversation.py` build each public page's listings, transcript pages,
   images and downloads from the recorded sessions.
 
-The packagers render transcripts with Python-Markdown, which comes with the `docs` dependency group
-and not with `backdoor`, the group `checkPythonTools` runs under; so they are checked through
-`uv run --group docs`, the way the docs build runs them.
+The packagers render transcripts with Python-Markdown, so they run with the
+`landing` dependency group used by merge regeneration.
 
 Run directly with:  uv run --project . --group backdoor python -m unittest tools.test_conversation_demos
 """
@@ -65,17 +64,17 @@ class ConversationDemoTest(unittest.TestCase):
     def run_check(self, command: list[str]) -> subprocess.CompletedProcess:
         return subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True, timeout=600)
 
-    def docs_python(self, script: str) -> subprocess.CompletedProcess:
+    def landing_python(self, script: str) -> subprocess.CompletedProcess:
         uv = os.environ.get("UV") or shutil.which("uv")
-        self.assertIsNotNone(uv, "uv is needed to run the packagers under the docs dependency group")
-        return self.run_check([uv, "run", "--project", ".", "--group", "docs", "--frozen", "python", script, "--check"])
+        self.assertIsNotNone(uv, "uv is needed to run the packagers under the landing dependency group")
+        return self.run_check([uv, "run", "--project", ".", "--group", "landing", "--frozen", "python", script, "--check"])
 
     def test_stacksl_documents_agree_with_their_sources(self):
         result = self.run_check([sys.executable, "tools/stacksl_conversation_documents.py", "--check"])
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_the_stacksl_page_matches_its_recorded_sessions(self):
-        result = self.docs_python("tools/package_stacksl_conversation.py")
+        result = self.landing_python("tools/package_stacksl_conversation.py")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_rectsl_documents_agree_with_their_sources(self):
@@ -87,15 +86,15 @@ class ConversationDemoTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_the_rectsl_page_matches_its_recorded_sessions(self):
-        result = self.docs_python("tools/package_rectsl_conversation.py")
+        result = self.landing_python("tools/package_rectsl_conversation.py")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_the_stackauto_page_matches_its_recorded_session(self):
-        result = self.docs_python("tools/package_stackauto_conversation.py")
+        result = self.landing_python("tools/package_stackauto_conversation.py")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_the_function_page_matches_its_recorded_session(self):
-        result = self.docs_python("tools/package_function_conversation.py")
+        result = self.landing_python("tools/package_function_conversation.py")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
 

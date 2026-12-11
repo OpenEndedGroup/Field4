@@ -139,11 +139,12 @@ object Ai4KotlinAutocomplete {
         val revision = aiProviderConfigRevision()
         activeBridge?.takeIf { bridgeRevision == revision }?.let { return it }
         val fastModel = System.getenv("AFIELD_KOTLIN_AUTOCOMPLETE_MODEL")
-            ?: Ai4ModelDefaults.fastModel()
+            ?: Ai4ModelDefaults.modelFor("ai4.autocomplete")
         return createLlmBridge(
             model = fastModel,
             log = SilentLog,
-            reasoningEffort = LlmReasoningEffort.LOW
+            reasoningEffort = LlmReasoningEffort.LOW,
+            use = "ai4.autocomplete"
         ).also {
             threadByKey.clear()
             activeBridge = it

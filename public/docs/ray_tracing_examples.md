@@ -111,7 +111,7 @@ This is the first complete ray tracing path: raygen -> miss -> closesthit. The s
 Building the acceleration structures is most of the work:
 
 ```diffstatic {data-lang=kotlin}
-val vertices = floatArrayOf(
+val vertices: FloatArray = [
     -0.5f,
     -0.5f,
     0.0f,
@@ -121,7 +121,7 @@ val vertices = floatArrayOf(
     0.0f,
     0.5f,
     0.0f,
-)
+]
 
 val vertexBuffer = VulkanBuffer(
     renderer = renderer,
@@ -229,7 +229,7 @@ val y = -0.2f
 val zNear = 0.0f
 val zFar = 2.3f
 
-val vertices = floatArrayOf(
+val vertices: FloatArray = [
     -half,
     y,
     zNear,
@@ -248,7 +248,7 @@ val vertices = floatArrayOf(
     -half,
     y,
     zFar,
-)
+]
 ```
 
 After those vertices are written into a device-addressable buffer, the BLAS is built as two triangle primitives:

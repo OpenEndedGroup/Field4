@@ -841,12 +841,15 @@ open class Box(val id: String, val output: DefaultOutput = DefaultOutput()) : Ha
             "layers",
             "layerFrames",
             "ai4_auto_name",
+            // A nest panel's view, "list" or "canvas" (src/jsMain/kotlin/afield/app/client/nestList.kt).
+            "nest_view",
             // Restore chat presentation without resending transcripts or executing their boxes.
             "ai4_chat_panel"
         ).map { it.toRegex() }
 
         var ioPersistentProperties = mutableSetOf(
             "contents",
+            "nest_view",
             "frame",
             "name",
             "code",

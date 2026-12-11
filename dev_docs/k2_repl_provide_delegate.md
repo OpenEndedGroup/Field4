@@ -11,7 +11,9 @@ Every `provideDelegate` rung now evaluates, and its trigger turned out to be muc
 
 ## TL;DR
 
-`operator fun provideDelegate` **does not compile in Field's K2 REPL**. Consequently the box idiom
+The investigation below records failures observed before both fixes; its failure tables,
+blast-radius claims, and proposed workaround describe that earlier build, not current behavior.
+`operator fun provideDelegate` **did not compile in Field's K2 REPL**. Consequently the box idiom
 documented at `public/docs/afield_four_graphics.md:787` —
 
 ```kotlin
@@ -26,7 +28,8 @@ patched; `cross-snippet-provideDelegate` — the `by keyCamera(...)` shape, prov
 outside the snippet — is now a *working* rung of `kotlin.repl.provide-delegate`. Since 2026-10-04
 every other rung works too (Defect B), and that test asserts it.
 
-`by` delegation is *not* broken in general. The boundary is exactly `provideDelegate`.
+In the original investigation, ordinary `by` delegation worked; the failing boundary included
+`provideDelegate`. Defect B was subsequently found to have a wider trigger.
 
 There were **two independent causes**, both now fixed. One was Field's (a compiler plugin on the app
 classpath, fixed in that plugin on 2026-10-04); the other was in the vendored Kotlin compiler fork and
@@ -34,7 +37,8 @@ was fixed there on 2026-08-25.
 
 ## The boundary between working and failing
 
-Measured through the real `KotlinInterface2` engine. Every row was observed; none is inferred.
+Measured through the real `KotlinInterface2` engine before the fixes. Every row was observed;
+the failing rows now pass.
 
 | box code | uses `provideDelegate`? | result |
 |---|---|---|

@@ -63,7 +63,7 @@ private data class ToolUseOptions(
     val srcDir: Path = Paths.get("src"),
     val model: String = System.getenv("AFIELD_TOOL_USE_IMPROVEMENT_MODEL")
         ?.takeIf { it.isNotBlank() }
-        ?: afield.ai.models.Ai4ModelDefaults.flagshipModel(),
+        ?: afield.ai.models.Ai4ModelDefaults.modelFor("ai4.tool-use"),
     val dryRun: Boolean = false,
     val verbose: Boolean = false,
     val maxLogFiles: Int = 12,
@@ -159,7 +159,8 @@ fun main(args: Array<String>) {
         }
     }
 
-    val bridge = OpenAiIdeCodexBridge(model = options.model, log = CliLog(options.verbose, transcript))
+    val bridge = OpenAiIdeCodexBridge(runtimeConfig = afield.ai.models.activeAiProviderRuntimeConfig("ai4.tool-use"),
+        model = options.model, log = CliLog(options.verbose, transcript))
     transcript.model = bridge.modelIdentity
     bridge.registerTool(ReplaceInFileRequest::class.java) { _, req ->
         replaceInFile(workspaceRoot, srcDir, overlay, dryRunDiffs, req, options.dryRun, transcript)

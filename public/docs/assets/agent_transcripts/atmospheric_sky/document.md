@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "sunset" "twilight" "space"]}
 ```
 
 ## 1. renderer
@@ -45,8 +45,20 @@ coefficients), one fullscreen triangle beneath the renderer. The physics is `#in
 the camera and the tone mapping are in this box's fragment property. Drag the sliders, or run one of the
 box's preset properties (`sunset`, `twilight`, `space`) to jump there.
 
+From `sunset`
+
+Run this property to move the sky box (its `code`) to sunset.
+
+From `twilight`
+
+Run this property to move the sky box (its `code`) to twilight.
+
+From `space`
+
+Run this property to move the sky box (its `code`) to space.
+
 ```edn [field-box id="atmospheric_sky" role="properties"]
-{"id" "atmospheric_sky" "index" 1 "name" "atmospheric sky" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "atmospheric sky" "_tombstone" false "frame" #afield/rect [400.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "atmospheric_sky_code_.kt" "lines" 42 "characters" 1831 "sha256" "56bfd6ff5b3494ed0fd2970e351c09b7049845c87b6197017a303628b1840755"} {"name" "vertex" "language" "glsl" "path" "atmospheric_sky_vertex_.glsl" "lines" 6 "characters" 227 "sha256" "8f3504d8801a4398f2518ca9de09a3f9f4b72e4eb43044567049caf473214b5a"} {"name" "fragment" "language" "glsl" "path" "atmospheric_sky_fragment_.glsl" "lines" 31 "characters" 1163 "sha256" "4199d44357e6911d8dc0ce582557ebbfcd5385edb86285176144091a9bbae88a"}]}
+{"id" "atmospheric_sky" "index" 1 "name" "atmospheric sky" "parents" ["root" "agent_graphics_context"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "agent_graphics_context"} "name" "atmospheric sky" "_tombstone" false "frame" #afield/rect [400.0 40.0 320.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "atmospheric_sky_code_.kt" "lines" 42 "characters" 1831 "sha256" "56bfd6ff5b3494ed0fd2970e351c09b7049845c87b6197017a303628b1840755"} {"name" "sunset" "language" "text" "lines" 5 "characters" 217 "sha256" "1fd606377023d65360fcf502a8442b0ed1f2ff840f9235f345091f9176539aac"} {"name" "twilight" "language" "text" "lines" 5 "characters" 223 "sha256" "223305f87cd70922f28a801b2563005b2b5e39a05c07d24ac5a0d97a17397d07"} {"name" "space" "language" "text" "lines" 5 "characters" 242 "sha256" "4f7404a642af80f3737b9e6499fc433d2b88ea895247e17c3f42eccd0d1abb72"} {"name" "vertex" "language" "glsl" "path" "atmospheric_sky_vertex_.glsl" "lines" 6 "characters" 227 "sha256" "8f3504d8801a4398f2518ca9de09a3f9f4b72e4eb43044567049caf473214b5a"} {"name" "fragment" "language" "glsl" "path" "atmospheric_sky_fragment_.glsl" "lines" 31 "characters" 1163 "sha256" "4199d44357e6911d8dc0ce582557ebbfcd5385edb86285176144091a9bbae88a"}]}
 ```
 
 ```kotlin [field-property box="atmospheric_sky" name="code" path="atmospheric_sky_code_.kt"]
@@ -92,6 +104,30 @@ controlGroup("Sky") {
 }
 displayOpen("Sky")
 println("atmospheric sky: sun ${view.sunElevation}°, altitude ${view.altitude} km")
+```
+
+```text [field-property box="atmospheric_sky" name="sunset"]
+// Run this property to move the sky box (its `code`) to sunset.
+import afield.graphics.sky.SkyView
+
+skyView.set(SkyView(sunElevation = 2.0, altitude = 3.5, pitch = 5.0, exposure = 4.0))
+println("sky preset: sunset")
+```
+
+```text [field-property box="atmospheric_sky" name="twilight"]
+// Run this property to move the sky box (its `code`) to twilight.
+import afield.graphics.sky.SkyView
+
+skyView.set(SkyView(sunElevation = -4.0, altitude = 3.5, pitch = 5.0, exposure = 40.0))
+println("sky preset: twilight")
+```
+
+```text [field-property box="atmospheric_sky" name="space"]
+// Run this property to move the sky box (its `code`) to space.
+import afield.graphics.sky.SkyView
+
+skyView.set(SkyView(sunElevation = 20.0, altitude = 20000.0, pitch = -90.0, exposure = 0.4, fieldOfView = 40.0))
+println("sky preset: space")
 ```
 
 ```glsl [field-property box="atmospheric_sky" name="vertex" path="atmospheric_sky_vertex_.glsl"]

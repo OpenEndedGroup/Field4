@@ -28,6 +28,8 @@
 
 package afield.audio.synth
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -490,8 +492,7 @@ fun patEstimateRegister(
     if (voiced.size < 4 || voiced.size < minVoicedFraction * frames.size) return null
 
     val sorted = voiced.map { it.hz }.sorted()
-    fun percentile(q: Double): Double =
-        sorted[((sorted.size - 1) * q).toInt().coerceIn(0, sorted.size - 1)]
+    fun percentile(q: Double): Double = sortedQuantile(sorted, q, QuantileMethod.LOWER)
 
     val semitone = 1.0594630943592953
     val lo = (percentile(lowPercentile) / semitone).coerceAtLeast(minHz)
@@ -955,9 +956,7 @@ fun patScoreTranscription(
 
     val centsSorted = centsErrors.sorted()
     val onsetSorted = onsetErrors.sorted()
-    fun percentile(values: List<Double>, q: Double): Double =
-        if (values.isEmpty()) Double.NaN
-        else values[((values.size - 1) * q).toInt().coerceIn(0, values.size - 1)]
+    fun percentile(values: List<Double>, q: Double): Double = sortedQuantile(values, q, QuantileMethod.LOWER)
 
     return PatTranscriptionScore(
         label = label,

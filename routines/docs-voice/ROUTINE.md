@@ -11,6 +11,7 @@ quiet: no
 needs: the landing queue running (tools/land.py); an agent with enough time to read the changed pages
 cost: one agent, a seeded worktree, and documentation checks and a queued site build
 reports: runs
+branches: ^docs/voice-
 ---
 
 # Documentation voice catchup
@@ -81,7 +82,8 @@ follow-up rather than guessing.
    pass that reviewed pages but changed none still lands its ledger, as
    `docs(voice): record review coverage`, so that work is not repeated. Never use `--no-verify`.
 5. Enqueue the committed branch with `uv run python tools/land.py enqueue`, then wait for its printed
-   `land.py wait <id>` result. If it bounces, inspect the reason, fix what belongs to this pass and
+   `land.py wait <id> --timeout 540` result (exit 3: still pending, run it again; never poll
+   `status` beside it). If it bounces, inspect the reason, fix what belongs to this pass and
    recheck before re-enqueueing; report an external blocker if it cannot be resolved. Once the
    landing succeeds, queue `uv run python tools/land.py doc` and wait for the build result. Do not
    push `main`. Preserve concurrent work and use the repository's merge-regeneration workflow if

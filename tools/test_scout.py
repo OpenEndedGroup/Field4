@@ -173,6 +173,86 @@ class TitlePass(Journal):
         self.assertEqual((dropped, queued), (1, 2))
         self.assertEqual((off.status, keep.status, topic.status), ("dropped", "queued", "queued"))
 
+    def test_a_saved_homepage_is_judged_on_its_title_but_a_saved_page_is_not(self) -> None:
+        # 2026-12-03: Marc's 2024 bookmark of apple.com/ kept "Apple honors Warren Buffett on their
+        # homepage" from the title pass, and it cost a fetch and a card.
+        (self.dir / scout.SAVES).write_text("".join(json.dumps(row) + "\n" for row in [
+            {"key": scout.key_for("https://www.apple.com/"), "url": "https://www.apple.com/", "saved": "2024-05-22", "title": "Apple"},
+            {"key": scout.key_for("https://oimo.io/works/life/"), "url": "https://oimo.io/works/life/", "saved": "2024-03-23", "title": "Life"}]))
+        ledger = scout.Ledger(self.dir)
+        home, _ = ledger.add("Apple honors Warren Buffett on their homepage", "https://www.apple.com", {"src": "hn", "hn": "1", "points": 337})
+        page, _ = ledger.add("Life Universe", "https://oimo.io/works/life", {"src": "hn", "hn": "2", "points": 3})
+        rows = "\n".join(scout.triage_list(ledger))
+        self.assertIn("[saved by Marc 2024-05-22, the site's homepage: judge the title]", rows)
+        self.assertIn("[saved by Marc 2024-03-23]", rows)
+        self.assertEqual(scout.triage(ledger, {home.key, page.key}), (1, 1))
+        self.assertEqual((home.status, page.status), ("dropped", "queued"))
+
+
+class TopicTags(Journal):
+    def test_a_topic_needs_each_query_word_whole_in_the_title_or_url(self) -> None:
+        forth = r"\bso forth\b|\b(back and|set|put|brought|went) forth\b"
+        cases = [
+            ("forth", "A Forth in 100 lines", None, forth, True),
+            ("forth", "Post Quantum WireGuard, WireGuard v2, and so forth", None, forth, False),  # the 2026-12-03 complaint
+            ("forth", "Shibboleth IDP and SP: Forthcoming security updates", None, forth, False),
+            ("forth", "Forth, and so forth", None, forth, True),
+            ("prolog", "Prologis challenges a data centre ban", None, None, False),
+            ("bezier", "Variable-width Bézier curves (2025)", None, None, True),  # a card Marc approved
+            ("shader", "Writing shaders by hand", None, None, True),
+            ("gaussian splatting", "Splatting, explained", "https://x.example/gaussian-splats", None, True),
+            ("generative art", "I resist generative AI", None, None, False),
+            ("lenia", "Show HN: a small thing", "https://github.com/a/lenia-rs", None, True),
+        ]
+        for query, title, url, exclude, expected in cases:
+            self.assertEqual(scout.topic_matches(query, title, url, exclude), expected, (query, title))
+
+    def test_harvest_tags_only_the_hits_that_name_the_topic(self) -> None:
+        hits = {"hits": [
+            {"objectID": "1", "title": "Post Quantum WireGuard and so forth", "url": "https://lists.example/wg", "points": 988, "created_at": "2026-11-06T01:00:00Z"},
+            {"objectID": "2", "title": "Forthcoming security updates", "url": "https://sec.example/a", "points": 5, "created_at": "2026-11-06T01:00:00Z"},
+            {"objectID": "3", "title": "Implementing Forth on a GPU", "url": "https://gpu.example/forth", "points": 4, "created_at": "2026-11-06T01:00:00Z"}]}
+        fetcher = FakeFetcher({"https://hn.algolia.com/api/v1/search_by_date?query=forth": (200, "application/json", hits)})
+        sources = {"hn_topics": {"queries": ["forth"], "exclude": {"forth": r"\bso forth\b"}}}
+        scout.harvest(self.ledger, fetcher, sources, log=lambda _: None)
+        self.assertEqual([(i.title, i.topics) for i in self.ledger.items.values()], [("Implementing Forth on a GPU", ["forth"])])
+
+
+class Nearest(unittest.TestCase):
+    def setUp(self) -> None:
+        import subprocess
+
+        self.repo = Path(tempfile.mkdtemp(prefix="scout-nearest-"))
+        self.addCleanup(shutil.rmtree, self.repo, True)
+        files = {
+            "src/jvmMain/kotlin/afield/sim/Heat.kt": "// heat equation, explicit diffusion step",
+            "dev_docs/DIFFUSION.md": "Reaction diffusion notes",
+            "public/docs/simulation.md": "Nothing relevant here",
+            "dev_docs/agents/box_code_adoption_batch_9/notes.md": "heat equation diffusion",  # an agent work log
+            "dev_docs/agents/demos/chat/history.md": "heat equation",
+            "public/docs/reference/simulation.md": "heat equation",  # generated reference
+            "src/jsMain/resources/monaco/vendor.js": "diffusion",  # not Kotlin
+        }
+        for path, text in files.items():
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text(text + "\n")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        for args in (["init", "-q"], ["add", "-A"]):
+            subprocess.run(["git", *args], cwd=self.repo, env=env, check=True, capture_output=True)
+
+    def test_searches_sources_and_notes_not_work_logs_and_ranks_by_terms_named(self) -> None:
+        found, unsearched = scout.nearest(self.repo, ["heat equation", "Diffusion"])
+        self.assertEqual(unsearched, [])
+        self.assertEqual(found, [("src/jvmMain/kotlin/afield/sim/Heat.kt", ["heat equation", "Diffusion"]),
+                                 ("dev_docs/DIFFUSION.md", ["Diffusion"])])
+        self.assertEqual(scout.nearest_report(["heat equation", "Diffusion"], found, [])[1],
+                         "2/2\tsrc/jvmMain/kotlin/afield/sim/Heat.kt\theat equation, Diffusion")
+
+    def test_a_search_that_runs_out_of_time_says_so(self) -> None:
+        found, unsearched = scout.nearest(self.repo, ["heat", "diffusion"], timeout=0)
+        self.assertEqual((found, unsearched), ([], ["heat", "diffusion"]))
+        self.assertTrue(scout.nearest_report(["heat", "diffusion"], found, unsearched)[-1].startswith("INCOMPLETE"))
+
 
 class Pages(Journal):
     def test_html_to_text_keeps_what_a_card_needs(self) -> None:
@@ -259,6 +339,35 @@ class Pages(Journal):
         item.move("queued")
         done = scout.fetch(self.ledger, FakeFetcher({"https://journal.example/paper": (403, "text/html", "")}), log=lambda _: None)
         self.assertEqual((done["failed"], item.status), (1, "queued"))
+
+    def test_a_pdf_arrives_as_its_text_or_says_it_was_unread(self) -> None:
+        def make_pdf(text: str) -> bytes:
+            stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+            objs = [b"<< /Type /Catalog /Pages 2 0 R >>", b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+                    b"/Resources << /Font << /F1 5 0 R >> >> >>",
+                    b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+                    b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+            out, offsets = b"%PDF-1.4\n", []
+            for n, body in enumerate(objs, 1):
+                offsets.append(len(out))
+                out += b"%d 0 obj\n" % n + body + b"\nendobj\n"
+            xref = len(out)
+            out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+            out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+            return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+        pdf = make_pdf("Shaping text with HarfBuzz " * 12)
+        item = self.add(url="https://paper.example/harfbuzz.pdf")
+        fetcher = FakeFetcher({"https://paper.example/harfbuzz.pdf": (200, "application/pdf", pdf)})
+        if shutil.which("pdftotext"):
+            text, meta = scout.fetch_page(fetcher, item)
+            self.assertIn("HarfBuzz", text)
+            self.assertNotIn("unread", meta)
+        with mock.patch.object(scout.shutil, "which", return_value=None):
+            text, meta = scout.fetch_page(fetcher, item)
+        self.assertTrue(text.startswith("[PDF UNREAD"))
+        self.assertTrue(meta["unread"])
 
     def test_a_saved_link_survives_the_title_pass_and_is_marked_on_page_and_digest(self) -> None:
         export = self.dir / "raindrop.csv"
@@ -552,6 +661,8 @@ class TheCheckoutsSources(unittest.TestCase):
         for f in sources["feeds"]:
             self.assertTrue(f["url"].startswith("https://"), f)
         self.assertEqual(set(scout.WATCH_DEFAULTS), set(sources["watch"]))
+        # An exclusion for a query the list no longer has would silently do nothing.
+        self.assertLessEqual(set(sources["hn_topics"].get("exclude", {})), set(sources["hn_topics"]["queries"]))
 
 
 if __name__ == "__main__":

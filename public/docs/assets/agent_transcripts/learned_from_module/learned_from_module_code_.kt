@@ -68,7 +68,7 @@ frames {
         }
         ownedLab.view = requestedView
         if (animate) phase += .01
-        ownedLab.parameter = kotlin.math.sin(phase).toFloat()
+        ownedLab.parameter = sin(phase).toFloat()
         frame()
     }
 }

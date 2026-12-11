@@ -67,6 +67,31 @@ class OutputAreaReplayTest {
         state.control("clear-all",null);assertTrue(state.snapshot("a").isEmpty())
     }
     @Test
+    fun clearAllKeepsTheExceptedChannelsWithTheirContentAndVisibility() {
+        val box = Box("clear-all-except")
+        afield.study.source.BoxStudies.show(box, "controls", "<p>sliders</p>")
+        afield.study.source.BoxStudies.show(box, "notes", "<p>notes</p>")
+        afield.study.source.BoxStudies.show(box, "scratch", "<p>scratch</p>")
+        box.displayClose("notes")
+
+        box.displayClearAll(except = listOf("controls", " notes ", "never-shown"))
+
+        assertEquals(listOf("controls", "notes"), box.output.retainedAreas.channels())
+        val messages = box.output.retainedAreas.snapshot(box.id)
+        assertEquals(listOf("<p>sliders</p>", "<p>notes</p>"), messages.filter { it.name == "set-output" }
+            .map { Json.decodeFromJsonElement(Set_output.serializer(), it.payload!!).value })
+        assertEquals(listOf("open" to "controls", "close" to "notes"), messages.filter { it.name == "output-control" }
+            .map { Json.decodeFromJsonElement(OutputControl.serializer(), it.payload!!).let { c -> c.action to c.channel } })
+
+        box.output.retainedAreas.put("ai-chat", "the conversation that ran this code")
+        box.displayClearAll()
+        assertEquals(listOf("ai-chat"), box.output.retainedAreas.channels())
+        box.displayClearAll(except = listOf("controls"))
+        assertEquals(listOf("ai-chat"), box.output.retainedAreas.channels())
+        box.displayClear("ai-chat")
+        assertTrue(box.output.retainedAreas.channels().isEmpty())
+    }
+    @Test
     fun closingAnOutputKeepsTheLatestContentForReconnect() {
         val box = Box("closed-output")
         afield.study.source.BoxStudies.show(box, "take", "original audio")

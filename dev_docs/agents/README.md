@@ -33,12 +33,12 @@ For authoring and review, use the compact, prompt-ready
 
 | Goal | Read | In one line |
 |---|---|---|
-| **Run code and see its output/errors** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md) → [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md) | `execute` awaits; Kotlin-only launch groups use the awaited batch path; failures are returned explicitly |
+| **Run code and see its output/errors** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md) → [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md) | `execute` awaits; launch groups wait for each box's setup verdict; failures are returned explicitly |
 | **Take a screenshot or record a video** | [`FIELD_BACKDOOR.md`](./FIELD_BACKDOOR.md) | `screenshot-*` / `native-screenshot` / `record-*` with `--with-playwright` |
 | **Collect errors deterministically** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#observability) | read `success` / `errors` / `output` from the run result |
 | **Build a document from nothing** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md) | `create` + `connect` + `launch` on a `--scratch` doc |
 | **Save what you built as a document** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#save) | the `save` op writes a reopenable `metadata.edn` |
-| **Drive native Field 4 graphics** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#worked-example-b--vulkan-graphics-renderer--compute--draw), [`transcripts/`](./transcripts/) | launch a renderer parent, connect children beneath it |
+| **Drive native Field 4 graphics** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#worked-example-b--field-4-graphics-renderer--compute--draw), [`transcripts/`](./transcripts/) | launch a renderer parent, connect children beneath it |
 | **Write Field 4 graphics code** | [`canonical_graphics/LESSONS.md`](../../public/docs/assets/canonical_graphics/LESSONS.md), [`afield_four_graphics.md`](../../public/docs/afield_four_graphics.md) | ~33 worked lessons against a live renderer; adapt one rather than inventing a call sequence |
 | **Understand a macro a user saved** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#reading-and-rewriting-a-users-saved-macros) | `macro list` / `macro read <name>` |
 | **Rewrite a macro for your own ends** | [`OPERATION_TRANSCRIPT.md`](./OPERATION_TRANSCRIPT.md#reading-and-rewriting-a-users-saved-macros) | edit the YAML, `macro write`, `macro run` |

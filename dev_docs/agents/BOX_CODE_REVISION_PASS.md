@@ -19,6 +19,15 @@ for review, rather than silently changing their semantics.
   receiver, so `thisBox.foo` is `foo`; it cannot be spelled `this`), and the spaced `// %-`
   marker. A box alias (`val owner = thisBox`) and a renderer copy in a box that starts coroutines
   are printed as notes: judgement calls for the pass below, not failures.
+- Since 2026-12-07 it also enforces three of Marc's standing preferences:
+  `qualified-math` (`kotlin.math.cos(x)` is `cos(x)`; skipped for non-constants in a block naming
+  `Functions`, `FnRangeMath` or `SpreadsheetEvalHelpers`, whose members shadow the math names),
+  `array-literal` (docs pages only, like `list-literal`: a one-line `val xs = doubleArrayOf(..)` is
+  `val xs: DoubleArray = [..]`; argument positions are not reported), and `html-table` (a `<table`
+  string fails; `idiom-ok: <rule>` in a block exempts it). The KDoc-generated `public/docs/reference`
+  pages are exempt from all three. The whole-tree sweep that introduced them went from 349 / 43
+  (+5 multi-line declarations converted by hand) / 8 findings to 0 / 0 / 0, across 133 files;
+  nine swept boxes from different pages were re-run through the backdoor and all succeeded.
 - It reads what git tracks: transcripts, each demo's sidecars, `build.yaml` / `verify.yaml` and
   `document.md` mirror, lessons, and docs fences. A demo's `backups/` and `operations.yaml` are
   history and are skipped. `--fix` on a demo also rewrites its `document.md` fences and digests;
@@ -138,7 +147,7 @@ Alt+R or generated Kotlin accessors work.
 ## Imports
 
 A box is compiled with `intro` (`Boxes.kt`) prepended, so most imports agents write add nothing.
-`analyzeBoxImports` (`afield/internal/boxImports.kt`) says of each import whether it is redundant,
+`analyzeBoxImports` (`afield/runtime/kotlin/boxImports.kt`) says of each import whether it is redundant,
 unused, needed, or kept for want of evidence, and `formatBoxImports` removes the first two and sorts
 the rest; nothing adds an import. Format Kotlin in the editor does this before ktfmt, and the editor
 folds the remaining block (`importFolding.js`). For the corpus:
@@ -155,9 +164,11 @@ import; it resolves Field's sources but no libraries, so library-heavy boxes kee
 In the pass, imports are a deterministic step before ktfmt, compile-checked with everything else;
 the agents never edit them.
 
-## What the revision pass asks (not yet built)
+## Proposed notes integration and review criteria
 
-The plan is a `code-review` note kind in `tools/docs_notes.py`. Notes come from the checker
+The proposed integration is a `code-review` note kind in `tools/docs_notes.py`; that note kind is
+not implemented there. The separate first and second review sweeps did run, with their evidence in
+[the second-pass checkpoint](box_code_second_pass/README.md). In the proposal, notes come from the checker
 above and from a model's reading, and `revise` resolves them: one agent per file, and each
 edited box must compile, and run where it can, before its note resolves. The model reading
 starts from one question:

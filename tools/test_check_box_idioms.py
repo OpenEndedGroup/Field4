@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -467,5 +469,123 @@ class HelperAdoptionTests(unittest.TestCase):
         self.assertIn("val t = x.f2", fixed)
 
 
+    def test_qualified_math(self):
+        code = ("import kotlin.math.cos\n"
+                "val y = 2.0 * kotlin.math.sin(t) + kotlin.math.PI\n"
+                "val x = cos(t)\n")
+        found, fixed = self.run_on(code)
+        self.assertEqual(found, [(2, "qualified-math", True, True)])
+        self.assertEqual(fixed, "import kotlin.math.cos\nval y = 2.0 * sin(t) + PI\nval x = cos(t)\n")
+
+    def test_qualified_math_is_kept_where_a_receiver_shadows_it(self):
+        # Inside with(Functions) a bare `sin(t)` is the Fn oscillator: the prefix is load-bearing.
+        code = "val f = with(Functions) { fn(0.0..1.0) { t -> kotlin.math.sin(t) * kotlin.math.PI } }\n"
+        found, fixed = self.run_on(code)
+        self.assertEqual(found, [(1, "qualified-math", True, True)])
+        self.assertEqual(fixed, "val f = with(Functions) { fn(0.0..1.0) { t -> kotlin.math.sin(t) * PI } }\n")
+
+    def test_qualified_math_beside_a_local_of_the_same_name_is_a_note(self):
+        code = "fun abs(v: Vec2) = v.length()\nval d = kotlin.math.abs(x)\n"
+        self.assertEqual(self.run_on(code), ([(2, "qualified-math", False, False)], code))
+
+    def test_qualified_math_is_kept_in_kotlin_js_transcripts(self):
+        code = ("operations:\n  - create:\n      properties:\n        mainLanguage: kotlinjs\n"
+                "        code: |\n          val x = kotlin.math.cos(a)\n")
+        self.assertEqual(self.run_on(code, TRANSCRIPT), ([], code))
+
+    def test_html_table_fails_unless_exempted(self):
+        code = 'display("main", "<table><tr><td>$a</td></tr></table>")\n'
+        self.assertEqual(self.run_on(code), ([(1, "html-table", False, True)], code))
+        exempt = "// the page being scraped is HTML (idiom-ok: html-table)\nval page = \"<table id=r></table>\"\n"
+        self.assertEqual(self.run_on(exempt), ([], exempt))
+        clean = 'markdown("main", "| a | b |\\n|---|---|\\n| 1 | 2 |")\n'
+        self.assertEqual(self.run_on(clean), ([], clean))
+
+    def test_array_literal_on_docs_pages(self):
+        page = ("```kotlin\n"
+                "val xs = doubleArrayOf(1.0, 2.0)\n"
+                "var ns: IntArray = intArrayOf(1, 2) // counts\n"
+                "val vs = arrayOf(a, b)\n"
+                "val f = doubleArrayOf(0.0, 1.0).toFn()\n"
+                "val h = hessian(doubleArrayOf(-1.2, 1.0)) { p -> p[0] }\n"
+                "val e = intArrayOf()\n"
+                "```\n")
+        found, fixed = self.run_on(page, "public/docs/page.md")
+        self.assertEqual(found, [(2, "array-literal", True, True), (3, "array-literal", True, True),
+                                 (4, "array-literal", False, False)])
+        self.assertIn("val xs: DoubleArray = [1.0, 2.0]\n", fixed)
+        self.assertIn("var ns: IntArray = [1, 2] // counts\n", fixed)
+        self.assertIn("val vs = arrayOf(a, b)\n", fixed)
+        self.assertIn("hessian(doubleArrayOf(-1.2, 1.0))", fixed)
+        # Transcripts wait for the corpus-wide collection-literal conversion, as list-literal does.
+        self.assertEqual(self.run_on("val xs = doubleArrayOf(1.0)\n"), ([], "val xs = doubleArrayOf(1.0)\n"))
+
+    def test_new_rules_skip_generated_reference_pages(self):
+        page = "```kotlin\nval y = kotlin.math.sin(t)\nval xs = doubleArrayOf(1.0)\n```\n"
+        self.assertEqual(self.run_on(page, "public/docs/reference/synthesis.md"), ([], page))
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class MathNameShadowTests(unittest.TestCase):
+    PATH = "public/docs/page.md"
+
+    def rules(self, code: str) -> list[tuple[int, str]]:
+        f = Fixture({self.PATH: f"```kotlin\n{code}\n```\n"})
+        try:
+            return [(x.line, x.rule) for x in idioms.process(self.PATH, f.root, fix=False)
+                    if x.rule == "math-name-shadow"]
+        finally:
+            f.close()
+
+    def test_a_local_value_named_like_the_math_function_it_calls_is_blocking(self):
+        # The planted case: evolving_creatures.md's ground line was `val floor = fline { ... floor(x) ... }`.
+        code = "val floor = fline {\n    for (x in floor(c.x).toInt()..3) moveTo(x, 0)\n}"
+        self.assertEqual(self.rules(code), [(2, "math-name-shadow")])
+        f = Fixture({self.PATH: f"```kotlin\n{code}\n```\n"})
+        try:
+            self.assertEqual(f.run(), 1)
+        finally:
+            f.close()
+
+    def test_a_local_fun_counts_only_when_called_with_the_math_arity(self):
+        self.assertEqual(self.rules("fun round() = brush()\nstroke(round())"), [])
+        self.assertEqual(self.rules("fun exp(u: V, t: Double, k: Double) = u\nexp(u, 1.0, k)"), [])
+        self.assertEqual(self.rules("fun min(a: Double, b: Double) = a\nval m = min(x, y)"), [(2, "math-name-shadow")])
+
+    def test_a_shadowing_name_never_called_and_member_calls_pass(self):
+        self.assertEqual(self.rules("val min = range.min!!\nval max = range.max!!\nprintln(max - min)"), [])
+        self.assertEqual(self.rules("val log = mutableListOf<String>()\nlog.add(\"x\")\nlog(\"y\").size"), [(2, "math-name-shadow")])
+        self.assertEqual(self.rules("val floor = 0.0\nval y = kotlin.math.floor(x)"), [])
+
+    def test_inside_with_functions_the_names_are_not_kotlin_math(self):
+        self.assertEqual(self.rules("with(Functions) {\n    val sin = 1.0\n    sin(sin)\n}"), [])
+
+
+class RootTests(unittest.TestCase):
+    def test_absolute_paths_under_the_root_are_checked_not_dropped(self):
+        # Before 2026-12-10 an absolute path fell out of the scope and the run reported "clean".
+        f = Fixture({"public/docs/a.md": "```kotlin\nval r = Box.context.get()!!\n```\n"})
+        try:
+            self.assertEqual(f.run("--paths", str(f.root / "public/docs/a.md")), 1)
+        finally:
+            f.close()
+
+    def test_a_path_outside_the_root_is_a_usage_error(self):
+        f = Fixture({"public/docs/a.md": "```kotlin\nval a = 1\n```\n"})
+        try:
+            self.assertEqual(f.run("--paths", str(idioms.REPO_ROOT / "public/docs/index.md")), 2)
+        finally:
+            f.close()
+
+    def test_a_root_elsewhere_checks_that_tree_not_this_checkout(self):
+        f = Fixture({"public/docs/a.md": "```kotlin\nval r = Box.context.get()!!\n```\n"})
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(f.run(), 1)
+            self.assertIn("public/docs/a.md:2:", out.getvalue())
+            self.assertNotIn("evolving_creatures", out.getvalue())
+        finally:
+            f.close()

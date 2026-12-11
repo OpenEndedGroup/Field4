@@ -237,15 +237,19 @@ You can remove output areas you no longer want to see by ++alt++-clicking their 
 
 ![](assets/screenshot_38.png)
 
-Programmatic control over output areas is through these functions (see
-[Box Output](box_output.md) for what each one does, and for the other mouse gestures):
+Use `displayClearAll` to clear a box's output areas between runs and name any panels you
+want to keep. [Box Output](box_output.md) covers the other panel actions and mouse gestures.
 
 ```diffstatic {data-lang=kotlin}
-displayOpen("foo")
-displayClose("foo")
-displayClear("foo")
-displayClearAll()
+markdown("controls", "Radius: 20")
+markdown("notes", "Try a larger radius")
+
+displayClearAll(except = ["controls"])
 ```
+
+Change `except` to `["notes"]` and run the box again to keep the `notes` panel. See
+[`displayClearAll`](reference/visualization.md#outputs-kt--displayclearall) for the panels Field
+always keeps, including [nested boxes](#nesting) and AI chat.
 
 And output areas without content are handy — progress bars are useful for showing you how a box is getting through its processing:
 
@@ -414,7 +418,8 @@ Supported features include integration with other boxes' variables — changing 
 
 ## Actors / Message-passing
 
-We can think about 'the box' as taking on the role of "an actor". This marries very well with animation in general (the choreography of things over time) and Kotlin's flexible coroutine system. Given two boxes:
+A box registers the messages it can handle with [`onMessage<T>`](reference/internal.md#actors-kt--onmessage).
+Inside the handler, a [`MessageScope`](reference/internal.md#actors-kt-messagescope) gives you the message as `payload` and lets you [`reply`](reference/internal.md#actors-kt--messagescope--reply).
 
 ```diffstatic {data-lang=kotlin}
 :::static
@@ -423,22 +428,62 @@ onMessage<Vec2> {
 }
 ```
 
+This handler glides a disc to the point it receives, then replies with the number of frames it took.
+Each call to [`frame()`](reference/internal.md#actors-kt--messagescope--frame) waits for the next frame before the handler continues. Box 5 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sets up `at` and draws the disc with `draw()`.
+
 ```diffstatic {data-lang=kotlin}
 :::static
-onMessage<Vec3> {
-    100.alphas {
-        /// animate from payload up to something sle
+val glideSeconds = 0.6
+
+onMessage<Vec2> {
+    val start = at
+    val started = AnimationClock.nowSeconds()
+    var nextDraw = 0.0
+    var frames = 0
+    var t = 0.0
+    while (t < 1.0) {
+        val elapsed = AnimationClock.nowSeconds() - started
+        t = (elapsed / glideSeconds).coerceAtMost(1.0)
+        val ease = t * t * (3 - 2 * t)
+        at = start + (payload - start) * ease
+        if (elapsed >= nextDraw || t >= 1.0) {
+            draw()
+            nextDraw = elapsed + 1.0 / 30.0
+        }
         frame()
+        frames++
     }
-    reply(payload.lengthSquared() + 10) // reply
+    reply(frames)
 }
 ```
 
-We can start sending messages around. Messages propagate upward until they find a box that has an `onMessage<T>` of the correct type.
+Another box can queue a message with [`send(payload)`](reference/internal.md#actors-kt--send) and carry on.
+[`sendAndAwait`](reference/internal.md#actors-kt--sendandawait) waits for a reply or for the handler to finish, and returns a result that may contain a reply. Put it in a [`go { }`](reference/internal.md#actors-kt--go) block, which runs on the frame loop and stops when its box does. Run this from a second box after running the glider. Change `destination` and run the sender again to try another point.
 
-<video controls autoplay loop muted playsinline style="width: min(100%, 660px);">
-	<source src="assets/messagePassing.mp4" type="video/mp4">
-</video>
+```diffstatic {data-lang=kotlin}
+:::static
+val glider = named("5 · glides when asked")
+val destination = vec(540.0, 60.0)
+
+go {
+    val frames = glider.sendAndAwait<Vec2, Int>(destination).getOrNull()
+    println("that glide took $frames frames")
+}
+```
+
+A box with no handler for a message's type passes it to its parents, and on up the graph, until
+it reaches a box with an `onMessage<T>` of the right type. You can send a message to the current
+box with `thisBox.send(...)` and let an ancestor answer it, much as you can find a value published
+by an ancestor. Nesting connects a box to its container, so a message also climbs out through
+its nests.
+
+Field draws each message on the canvas as it goes: an orange arc from the sender to the box that handled it, a purple branch to the box it was addressed to when an ancestor answered for it, and a green arc back to the sender for each reply.
+
+```diffstatic_runner {data-lang=kotlin capture="box" open-outputs="true" video="assets/messagePassing.mp4" transcript="../../dev_docs/agents/transcripts/actor_relay.yaml" capture-box="actor_relay_ring" restart-target="true" duration="4" fps="20" padding="8" wait="0" timeout="180" embed=true hidden=true name="actor-relay-message-passing" alt="Ring draws an orange dot for each hop across five lanes. The chart fills from top to bottom. In the census below, each of the five relays held the token twice."}
+// Restart Ring after the transcript has registered the five relay handlers.
+```
+
+Open [actor_relay](agent_transcripts.md#actor_relay) to see five relays pass a token round a ring while their parent charts the hops. Change `laps` in Ring and run it after the census appears. In [box_graph_demo](agent_transcripts.md#box_graph_demo), change `number` and `question` in Bee to send different messages up the graph. Box 6 in [frames_lifecycle](agent_transcripts.md#frames_lifecycle) sends four destinations to the glider and waits for each reply before sending the next.
 
 # Where am I? How did I get here?
 
@@ -947,13 +992,57 @@ ui.pause(750)
 
 This allows you to encapsulate boxes inside other boxes to work together toward a common aim.
 
-Nested parents can be referenced inside nesting children with `nestedIn` (`Box?`) and nesting parents can get a `Set<Box>` of their nest children with `nested`. If there are non-visible nesting children that are acting as children or parents to boxes that _are_ visible, that is indicated in the connections: the connection is drawn to the nesting parent instead, ending in a short bar with a label.
+Nesting a box connects it to the box it is nested in, so a nested box sees what its container publishes, just as a child does, and its messages climb out to the container. Nests can hold nests. Nested parents can be referenced inside nesting children with `nestedIn` (`Box?`) and nesting parents can get a `Set<Box>` of their nest children with `nested`. If there are non-visible nesting children that are acting as children or parents to boxes that _are_ visible, that is indicated in the connections: the connection is drawn to the nesting parent instead, ending in a short bar with a label.
 
 ![](assets/screenshot_45.png)
 
+### The list view
+
+A nest's panel has a small button in its top right corner that switches between the nest's canvas and a list. The list shows the nested boxes as rows, the way a Finder window lists a folder, with each box's name, when it was last modified, its size and the properties it carries. The panel is the box's `nested` [output channel](box_output.md#when-a-panel-is-gone), which `displayClear` and `displayClearAll` leave alone:
+
+```diffstatic_runner {data-lang=kotlin capture="ui" region="window" clip-selector="#nest-list-figure" screenshot="assets/funfeatures/nest-list-view.png" transcript="../../dev_docs/agents/transcripts/nested_workshop.yaml" padding="12" wait="0" timeout="120" embed=true hidden=true name="funfeatures-nest-list" alt="Workshop's nested panel in its list view: a header row reading Name, Modified, Size and Properties, and one row for Bench: a dash for Modified, since the new document has not been saved yet, 498 B for its size, and its properties code and preamble shown as underlined links. A small grid icon in the panel's top right corner switches back to the canvas."}
+// Open Workshop's nested panel and switch it to the list with the panel's own button.
+val opened =
+    ui.eval(
+            """
+            const w = [...document.querySelectorAll(".box")].find(b => (b.name || "") === "Workshop")
+            if (!w) return "no Workshop"
+            const d = [...w.querySelectorAll(".disclosure")].find(d => d.querySelector(".nested-root"))
+            if (!d) return "no nested panel"
+            d.id = "nest-list-figure"
+            if (getComputedStyle(d.querySelector(".disclosure-content")).display === "none") d.querySelector(".disclosure-header").click()
+            return "opened"
+            """.trimIndent(),
+        )
+        .toString()
+check(opened.contains("opened")) { opened }
+ui.pause(800)
+ui.eval(
+    """
+    // The panel's own toggle; Bench's, inside the nest, would come first in document order.
+    const t = document.querySelector("#nest-list-figure .nested-root").querySelector(":scope > .nested-view-toggle")
+    if (!t.closest(".box").nestListMode) t.click()
+    return "list"
+    """.trimIndent(),
+)
+ui.waitForSelector("#nest-list-figure .nested-root > .nested-list table", 8000.0)
+ui.pause(600)
+```
+
+Click a row to select that box, and double-click it to go back to the canvas with that box open in the editor. Each property name is a link that opens that property in the editor. Click a column header to sort by it. The list keeps up with edits as you make them, and a document remembers which view each nest was showing when it was saved.
+
+[nested_workshop](agent_transcripts.md#nested_workshop) is a nest two levels deep. Workshop
+publishes `size`, the radius of each drawing, and Bench inside it publishes `sides`. Change
+either value, run its box, then rerun the two sketches. Both draw an [`FLine`](reference/graphics.md#fline-kt-fline)
+from the inherited values and use [`breakNext()`](reference/graphics.md#fline-kt--fline--breaknext)
+to start the path at the first point. The star's `innerRadiusRatio` sets how far its inner
+points sit from the center, as a fraction of the size. Plan reads the graph with
+[`nested`](reference/workspace.md#nesting-kt--nested) and
+[`nestedIn`](reference/workspace.md#nesting-kt--nestedin).
+
 ## Referencing
 
-Finally, `named("foo")` returns a `Box?` called "foo", searching from the current box 'downwards' through the hierarchy if it exists. Similarly `root.named("foo")` searches starting at the root of the document — a virtual parent to all boxes.
+Finally, `named("foo")` returns the box called "foo", wherever it is in the document, and throws when there is none.
 
 ## Collaborating
 

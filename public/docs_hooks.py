@@ -911,6 +911,10 @@ class RunnerOptions:
 CAPTURE_PROFILE_PLATFORMS = {
     "linux-nvidia": "linux",
     "linux-wivrn-live": "linux",  # connected headset and an already-running body_one document
+    # The residency stereo wall: two RTX PRO 6000 cards (chosen by UUID), the wall's X screen :0.1
+    # and CUDA between them (multi_gpu.md). The machine is away for long stretches; every other
+    # host keeps the committed captures.
+    "residency-wall": "linux",
 
     "macos-electron": "darwin",
     # Any host ElectronCaptureBrowser can start this checkout's Electron on, when explicitly selected.
@@ -922,6 +926,10 @@ CAPTURE_PROFILE_PLATFORMS = {
     # any host that has them, when explicitly selected; elsewhere the committed capture is retained.
     "local-weights": "",
 }
+
+# Profiles whose host has no browser for the capture Chromium: the residency rig runs Ubuntu 26.04,
+# for which Playwright ships none. Their captures are native windows, which need no page.
+BROWSERLESS_CAPTURE_PROFILES = {"residency-wall"}
 
 
 def capture_profile_enabled(profile: str | None) -> bool:
@@ -5930,7 +5938,7 @@ def build_backdoor_command(
         sys.executable,
         str((repo_root / "tools" / "field_backdoor.py").resolve()),
         "--json",
-        "--with-playwright",
+        *([] if options.capture_profile in BROWSERLESS_CAPTURE_PROFILES else ["--with-playwright"]),
         "--port",
         str(port),
         "--timeout",

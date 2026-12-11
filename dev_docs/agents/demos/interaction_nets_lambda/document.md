@@ -103,10 +103,9 @@ println("  substitution avoids capture: " +
 
 From `code`
 
-One reduction, one panel per stage. `(\x. x x) (\y. y)` is the smallest term that uses the whole
-vocabulary, and the four reactions it takes are the two that did not exist before 2026-09-18:
-`dup-lam` on an abstraction whose binder is wired to its own body, and `fan-fan` annihilating the
-two halves of that duplication.
+One reduction, one panel per stage. `(\x. x x) (\y. y)` exercises beta reduction, duplication
+and delimiter reactions. The code displays each local reaction and compares the readback with an
+independent evaluator.
 
 ```edn [field-box id="lambda-reduction" role="properties"]
 {"id" "lambda-reduction" "index" 2 "name" "One reduction, one panel per stage" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "One reduction, one panel per stage" "frame" #afield/rect [820.0 60.0 1180.0 900.0] "preamble" "" "nested" #{} "autorun" false} "blockProperties" [{"name" "code" "language" "kotlin" "path" "lambda-reduction_code_.kt" "lines" 55 "characters" 2271 "sha256" "61b91bf70df20356ccf10ab6d123d8915c374d19ce523f91e4927cbaca64f095"}]}

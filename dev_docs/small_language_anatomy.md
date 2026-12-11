@@ -7,9 +7,9 @@ know what else it touches.
 Every `file:line` below was read in the worktree that shipped this page, and
 `SmallLanguageAnatomyTest` (`src/jvmTest/kotlin/afield/tools/docs/SmallLanguageAnatomyTest.kt`) re-checks
 each one on every `./gradlew check`: it scrapes the ledger table out of *this file* and fails if a
-cited **anchor** no longer exists in the file it points at. Every count claimed in prose is asserted
-there too, against a set derived from the code rather than a number typed in. So if this page is
-wrong, the build is red. See "What the guard checks" at the end for exactly how far that goes, and
+cited **anchor** no longer exists in the file it points at. It also checks selected counts against
+sets derived from the code. A passing guard does not establish that every sentence is true. See
+"What the guard checks" at the end for exactly how far that goes, and
 `dev_docs/citation_contracts.md` for how the citation machinery works and how to use it elsewhere.
 
 ## The spine: two integration routes, independent of implementation shape
@@ -87,7 +87,7 @@ implementation shape" below.
 This is the ledger. The guard test parses this exact table, so the `anchor` column is load-bearing:
 it is a literal token that must still appear somewhere in the cited file. The line number is advisory
 — refresh a page's worth with
-`FIELD_CITATIONS_WRITE=1 ./gradlew jvmTest --tests '*CitationContract*'`.
+`FIELD_CITATIONS_WRITE=1 ./gradlew citationGates --rerun-tasks --tests '*CitationContract*'`.
 
 | # | integration point | site | anchor |
 | --- | --- | --- | --- |
@@ -208,7 +208,8 @@ worth copying: an expression language wants to show its result, and a language w
 
 The engine answers from the *same type prelude the compiler uses*, so items carry their real inferred
 types, and after a `|>` it ranks the functions whose last argument accepts the piped type. No
-browser-side extension can do that, and that is the entire argument for Route B.
+lexical-only browser extension does not have that compiler information; this is one reason to use
+Route B for FieldML.
 
 ### The Monaco module
 
@@ -267,15 +268,14 @@ Three properties of the registry that matter when you are writing one:
 | --- | --- | --- |
 | where it runs | browser | JVM |
 | entry point | `provideCompletionItems` (`languageExtensions.js:84`) | `BoxExecution.complete` (`execution.kt:89`) |
-| what it can know | the text, lexically | whatever the compiler knows, including inferred types |
+| what it can know | what the extension has available in the browser | what its server engine supplies, potentially including inferred types |
 | ranking | client-side either way — `rankItems` (`fieldSuggest.js:734`) | client-side either way |
 | latency | none | one websocket round trip |
 | opt-in | `FieldLanguageExtensions.register` | membership of `DEFAULT_LANGUAGES` (`fieldSuggest.js:7`) |
 
-Both routes deliver into the *same* widget and the *same* client-side ranking. The server does not
-rank; it returns everything and `rankItems` scores by fuzzy match, category weight, recency and the
-server-supplied `contextScore` (`fieldSuggest.js:734-783`). So a server-side engine's leverage is in
-what it *knows*, not in what order it answers.
+Both routes deliver into the *same* widget and client-side ranking. Server engines can select and
+limit their candidates and supply `contextScore`; `rankItems` then scores the received items by fuzzy
+match, category weight, recency and that context score (`fieldSuggest.js:734-783`).
 
 Field's suggest widget serves **20** languages: `bend`, `brief`, `clojure`, `csound`, `datalog`, `fieldml`,
 `forth`, `glsl`, `kotlin`, `kotlinjs`, `lua`, `morphohdl`, `nano`, `pd`, `postscript`, `python`, `rectsl`, `slang`, `stacksl`,
@@ -407,9 +407,9 @@ auto-closing — and deliberately no tokenizer, because the decoration highlight
 Monarch grammar (`stacksl.js:2134`); both work, but see the warning below.
 
 > **The Monarch trap.** A bad rule in any `bithero/*.js` Monarch grammar throws inside its AMD factory,
-> which never settles, which wedges `initMonaco`: no editor, no console error, and every UI symptom
-> reports "editor not synced yet". `bootstrapMonaco.js:52-57` is the comment left behind by that. If
-> you add a Monarch grammar, this is the failure you are signing up for.
+> which previously wedged `initMonaco` with no editor or console error. The per-module deadline
+> described above now lets initialization continue and names modules that failed to settle; a bad
+> grammar still needs a real editor check.
 
 ## The fourth implementation shape: the host's own syntax, erased
 
@@ -454,9 +454,8 @@ has *any* language-root parent (`:79`). The comment there explains why: a notebo
 of both the document root and a python-root, and making the language follow the language-root parent —
 rather than exclusive parenting — is what makes the toggle order-independent.
 
-The practical consequence, which has cost time before: to make a box run Python you must child it to a
-python-root **and** disconnect it from the document root, or the next `applyRuntimeToggle` pass flips it
-back to Kotlin.
+To make a box run Python, connect it beneath a python-root. It can remain a child of the document
+root too: `applyRuntimeToggle` keeps the Python runtime while any parent is a python-root.
 
 This axis is the cheapest way to add a language to Field and the one that gains the least: you get
 execution and output for free and no editor intelligence at all.
@@ -621,19 +620,11 @@ only needs source files, prefer a `jvmTest` so it runs in `check`.
 
 ### The gap this survey found
 
-**StackSL's public pages are unguarded.** `public/docs/stacksl_cheatsheet.md` and
-`public/docs/stacksl_examples.md` have no coverage guard of any shape: a repo-wide search for either
-filename under `src/` finds one hit, and it is a prose cross-link in
-`StdlibReferenceGenerator.kt:1128`. StackSL's smoke
-(`src/jvmMain/kotlin/afield/examples/stacksl/StackSLSmokeTest.kt:13`, id `stacksl.compiler.smoke`) does
-compile every gallery program (`:842`) and check the workspace metadata (`:872`), so the *gallery* is
-guarded — but nothing compares the cheatsheet to `builtinWords`, and nothing compiles the examples page.
-
-This is the older sibling being the less-guarded one, which is the usual direction: RectSL's guard was
-written because RectSL's cheatsheet was drifting, and StackSL never had that particular bad day. Shape 1
-is directly available — `StackSL.kt:2645 builtinWords` is a `Set<String>`, exactly the data structure
-that makes an exact-set assertion possible. It is the highest-value guard missing from this repo's
-language surface, and this page does not fix it.
+StackSL's public pages were unguarded when this survey was written. Since then
+`src/jvmTest/kotlin/afield/lang/stacksl/StackSLVocabularyCoverageTest.kt` has checked the compiler's
+words against the cheatsheet and vocabulary section, including reverse checks for unknown entries.
+This is vocabulary coverage, not proof that every example executes; the StackSL gallery smoke and
+transcript execution tests cover additional examples.
 
 ## Serving the `.js`, and the cache trap
 

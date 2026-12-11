@@ -5,14 +5,16 @@ summary: Builds main from clean, fixes Kotlin warnings that are new since the la
 kind: agent
 runner: claude
 schedule: 32 0 * * *
-runtime-hours: 4
+runtime-hours: 8
 disk-gib: 36
 quiet: no
 needs: the agent's usage allowance for one long session; the Mac awake, on power, with the display on (GPU captures need it)
-cost: one agent for up to five hours; about 13 GiB for the build plus 14 GiB observed capture growth; allow 36 GiB free including the protected floor
+cost: one agent for up to eight hours; about 13 GiB for the build plus 14 GiB observed capture growth; allow 36 GiB free including the protected floor
 journal: nightly/ci-journal
 reports: git:nightly/ci-journal:reports
 verdict: (?m)^## Verdict\n+([^\n]+)|^(skipped[^\n]*)
+lands: yes
+branches: ^nightly/ci/\d
 ---
 
 # Nightly CI

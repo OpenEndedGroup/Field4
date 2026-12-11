@@ -1,5 +1,9 @@
 # Live studies: what made them hard, and what was fixed before doing more
 
+> Historical review from 2026-09-26. The examples, tool ownership, packaging checks and open
+> work described below have since changed. For the current packager guard see
+> `tools/test_conversation_demos.py`; verify other claims against current source and docs.
+
 Written 2026-09-26, after building "Talking a shader into existence" (StackSL) on top of "Talking a
 function into existence", and before doing the same for RectSL. Everything below was hit while
 building, recording or documenting those two; each item names where it bit.

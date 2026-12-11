@@ -2,6 +2,10 @@
 
 *2026-08-22. The public-facing page is `public/docs/dataframe.md`; this is the half a reader of that page does not need and a maintainer does.*
 
+This is a historical investigation, with later corrections in its final section. In particular,
+the `.h2` explorer uses `/h2-explorer`, not the lazy-fragment endpoint described in the earlier
+smoke-test account. Check current source and tests before treating dated gaps or timings as current.
+
 Everything below carries a `path:line#anchor` citation, resolved by anchor rather than by line
 (`dev_docs/citation_contracts.md`). Anything not cited is marked `(conjecture, 2026-08-22)`.
 

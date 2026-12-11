@@ -213,9 +213,7 @@ class VideoAutoExposure(
                 ssboResolver = { request -> when (request.name) {
                     "VideoMeterTiles" -> partialParameters
                     "VideoExposureStatistics" -> statisticsParameters
-                    FIELD_STATS_PARTIAL_BUFFER_NAME -> quantileStats.partialBufferParameters(renderer)
-                    FIELD_STATS_RESULT_BUFFER_NAME -> quantileStats.resultBufferParameters(renderer)
-                    else -> null
+                    else -> quantileStats.bufferFor(request.name, renderer)
                 } },
                 textureResolver = { request -> if (request.name == "accumulationImage") fromViews(listOf(texture), request.name, sampling) else null },
                 errorHandler = { message, _ -> if (error == null) error = "$stage: $message" },

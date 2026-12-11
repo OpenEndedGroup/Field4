@@ -54,6 +54,7 @@ import afield.math.linalg.set
 import afield.math.linalg.x
 import afield.simulation.particles.glsl
 import afield.study.source.SourceBackedBlock
+import afield.study.source.SourceBackedFunction
 import afield.graphics.vulkan.buffers.Structure
 import afield.lang.stacksl.cpu.CpuRaster
 import afield.lang.stacksl.cpu.GlslValue
@@ -64,7 +65,11 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.sqrt
+import afield.lang.stacksl.compileStackSL
+import afield.graphics.shader.ShaderKind
+import afield.graphics.shader.ShaderSPIRVUtils
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -78,8 +83,9 @@ import kotlin.test.assertTrue
  *
  * The feature makes one strong claim and one weak one, and they need different kinds of test. The
  * weak claim is about the alignment: two sources that differ only in numbers produce a site per
- * number and no divergence, and two that differ in anything else produce a divergence and blend by
- * stepping. That is checked directly, by counting.
+ * number and no divergence, and two that differ in anything else produce a divergence — which steps
+ * a StackSL slot, and becomes a fork in a Kotlin one. That is checked directly, by counting, and the
+ * place each fork lands is checked against the text it should cover.
  *
  * The strong claim is about the rewrite: a [CodeBlendMode.RUNTIME] program with the blend parameter
  * at 0 must *be* the left keyframe, and at 1 must *be* the right one. Counting cannot see that, and
@@ -225,17 +231,61 @@ class KeyframeCodeBlendTest {
     }
 
     @Test
-    fun aStructuralDifferenceIsADivergenceAndStepsInstead() {
+    fun aStructuralDifferenceIsADivergenceAndIsForked() {
         val plan = planStackSLCodeBlend("uv 4.0 * fbm", "uv 4.0 * noise", RUNTIME)
 
         assertTrue(plan.divergences.isNotEmpty(), "fbm and noise do not align")
         assertEquals(1, plan.divergences.size, "one substitution, reported once")
         assertEquals("fbm", plan.divergences[0].left)
         assertEquals("noise", plan.divergences[0].right)
+        assertTrue(plan.blendable)
+        val fork = plan.forks.single()
+        assertEquals("fbm" to "noise", fork.leftText to fork.rightText)
+        assertEquals(1, fork.inputs, "each side takes the scaled uv")
+        assertEquals("uv 4.0 * dup fbm swap noise ?pc.keyframeBlend .x mix", plan.runtimeSource)
+        assertEquals("uv 4.0 * dup fbm swap noise 0.25 mix", plan.bake(0.25))
+        assertEquals("uv 4.0 * fbm", plan.bake(0.0))
+        assertEquals("uv 4.0 * noise", plan.bake(1.0))
+    }
+
+    @Test
+    fun aDivergenceInsideADefinitionStillSteps() {
+        val plan = planStackSLCodeBlend(": look uv fbm ; look", ": look uv noise ; look", RUNTIME)
+
+        assertTrue(plan.forks.isEmpty(), "a fork never reaches inside a definition")
         assertTrue(!plan.blendable)
         assertEquals(CodeBlendMode.STEP, plan.effectiveMode, "a divergent pair steps whatever was asked")
         assertTrue(plan.downgraded)
         assertTrue("structurally" in plan.downgradeReason, plan.downgradeReason)
+    }
+
+    /**
+     * The claim a StackSL fork makes, checked the same way as a site's: the one runtime program, at
+     * blend 0 and 1, renders exactly as the two keyframes do. The pairs cover a fork that takes no
+     * input, one and two; one with numbers moving around it; an inserted word; and a word, `over`,
+     * that reads below the value it takes, which the compiler check has to see through.
+     */
+    @Test
+    fun aStackSLForkIsEachKeyframeAtTheEnds() {
+        val pairs = listOf(
+            "uv 4.0 * fbm" to "uv 4.0 * noise",
+            "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *" to "uv 8.0 * noise 0.45 + [0.2,0.5,1.0] *",
+            "uv fbm" to "uv fbm saturate",
+            "uv 2.0 * uv +" to "uv 2.0 * uv *",
+            "uv fbm 0.5 *" to "[0.3,0.6] noise 0.5 *",
+            "uv 2.0 over *" to "uv 2.0 dup *",
+        )
+        for ((left, right) in pairs) {
+            val plan = planStackSLCodeBlend(left, right, RUNTIME)
+            assertTrue(plan.forks.isNotEmpty(), "$left | $right\n${plan.describe()}")
+            assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode, plan.describe())
+            val program = plan.runtimeSource
+            assertEquals(0f, maxDifference(render(program, 0.0), render(left, 0.0)), "$program at 0 is $left")
+            assertEquals(0f, maxDifference(render(program, 1.0), render(right, 1.0)), "$program at 1 is $right")
+            assertTrue(compileStackSL(plan.bake(0.5)).ok, plan.bake(0.5))
+        }
+        assertEquals(2, planStackSLCodeBlend("uv 2.0 * uv +", "uv 2.0 * uv *", RUNTIME).forks.single().inputs)
+        assertEquals(0, planStackSLCodeBlend("uv fbm 0.5 *", "[0.3,0.6] noise 0.5 *", RUNTIME).forks.single().inputs)
     }
 
     @Test
@@ -512,7 +562,9 @@ class KeyframeCodeBlendTest {
         val a = scope.Key(mutableMapOf("fn" to SourceBackedBlock<Any?>("boxA", "0.5f")))
         val b = scope.Key(mutableMapOf("fn" to SourceBackedBlock<Any?>("boxB", "1.5f")))
 
-        assertTrue(scope.codeBlendPlans(a, b).isEmpty(), "no box to compile the blend in")
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertNotNull(plan.refusal, "no box to compile the blend in, and the plan says so")
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
         val stepped = scope.interpolate(a, b, 0.5)["fn"] as SourceBackedBlock<*>
         assertEquals("0.5f", stepped.source)
         assertEquals("boxA", stepped.boxId)
@@ -570,7 +622,8 @@ class KeyframeCodeBlendTest {
      *
      * A blend rebuilds from the *left* source, so pairing `1` with `2.0` would write the answer back
      * as `1` — an `Int` literal where a `Double` was written, which can change which overload the
-     * surrounding expression resolves to. Reporting it as a divergence steps the slot instead.
+     * surrounding expression resolves to. It is a divergence instead, and the fork around it keeps
+     * each literal as its own source wrote it.
      */
     @Test
     fun anIntegerLiteralDoesNotPairWithADecimalOne() {
@@ -578,7 +631,7 @@ class KeyframeCodeBlendTest {
 
         assertTrue(plan.sites.isEmpty())
         assertEquals(1, plan.divergences.size)
-        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertEquals("steps = afield.animation.keyframes.kfFork(0.5, { 1 }, { 2.0 })", plan.bake(0.5))
 
         // Two decimals, or two integers, pair as usual.
         assertEquals(1, planKotlinCodeBlend("steps = 1.0", "steps = 2.0", STATIC).sites.size)
@@ -673,7 +726,12 @@ class KeyframeCodeBlendTest {
 
         assertEquals(1, plan.divergences.size)
         assertEquals("\"a\"", plan.divergences[0].left)
-        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        // The string is forked on its own, and the number beside it still blends.
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        assertEquals(
+            """label(afield.animation.keyframes.kfFork(0.5, { "a" }, { "b" }), 1.5f)""",
+            plan.bake(0.5)
+        )
     }
 
     @Test
@@ -786,7 +844,7 @@ class KeyframeCodeBlendTest {
         assertTrue("RUNTIME -> RUNTIME" in text, text)
         assertTrue("number: 4.0 -> 9.0" in text, text)
 
-        val divergent = planStackSLCodeBlend("uv fbm", "uv noise", RUNTIME)
+        val divergent = planStackSLCodeBlend(": look uv fbm ; look", ": look uv noise ; look", RUNTIME)
         assertTrue("divergence:" in divergent.describe(), divergent.describe())
         assertTrue("downgraded:" in divergent.describe(), divergent.describe())
     }
@@ -823,5 +881,576 @@ class KeyframeCodeBlendTest {
         assertNotNull(plan.leftSource)
         assertEquals("uv 9.0 *", plan.rightSource)
         assertEquals(CodeBlendLanguage.STACKSL, plan.language)
+    }
+
+    // ---- Kotlin: forks around a structural difference --------------------------------------
+
+    /** The two wave looks from the docs, with one `if` leg that differs by a factor of `envelope`. */
+    private val calmWave = """
+        (0..300).map { i ->
+            val x = i * 2 * PI / 300
+            val carrier = 0.6 * sin(2.0 * x)
+            val ripple = 0.15 * sin(7.0 * x + 0.3)
+            val envelope = exp(-0.1 * x)
+            if (envelope<0.5)
+                (carrier + ripple) * envelope * envelope + 0.1
+            else
+                (carrier + ripple) * envelope * envelope + 0.1
+        }
+    """.trimIndent()
+
+    private val restlessWave = """
+        (0..200).map { i ->
+            val x = i * 2 * PI / 300
+            val carrier = 0.9 * sin(3.0 * x)
+            val ripple = 0.4 * sin(11.0 * x + 1.2)
+            val envelope = exp(-0.35 * x)
+            if (envelope<0.5)
+                (carrier + ripple) * envelope + 0.3
+            else
+                (carrier + ripple) * envelope * envelope + 0.2
+        }
+    """.trimIndent()
+
+    /**
+     * The case that motivated forks: one `if` leg loses a factor. Only that leg is run twice; the
+     * carrier, ripple and envelope are computed once from blended numbers, and the offsets after the
+     * leg are ordinary sites.
+     */
+    @Test
+    fun aDivergenceForksOnlyTheSmallestExpressionAroundIt() {
+        val plan = planKotlinCodeBlend(calmWave, restlessWave, STATIC)
+
+        assertTrue(plan.blendable, plan.describe())
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        val fork = plan.forks.single()
+        assertEquals("(carrier + ripple) * envelope * envelope", fork.leftText)
+        assertEquals("(carrier + ripple) * envelope", fork.rightText)
+        assertEquals(7, fork.line)
+        assertEquals(2, fork.divergences.size, "the `*` and the `envelope` it multiplies by")
+
+        val baked = plan.bake(0.5)
+        assertTrue("(0..250)" in baked, baked)
+        assertTrue("val carrier = 0.75 * sin(2.5 * x)" in baked, baked)
+        assertTrue(
+            "afield.animation.keyframes.kfFork(0.5, { (carrier + ripple) * envelope * envelope }, " +
+                "{ (carrier + ripple) * envelope }) + 0.2" in baked,
+            baked
+        )
+        // The else leg agrees in structure, so it is blended number by number.
+        assertTrue("(carrier + ripple) * envelope * envelope + 0.15\n}" in baked, baked)
+    }
+
+    @Test
+    fun aForkIsTheLeftCodeAtZeroAndTheRightCodeAtOne() {
+        val left = "2.0f * 3.0f + 1.0f"
+        val right = "8.0f * 3.0f - 5.0f"
+        val plan = planKotlinCodeBlend(left, right, STATIC)
+
+        // `+` against `-` has no smaller expression around it than the whole body.
+        assertEquals(left, plan.forks.single().leftText)
+        assertTrue(plan.sites.isEmpty(), "numbers inside a fork belong to its two sides")
+        assertEquals(left, plan.bake(0.0))
+        assertEquals(right, plan.bake(1.0))
+        assertEquals("afield.animation.keyframes.kfFork(0.5, { $left }, { $right })", plan.bake(0.5))
+    }
+
+    @Test
+    fun aForkBindsAsTightlyAsTheOperatorsAroundIt() {
+        val plan = planKotlinCodeBlend(
+            "y = 0.6 * sin(2.0 * x) + 1.0",
+            "y = 0.9 * cos(3.0 * x) + 1.0",
+            STATIC
+        )
+        // `sin(...)` is an operand of `*`, so it can be forked alone and `0.6` still blends.
+        assertEquals("sin(2.0 * x)", plan.forks.single().leftText)
+        assertEquals(
+            "y = 0.75 * afield.animation.keyframes.kfFork(0.5, { sin(2.0 * x) }, { cos(3.0 * x) }) + 1.0",
+            plan.bake(0.5)
+        )
+
+        // `b * c` is not a subexpression of `a * b * c`, which parses as `(a * b) * c`.
+        val chained = planKotlinCodeBlend("y = a * b * c", "y = a * b", STATIC)
+        assertEquals("a * b * c", chained.forks.single().leftText)
+    }
+
+    @Test
+    fun aChangedConditionForksTheWholeIfRatherThanTheBoolean() {
+        val plan = planKotlinCodeBlend(
+            "val y = if (x < 0.5) 1.0 else 2.0\ny",
+            "val y = if (x > 0.5) 1.0 else 2.0\ny",
+            STATIC
+        )
+        assertEquals("if (x < 0.5) 1.0 else 2.0", plan.forks.single().leftText)
+    }
+
+    @Test
+    fun aForkAroundStatementsReachesTheEndOfTheirBlock() {
+        // A new `val` cannot be forked on its own: the lines after it read what it declares.
+        val plan = planKotlinCodeBlend(
+            "items.map { v ->\n    val a = v * 2.0\n    a + 1.0\n}",
+            "items.map { v ->\n    val a = v * 2.0\n    val b = a * a\n    b + 1.0\n}",
+            STATIC
+        )
+        val fork = plan.forks.single()
+        assertEquals("a + 1.0", fork.leftText)
+        assertEquals("val b = a * a\n    b + 1.0", fork.rightText)
+    }
+
+    @Test
+    fun aRuntimeForkReadsTheBlendParameter() {
+        val plan = planKotlinCodeBlend("y = 0.6 * sin(x)", "y = 0.9 * cos(x)", RUNTIME)
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode)
+        val amount = "afield.animation.keyframes.keyframeBlendAmount(${plan.runtimeId}, 0)"
+        assertEquals(
+            "y = afield.animation.keyframes.kfMix(0.6, 0.9, $amount) * " +
+                "afield.animation.keyframes.kfFork($amount, { sin(x) }, { cos(x) })",
+            plan.runtimeSource
+        )
+        assertTrue("fork: line 1: `sin(x)` | `cos(x)`" in plan.describe(), plan.describe())
+        assertTrue("forks" in plan.toHTML())
+    }
+
+    // ---- Kotlin: what a fork does when it runs ---------------------------------------------
+
+    @Test
+    fun kfForkRunsOnlyTheEndpointItNeedsAtEitherEnd() {
+        var lefts = 0
+        var rights = 0
+        assertEquals(1.0, kfFork(0.0, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(3.0, kfFork(1.0, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(1 to 1, lefts to rights)
+        assertEquals(1.5, kfFork(0.25, { lefts++; 1.0 }, { rights++; 3.0 }))
+        assertEquals(2 to 2, lefts to rights)
+    }
+
+    @Test
+    fun kfForkHoldsTheLeftValueWhenItCannotBeMixed() {
+        var rights = 0
+        assertEquals("calm", kfFork(0.75, { "calm" }, { rights++; "restless" }))
+        assertEquals(0, rights, "a value that cannot be mixed does not run the right side at all")
+        assertEquals("restless", kfFork(1.0, { "calm" }, { "restless" }))
+    }
+
+    @Test
+    fun kfMixValuesKeepsTheLeftTypeAndRecursesIntoLists() {
+        assertEquals(2, kfMixValues(1, 3, 0.5))
+        assertEquals(2.0f, kfMixValues(1.0f, 3.0f, 0.5))
+        assertEquals(listOf(2.0, 20.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0), 0.5))
+        val v = kfMixValues(afield.math.linalg.Vector3f(0f, 0f, 0f), afield.math.linalg.Vector3f(2f, 4f, 6f), 0.5)
+            as afield.math.linalg.Vector3f
+        assertEquals(listOf(1f, 2f, 3f), listOf(v.x, v.y, v.z))
+        // Different lengths blend their length: shared elements mix, the rest come from the longer side.
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), 0.5))
+        assertEquals(listOf(2.0, 20.0, 5.0), kfMixValues(listOf(3.0, 30.0, 5.0, 7.0), listOf(1.0, 10.0), 0.5))
+        assertEquals(listOf(-1.0, -10.0), kfMixValues(listOf(1.0, 10.0), listOf(3.0, 30.0, 5.0, 7.0), -1.0), "the length never leaves the two")
+        val d = kfMixValues(doubleArrayOf(0.0), doubleArrayOf(2.0, 4.0, 6.0), 0.5) as DoubleArray
+        assertEquals(listOf(1.0, 4.0), d.toList())
+    }
+
+    // ---- MIX: both whole programs, outputs mixed --------------------------------------------
+
+    @Test
+    fun aKotlinMixIsOneForkOverBothWholeSources() {
+        val left = "(0..2).map { it * 1.0 }"
+        val right = "(0..2).map { it * 3.0 + 1.0 }"
+        val plan = planKotlinCodeBlend(left, right, CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        assertTrue(plan.sites.isEmpty(), "a mix aligns nothing")
+        val fork = plan.forks.single()
+        assertEquals(left to right, fork.leftText to fork.rightText)
+        assertEquals(left, plan.bake(0.0))
+        assertEquals(right, plan.bake(1.0))
+        assertEquals(
+            "afield.animation.keyframes.kfFork(" +
+                "afield.animation.keyframes.keyframeBlendAmount(${plan.runtimeId}, 0), { $left }, { $right })",
+            plan.runtimeSource,
+        )
+        // What that program does at t = 0.5, written out: both lists, mixed element by element.
+        assertEquals(listOf(0.5, 2.5, 4.5), kfFork(0.5, { (0..2).map { it * 1.0 } }, { (0..2).map { it * 3.0 + 1.0 } }))
+    }
+
+    @Test
+    fun aMixOfIdenticalSourcesIsTheSourceItself() {
+        val plan = planKotlinCodeBlend("1.0 + 2.0", "1.0 + 2.0", CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertTrue(plan.forks.isEmpty())
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode)
+        assertEquals("1.0 + 2.0", plan.runtimeSource)
+    }
+
+    @Test
+    fun aStackSLMixIsEachKeyframeAtTheEnds() {
+        val left = "uv 3.0 * fbm 0.15 + [1.0,0.55,0.2] *"
+        val right = "uv 8.0 * noise"
+        val plan = planStackSLCodeBlend(left, right, CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        val fork = plan.forks.single()
+        assertEquals(left to right, fork.leftText to fork.rightText)
+        val program = plan.runtimeSource
+        assertEquals(0f, maxDifference(render(program, 0.0), render(left, 0.0)), "$program at 0 is $left")
+        assertEquals(0f, maxDifference(render(program, 1.0), render(right, 1.0)), "$program at 1 is $right")
+    }
+
+    @Test
+    fun aStackSLMixWithADefinitionSteps() {
+        val plan = planStackSLCodeBlend(": look uv fbm ; look", "uv noise", CodeBlendOptions(mode = CodeBlendMode.MIX))
+
+        assertTrue(plan.forks.isEmpty())
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("definition" in plan.downgradeReason, plan.downgradeReason)
+    }
+
+    /** The baked text of the wave fork, written out as Kotlin, so the compiler checks its shape. */
+    @Test
+    fun aBakedForkIsKotlinThatCompiles() {
+        val carrier = 0.5
+        val ripple = 0.25
+        val envelope = 0.5
+        val y = kfFork(0.5, { (carrier + ripple) * envelope * envelope }, { (carrier + ripple) * envelope }) + 0.2
+        assertEquals((0.1875 + 0.375) / 2 + 0.2, y, 1e-12)
+    }
+
+    // ---- one design across languages: every mode × every code type ------------------------
+
+    /** Interpolate one slot holding [left] / [right] under [mode] at t = 0.5. */
+    private fun blendAt(mode: CodeBlendMode, left: Any, right: Any, t: Double = 0.5): Any? {
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = mode)
+        return scope.interpolate(scope.Key(mutableMapOf("slot" to left)), scope.Key(mutableMapOf("slot" to right)), t)["slot"]
+    }
+
+    @Test
+    fun stepHoldsTheLeftCodeInEveryLanguage() {
+        val pairs = listOf(
+            StackSLString("uv 2.0 * fbm") to StackSLString("uv 9.0 * fbm"),
+            SourceBackedBlock<Any?>("box1", "0.5f * 2f") to SourceBackedBlock<Any?>("box1", "1.5f * 2f"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }") to
+                SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }"),
+        )
+        pairs.forEach { (a, b) ->
+            assertSame(a, blendAt(CodeBlendMode.STEP, a, b, 0.5), "STEP holds the left value before t = 1")
+            assertSame(b, blendAt(CodeBlendMode.STEP, a, b, 1.0), "and takes the right one at t = 1")
+        }
+    }
+
+    @Test
+    fun staticBakesTheNumbersInEveryLanguage() {
+        assertEquals(
+            "uv 5.5 * fbm",
+            blendAt(CodeBlendMode.STATIC, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * fbm")).toString(),
+        )
+        val block = blendAt(
+            CodeBlendMode.STATIC, SourceBackedBlock<Any?>("box1", "0.5f * 2f"), SourceBackedBlock<Any?>("box1", "1.5f * 2f"),
+        ) as SourceBackedBlock<*>
+        assertEquals("1.0f * 2f", block.source)
+        val function = blendAt(
+            CodeBlendMode.STATIC,
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }"),
+        ) as SourceBackedFunction<*, *>
+        assertEquals("{ i: Int -> i * 1.0 }", function.source, "a function bakes like a block")
+        assertEquals("box1", function.boxId)
+    }
+
+    @Test
+    fun runtimeEmitsOneTInvariantProgramInEveryLanguage() {
+        val stack = blendAt(CodeBlendMode.RUNTIME, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * fbm")).toString()
+        assertEquals("uv 2.0 9.0 ?pc.keyframeBlend .x mix * fbm", stack)
+
+        val scope = KeyframeScope()
+        scope.codeBlend = RUNTIME
+        val a = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }")))
+        val b = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 1.5 }")))
+        val first = scope.interpolate(a, b, 0.25)["fn"] as SourceBackedFunction<*, *>
+        val second = scope.interpolate(a, b, 0.75)["fn"] as SourceBackedFunction<*, *>
+        assertSame(first, second, "one function, compiled once")
+        assertTrue(first.source.startsWith("{ argument: Any? -> afield.animation.keyframes.kfCall("), first.source)
+        assertTrue("kfMix(0.5, 1.5, " in first.source, first.source)
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode)
+        assertEquals(0.75, keyframeBlendAmount(plan.runtimeId), "the function reads the live t")
+    }
+
+    @Test
+    fun mixForksTheWholeProgramInEveryLanguage() {
+        val stack = blendAt(CodeBlendMode.MIX, StackSLString("uv 2.0 * fbm"), StackSLString("uv 9.0 * noise")).toString()
+        assertTrue(stack.endsWith("?pc.keyframeBlend .x mix"), stack)
+        assertTrue("fbm" in stack && "noise" in stack, "both programs run")
+
+        val block = blendAt(
+            CodeBlendMode.MIX, SourceBackedBlock<Any?>("box1", "0.5f * 2f"), SourceBackedBlock<Any?>("box1", "listOf(1f)"),
+        ) as SourceBackedBlock<*>
+        assertTrue(block.source.startsWith("afield.animation.keyframes.kfFork("), block.source)
+
+        val function = blendAt(
+            CodeBlendMode.MIX,
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * 0.5 }"),
+            SourceBackedFunction<Any?, Any?>("box1", "{ i: Int -> i * i * 1.0 }"),
+        ) as SourceBackedFunction<*, *>
+        assertTrue("kfCall(afield.animation.keyframes.kfFork(" in function.source, function.source)
+    }
+
+    @Test
+    fun aPairOfKotlinKeyframesFromTwoBoxesIsARefusalThatSaysWhy() {
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+        val a = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("boxA", "{ i: Int -> i * 0.5 }")))
+        val b = scope.Key(mutableMapOf("fn" to SourceBackedFunction<Any?, Any?>("boxB", "{ i: Int -> i * 1.5 }")))
+        val plan = scope.codeBlendPlans(a, b).getValue("fn")
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("different boxes" in plan.downgradeReason, plan.downgradeReason)
+        assertTrue("refused" in plan.toString())
+        assertSame(a["fn"], scope.interpolate(a, b, 0.5)["fn"])
+    }
+
+    @Test
+    fun twoFunctionsMixToAFunctionOfTheirResults() {
+        val left: (Int) -> Double = { it * 1.0 }
+        val right: (Int) -> Double = { it * 3.0 }
+        @Suppress("UNCHECKED_CAST")
+        val mixed = kfMixValues(left, right, 0.25) as (Any?) -> Any?
+        assertEquals(4.0 * 1.5, mixed(4))
+        val forked = kfFork(0.5, { left }, { right })
+        assertEquals(2.0 * 2.0, kfCall(forked, 2), "a fork of two lambdas mixes their results instead of stepping")
+    }
+
+    // ---- GLSL shader keys ----------------------------------------------------------------------
+
+    /** A fragment shader with the blend push constant: [body] fills `outColor` from `fragUV`. */
+    private fun glslLook(body: String, extra: String = ""): String =
+        """
+        #version 450
+        layout(location = 0) in vec2 fragUV;
+        layout(location = 0) out vec4 outColor;
+        layout(push_constant) uniform Controls {
+            vec4 keyframeBlend;
+        } pc;
+        $extra
+        void main() {
+        $body
+        }
+        """.trimIndent()
+
+    private val stripes = glslLook("    float s = step(0.5, fract(fragUV.x * 4.0));\n    outColor = vec4(s * 1.0, s * 0.2, 0.1, 1.0);")
+    private val wider = glslLook("    float s = step(0.5, fract(fragUV.x * 2.0));\n    outColor = vec4(s * 0.2, s * 0.6, 0.9, 1.0);")
+    private val disc = glslLook("    float d = length(fragUV - vec2(0.5));\n    outColor = vec4(vec3(1.0 - smoothstep(0.2, 0.25, d)), 1.0);")
+
+    private fun glslRender(source: String, t: Double): CpuRaster {
+        val v = keyframeBlendVector(t)
+        return StackSLCpu.renderFragment(source, 16, 16, uniforms = mapOf("pc.keyframeBlend" to GlslValue.vec4(v.x, v.y, v.z, v.w)), parallel = false)
+    }
+
+    private fun assertCompiles(source: String) {
+        try {
+            ShaderSPIRVUtils.compileShader("keyframe_blend.frag", source, ShaderKind.FRAGMENT_SHADER)
+        } catch (t: Throwable) {
+            throw AssertionError("did not compile: ${t.message}\n$source", t)
+        }
+    }
+
+    private fun assertRastersClose(expected: CpuRaster, actual: CpuRaster, what: String) {
+        expected.rgba.indices.forEach { i ->
+            assertTrue(abs(expected.rgba[i] - actual.rgba[i]) < 1e-4f, "$what differs at channel $i: ${expected.rgba[i]} vs ${actual.rgba[i]}")
+        }
+    }
+
+    @Test
+    fun aGlslStepKeepsTheLeftShaderUntilOne() {
+        val scope = KeyframeScope()
+        val a = scope.Key(mutableMapOf("fragment" to GlslString(stripes)))
+        val b = scope.Key(mutableMapOf("fragment" to GlslString(wider)))
+        assertEquals(GlslString(stripes), scope.interpolate(a, b, 0.5)["fragment"])
+        assertEquals(GlslString(wider), scope.interpolate(a, b, 1.0)["fragment"])
+        assertEquals(CodeBlendLanguage.GLSL, scope.codeBlendPlans(a, b).getValue("fragment").language)
+    }
+
+    @Test
+    fun aGlslStaticBlendWritesTheNumbersIn() {
+        val plan = planGlslCodeBlend(stripes, wider, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertTrue(plan.divergences.isEmpty(), plan.describe())
+        val half = plan.bake(0.5)
+        assertTrue("fragUV.x * 3.0" in half, half)
+        assertTrue("vec4(s * 0.6, s * 0.4, 0.5, 1.0)" in half, half)
+        assertTrue("#version 450" in half && "location = 0" in half, "integers that agree are left as written")
+        assertCompiles(half)
+        assertEquals(stripes.replace(" ", ""), plan.bake(0.0).replace(" ", ""))
+    }
+
+    @Test
+    fun aGlslRuntimeBlendIsOneShaderThatIsBothEndpoints() {
+        val plan = planGlslCodeBlend(stripes, wider, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.RUNTIME, plan.effectiveMode, plan.describe())
+        val program = plan.runtimeSource
+        assertTrue("mix(4.0, 2.0, pc.keyframeBlend.x)" in program, program)
+        assertCompiles(program)
+        assertRastersClose(glslRender(stripes, 0.0), glslRender(program, 0.0), "runtime program at t = 0")
+        assertRastersClose(glslRender(wider, 1.0), glslRender(program, 1.0), "runtime program at t = 1")
+    }
+
+    @Test
+    fun aMovingGlslIntegerTurnsRuntimeIntoStatic() {
+        val loop = { n: Int -> glslLook("    float a = 0.0;\n    for (int i = 0; i < $n; i++) a += 0.1;\n    outColor = vec4(a);") }
+        val plan = planGlslCodeBlend(loop(2), loop(8), CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertEquals(CodeBlendSiteKind.INTEGER, plan.movingSites.single().kind)
+        assertTrue("i < 5;" in plan.bake(0.5), plan.bake(0.5))
+    }
+
+    @Test
+    fun aStructuralGlslDifferenceStepsAndPointsAtMix() {
+        val plan = planGlslCodeBlend(stripes, disc, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("MIX" in plan.downgradeReason, plan.downgradeReason)
+    }
+
+    @Test
+    fun aGlslMixRunsBothShadersAndMixesTheirOutputs() {
+        val plan = planGlslCodeBlend(stripes, disc, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.MIX, plan.effectiveMode, plan.describe())
+        val program = plan.runtimeSource
+        assertTrue("outColor = mix(kfLeft_outColor, outColor, pc.keyframeBlend.x);" in program, program)
+        assertCompiles(program)
+        val l = glslRender(stripes, 0.0)
+        val r = glslRender(disc, 0.0)
+        assertRastersClose(l, glslRender(program, 0.0), "MIX at t = 0")
+        assertRastersClose(r, glslRender(program, 1.0), "MIX at t = 1")
+        val half = glslRender(program, 0.5)
+        half.rgba.indices.forEach { i ->
+            assertTrue(abs((l.rgba[i] + r.rgba[i]) / 2f - half.rgba[i]) < 1e-4f, "MIX at t = 0.5 is the average at channel $i")
+        }
+        assertCompiles(plan.bake(0.25))
+    }
+
+    @Test
+    fun aGlslMixIsRefusedWhenTheInterfacesDiffer() {
+        val other = glslLook("    outColor = vec4(1.0);", extra = "layout(location = 1) in vec3 normal;")
+        val plan = planGlslCodeBlend(stripes, other, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertNotNull(plan.refusal)
+        assertTrue("outside main()" in plan.refusal, plan.refusal)
+
+        val noBlend = { body: String -> "#version 450\nlayout(location = 0) out vec4 outColor;\nvoid main() { $body }" }
+        val unread = planGlslCodeBlend(noBlend("outColor = vec4(1.0);"), noBlend("outColor = vec4(0.0);"), CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertTrue("keyframeBlend" in unread.refusal.orEmpty(), unread.refusal)
+
+        val ints = { body: String -> "#version 450\nlayout(location = 0) out ivec4 id;\nlayout(push_constant) uniform C { vec4 keyframeBlend; } pc;\nvoid main() { $body }" }
+        val intOut = planGlslCodeBlend(ints("id = ivec4(1);"), ints("id = ivec4(2);"), CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertTrue("ivec4 id" in intOut.refusal.orEmpty(), intOut.refusal)
+    }
+
+    @Test
+    fun aGlslKeyPersistsAsCodeAndBlendsThroughTheScope() {
+        assertEquals(KValue.Glsl("void main(){}"), KValue.fromAny(GlslString("void main(){}")))
+        assertEquals(GlslString("x"), KValue.Glsl("x").toAny())
+        val scope = KeyframeScope()
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.MIX)
+        val a = scope.Key(mutableMapOf("fragment" to GlslString(stripes)))
+        val b = scope.Key(mutableMapOf("fragment" to GlslString(disc)))
+        val at25 = scope.interpolate(a, b, 0.25)["fragment"]
+        val at75 = scope.interpolate(a, b, 0.75)["fragment"]
+        assertEquals(at25, at75, "a MIX shader does not depend on t, so the slot never recompiles")
+        assertFalse(at25 == a["fragment"])
+    }
+
+    // ---- RectSL scenes as code keys ------------------------------------------------------------
+
+    private fun rectScene(x: String, w: String, colour: String, count: String = "4") = """
+        #rectsl
+        ->wall 16 9 meters
+        "bar" rect
+          $x 0 ->xy
+          $w 1 ->wh
+          $colour solid ->fill
+        ;
+        $count '(
+          "bar" ->select clone
+            i 1.5 * 0 ->xy
+        ) repeat
+    """.trimIndent()
+
+    private val leftScene = rectScene("-4", "1", "0xff0000")
+    private val rightScene = rectScene("4", "3.0", "0x0000ff")
+
+    private fun bar(source: String) =
+        afield.lang.rectsl.RectAnimationOracle.compile(source).program.sample(0.0).rects.first { it.id == "bar" }
+
+    @Test
+    fun aRectSLStaticBlendWritesTheScenesNumbersIn() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendLanguage.RECTSL, plan.language)
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode, plan.describe())
+        assertEquals(3, plan.movingSites.size, plan.describe())
+        val half = plan.bake(0.5)
+        assertTrue("0.0 0 ->xy" in half, half)
+        assertTrue("2.0 1 ->wh" in half, half)
+        val b = bar(half)
+        assertEquals(0.0, b.center.x, 1e-9)
+        assertEquals(2.0, b.size.x, 1e-9)
+        assertEquals(-4.0, bar(plan.bake(0.0)).center.x, 1e-9)
+        assertEquals(4.0, bar(plan.bake(1.0)).center.x, 1e-9)
+    }
+
+    @Test
+    fun aRectSLColourBlendsPerChannelAndStaysHex() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        val colour = plan.movingSites.single { it.kind == CodeBlendSiteKind.COLOUR }
+        assertEquals("0x800080", colour.staticText(0.5))
+        assertTrue("0x800080 solid" in plan.bake(0.5))
+        afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.25)).program
+    }
+
+    @Test
+    fun aRectSLCountIsWrittenBackAsAnInteger() {
+        val plan = planRectSLCodeBlend(rectScene("0", "1", "0xffffff", "4"), rectScene("0", "1", "0xffffff", "9"),
+            CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        val count = plan.movingSites.single()
+        assertEquals("7", count.staticText(0.5), plan.describe())
+        val copies = afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.5)).program.sample(0.0).rects.size
+        assertEquals(8, copies, "the bar and seven clones")
+    }
+
+    @Test
+    fun aRectSLRuntimeBlendIsDeliveredAsStaticWithAReason() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+        assertEquals(CodeBlendMode.STATIC, plan.effectiveMode)
+        assertTrue("on the CPU" in plan.downgradeReason, plan.downgradeReason)
+        assertTrue(plan.movingSites.none { it.runtimeCapable })
+    }
+
+    @Test
+    fun aRectSLMixIsRefused() {
+        val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.MIX))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertNotNull(plan.refusal)
+        assertTrue("not a value" in plan.refusal, plan.refusal)
+    }
+
+    @Test
+    fun aStructuralRectSLDifferenceSteps() {
+        val extra = rightScene + "\n\"moon\" rect 2 2 ->xy 1 ->square ;"
+        val plan = planRectSLCodeBlend(leftScene, extra, CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
+        assertTrue("RectSL has no fork" in plan.downgradeReason, plan.downgradeReason)
+        val escaped = { n: String -> "\"a\" rect {{ $n }} 0 ->xy 1 ->square ;" }
+        val opaque = planRectSLCodeBlend(escaped("1.0"), escaped("2.0"), CodeBlendOptions(mode = CodeBlendMode.STATIC))
+        assertEquals(CodeBlendMode.STEP, opaque.effectiveMode, "numbers inside a {{ }} escape are text, not sites")
+    }
+
+    @Test
+    fun aRectSLKeyPersistsAsCodeAndBlendsThroughTheScope() {
+        assertEquals(KValue.RectSL("\"a\" rect ;"), KValue.fromAny(RectSLString("\"a\" rect ;")))
+        assertEquals(RectSLString("x"), KValue.RectSL("x").toAny())
+        val scope = KeyframeScope()
+        val a = scope.Key(mutableMapOf("scene" to RectSLString(leftScene)))
+        val b = scope.Key(mutableMapOf("scene" to RectSLString(rightScene)))
+        assertEquals(RectSLString(leftScene), scope.interpolate(a, b, 0.5)["scene"], "no codeBlend: the scene steps")
+        scope.codeBlend = CodeBlendOptions(mode = CodeBlendMode.STATIC)
+        val half = scope.interpolate(a, b, 0.5)["scene"] as RectSLString
+        assertEquals(0.0, bar(half.value).center.x, 1e-9)
+        assertEquals(CodeBlendLanguage.RECTSL, scope.codeBlendPlans(a, b).getValue("scene").language)
     }
 }

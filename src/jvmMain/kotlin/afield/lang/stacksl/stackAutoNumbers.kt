@@ -146,8 +146,17 @@ object StackAutoNumbers {
      * expands to (after the block), and the compile; null when the program has more than [CAPACITY]
      * numbers (compile it baked). A failed compile comes back with an empty function.
      */
-    fun compileLive(slot: String, source: String, sampleTexture: String, entrypoint: String?): Pair<String, StackSLCompileResult>? {
-        val result = StackSLCompiler.compile(source, StackSLWires.wiredOptions(slot, sampleTexture, entrypoint))
+    fun compileLive(
+        slot: String,
+        source: String,
+        sampleTexture: String,
+        entrypoint: String?,
+        populations: StackSLPopulationOptions? = null,
+        state: StackSLStateOptions? = null
+    ): Pair<String, StackSLCompileResult>? {
+        val result = StackSLCompiler.compile(
+            source, StackSLWires.wiredOptions(slot, sampleTexture, entrypoint).copy(populations = populations, state = state)
+        )
         if (!result.ok) return "" to result
         val wires = result.analysis.danglingWires
         if (wires.size > CAPACITY) return null

@@ -764,8 +764,9 @@ internal object ManifoldNative {
  * Where `libmanifoldc` is, and what to do when it is not there.
  *
  * Manifold is an **optional** dependency, exactly like the Ceres wrapper: a clone of Field builds,
- * tests and runs without it, and only the boxes that reach for [Solid] need it. So nothing in the
- * build downloads or vendors it, and every entry point that needs it says so in its error message.
+ * tests and runs without it, and only the boxes that reach for [Solid] need it. So the normal build
+ * never downloads or vendors it (`buildManifoldNative` is asked for by name, or by the docs
+ * build), and every entry point that needs it says so in its error message.
  *
  * Resolution order, first hit wins:
  *
@@ -774,7 +775,9 @@ internal object ManifoldNative {
  *     reads, since it cannot see the property)
  *  3. the platform's usual places — Homebrew on both macOS architectures, `/usr/local`, the two
  *     common Linux multiarch directories
- *  4. the plain library name, which lets the dynamic loader search `DYLD_/LD_LIBRARY_PATH`
+ *  4. `build/field-manifold/install/lib`, where `./gradlew buildManifoldNative` puts the pinned
+ *     release it builds when no package manager has Manifold (Ubuntu 26.04 does not)
+ *  5. the plain library name, which lets the dynamic loader search `DYLD_/LD_LIBRARY_PATH`
  */
 object ManifoldLibrary : NativeCapability {
     override val name = "manifold"
@@ -784,7 +787,7 @@ object ManifoldLibrary : NativeCapability {
     override val buildTask = ""
     override val install: Map<String, List<String>> = mapOf(
         "macos" to listOf("brew install manifold"),
-        "linux" to listOf("sudo apt install libmanifold-dev    # Arch: sudo pacman -S manifold"),
+        "linux" to listOf("./gradlew buildManifoldNative    # Arch: sudo pacman -S manifold"),
         "windows" to listOf("# Build Manifold with -DMANIFOLD_CBIND=ON, then set AFIELD_MANIFOLD_LIBRARY to its manifoldc.dll"),
     )
 
@@ -815,7 +818,10 @@ object ManifoldLibrary : NativeCapability {
                 isMac -> listOf("/opt/homebrew/lib", "/usr/local/lib")
                 else -> listOf("/usr/local/lib", "/usr/lib", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu")
             }.map { Path.of(it, fileName) }
-            return explicit + conventional
+            val built = Path.of("build", "field-manifold", "install", "lib", fileName).toAbsolutePath()
+            // A Path is an Iterable<Path>, so `list + built` would append its name segments one by
+            // one, and the relative `build` directory would "exist" and be dlopen'ed.
+            return explicit + conventional + listOf(built)
         }
 
     /**
@@ -854,8 +860,8 @@ object ManifoldLibrary : NativeCapability {
         get() = when {
             isMac -> "Install it with `brew install manifold`, or point -Dafield.manifold.library at a libmanifoldc you built."
             isWindows -> "Build Manifold with -DMANIFOLD_CBIND=ON and point -Dafield.manifold.library at manifoldc.dll."
-            else -> "Install it with your package manager (`apt install libmanifold-dev`, `pacman -S manifold`) " +
-                "or build Manifold with -DMANIFOLD_CBIND=ON, then point -Dafield.manifold.library at libmanifoldc.so."
+            else -> "Build it from a Field checkout with `./gradlew buildManifoldNative` (Ubuntu has no " +
+                "package; on Arch, `pacman -S manifold`), or point -Dafield.manifold.library at a libmanifoldc.so you built."
         }
 
     /** One line for a box or a smoke test to print: what was found, or why not. */

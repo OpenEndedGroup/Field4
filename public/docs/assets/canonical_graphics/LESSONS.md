@@ -105,3 +105,12 @@ Field API names and GLSL features scanned out of the sources above — the rever
 - `transferNow` — 4. texturing, 4b. multi-texture, 6. debugging - Texture probe example, 6b. debugging / mapping - Texture probe example, 7b. slang — Texture
 - `Vector2f` — 10. lattice boltzmann
 - `Vertex` — 5d. GPU schema
+
+## Beyond the lessons
+
+API that no lesson above uses but a docs page runs against a live renderer. Paths are relative to this file.
+
+- `fieldStatsHere` — [`fieldStats`, the GPU stats probe](../../field_probes.md#fieldstats-the-gpu-stats-probe): per-frame statistics of a shader's values, on the GPU
+- `fieldStatsRecord` — [GLSL side: recording](../../field_probes.md#glsl-side-recording), and reading them back on the GPU or the CPU
+- `meshModuleHere` — [With task and mesh shaders](../../afield_four_graphics.md#with-task-and-mesh-shaders): cluster level of detail cut in a task shader
+- `rank, zscore, .>p75 (StackSL)` — [Population statistics](../../stacksl_examples.md#population-statistics): a StackSL slot in a compute, vertex, fragment, mesh or task shader compares a value with last frame's population; [A million particles](../../stacksl_examples.md#a-million-particles) colours a million compute particles by speed rank

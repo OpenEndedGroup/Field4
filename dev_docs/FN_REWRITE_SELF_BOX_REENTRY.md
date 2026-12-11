@@ -6,13 +6,19 @@ it is already mid-evaluation, and the engine responds by re-running the body —
 expression, recursively, until the stack gives out. **Guarded since 2026-09-09** — see the next
 section; the numbers below are what the unguarded path did, and are why the guard exists.
 
+Current behavior is stricter than the historical second-hydration guard below:
+`SourceBackedFnRewriteNumberExpression.hydrate` first checks `BoxBodyRun.isRunning` and throws
+`SourceBackedBlockDuringOwnBody` when the owning box's body is still executing. The later
+thread-local guard remains for nested hydration. Use a separate host box or invoke the rewrite
+after the owning body has finished.
+
 This is the same hazard [`SourceBackedBlock`](../src/jvmMain/kotlin/afield/study/source/SourceBackedBlock.kt)
 documents in its KDoc (measured there at 327 nested runs and 355 seconds), reached by a second route.
 `SourceBackedFnRewriteNumberExpression.hydrate` calls `sourceBackedBlockBox(boxId)`, which returns
 `Box.context.get()` when the ids match — and they always match, because `kotlinRewriteOptions` takes
 the box id from `Box.context` at the same moment.
 
-## Guarded since 2026-09-09, and the guard turned out to be most of a fix
+## Historical second-hydration guard, 2026-09-09
 
 `FnRewriteSelfBoxReentry` refuses the **second** hydration for a box on one thread — a `ThreadLocal`
 set of in-flight box ids, since the whole recursion is on one stack. Second rather than first because
@@ -42,14 +48,14 @@ had failed three consecutive certifying runs with a `StackOverflowError`, each ~
 2026-09-09 with the bounded check — one page, not a whole build:
 
 ```bash
-MODE=always python3 tools/build_zensical_docs.py --page functions_examples.md
+FIELD_DOCS_RUNNER_MODE=always uv run --project . --group docs python tools/build_zensical_docs.py --page functions_examples.md
 ```
 
 `regenerated=106 … failures=0` in 1274.5s, no `public/docs-runner-failures/` entry for it, and the
 asset rewritten for the first time since 2026-08-04. Inspected rather than trusted: three panels at
 1024/1024 samples, and the `after - before` delta is non-zero, so the `@{...}` ran and moved the
-signal. Note that `MODE=always` re-encodes **every** asset on the page — 98 of the 99 modified files
-were encode churn and want reverting.
+signal. In that run, recapture re-encoded the page's assets: 98 of the 99 modified files
+were encode churn. Current `always` mode retains protected-profile captures.
 
 What is *not* fixed is the engine half: snippet instantiation is still O(chain) and recursive, which
 is the ceiling that `#59`/`#81`-shaped "a long-lived session degrades" reports keep hitting.

@@ -9,7 +9,7 @@ A dependency-free CPU triangle-mesh layer, now in `afield.geometry.mesh`, landed
 `ScalarField2D`), `voronoi.kt` (real 3D Voronoi by half-space clipping), `imaging*.kt` (~7k lines of
 CPU imaging / CV) — and **nothing at all** for triangle meshes. No marching cubes, no adjacency
 structure, no subdivision, no decimation, no smoothing, no convex hull, no mesh measurement, no
-OBJ/STL. The only mesh types in the tree were renderer-side buffers (`afield/four/modules/Mesh.kt`,
+OBJ/STL. The only mesh types in the tree were renderer-side buffers (`afield/graphics/render/Mesh.kt`,
 `MeshMesh.kt`, `simpleGLTFSupport.kt`, `simplePLYSupport.kt`) — GPU upload targets, not a geometry
 algebra you can compute with inside a box. 3D geometry is one of Field's target domains; this is the
 same shaped gap the imaging family filled, in the other one.
@@ -24,7 +24,7 @@ same shaped gap the imaging family filled, in the other one.
 | `mesh_sdf.kt` | `ScalarField3D = (Vec3) -> Float`, the SDF primitives and combinators, and `marchingCubes`. |
 | `mesh_process.kt` | `withVertexNormals` / `flatShaded` / `shadedNormals`, `loopSubdivide`, `laplacianSmooth`, `taubinSmooth`, `decimate` (QEM), `quality`. |
 | `mesh_measure.kt` | area, signed volume, surface and solid centroids, mixed Voronoi areas, Gaussian and mean curvature, `MeshBvh` (rays, closest point, inside test, signed distance), `convexHullMesh`, `deviationFrom` / `maxDeviation`, `samplePoints`. |
-| `mesh_io.kt` | OBJ and STL (ASCII + binary), read and write, plus `meshFromFile`. PLY / glTF / GLB read through `afield/four/modules/MeshFromDisk.kt` — see [ply_loader.md](ply_loader.md) and `public/docs/geometry_from_disk.md`. |
+| `mesh_io.kt` | OBJ and STL (ASCII + binary), read and write, plus `meshFromFile`. PLY / glTF / GLB read through `afield/graphics/scene/MeshFromDisk.kt` — see [ply_loader.md](ply_loader.md) and `public/docs/geometry_from_disk.md`. |
 | `mesh_field.kt` | the Field bridges — `toFLines`, `tubeMesh(FLine)`, `VoronoiCell3`/`VoronoiLattice` → `TriMesh`, `coloredByScalar`, `MeshView` / `renderPng` / `toFigureHtml`, `Box.showMesh` / `showMeshGrid` / `showMeshTurntable`, `summary`. |
 
 Tests: `src/jvmTest/kotlin/afield/geometry/mesh/Mesh{Core,Marching,Process,Query,Io}Test.kt`.
@@ -225,13 +225,13 @@ with `field_backdoor.py run-jvm-main afield.examples.AgentTranscriptMaterializer
   this bullet used to give ("they return renderer buffers; bridging them would mean reading their
   formats again here") was wrong on both counts. Both loaders produce plain host memory, and the
   bridge unpacks what they already produced rather than re-parsing anything: 2026-08-10 added
-  `afield/four/modules/MeshFromDisk.kt` — `PlyModel.toTriMesh()`, `assimpToTriMesh(path)`,
+  `afield/graphics/scene/MeshFromDisk.kt` — `PlyModel.toTriMesh()`, `assimpToTriMesh(path)`,
   `meshFromAnyFile(path)` and `Box.showMesh(path)` — on the Field 4 side of the line, so
   `mesh_io.kt` keeps its property and a box can still read a GLB in one call. See
   `public/docs/geometry_from_disk.md`.
-- **STEP / IGES / BREP.** Genuinely absent, everywhere in the tree, and the one on this list that is
-  actually expensive: a STEP reader is an ISO-10303-21 parser *plus* a trimmed-rational-surface
-  tessellator, realistically an OpenCASCADE binding. Convert outside Field and read the STL.
+- **CAD formats in the mesh loader.** `meshFromAnyFile` does not read STEP. The separate
+  [Springrep bridge](../public/docs/springrep.md) reads STEP into a `Brep` and can tessellate it
+  into a mesh; it also writes STEP.
 
 ## Known limits
 
@@ -243,6 +243,7 @@ with `field_backdoor.py run-jvm-main afield.examples.AgentTranscriptMaterializer
   true one. Valid as a lower bound and a regression test, not as a proof of closeness. `maxDeviation`
   runs it both ways.
 - `MeshBvh` is a median split with no surface-area heuristic. Build time is fine and the queries are
-  `O(log n)`, which is the whole point, but it is not a production ray tracer's tree.
+  often much faster than scanning every triangle, but query cost depends on the geometry and the
+  tree; it is not a production ray tracer's tree.
 - Nothing here is parallel or SIMD. The imaging family has `imaging_simd.kt` as precedent if a hot
   path ever needs it; `marchingCubes` sampling and `MeshBvh` construction are the obvious candidates.

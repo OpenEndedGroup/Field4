@@ -30,7 +30,7 @@ when the next one arrives.
 :::static
 val n = 300
 // A target that jumps to a new set-point every 60 evaluations — the value to chase.
-val setPoints = floatArrayOf(0.20f, 0.90f, 0.35f, 0.78f, 0.15f)
+val setPoints: FloatArray = [0.20f, 0.90f, 0.35f, 0.78f, 0.15f]
 fun targetAt(i: Int) = setPoints[(i / 60).coerceAtMost(setPoints.size - 1)]
 
 var goal = setPoints[0]
@@ -205,7 +205,7 @@ around it:
 val n = 320
 // The set-point jumps every 45 evaluations, which is less than the 64-evaluation blend,
 // so every jump interrupts a blend that is still running.
-val setPoints = floatArrayOf(0.20f, 0.90f, 0.35f, 0.78f, 0.15f)
+val setPoints: FloatArray = [0.20f, 0.90f, 0.35f, 0.78f, 0.15f]
 fun targetAt(i: Int) = setPoints[(i / 45).coerceAtMost(setPoints.size - 1)]
 
 var goal = setPoints[0]

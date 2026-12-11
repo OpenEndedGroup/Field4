@@ -15,6 +15,15 @@ import afield.app.protocol.computeIfAbsent
 import afield.audio.synth.*
 import afield.data.table.get
 import afield.document.graph.Box
+import afield.geometry.path.FLine
+import afield.graphics.render.BeforeTarget
+import afield.graphics.render.ComputeModulePointer
+import afield.graphics.render.Mesh
+import afield.graphics.render.MeshMesh
+import afield.graphics.render.ModulePointer
+import afield.graphics.render.RayTracingModulePointer
+import afield.graphics.render.RayTracingTask
+import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.*
 import afield.media.stream.*
 import afield.media.video.*
@@ -86,9 +95,43 @@ fun LinkedList<Long>.windowedAppendAndPrint(name: String, max_window: Int, data:
     }
 }
 
+/**
+ * A value with a name, made by `value named "name"` for a `+=` that files it under that name:
+ * `module += m named "mesh"`.
+ */
 data class Named<T>(val name: String, val value: T)
 
-infix fun <T> T.named(name: String) = Named(name, this)
+// One `named` per type that some `plusAssign(Named<…>)` takes, and no generic `T.named`. A generic one
+// also matches the script class of a box's code, which is the nearest implicit receiver there, so a
+// bare `named("foo")` in a box built a `Named` instead of reaching `Box.named` and finding the box.
+// A type that gains a `plusAssign(Named<X>)` needs its own line here.
+
+/** `module += m named "mesh"`: adds [this] mesh to a module under [name]. */
+infix fun Mesh.named(name: String): Named<Mesh> = Named(name, this)
+
+/** `meshModule += m named "mesh"`: adds [this] mesh-shader mesh to a mesh module under [name]. */
+infix fun MeshMesh.named(name: String): Named<MeshMesh> = Named(name, this)
+
+/** `lines += line named "outline"`: puts [this] line into an `FLineMap` under [name]. */
+infix fun FLine.named(name: String): Named<FLine> = Named(name, this)
+
+/** `module += target named "post"`: runs [this] target after the module's meshes, under [name]. */
+infix fun Target.named(name: String): Named<Target> = Named(name, this)
+
+/** `module += before named "clear"`: runs [this] target before the module's meshes, under [name]. */
+infix fun BeforeTarget.named(name: String): Named<BeforeTarget> = Named(name, this)
+
+/** `rayTracingModule += task named "trace"`: adds [this] ray-tracing task under [name]. */
+infix fun RayTracingTask.named(name: String): Named<RayTracingTask> = Named(name, this)
+
+/** `renderer += module named "scene"`: renders [this] module under [name]. */
+infix fun ModulePointer.named(name: String): Named<ModulePointer> = Named(name, this)
+
+/** `renderer += compute named "sim"`: runs [this] compute module under [name]. */
+infix fun ComputeModulePointer.named(name: String): Named<ComputeModulePointer> = Named(name, this)
+
+/** `renderer += rt named "trace"`: runs [this] ray-tracing module under [name]. */
+infix fun RayTracingModulePointer.named(name: String): Named<RayTracingModulePointer> = Named(name, this)
 fun <T> T.namedHere(name: String = "${this!!.javaClass.name}", prefix : String = "${Box.context.get()}") = Named(prefix+"_"+name, this)
 
 /**

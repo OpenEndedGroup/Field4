@@ -11,8 +11,9 @@ talk "KosmicKrisp production ready!" (<https://indico.freedesktop.org/event/12/c
 `Options.macVulkanDriver`: set `-Dafield.four.vulkanDriver=` or `AFIELD_VULKAN_DRIVER=` to `auto`,
 `moltenvk` or `kosmickrisp`. **`auto`, the default, means KosmicKrisp** wherever it can run: Apple
 silicon, macOS 26 or later, and an SDK that ships it (`Options.kosmicKrispCanRun`). Elsewhere it
-means MoltenVK. It was flipped on 2026-09-29, after the sweep below. The IOSurface features still
-need `moltenvk`, and refuse with that instruction (`Device.requireMetalObjects`).
+means MoltenVK. It was flipped on 2026-09-29, after the sweep below. Direct Metal-object image
+import/export still needs MoltenVK (`Device.requireMetalObjects`); other IOSurface routes work on
+KosmicKrisp via host memory, as described below and in [SYPHON_BRIDGE.md](SYPHON_BRIDGE.md).
 
 `Options.doVulkanSDK()`:
 

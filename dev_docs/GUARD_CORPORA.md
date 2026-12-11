@@ -76,8 +76,8 @@ property that makes a page like this checkable by a person at all.
 
 | family | count | how | what it selects |
 | --- | --- | --- | --- |
-| `tools/check_*.py` | 17 | `ls -1 tools/check_*.py` | standalone checker scripts |
-| `tools/test_*.py` | 138 | `ls -1 tools/test_*.py` | unittest suites, all of them in `check` via `checkPythonTools` |
+| `tools/check_*.py` | 18 | `ls -1 tools/check_*.py` | standalone checker scripts |
+| `tools/test_*.py` | 143 | `ls -1 tools/test_*.py` | unittest suites, all of them in `check` via `checkPythonTools` |
 | `*Guard*.kt` + `*ContractTest.kt` | 31 | `find src -name '*Guard*.kt' -o -name '*ContractTest.kt'` | a **half-corpus by construction** — see the paragraph under this table |
 | Gradle `check…` JavaExec guards | 12 | `grep -o 'tasks.register<JavaExec>("check[A-Za-z]*' build.gradle.kts` | the guards `check` reaches by spawning a JVM main |
 
@@ -85,14 +85,17 @@ property that makes a page like this checkable by a person at all.
 
 | family | count | how | what it selects |
 | --- | --- | --- | --- |
-| transcripts, top level | 431 | `ls -1 dev_docs/agents/transcripts/*.yaml` | what `AgentTranscriptIndexGuard` and the three verification registries count |
-| transcripts, recursive | 533 | `find dev_docs/agents/transcripts -name '*.yaml' -o -name '*.yml'` | what `AgentTranscriptLayoutGuard` walks; the difference is the `docs_capture/` variants |
+| transcripts, top level | 451 | `ls -1 dev_docs/agents/transcripts/*.yaml` | what `AgentTranscriptIndexGuard` and the three verification registries count |
+| transcripts, recursive | 553 | `find dev_docs/agents/transcripts -name '*.yaml' -o -name '*.yml'` | what `AgentTranscriptLayoutGuard` walks; the difference is the `docs_capture/` variants |
 | demo directories | 65 | `git ls-files dev_docs/agents/demos/ \| cut -d/ -f4 \| sort -u` | the COMMITTED demo directories, which is what a ledger can be stated over. `ls -1d` was the derivation until 2026-09-25, and it counts anything on disk — so an ignored scratch folder under `demos/` read as an undeclared demo and failed this guard in a working tree while the committed corpus was correct. held as a named set by `AgentDemoRegistrationTest.DEMO_CORPUS` and `test_demo_build_scripts.CORPUS`. **Directories, not documents** — one of them (`flow_grain`, 2026-09-22) has no `metadata.edn` and is transcript *source* rather than a saved document, so the loadable-document population is one smaller and is what `AgentDemoRegistrationTest.demoDocuments` filters to |
 | demos shipping a `build.yaml` | 15 | `git ls-files 'dev_docs/agents/demos/*/build.yaml'` | the population `test_demo_build_scripts.py` diffs against its `_code_.kt` sidecars |
-| entries on `public/docs/agent_transcripts.md` | 435 | `grep -oE '^### [a-z0-9_]+$' public/docs/agent_transcripts.md` | must equal the top-level transcript count, both directions |
-| materialized starting-point bundles | 424 | `ls -1d public/docs/assets/agent_transcripts/*/` | transcripts minus `AgentTranscriptMaterializer.EXCLUDE` |
+| entries on `public/docs/agent_transcripts.md` | 455 | `grep -oE '^### [a-z0-9_]+$' public/docs/agent_transcripts.md` | the top-level transcripts plus the bundled saved documents, both directions: `guard_corpora.py --check` fails on an entry that is neither and a transcript with no entry |
+| bundled saved documents | 4 | `sed -n '/^val BUNDLED_DOCUMENT_STARTING_POINTS/,/^)/p' src/jvmMain/kotlin/afield/document/workspace/dir.kt \| grep -oE '^ +"[a-z0-9_]+" to' \| cut -d'"' -f2` | the keys of `BUNDLED_DOCUMENT_STARTING_POINTS`, the registry the index's `<!-- transcript-index: bundled -->` section is held to: starting points that ship as saved documents, not transcripts. Read from the registry, not the page, so an entry added to that section with no document behind it is still an orphan. Until 2026-12-03 the index row said it must equal the transcript count, and these made it 4 larger |
+| materialized starting-point bundles | 444 | `ls -1d public/docs/assets/agent_transcripts/*/` | transcripts minus `AgentTranscriptMaterializer.EXCLUDE` |
 
-The two transcript counts are both right and they are not the same measurement: 533 = 431 + 102 under `docs_capture/`. If you quote one of them, say which.
+The two transcript counts are both right and they are not the same measurement: 553 = 451 + 102 under `docs_capture/`. If you quote one of them, say which.
+
+The index holds 455 = 451 transcripts + 4 bundled saved documents; `--check` fails when it does not.
 
 <!-- guard-corpora: generated end -->
 

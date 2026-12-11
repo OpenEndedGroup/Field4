@@ -178,8 +178,8 @@ cannot see, and a probe built on it would report a small divergence for a field 
 invisible one.
 
 Measured on an M1 Max, 2026-09-22, three other Field JVMs live on the same GPU. **Bit-identical
-across two runs**, which is what a chain with no atomics and no race over a fixed fixture should
-be, and is itself evidence there is no race:
+across two runs**, consistent with the expected deterministic result for this fixed fixture. Two
+matching runs do not establish that the chain is race-free:
 
 ```
 --- chain: 3 stages, 18 dispatches over 4096 cells (64x64), 16 Jacobi sweeps per frame
@@ -402,7 +402,10 @@ foreign buffer is still refused rather than skipped — which `four.gpu-probe.se
   `environment-incomplete` with `displayAvailable: false` is the display asleep, not a failure; hold
   it awake for the whole loop (`caffeinate -u -t 1200 &`) or you will read sleep as red.
 
-## Known gaps
+## Gaps recorded at the original port
+
+The probe migrations mentioned in the first two bullets were completed later; see the opening
+census. The remaining items describe the state of that original work and need a fresh check.
 
 - `GpuSkinningSmoke` (685 lines) and the four `ShaderField*`/`FieldStats` probes are **not**
   ported. `GpuNeighbourGridSmoke` is, and the honest result of that one port is above: the facility

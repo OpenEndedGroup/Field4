@@ -1,6 +1,7 @@
 package afield.graphics.vulkan.targets
 
 import afield.graphics.vulkan.device.BarrierRecorder
+import afield.graphics.vulkan.util.graphicsFieldStatsProducers
 import afield.graphics.vulkan.device.vkLayout
 import afield.app.protocol.Rect
 import afield.graphics.vulkan.Renderer
@@ -55,6 +56,12 @@ class RenderTarget(
 
     /** Targets rendered before any of this one's render-pass work, by name — where an upload or streaming copy goes, since a transfer cannot be recorded inside dynamic rendering. */
     var preTargets = mutableMapOf<String, Target>()
+
+    /** [others] in the order they render: insertion order, each [RendersAfter] entry moved behind its target. */
+    fun othersInOrder(): Collection<Target> {
+        orderRendersAfter(others)
+        return others.values
+    }
 
     @JvmName("plusAssign")
     operator fun plusAssign(m : Pair<String, ModulePointer>) {
@@ -119,7 +126,7 @@ class RenderTarget(
         MemoryStack.stackPush().use { stack ->
 
             // Run pre-render targets (e.g., streaming uploads) before any render pass work.
-            preTargets.forEach { (_, tgt) -> tgt.render(command, index) }
+            renderTargetsCarrying(command, preTargets.values, index)
 
             // Subresource ranges (stack-allocated, freed at end of scope)
             val colorRange = VkImageSubresourceRange.calloc(stack)
@@ -264,17 +271,8 @@ class RenderTarget(
                 }
             }
 
-            modules.forEach { (_, mp) ->
-                mp.current.before.forEach { (_, target) ->
-                    target.render(command, index)
-                }
-            }
-
-            meshModules.forEach { (_, mp) ->
-                mp.current.before.forEach { (_, target) ->
-                    target.render(command, index)
-                }
-            }
+            modules.forEach { (_, mp) -> renderTargetsCarrying(command, mp.current.before.values, index) }
+            meshModules.forEach { (_, mp) -> renderTargetsCarrying(command, mp.current.before.values, index) }
 
             // Texture providers may need layout transitions before descriptors are pushed.
             // Dynamic rendering does not allow image barriers inside the rendering instance.
@@ -282,6 +280,21 @@ class RenderTarget(
             meshModules.forEach { (_, mp) -> mp.prepareSampledImagesFor(command) }
 
             // Before the begin: the marker flushes a carried barrier batch, which may not be issued inside a rendering instance.
+
+            // Statistics blocks the pass's vertex, fragment, mesh and task shaders record into: reset
+            // here, before the pass, and reduced after it, since a dispatch cannot go inside one.
+            val statsProducers = graphicsFieldStatsProducers(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            statsProducers.forEach { it.beforeGraphicsProducer(command, renderer) }
+            // State blocks the pass's shaders keep per-invocation state in: their frame number brought up to date
+            // outside the pass, where a buffer update can go.
+            val invocationStates = afield.graphics.vulkan.util.invocationStatesIn(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            invocationStates.forEach { it.beforeUse(command, renderer, rowWidth = width) }
 
             BarrierRecorder.work(command.vkCommandBuffer, "RenderTarget.rendering")
 
@@ -314,6 +327,8 @@ class RenderTarget(
             KHRDynamicRendering.vkCmdEndRenderingKHR(command.vkCommandBuffer)
             command.inRenderPassInstance = false
             command.flushDeferredGraphicsHostReadBarriers()
+            statsProducers.forEach { it.afterGraphicsProducer(command, renderer) }
+            invocationStates.forEach { it.afterUse(renderer, graphics = true) }
 
             // Transition swapchain image to PRESENT for presentation engine.
             // With sync2 you can use NONE for dst stage/access.
@@ -331,8 +346,7 @@ class RenderTarget(
         }
 
         // Render any chained targets after we've finished this one, each RendersAfter pass after its target.
-        orderRendersAfter(others)
-        others.forEach { it.value.render(command, index) }
+        renderTargetsCarrying(command, othersInOrder(), index)
     }
 
     private fun setViewportAndScissor(cmd: VkCommandBuffer, rect: Rect, stack: MemoryStack) {

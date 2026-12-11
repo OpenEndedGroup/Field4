@@ -1,5 +1,6 @@
 package afield.examples.four
 
+import afield.math.statistics.sortedQuantile
 import afield.document.graph.Box
 import afield.graphics.vulkan.Renderer
 import afield.graphics.shader.ShaderKind
@@ -210,15 +211,7 @@ class ShaderFieldQuantileWarpSmokeTest {
                     return 0.5 * sum
                 }
 
-                fun quantile(sorted: DoubleArray, p: Double): Double {
-                    if (sorted.size == 1) return sorted[0]
-                    val index = p * (sorted.size - 1)
-                    val lo = floor(index).toInt()
-                    val hi = ceil(index).toInt()
-                    if (lo == hi) return sorted[lo]
-                    val t = index - lo
-                    return sorted[lo] * (1.0 - t) + sorted[hi] * t
-                }
+                fun quantile(sorted: DoubleArray, p: Double): Double = sortedQuantile(sorted, p)
 
                 fun meanQuantileAgreement(inputSamples: DoubleArray, outputSamples: DoubleArray, state: QuantileWarpState): Double {
                     require(inputSamples.isNotEmpty()) { "Expected non-empty input samples" }

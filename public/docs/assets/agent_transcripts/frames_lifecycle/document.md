@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. 3 · re-run replaces, it does not stack
@@ -72,7 +72,7 @@ An animate { } with no end condition. It runs until you press stop, or until you
 re-run this box. The running indicator on the box stays lit the whole time.
 
 ```edn [field-box id="frames_lifecycle_forever" role="properties"]
-{"id" "frames_lifecycle_forever" "index" 1 "name" "1 · runs until you stop it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · runs until you stop it" "_tombstone" false "frame" #afield/rect [60.0 60.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_forever_code_.kt" "lines" 58 "characters" 1724 "sha256" "0a5e718f1080349852796506a5ae5d658eececf7cce8cb77ff7d224e59b9ff3e"}]}
+{"id" "frames_lifecycle_forever" "index" 1 "name" "1 · runs until you stop it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "1 · runs until you stop it" "_tombstone" false "frame" #afield/rect [60.0 60.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_forever_code_.kt" "lines" 58 "characters" 1688 "sha256" "101f246c91788ea1c2e4416b67d7f87b29ea0395ee46e7f272fe929ac6f67111"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_forever" name="code" path="frames_lifecycle_forever_code_.kt"]
@@ -100,12 +100,12 @@ fun border(rgba: Vec4) = fline {
     filled = false
 }
 
-fun atX(s: Double) = 280.0 + 230.0 * kotlin.math.cos(s * 1.1)
-fun atY(s: Double) = 160.0 + 120.0 * kotlin.math.sin(s * 1.7)
+fun atX(s: Double) = 280.0 + 230.0 * cos(s * 1.1)
+fun atY(s: Double) = 160.0 + 120.0 * sin(s * 1.7)
 
 val draw: (Double) -> Unit = { t ->
     val trail = fline {
-        var s = kotlin.math.max(0.0, t - trailSeconds)
+        var s = max(0.0, t - trailSeconds)
         breakNext() // The first sample starts the trail; later samples extend it.
         while (s <= t) {
             lineTo(atX(s), atY(s))
@@ -196,9 +196,100 @@ frames {
     }
 ```
 
-## 4. 2 · stops itself after six seconds
+## 4. 5 · glides when asked
 
-<!-- field-box id="frames_lifecycle_stops" index="3" -->
+<!-- field-box id="frames_lifecycle_glider" index="3" -->
+
+### Narrative
+
+From `code`
+
+A handler runs on the frame loop, so it can take as many frames as it likes before it
+replies. This one glides a disc to the point it was sent and answers with the number of
+frames that took.
+
+```edn [field-box id="frames_lifecycle_glider" role="properties"]
+{"id" "frames_lifecycle_glider" "index" 3 "name" "5 · glides when asked" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "5 · glides when asked" "_tombstone" false "frame" #afield/rect [60.0 1100.0 560.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_glider_code_.kt" "lines" 44 "characters" 1194 "sha256" "63022d470fca463fe7d8bf8f34bef4d0a16061afd8c2114f68456c7c058747c1"}]}
+```
+
+```kotlin [field-property box="frames_lifecycle_glider" name="code" path="frames_lifecycle_glider_code_.kt"]
+/*
+A handler runs on the frame loop, so it can take as many frames as it likes before it
+replies. This one glides a disc to the point it was sent and answers with the number of
+frames that took.
+*/
+val glideSeconds = 0.6
+var at = vec(300.0, 125.0)
+
+val draw: () -> Unit = {
+    val border = fline {
+        rect(6.0, 6.0, 588.0, 238.0)
+        color = vec(0.55, 0.62, 0.72, 0.7)
+        thickness = 1.4
+    }
+    val disc = fline {
+        circle(at.x, at.y, 14.0)
+        color = vec(0.92, 0.59, 0.27, 1.0)
+        filled = true
+        stroked = false
+    }
+    lines(border, disc, channel = "main", w = 600.0, h = 250.0, fitToSize = true)
+}
+draw()
+
+onMessage<Vec2> {
+    val start = at
+    val started = AnimationClock.nowSeconds()
+    var nextDraw = 0.0
+    var frames = 0
+    var t = 0.0
+    while (t < 1.0) {
+        val elapsed = AnimationClock.nowSeconds() - started
+        t = (elapsed / glideSeconds).coerceAtMost(1.0)
+        val ease = t * t * (3 - 2 * t)
+        at = start + (payload - start) * ease
+        if (elapsed >= nextDraw || t >= 1.0) {
+            draw()
+            nextDraw = elapsed + 1.0 / 30.0
+        }
+        frame()
+        frames++
+    }
+    reply(frames)
+}
+```
+
+## 5. 6 · asks, and waits
+
+<!-- field-box id="frames_lifecycle_asker" index="4" -->
+
+### Narrative
+
+From `code`
+
+Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
+the four glides happen one after another, never at once.
+
+```edn [field-box id="frames_lifecycle_asker" role="properties"]
+{"id" "frames_lifecycle_asker" "index" 4 "name" "6 · asks, and waits" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "6 · asks, and waits" "_tombstone" false "frame" #afield/rect [700.0 1100.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_asker_code_.kt" "lines" 10 "characters" 525 "sha256" "f79d757e6c4e704f4c9bb4d4cc266de9960ffa591b1257d33646836f88f294bf"}]}
+```
+
+```kotlin [field-property box="frames_lifecycle_asker" name="code" path="frames_lifecycle_asker_code_.kt"]
+// Each sendAndAwait suspends this block until 5 has finished its glide and replied, so
+// the four glides happen one after another, never at once.
+val glider = named("5 · glides when asked")
+val corners = [vec(60.0, 60.0), vec(540.0, 60.0), vec(540.0, 190.0), vec(60.0, 190.0)]
+
+go {
+    val counts = corners.map { glider.sendAndAwait<Vec2, Int>(it).getOrNull() ?: 0 }
+    markdown("Glide frame counts: ${counts.joinToString(", ")}")
+    check(counts.all { it > 1 }) { "a glide should take more than one frame: $counts" }
+}
+```
+
+## 6. 2 · stops itself after six seconds
+
+<!-- field-box id="frames_lifecycle_stops" index="5" -->
 
 ### Narrative
 
@@ -208,7 +299,7 @@ After six seconds, end() cancels this animation. Its .end block paints the red
 final frame before the loop stops.
 
 ```edn [field-box id="frames_lifecycle_stops" role="properties"]
-{"id" "frames_lifecycle_stops" "index" 3 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2267 "sha256" "c681f8682e866f7f7602c2b103070cd22581e0aa9a550f1e0ad28f00ab9e4ea0"}]}
+{"id" "frames_lifecycle_stops" "index" 5 "name" "2 · stops itself after six seconds" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "2 · stops itself after six seconds" "_tombstone" false "frame" #afield/rect [700.0 60.0 620.0 150.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "frames_lifecycle_stops_code_.kt" "lines" 76 "characters" 2255 "sha256" "2c69e3ba93a4ab8eb596f4a543d748fb71cee915f120ecab63064efde0067a12"}]}
 ```
 
 ```kotlin [field-property box="frames_lifecycle_stops" name="code" path="frames_lifecycle_stops_code_.kt"]
@@ -258,7 +349,7 @@ val draw: (Double, Boolean) -> Unit = { elapsed, stopped ->
     }
     // Position from the clock, not from frameNumber — so it moves at the same speed
     // whatever rate this machine's Runloop happens to be ticking at.
-    val x = 60.0 + 480.0 * (0.5 - 0.5 * kotlin.math.cos(elapsed * 0.55))
+    val x = 60.0 + 480.0 * (0.5 - 0.5 * cos(elapsed * 0.55))
     lines(
         border,
         track,

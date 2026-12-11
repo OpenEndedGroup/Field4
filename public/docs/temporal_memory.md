@@ -209,7 +209,7 @@ val poses =
     (0 until 32).flatMap { k ->
         val t = k * 15
         val take = dance.episodeOf(max(0, played.source[t]))
-        val at = doubleArrayOf((k % 16) * 14.0, if (k < 16) 0.0 else -42.0, 0.0)
+        val at: DoubleArray = [(k % 16) * 14.0, if (k < 16) 0.0 else -42.0, 0.0]
         takes[0].skeleton(played.output.frame(t), dance.channels, at).onEach {
             it.color = colours[take]
             it.thickness = 2.0

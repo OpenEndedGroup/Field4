@@ -212,8 +212,8 @@ val candidate =
                 .filter { it.period in 5..10 }
                 .map { attr ->
                     val density = activity(attr, net)
-                    val periodScore = 1.0 - kotlin.math.abs(attr.period - 8) / 8.0
-                    val densityScore = 1.0 - kotlin.math.abs(density - 0.42)
+                    val periodScore = 1.0 - abs(attr.period - 8) / 8.0
+                    val densityScore = 1.0 - abs(density - 0.42)
                     val basinScore = attr.basin.size.toDouble() / (1 shl net.size).toDouble()
                     RhythmCandidate(seed, net, attr, periodScore * 1.6 + densityScore * 1.2 + basinScore)
                 }

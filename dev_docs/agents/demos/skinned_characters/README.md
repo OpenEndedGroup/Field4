@@ -43,7 +43,7 @@ and cross-checks its bounds against the CPU bridge's. Two independent readers of
 the tracer walks Assimp and stages world-space triangles, the bridge packs a 12-float vertex buffer
 and builds a `TriMesh`.
 
-**4 — The same deformation on the GPU, no shader change.** Field's own glTF module, Field's own
+**4 — CPU-skinned deformation drawn on the GPU.** Field's own glTF module, Field's own
 bundled shaders, a real Vulkan window. `CpuSkinner` rewrites the position and normal fields of the
 packed vertex buffer `applyToMesh` already uploads, so nothing in the pipeline knows the mesh is
 skinned. **Run box 0 first** — it is box 4's parent and supplies the renderer. Edit `poseTime` at
@@ -125,6 +125,9 @@ box 4  gpu skinned at t = 1.00 -> tip x -1.9821, top y 3.4330
         dev_docs/agents/evidence/skinning/gpu_t100.png, and gpu_t000 / gpu_t050 are the same
         box at poseTime 0 and 0.5 — a straight tube, a 30-degree bend, a 60-degree bend)
 ```
+
+That historical output called the pose GPU-skinned; box 4 actually skins on the CPU and draws the
+result on the GPU. Its current title and output say so.
 
 Re-run in full on 2026-09-20 after box 6 was added — all seven boxes launched one at a time
 through `tools/field_backdoor.py --port 9101`, **0 errors**:

@@ -16,8 +16,8 @@ de Bruijn 1981. The code is a re-derivation, not a port of the JS.
   steps) are rationally related and put three lines through a point at 7-fold; 3-fold with
   offsets summing to an integer always has triple points, so it sums to 0.3. A triple point shows
   up as an edge shared by three tiles; `DeBruijnTilingTest` checks for that.
-- Singular user-supplied offsets are not detected; such a tiling has overlapping tiles near
-  the triple points.
+- The first implementation did not detect singular user-supplied offsets; the later concurrency
+  check below addresses triple crossings.
 
 Not done (stretch from the scout card `7e6f81bfaf83`): GPU instancing domain, extrusion via
 Manifold booleans, an exact tile-matching check against Ammann–Beenker substitution, shared-edge

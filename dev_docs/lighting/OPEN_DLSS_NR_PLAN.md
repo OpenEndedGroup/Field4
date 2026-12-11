@@ -13,7 +13,7 @@ the source: a drawing, a video frame, an offscreen render, or Fabricate's scene
 output. Input and output have the same valid dimensions. This is neural
 rendering, not DLSS super-resolution or ray reconstruction.
 
-Proposed public types under `afield.graphics.render.neural`:
+The initial plan named these public types under `afield.graphics.render.neural`; they now exist:
 
 - `OpenDlssNrSupport`: native/model/device availability with explicit reasons.
 - `OpenDlssNrControls`: seed, network style ID, tone, structure, skin,
@@ -200,4 +200,5 @@ claim unless original captures become available.
 - sRGB/proxy/output conversion and post-stack rewiring.
 - In-flight history/descriptors, teardown, and resource retirement.
 
-No commits, publication, or implementation are included in this planning step.
+The original planning step did not include implementation or publication; subsequent work is
+recorded in [OPEN_DLSS_NR_VERIFICATION.md](OPEN_DLSS_NR_VERIFICATION.md).

@@ -1167,11 +1167,11 @@ fun grain(v: FloatArray, w: Int, h: Int): Pair<Double, Double> {
     var vn = 0
     for (y in 0 until h) for (x in 0 until w) {
         if (x + 1 < w) {
-            hs += kotlin.math.abs(v[x + y * w] - v[x + 1 + y * w])
+            hs += abs(v[x + y * w] - v[x + 1 + y * w])
             hn++
         }
         if (y + 1 < h) {
-            vs += kotlin.math.abs(v[x + y * w] - v[x + (y + 1) * w])
+            vs += abs(v[x + y * w] - v[x + (y + 1) * w])
             vn++
         }
     }

@@ -18,7 +18,7 @@ frames {
     val cpu = EnergyState(sudokuEnergy)
     val descent = MeanFieldDescent(sudokuEnergy)
     repeat(clock.step) { descent.step(cpu) }
-    val worst = gpu.p.indices.maxOf { kotlin.math.abs(gpu.p[it] - cpu.p[it]) }
+    val worst = gpu.p.indices.maxOf { abs(gpu.p[it] - cpu.p[it]) }
     println(
         "after ${clock.step} steps: largest GPU-CPU belief difference $worst, same board = ${gpu.assignment.contentEquals(cpu.assignment)}",
     )

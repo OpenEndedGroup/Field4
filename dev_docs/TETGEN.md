@@ -43,7 +43,9 @@ Splitting a smooth body from a sharp one, boundary error against the analytic su
 | box, MMG | 0.39 h | 0.40 h | **0.35 h** |
 | box, TetGen | — | — | **0.000000, exact** |
 
-MMG converges faster than `h` on a curved surface and **never converges at all on a sharp edge**.
+In these measurements MMG's curved-surface error falls faster than `h`, while its sharp-edge
+error stays a roughly constant fraction of `h`: it converges more slowly, not to an exact edge
+at any finite grid resolution.
 That is not an MMG defect: sampling an SDF onto grid nodes destroys the edge before the mesher sees
 it, so refining only buys a smaller rounded radius. Structural stress concentrates at exactly those
 edges.

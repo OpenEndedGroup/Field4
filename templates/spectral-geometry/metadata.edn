@@ -2,7 +2,7 @@
  "boxes"
  [{"id" "root"
    "properties" {"name" "Spectral Geometry"
-                 "children" #{#afield/box "ellipses" #afield/box "waves" #afield/box "fit" #afield/box "manifold"}}}
+                 "children" #{#afield/box "ellipses" #afield/box "waves" #afield/box "fit" #afield/box "manifold" #afield/box "growth" #afield/box "brain-coral" #afield/box "growing-shell"}}}
   {"id" "ellipses"
    "properties" {"name" "Ellipse chain"
                  "frame" #afield/rect [65.0 90.0 255.0 82.0]
@@ -22,4 +22,19 @@
    "properties" {"name" "Manifold harmonics"
                  "frame" #afield/rect [1310.0 1060.0 255.0 82.0]
                  "parents" #{#afield/box "root"}
-                 "code" #afield/file "manifold_code_.kt"}}]}
+                 "code" #afield/file "manifold_code_.kt"}}
+  {"id" "growth"
+   "properties" {"name" "Curvature growth"
+                 "frame" #afield/rect [65.0 2030.0 255.0 82.0]
+                 "parents" #{#afield/box "root"}
+                 "code" #afield/file "growth_code_.kt"}}
+  {"id" "brain-coral"
+   "properties" {"name" "Brain coral"
+                 "frame" #afield/rect [1310.0 2030.0 255.0 82.0]
+                 "parents" #{#afield/box "root"}
+                 "code" #afield/file "brain-coral_code_.kt"}}
+  {"id" "growing-shell"
+   "properties" {"name" "Growing shell"
+                 "frame" #afield/rect [65.0 3000.0 255.0 82.0]
+                 "parents" #{#afield/box "root"}
+                 "code" #afield/file "growing-shell_code_.kt"}}]}

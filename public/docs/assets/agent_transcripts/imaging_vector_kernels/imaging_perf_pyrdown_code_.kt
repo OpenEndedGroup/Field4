@@ -8,9 +8,9 @@ visible as moire rather than hiding in a smooth gradient.
 val src =
     Img.generate(1280, 720) { x, y ->
         (0.5 +
-                0.22 * kotlin.math.sin(x * 0.018) * kotlin.math.cos(y * 0.015) +
-                0.16 * kotlin.math.sin((x + y) * 0.009) +
-                0.12 * kotlin.math.sin(x * 0.31) * kotlin.math.cos(y * 0.27))
+                0.22 * sin(x * 0.018) * cos(y * 0.015) +
+                0.16 * sin((x + y) * 0.009) +
+                0.12 * sin(x * 0.31) * cos(y * 0.27))
             .toFloat()
             .coerceIn(0f, 1f)
     }
@@ -40,13 +40,13 @@ vertical-then-horizontal, the naive one horizontal-then-vertical. Those commute 
 in real arithmetic, including at the borders, because the x and y clamps are independent.
 */
 var worst = 0f
-for (i in fused.data.indices) worst = maxOf(worst, kotlin.math.abs(fused.data[i] - naive.data[i]))
+for (i in fused.data.indices) worst = maxOf(worst, abs(fused.data[i] - naive.data[i]))
 
 showImgGrid(
     "source ${src.width}x${src.height}" to src,
     "pyrDown -> ${fused.width}x${fused.height}" to fused,
     "blur, then subsample" to naive,
-    "|fused - naive|, x2000" to fused.zip(naive) { a, b -> kotlin.math.abs(a - b) * 2000f },
+    "|fused - naive|, x2000" to fused.zip(naive) { a, b -> abs(a - b) * 2000f },
     columns = 2,
     cellSide = 300,
 )

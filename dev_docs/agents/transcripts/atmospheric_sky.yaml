@@ -8,6 +8,8 @@ description: >-
 docs:
   - page: afield_four_graphics.md
     why: "The page's captures replay this transcript."
+# Properties of this transcript's own that its boxes read or the reader runs; the starting point keeps them.
+persistentProperties: [sunset, twilight, space]
 operations:
   - create:
       box: agent_graphics_context

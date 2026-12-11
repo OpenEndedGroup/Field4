@@ -1,5 +1,8 @@
 """Run the AI4 cold-reader task on the bare OpenAI API, without Field: the control for AI4's numbers.
 
+The endpoint, key and model are the `tools.cold-reader` registration's (`tools/llms.py`; it inherits
+AI4 chat's), or `--llm <registration>`; `--model` overrides the model.
+
 Same goal text (`dev_docs/agents/ai4_cold_reader/goal_template.txt`), same two tools with the same
 descriptions and parameters as the `ai4_cold_reader` box, same numbered-line page text. No Field
 system prompt, no AI4 tool loop: the Responses API at medium effort (AI4's setting), one user message, the model's tool calls answered here until it
@@ -14,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import time
@@ -48,11 +50,19 @@ TOOLS = [
 ]
 
 
-def api_key() -> str:
-    for env in ("OPENAI_PLATFORM_KEY", "OPENAI_API_KEY"):
-        if os.environ.get(env, "").strip():
-            return os.environ[env].strip()
-    return (Path.home() / ".afield" / "openai-platform-key.txt").read_text().strip()
+def endpoint(registration: str = "") -> tuple[str, str, str]:
+    """(Responses URL, key, model) for *registration*, else the one `tools/llms.py` chooses for
+    `tools.cold-reader` (an OpenAI-style endpoint: openai, openrouter or local)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import llms  # noqa: PLC0415
+    data = llms.load()
+    reg = data["registrations"].get(registration) if registration else llms.resolve("tools.cold-reader", data=data).registration
+    if reg is None or llms.kind_of(reg) != "api" or reg.get("provider") == "anthropic":
+        raise SystemExit(f"{registration or 'tools.cold-reader'}: needs an OpenAI-style API registration (tools/llms.py list)")
+    key = llms.read_key(reg)
+    if key is None and reg.get("provider") != "local":
+        raise SystemExit(f"no key for {registration or 'tools.cold-reader'}: tools/llms.py set-key <name>, or Field's LLMs page")
+    return llms.base_url(reg) + "/responses", key[0] if key else "", reg.get("model", "")
 
 
 def read_page(page: str, revision: str) -> str:
@@ -62,22 +72,23 @@ def read_page(page: str, revision: str) -> str:
     return "\n".join(f"{i + 1}: {line}" for i, line in enumerate(p.stdout.split("\n")))
 
 
-def chat(model: str, items: list, key: str) -> dict:
+def chat(model: str, items: list, key: str, url: str = "https://api.openai.com/v1/responses") -> dict:
     tools = [{"type": "function", **t["function"]} for t in TOOLS]
     body = json.dumps({"model": model, "input": items, "tools": tools, "reasoning": {"effort": "medium"}}).encode()
-    req = urllib.request.Request("https://api.openai.com/v1/responses", data=body,
+    req = urllib.request.Request(url, data=body,
                                  headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
         return json.load(r)
 
 
-def run_page(page: str, model: str, goal: str, key: str, max_rounds: int) -> tuple[list[dict], dict]:
+def run_page(page: str, model: str, goal: str, key: str, max_rounds: int,
+             url: str = "https://api.openai.com/v1/responses") -> tuple[list[dict], dict]:
     items: list = [{"role": "user", "content": goal.replace("PAGE", page)}]
     stalls: list[dict] = []
     stats = {"page": page, "rounds": 0, "input_tokens": 0, "output_tokens": 0, "reads": 0}
     t0 = time.time()
     for _ in range(max_rounds):
-        resp = chat(model, items, key)
+        resp = chat(model, items, key, url)
         stats["rounds"] += 1
         stats["input_tokens"] += resp.get("usage", {}).get("input_tokens", 0)
         stats["output_tokens"] += resp.get("usage", {}).get("output_tokens", 0)
@@ -107,16 +118,18 @@ def run_page(page: str, model: str, goal: str, key: str, max_rounds: int) -> tup
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("pages", nargs="+")
-    ap.add_argument("--model", default="gpt-6.1-sol")
+    ap.add_argument("--llm", default="", help="an API registration (tools/llms.py list); default: tools.cold-reader's")
+    ap.add_argument("--model", default="", help="default: the registration's model")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--max-rounds", type=int, default=48)
     args = ap.parse_args(argv)
     goal = (REPO / "dev_docs/agents/ai4_cold_reader/goal_template.txt").read_text()
-    key = api_key()
+    url, key, model = endpoint(args.llm)
+    args.model = args.model or model
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w") as f:
         for page in args.pages:
-            stalls, stats = run_page(page, args.model, goal, key, args.max_rounds)
+            stalls, stats = run_page(page, args.model, goal, key, args.max_rounds, url)
             for s in stalls:
                 f.write(json.dumps(s) + "\n")
             print(json.dumps({**stats, "stalls": len(stalls)}), flush=True)

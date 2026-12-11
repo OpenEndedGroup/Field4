@@ -1,6 +1,6 @@
 # Measuring a world with walls
 
-How `afield.stdlib.alife_walls` was verified on 2026-09-14, the numbers with their populations, and
+How `afield.simulation.agents.alife_walls` was verified on 2026-09-14, the numbers with their populations, and
 the three bugs the harness found in the code it was written for.
 
 **Provenance.** Every number below was produced by the branch's own harness,

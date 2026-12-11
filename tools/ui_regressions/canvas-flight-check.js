@@ -19,7 +19,7 @@ try {
         near(shot.x,stop.saved.x,0.5,`${stop.name} x`);near(shot.y,stop.saved.y,0.5,`${stop.name} y`);
         near(shot.zoom,stop.saved.zoom,1e-6,`${stop.name} zoom`);
         // Restoring the bookmark puts the camera exactly where the flight reached it.
-        field.restoreBookmarkSlot(stop.slot);await frame();
+        field.restoreBookmarkSlot(stop.slot,false);await frame();
         const restored=window.fieldCanvasFlight.camera();
         near(restored.x,shot.x,0.5,`restored ${stop.name} x`);near(restored.y,shot.y,0.5,`restored ${stop.name} y`);
         near(restored.zoom,shot.zoom,1e-9,`restored ${stop.name} zoom`);

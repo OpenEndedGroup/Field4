@@ -22,12 +22,26 @@ println(plan.runtimeSource)
 println()
 
 /*
-And the refusal. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
-not a moving literal, and a push constant can only mix values, so the blend steps
-from one program to the other instead of interpolating.
+A changed word. `elsewhere` swaps one token, `noise` for `fbm`: that is a different op,
+not a moving literal. The blend forks it: both words run on the same input (`dup` and
+`swap` give each a copy) and `mix` blends what they return. The compiler checks the
+fork reproduces each look exactly before the plan accepts it.
 */
 val elsewhere = "uv 3.0 * noise 0.15 + [1.0,0.55,0.2] *"
-val stepped = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
-println(stepped.describe())
+val forked = planStackSLCodeBlend(warm, elsewhere, CodeBlendOptions(mode = CodeBlendMode.RUNTIME))
+println(forked.describe())
+println(forked.runtimeSource)
+println()
+
+/*
+And the refusal. Inside a `: definition ;` there is no fork, so the same change steps
+from one program to the other instead of interpolating.
+*/
+val defined = planStackSLCodeBlend(
+    ": tone uv 3.0 * fbm ; tone",
+    ": tone uv 3.0 * noise ; tone",
+    CodeBlendOptions(mode = CodeBlendMode.RUNTIME),
+)
+println(defined.describe())
 
 display(plan)

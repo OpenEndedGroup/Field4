@@ -3,7 +3,7 @@ val notes = DrawnScoreDocs.interpret(notation.space("score", x = 0.0..8.0, y = 8
 
 val minorPentatonic = setOf(0, 3, 5, 7, 10) // C Eb F G Bb
 val inScale = (24..108).filter { it % 12 in minorPentatonic }
-val snap = { midi: Double -> inScale.minBy { kotlin.math.abs(it - midi) }.toDouble() }
+val snap = { midi: Double -> inScale.minBy { abs(it - midi) }.toDouble() }
 val tuned = mutableListOf<TimedNote>()
 for (n in notes.map { it.copy(note = snap(it.note)) }) {
     val last = tuned.lastOrNull()

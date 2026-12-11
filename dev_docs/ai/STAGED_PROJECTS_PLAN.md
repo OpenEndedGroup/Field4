@@ -1,5 +1,9 @@
 # Staged agent projects: what to upstream from the house machine
 
+> This is the 2026-10-09–10 plan and implementation record, including private-project context.
+> For current user-facing behavior see [Staged projects](../../public/docs/staged_projects.md);
+> verify any remaining work, source paths and private-machine state before acting.
+
 Plan agreed with Marc on 2026-10-09. A private project (the "house machine", 2026-10-04 to 10-09) drove in-Field
 AI4 agents through a long pipeline of derived builds: plan, checked panels, services layout, routes, coordination,
 native fit, cuts. Seven agent-designed houses were cut, and a model-free corpus made 135 runs. Most of what made that

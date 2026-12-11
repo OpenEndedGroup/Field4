@@ -190,10 +190,12 @@ class ComputeModule(val parameters: Parameters) : Renderable {
     var pipeline: Long = 0L
     private val pipelineDisposeToken = AutoDisposer.register(this, "ComputePipeline(${parameters.name})", owner = parameters.renderer.device) { }
 
+    /** A rebuilt compute pipeline, not yet installed; [held] as in [Module.PipelineUpdate]. */
     data class PipelineUpdate(
         val computeIntrospection: Introspection,
         val shaderModule: Long,
-        val pipeline: Long
+        val pipeline: Long,
+        val held: DeviceLifetime.Held? = null
     )
 
     init {
@@ -437,7 +439,16 @@ class ComputeModule(val parameters: Parameters) : Renderable {
         }
     }
 
-    fun buildPipelineUpdate(newCompute: Introspection): PipelineUpdate {
+    /**
+     * Build a pipeline for a new compute program without touching the running one. Safe off the main
+     * runloop; throws [DeviceClosedException] once the Renderer has begun disposing (see [DeviceLifetime]).
+     */
+    fun buildPipelineUpdate(newCompute: Introspection): PipelineUpdate =
+        parameters.renderer.device.lifetime.whileOpen("compute pipeline update for ${parameters.name}") {
+            buildPipelineUpdateWhileOpen(newCompute)
+        }
+
+    private fun buildPipelineUpdateWhileOpen(newCompute: Introspection): PipelineUpdate {
         var newCsm = 0L
         var newPipeline = 0L
         try {
@@ -476,14 +487,20 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 )
             }
 
-            return PipelineUpdate(newCompute, newCsm, newPipeline)
+            val csmHandle = newCsm
+            val pipelineHandle = newPipeline
+            val held = parameters.renderer.device.lifetime.hold { destroyPipelineHandles(pipelineHandle, 0L, csmHandle) }
+            return PipelineUpdate(newCompute, newCsm, newPipeline, held)
         } catch (t: Throwable) {
             destroyPipelineHandles(newPipeline, 0L, newCsm)
             throw t
         }
     }
 
-    fun installPipelineUpdate(update: PipelineUpdate) {
+    fun installPipelineUpdate(update: PipelineUpdate): Unit = parameters.renderer.device.lifetime.whileOpen(
+        "installing a compute pipeline update for ${parameters.name}"
+    ) {
+        check(update.held?.claim() != false) { "this pipeline update was already installed or discarded" }
         val oldPipeline = pipeline
         val oldCsm = csm
 
@@ -499,8 +516,11 @@ class ComputeModule(val parameters: Parameters) : Renderable {
         })
     }
 
+    /** Discard an update nobody will install. A no-op once the Renderer is disposing: teardown destroys it. */
     fun destroyUnusedPipelineUpdate(update: PipelineUpdate) {
-        destroyPipelineHandles(update.pipeline, 0L, update.shaderModule)
+        parameters.renderer.device.lifetime.ifOpen {
+            if (update.held?.claim() != false) destroyPipelineHandles(update.pipeline, 0L, update.shaderModule)
+        }
     }
 
     override fun render(command: CommandBuffer, bounds: Rectanglef) {
@@ -520,6 +540,8 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 val fieldProbe = parameters.fieldProbe?.takeIf { FIELD_PROBE_BUFFER_NAME in uniforms }
                 val fieldStats = parameters.fieldStats
                     ?.takeIf { it.producer && FIELD_STATS_PARTIAL_BUFFER_NAME in uniforms }
+                val invocationState = parameters.invocationState
+                    ?.takeIf { afield.graphics.vulkan.util.INVOCATION_STATE_BUFFER_NAME in uniforms }
 
                 val marks = if (profiler != null) afield.graphics.vulkan.Renderer.ModuleMarks(parameters.name) else null
                 var psScope: GpuProfiler.PipeStatScope? = null
@@ -537,6 +559,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                     target.render(command, parameters.renderer.currentImage)
                 }
 
+                invocationState?.beforeUse(command, parameters.renderer)
                 fieldStats?.stats?.beforeProducer(command, parameters.renderer)
 
                 zeroBefore.values.forEach { buffer ->
@@ -565,6 +588,7 @@ class ComputeModule(val parameters: Parameters) : Renderable {
                 }
 
                 fieldStats?.stats?.afterProducer(command, parameters.renderer)
+                invocationState?.afterUse(parameters.renderer, graphics = false)
 
                 after.values.forEach { target ->
                     target.render(command, parameters.renderer.currentImage)

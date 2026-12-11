@@ -276,7 +276,10 @@ previous snapshot is what colours each figure by whether it rose or fell.
 `fieldStats` computes the statistics on the GPU and never brings raw samples
 back. Each recording call combines values across its subgroup, and a follow-up
 compute pass combines those partial results into exact per-channel statistics
-(count, mean, variance, min, max, sum) plus a t-digest-style quantile sketch.
+(count, mean, variance, min, max, sum) plus a quantile sketch. The sketch's `sketchSize` centroids
+are read off a sample of about eight times as many recorded values, taken from the invocations whose
+ids hash under a threshold, so it is the same invocations every frame: at the default 256, the
+quantiles are about a percentile point out at the quartiles, and they hold still when the values do.
 The results stay in a buffer that other shaders can read, which the CPU probe
 cannot offer: a shader can react to the statistics without a trip through the
 CPU.
@@ -292,6 +295,7 @@ fun Box.fieldStatsHere(
     partialBinding: Int = 61,
     resultBinding: Int = 62,
     stateSlots: Int = 8, // GPU-side smoothed/EMA slots
+    maxGraphicsValues: Int = 1 shl 20, // values a channel may take from vertex/fragment/mesh/task shaders a frame
 ): ShaderFieldStats
 ```
 
@@ -359,6 +363,12 @@ void fieldStatsRecordVec4(uint firstChannel, vec4 value); // 4 consecutive chann
 fieldStatsRecord(0u, length(vel));
 ```
 
+A vertex, fragment, mesh or task shader can record too, with the same calls. Those stages cannot
+rely on subgroup operations, so there the recorder appends each value to a buffer with one atomic,
+and Field resets the block before the render pass and, after it, runs a compute pass that folds the
+values in. A channel takes up to `maxGraphicsValues` values a frame that way; the smoothing slots
+(`fieldStatsSmoothedMean`, `fieldStatsSmoothedQuantile`) are configured only from a compute shader.
+
 ### GLSL side: reading on the GPU
 
 The same include, in any shader, also has query helpers that read the results
@@ -372,7 +382,16 @@ float fieldStatsQuantile(uint channel, float q); // e.g. median = q 0.5
 float fieldStatsCdf(uint channel, float value);
 float fieldStatsSmoothedMean(uint slot, uint channel, float halfLife);
 float fieldStatsSmoothedQuantile(uint slot, uint channel, float q, float halfLife);
+float fieldStatsRank(uint channel, float value); // 0..1, a binary search: cheap per invocation
+float fieldStatsQuantileFast(uint channel, float q); // the same, for quantiles
+float fieldStatsZScore(uint channel, float value);
 ```
+
+`fieldStatsQuantile` and `fieldStatsCdf` walk the whole sketch, which is fine once per frame and
+expensive once per particle. `fieldStatsRank` and `fieldStatsQuantileFast` binary-search it instead,
+treating its centroids as equal weights, which they nearly are. A StackSL slot reaches all of these
+through single words such as `rank` and `.>p75`: see
+[Population statistics](stacksl_examples.md#population-statistics).
 
 `fieldStatsSmoothedMean` and `fieldStatsSmoothedQuantile` use the GPU-side
 state slots (`stateSlots`) to keep an exponentially-smoothed value across frames (a
@@ -558,3 +577,9 @@ written directly in GLSL, [read a quantile on the GPU](#glsl-side-reading-on-the
   to sampling the whole population.
 - **Dropped partials.** If `fieldStats` reports `droppedPartials > 0`, its partial
   buffer overflowed; raise `maxPartials`.
+- **Strobing.** `stats.strobeFrames = 4` records one workgroup in four each frame and publishes
+  once all four slices are in, so recording costs about a quarter as much and the statistics are
+  four frames old. `stats.sketchHalfLife` smooths the quantile sketch across publications, and
+  `stats.sketchDeadband` leaves it alone until it moves more than sampling noise would. All three
+  change while the box runs; [Settling](stacksl_examples.md#settling-the-sample-the-half-life-and-the-deadband) shows
+  what each does to a percentile.

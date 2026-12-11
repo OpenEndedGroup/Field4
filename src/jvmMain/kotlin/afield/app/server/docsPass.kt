@@ -55,7 +55,8 @@ import kotlin.concurrent.thread
 data class DocsPassAction(
     val action: String,
     val jobs: Int = 4,
-    val agent: String = fieldAgent(),
+    /** A CLI registration (`tools/llms.py list`), or "" for whatever `docs.revise` resolves to. */
+    val agent: String = "",
     val tags: List<String> = emptyList(),
     val pages: List<String> = emptyList(),
     val mode: String = "never",
@@ -113,6 +114,11 @@ private val docsPassTag = Regex("[a-z][a-z0-9_-]{0,63}")
 private val docsPassPage = Regex("[A-Za-z0-9_./-]{1,200}")
 private val docsPassHandoffId = Regex("[0-9a-fA-F-]{8,36}")
 
+/** A registration name as `tools/llms.py` allows one, or empty. */
+private val docsPassAgent = Regex("([a-z0-9][a-z0-9._-]{0,47})?")
+
+private fun agentArgument(agent: String): List<String> = if (agent.isEmpty()) emptyList() else listOf("--agent", agent)
+
 /**
  * The `docs_notes.py` arguments for [request], or `null` when anything in it is not what the page
  * would send. Arguments go to the process as an argv, never through a shell, so this is about
@@ -124,16 +130,16 @@ internal fun docsPassArguments(request: DocsPassAction): List<String>? {
     return when (request.action) {
         "create" -> listOf("pass", "create")
         "revise" -> {
-            if (request.jobs !in 1..12 || request.agent !in setOf("claude", "codex")) return null
+            if (request.jobs !in 1..12 || !docsPassAgent.matches(request.agent)) return null
             val tags = request.tags.map { it.trim().removePrefix("@").lowercase() }.filter { it.isNotEmpty() }
             if (tags.any { !docsPassTag.matches(it) } || request.pages.any { !safePath(it) }) return null
-            listOf("pass", "revise", "--jobs", request.jobs.toString(), "--agent", request.agent) +
+            listOf("pass", "revise", "--jobs", request.jobs.toString()) + agentArgument(request.agent) +
                 tags.flatMap { listOf("--tag", it) } + request.pages.flatMap { listOf("--page", it) }
         }
         // The notes the last guard failure reopened, and only those; their briefs carry its output.
         "revise-again" -> {
-            if (request.jobs !in 1..12 || request.agent !in setOf("claude", "codex")) return null
-            listOf("pass", "revise", "--reopened", "--jobs", request.jobs.toString(), "--agent", request.agent)
+            if (request.jobs !in 1..12 || !docsPassAgent.matches(request.agent)) return null
+            listOf("pass", "revise", "--reopened", "--jobs", request.jobs.toString()) + agentArgument(request.agent)
         }
         "stop" -> listOf("pass", "stop")
         "import-drafts" -> listOf("import-drafts")

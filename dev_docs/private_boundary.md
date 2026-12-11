@@ -138,9 +138,9 @@ citation in the tree is a setup instruction.
 A hit *count* is deliberately not quoted here. This page cites that path three times in the course of
 explaining it, so any number printed above would be a number this page had changed by existing — the
 failure documented at the end of [What the failures actually look like](#what-the-failures-actually-look-like).
-`dev_docs/HERMETIC_COMPLETION_INPUTS.md` tells the *reader* to create a throwaway `probe` package
-under the private root and delete it again. That is a recipe that works on any machine, which is a
-different thing from a dependency on somebody's content. The distinction is written at the
+`dev_docs/HERMETIC_COMPLETION_INPUTS.md` describes a throwaway `probe` package under that root in
+a disposable checkout, with a preflight that refuses an existing private tree. That is a test
+fixture rather than a dependency on somebody's content. The distinction is written at the
 allowlist, which is the right place for it.
 
 The other seven entries cost nothing and are cheap insurance against a future regex. Knowing they
@@ -292,8 +292,8 @@ path in it would be a violation of that file.
 
 ## What the guard's subject is when the private tree is absent
 
-`src/personal/` is untracked, so **no worktree and no fresh clone has it**. This one does not, and
-neither will CI.
+`src/personal/` is untracked, so Git does not populate it in a new worktree or fresh clone. A
+person may add or copy private files there separately; do not assume an existing checkout lacks them.
 
 The guard is unaffected, and this is the important thing to understand about it: its subject is the
 **committed tree**, not the private tree. `PersonalBoundaryTest.kt:104#private val SCAN_ROOTS` names

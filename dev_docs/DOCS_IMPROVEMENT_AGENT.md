@@ -24,10 +24,10 @@ revision harness,
 tools/docs_notes.py pass revise --agent claude
 ```
 
-in a worktree of the checkout, which starts one coding agent (`claude -p`, or
-`codex exec --sandbox workspace-write`) *per documentation page*, in parallel. Each is an
+in a worktree of the checkout, which partitions pages by the files they would edit and starts
+coding agents (`claude -p`, or `codex exec --sandbox workspace-write`) in parallel. Each is an
 autonomous coding agent, with write access, steered by text that arrived over HTTP. The pass
-then commits and can fast-forward `main`. How the harness partitions, anchors and records is
+then can commit and enqueue the pass for the lander to update `main`. How the harness partitions, anchors and records is
 [`docs_notes.md`](../public/docs/docs_notes.md).
 
 The older route that did the same from a button, `POST /api/docs-improvement`, with its enable
@@ -38,11 +38,11 @@ This page is about the second feature: what it can do and what stops it.
 
 ## Threat model
 
-Field's HTTPS connector binds `0.0.0.0` (`Server.kt`, `httpsHost`). That is deliberate —
-browsers and the visionOS shell load `/welcome` and `/index.html` from other devices on
-the local network — and it is not going to change. The consequence is that **every route
-Field installs is reachable from the local network**, and a route that must not be has to
-say so itself.
+Field now binds HTTPS to loopback by default and enables a same-site browser-origin guard.
+An explicit `AFIELD_BIND_HOST=0.0.0.0` exposes the connector to the network;
+`AFIELD_API_REQUIRE_SAME_SITE=0` disables the origin guard. The investigation below describes
+the older, permissive configuration, and remains relevant when those settings are selected.
+See [server surface](../public/docs/server_surface.md) for the current contract.
 
 Until 2026-08-11 the agent-spawning route of the time did not. The attack was three requests
 and no credential:
@@ -165,7 +165,7 @@ commands. There is no switch to turn on and no token.
 | `AFIELD_DOCS_ANNOTATIONS_STORE` (`-Dafield.docsAnnotations.store`) | `~/.afield/docs-annotations.json` | selects the annotation notebook. Relative paths are resolved from Field's working directory, so automation can use `.field-backdoor/docs-annotations.json` without touching the human's global notes. The property wins over the environment. |
 | `AFIELD_DOCS_MIRROR_SOURCE` (`-Dafield.docsMirror.source`) | unset → `auto` | which copy `/field-docs/…` serves. `auto` is the local build when it exists and the published site when it does not; `local` never falls back; `upstream` is the original always-proxy behaviour. An unrecognised value is `auto` — the startup line prints what was resolved. |
 | `AFIELD_DOCS_MIRROR_DIR` (`-Dafield.docsMirror.dir`) | `public/field4` under Field's working directory | the built site the two local modes serve. Checked per request, so a docs build that finishes while Field is running needs no restart. |
-| `AFIELD_API_REQUIRE_SAME_SITE` (`-Dafield.api.requireSameSite`) | unset | refuses cross-site HTTP writes and browser upgrades to Field's two command WebSockets, not just this feature. Browser URLs must name `localhost` or a literal IP. Off by default; see the last section for what it does and — mostly — does not close. |
+| `AFIELD_API_REQUIRE_SAME_SITE` (`-Dafield.api.requireSameSite`) | enabled when unset | refuses cross-site HTTP writes and browser upgrades to Field's two command WebSockets, not just this feature. Set it to `0` to restore the older permissive policy; see the last section for its limits. |
 
 Two checks guard the revision pass, each separately sufficient to stop one of the attacks
 above, and one rule keeps them from being loosened:
@@ -280,9 +280,9 @@ faithfully follow.
   same-site, an attacker can no longer both plant the text and pull the trigger. A note you did not write can
   still end up in a run you did launch — the notes are yours, so this is mostly a
   statement about not annotating pages you do not trust.
-- **`0.0.0.0` is still `0.0.0.0`.** Narrowing it would break the visionOS shell and
-  remote browser clients, so the binding stayed and the routes grew guards. If a future
-  Field wants a loopback-only mode, that is a server-wide switch and a different change.
+- **An explicitly network-exposed server is still network-exposed.** The default bind is now
+  loopback; `AFIELD_BIND_HOST=0.0.0.0` restores the older network-accessible posture for remote
+  clients. Browser-origin checks do not authenticate native network clients.
 - **The rest of the API is still unauthenticated, and that is the largest thing on this
   page.** 48 of 55 mutating HTTP routes have no route-specific guard, and `0.0.0.0` plus "Ktor's
   CORS plugin does not run at all for a request with no `Origin`" means `curl` from any
@@ -322,6 +322,9 @@ for the thirteen, and for the open question of whether they should simply be `ge
 
 ## Three exposures, which are worth not conflating
 
+This table records the historical permissive configuration measured below; fresh installations
+bind to loopback and enable the same-site guard as described at the top of this page.
+
 |  | reached by | closed by | status |
 | --- | --- | --- | --- |
 | **another website, HTTP** | a page in your browser, via `anyHost()` | `AFIELD_API_REQUIRE_SAME_SITE=1`, or per-route guards | switchable, **off by default** |
@@ -358,7 +361,7 @@ literal-only census missed, and — since 2026-08-22 — the 13 verbless
 `PUT` is excluded by CORS, since only GET/POST/DELETE are
 allow-listed — which is configuration, not a guard, and is not what `PUT …/resolve` relies
 on any more. The application-wide same-site switch covers both Field Audio writes because
-its interceptor is not restricted to `/api`; it remains off by default.
+its interceptor is not restricted to `/api`; it was off by default in the measured configuration.
 
 Seven of the 56 are guarded: three in `docsAnnotations.kt`, the revision pass's one in
 `docsPass.kt` (loopback + same-site, no switch or token), the geometry review update in
@@ -542,12 +545,10 @@ The same two exposures the write half leaves standing, unchanged:
 - **The network half.** `curl` from the LAN sends no `Origin`, `isSameSiteRequest` calls that
   same-site on purpose, and every read refused to a website remains open to any host on the
   network. `aClientWithNoOriginIsStillUnaffectedAndThatIsTheLimitation` asserts this out loud.
-- **The default.** Still permissive, for the reason this document already gives about 36 routes
-  at 4am. So on a default Field, the reads above are still readable by any page you have open;
-  the switch is what closes them. An allow-list replacing `anyHost()` remains the better
-  long-term answer for the browser half, and would close reads without an opt-in — the blocker
-  recorded above (enumerating the offline viewer's origins, including `file://` → `Origin: null`)
-  is unchanged.
+- **The default at the time of this experiment was permissive.** The browser-origin guard is now
+  enabled by default; `AFIELD_API_REQUIRE_SAME_SITE=0` restores that earlier posture. An allow-list
+  replacing `anyHost()` remains a separate design question, including how to handle the offline
+  viewer's origins and `file://` → `Origin: null`.
 
 ## Where the tests are
 

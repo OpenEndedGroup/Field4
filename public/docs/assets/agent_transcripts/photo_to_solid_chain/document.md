@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. the same solid, marched
@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="photo_levelset" index="0" -->
 
 ```edn [field-box id="photo_levelset" role="properties"]
-{"id" "photo_levelset" "index" 0 "name" "the same solid, marched" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the same solid, marched" "_tombstone" false "frame" #afield/rect [60.0 3100.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "photo_levelset_code_.kt" "lines" 24 "characters" 1120 "sha256" "ba635a6c736c969c97c75750e95ba6f342f05e68156dfab1cdd2a9f99f720bf8"}]}
+{"id" "photo_levelset" "index" 0 "name" "the same solid, marched" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "the same solid, marched" "_tombstone" false "frame" #afield/rect [60.0 3100.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "photo_levelset_code_.kt" "lines" 24 "characters" 1108 "sha256" "86daff5b1ec1869f1b9862b45a0a7353bea11fb4df727b278525cb9ab510735c"}]}
 ```
 
 ```kotlin [field-property box="photo_levelset" name="code" path="photo_levelset_code_.kt"]
@@ -26,7 +26,7 @@ Solid.scope {
     // plaqueVolume, not volume: the field describes the plaque, and `volume` is the plaque
     // UNION the frame. Comparing against the wrong one of those reads as a 7% disagreement.
     val marched = PhotoToSolidChain.marchedPlaque(mount.depth, mount.footprintZ, edge)
-    val apart = kotlin.math.abs(marched.volume - mount.plaqueVolume) / mount.plaqueVolume
+    val apart = abs(marched.volume - mount.plaqueVolume) / mount.plaqueVolume
     markdown(
         buildString {
             appendLine(
@@ -81,7 +81,7 @@ showImgGrid(
 <!-- field-box id="photo_boolean" index="2" -->
 
 ```edn [field-box id="photo_boolean" role="properties"]
-{"id" "photo_boolean" "index" 2 "name" "mounted in a frame, and what the Boolean owes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "mounted in a frame, and what the Boolean owes" "_tombstone" false "frame" #afield/rect [60.0 2100.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "photo_boolean_code_.kt" "lines" 43 "characters" 1768 "sha256" "ea063be77e69236caa15686306a17f82449f3a977c4a347bd171c1c199dc5f8e"}]}
+{"id" "photo_boolean" "index" 2 "name" "mounted in a frame, and what the Boolean owes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "mounted in a frame, and what the Boolean owes" "_tombstone" false "frame" #afield/rect [60.0 2100.0 420.0 90.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "photo_boolean_code_.kt" "lines" 43 "characters" 1756 "sha256" "2e36c65391a5c97fb743dd98e25a21eed908b17ff89394dbc6dd99ac8fec66e3"}]}
 ```
 
 ```kotlin [field-property box="photo_boolean" name="code" path="photo_boolean_code_.kt"]
@@ -103,7 +103,7 @@ Solid.scope {
     println("union %.9f + meet %.9f = %.9f".format(union.volume, meet.volume, union.volume + meet.volume))
     println("plaque %.9f + frame %.9f = %.9f".format(plaque.volume, frame.volume, plaque.volume + frame.volume))
     println(
-        "inclusion-exclusion holds to ${"%.2e".format(kotlin.math.abs((union.volume + meet.volume) - (plaque.volume + frame.volume)))}",
+        "inclusion-exclusion holds to ${"%.2e".format(abs((union.volume + meet.volume) - (plaque.volume + frame.volume)))}",
     )
 }
 

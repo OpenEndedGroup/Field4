@@ -13,6 +13,8 @@ cost: three to four agents for up to four hours; about 2 GiB of disk per worktre
 journal: nightly/journal
 reports: git:nightly/journal:reports
 verdict: (?m)(\d+ merge / \d+ continue(?: / \d+ delete)?)|^_?(skipped[^\n]*)
+lands: no
+branches: ^nightly/\d{4}-\d{2}-\d{2}/
 ---
 
 # Nightly self-improvement

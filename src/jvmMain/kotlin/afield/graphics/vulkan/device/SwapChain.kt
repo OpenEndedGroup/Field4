@@ -93,6 +93,16 @@ class SwapChain(
     /** The pixel format and colour space chosen for the swapchain images. */
     var surfaceFormat: SurfaceFormat
 
+    /**
+     * True when the swapchain images are 10 bits a channel of display values (`A2B10G10R10` or
+     * `A2R10G10B10` UNORM, sRGB non-linear colour space), which [afield.graphics.vulkan.util.Window.tenBit]
+     * asks for: a shader writes sRGB-encoded values to them as they are. False for the usual 8-bit sRGB
+     * swapchain, which encodes the linear values it is given.
+     */
+    val tenBit: Boolean
+        get() = surfaceFormat.colorSpace == org.lwjgl.vulkan.KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR &&
+            surfaceFormat.imageFormat in setOf(VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK10.VK_FORMAT_A2R10G10B10_UNORM_PACK32)
+
     /** The size of the swapchain images in pixels, as agreed with the surface at creation. */
     var swapChainExtent: VkExtent2D
 
@@ -120,6 +130,31 @@ class SwapChain(
         private set
 
     /**
+     * This swapchain joined NVIDIA's present barrier (`VK_NV_present_barrier`): the device enabled
+     * it ([Device.presentBarrierEnabled]) and the surface said it can take part. Every present then
+     * waits for the other swapchains in the barrier. False with the reason printed when it was asked
+     * for and the surface could not.
+     */
+    val presentBarrierEnabled: Boolean
+
+    /** This swapchain counts its display's vblanks; read them with [vblankCount]. Direct displays only. */
+    val vblankCounterEnabled: Boolean
+
+    /**
+     * The display's vblank count (`vkGetSwapchainCounterEXT`), or null without
+     * [vblankCounterEnabled] or when the driver will not say. Two eyes that flip together show
+     * counts that stay a fixed distance apart frame after frame.
+     */
+    fun vblankCount(): Long? {
+        if (!vblankCounterEnabled) return null
+        return MemoryStack.stackPush().use { s ->
+            val out = s.mallocLong(1)
+            val rc = EXTDisplayControl.vkGetSwapchainCounterEXT(device.vkDevice, vkSwapChain, EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT, out)
+            if (rc == VK10.VK_SUCCESS) out[0] else null
+        }
+    }
+
+    /**
      * Which [syncSemaphoresList] pair the next acquisition will use, advanced by [presentImage]
      * rather than by acquisition. It counts presents modulo the image count, so it is not the
      * image index Vulkan hands back and not a frame number.
@@ -127,10 +162,37 @@ class SwapChain(
     var currentFrame: Int = 0
         private set
 
+    /**
+     * Images this swapchain allocated itself because it has no surface ([Surface.none]): a
+     * renderer that never presents still records into per-image slots of the window's size.
+     * Null for an ordinary swapchain.
+     */
+    private val ownImages: List<Attachment>?
+
+    /** True when there is no surface behind this swapchain, so nothing can be acquired or presented. */
+    val offscreen: Boolean get() = ownImages != null
+
     init {
         this.device = device
         this.surface = surface
-        MemoryStack.stackPush().use { stack ->
+        if (surface.vkSurface == 0L) MemoryStack.stackPush().use { _ ->
+            val width = maxOf(1, window.width)
+            val height = maxOf(1, window.height)
+            val count = maxOf(2, requestedImages)
+            surfaceFormat = SurfaceFormat(VK10.VK_FORMAT_B8G8R8A8_UNORM, KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+            swapChainExtent = VkExtent2D.calloc().set(width, height)
+            supportsTransferSrc = true
+            presentBarrierEnabled = false
+            vblankCounterEnabled = false
+            ownImages = List(count) {
+                Attachment(device, width, height, surfaceFormat.imageFormat,
+                    VK10.VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT or VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT)
+            }
+            imageViews = ownImages.map { it.imageView }.toTypedArray()
+            syncSemaphoresList = (0 until count).map { SyncSemaphores(device) }.toTypedArray()
+            currentFrame = 0
+        } else MemoryStack.stackPush().use { stack ->
+            ownImages = null
             val physicalDevice = device.physicalDevice
             // Get surface capabilities
             val surfCapabilities = VkSurfaceCapabilitiesKHR.calloc(stack)
@@ -145,7 +207,7 @@ class SwapChain(
             supportsTransferSrc =
                 (surfCapabilities.supportedUsageFlags() and VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0
 
-            surfaceFormat = calcSurfaceFormat(physicalDevice, surface)
+            surfaceFormat = calcSurfaceFormat(physicalDevice, surface, window.tenBit)
 
             swapChainExtent = calcSwapChainExtent(window, surfCapabilities)
 
@@ -173,6 +235,35 @@ class SwapChain(
                 .clipped(true)
             presentMode = calcPresentMode(physicalDevice, surface, vsync)
             vkSwapchainCreateInfo.presentMode(presentMode)
+
+            // NVIDIA's present barrier, when the device enabled it and this surface can take part.
+            val pd = physicalDevice.vkPhysicalDevice
+            presentBarrierEnabled = device.presentBarrierEnabled && run {
+                if (pd.capabilities.vkGetPhysicalDeviceSurfaceCapabilities2KHR == 0L) {
+                    println("WARNING: present barrier: no VK_KHR_get_surface_capabilities2 to ask the surface"); return@run false
+                }
+                val barrierCaps = VkSurfaceCapabilitiesPresentBarrierNV.calloc(stack).`sType$Default`()
+                val caps2 = VkSurfaceCapabilities2KHR.calloc(stack).`sType$Default`().pNext(barrierCaps.address())
+                val info = VkPhysicalDeviceSurfaceInfo2KHR.calloc(stack).`sType$Default`().surface(surface.vkSurface)
+                KHRGetSurfaceCapabilities2.vkGetPhysicalDeviceSurfaceCapabilities2KHR(pd, info, caps2)
+                barrierCaps.presentBarrierSupported().also { if (!it) println("WARNING: present barrier: this surface cannot join it") }
+            }
+            if (presentBarrierEnabled) {
+                val barrier = VkSwapchainPresentBarrierCreateInfoNV.calloc(stack).`sType$Default`().presentBarrierEnable(true)
+                barrier.pNext(vkSwapchainCreateInfo.pNext()); vkSwapchainCreateInfo.pNext(barrier.address())
+            }
+
+            // A vblank counter, on a direct display whose device enabled display control.
+            vblankCounterEnabled = device.displayControlEnabled && surface.display != null && run {
+                val caps2 = VkSurfaceCapabilities2EXT.calloc(stack).`sType$Default`()
+                EXTDisplaySurfaceCounter.vkGetPhysicalDeviceSurfaceCapabilities2EXT(pd, surface.vkSurface, caps2) == VK10.VK_SUCCESS &&
+                    (caps2.supportedSurfaceCounters() and EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT) != 0
+            }
+            if (vblankCounterEnabled) {
+                val counter = VkSwapchainCounterCreateInfoEXT.calloc(stack).`sType$Default`()
+                    .surfaceCounters(EXTDisplaySurfaceCounter.VK_SURFACE_COUNTER_VBLANK_BIT_EXT)
+                counter.pNext(vkSwapchainCreateInfo.pNext()); vkSwapchainCreateInfo.pNext(counter.address())
+            }
 
             val numQueues = concurrentQueues?.size ?: 0
             val indices: MutableList<Int> = ArrayList()
@@ -207,11 +298,11 @@ class SwapChain(
         }
 
         // VK_EXT_present_timing post-create setup.
-        presentTimingEnabled = device.usesPresentTiming && initPresentTiming()
+        presentTimingEnabled = !offscreen && device.usesPresentTiming && initPresentTiming()
 
         // On macOS, tell the CAMetalLayer backing the window to enable Extended Dynamic Range so
         // the OS compositor delivers HDR headroom when an HDR Vulkan surface format is selected.
-        if (Options.enableHDR && Options.isMac) {
+        if (Options.enableHDR && Options.isMac && !offscreen) {
             MacHdrActivator.activate(window.windowHandle)
         }
     }
@@ -336,6 +427,7 @@ class SwapChain(
      * blocking the frame.
      */
     fun acquireNextImage() = logTime("ani") {
+        check(!offscreen) { "This swapchain has no surface: its renderer does not present (Renderer.presents = false)" }
         var imageIndex: Int
         MemoryStack.stackPush().use { stack ->
             // Drain any completed scanout-timing entries before we block on the next acquire.
@@ -400,7 +492,7 @@ class SwapChain(
         return result
     }
 
-    private fun calcSurfaceFormat(physicalDevice: PhysicalDevice, surface: Surface): SurfaceFormat {
+    private fun calcSurfaceFormat(physicalDevice: PhysicalDevice, surface: Surface, tenBit: Boolean = false): SurfaceFormat {
         return MemoryStack.stackPush().use { stack ->
             val ip = stack.mallocInt(1)
             vkCheck(
@@ -442,6 +534,21 @@ class SwapChain(
                     }
                 }
                 lprintln("warning,hdr", "[HDR] no HDR surface format available; falling back to sRGB")
+            }
+
+            // A 10-bit swapchain when the window asks for one (Window.tenBit): unorm, sRGB colour space.
+            if (tenBit) {
+                for (fmt in listOf(VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32, VK10.VK_FORMAT_A2R10G10B10_UNORM_PACK32)) {
+                    for (i in 0 until numFormats) {
+                        val sf = surfaceFormats[i]
+                        if (sf.format() == fmt && sf.colorSpace() == KHRSurface.VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+                            lprintln("info,graphics", "[10-bit] selected surface format $fmt")
+                            return@use SurfaceFormat(fmt, sf.colorSpace())
+                        }
+                    }
+                }
+                val offered = (0 until numFormats).joinToString { "${surfaceFormats[it].format()}/${surfaceFormats[it].colorSpace()}" }
+                lprintln("warning,graphics", "[10-bit] asked for, but this surface offers no 10-bit format (under X the screen must be depth 30); offered: $offered")
             }
 
             // Default / fallback: prefer B8G8R8A8_SRGB + SRGB_NONLINEAR
@@ -601,9 +708,11 @@ class SwapChain(
      */
     fun cleanup() {
         swapChainExtent.free()
-        Arrays.asList(*imageViews).forEach(Consumer { obj: ImageView -> obj.cleanup() })
+        val own = ownImages
+        if (own != null) own.forEach { it.cleanup() }
+        else Arrays.asList(*imageViews).forEach(Consumer { obj: ImageView -> obj.cleanup() })
         Arrays.asList(*syncSemaphoresList).forEach(Consumer { obj: SyncSemaphores -> obj.cleanup() })
-        KHRSwapchain.vkDestroySwapchainKHR(device.vkDevice, vkSwapChain, null)
+        if (vkSwapChain != 0L) KHRSwapchain.vkDestroySwapchainKHR(device.vkDevice, vkSwapChain, null)
     }
 
     private fun createImageViews(stack: MemoryStack, device: Device, swapChain: Long, format: Int): Array<ImageView> {

@@ -159,13 +159,12 @@ operations:
               return "%.2f%%".format(100.0 * wrong / covered)
           }
           val rows =
-              scenes.entries.joinToString("") { (name, s) ->
-                  "<tr><td>$name</td><td>${pct(s, DepthOrder.CENTROID)}</td><td>${pct(s, DepthOrder.PAIRWISE)}</td></tr>"
+              scenes.entries.joinToString("\n") { (name, s) ->
+                  "| $name | ${pct(s, DepthOrder.CENTROID)} | ${pct(s, DepthOrder.PAIRWISE)} |"
               }
-          display(
+          markdown(
               "main",
-              """<table style="font:14px sans-serif;border-collapse:collapse" cellpadding="6">
-          <tr><th align="left">scene</th><th>centroid sort</th><th>pairwise</th></tr>$rows</table>""",
+              "| scene | centroid sort | pairwise |\n|:---|---:|---:|\n$rows",
           )
   - create:
       box: vs_meshes
@@ -180,8 +179,8 @@ operations:
           // The carved boss from the mesh page, with its geodesic spiral toolpath.
           val relief =
               heightfieldMesh(28, 28, 2.0, 2.0) { x, z ->
-                  val r = kotlin.math.sqrt(x * x + z * z)
-                  0.5f * kotlin.math.exp(-r * r * 2.2f) + 0.05f * kotlin.math.cos(r * 14f) * kotlin.math.exp(-r * 1.5f)
+                  val r = sqrt(x * x + z * z)
+                  0.5f * exp(-r * r * 2.2f) + 0.05f * cos(r * 14f) * exp(-r * 1.5f)
               }
           val fromEdge = relief.geodesicDistanceFromBoundary()
           val spiral = spiralFromRings(relief.evenIsolines(fromEdge, 0.08).map { level -> level.maxBy { it.size } })
@@ -218,7 +217,7 @@ operations:
         code: |
           // How long the pairwise order takes as the mesh grows: a sphere and a torus at three resolutions.
           val rows =
-              (3..5).joinToString("") { sub ->
+              (3..5).joinToString("\n") { sub ->
                   val ball = icosphereMesh(subdivisions = sub, radius = 100.0)
                   val ring = torusMesh(4 shl sub, 2 shl sub, 160.0, 40.0)
                   val scene = vectorScene {
@@ -230,12 +229,11 @@ operations:
                   val (_, breaks) = VectorScene.pairwiseOrder(faces)
                   val ms = (System.nanoTime() - t0) / 1e6
                   val (wrong, covered) = scene.wrongOrderShare(0.3, -0.6, DepthOrder.PAIRWISE, 200, 200)
-                  "<tr><td>${ball.triangleCount + ring.triangleCount}</td><td>${faces.size}</td><td>${ms.f0} ms</td><td>$breaks</td><td>${(100.0 * wrong / covered).f3}%</td></tr>"
+                  "| ${ball.triangleCount + ring.triangleCount} | ${faces.size} | ${ms.f0} ms | $breaks | ${(100.0 * wrong / covered).f3}% |"
               }
-          display(
+          markdown(
               "main",
-              """<table style="font:14px sans-serif;border-collapse:collapse" cellpadding="6">
-          <tr><th>triangles</th><th>facing the camera</th><th>pairwise order</th><th>cycle breaks</th><th>wrong pixels</th></tr>$rows</table>""",
+              "| triangles | facing the camera | pairwise order | cycle breaks | wrong pixels |\n|---:|---:|---:|---:|---:|\n$rows",
           )
   - execute:
       box: vs_lighthouse

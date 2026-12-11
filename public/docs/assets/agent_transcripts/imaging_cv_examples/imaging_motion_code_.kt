@@ -9,10 +9,10 @@ pyramid; the fine ones sharpen the final refinement.
 val a =
     Img.generate(2000, 2000) { x, y ->
         (0.5 +
-                0.20 * kotlin.math.sin(x * 0.021) * kotlin.math.cos(y * 0.017) +
-                0.14 * kotlin.math.sin((x + y) * 0.011) +
-                0.10 * kotlin.math.sin(x * 0.21) * kotlin.math.cos(y * 0.17) +
-                0.06 * kotlin.math.cos((x - 2.0 * y) * 0.07))
+                0.20 * sin(x * 0.021) * cos(y * 0.017) +
+                0.14 * sin((x + y) * 0.011) +
+                0.10 * sin(x * 0.21) * cos(y * 0.17) +
+                0.06 * cos((x - 2.0 * y) * 0.07))
             .toFloat()
             .coerceIn(0f, 1f)
     }

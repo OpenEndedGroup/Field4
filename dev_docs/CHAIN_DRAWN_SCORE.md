@@ -1,7 +1,7 @@
 # Chain: a drawn score, heard
 
-Status (2026-09-29, nightly `3-chain-drawn-score`): page, bridge, harness, demo and smoke landed on
-the branch; not merged.
+This is the 2026-09-29 implementation and verification record. The page, bridge and starting
+transcript are present in this checkout; its original branch status and measurements are historical.
 
 Public page: `public/docs/chain_drawn_score.md`. Starting point:
 `dev_docs/agents/transcripts/drawn_score.yaml` (EXECUTE bucket).

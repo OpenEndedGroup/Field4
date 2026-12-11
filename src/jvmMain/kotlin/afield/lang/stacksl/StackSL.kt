@@ -85,7 +85,64 @@ data class StackSLCompileOptions(
     ),
     val useEntrypointAsRoot: Boolean = false,
     /** Also enabled by a leading `@types` root word. */
-    val semanticTypes: Boolean = false
+    val semanticTypes: Boolean = false,
+    /** Where population words (`rank`, `zscore`, `p75`, `.>p75`, …) record and read; null refuses them. */
+    val populations: StackSLPopulationOptions? = null,
+    /** Where state words (`<<name`, `>>name`, `latch`, `follow`, `age`, `rising`) keep their registers; null refuses them. */
+    val state: StackSLStateOptions? = null
+)
+
+/**
+ * How a program's state words reach a state block: registers each invocation keeps from one frame to
+ * the next.
+ *
+ * `<<name` reads the value register `name` held at the end of the last frame this invocation ran, and
+ * `>>name` sets what it holds at the end of this one; `latch`, `follow`, `age` and `rising` each keep an
+ * anonymous register of their own. The compiler only emits `fieldStateRead(r)` and `fieldStateWrite(r, v)`
+ * calls; the host supplies the registers and the GLSL that defines them (a `stack.auto` slot brings it).
+ */
+data class StackSLStateOptions(
+    /** The register for [name] (`held`, or `~latch#0` for the program's first `latch`), or null when none is left. */
+    val register: (name: String) -> Int?,
+    /** Why state words cannot be used here, reported as the error; null when they can. */
+    val refusal: String? = null,
+    /** The error when [register] runs out, from the host that knows who holds the registers. */
+    val exhausted: (() -> String)? = null
+)
+
+/** One register a program keeps: its name (`~latch#0` for an anonymous one), the register, and the word that asked. */
+data class StackSLStateRegister(
+    val name: String,
+    val register: Int,
+    val word: String,
+    val line: Int? = null,
+    val column: Int? = null
+)
+
+/**
+ * How a program's population words reach a `fieldStats` block: the shader-side statistics of every
+ * value one expression took across the last frame's invocations.
+ *
+ * A population word records its operand's `.x` into a channel of the block and reads back what the
+ * previous frame's reduce pass made of that channel, so `speed rank` is this particle's place among
+ * all of last frame's speeds. The compiler only emits the calls; the host supplies the channels, and
+ * the shader must have the `fieldStats` include (a `stack.auto` slot brings it with it).
+ */
+data class StackSLPopulationOptions(
+    /** The channel for this program's [ordinal]-th distinct population, or null when none is left. */
+    val channel: (ordinal: Int) -> Int?,
+    /** Why population words cannot be used here, reported as the error; null when they can. */
+    val refusal: String? = null,
+    /** The error when [channel] runs out, from the host that knows who holds the channels. */
+    val exhausted: (() -> String)? = null
+)
+
+/** One population a program measures: the channel it records into and the word that asked. */
+data class StackSLPopulation(
+    val channel: Int,
+    val word: String,
+    val line: Int? = null,
+    val column: Int? = null
 )
 
 data class StackSLFunctionAnalysis(
@@ -123,7 +180,11 @@ data class StackSLAnalysis(
     val requiredHelpers: Set<String>,
     val requiredSamplers: Set<String>,
     val danglingWires: List<StackSLDanglingWire> = emptyList(),
-    val semantics: StackSLSemanticAnalysis? = null
+    val semantics: StackSLSemanticAnalysis? = null,
+    /** Every population the program records, one per distinct operand; empty without population words. */
+    val populations: List<StackSLPopulation> = emptyList(),
+    /** Every register the program keeps state in; empty without state words. */
+    val stateRegisters: List<StackSLStateRegister> = emptyList()
 ) {
     val prunedValues: Int get() = functions.sumOf { it.prunedValues }
 }
@@ -301,7 +362,9 @@ object StackSLCompiler {
                 requiredHelpers = helpers,
                 requiredSamplers = requiredSamplers,
                 danglingWires = normalized.wires.wires.map { it.copy(consumedAs = normalized.wires.consumerOf(it.index)) },
-                semantics = rootResult.semantics
+                semantics = rootResult.semantics,
+                populations = normalized.populations.populations.toList(),
+                stateRegisters = normalized.state.registers.toList()
             )
         )
     }
@@ -430,7 +493,9 @@ private data class NormalizedOptions(
     val defaultValues: List<String>,
     val wires: DanglingWireAllocator,
     val wireParamPlaceholder: String,
-    val wireArgPlaceholder: String
+    val wireArgPlaceholder: String,
+    val populations: PopulationAllocator = PopulationAllocator(null),
+    val state: StateAllocator = StateAllocator(null)
 ) {
     fun isBuiltin(word: String): Boolean =
         word in builtinWords || (semanticTypes && (word in stackSLTypedWords || assumeSpinWord.matches(word)))
@@ -473,13 +538,62 @@ private data class NormalizedOptions(
                     .map { glslInputIdentifier.replace(it, inputName) },
                 wires = wires,
                 wireParamPlaceholder = "__STACKSL_WIRE_PARAM__",
-                wireArgPlaceholder = "__STACKSL_WIRE_ARG__"
+                wireArgPlaceholder = "__STACKSL_WIRE_ARG__",
+                populations = PopulationAllocator(options.populations),
+                state = StateAllocator(options.state)
             )
         }
     }
 }
 
 private data class SamplerName(val sourceName: String, val emittedName: String)
+
+/** Hands out one channel per distinct population operand, shared by every function of one compile. */
+private class PopulationAllocator(val options: StackSLPopulationOptions?) {
+    val populations = mutableListOf<StackSLPopulation>()
+    private val byOperand = linkedMapOf<String, Int>()
+
+    /** The channel for [operandKey], or an error message saying why there is none. */
+    fun channel(operandKey: String, token: Token): Result<Int> {
+        byOperand[operandKey]?.let { return Result.success(it) }
+        val opts = options ?: return Result.failure(IllegalStateException(
+            "'${token.text}' measures a population on the GPU, which needs a fieldStats block: call " +
+                "fieldStatsHere(channels = 8) in the box that builds this compute module, before it."
+        ))
+        opts.refusal?.let { return Result.failure(IllegalStateException("'${token.text}': $it")) }
+        val channel = opts.channel(byOperand.size) ?: return Result.failure(IllegalStateException(
+            "'${token.text}': " + (opts.exhausted?.invoke()
+                ?: "needs a fieldStats channel and every one is taken; raise fieldStatsHere(channels = …).")
+        ))
+        byOperand[operandKey] = channel
+        populations += StackSLPopulation(channel, token.text, token.location.line, token.location.column)
+        return Result.success(channel)
+    }
+}
+
+/** Hands out one register per state name, shared by every function of one compile. */
+private class StateAllocator(val options: StackSLStateOptions?) {
+    val registers = mutableListOf<StackSLStateRegister>()
+    private val byName = linkedMapOf<String, Int>()
+
+    /** The register for [name], or an error message saying why there is none. */
+    fun register(name: String, token: Token): Result<Int> {
+        byName[name]?.let { return Result.success(it) }
+        val opts = options ?: return Result.failure(IllegalStateException(
+            "'${token.text}' keeps state from frame to frame on the GPU, which needs a state block: call " +
+                "stateHere(capacity = 1_000_000) in the box that builds this module, before it, with a capacity of " +
+                "at least the number of invocations."
+        ))
+        opts.refusal?.let { return Result.failure(IllegalStateException("'${token.text}': $it")) }
+        val register = opts.register(name) ?: return Result.failure(IllegalStateException(
+            "'${token.text}': " + (opts.exhausted?.invoke()
+                ?: "needs a state register and every one is taken; raise stateHere(registers = …).")
+        ))
+        byName[name] = register
+        registers += StackSLStateRegister(name, register, token.text, token.location.line, token.location.column)
+        return Result.success(register)
+    }
+}
 
 private class DanglingWireAllocator(
     private val prefix: String,
@@ -631,6 +745,12 @@ private class FunctionCompiler(
     private val inlineCallStack = mutableListOf<String>()
     private val localMarks = linkedMapOf<String, Int>()
     private var maxStackDepth = 0
+    /** Register → the value this program leaves in it for the next frame. */
+    private val stateWrites = linkedMapOf<Int, Int>()
+    /** Named registers read and written, for the "never written" and "never read" warnings. */
+    private val stateNamesRead = linkedMapOf<String, Token>()
+    private val stateNamesWritten = linkedMapOf<String, Token>()
+    private var anonymousStateOrdinal = 0
 
     fun compile(sourceName: String, tokens: List<Token>): CompiledFunction {
         val inputValue = leaf(options.inputName, null, "function input", inputSource = rootXY.takeIf { options.semanticTypes })
@@ -650,6 +770,15 @@ private class FunctionCompiler(
         markReachable(result, reachable)
         channelWrites.values.forEach { markReachable(it, reachable) }
         externalWrites.forEach { markReachable(it.second, reachable) }
+        stateWrites.values.forEach { markReachable(it, reachable) }
+        if (functionWord == null) {
+            (stateNamesRead.keys - stateNamesWritten.keys).forEach { name ->
+                warn(stateNamesRead.getValue(name), "State register '$name' is read and never written, so it stays 0; write it with `>>$name`.")
+            }
+            (stateNamesWritten.keys - stateNamesRead.keys).forEach { name ->
+                warn(stateNamesWritten.getValue(name), "State register '$name' is written and never read; read last frame's value with `<<$name`.")
+            }
+        }
         val ordered = values.filter { it.id in reachable && !it.leaf }
         val producedValues = values.count { !it.leaf }
         val prunedValues = values.count { !it.leaf && it.id !in reachable }
@@ -669,10 +798,16 @@ private class FunctionCompiler(
                 externalWrites.forEach { (name, value) ->
                     appendLine("    $name = ${ref(value)};")
                 }
+                stateWrites.forEach { (register, value) ->
+                    appendLine("    fieldStateWrite(${register}u, ${ref(value)});")
+                }
                 appendLine("    return $outputName;")
             } else {
                 externalWrites.forEach { (name, value) ->
                     appendLine("    $name = ${ref(value)};")
+                }
+                stateWrites.forEach { (register, value) ->
+                    appendLine("    fieldStateWrite(${register}u, ${ref(value)});")
                 }
                 appendLine("    return ${ref(result)};")
             }
@@ -731,6 +866,10 @@ private class FunctionCompiler(
             externalWrites += it to value
             return
         }
+
+        if (processStateWord(raw, rawWord, token)) return
+
+        if (processPopulationWord(rawWord, token)) return
 
         parseLocalMarkRead(raw)?.let {
             readLocalMark(it, token)
@@ -2801,6 +2940,139 @@ private class FunctionCompiler(
         observeDepth()
     }
 
+    /**
+     * `rank`, `zscore`, `pNN`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`, the distribution-relative
+     * `surprise`, `lowsurprise`, `tailsurprise`, `gaussrank`, `rzscore` and `qscore`, and the fused comparisons
+     * `.>p75`, `.y<=p10`, `.<pmean`: each consumes a value, records its lane (`.x` unless the fused
+     * form names one) into a `fieldStats` channel, and pushes a statistic of last frame's values.
+     */
+    private fun processPopulationWord(word: String, token: Token): Boolean {
+        val comparison = populationComparisonRegex.matchEntire(word)
+        val statistic = comparison?.groupValues?.get(3) ?: word
+        if (comparison == null && word !in populationStatWords && !populationQuantileRegex.matches(word)) return false
+
+        val operand = pop(token, "population")
+        val lane = comparison?.groupValues?.get(1)?.takeIf { it.isNotEmpty() }?.let { parseSwizzle(it) } ?: "x"
+        val laneValue = if (lane == "x") operand
+            else expr("vec4(${ref(operand)}.$lane)", listOf(operand), token, "population lane .$lane")
+        val channel = options.populations.channel("$emittedName#${values[laneValue].expression}#$laneValue", token)
+            .getOrElse {
+                errorOrWarning(token, it.message ?: "population words are unavailable here")
+                push(constantVec("0.0", token, "population (unavailable)"))
+                return true
+            }
+        requireRaw(token, listOf(laneValue))
+        val recordName = "${options.prefix}_popRecord"
+        extraHelperSources.getOrPut(recordName) {
+            "vec4 $recordName(uint channel, vec4 value) {\n    fieldStatsRecord(channel, value.x);\n    return value;\n}\n"
+        }
+        val recorded = expr("$recordName(${channel}u, ${ref(laneValue)})", listOf(laneValue), token, "population record")
+        val v = "${ref(recorded)}.x"
+        val stat = populationStatExpression(statistic, channel, v)
+        if (comparison == null) {
+            push(expr("vec4($stat)", listOf(recorded), token, "population $statistic"))
+        } else {
+            val op = comparison.groupValues[2]
+            push(expr("vec4(float($v $op $stat))", listOf(recorded), token, "population $op$statistic"))
+        }
+        return true
+    }
+
+    /**
+     * `<<name`, `>>name`, `latch`, `follow`, `age` and `rising`: state an invocation keeps from one frame to
+     * the next in a state block's registers. Reads are always last frame's value, whatever the order of the
+     * program, so `<<n 1 + >>n` counts frames.
+     *
+     * Only the root program keeps state. A definition compiled on its own, which nothing calls (its calls
+     * are inlined), reads zero and writes nothing, so it takes no registers.
+     */
+    private fun processStateWord(raw: String, word: String, token: Token): Boolean {
+        val read = stateReadRegex.matchEntire(raw)?.groupValues?.get(1)?.lowercase(Locale.US)
+        val write = stateWriteRegex.matchEntire(raw)?.groupValues?.get(1)?.lowercase(Locale.US)
+        if (read == null && write == null && word !in stackSLStateWords) return false
+
+        fun register(name: String): Int? {
+            if (functionWord != null) return -1
+            return options.state.register(name, token).getOrElse {
+                errorOrWarning(token, it.message ?: "state words are unavailable here")
+                null
+            }
+        }
+        fun previous(register: Int, note: String): Int =
+            if (register < 0) constantVec("0.0", token, "$note (definition)")
+            else expr("fieldStateRead(${register}u)", emptyList(), token, note)
+        fun keep(register: Int, value: Int) {
+            if (register >= 0) stateWrites[register] = value
+        }
+
+        when {
+            read != null -> {
+                stateNamesRead.putIfAbsent(read, token)
+                val r = register(read) ?: run { push(constantVec("0.0", token, "<<$read (unavailable)")); return true }
+                push(previous(r, "<<$read"))
+            }
+            write != null -> {
+                stateNamesWritten.putIfAbsent(write, token)
+                val value = pop(token, ">>$write", "vec4(0.0)")
+                requireRaw(token, listOf(value))
+                val r = register(write) ?: return true
+                keep(r, value)
+            }
+            else -> {
+                val arity = when (word) { "latch", "follow" -> 3; else -> 1 }
+                val args = (0 until arity).map { pop(token, "$word operand") }.reversed()
+                requireRaw(token, args)
+                val r = register("~$word#${anonymousStateOrdinal++}")
+                    ?: run { push(constantVec("0.0", token, "$word (unavailable)")); return true }
+                val prev = previous(r, "$word previous")
+                val p = ref(prev)
+                val a = args.map { ref(it) }
+                val next = when (word) {
+                    // On above `on`, off below `off`, and between them whatever it was.
+                    "latch" -> expr(
+                        "vec4($p.x > 0.5 ? float(!(${a[0]}.x < ${a[2]}.x)) : float(${a[0]}.x > ${a[1]}.x))",
+                        listOf(prev) + args, token, "latch"
+                    )
+                    // Toward the value at `rise` a frame where it is above, at `fall` where below, lane by lane.
+                    "follow" -> expr(
+                        "mix($p, ${a[0]}, mix(vec4(${a[2]}.x), vec4(${a[1]}.x), vec4(greaterThan(${a[0]}, $p))))",
+                        listOf(prev) + args, token, "follow"
+                    )
+                    "age" -> expr("vec4(${a[0]}.x > 0.5 ? $p.x + 1.0 : 0.0)", listOf(prev) + args, token, "age")
+                    // The register holds this frame's mask; the result is 1 on the frame it turned on.
+                    else -> expr("vec4(float(${a[0]}.x > 0.5))", args, token, "rising mask")
+                }
+                keep(r, next)
+                if (word == "rising") {
+                    push(expr("vec4(float(${ref(next)}.x > 0.5 && !($p.x > 0.5)))", listOf(next, prev), token, "rising"))
+                } else {
+                    push(next)
+                }
+            }
+        }
+        return true
+    }
+
+    private fun populationStatExpression(statistic: String, channel: Int, value: String): String = when (statistic) {
+        "rank" -> "fieldStatsRank(${channel}u, $value)"
+        "zscore" -> "fieldStatsZScore(${channel}u, $value)"
+        "surprise" -> "fieldStatsSurprise(${channel}u, $value)"
+        "lowsurprise" -> "fieldStatsLowSurprise(${channel}u, $value)"
+        "tailsurprise" -> "fieldStatsTailSurprise(${channel}u, $value)"
+        "gaussrank" -> "fieldStatsGaussRank(${channel}u, $value)"
+        "rzscore" -> "fieldStatsRobustZScore(${channel}u, $value)"
+        "qscore" -> "fieldStatsQScore(${channel}u, $value)"
+        "pmean" -> "fieldStatsRead(${channel}u).mean"
+        "psd" -> "fieldStatsRead(${channel}u).standardDeviation"
+        "pmin", "p0" -> "fieldStatsRead(${channel}u).minValue"
+        "pmax", "p100" -> "fieldStatsRead(${channel}u).maxValue"
+        "pcount" -> "float(fieldStatsRead(${channel}u).finiteCount)"
+        else -> {
+            val percent = statistic.removePrefix("p").toDouble().coerceIn(0.0, 100.0)
+            "fieldStatsQuantileFast(${channel}u, ${normalizeFloat((percent / 100.0).toString())})"
+        }
+    }
+
     private fun observeDepth() {
         if (stack.size > maxStackDepth) maxStackDepth = stack.size
     }
@@ -3529,8 +3801,35 @@ internal val stackSLTypedWords: Set<String> =
 
 val stackSLDocumentableWords: Set<String> = builtinWordsCore + namedColors.keys
 
+private val populationStatWords = setOf(
+    "rank", "zscore", "pmean", "psd", "pmin", "pmax", "pcount",
+    "surprise", "lowsurprise", "tailsurprise", "gaussrank", "rzscore", "qscore"
+)
+private val populationQuantileRegex = Regex("""p(100|\d{1,2})(\.\d+)?""")
+private val populationComparisonRegex =
+    Regex("""\.([xyzwrgba]?)(<=|>=|<|>)(p(?:100|\d{1,2})(?:\.\d+)?|pmean)""")
+
+/**
+ * The population words, which measure a value across every invocation of the shader through a
+ * `fieldStats` block (`rank`, `zscore`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`). Kept out of
+ * [stackSLDocumentableWords] because they need a GPU block to run, so the CPU backend cannot.
+ */
+val stackSLPopulationWords: Set<String> = populationStatWords
+
+/**
+ * The state words, which keep a register per invocation from one frame to the next through a state block
+ * (`stateHere`): `latch`, `follow`, `age` and `rising`. `<<name` and `>>name` are syntax rather than words.
+ */
+val stackSLStateWords: Set<String> = setOf("latch", "follow", "age", "rising")
+
+private val stateReadRegex = Regex("^<<([A-Za-z_][A-Za-z0-9_-]*)$")
+private val stateWriteRegex = Regex("^>>([A-Za-z_][A-Za-z0-9_-]*)$")
+
+/** [stackSLPopulationWords] plus every quantile word `p0` … `p100`. */
+val stackSLPopulationAllWords: Set<String> = populationStatWords + (0..100).map { "p$it" }
+
 private val builtinWords = builtinWordsCore + stackSLArityVariantWords + namedColors.keys +
-    swizzleWords + swizzleWords.map { ".$it" }
+    swizzleWords + swizzleWords.map { ".$it" } + stackSLPopulationAllWords + stackSLStateWords
 
 /**
  * Everything the compiler will accept as a word, including the mechanically generated arity
@@ -3540,6 +3839,8 @@ private val builtinWords = builtinWordsCore + stackSLArityVariantWords + namedCo
 val stackSLAllWords: Set<String> get() = builtinWords + stackSLTypedWords
 
 private val bareSwizzleReservedWords = setOf("ryb")
+
+
 
 private fun helperSource(prefix: String, helpers: Set<String>): String {
     if (helpers.isEmpty()) return ""

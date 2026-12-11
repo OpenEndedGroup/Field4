@@ -97,7 +97,7 @@ and held after `stop`.
   `chain_pattern_particles.md` that no guard reads; they were moved by hand (nine sources, twelve of
   eighteen on the seam).
 
-## Not done
+## Limits recorded in the 2026-09-28 pass
 
 - MIDI is bound (note, controller, program, bend; not aftertouch, poly aftertouch or raw bytes) but
   not connected to Field's MIDI devices.

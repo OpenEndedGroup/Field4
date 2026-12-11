@@ -1,5 +1,6 @@
 package afield.ui.layout
 
+import afield.math.statistics.median
 import afield.data.table.div
 import afield.data.table.get
 import afield.data.table.minus
@@ -151,12 +152,7 @@ private fun stdev(values: List<Double>): Double {
     return sqrt(varSum / values.size)
 }
 
-private fun median(values: List<Double>): Double {
-    if (values.isEmpty()) return 0.0
-    val s = values.sorted()
-    val n = s.size
-    return if (n % 2 == 1) s[n / 2] else (s[n / 2 - 1] + s[n / 2]) / 2.0
-}
+private fun median(values: List<Double>): Double = if (values.isEmpty()) 0.0 else values.median()
 
 private data class PackResult(val starts: DoubleArray, val fitsInBounds: Boolean)
 

@@ -150,7 +150,10 @@ one loop, the network breaks rather than thinning. The Tero comparison is theref
 (the mould's networks sit between the MST and a mesh, so do these); Tero's own figures for the
 Tokyo layout were not checked against the paper and are not quoted.
 
-## Open / next
+## Next ideas recorded in November 2026
+
+These are the follow-ups from the original work; check current source and the transcript corpus
+before treating an item as unfinished.
 
 - canonical_graphics lessons `12. stigmergy` / `12b. trail followers` landed 2026-11-06 (one box per
   adopted shader: the followers live beneath the slime box).

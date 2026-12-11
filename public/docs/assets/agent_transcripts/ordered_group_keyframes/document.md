@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 2 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. Ordered group keyframes
@@ -17,7 +17,7 @@ From `code`
 An inherited property stays dynamic after source-only rehydration.
 
 ```edn [field-box id="ordered_group_demo" role="properties"]
-{"id" "ordered_group_demo" "index" 0 "name" "Ordered group keyframes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ordered group keyframes" "_tombstone" false "frame" #afield/rect [40.0 40.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ordered_group_demo_code_.kt" "lines" 56 "characters" 2356 "sha256" "ed73a9051f31202a5fc8e76ef2f501239ce8d0b0dad01ce18d9c25c659dd99a3"}]}
+{"id" "ordered_group_demo" "index" 0 "name" "Ordered group keyframes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "Ordered group keyframes" "_tombstone" false "frame" #afield/rect [40.0 40.0 480.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ordered_group_demo_code_.kt" "lines" 56 "characters" 2308 "sha256" "135c6a2d62ac72d0f94689fe2ed002ff7b6314fe977a9227ecfa391f48c9745e"}]}
 ```
 
 ```kotlin [field-property box="ordered_group_demo" name="code" path="ordered_group_demo_code_.kt"]
@@ -38,15 +38,15 @@ val directory = FileManager.current().path("%document/keys/ordered-demo")
 b.save(directory.resolve("wave"))
 val restored = group.scope.loadKey(directory.resolve("wave"))
 group.apply(restored)
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .26) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .26) < 1e-9)
 ruleOffset = .2
-check(kotlin.math.abs(group.resolve()["cooling", 4] - .36) < 1e-9)
+check(abs(group.resolve()["cooling", 4] - .36) < 1e-9)
 
 // Blend outputs at each index, not the syntax of their programs. Save the midpoint too.
 val middle = group.blend(a, restored) { .5 }
 middle.save(directory.resolve("midpoint"))
 val reloadedMiddle = group.scope.loadKey(directory.resolve("midpoint"))
-check(kotlin.math.abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
+check(abs(group.resolve(reloadedMiddle)["cooling", 4] - .18) < 1e-9)
 val stagger = group.transition(a, b, seconds = .75, durationSeconds = 1.0, staggerSeconds = .25)
 group.apply(stagger)
 check(group.resolve()["cooling", 4] == 0.0)
@@ -59,7 +59,7 @@ val other = SourceBackedFunction<Int, Double>(
 val crossContext = group.blend(restored, group.scope.Key("cooling" to other)) { .5 }
 crossContext.save(directory.resolve("cross-context"))
 check(
-    kotlin.math.abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
+    abs(group.resolve(group.scope.loadKey(directory.resolve("cross-context")))["cooling", 4] - .37) < 1e-9,
 )
 
 // All indices validate before any writes. Keep the previous rules on failure.

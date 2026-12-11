@@ -56,11 +56,10 @@ fun pct(s: VectorScene, mode: DepthOrder): String {
     return "%.2f%%".format(100.0 * wrong / covered)
 }
 val rows =
-    scenes.entries.joinToString("") { (name, s) ->
-        "<tr><td>$name</td><td>${pct(s, DepthOrder.CENTROID)}</td><td>${pct(s, DepthOrder.PAIRWISE)}</td></tr>"
+    scenes.entries.joinToString("\n") { (name, s) ->
+        "| $name | ${pct(s, DepthOrder.CENTROID)} | ${pct(s, DepthOrder.PAIRWISE)} |"
     }
-display(
+markdown(
     "main",
-    """<table style="font:14px sans-serif;border-collapse:collapse" cellpadding="6">
-<tr><th align="left">scene</th><th>centroid sort</th><th>pairwise</th></tr>$rows</table>""",
+    "| scene | centroid sort | pairwise |\n|:---|---:|---:|\n$rows",
 )

@@ -116,7 +116,7 @@ fun row(label: String, degrees: Float, method: SkinningMethod): String {
             .format(
                 solid.volume,
                 field,
-                kotlin.math.abs(solid.volume - field),
+                abs(solid.volume - field),
                 solid.volume / CappedTwistFixture.REST_VOLUME,
                 waist,
             )

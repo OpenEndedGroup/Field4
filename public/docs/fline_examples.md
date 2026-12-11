@@ -240,7 +240,7 @@ fun Box.threeInspect(
     height: Int = 520,
     samplesPerCubic: Int = 48,
     autoFrame: Boolean = true,
-    groupBy: (FLine) -> String = { it.label ?: "" },
+    groupBy: (FLine) -> String = { it.explodeGroup ?: it.label ?: "" },
     explode: ThreeExplode = ThreeExplode(),
     section: ThreeSection = ThreeSection(),
     measurements: List<ThreeMeasurement> = emptyList(),
@@ -250,7 +250,7 @@ fun Box.threeInspect(
 ): ThreeInspectorView
 ```
 
-`groupBy` decides what counts as one *part* of the assembly, and it defaults to the FLine's `label` — so a figure that already labels its pieces explodes sensibly with no extra work.
+`groupBy` decides what counts as one *part* of the assembly. It defaults to the FLine's `explodeGroup`, then its `label`, so a figure that already labels its pieces explodes sensibly with no extra work.
 
 #### Measuring
 
@@ -367,6 +367,8 @@ view.explodeAlong(0.0, 0.0, 1.0, 600.0)
 ```
 
 ![A wall build-up exploded along its own axis](assets/fline_examples/three_inspect_explode.png)
+
+The same explode runs in a [`three { }` scene](three_output.md#measuring-and-sectioning-a-solid), where meshes carry a `group` index. There, set `line.explodeGroup = "R02-01"` on an FLine to make it travel with the mesh group of that name from `inspect(groups = …)`; a line left unset stays put while the parts move.
 
 #### Sectioning
 
@@ -1246,7 +1248,7 @@ fun FLine.byAppendingPolyline(points: Iterable<Vec2>, z: Number = 0, closed: Boo
 val pts =
     (0..80).map { i ->
         val x = 20 + i * 5
-        val y = 120 + 60 * kotlin.math.sin(i * 0.2)
+        val y = 120 + 60 * sin(i * 0.2)
         vec(x, y)
     }
 
@@ -1350,7 +1352,7 @@ fun cubicSplineFrom(points: List<Vec2>, z: Number = 0, closed: Boolean = false, 
 val pts2 =
     (0..10).map { i ->
         val x = 40 + i * 34
-        val y = 130 + 70 * kotlin.math.sin(i * 0.8)
+        val y = 130 + 70 * sin(i * 0.8)
         vec(x, y)
     }
 
@@ -1468,7 +1470,7 @@ The comparison below puts both splines through the same eight points. The plots 
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/clothoid_spline_vs_cubic.png" embed=true}
 :::static
-val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * kotlin.math.sin(i * 0.9)) }
+val knots = (0..7).map { i -> vec(40 + i * 50, 130 + 70 * sin(i * 0.9)) }
 
 val cubic = cubicSplineFrom(knots).apply {
     thickness = 3.0
@@ -1508,8 +1510,8 @@ Points on a circle give back the circle: every piece is then an arc with the sam
 :::static
 val knots =
     (0 until 7).map { i ->
-        val a = 2 * kotlin.math.PI * i / 7 + 0.3 * kotlin.math.sin(i * 1.7)
-        vec(200 + 100 * kotlin.math.cos(a), 150 + 100 * kotlin.math.sin(a))
+        val a = 2 * PI * i / 7 + 0.3 * sin(i * 1.7)
+        vec(200 + 100 * cos(a), 150 + 100 * sin(a))
     }
 
 val round = clothoidSplineFrom(knots, closed = true).apply {
@@ -1688,7 +1690,7 @@ val curves = weights.indices.map { i ->
 // the lower right, enlarged three times: the drawn points inside a 70-unit window round (205, 100)
 val centre = vec(205, 100)
 fun enlarge(line: FLine): FLine {
-    val inside = line.nodes.mapNotNull { it.toOrNull }.filter { kotlin.math.abs(it.x - centre.x) < 35 && kotlin.math.abs(it.y - centre.y) < 35 }
+    val inside = line.nodes.mapNotNull { it.toOrNull }.filter { abs(it.x - centre.x) < 35 && abs(it.y - centre.y) < 35 }
     return polylineFrom(inside.map { vec(400 + 3 * (it.x - centre.x), 55 + 3 * (it.y - centre.y)) })
 }
 val enlarged = curves.indices.map { i ->
@@ -2241,10 +2243,10 @@ val helix = fline {
     moveTo(330, 130, -80)
     for (i in 1..160) {
         val t = i / 160.0
-        val a = t * kotlin.math.PI * 6.0
+        val a = t * PI * 6.0
         val r = 120.0
-        val x = 210 + r * kotlin.math.cos(a)
-        val y = 130 + r * kotlin.math.sin(a)
+        val x = 210 + r * cos(a)
+        val y = 130 + r * sin(a)
         val z = -80 + 160 * t
         lineTo(x, y, z)
     }
@@ -2415,13 +2417,12 @@ fun pct(s: VectorScene, mode: DepthOrder): String {
     return "%.2f%%".format(100.0 * wrong / covered)
 }
 val rows =
-    scenes.entries.joinToString("") { (name, s) ->
-        "<tr><td>$name</td><td>${pct(s, DepthOrder.CENTROID)}</td><td>${pct(s, DepthOrder.PAIRWISE)}</td></tr>"
+    scenes.entries.joinToString("\n") { (name, s) ->
+        "| $name | ${pct(s, DepthOrder.CENTROID)} | ${pct(s, DepthOrder.PAIRWISE)} |"
     }
-display(
+markdown(
     "main",
-    """<table style="font:14px sans-serif;border-collapse:collapse" cellpadding="6">
-<tr><th align="left">scene</th><th>centroid sort</th><th>pairwise</th></tr>$rows</table>""",
+    "| scene | centroid sort | pairwise |\n|:---|---:|---:|\n$rows",
 )
 ```
 
@@ -2454,8 +2455,8 @@ that run over the top of the tube into the hole go out of sight behind it.
 // The carved boss from the mesh page, with its geodesic spiral toolpath.
 val relief =
     heightfieldMesh(80, 80, 2.0, 2.0) { x, z ->
-        val r = kotlin.math.sqrt(x * x + z * z)
-        0.5f * kotlin.math.exp(-r * r * 2.2f) + 0.05f * kotlin.math.cos(r * 14f) * kotlin.math.exp(-r * 1.5f)
+        val r = sqrt(x * x + z * z)
+        0.5f * exp(-r * r * 2.2f) + 0.05f * cos(r * 14f) * exp(-r * 1.5f)
     }
 val fromEdge = relief.geodesicDistanceFromBoundary()
 val spiral = spiralFromRings(relief.evenIsolines(fromEdge, 0.06).map { level -> level.maxBy { it.size } })
@@ -2683,7 +2684,7 @@ val noisy = fline {
     moveTo(20, 130)
     for (i in 0..90) {
         val x = 20 + i * 4
-        val y = 130 + 50 * kotlin.math.sin(i * 0.2) + 12 * kotlin.math.sin(i * 1.7)
+        val y = 130 + 50 * sin(i * 0.2) + 12 * sin(i * 1.7)
         lineTo(x, y)
     }
     thickness = 2.0
@@ -2725,7 +2726,7 @@ val raw = fline {
     for (i in 1..240) {
         val t = i / 240.0
         val x = 40 + t * 340
-        val y = 140 + 55 * kotlin.math.sin(t * 7.0 * kotlin.math.PI) + 8 * kotlin.math.sin(t * 60.0)
+        val y = 140 + 55 * sin(t * 7.0 * PI) + 8 * sin(t * 60.0)
         lineTo(x, y)
     }
     thickness = 2.0
@@ -2897,7 +2898,7 @@ fun raw(dx: Double, dy: Double) = fline {
     moveTo(dx, dy)
     for (i in 1..240) {
         val t = i / 240.0
-        lineTo(dx + t * 340, dy + 55 * kotlin.math.sin(t * 7.0 * kotlin.math.PI) + 11 * kotlin.math.sin(t * 70.0))
+        lineTo(dx + t * 340, dy + 55 * sin(t * 7.0 * PI) + 11 * sin(t * 70.0))
     }
 }
 
@@ -3721,8 +3722,8 @@ val radius = 95.0
 val circle = fline {
     breakNext()
     for (i in 0..140) {
-        val a = (i / 140.0) * kotlin.math.PI * 2.0
-        val p = vec(center.x + radius * kotlin.math.cos(a), center.y + radius * kotlin.math.sin(a))
+        val a = (i / 140.0) * PI * 2.0
+        val p = vec(center.x + radius * cos(a), center.y + radius * sin(a))
         lineTo(p)
     }
     thickness = 8.0
@@ -4736,8 +4737,8 @@ fun star(cx: Double, cy: Double) = fline {
     breakNext()
     for (i in 0 until 10) {
         val r = if (i % 2 == 0) 70.0 else 32.0
-        val a = kotlin.math.PI * i / 5
-        lineTo(cx + r * kotlin.math.cos(a), cy + r * kotlin.math.sin(a))
+        val a = PI * i / 5
+        lineTo(cx + r * cos(a), cy + r * sin(a))
     }
     close()
 }
@@ -4836,7 +4837,7 @@ val bends =
     [stops[3], stops[7], stops[10]].map { loc ->
         val r = 1.0 / loc.signedCurvature2D
         fline {
-            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, kotlin.math.abs(r))
+            circle(loc.point.x + loc.normal2D.x * r, loc.point.y + loc.normal2D.y * r, abs(r))
             thickness = 1.0
             color = vec(1.0, 0.6, 0.2, 0.8)
         }

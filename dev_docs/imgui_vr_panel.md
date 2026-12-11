@@ -145,7 +145,8 @@ Verification capture. Two modes exist on the demo:
   / over SSH with a non-zero exit).
 - `capture-gpu <out.png>` — renders the same warm-up, then reads the swapchain back with
   `Renderer.captureWindowToFile` (a Vulkan transfer-source copy). **No Screen-Recording permission
-  needed**, so it works headless / in CI. The PNG is upright as written.
+  needed**. It still renders a real Vulkan window and needs a suitable graphics/display environment;
+  it does not depend on the macOS screen-recording permission. The PNG is upright as written.
 
 ```bash
 ./gradlew runImGuiVrPanelDemo --args="capture-gpu build/imgui-vr-panel.png"

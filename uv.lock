@@ -777,6 +777,12 @@ docs = [
     { name = "websockets" },
     { name = "zensical" },
 ]
+landing = [
+    { name = "markdown" },
+    { name = "pillow" },
+    { name = "pyyaml" },
+    { name = "websockets" },
+]
 manim = [
     { name = "manim" },
     { name = "numpy" },
@@ -834,6 +840,12 @@ docs = [
     { name = "scipy", specifier = ">=1.11" },
     { name = "websockets", specifier = ">=15.0.0" },
     { name = "zensical", specifier = ">=0.0.47" },
+]
+landing = [
+    { name = "markdown", specifier = ">=3.10" },
+    { name = "pillow", specifier = ">=10.0.0" },
+    { name = "pyyaml", specifier = ">=6.0.0" },
+    { name = "websockets", specifier = ">=15.0.0" },
 ]
 manim = [
     { name = "manim", specifier = ">=0.19" },

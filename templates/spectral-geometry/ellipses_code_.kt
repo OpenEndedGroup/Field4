@@ -58,10 +58,9 @@ frames {
             time = 0.0
             previousSetting = setting
         }
-        val rate = if (rational) 1.5 else kotlin.math.sqrt(2.0)
+        val rate = if (rational) 1.5 else sqrt(2.0)
         val frequencies =
-            if (preset == 2) doubleArrayOf(1.0, rate, if (rational) 2.0 else kotlin.math.sqrt(3.0))
-            else doubleArrayOf(1.0, rate)
+            if (preset == 2) doubleArrayOf(1.0, rate, if (rational) 2.0 else sqrt(3.0)) else doubleArrayOf(1.0, rate)
         val clock = PhaseClock(frequencies)
         fun links(t: Double) =
             geometry.partialSums(clock.phase(t)) { mode, angle ->

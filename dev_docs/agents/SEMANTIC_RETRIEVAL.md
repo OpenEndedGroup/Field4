@@ -26,6 +26,12 @@ Lucene BM25 / symbol fields / optional KnnFloatVectorField
 RRF-ranked results
 ```
 
+The documentation corpus scans Markdown under `public/docs/`, with exclusions and deduplication
+for tutorial mirrors. It does **not** scan `dev_docs/`. Find developer notes with filename/text
+search, or follow [the developer index](../README.md); a missing semantic result is not evidence
+that no developer note exists. The UI docs-search panel also queries this local index, as described
+in [AI documentation search](../ai/DOCS_SEARCH_FEATURE.md).
+
 Dense vectors are optional. Set these properties or environment variables to
 enable ONNX Runtime Java plus the DJL Hugging Face tokenizer:
 

@@ -69,7 +69,7 @@ println()
 
 /*
 The same four points, for the POSITION gradient — and the last one is the interesting
-one. At the ball's own centre sqrt(x2+y2+z2) has an infinite derivative, so the analytic
+one. At the ball's own centre sqrt(x2+y2+z2) has no position derivative, so the analytic
 answer is not a number and the check reports 0/3 usable rather than pretending. The
 PARAMETER gradient at that same point is exact: d/d(radius) = -1 everywhere, including
 there. That asymmetry is why fitting works at all on shapes full of radial primitives.

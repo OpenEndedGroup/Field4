@@ -512,7 +512,9 @@ fun vkFormatBytesPerPixelOrNull(format: Int): Int? = when (format) {
     VK10.VK_FORMAT_R8G8B8A8_UNORM,
     VK10.VK_FORMAT_R8G8B8A8_SRGB,
     VK10.VK_FORMAT_B8G8R8A8_UNORM,
-    VK10.VK_FORMAT_B8G8R8A8_SRGB -> 4
+    VK10.VK_FORMAT_B8G8R8A8_SRGB,
+    VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+    VK10.VK_FORMAT_A2R10G10B10_UNORM_PACK32 -> 4
     VK10.VK_FORMAT_R16G16_SFLOAT,
     VK10.VK_FORMAT_R16G16_UNORM,
     VK10.VK_FORMAT_R16G16_SNORM,
@@ -547,7 +549,7 @@ fun vkFormatBytesPerPixel(format: Int, usage: String): Int =
  * must record a command (a blit, a copy) between transitions.
  */
 class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer, internal var site: String) {
-    private class Pending(
+    internal class Pending(
         val image: Long, val srcStage: Long, val dstStage: Long, val srcAccess: Long, val dstAccess: Long,
         val oldLayout: Int, val newLayout: Int, val aspect: Int, val baseMip: Int, val mips: Int, val baseLayer: Int, val layers: Int,
         val srcQueue: Int, val dstQueue: Int,
@@ -571,7 +573,7 @@ class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer,
     ) {
         val aspect = range.aspectMask(); val mip = range.baseMipLevel(); val mips = range.levelCount()
         val layer = range.baseArrayLayer(); val layers = range.layerCount()
-        if (pending.any { it.image == image && it.overlaps(aspect, mip, mips, layer, layers) }) {
+        if (needsSplit(pending, image, aspect, mip, mips, layer, layers)) {
             // Two barriers on one subresource in one call are unordered; issue the earlier ones first.
             BarrierRecorder.noteSplitBatch(site)
             flush()
@@ -610,6 +612,10 @@ class ImageBarrierBatch internal constructor(val commandBuffer: VkCommandBuffer,
     internal companion object {
         val open = ThreadLocal<ImageBarrierBatch?>()
         val carried = ThreadLocal<ImageBarrierBatch?>()
+
+        /** True when a transition of [image] over this subresource range would share a call with one already in [pending]. */
+        fun needsSplit(pending: List<Pending>, image: Long, aspect: Int, mip: Int, mips: Int, layer: Int, layers: Int): Boolean =
+            pending.any { it.image == image && it.overlaps(aspect, mip, mips, layer, layers) }
     }
 }
 

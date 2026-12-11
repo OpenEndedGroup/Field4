@@ -136,6 +136,16 @@ class SelectionTest(unittest.TestCase):
         # But the layout guard audits transcripts too (2026-11-10, body_one_live's frameless create).
         self.assertIn("transcript-layouts", keys(Change({"dev_docs/agents/transcripts/docs_capture/x.yaml": "M"})))
 
+    def test_a_transcript_or_index_edit_selects_the_corpus_check(self) -> None:
+        # C1201-2: a branch adding transcripts ran no guard_corpora --check before 2026-12-03.
+        for path in ("dev_docs/agents/transcripts/x.yaml", "dev_docs/agents/transcripts/docs_capture/x.yaml",
+                     "public/docs/agent_transcripts.md"):
+            self.assertIn("transcript-corpora", keys(Change({path: "M"})), path)
+        check = next(c for c in precheck.CHECKS if c.key == "transcript-corpora")
+        self.assertEqual(("tools/guard_corpora.py --check",), check.python)
+        # Negative control: an unrelated docs page does not select it.
+        self.assertNotIn("transcript-corpora", keys(Change({"public/docs/visualizers.md": "M"})))
+
     def test_a_new_transcript_selects_the_registration_check(self) -> None:
         # 2026-11-05, gpu_physarum: the branch added the yaml and nothing else (positive control).
         change = Change({"dev_docs/agents/transcripts/gpu_physarum.yaml": "A",

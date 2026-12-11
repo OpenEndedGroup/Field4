@@ -3,6 +3,7 @@
 
 package afield.math.control
 
+import afield.math.statistics.sortedQuantile
 import afield.data.collections.times
 import afield.document.graph.minusAssign
 import afield.document.graph.plusAssign
@@ -188,15 +189,6 @@ private fun inverse(matrix: Array<DoubleArray>): Array<DoubleArray> {
 private fun formatted(v: DoubleArray): String =
     v.joinToString(prefix = "[", postfix = "]", separator = ", ") { "%.4f".format(it) }
 
-private fun quantile(sorted: DoubleArray, p: Double): Double {
-    val idx = p * (sorted.size - 1)
-    val i0 = floor(idx).toInt()
-    val i1 = ceil(idx).toInt()
-    if (i0 == i1) return sorted[i0]
-    val t = idx - i0
-    return lerp(sorted[i0], sorted[i1], t)
-}
-
 private fun estimateControlStep(
     jacobian: Array<DoubleArray>,
     error: DoubleArray,
@@ -301,7 +293,7 @@ class UniformQuantileFeatureExtractor(
         val sorted = samples.copyOf()
         sorted.sort()
         return DoubleArray(targetQuantiles.size) { i ->
-            quantile(sorted, targetQuantiles[i]) - targetQuantiles[i]
+            sortedQuantile(sorted, targetQuantiles[i]) - targetQuantiles[i]
         }
     }
 }

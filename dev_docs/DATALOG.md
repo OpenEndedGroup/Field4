@@ -4,7 +4,7 @@
 aggregation, with the live box graph available as base relations. It sits next to `afield.data.query.graph`
 and answers the questions that one cannot — anything recursive, or anything that needs a join.
 
-Sources live in `src/jvmMain/kotlin/afield/datalog/`:
+Sources live in `src/jvmMain/kotlin/afield/data/query/datalog/`:
 
 | file | what it is |
 | --- | --- |

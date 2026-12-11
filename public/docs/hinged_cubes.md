@@ -189,7 +189,7 @@ val cube = MagicPhotoCube.cells()
 val routes = [MagicPhotoCube.redGreenBlue(cube), MagicPhotoCube.blueRedGreen(cube)]
 var route = 0
 // How far each stage of the chosen route is made, 0 to 1.
-val made = doubleArrayOf(1.0, 0.5, 0.0)
+val made: DoubleArray = [1.0, 0.5, 0.0]
 
 // One polished metal cube per cell, each tinted so a reader can follow it through the folds.
 val block = boxMesh(0.96, 0.96, 0.96)
@@ -560,5 +560,7 @@ whether two results are the same object.
 * [The Pinwheel Calculator](pinwheel_calculator.md) for a mechanical calculator modelled as a
   register state and drawn, carry by carry, as it is cranked.
 * [Three.js scenes](three_output.md) for the viewer, its panels and its own browser path tracer.
+* [Rail Cube Layouts](rail_cube.md) for a cube-block train track: every layout of a set of blocks,
+  scored, checked for knots, and drawn in the same view.
 * The paper, [arXiv:2611.33505](https://arxiv.org/abs/2611.33505), for cell complexes,
   connectivity graphs and the photo cube's picture tiles.

@@ -102,8 +102,8 @@ frames {
         triangle.push["time"] = time
         if (reset) previousTime = time
         expectedMotion = Vector2f(
-            (kotlin.math.sin(time) - kotlin.math.sin(previousTime)) * 180,
-            (kotlin.math.cos(time * 1.3f) - kotlin.math.cos(previousTime * 1.3f)) * 120,
+            (sin(time) - sin(previousTime)) * 180,
+            (cos(time * 1.3f) - cos(previousTime * 1.3f)) * 120,
         )
         // Seed both slots on the first frame, a cut, or a shader edit: no old/new comparison.
         if (reset) renderSource()

@@ -82,7 +82,10 @@ class StackSLCpuExpansionTest {
      *
      * `prefix`, `entrypoint`, `useEntrypointAsRoot` and `sampleTextures` are per-call on the
      * production side (they come from the slot's `StackAutoShaderTarget`), so only their *presence*
-     * is checked. The four that are hard-coded there are checked for value.
+     * is checked. The four that are hard-coded there are checked for value. `populations` is the
+     * slot's `fieldStats` channel source on the GPU; the CPU backend has no population to measure,
+     * so it leaves it unset and the compiler refuses population words there with what to call.
+     * `state` is the same for the box's `stateHere` registers: the CPU backend has none.
      */
     @Test
     fun `the CPU backend's stack-auto options match the production expansion path`() {
@@ -91,7 +94,7 @@ class StackSLCpuExpansionTest {
 
         assertEquals(
             setOf("prefix", "entrypoint", "useEntrypointAsRoot", "tolerant", "includeHeader",
-                "declareSamplers", "externalizeConstants", "sampleTextures"),
+                "declareSamplers", "externalizeConstants", "sampleTextures", "populations", "state"),
             production.keys,
             "the production stack.auto option set changed; StackSLCpu.stackAutoOptions must follow it"
         )
@@ -106,12 +109,24 @@ class StackSLCpuExpansionTest {
         assertEquals("false", production.getValue("externalizeConstants"))
         assertEquals(false, mine.externalizeConstants)
 
+        // `populations` (c34b3d61fb) is per-call too: production allocates the box's fieldStats
+        // channels for population words. The CPU backend has no box and no fieldStats block, so it
+        // passes none; a population word is therefore not a CPU-backend feature yet.
+        assertTrue("stackAutoPopulations(" in production.getValue("populations"), production.getValue("populations"))
+        assertEquals(null, mine.populations)
+
+        // `state` likewise: production hands out the box's stateHere registers to `<<name`, `latch`
+        // and the rest; the CPU backend has no persistent invocations, so it passes none.
+        assertTrue("stackAutoState(" in production.getValue("state"), production.getValue("state"))
+        assertEquals(null, mine.state)
+
         // And the per-call ones are shaped the same way: one sampler name, `main` as the root.
         assertTrue("listOf(" in production.getValue("sampleTextures"), production.getValue("sampleTextures"))
         assertEquals(listOf("source"), mine.sampleTextures)
         assertEquals("main", mine.entrypoint)
         assertEquals(false, mine.useEntrypointAsRoot)
         assertEquals("program", mine.prefix)
+        assertEquals(null, mine.populations, "the CPU backend has no fieldStats block to record into")
     }
 
     /**

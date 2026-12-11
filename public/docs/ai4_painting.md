@@ -124,10 +124,10 @@ before the scrub, and both brushes came back exactly as the grasses had left the
 
 ## Editing strokes by address
 
-The paint tools above lay paint on the canvas, and once it is there it stays paint. Strokes kept
-as data ([Strokes kept as data](paint_canvas.md#strokes-kept-as-data)) stay editable: each has an
-address, `s12`, and the chat can recolour, move, bend or delete it later. `strokeTools` gives a
-box's AI chat the tools for that, over a `PaintStrokes` sheet:
+The paint tools above lay paint on the canvas. To keep strokes editable, use a
+[`PaintStrokes` sheet](paint_canvas.md#strokes-kept-as-data): each stroke has an address such as
+`s12`, and the chat can recolour, move, bend or delete it later. `strokeTools` gives a box's AI
+chat the tools to work on a sheet:
 
 - `strokes_read` lists the pinned notes, each with the strokes under it, and then every stroke
   with its address, group, colour, brush and bounds;
@@ -210,11 +210,10 @@ show()
 The sheet is kept on the box, so running the box again keeps what the chat did. After each edit
 the tools call `changed`, here `show()`, which paints the sheet again.
 
-The Studio has the same tools. Its strokes are painted over the canvas as it was when the first
-one was added, so the chat can block a picture in with the paint tools and then lay strokes it
-can come back to. The next paint tool paints on the canvas itself and takes those strokes into
-it, after which they can no longer be edited. The strokes are part of the conversation as the
-canvas is: rewinding the chat brings back the strokes as they were.
+The Studio has the same tools. Its strokes sit over the canvas as it was when the first stroke
+was added, so the chat can block a picture in with paint and then add strokes it can return to.
+The next paint tool paints on the canvas itself, incorporating those strokes; they can no longer
+be edited individually. Rewinding the chat restores the strokes along with the canvas.
 
 ## The same request, another model
 

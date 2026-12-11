@@ -9,6 +9,7 @@ Nothing from this optional build enters Field's normal compile or check tasks.
 from __future__ import annotations
 
 import platform
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM = "https://github.com/tangency-labs/solidcraft.git"
 # v0.46.2, pinned by commit because a tag can move.
 REVISION = "f4990915b4a91c3c82bab0745dd521f95078a2ac"
+# That revision's workspace `rust-version`; main() checks the two agree. Ubuntu 26.04's own cargo
+# package is 1.93, which is why tools/check_docs_system_prerequisites.py reads this.
+RUST_VERSION = "1.95"
 SOURCE = ROOT / "build" / "solidcraft-src"
 ADAPTER = ROOT / "native" / "field-solidcraft"
 STAGED = SOURCE / "crates" / "field4-bridge"
@@ -29,7 +33,21 @@ def run(*argv: str, cwd: Path | None = None) -> str:
     return subprocess.check_output(argv, cwd=cwd, text=True).strip()
 
 
+def version_tuple(text: str) -> tuple[int, ...]:
+    match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", text)
+    if match is None:
+        raise ValueError(f"no version in {text!r}")
+    return tuple(int(part) for part in match.groups() if part is not None)
+
+
 def main() -> None:
+    if shutil.which("cargo") is None:
+        raise SystemExit("SolidCraft needs cargo (Rust), which is not on PATH")
+    cargo = subprocess.run(["cargo", "--version"], text=True, capture_output=True).stdout.strip()
+    if version_tuple(cargo) < version_tuple(RUST_VERSION):
+        raise SystemExit(f"SolidCraft needs Rust {RUST_VERSION} or later and this cargo is {cargo}. "
+                         "Install a current one with rustup (on Ubuntu: sudo apt install rustup && "
+                         "rustup default stable).")
     if not SOURCE.exists():
         SOURCE.parent.mkdir(parents=True, exist_ok=True)
         run("git", "clone", "--filter=blob:none", "--no-checkout", UPSTREAM, str(SOURCE))
@@ -50,6 +68,10 @@ def main() -> None:
         actual = run("git", "rev-parse", "HEAD", cwd=SOURCE)
         if actual != REVISION:
             raise SystemExit(f"SolidCraft checkout is {actual}, expected {REVISION}")
+    declared = re.search(r'^rust-version\s*=\s*"([^"]+)"', (SOURCE / "Cargo.toml").read_text(), re.MULTILINE)
+    if declared and declared.group(1) != RUST_VERSION:
+        raise SystemExit(f"SolidCraft {REVISION} declares rust-version {declared.group(1)}; "
+                         f"set RUST_VERSION in {Path(__file__).name} to match")
     if STAGED.exists():
         shutil.rmtree(STAGED)
     shutil.copytree(ADAPTER, STAGED)

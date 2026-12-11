@@ -75,11 +75,16 @@ pre.box { background: rgba(0, 0, 0, .55); border: 1px solid var(--border); borde
 .block { margin: 18px 0 0; }
 .block > h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 8px; }
 table.history td.verdict { color: var(--text); }
+/* A long path or link in a run's outcome wraps instead of pushing the From column out of the panel. */
+table.history td { overflow-wrap: anywhere; }
+/* Up to 30 runs: the table scrolls on its own, header pinned, so the log below stays near. */
+.history-wrap { max-height: 38vh; overflow: auto; border-bottom: 1px solid var(--border); }
+.history-wrap table.history th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
 table.history tr { cursor: pointer; }
 table.history tr:hover td { background: rgba(255, 255, 255, .03); }
 table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .message { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; }
-.message.from-marc { margin-left: 36px; border-color: var(--field-border); }
+.message.from-marc, .message.from-lander { margin-left: 36px; border-color: var(--field-border); }
 .message.open { border-color: rgba(255, 241, 118, .45); }
 .message .meta { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; color: var(--soft); font-size: 11.5px; }
 .message .meta b { color: var(--text); font-weight: 400; font-size: 13px; }
@@ -89,7 +94,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .status-line.bad { color: var(--danger); }
 #conflicts:empty { display: none; }
 #machine:empty { display: none; }
-#machine .row { margin: 4px 0 0; }
 .bad-text { color: var(--danger); }
 .elapsed { font-variant-numeric: tabular-nums; }
 /* Progress of the run going now against how long its finished runs usually take. */
@@ -107,6 +111,8 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .logview .tools button { padding: 2px 9px; font-size: 11.5px; }
 .logview .meta { color: var(--soft); white-space: pre-wrap; margin: 4px 0; }
 .logview .msg { white-space: pre-wrap; border-left: 2px solid var(--cyan); padding: 4px 10px; margin: 8px 0; color: var(--text); }
+.logview .stopped { border-left: 2px solid var(--danger); background: rgba(255, 120, 120, .07); padding: 6px 10px; margin: 8px 0; color: var(--text); font-size: 14px; line-height: 1.5; }
+.logview .stopped b { color: var(--danger); font-weight: 400; }
 .logview .outcome { border-left-color: var(--ok); background: rgba(174, 240, 198, .05); }
 .logview .outcome::before { content: "outcome"; display: block; color: var(--ok); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .logview details { margin: 1px 0; }
@@ -137,21 +143,18 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 .md a { color: var(--cyan); }
 .md hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
 .md .mdlink { color: var(--cyan); border-bottom: 1px dotted var(--field-border-strong); }
+a.external { color: var(--cyan); text-decoration: none; border-bottom: 1px dotted var(--cyan); cursor: pointer; }
+a.external:hover { border-bottom-style: solid; }
+a.external.missing { color: var(--soft); border-bottom-color: var(--soft); text-decoration: line-through; }
 .logview .rendered { margin: 3px 0 6px 18px; }
 .logview .report { padding: 10px 4px 4px; }
-.logview .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
+.run-tools .row { margin: 0 0 8px; }
+.run-tools:empty { display: none; }
+.logview .rawtoggle, .annotate .rawtoggle { float: right; padding: 0 7px; font-size: 10.5px; margin-left: 8px; }
 .elapsed.over { color: var(--warn); }
-#machine h3 { font-weight: 400; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 0 0 6px; }
-#machine .runner { border-left: 2px solid var(--border); padding: 4px 0 4px 12px; margin: 10px 0 0; display: grid; gap: 6px; }
-#machine .runner.ok { border-left-color: rgba(174, 240, 198, .55); }
-#machine .runner.warn { border-left-color: rgba(255, 241, 118, .6); }
-#machine .runner.bad { border-left-color: rgba(255, 111, 111, .65); }
-#machine .runner p, #machine .runner ol { margin: 0; }
-#machine .runner ol { padding-left: 20px; display: grid; gap: 4px; }
-#machine input[type=password] { width: min(420px, 100%); }
 .annotate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 36%); gap: 18px; align-items: start; }
 .annotate .text { position: relative; }
-.annotate pre.annotated-text { user-select: text; cursor: text; }
+.annotate .annotated-text { user-select: text; cursor: text; }
 .annotate mark { background: rgba(255, 241, 118, .16); color: inherit; border-bottom: 1px solid rgba(255, 241, 118, .6); border-radius: 2px; cursor: pointer; }
 .annotate mark.hot { background: rgba(255, 241, 118, .34); }
 .annotate .margin { position: relative; min-height: 2em; }
@@ -177,7 +180,7 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 <script src="/fieldWebglBackground.js"></script>
 <script>window.FieldWebGLBackground?.install(document.body, { fixed: true });</script>
 <main>
-<header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
+<header><div><h1>Routines</h1><p>Field's own scheduler: the work that runs unattended against this checkout, when it runs, which agent and model run it, what each run reported, and what it left for you to answer.</p></div><nav><a href="/welcome">Welcome</a><a href="/llms.html">LLMs</a><a href="/field-docs/routines/" target="_blank" rel="noopener">How routines work</a></nav></header>
 <section id="scheduler"><div class="muted">Reading the scheduler…</div></section>
 <section id="machine"></section>
 <div id="conflicts"></div>
@@ -188,8 +191,6 @@ table.history tr.on td { background: rgba(72, 201, 255, .08); }
 </div>
 </main>
 <script>
-const RUNNERS = ["claude", "codex", "field"];
-const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const harnessLabels = { prompt: "Agent prompt", launchd: "launchd (macOS)", cron: "cron" };
 const harnessHints = {
   prompt: "Paste this into an agent that can schedule tasks. The prompt only points at the routine's file, so later changes to the routine reach that schedule without re-scheduling.",
@@ -249,8 +250,8 @@ function runClass(verdict) {
   return "";
 }
 
-const healthClass = { recorded: "ok", running: "field", awaiting: "", overdue: "bad", failed: "bad", interrupted: "bad", unscheduled: "", unknown: "warn" };
-const healthLabel = { recorded: "ran", running: "running", awaiting: "due", overdue: "overdue", failed: "failed", interrupted: "interrupted", unscheduled: "not scheduled", unknown: "unknown" };
+const healthClass = { recorded: "ok", running: "field", awaiting: "", overdue: "bad", failed: "bad", interrupted: "bad", "picked-up": "", unscheduled: "", unknown: "warn" };
+const healthLabel = { recorded: "ran", running: "running", awaiting: "due", overdue: "overdue", failed: "failed", interrupted: "interrupted", "picked-up": "picked up", unscheduled: "not scheduled", unknown: "unknown" };
 
 function describeCron(cron) {
   const parts = (cron || "").trim().split(/\s+/);
@@ -335,6 +336,7 @@ function parseLog(text) {
   const noise = { kind: "noise", lines: [] };
   let cur = null;
   const pending = [];
+  const stopped = [];
   const isResult = (l) => l != null && /^ (succeeded|exited -?\d+|failed)\b.* in [\d.]+m?s:?$/.test(l);
   const settle = (item, l) => { item.result = l.trim().replace(/:$/, ""); item.failed = !item.result.startsWith("succeeded"); };
   const open = (kind, extra = {}) => { cur = { kind, lines: [], ...extra }; items.push(cur); return cur; };
@@ -347,6 +349,15 @@ function parseLog(text) {
       cur.lines.push(line);
       continue;
     }
+    // `claude -p` gave up on the background agents the run started (it waits 10 minutes after its
+    // last turn unless told otherwise). It prints this where it lands in the text, not at the end
+    // where it happened, so it is lifted out and shown first.
+    if (/^Background tasks still running \S+ after the last turn \(.*\); stopping them\./.test(line)) {
+      stopped.push(line);
+      continue;
+    }
+    // After the header, a plain log's text is its own block, not more header.
+    if (cur.kind === "meta" && !codex) open("text");
     if (codex) {
       if (/^OpenAI Codex v/.test(line)) { open("banner", { title: line }); continue; }
       if (/^\d{4}-\d\d-\d\dT[\d:.]+Z\s+(ERROR|WARN)\b/.test(line)) { noise.lines.push(line); continue; }
@@ -379,7 +390,7 @@ function parseLog(text) {
   const trim = (it) => { while (it.lines.length && !it.lines.at(-1).trim()) it.lines.pop(); while (it.lines.length && !it.lines[0].trim()) it.lines.shift(); return it; };
   const kept = items.map(trim).filter(it => it.lines.length || it.kind === "exec" || it.kind === "banner");
   if (noise.lines.length) kept.push(noise);
-  return { codex, items: kept };
+  return { codex, items: kept, stopped };
 }
 
 // Markdown, small and safe: the page's own renderer for what agents write (headings, paragraphs,
@@ -389,12 +400,75 @@ function parseLog(text) {
 
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// Links in what a run wrote open outside Field: a web address in the OS's default browser, an
+// absolute path (with an optional :line) in the application the OS opens that file with. The
+// server does the opening (POST /api/open-external), so a Field tab never takes the link.
+const EXTERNAL_LINK = /https?:\/\/[^\s<>"'`]+|(?:~|\/(?:Users|home|tmp|private|var|opt|Volumes|Applications|Library|usr|etc|mnt|srv|root|nix))(?:\/[\w.@%+=#~-]+)+\/?(?::\d+){0,2}/g;
+const HAS_EXTERNAL_LINK = new RegExp(EXTERNAL_LINK.source);
+// Sentence punctuation after a link is not part of it; a closing parenthesis is, when the link opened one.
+function externalLinkTrim(match) {
+  const count = (s, c) => s.split(c).length - 1;
+  let s = match.replace(/[.,;:!?'"\]}>]+$/, "");
+  while (s.endsWith(")") && count(s, "(") < count(s, ")")) s = s.slice(0, -1).replace(/[.,;:!?'"\]}>]+$/, "");
+  return s;
+}
+
+function externalAnchor(target, label = target) {
+  const a = el("a", { class: "external", href: /^https?:/.test(target) ? target : "#", title: `open ${target}`, text: label });
+  a.dataset.openExternal = target;
+  return a;
+}
+
+// Every web address and absolute path in the text under *root* becomes an external link; text
+// already inside a link is left alone. Only text nodes are split, so the characters (and the
+// annotator's mapping back to the source) are unchanged.
+function linkifyExternal(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => node.parentElement?.closest("a, button, .rawtoggle") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (HAS_EXTERNAL_LINK.test(node.data)) nodes.push(node);
+  for (const node of nodes) {
+    const parts = document.createDocumentFragment();
+    let last = 0;
+    for (const match of node.data.matchAll(EXTERNAL_LINK)) {
+      const before = match.index ? node.data[match.index - 1] : "";
+      if (before && /[\w/.~-]/.test(before)) continue;
+      const target = externalLinkTrim(match[0]);
+      if (!target || target === "~") continue;
+      parts.append(node.data.slice(last, match.index), externalAnchor(target));
+      last = match.index + target.length;
+    }
+    if (last === 0) continue;
+    parts.append(node.data.slice(last));
+    node.replaceWith(parts);
+  }
+  return root;
+}
+
+async function openExternal(target, anchor) {
+  try {
+    await api("/api/open-external", { target });
+    anchor?.classList.remove("missing");
+  } catch (error) {
+    if (anchor) { anchor.classList.add("missing"); anchor.title = String(error.message || error); }
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest?.("a[data-open-external]");
+  if (!anchor || event.button !== 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openExternal(anchor.dataset.openExternal, anchor);
+}, true);
+
 function inlineMarkdown(text) {
   const codes = [];
   let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => { codes.push(code); return `\u0000${codes.length - 1}\u0000`; });
   html = html
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => /^https?:\/\//.test(url)
-      ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) => /^(?:https?:\/\/|\/|~\/)/.test(url)
+      ? `<a class="external" href="${/^https?:/.test(url) ? url : "#"}" title="open ${url}" data-open-external="${url}">${label}</a>`
       : `<span class="mdlink" title="${url}">${label}</span>`)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>")
@@ -402,35 +476,48 @@ function inlineMarkdown(text) {
   return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[+i]}</code>`);
 }
 
+// Each block carries `data-src="start:end"`, the characters of *text* it was drawn from, so a
+// selection in the rendering can be taken back to the text (see `sourceMap`).
 function renderMarkdown(text) {
   const root = el("div", { class: "md" });
   const lines = text.split("\n");
+  const at = [0];
+  for (const line of lines) at.push(at.at(-1) + line.length + 1);
+  const src = (node, from, to) => { node.dataset.src = `${at[from]}:${at[to] + lines[to].length}`; return node; };
   let paragraph = [];
+  let paragraphFrom = 0;
   let list = null;
   const flush = () => {
-    if (paragraph.length) { const p = document.createElement("p"); p.innerHTML = inlineMarkdown(paragraph.join(" ")); root.append(p); }
+    if (paragraph.length) { const p = document.createElement("p"); p.innerHTML = inlineMarkdown(paragraph.join(" ")); root.append(src(p, paragraphFrom, paragraphFrom + paragraph.length - 1)); }
     paragraph = [];
     list = null;
   };
   let start = 0;
   if (lines[0] === "---") {
     const close = lines.indexOf("---", 1);
-    if (close > 0) { root.append(el("pre", { class: "code", "data-lang": "front matter" }, el("code", { text: lines.slice(1, close).join("\n") }))); start = close + 1; }
+    if (close > 0) {
+      const pre = el("pre", { class: "code", "data-lang": "front matter" }, el("code", { text: lines.slice(1, close).join("\n") }));
+      root.append(close > 1 ? src(pre, 1, close - 1) : pre);
+      start = close + 1;
+    }
   }
   for (let i = start; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line) && !paragraph.length) { flush(); root.append(el("hr")); continue; }
+    // A line that is only an HTML comment (a scout card's `<!-- key: ... -->`) is for machines.
+    if (/^\s*<!--.*-->\s*$/.test(line)) { flush(); continue; }
     const fence = /^\s*(```+|~~~+)\s*([^\s{`]*)/.exec(line);
     if (fence) {
       flush();
       const body = [];
+      const from = i + 1;
       for (i++; i < lines.length && !lines[i].trimStart().startsWith(fence[1]); i++) body.push(lines[i]);
       const pre = el("pre", { class: "code", "data-lang": fence[2] || null }, el("code", { text: body.join("\n") }));
-      root.append(pre);
+      root.append(body.length ? src(pre, from, from + body.length - 1) : pre);
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    if (heading) { flush(); const h = document.createElement(`h${heading[1].length}`); h.innerHTML = inlineMarkdown(heading[2]); root.append(h); continue; }
+    if (heading) { flush(); const h = document.createElement(`h${heading[1].length}`); h.innerHTML = inlineMarkdown(heading[2]); root.append(src(h, i, i)); continue; }
     if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1] || "")) {
       flush();
       const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
@@ -444,7 +531,8 @@ function renderMarkdown(text) {
         table.append(tr);
       }
       i--;
-      root.append(table);
+      const tableFrom = i - table.children.length;
+      root.append(src(table, tableFrom, i));
       continue;
     }
     const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line);
@@ -454,17 +542,18 @@ function renderMarkdown(text) {
       if (!list || (list.tagName === "OL") !== ordered) { list = document.createElement(ordered ? "ol" : "ul"); root.append(list); }
       const li = document.createElement("li");
       li.innerHTML = inlineMarkdown(item[3]);
-      list.append(li);
+      list.append(src(li, i, i));
       continue;
     }
-    if (/^>\s?/.test(line)) { flush(); const q = document.createElement("blockquote"); q.innerHTML = inlineMarkdown(line.replace(/^>\s?/, "")); root.append(q); continue; }
+    if (/^>\s?/.test(line)) { flush(); const q = document.createElement("blockquote"); q.innerHTML = inlineMarkdown(line.replace(/^>\s?/, "")); root.append(src(q, i, i)); continue; }
     if (!line.trim()) { flush(); continue; }
-    if (list && /^\s{2,}\S/.test(line)) { list.lastChild.innerHTML += " " + inlineMarkdown(line.trim()); continue; }
+    if (list && /^\s{2,}\S/.test(line)) { list.lastChild.innerHTML += " " + inlineMarkdown(line.trim()); list.lastChild.dataset.src = `${list.lastChild.dataset.src.split(":")[0]}:${at[i] + line.length}`; continue; }
     list = null;
+    if (!paragraph.length) paragraphFrom = i;
     paragraph.push(line.trim());
   }
   flush();
-  return root;
+  return linkifyExternal(root);
 }
 
 // Markdown with a "raw" switch back to the text it came from.
@@ -485,14 +574,14 @@ const readsMarkdown = (command) => /^(?:cat|sed\s+-n\s+\S+|head(?:\s+-n?\s*\d+)?
 function clippedLine(line, limit = 320) {
   if (line.length <= limit) return document.createTextNode(line + "\n");
   const span = el("span", {}, line.slice(0, limit));
-  const more = el("span", { class: "clip", text: ` … +${(line.length - limit).toLocaleString()} chars\n`, onclick: () => { span.textContent = line + "\n"; more.remove(); } });
+  const more = el("span", { class: "clip", text: ` … +${(line.length - limit).toLocaleString()} chars\n`, onclick: () => { span.textContent = line + "\n"; linkifyExternal(span); more.remove(); } });
   return el("span", {}, span, more);
 }
 
 // The head and tail of a long block, with the middle behind a button.
 function linesBlock(lines, { head = 40, tail = 15, prose = false } = {}) {
   const pre = el("pre", { class: prose ? "prose" : "" });
-  const fill = (from, to) => { const frag = document.createDocumentFragment(); for (let i = from; i < to; i++) frag.append(prose ? lines[i] + "\n" : clippedLine(lines[i])); return frag; };
+  const fill = (from, to) => { const frag = document.createDocumentFragment(); for (let i = from; i < to; i++) frag.append(prose ? lines[i] + "\n" : clippedLine(lines[i])); return linkifyExternal(frag); };
   if (lines.length <= head + tail + 10) { pre.append(fill(0, lines.length)); return pre; }
   const hidden = lines.length - head - tail;
   const middle = el("button", { class: "more", text: `show ${hidden.toLocaleString()} more lines`, onclick: () => middle.replaceWith(fill(head, lines.length - tail)) });
@@ -525,6 +614,31 @@ function execSummary(item) {
   ];
 }
 
+// An agent waiting on something it cannot watch (a landing, a build) runs the same look again and
+// again: `tail -7 wait.log` thirteen times is one row, "polled 13×", with the last answer in view.
+// Commands count as the same when their first lines differ only in numbers (tail -7, tail -12).
+const pollKey = (item) => execCommand(item).split("\n")[0].trim().replace(/\d+/g, "#");
+function foldPolls(items, least = 3) {
+  const out = [];
+  for (let i = 0; i < items.length;) {
+    let j = i;
+    if (items[i].kind === "exec") while (j + 1 < items.length && items[j + 1].kind === "exec" && pollKey(items[j + 1]) === pollKey(items[i])) j++;
+    if (j - i + 1 >= least) { out.push({ kind: "polls", runs: items.slice(i, j + 1), lines: [] }); i = j + 1; }
+    else out.push(items[i++]);
+  }
+  return out;
+}
+
+function pollsSummary(group) {
+  const last = group.runs.at(-1);
+  const failed = group.runs.filter(r => r.failed).length;
+  return [
+    el("span", { text: "↻ " }),
+    el("span", { class: "cmd", text: execCommand(last).split("\n")[0].slice(0, 200) }),
+    ` · polled ${group.runs.length}×${failed ? `, ${failed} failed` : ""} · the last answer shown`,
+  ];
+}
+
 function renderLog(container, text, state, readWhole = null, source = "") {
   // Keep the reader's place when the log is read again (a live one, every 3 s); the first time,
   // a log opens at its top, where the outcome is. (Runs tab: a live log is then sent to its end.)
@@ -542,7 +656,7 @@ function renderLog(container, text, state, readWhole = null, source = "") {
     container.scrollTop = atEnd && container.scrollHeight > container.clientHeight * 2 ? container.scrollHeight : top;
     return;
   }
-  const { codex, items } = parseLog(text || "");
+  const { codex, items, stopped } = parseLog(text || "");
   const claude = /^# runner: claude\b/m.test((text || "").slice(0, 2000));
   const body = [];
   const cut = /^\[… the first ([\d,]+) bytes are not shown\]/.exec(text || "");
@@ -560,13 +674,25 @@ function renderLog(container, text, state, readWhole = null, source = "") {
   } else if (earlier) {
     body.push(el("div", { class: "tools" }, "from part way through", earlier));
   }
-  items.forEach((item, index) => {
+  for (const line of stopped) {
+    const [, wait, what] = /still running (\S+) after the last turn \((.*)\); stopping/.exec(line) || [];
+    const agents = [...(what || "").matchAll(/subagent "([^"]+)"/g)].map(m => m[1]);
+    body.push(el("div", { class: "stopped" },
+      el("b", { text: "Unfinished. " }),
+      `Claude stopped ${agents.length ? `${agents.length} background agent${agents.length === 1 ? "" : "s"} (${agents.join(", ")})` : "the run's background work"} ${wait} after its last turn, before they reported back. `
+      + "Their worktrees hold whatever they had done. Runs now wait for them, up to the routine's runtime-hours."));
+  }
+  const execBody = (item) => readsMarkdown(execCommand(item)) && !item.failed ? markdownBlock(item.lines, "rendered") : linesBlock(item.lines);
+  (codex ? foldPolls(items) : items).forEach((item, index) => {
     const key = `${index}:${item.kind}`;
-    if (item.kind === "meta") body.push(el("div", { class: "meta", text: item.lines.join("\n") }));
+    if (item.kind === "polls") body.push(lazyDetails(key, state, pollsSummary(item), () => el("div", {},
+      execBody(item.runs.at(-1)),
+      lazyDetails(`${key}:each`, state, [`each of the ${item.runs.length}`], () => el("div", {},
+        ...item.runs.map((run, n) => lazyDetails(`${key}:${n}`, state, execSummary(run), () => execBody(run), { cls: run.failed ? "fail" : "" })))))));
+    else if (item.kind === "meta") body.push(el("div", { class: "meta", text: item.lines.join("\n") }));
     else if (item.kind === "message") body.push(markdownBlock(item.lines, "msg"));
     else if (item.kind === "tokens") body.push(el("div", { class: "meta", text: `tokens used: ${item.lines[0] || "?"}` }));
-    else if (item.kind === "exec") body.push(lazyDetails(key, state, execSummary(item),
-      () => readsMarkdown(execCommand(item)) && !item.failed ? markdownBlock(item.lines, "rendered") : linesBlock(item.lines), { cls: item.failed ? "fail" : "" }));
+    else if (item.kind === "exec") body.push(lazyDetails(key, state, execSummary(item), () => execBody(item), { cls: item.failed ? "fail" : "" }));
     else if (item.kind === "banner") {
       const field = (name) => (item.lines.find(l => l.startsWith(name + ":")) || "").split(":").slice(1).join(":").trim();
       body.push(lazyDetails(key, state, [item.title, field("model") ? ` · ${field("model")}` : "", field("reasoning effort") ? ` · ${field("reasoning effort")} effort` : ""], () => linesBlock(item.lines)));
@@ -598,104 +724,28 @@ async function markElsewhere(button, status, name, label, paused) {
 
 function runnerText(choice) {
   if (!choice || choice.runner === "command") return "a script, no agent";
-  return [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
+  const named = choice.registration && choice.registration !== choice.runner ? `${choice.registration}: ` : "";
+  return named + [choice.runner, choice.model, choice.effort && `${choice.effort} effort`].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------------------------------------
-// This machine: what the routines it runs need before they can run with nobody there
+// Sign-in: set up on the LLMs page (/llms.html#sign-in); here only a warning when a runner the
+// scheduled routines use could not sign in with nobody there.
 
-const runnerNames = { claude: "Claude Code", codex: "Codex", field: "Field AI4" };
+const runnerNames = { claude: "Claude Code", codex: "Codex", pi: "Pi", field: "Field AI4" };
+
+function cannotSignIn(info) {
+  return !info.installed || (info.failedSignIn || []).length > 0 || info.lastCheck?.ok === false
+    || (info.runner === "claude" && !info.tokenStored);
+}
 
 function renderMachine() {
   const box = document.getElementById("machine");
-  const runners = (report.machine?.runners || []).filter(r => r.runner !== "field");
-  if (!runners.length) { box.replaceChildren(); return; }
-  box.replaceChildren(el("h3", { text: "This machine" }), ...runners.map(renderRunner));
-}
-
-function usedBy(info) {
-  return el("span", { class: "muted", text: ` Runs ${info.usedBy.join(", ")}.` });
-}
-
-// The answer is remembered (routines.py check-sign-in), so after a test the row itself says how
-// it went, and still does after a reload.
-async function testSignIn(runner, status) {
-  status.className = "status-line muted";
-  status.textContent = `Asking ${runnerNames[runner]} for one word, the way a scheduled run would…`;
-  const result = await act({ action: "sign-in-check", runner });
-  flash(result.ok ? `${runnerNames[runner]} answered: scheduled runs here can sign in.` : `${runnerNames[runner]} could not sign in: ${result.message}`, result.ok ? "ok" : "bad");
-  await refresh();
-}
-
-function signInTest(info, status) {
-  return el("button", { text: "Test sign-in", onclick: async (event) => {
-    event.target.disabled = true;
-    try { await testSignIn(info.runner, status); } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-}
-
-function lastCheck(info) {
-  const check = info.lastCheck;
-  if (!check) return null;
-  return check.ok
-    ? el("p", { class: "muted", text: `Tested ${ago(check.at)}: it signed in.` })
-    : el("p", { class: "bad-text", text: `Refused when tested ${ago(check.at)}: ${check.message}` });
-}
-
-function renderRunner(info) {
-  const name = runnerNames[info.runner] || info.runner;
-  const status = el("div", { class: "status-line" });
-  const failures = (info.failedSignIn || []).map(f => el("p", { class: "bad-text" },
-    el("b", { text: f.name }), ` could not sign in ${ago(f.at)}, so it did nothing.`));
-  if (!info.installed) {
-    return el("div", { class: "runner bad" },
-      el("p", {}, el("b", { text: name }), " is not installed on this machine.", usedBy(info)),
-      el("p", { class: "muted" }, "Install it, sign in once in a terminal, then reload this page. Or give those routines another runner on their Schedule tab."),
-      status);
-  }
-  if (info.runner === "codex") {
-    const refused = failures.length || info.lastCheck?.ok === false;
-    return el("div", { class: `runner ${refused ? "bad" : "ok"}` },
-      el("p", {}, el("b", { text: name }), " signs in with what ", el("code", { text: "codex login" }), " stored.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "If a run could not sign in, run codex login in a terminal, then test. A test is one short request (Codex sends its whole instructions with it, about 20,000 tokens)." }),
-      el("div", { class: "row" }, signInTest(info, status)), status);
-  }
-  const input = el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-oat01-…", "aria-label": "Claude Code token" });
-  const save = el("button", { class: "primary", text: info.tokenStored ? "Replace and test" : "Save and test", onclick: async (event) => {
-    if (!input.value.trim()) { input.focus(); return; }
-    event.target.disabled = true;
-    try {
-      await act({ action: "sign-in-token", text: input.value });
-      input.value = "";
-      await testSignIn("claude", status);
-    } catch (error) {
-      status.className = "status-line bad"; status.textContent = String(error.message || error); event.target.disabled = false;
-    }
-  } });
-  const steps = el("ol", {},
-    el("li", {}, "In a terminal, run ", el("code", { text: "claude setup-token" }), " and sign in in the browser it opens."),
-    el("li", {}, "Copy the token it prints. It may wrap onto a second line: copy both lines."),
-    el("li", {}, "Paste it here. Field keeps it in the scheduler's job file, readable only by you, and hands it to each run."));
-  if (!info.tokenStored) {
-    return el("div", { class: `runner ${failures.length ? "bad" : "warn"}` },
-      el("p", {}, el("b", { text: name }), " has no sign-in that lasts for runs with nobody there.", usedBy(info)),
-      ...failures, lastCheck(info),
-      el("p", { class: "muted", text: "Your everyday sign-in lapses after a few days, and a run started by the scheduler cannot renew it, so it fails before doing anything. A token from claude setup-token lasts a year." }),
-      steps, el("div", { class: "row" }, input, save), status);
-  }
-  const forget = el("button", { class: "danger", text: "Forget the token", onclick: async (event) => {
-    if (!confirm("Remove the stored Claude Code token? Scheduled Claude runs fall back to your everyday sign-in, which lapses.")) return;
-    await withStatus(event.target, status, () => act({ action: "sign-in-forget" }), "Removed.");
-  } });
-  const refused = info.lastCheck?.ok === false;
-  const replace = el("details", { open: refused || null }, el("summary", { class: "muted", text: refused ? "Paste a new token" : "Replace the token" }), steps, el("div", { class: "row" }, input, save));
-  return el("div", { class: `runner ${failures.length || refused ? "bad" : "ok"}` },
-    el("p", {}, el("b", { text: name }), refused ? " refuses the stored token (" : " signs in with a stored token (", el("code", { text: "CLAUDE_CODE_OAUTH_TOKEN" }), ").", usedBy(info)),
-    ...failures, lastCheck(info),
-    el("div", { class: "row" }, signInTest(info, status), forget), replace, status);
+  const stuck = (report.machine?.runners || []).filter(r => r.runner !== "field" && cannotSignIn(r));
+  box.replaceChildren(...stuck.map(info => el("div", { class: "notice bad" },
+    el("b", { text: runnerNames[info.runner] || info.runner }),
+    !info.installed ? " is not installed on this machine" : " cannot sign in for runs with nobody there",
+    ` (${info.usedBy.join(", ")}). `, el("a", { href: "/llms.html#sign-in", text: "Set it up on the LLMs page" }), ".")));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -853,21 +903,18 @@ function scheduleTab(r) {
   const scheduleHint = el("span", { class: "hint" });
   const showHint = () => { scheduleHint.textContent = describeCron(schedule.value.trim() || detail.suggestedSchedule) + (schedule.value.trim() ? "" : " (suggested)"); };
   schedule.addEventListener("input", showHint); showHint();
-  const runner = el("select", {}, el("option", { value: "", text: rec.runner ? `recommended: ${rec.runner}` : "machine default" }), RUNNERS.map(x => el("option", { value: x, text: x, selected: cfg.runner === x })));
-  const models = el("datalist", { id: "model-suggestions" }, Object.values(rec.models || {}).map(m => el("option", { value: m })));
-  const model = el("input", { type: "text", value: cfg.model || "", list: "model-suggestions", spellcheck: "false" });
-  const effort = el("select", {}, el("option", { value: "", text: rec.effort ? `recommended: ${rec.effort}` : "the agent's default" }), EFFORTS.map(x => el("option", { value: x, text: x, selected: cfg.effort === x })));
-  const showModel = () => {
-    const chosen = runner.value || rec.runner || detail.runner.runner;
-    const suggested = (rec.models || {})[chosen];
-    model.placeholder = suggested ? `recommended: ${suggested}` : (chosen === "field" ? "not used by Field AI4" : "the agent's default");
-    model.disabled = chosen === "field";
-  };
-  runner.addEventListener("change", showModel); showModel();
+  // Which registration runs it: one from the LLM registry (llms.json), or none of its own, so it
+  // takes the Routines default (or the runner its definition recommends, then Coding agent).
+  const llm = detail.llm || { chosen: "", inherits: "", registrations: {} };
+  const inheritText = rec.runner ? `not set here: ${rec.runner} (recommended) unless Routines is set` : `not set here: ${llm.inherits} (Routines)`;
+  const runner = el("select", {}, el("option", { value: "", text: inheritText }),
+    Object.entries(llm.registrations).map(([name, what]) => el("option", { value: name, text: what, selected: llm.chosen === name })));
+  const registerHint = el("span", { class: "hint" }, "Another model or effort is a registration: ",
+    el("a", { href: `/llms.html#routine.${detail.name}`, text: "add one on the LLMs page" }), ". Model and effort recommended by the routine apply when the registration names none.");
   const status = el("div", { class: "status-line" });
   const save = el("button", { class: "primary", text: "Save", onclick: async (event) => {
     const body = { action: "configure", name: detail.name, enabled: enabled.checked, schedule: schedule.value.trim() };
-    if (agent) Object.assign(body, { runner: runner.value, model: model.disabled ? "" : model.value.trim(), effort: effort.value });
+    if (agent) Object.assign(body, { runner: runner.value });
     if (enabled.checked && others.length && !cfg.enabled &&
         !confirm(`${detail.title} is also scheduled by ${others.join(", ")}. Both would run it. Turn that one off first, or carry on?`)) return;
     await withStatus(event.target, status, () => act(body), "Saved.");
@@ -875,9 +922,7 @@ function scheduleTab(r) {
   const form = el("div", { class: "form" },
     el("label", { text: "Field runs it" }), el("label", {}, enabled, el("span", { class: "muted", text: report.scheduler.installed ? "dispatched by Field's scheduler at the time below" : "once Field's scheduler is installed" })),
     el("label", { text: "Schedule" }), el("div", {}, schedule, scheduleHint),
-    agent ? el("label", { text: "Runner" }) : null, agent ? el("div", {}, runner) : null,
-    agent ? el("label", { text: "Model" }) : null, agent ? el("div", {}, model, models) : null,
-    agent ? el("label", { text: "Effort" }) : null, agent ? el("div", {}, effort) : null,
+    agent ? el("label", { text: "Runs on" }) : null, agent ? el("div", {}, runner, registerHint) : null,
   );
   const runStatus = el("div", { class: "status-line" });
   const runButton =
@@ -892,7 +937,7 @@ function scheduleTab(r) {
         } });
   const last = detail.lastRun;
   const facts = el("dl", { class: "facts" },
-    el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source === "routine" ? "the routine's recommendation" : detail.runner.source === "this machine" ? "set here" : detail.runner.source})` : ""}` }),
+    el("dt", { text: "Runs as" }), el("dd", { text: `${runnerText(detail.runner)}${detail.runner.source && agent ? ` (${detail.runner.source.startsWith("suggested by") ? "the routine's recommendation" : detail.runner.source === `llms.json: routine.${detail.name}` ? "set here" : detail.runner.source})` : ""}` }),
     el("dt", { text: "Next" }), el("dd", { text: r.nextAt ? `${when(r.nextAt)} (${ago(r.nextAt)})` : "nothing schedules it here" }),
     el("dt", { text: "Health" }), el("dd", { text: `${healthLabel[r.health?.state] || r.health?.state}: ${r.health?.message || ""}` }),
     detail.runningSince ? el("dt", { text: "Running for" }) : null,
@@ -963,6 +1008,7 @@ function runsTab() {
   clearInterval(liveTail);
   const viewer = el("div", { class: "logview" }, el("p", { class: "muted", text: openSource ? "Reading…" : "Choose a run to read its report or log." }));
   const opened = new Set();
+  const runTools = el("div", { class: "run-tools" });
   const rows = [];
   // The log of the run that is going now: it has no `# exit` line yet, and it is the one last-run.json names.
   const liveLog = detail.running ? detail.lastRun?.log : null;
@@ -976,6 +1022,7 @@ function runsTab() {
     openSource = source;
     clearInterval(liveTail);
     for (const other of rows) other.classList.toggle("on", other === row);
+    runTools.replaceChildren(...pickUpButtons(byLog[source]));
     opened.clear();
     whole = false;
     delete viewer.dataset.rendered;
@@ -996,6 +1043,37 @@ function runsTab() {
     }
   };
   const byLog = Object.fromEntries(detail.runs.map(x => [x.source, x]));
+  // Pick a run up again: its own agent session, reopened in a Field terminal, or a fresh one briefed
+  // on it (the brief is written beside the run's logs). Only a runner log of an agent routine.
+  const pickUpButtons = (run) => {
+    if (!run || detail.kind !== "agent") return [];
+    const status = el("span", { class: "status-line" });
+    const open = (action, label) => el("button", { class: action === "continue" ? "primary" : "", text: label, onclick: async (event) => {
+      event.target.disabled = true;
+      status.className = "status-line muted";
+      status.textContent = "Starting a terminal…";
+      try {
+        const terminal = await act({ action, name: detail.name, source: run.source });
+        const url = `/terminal.html?id=${encodeURIComponent(terminal.id)}`;
+        window.open(url, "_blank", "noopener");
+        status.className = "status-line ok";
+        status.replaceChildren("Opened in a terminal page. ", el("a", { href: url, target: "_blank", rel: "noopener", text: "Open it again" }), ".");
+      } catch (error) {
+        status.className = "status-line bad";
+        status.textContent = String(error.message || error);
+      }
+      event.target.disabled = false;
+    } });
+    const session = run.session;
+    const name = { claude: "Claude Code", codex: "Codex" }[session?.agent] || "its agent";
+    const why = !session ? "This run recorded no agent session (runs before 3 December did not)."
+      : !session.resumable ? `${name} no longer has this run's session.` : "";
+    return [el("div", { class: "row" },
+      session?.resumable ? open("continue", `Continue in ${name}`) : null,
+      open("handoff", "Hand off to a new session"),
+      why ? el("span", { class: "muted", text: why }) : el("span", { class: "muted", text: "Opens the run's own conversation, in the folder it ran in." }),
+      status)];
+  };
   const entries = [...detail.reports];
   for (const run of detail.runs) if (!entries.some(e => e.source === run.source)) entries.push({ date: (run.startedAt || "").slice(0, 10), verdict: run.verdict, source: run.source });
   entries.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (byLog[b.source]?.startedAt || "").localeCompare(byLog[a.source]?.startedAt || ""));
@@ -1015,8 +1093,11 @@ function runsTab() {
       return row;
     }));
   if (openSource) setTimeout(() => show(openSource, rows.find(r => r.classList.contains("on"))), 0);
-  return el("div", {}, entries.length ? table : el("p", { class: "muted", text: "No runs found on this machine yet." }),
-    el("div", { class: "block" }, el("h3", { text: "Report" }), viewer));
+  const wrap = el("div", { class: "history-wrap" }, table);
+  // Keep the open run in view when the list scrolls on its own.
+  if (openSource) setTimeout(() => rows.find(r => r.classList.contains("on"))?.scrollIntoView({ block: "nearest" }), 0);
+  return el("div", {}, entries.length ? wrap : el("p", { class: "muted", text: "No runs found on this machine yet." }),
+    el("div", { class: "block" }, el("h3", { text: "Report" }), runTools, viewer));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1049,6 +1130,69 @@ function markedText(text, notes, onMark) {
   return pre;
 }
 
+/**
+ * For each character of *root*'s text, the offset in *source* it was drawn from. Within each
+ * `data-src` block (see `renderMarkdown`) the rendered characters are matched in order against
+ * that block's source, skipping the Markdown syntax between them (`**`, list markers, a link's
+ * URL); a run of whitespace matches any whitespace, as a joined line's newline became a space.
+ */
+function sourceMap(root, source) {
+  const map = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let block = null, at = 0, end = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const owner = node.parentElement.closest("[data-src]");
+    if (owner !== block) {
+      block = owner;
+      [at, end] = owner ? owner.dataset.src.split(":").map(Number) : [at, at];
+    }
+    for (const c of node.data) {
+      const space = /\s/.test(c);
+      let j = at;
+      while (j < end && (space ? !/\s/.test(source[j]) : source[j] !== c)) j++;
+      // A character the text does not have (none should) keeps to the one before it.
+      if (j < end) { map.push(j); at = j + 1; } else map.push(Math.max(0, at - 1));
+    }
+  }
+  return map;
+}
+
+/** Wrap rendered characters [from, to) of *root* in `<mark data-note=i>`, one per text node it crosses. */
+function markRendered(root, from, to, i, onMark) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let at = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) { nodes.push([node, at]); at += node.data.length; }
+  for (let [node, start] of nodes) {
+    const stop = start + node.data.length;
+    if (stop <= from || start >= to) continue;
+    if (from > start) { node = node.splitText(from - start); start = from; }
+    if (to < start + node.data.length) node.splitText(to - start);
+    if (!node.data.trim()) continue;
+    const mark = el("mark", { "data-note": i, title: "a note in the margin" });
+    if (onMark) mark.addEventListener("click", () => onMark(i));
+    node.replaceWith(mark);
+    mark.append(node);
+  }
+}
+
+/** The message rendered as Markdown with each note's range marked; `.sourceMap` takes it back to the text. */
+function markedMarkdown(text, notes, onMark) {
+  const root = renderMarkdown(text);
+  root.classList.add("annotated-text");
+  const map = sourceMap(root, text);
+  const firstAt = (offset) => { let i = 0; while (i < map.length && map[i] < offset) i++; return i; };
+  let after = 0;
+  for (const note of notes.map((n, i) => ({ ...n, i })).sort((x, y) => x.start - y.start)) {
+    if (note.start < after) continue;
+    markRendered(root, firstAt(note.start), firstAt(note.end), note.i, onMark);
+    after = note.end;
+  }
+  root.sourceMap = map;
+  root.sourceText = text;
+  return root;
+}
+
 /** Character offsets of the selection within *pre*'s text, or null when it is not inside it. */
 function selectionOffsets(pre) {
   const selection = window.getSelection();
@@ -1065,7 +1209,18 @@ function selectionOffsets(pre) {
   let s0 = start;
   while (s0 < end && /\s/.test(text[s0])) s0++;
   while (end > s0 && /\s/.test(text[end - 1])) end--;
-  return end > s0 ? { start: s0, end } : null;
+  if (end <= s0) return null;
+  if (!pre.sourceMap) return { start: s0, end };
+  // A rendering's offsets are taken back to the message text it was drawn from, taking in a
+  // `**` or backtick the selection left unpaired so that the quoted text reads as written.
+  const source = pre.sourceText;
+  let from = pre.sourceMap[s0], to = pre.sourceMap[end - 1] + 1;
+  for (const marker of ["**", "`"]) {
+    if ((source.slice(from, to).split(marker).length - 1) % 2 === 0) continue;
+    if (source.slice(from - marker.length, from) === marker) from -= marker.length;
+    else if (source.slice(to, to + marker.length) === marker) to += marker.length;
+  }
+  return { start: from, end: to };
 }
 
 /** Stack the margin cards beside their marks, pushing each below the one before when they would overlap. */
@@ -1094,6 +1249,7 @@ function annotator(message, { notes, draft, onDraft }) {
   const wrap = el("div", { class: "annotate" });
   const textColumn = el("div", { class: "text" });
   const margin = el("div", { class: "margin" });
+  let raw = false;
   const focusNote = (i) => {
     const card = margin.querySelector(`.note[data-note="${i}"]`);
     card?.querySelector("textarea")?.focus();
@@ -1101,7 +1257,7 @@ function annotator(message, { notes, draft, onDraft }) {
     setTimeout(() => card?.classList.remove("flash"), 600);
   };
   const render = (focus) => {
-    const pre = markedText(message.body, list, focusNote);
+    const pre = (raw ? markedText : markedMarkdown)(message.body, list, focusNote);
     if (editable) {
       pre.addEventListener("mouseup", () => {
         const range = selectionOffsets(pre);
@@ -1114,12 +1270,14 @@ function annotator(message, { notes, draft, onDraft }) {
         render(list.length - 1);
       });
     }
-    textColumn.replaceChildren(pre);
+    const toggle = el("button", { class: "rawtoggle", text: raw ? "formatted" : "raw", title: "Show the message as it was written, or formatted",
+      onclick: () => { raw = !raw; render(); } });
+    textColumn.replaceChildren(toggle, pre);
     margin.replaceChildren(...list.map((note, i) => {
       const quote = message.body.slice(note.start, note.end).replace(/\s+/g, " ");
       const card = el("div", { class: "note", "data-note": i, "data-start": note.start },
         el("div", { class: "quote", text: quote.length > 90 ? `${quote.slice(0, 89)}…` : quote }));
-      const hover = (on) => pre.querySelector(`mark[data-note="${i}"]`)?.classList.toggle("hot", on);
+      const hover = (on) => pre.querySelectorAll(`mark[data-note="${i}"]`).forEach(mark => mark.classList.toggle("hot", on));
       card.addEventListener("mouseenter", () => hover(true));
       card.addEventListener("mouseleave", () => hover(false));
       if (editable) {
@@ -1151,13 +1309,20 @@ function mailTab() {
   const repliesTo = (id) => items.filter(m => m.replyTo === id).sort((a, b) => a.id.localeCompare(b.id));
   const stateText = { open: "waiting for you", answered: "answered", archived: "filed", unread: "the next run reads it", delivered: "read by a run" };
   const card = (m) => {
+    // The lander writes to a routine too: a bounce of one of its branches, for the next run to read.
+    const fromLander = m.from === "lander";
     const fromMarc = m.from === "marc";
     const status = el("div", { class: "status-line" });
     const parts = [
-      el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : detail.title }), el("span", { text: when(m.at) }),
+      el("div", { class: "meta" }, el("b", { text: m.subject }), el("span", { text: fromMarc ? "you" : fromLander ? "the lander" : detail.title }), el("span", { text: when(m.at) }),
         el("span", { class: `pill ${m.state === "open" ? "warn" : m.state === "unread" ? "field" : ""}`, text: stateText[m.state] || m.state })),
     ];
-    if (fromMarc) {
+    if (fromLander) {
+      parts.push(markdownBlock(m.body.split("\n"), "report"));
+      if (m.state === "unread") {
+        parts.push(el("div", { class: "row" }, el("button", { text: "File it", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-archive", name: detail.name, id: m.id }), "Filed; no run will read it.") }), status));
+      }
+    } else if (fromMarc) {
       if ((m.notes || []).length) {
         parts.push(el("div", { class: "note-list" }, m.notes.map(n => el("div", {},
           el("div", { class: "quote", text: `line ${n.line}: “${n.quote.replace(/\s+/g, " ").slice(0, 160)}”` }), el("div", { class: "comment", text: n.comment })))));
@@ -1186,13 +1351,13 @@ function mailTab() {
         status)));
     } else {
       const answered = repliesTo(m.id).flatMap(x => x.notes || []);
-      parts.push(answered.length ? annotator(m, { notes: answered }) : el("pre", { text: m.body }));
+      parts.push(answered.length ? annotator(m, { notes: answered }) : markdownBlock(m.body.split("\n"), "report"));
       parts.push(el("div", { class: "row" }, m.state === "archived"
         ? el("button", { text: "Reopen", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened.") })
         : el("button", { text: "Answer again", onclick: (event) => withStatus(event.target, status, () => act({ action: "mail-reopen", name: detail.name, id: m.id }), "Reopened for another answer.") }),
         status));
     }
-    return el("div", { class: `message ${fromMarc ? "from-marc" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
+    return el("div", { class: `message ${fromMarc ? "from-marc" : fromLander ? "from-lander" : ""} ${m.state === "open" ? "open" : ""}` }, parts);
   };
   const subject = el("input", { type: "text", placeholder: "Subject", style: "width:min(420px,100%)" });
   const text = el("textarea", { rows: 4, placeholder: `Something for the next ${detail.title} run to read first: a priority, a correction, a question.` });
@@ -1203,7 +1368,7 @@ function mailTab() {
   const filed = roots.filter(m => !threads.includes(m));
   const thread = (m) => el("div", {}, card(m), repliesTo(m.id).map(card));
   return el("div", {},
-    el("p", { class: "muted" }, "What this routine left for you, and what you have told it. Select part of a message to answer that part in the margin. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
+    el("p", { class: "muted" }, "What this routine left for you, what you have told it, and the lander's word when one of its branches bounced. Select part of a message to answer that part in the margin. Every run starts by reading your new messages (", el("code", { text: `routines.py mail inbox ${detail.name}` }), ")."),
     threads.length ? threads.map(thread) : el("p", { class: "muted", text: "Nothing waiting." }),
     compose,
     filed.length ? el("details", { class: "block" }, el("summary", { class: "muted", text: `${filed.length} filed` }), filed.map(thread)) : null);

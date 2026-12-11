@@ -1,6 +1,6 @@
 # The `pat(...)` pattern language — design decisions
 
-`afield.audio.synth`'s pattern language is four files. This document is the *why*: the decisions that
+`afield.audio.synth`'s pattern language spans several files. This document is the *why*: the decisions that
 are not obvious from the code, the two places it knowingly diverges from Tidal, three behaviours that
 were measured rather than assumed, and one advertised feature that turned out to be broken.
 
@@ -11,7 +11,7 @@ were measured rather than assumed, and one advertised feature that turned out to
 | `PatAlgebra.kt` | how two patterns of different types meet, whose rhythm survives, and named parameters |
 | `PatComposition.kt` | arrangement operators, scales, chords, and voice leading |
 | `PatFunctions.kt` | the bridge into `Functions.Fn`: kernel atoms, and the `pat` graph op of §7 |
-| `PatCondense.kt` | the parser run backwards: the shortest mini-notation that plays a given rhythm — see [PAT_CONDENSE.md](PAT_CONDENSE.md) |
+| `PatCondense.kt` | a bounded search for compact mini-notation that plays a given rhythm — see [PAT_CONDENSE.md](PAT_CONDENSE.md) |
 
 Verified by `PatSignalsTest`, `PatAlgebraTest`, `PatCompositionTest`, `MiniNotationTest` and
 `PatContractTest` (97 tests), the `synth.pat.gallery` piano rolls and the `synth.pat.sound` `.wav`
@@ -88,7 +88,7 @@ through one implementation:
   that note's midpoint, so `gain(sine())` gives one gain per note, taken at the middle of the note.
 
 **Tidal instead fragments the left event**, one fragment per overlapping right event, because a Tidal
-event carries both a `whole` and a `part`. `PatEvent` has a single arc, so fragmenting here would
+event carries both a `whole` and a `part`. At the time `PatEvent` had a single arc, so fragmenting here would
 silently multiply notes: ask for four kicks with a sixteen-step filter sweep and you would get
 sixty-four kicks. Cardinality preservation is the more useful invariant for a composition language,
 and it is asserted directly:
@@ -352,8 +352,8 @@ answers cycle 0 and then stops. Nothing in the language would have caught it, be
 test — and the scheduler itself — only ever asks for one cycle at a time and only ever looks at the
 first.
 
-`PatContractTest` closes that class. It holds one expression per operator across all four files
-(currently 106 entries, guarded against shrinking) and asserts five properties of `PatPattern` itself:
+`PatContractTest` checks a corpus of operator expressions (the test guards its minimum size and
+named entries) and asserts properties of `PatPattern` itself:
 
 | property | what it catches |
 | --- | --- |
@@ -486,10 +486,10 @@ different claims and only the second one is the point.
 
 ### What it cannot do, and why that is the honest boundary
 
-Seed the same fit with the target's values **swapped** (`g:(0.2,…) g:(0.8,…)`) and it does not
+Seed the same fit with the high/low ordering reversed and different amplitudes (`g:(0.2,…) g:(0.8,…)`) and it does not
 converge: it stalls at about half the initial error, and `fitBest`'s jittered restarts do not rescue
-it either (16 restarts still land ~5× worse). Reaching the answer needs a *permutation* — value 0.9
-has to move from atom 1 to atom 0 — and there is no downhill path through one. What descent does
+it either (16 restarts still land ~5× worse). The experiment tests crossing atom order as well as
+adjusting their values; it does not establish that no downhill path exists. What descent does
 instead is escape into wide kernels, where a normalised partition-of-unity flattens toward the mean of
 its atom values, which halves the RMSE and plateaus. Choosing which atom carries which value is a
 structure question, so it belongs to `evolve`, not to `fitGradient`. `PatFunctionGraphTest` pins this
@@ -570,7 +570,5 @@ PatFunctionAtomScope decodePatFunctionAtom decodePatFunctionAtomWithBindings` ·
 of §7, whose leaves `extractParameters` / `fitGradient` tune and whose `strings["source"]` is
 pasteable pattern text
 
-> The generated reference under `public/docs/reference/` is **not** affected: checked, and
-> `StdlibReferenceGenerator.SOURCE_ROOTS` covers only `afield/stdlib` and `afield/visualization`, so
-> `afield/four/synth` has never been in its scope. `./gradlew --no-daemon check` — which runs
-> `checkCodebaseReference` and `checkKDocAttachment` — is green on this branch.
+The generated [Patterns reference](../public/docs/reference/patterns.md) includes these APIs. Its
+source generator now scans `src/jvmMain/kotlin`; regenerate it when changing relevant KDoc.

@@ -162,7 +162,7 @@ operations:
               |---|---|---|---|
               $rows
 
-              **Hardware ports:** ${if (hardware.isEmpty()) "none - nothing is plugged in, and only the JDK's software synth and sequencer are present." else hardware.joinToString { it.name } + "."}
+              **Hardware ports:** ${if (hardware.isEmpty()) "none reported by the JVM; check device connections and drivers." else hardware.joinToString { it.name } + "."}
 
               To drive a device, `MidiDevices.openOutput(handle)` gives a `MidiOutput` with
               `noteOn`/`noteOff`/`controlChange`/`programChange` and a blocking `play(clip)`.

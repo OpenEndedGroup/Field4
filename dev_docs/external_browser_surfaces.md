@@ -3,8 +3,8 @@
 Status: the platform-neutral frame/lease contract, macOS/MoltenVK receiver, and Electron/macOS
 producer transport are implemented and live-tested end to end. On Linux the receiver and the full
 Electron/dma-buf producer transport are implemented and live-tested — descriptors cross, frames
-import, and leases are acknowledged — but the picture is blank, because Chromium does not put the
-rendered page into the dma-buf it exports (see "What Linux is still blocked on"). Windows/D3D11 is
+import, and leases are acknowledged — but on the tested NVIDIA system the exported picture was
+blank (see "What Linux is still blocked on"). Windows/D3D11 is
 a compile-reviewed first pass still needing both its bridge and native-machine validation.
 
 This is the texture seam for web UI that should appear on geometry in Field/OpenXR. It does not
@@ -226,8 +226,9 @@ simply reads an empty buffer.
 
 The result does not move across Electron 42.3.3 and 44.0.0, `argb` and `rgbaf16` shared-texture
 formats, or the first paint, the fifth paint of a continuously animating page and the tenth paint of
-a fully loaded `https://youtube.com` — so it is neither a first-frame race nor anything to do with
-Field's own page. This is a known upstream problem, and it is **NVIDIA-plus-Wayland specific rather than Linux-wide**:
+a fully loaded `https://youtube.com` — evidence against a first-frame race or a problem specific to
+Field's own page. A related upstream report is **NVIDIA-plus-Wayland specific**, although the
+empty-pixel result here also reproduced under Xorg on the tested machine:
 [electron#49247](https://github.com/electron/electron/issues/49247), "OSR paint events do not fire in
 an NVIDIA GPU + Wayland environment", reports the same `Unable to initialize SkSurface` line, and was
 closed as not planned. `reitowo`, who wrote the shared-texture implementation, dropped Linux from it

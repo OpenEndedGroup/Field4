@@ -29,7 +29,8 @@ float hash21(vec2 p) {
 ```
 
 That is `fract`, `dot`, `*` and `+` — **not** bit-twiddling. `GlslAdScalars` differentiates every
-one of those, and `fract` carries derivative one, so the hash is perfectly differentiable. It is
+one of those, and `fract` carries derivative one away from its jumps, so the hash is differentiable
+away from those discontinuities. It is
 also perfectly useless: a chaotic map whose chain rule is enormous and points nowhere. And
 `_noise`'s lattice is
 
@@ -46,7 +47,7 @@ derivative of a piecewise-smooth function, and the gradient already flows — th
 smooth. `floor` is the thing holding the hash's chain rule out of the answer.
 
 So the honest verdict is **premise wrong**, and the measurement is the interesting part. See
-[the cost](#m4-what-a-soft-floor-costs) for what happens when you switch the soft `floor` on
+[the cost](#m4--what-a-soft-floor-costs) for what happens when you switch the soft `floor` on
 anyway: the wire the brief wanted to help gets a gradient that is wrong by eight orders of magnitude
 and points the wrong way.
 

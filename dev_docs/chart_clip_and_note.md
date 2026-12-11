@@ -47,7 +47,8 @@ the same 20 px safety inset, the same `min` of the two ratios — so the capture
 sees. The *before* half is `clip = false`, which is why the pair is something the harness re-derives
 on every run rather than a screenshot of history.
 
-The brief that sent this work said the note case measured "~70%". It is **63%**. Recorded because a
+The brief that sent this work said the note case measured "~70%". The panel-fit measurement above
+is **about 60%**. Recorded because a
 brief written because a number was wrong should not itself carry a wrong number.
 
 ## What each mark kind was doing
@@ -134,7 +135,7 @@ in a test harness. The 0.01 is 8-bit quantisation and nothing else: the constant
 ## The sixth gate
 
 `ChartGallery.checkNothingLeavesTheFrame` asserts, for every figure it renders, that the drawn
-geometry is inside the declared frame to within `FRAME_SLOP = 4 px` — a floor with room, given the
+geometry is inside the declared frame to within `FRAME_SLOP = 4 px` — a ceiling with room, given the
 five committed gallery figures measure **0.00 px** of overshoot and the failure it catches was 5063.
 
 Every regression case carries its **counterfactual as an assertion**, not as a comment:

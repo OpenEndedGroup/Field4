@@ -1233,6 +1233,514 @@ ui.pause(800)
     and the drive waits for the real card and note. Making them found that a one-line slot followed
     by a comment had no line note, and fixed it (`EmbeddedStackSLTest`).
 
+## Population statistics
+
+In a compute, vertex, fragment, mesh or task shader, StackSL can compare a value with every value
+the same expression took on the previous frame. A threshold, a contrast or a colour map then sets itself from the data instead of
+from a number you chose, and keeps setting itself as the data changes. This paints the top quarter
+of whatever arrives white:
+
+```diffstatic {data-lang=stacksl}
+black white input .z>p75 select
+```
+
+`.z>p75` takes the `z` lane of its operand, records it, and pushes 1 where it is above last frame's
+75th percentile. The [cheatsheet](stacksl_cheatsheet.md#population-statistics) lists the whole
+family: `rank`, `zscore`, `p0` to `p100`, `pmean`, `psd`, `pmin`, `pmax`, `pcount`, and the
+comparisons.
+
+The figures below run a 192 by 192 grid of pixels through a compute shader, one invocation per
+pixel, and hand each pixel's StackSL `vec4(uv, s, time)`, where `s` is a noise field. At frame 0 the
+box changes `s`: it narrows to a third of its spread and rises, which is the kind of change that
+breaks a number tuned by hand. Each row is one program; the columns are frames −1, 0, 1, 3, 8 and
+16, read back from the GPU after the run.
+
+The grid's shader has two slots. `signal` makes the field, `uv 6 * fbm`, which the box rescales at
+the change, and `pixel` is the program each figure is about:
+
+```diffstatic {data-lang=glsl}
+float s = signal(vec4(uv, 0.0, t)).x * shape.x + shape.y; // shape changes at frame 0
+vec4 c = pixel(vec4(uv, s, t));
+```
+
+The whole box, shader and Kotlin, is `public/docs/assets/transcripts/stacksl_population_strips.yaml`.
+
+### A threshold that finds itself
+
+The top row is the threshold written as a number:
+
+```diffstatic {data-lang=stacksl}
+black white input z 0.6 > select
+```
+
+The bottom row is the same program with the number replaced by the 75th percentile:
+
+```diffstatic {data-lang=stacksl}
+black white input .z>p75 select
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-cutoff.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-cutoff" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_cutoff" alt="Two rows of six square frames of white blobs on black. In the top row, a fixed threshold, the first frame is about a fifth white and every frame after the change is black. In the bottom row, the 75th percentile, the frame at the change is black too, and from the next frame on about a quarter of each square is white again, in the shape of the new field"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+The fixed threshold paints 21% of the pixels white before the change and none after it, for good.
+The percentile is wrong for one frame, the one that still compares with the old field's
+statistics, and from the next frame it paints about a quarter of the new field white again, and
+holds it there. The percentile is read from a sample of the same pixels every frame, so once the
+field stops changing the percentile stops changing too; [Settling](#settling-the-sample-the-half-life-and-the-deadband) has the
+details.
+
+### Contrast that keeps itself
+
+`zscore` measures a value in standard deviations from the mean, both computed exactly over every
+invocation. Scaled and centred, it is a contrast control that needs no setting. Here the change at
+frame 0 flattens `s` to 8% of its spread. The top row shows `s` as it is:
+
+```diffstatic {data-lang=stacksl}
+input z saturate
+```
+
+The bottom row shows its z-score, a quarter of a grey level per standard deviation either side of
+mid-grey:
+
+```diffstatic {data-lang=stacksl}
+input z zscore 0.25 * 0.5 + saturate
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-normalize.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-normalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_normalize" alt="Two rows of six square grey cloud images. In the top row, the raw field, the clouds go almost black from the change onwards. In the bottom row, the z-scored field, the frame at the change is black and every frame after it is the same full-contrast cloud as before the change"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+From frame 1 the bottom row is the picture it was before the change, to within 0.001 of a grey
+level. The mean and the standard deviation are exact, so `zscore`, `pmean`, `psd`, `pmin`, `pmax`
+and `pcount` do not wander at all.
+
+### Colours that spread themselves evenly
+
+`rank` is where a value falls among last frame's values, from 0 to 1. Fed to a colour map it uses
+every colour equally, whatever shape the distribution has: histogram equalisation in one word. The
+top row maps `s` straight onto the palette:
+
+```diffstatic {data-lang=stacksl}
+input z palette saturate
+```
+
+The bottom row maps its rank, across the same change as the first figure:
+
+```diffstatic {data-lang=stacksl}
+input z rank palette saturate
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-equalize.png" scale="2" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-equalize" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_equalize" alt="Two rows of six square noise images in a blue, white and orange palette. In the top row the colours shift to dark blue after the change and stay there. In the bottom row the frame at the change is blue, and from the next frame the full spread of blues, whites and oranges is back"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+The plain palette sinks into its dark blue end and stays there. The ranked one is muddy for the
+frame that still uses the old ranks, then uses the whole palette again, from deep blue to cream.
+
+### Rarity, and values past the end
+
+`rank` squeezes everything unusual into the last few hundredths below 1, and `zscore` knows only two
+numbers about the population. Six more words measure a value against the whole distribution in
+other ways:
+
+- `surprise` is how many bits of surprise a value this high carries: `-log2` of the share of last
+  frame's values at or above it. It is 1 at the median, 2 at `p75` and 3.3 at `p90`, and every
+  halving of rarity adds a bit, so `input length surprise 4 >` picks out the rarest sixteenth
+  however the values are spread. `lowsurprise` is the same for low values and `tailsurprise` for
+  either. The sketch is drawn from about two thousand values, so it cannot tell one in a thousand
+  from one in a million, and the surprises stop at 9 bits (8 for `tailsurprise`).
+- `gaussrank` sends the rank through the inverse normal CDF, so it comes out as a standard normal,
+  whatever shape the values have, out to about ±2.9.
+- `rzscore` measures a value from the median in units of the interquartile range, scaled to agree
+  with `zscore` for normally distributed values. One far-out value hardly moves the quartiles, so it
+  cannot squash everything else the way it squashes a `zscore`.
+- `qscore` puts `p25` at −1, the median at 0 and `p75` at 1, scales each side by its own quartile,
+  and goes straight on past them: a value a hundred quartile-widths out comes out near a hundred
+  instead of stopping at a rank of 1.
+
+On 100,000 evenly spread values, `gaussrank` came out with a mean of 0.001 and a standard deviation
+of 0.97 over ±2.89, `rzscore` had the standard deviation of 0.78 its formula gives, and the three
+surprises averaged 1.39 to 1.46 bits against the 1.44 an even spread carries. The top row below is
+`input z rank`, the middle row `input z surprise 9 /`, a ninth of the bits so that the rarest values
+are white, and the bottom row `input z qscore 0.25 * 0.5 + saturate`, across the same change as the
+first figure:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-words.png" scale="2" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-words" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_words" alt="Three rows of six square grey cloud images around a change in the field. In the top row, the rank, the frame at the change is a washed-out grey and every frame after it is the full-contrast cloud again. In the middle row, the surprise, the cloud is mostly dark with bright cores only where the field is highest, and the frame at the change is nearly black. In the bottom row, the quartile score, the cloud is harder-edged, its brightest and darkest parts clipped to white and black, and the frame at the change is grey"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+All three set themselves from frame 1 and then hold still. The rank spreads the greys evenly. The
+surprise is dark except where the field is rarest, and brightens only there. The quartile score
+keeps the field's own shape, with the rank's contrast between the quartiles, and goes on past them
+at the ends, clipped here to black and white.
+
+### Setting it up in a box
+
+The numbers come from a [`fieldStats`](field_probes.md#fieldstats-the-gpu-stats-probe) block, so
+the box that builds the compute module makes one first. Put this shader in the box's **compute**
+property. It hands each particle's velocity to the slot and stores the colour it returns:
+
+```diffstatic {data-lang=glsl}
+#version 450
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x = 64) in;
+layout(std430, buffer_reference) buffer Vec4s {
+    vec4 a[];
+};
+layout(push_constant) uniform Step {
+    Vec4s velocities;
+    Vec4s colors;
+    uint count;
+} pc;
+{{ stack.auto.color }}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    pc.colors.a[i] = color(pc.velocities.a[i]);
+}
+```
+
+The box's code makes the block, then the module, then binds the slot. It runs beneath a renderer
+box:
+
+```diffstatic {data-lang=kotlin}
+val N = 1_000_000
+
+// Before computeModuleHere, so the module records into this block.
+val stats = fieldStatsHere(channels = 8)
+
+val velocities = defaultBuffer { size = N.vec4s }.buffer
+val colors = defaultBuffer { size = N.vec4s }.buffer
+velocities.write {
+    for (i in 0 until N) put(vec(Math.random() - 0.5, Math.random() - 0.5, 0.0, 0.0) * (i.toDouble() / N))
+}
+
+val module = computeModuleHere {}
+val step = ComputeMesh()
+module += "step" to step
+renderer += "colors" to module
+step.velocities = { velocities }
+step.colors = { colors }
+step.count = { N }
+step.x = (N + 63) / 64
+step.y = 1
+step.z = 1
+
+module.color = "black white input length .>p75 select"
+```
+
+Call the module something other than `compute`: inside the box that name is already the box's
+`compute` property, and a later `compute.color = …` run on its own would reach the shader text
+instead of the module. Each population's channel is in `stats.populationChannels()`, keyed by slot,
+so `stats.latest(stats.populationChannels().getValue("color#0"))` reads the speeds' statistics back
+in Kotlin.
+
+### Settling: the sample, the half-life and the deadband
+
+The percentiles and `rank` are read from a sketch drawn from a sample of about 2,048 of the
+recorded values, eight for each of its 256 centroids. Which values are in the sample is decided by a
+hash of each invocation's id (its global invocation id, its vertex index or its pixel), so it is the
+same invocations every frame. Percentiles of values that hold still therefore hold still exactly,
+and their error, about a percentile point at the quartiles, is the same error frame after frame.
+When the values themselves jitter, the sample jitters with them, and so do the percentiles. Three
+settings on the block deal with that and with cost, and all three can be changed while the box
+runs, without recompiling anything:
+
+```diffstatic {data-lang=kotlin}
+stats.sketchHalfLife = 3.0 // blend each frame's percentiles into the last ones, half-life 3 frames
+stats.sketchDeadband = 2.0 // leave the percentiles alone until they move 2 standard errors
+stats.strobeFrames = 4 // record a quarter of the invocations a frame; publish every 4 frames
+```
+
+`sketchHalfLife` blends each new sketch into the last, an average of quantile curves that is
+itself a quantile curve, so the cutoff holds still and follows a change that many frames late. The
+exact statistics are never smoothed.
+
+`sketchDeadband` measures how far each new curve is from the published one, in standard errors of a
+quantile read from the sample, so about 1 when only sampling noise moved it. Within the band the
+published percentiles stand, unchanged; past three times the band the new ones replace them at
+once; in between they blend in at the half-life, or replace them when there is none. The result is
+stillness broken by decisive changes rather than everything arriving late. On 100,000 values that
+held still but had fresh noise of ±0.05 added every frame, p75 behaved like this over 180 frames:
+
+<div class="field-data-table" markdown>
+
+| Setting | How far p75 wandered (standard deviation) |
+| --- | --- |
+| neither | 0.0029 |
+| `sketchHalfLife = 3.0` | 0.0010, and a real change arrives three frames late |
+| `sketchDeadband = 2.0` | 0: the same value on all 180 frames |
+
+</div>
+
+Without the noise all three rows are 0.
+
+`strobeFrames` makes each frame record only one slice of the invocations, by workgroup, and publish
+once every slice has been seen: whole statistics, gathered over several frames, for a fraction of the
+recording cost. Define `FIELD_STATS_STROBE_ID` above the slot to slice by your own index, a
+particle's id for instance, instead of its workgroup. `FIELD_STATS_SAMPLE_ID` chooses the id the
+sample is hashed from in the same way: define it when the invocations that record a particle change
+from frame to frame, as they do after a sort.
+
+All three rows run the first figure's percentile program:
+
+```diffstatic {data-lang=stacksl}
+black white input .z>p75 select
+```
+
+The top row runs it as it comes, the middle row with `sketchHalfLife = 3`, and the bottom row with
+`strobeFrames = 4`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-settle.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-settle" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_settle" alt="Three rows of six square frames of white blobs on black. The top row is black at the change and a quarter white from the next frame. The middle row, smoothed, is black at the change and grows its white blobs back gradually over the following frames. The bottom row, strobed, is black at the change, has less white than the top row at frames 1 and 3, and is a quarter white from the frame-8 column"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+Smoothed, the white area climbs back over the following frames and is a quarter again by frame
+16. Strobed, each answer is gathered over four frames and stands for the next four, so the answer
+after the change is either wholly old or, when its window straddled the change, part old and part
+new; which one depends on where the windows fall. Either way the white is a quarter again by
+frame 8.
+
+### A million particles
+
+The same words colour a million particles moving through six drifting vortices, a compute step and a
+draw box laid out like [Compute particles, then draw them](afield_four_graphics.md#compute-particles-then-draw-them).
+The compute shader has two slots, and both are handed the particle's position in `xy` and its speed in `z`. The draw
+box draws the particles twice. On the left they are coloured by the `speed` slot, which spreads the
+speeds evenly over the palette:
+
+```diffstatic {data-lang=stacksl}
+input z rank palette saturate
+```
+
+On the right they are coloured by the `color` slot, which paints white every particle faster than
+the 90th percentile:
+
+```diffstatic {data-lang=stacksl}
+0.08 white input .z>p90 select
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="population_renderer" transcript="dev_docs/agents/transcripts/stacksl_population_particles.yaml" video="assets/stacksl/population-particles.mp4" video-width="1280" video-crf="32" duration="12" wait="2" timeout="300" embed=true hidden=true name="stacksl-population-particles" alt="The same million particles drawn twice side by side, drifting with six vortices. On the left they are coloured by speed, from orange where they are slowest through blue to cream where they are fastest; on the right they are dim grey, and white wherever the left picture is cream. As the vortices crowd together the cream and the white spread from about a fifth of the square to nearly half, and draw back a little as they part"}
+// The transcript builds the renderer, the compute box and the draw box.
+```
+
+The white on the right is the cream end of the left picture: the fast flow round each vortex. At a
+vortex's very centre the flow is slow, which leaves a dark hole in the white.
+
+The renderer holds the scene to 60 frames a second, and the compute box sets
+`sketchHalfLife = 20.0 * 60`, a half-life of 20 seconds. Over these twelve seconds the percentiles
+hardly move from the opening frames', so nothing flickers, and the picture shows what a long
+half-life gives up. When the vortices crowd together and the flow between them quickens, far more
+than a tenth of the particles pass the old 90th percentile and the white spreads to nearly half the
+square; the ranks on the left, read from the same slow sketch, run up into cream. A
+shorter half-life keeps the white nearer a tenth, at the price of more flicker at its edges.
+
+The compute box also makes a state block, so its slots can use the words of
+[State from frame to frame](#state-from-frame-to-frame):
+
+```diffstatic {data-lang=kotlin}
+// Memory each particle keeps from frame to frame: two registers a particle, 80 MiB.
+stateHere(capacity = 1_000_000, registers = 2)
+```
+
+With it, `0.08 white input z rank 0.9 0.8 latch select` turns a particle white when it passes the
+90th percentile and keeps it white until it drops below the 80th, and `input .z>p90 1 0.05 follow`
+lights a particle when it is fast and lets it fade as it slows.
+
+The scene is the [particle transcript](agent_transcripts.md#stacksl_population_particles), also a
+starting point on Field's welcome page.
+
+### In a vertex or fragment shader
+
+The words work the same in a slot in a graphics module's vertex or fragment shader
+([Hello triangle](afield_four_graphics.md#hello-triangle-first-attempt)), and in a mesh module's mesh
+or task shader ([With task and mesh shaders](afield_four_graphics.md#with-task-and-mesh-shaders)); the box still calls `fieldStatsHere(...)` before it builds the module.
+What changes is what "the population" is. In a vertex shader it is every vertex the draw shades,
+and in a fragment shader every fragment, overdraw included. This fragment shader shades a
+full-window triangle by how far each pixel's `x` is from the mean `x`, in standard deviations, so
+the ramp spans the same greys whatever size the window is:
+
+```diffstatic {data-lang=glsl}
+#version 450
+layout(location = 0) out vec4 outColor;
+{{ stack.auto.tone }}
+
+void main() {
+    outColor = tone(vec4(gl_FragCoord.xy, 0.0, 1.0));
+}
+```
+
+```diffstatic {data-lang=kotlin}
+// A full-window fragment population is one value per pixel, so leave room for every one.
+val stats = fieldStatsHere(channels = 2, maxGraphicsValues = 16_777_216)
+val module = moduleHere {}
+val m = Mesh()
+module += "triangle" to m
+renderer += "fragment population" to module
+m.set(3, 0) {}
+module.tone = "input x zscore 0.25 * 0.5 + saturate"
+```
+
+These stages have no subgroup operations to lean on (Apple's drivers have none in a vertex shader),
+so each invocation appends its value to a buffer with one atomic, and after the render pass a
+compute pass folds the values into the block's statistics. A fragment's helper invocations, which
+exist only to give their neighbours derivatives, are left out. In a window 4112 by 2524 pixels the
+fragment population counted 10,378,688 values, exactly one per pixel, with a mean `x` of 2056.0.
+Over a million vertices the recording cost about 0.1 ms a frame on an Apple M1 Max.
+
+### Limits, and what happens past them
+
+Each population takes a channel of the block. A slot measuring the same value several times uses
+one channel for it, but two slots measuring the same value use two. A program never stops running
+because of a limit: a program that cannot be bound is refused, the error says why, and the slot
+keeps drawing its previous program.
+
+<div class="field-data-table" markdown>
+
+| Limit | What happens |
+| --- | --- |
+| Channels | `fieldStatsHere(channels = …)` holds 1 to 64. Population words take them from the top down and skip any channel the box's `compute` shader names in its own `fieldStatsRecord(3u, …)` or `fieldStatsRecordVec4(0u, …)`. A channel the shader computes rather than writes out is not seen, and neither is a call in the box's vertex, fragment, mesh or task shader: give a hand-written record there a low channel, since population words start from the top. |
+| Running out | The program is refused with an error naming every channel's holder, for example `7 ← stack.auto.a, 6 ← stack.auto.d, …, 0 ← the shader's own fieldStatsRecord`, and the two ways out. |
+| Giving back | A slot's channels return to the block when it is bound to a program that measures less, or to nothing. A refused program gives back whatever it took. |
+| Installing | The first program in the box to use a population word adds the block's buffers to the shader, so the module reloads instead of updating in place; the last to stop removes them the same way. |
+| Stages | Compute, vertex, fragment, mesh and task shaders. A slot in any other stage is refused with the stages that work. A headset draws each eye in its own pass, so a graphics population there is one eye's, and its statistics stay on the GPU: `stats.latest` is not updated. |
+| Graphics values | A vertex, fragment, mesh or task shader may append `maxGraphicsValues` values a channel in a frame: 1,048,576 by default. Past that the statistics come from the first values appended and the log says to raise `maxGraphicsValues`; a strobe also helps, since a skipped invocation appends nothing. |
+| No block | A slot in a box without `fieldStatsHere` is refused, with the call to add. |
+| Partials | Each channel holds `maxPartials` subgroup records a frame: 65,536 by default, about two million invocations at 32 to a subgroup. Past that the statistics come from a subset and the log says to raise `maxPartials`. |
+| Memory | The block allocates `2 × channels × maxPartials × 48` bytes for its partials: 48 MiB at 8 channels, 384 MiB at 64. Its sample takes `channels × 16 × sketchSize × 4` bytes, 128 KiB at 8 channels. Once a graphics shader records, it adds `channels × maxGraphicsValues × 4` bytes: 32 MiB at 8 channels and the default. |
+
+</div>
+
+## State from frame to frame
+
+Population words compare an invocation with all the others, but every frame they start again from
+nothing. A box with a state block lets each invocation keep values of its own from one frame to the
+next, so a particle that has turned white can stay white, and a pixel can fade instead of switching
+off:
+
+```diffstatic {data-lang=stacksl}
+black white input z rank 0.8 0.7 latch select
+```
+
+`latch` is a switch with two thresholds. It turns on when its value goes above 0.8, here the 80th
+percentile, since the value is a rank, and stays on until the value goes below 0.7. In between it
+keeps whatever it was last frame. A value that hovers around one threshold then cannot flicker
+across it: it has to travel the whole band.
+
+The figure runs the grid from [Population statistics](#population-statistics) on its field, held
+still this time, with fresh grain added every frame, `input z input 40 * noise4 0.15 * +`: the
+kind of jitter a camera or a simulation brings. The columns are six frames running. The top row
+paints the top quarter white with no memory:
+
+```diffstatic {data-lang=stacksl}
+black white input z input 40 * noise4 0.15 * + .>p75 select
+```
+
+The middle row latches the rank between the 70th and the 80th percentiles:
+
+```diffstatic {data-lang=stacksl}
+black white input z input 40 * noise4 0.15 * + rank 0.8 0.7 latch select
+```
+
+and the bottom row lets each pixel follow the top row's mask, lighting at once and falling 5% of
+the way to black each frame it is off:
+
+```diffstatic {data-lang=stacksl}
+input z input 40 * noise4 0.15 * + .>p75 1 0.05 follow
+```
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/stacksl/population-memory.png" capture="box" graphics-context=true open-outputs=true wait-output=true wait-output-kind=display wait-output-channel=strip timeout="600" padding="8" embed=true hidden=true name="stacksl-population-memory" macro-file="assets/transcripts/stacksl_population_strips.yaml" capture-box="population_memory" alt="Three rows of six consecutive frames of white blobs on black. In the top row the blobs' edges are ragged and change from frame to frame. In the middle row the same blobs have clean edges that stay the same across all six frames. In the bottom row the blobs are a little larger, with soft grey fringes"}
+// The transcript runs the grid beneath the docs renderer and draws this figure's strip into its own box.
+```
+
+Both thresholded rows paint a quarter of the field white in every frame. Without memory, 5.1% of
+the pixels change colour from one frame to the next, all of them at the blobs' edges, where the
+grain carries a pixel back and forth across the 75th percentile. With the latch, 0.6% do: a pixel
+has to be carried right across the band to change, and the grain rarely carries it that far. The
+follow keeps each blob's fringe lit for a few frames after the grain last carried it over, so
+its edge is a soft grey that changes slowly, and the blobs cover a third of the field rather than
+a quarter. The numbers are from a run of the same box, which writes them to its `white` output.
+
+### The words
+
+`<<name` pushes the value the register `name` held at the end of the last frame this invocation
+ran, zero at first, and `>>name` sets what it holds at the end of this one. A read is always last
+frame's value, whatever order the program reads and writes in, so this counts the frames each
+invocation has run:
+
+```diffstatic {data-lang=stacksl}
+<<n 1 + >>n <<n
+```
+
+`latch`, `follow`, `age` and `rising` are built on the same registers, each keeping one of its own:
+
+```diffstatic {data-lang=stacksl}
+input length .>p90 age 5 >=          // above p90 for five frames running
+input length .>p90 rising            // 1 on the frame it gets there
+input length surprise 4 > 0.1 0.01 follow   // builds while rare, drains slowly while not
+```
+
+Registers can carry anything a program can compute. This one makes a threshold easier to keep the
+longer a particle has kept it: the cutoff starts at the 80th percentile and drops a point for every
+frame the particle has stayed above it, down to the 60th. `held` counts those frames, and goes back
+to 0 the first frame the particle is below:
+
+```diffstatic {data-lang=stacksl}
+<<held >h
+input length rank  0.8 <h 0.01 * 0.2 min -  >  =on
+<h 1 + <on * >>held
+```
+
+The [cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame) has each word's stack effect.
+
+### Setting it up
+
+The registers live in a state block, which the box makes before the module, as it makes its
+`fieldStats` block, with how many invocations keep state:
+
+```diffstatic {data-lang=kotlin}
+val stats = fieldStatsHere(channels = 8)
+// One register a particle for the latch: 40 MiB.
+val state = stateHere(capacity = 1_000_000, registers = 1)
+val module = computeModuleHere {}
+module.color = "0.08 white input z rank 0.9 0.8 latch select"
+```
+
+A register is a `vec4` per invocation, kept twice with the frame each was written in, 40 bytes in
+all. A read takes the newer of the two written before this frame and a write goes to the other, so
+a vertex the GPU shades twice in a frame, or a module dispatched twice, steps once, and an
+invocation that skips frames picks up where it left off. The frame number advances the first time
+the block is used in a renderer frame, so a frame that does not use it does not age it.
+
+Each invocation is known by a number from 0: its global invocation index in a compute, mesh or task
+shader, `gl_VertexIndex` (plus 65,536 per instance) in a vertex shader, and `x + width × y` of the
+pixel it shades in a fragment shader. Define `FIELD_INVOCATION_ID` before the slot to number them
+yourself, for example by particle id after a sort; the population sketch samples by the same id.
+
+Registers are given to slots by name, and anonymous ones by their order in the program, and a slot
+keeps them when it is bound to a new program. Editing a threshold therefore leaves every latch
+where it was; a name the new program no longer uses goes back to the block, and starts at zero for
+whoever takes it next.
+
+### State limits
+
+<div class="field-data-table" markdown>
+
+| Limit | What happens |
+| --- | --- |
+| Capacity | An id at or past `capacity` reads 0 and keeps nothing, and the log says once which id it saw and what to raise the capacity to. |
+| Registers | `stateHere(registers = …)` holds 1 to 64, 4 by default, shared by the box's slots. Running out refuses the program with an error naming each register's holder. |
+| Memory | `40 × capacity × registers` bytes: 160 MiB for a million invocations and four registers. One block holds at most 2 GiB. |
+| No block | A slot that uses a state word in a box without `stateHere` is refused, with the call to add. |
+| Installing | The first program to use state adds the block's buffers to the shader, so the module reloads instead of updating in place. |
+| Overdraw | Two fragments that shade the same pixel in one frame both write its register, and which one is kept is not defined. |
+| Neighbours | `<<name` reads this invocation's own register. Reading another's needs a neighbourhood, which a fragment shader does not have. |
+| CPU | The CPU backend refuses the words, as it refuses population words. |
+
+</div>
+
 ## Volumetric noise
 
 The [volumetric word reference](stacksl_cheatsheet.md#volumetric-noise) records arities, defaults and output channels. The examples here show how those channels behave in a volume.

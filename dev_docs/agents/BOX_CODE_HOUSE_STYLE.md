@@ -32,6 +32,27 @@ boxes, examples, docs and starting places.
 For mechanics and exceptions, see [Box code revision pass](BOX_CODE_REVISION_PASS.md) and the
 [agent guide](../../AGENTS.md).
 
+- **Collection literals, not factories.** Write `[0.50, 0.35, 0.42]`, never `listOf`, `arrayOf`,
+  `doubleArrayOf`, `intArrayOf`, `floatArrayOf` or `mutableListOf(…)` with arguments. Where nothing
+  supplies the type, declare it: `val truth: DoubleArray = [0.50, 0.35, 0.42]`. A parameter type
+  supplies it for you: `withValues([0.45, 1.90, 0.16])`. On docs pages `checkBoxIdioms` rewrites
+  one-line `listOf` (`list-literal`) and one-line array declarations (`array-literal`); an array
+  passed as an argument is yours to convert, since only the callee knows whether `[…]` has a type
+  there. Mutable factories are not checked.
+- **No fully qualified `kotlin.math`.** Write bare `cos`, `sin`, `PI`: box code has `kotlin.math`
+  in scope already. The exception is inside `with(Functions) { … }`, where bare `sin(t)` is the
+  `Fn` oscillator and `kotlin.math.sin(t)` is what you mean. `checkBoxIdioms` enforces this
+  (`qualified-math`) and leaves those blocks alone.
+- **Do not name a local after a math function you also call.** `val floor = fline { … floor(x) … }`
+  leaves the reader (and, for a lambda or a local `fun` whose parameters fit, the compiler) to guess
+  which `floor` is meant; call the line `ground`. `checkBoxIdioms` fails on it (`math-name-shadow`).
+- **Tables and code listings in output are `markdown(…)`, not hand-built HTML.** Use a heading per
+  row, a fenced `~~~kotlin` block per program, and `:::row` … `---` … `:::end` for side-by-side
+  columns. Do not use a `pre()` helper or inline `style=` colours. `Box.markdown`
+  (`afield/ui/output/MarkdownOutput.kt`) escapes code fences and applies Field's design tokens.
+  `checkBoxIdioms` fails on a `<table` string (`html-table`); code whose table really is HTML (a
+  page being scraped, a test of panel sizing) says so with `idiom-ok: html-table` in a comment.
+  The `pre()` and `style=` half of this line retires when the check covers `<pre style` too.
 - **Legends over a `three { }` scene are `markdown("""…""", corner = …)`, not `overlay("<div style=…>")`.** The panel is already styled in the viewer's font, folds to its heading, and takes `{bad:…}`-style roles; never set a `font-family`.
 
 For a type that several Kotlin boxes use, prefer a shared Kotlin declarations box. Its code is

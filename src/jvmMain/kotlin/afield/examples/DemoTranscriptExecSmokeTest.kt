@@ -105,6 +105,10 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
+        "busy_beaver",
+        // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.
+        "manchester_baby",
         // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
         "pinwheel_calculator",
         // fline_examples.md, Depth-ordered 3D vector scenes: vectorScene projection and ordering; pure CPU.
@@ -149,12 +153,16 @@ object DemoTranscriptExecSmokeTest {
         // IN_FIELD_AGENT_HARNESS.md's repo-tools demo: a toy checkout in a temporary directory, removed after.
         "ai4_repo_tools",
         "particle_video_reader",
+        // functions_examples.md's rbfSdfReconstruction2D demo: a sampled rectangle SDF rebuilt beside marching squares, plain Kotlin.
+        "rbf_sdf_corners",
         // contour_trees.md's starting point: contour trees of a computed field and the leaf print, plain Kotlin.
         "contour_trees_explorer",
         // vector_field_topology.md's starting point: the topology of a computed flow and of a photograph's gradient.
         "vector_field_explorer",
         // mapper.md's starting point: Mapper graphs of generated point clouds.
         "mapper_explorer",
+        // flag_complexes.md's starting point: Ivashchenko reductions of graphs, step by step.
+        "flag_complex_explorer",
         // The staged-project starting place: a level edited through guarded tools, three study-build
         // stages behind a gate, a qualified loot rule and a corpus of variants. CPU only; Manifold is used
         // when installed and the blockout says so when it is not.
@@ -207,6 +215,9 @@ object DemoTranscriptExecSmokeTest {
         // Three bounded CPU boxes: refusal messages, field-clock curves, and a computed ledger.
         // No audio device or renderer; unlike marf_demo, every box is safe to execute headless.
         "marf_field_clocks",
+        // Two CPU boxes drawing into three.js views: the trefoil layout scored and knot-tested, and a
+        // launched incremental search (frames { }), stepped a few frames and stopped. No Window, no Renderer.
+        "rail_cube",
         // Three bounded CPU/allocation workloads, one real recording, then stop and assert samples.
         "profiling_timeline",
         "simulation_clock",
@@ -243,6 +254,9 @@ object DemoTranscriptExecSmokeTest {
         // running it buys is keyframes(...), KeyframeEvaluator and the Keyframe-seeded overload
         // through the real box path.
         "keyframe_editor",
+        // Saved looks measured from a box: two executed CPU boxes (save eight looks; savedLooks ->
+        // nearest and families). What running it buys is KeyframeScope.savedLooks through the real box path.
+        "look_families",
         // A gesture take baked into two keyframe lanes: one launched loop that bakes on first run and
         // plays the pad, its playhead and both lanes, stopped after 90 frames. Pure CPU; what running it
         // buys is bakeGesture, toKeyframes and setTake through the real box path.
@@ -287,6 +301,8 @@ object DemoTranscriptExecSmokeTest {
         // Engraved atlas plates (afield.geometry.terrain) as CPU FLines; the Corsica boxes fetch two
         // Terrain Tiles PNGs once and read ~/.afield/cache/terrarium after that.
         "engraved_atlas",
+        // Shaded relief of Corsica (Relief.kt): CPU shadows and AO into a PNG output; same tiles cache.
+        "shaded_relief",
         "hello_display",
         "hello_display_capture",
         "ai4_iframe_hello",
@@ -390,10 +406,17 @@ object DemoTranscriptExecSmokeTest {
         // Nine boxes and their connections, created and wired but never executed: the scene is the
         // starting position for the "Lay out selection" commands, which the reader runs.
         "box_layout_demo",
-        // Seven pure-compute boxes: prop inheritance through a diamond (nearer wins, then
+        // Ten pure-compute boxes: prop inheritance through a diamond (nearer wins, then
         // connection order) and fromContext / fromContextWithNameOrNull, each writing one markdown
-        // line. The examples of public/docs/why.md, in one document.
+        // line, and below them messages climbing to the nearest handler of their type (Bee's
+        // `check`s fail the replay if a reply is wrong). The examples of public/docs/why.md.
         "box_graph_demo",
+        // Five relays pass an Int token round a ring by onMessage / send; their hop reports climb to
+        // the parent, Ring, which then takes a sendAndAwait census and `check`s every count.
+        "actor_relay",
+        // Two levels of nesting (connect nested: true): inherited props through both, messages up
+        // to the container, layers with a frame per layer. Plan `check`s nested / nestedIn / layers.
+        "nested_workshop",
         // Deterministic synthesised audio and token fixtures through the real CodecVisualization
         // renderer; it deliberately does not reach for EnCodec's GPU service, so it completes here.
         "audio_ai_codec",
@@ -422,6 +445,8 @@ object DemoTranscriptExecSmokeTest {
         "spatial_geometry_examples",
         // Two independent pure-CPU k-means boxes (Lloyd vs e-means), drawn with showPlaneGrid.
         "kmeans_emeans",
+        // Four independent pure-CPU v-Means boxes drawn with showPlaneGrid; one mounts a slider.
+        "vmeans_clustering",
         // Ten independent pure-CPU spatial-ALife boxes; nothing opens a Window or a Renderer.
         "alife_evolution",
         "alife_grains",
@@ -538,6 +563,8 @@ object DemoTranscriptExecSmokeTest {
         "pattern_condense",
         "read_only_session",
         "solidsl_inverse",
+        // SolidSL structure search (2026-12-06): three program searches, 30-60 s each; pure CPU.
+        "solidsl_structure_search",
         // Certified envelopes for Fn (2026-09-23): a SignalViewer with and without its certified
         // band, certifiedRange, and the refusal of a lambda channel. Pure CPU, no window.
         "certified_envelope",
@@ -669,6 +696,8 @@ object DemoTranscriptExecSmokeTest {
         // — and the first one draws the same shape through Field's own marchingCubes instead, with the
         // difference named, rather than failing.
         "manifold_solids",
+        // Gyroid and vase trimmed to an overhang limit through the Manifold binding.
+        "support_free_printing",
         // The optional Rust bridge opens a bundled design and renders both parameter values through
         // Field's CPU mesh preview. With no native artifact the box explains the build command.
         "solidcraft_intro",
@@ -940,6 +969,11 @@ object DemoTranscriptExecSmokeTest {
         // cuda.md: a CUDA kernel moving particles in a Vulkan buffer that a mesh draws. Needs a
         // window and Linux with an NVIDIA GPU; the CUDA side is checked by cuda.interop.smoke.
         "cuda_particles",
+        // multi_gpu.md: the residency wall's test card, and its particles drawn one GPU per eye. Both
+        // need the wall's NVIDIA cards (chosen by UUID) under X; the link itself is checked by
+        // four.gpu-link.smoke.
+        "wall_test_card",
+        "stereo_particle_wall",
         "path_tracing_material_shader_check",
         // The cross-subsystem chains that end at the same tracer. Each one's CPU half — the Conway
         // operators, the Manifold Booleans, the cloth solve — is covered by its own tests; what is
@@ -969,8 +1003,18 @@ object DemoTranscriptExecSmokeTest {
         // Real Vulkan/OpenXR rendering; binocular depth additionally requires HTC eye hardware.
         "openxr_eye_intersection",
         "afield_four_traditional_triangle",
+        // Shader code keys: a renderer parent and a draw box whose fragment a MIX keyframe rewrites;
+        // the native-window capture is in keyframer_examples.md.
+        "keyframe_shader_mix",
+        // RectSL scene code keys: a renderer parent and a draw box whose scene a STATIC keyframe rewrites;
+        // the native-window capture is in keyframer_examples.md.
+        "keyframe_rectsl_scene",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
+        // A million particles coloured by StackSL population words, in their own Window + Renderer; its
+        // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
+        // covers the words and the fieldStats passes without a GPU.
+        "stacksl_population_particles",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.
@@ -1081,6 +1125,8 @@ object DemoTranscriptExecSmokeTest {
         // The engraved atlas plate draped over a Vulkan terrain mesh (FLineLayers strokes); needs a
         // native Window and a GPU. The engraved-atlas-terrain3d capture checks the pixels.
         "engraved_terrain_3d",
+        // Corsica as a textured relief block on the Vulkan renderer; needs a Window and a GPU.
+        "shaded_relief_3d",
         "threebox",
         "rectsl_dataviz",
         "rectsl_plot_axes",
@@ -1095,6 +1141,12 @@ object DemoTranscriptExecSmokeTest {
         // tunnel, a forest fire), so compile-only here; their pixels are the
         // `four-lattice-boltzmann` and `four-forest-fire` docs captures in afield_four_graphics.md.
         "lattice_boltzmann_cylinder",
+        // box_of_smoke: a stable-fluids ShaderSmokeSystem in its own Window + Renderer, so compile-only;
+        // its pixels are the `four-box-of-smoke` docs capture in afield_four_graphics.md.
+        "box_of_smoke",
+        // smoke_flow_topology: the same smoke plus a box that reads its velocity back and runs
+        // VectorFieldTopology on it; its pixels are the `vector-field-smoke` docs capture.
+        "smoke_flow_topology",
         "forest_fire",
         // A million-agent ShaderPhysarumSystem on its own Window + Renderer; its pixels are the
         // `alife-physarum-gpu` docs capture and alife.physarum-gpu.smoke measures it.

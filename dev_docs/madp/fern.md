@@ -76,11 +76,12 @@ tab hot-reloads the shader as Ctrl+Enter recompiles the JS.
   lesson, but the demo's 1 600 were closer to right than the GPU's millions.
 - Tone maps: `EXPONENTIAL` for the fern, Lorenz and Sierpinski; `LOG` for the flame, as fractal
   flames are drawn.
-- `IteratedSystem` takes back the buffers and accumulation target of an earlier run of the same
-  shape (name, particles, maxSteps, size, format, blend). Nothing in Field frees a
-  `RenderToTexture` or a `FrameBufferGroup`, so without that every re-run left ~50 MB of GPU
-  memory behind. The general fix (GPU resources as lifecycle claims) is still open.
+- At this checkpoint `IteratedSystem` reused the buffers and accumulation target of an earlier
+  run of the same shape (name, particles, maxSteps, size, format, blend); without that, reruns
+  left ~50 MB of GPU memory behind. Treat the original resource-lifetime diagnosis as historical
+  and check current owners before changing it.
 - Capturing: `native-screenshot --wait-frames N` counts Runloop frames, which run well ahead of
   rendered frames on a loaded machine, and a system plots nothing until its particles are past
   `shouldDraw`'s age. A capture taken 60 frames after a launch was black and looked like a bug.
-  Wait wall-clock time (`sleep 45`) before capturing.
+  Wait for actual rendered content and inspect the capture; a Runloop-frame count alone does not
+  establish that particles have appeared.

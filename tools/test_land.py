@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 from tools.git_isolation import scrub_process_env  # noqa: E402
 
@@ -108,7 +109,8 @@ class LandQueueTest(unittest.TestCase):
             # Not the lander's own GRADLE_USER_HOME, which it exports to the guard running this suite:
             # inherited, the test lander's watchdog ran `gradlew --stop` in a fixture with no gradlew,
             # and the wedge test stayed pending on every landing that ran checkPythonTools.
-            **{k: v for k, v in os.environ.items() if k != "GRADLE_USER_HOME"},
+            # Nor a routine run's: nightly CI runs this suite, and a fixture bounce must not be told to it.
+            **{k: v for k, v in os.environ.items() if k != "GRADLE_USER_HOME" and not k.startswith("FIELD_ROUTINE_")},
             "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
             "FIELD_LAND_BY": "test-agent",
@@ -116,6 +118,8 @@ class LandQueueTest(unittest.TestCase):
             "FIELD_LAND_GRADLE_HOME": "shared",
             # Never ask the real claude; the fixer tests switch on a stub.
             "FIELD_LAND_FIXER": "off",
+            # Never post to the real ~/.afield/routines; the mailbox tests point this at the fixture.
+            "FIELD_LAND_ROUTINE_MAIL": "off",
         }
         self.primary.mkdir()
         self.git(self.primary, "init", "-q", "-b", "main")
@@ -294,6 +298,52 @@ class LandQueueTest(unittest.TestCase):
         self.assertIn("bounced", status.stdout)
         self.assertIn("a guard failed", status.stdout)
 
+    # ------------------------------------------------------------------ telling the routine
+
+    def routine_on_main(self, name: str, branches: str) -> None:
+        folder = self.primary / "routines" / name
+        folder.mkdir(parents=True)
+        (folder / "ROUTINE.md").write_text(f"---\nname: {name}\nbranches: {branches}\n---\n\n# {name}\n")
+        self.git(self.primary, "add", "-A")
+        self.git(self.primary, "commit", "-qm", f"routine {name}")
+
+    def mail(self, routine: str) -> list[dict]:
+        folder = Path(self._tmp.name) / "mail" / routine / "mailbox"
+        return [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+
+    def test_a_bounce_reaches_the_mailbox_of_the_routine_that_made_the_branch(self) -> None:
+        # 2026-12-05: a self-improve branch, enqueued by Marc after review, bounced; nobody told
+        # self-improve, whose next run would have fixed it.
+        self.routine_on_main("nightly", r"^nightly-\d")
+        self.env["FIELD_LAND_ROUTINE_MAIL"] = str(Path(self._tmp.name) / "mail")
+        self.land(self.branch_with("nightly-1-broken", "BREAKS"), "enqueue")
+        self.land(self.branch_with("claude-fine", "fine.txt"), "enqueue")
+        self.run_lander()
+        self.assertEqual(self.states(), {"nightly-1-broken": "bounced", "claude-fine": "landed"})
+        [message] = self.mail("nightly")
+        self.assertEqual((message["from"], message["state"]), ("lander", "unread"))
+        self.assertEqual(message["subject"], "Bounced: nightly-1-broken")
+        self.assertIn("a guard failed", message["body"])
+        self.assertIn("work on nightly-1-broken", message["body"])
+        status = self.land(self.primary, "status").stdout
+        self.assertIn(f"told nightly's mailbox ({message['id']})", status)
+
+    def test_the_run_that_enqueued_a_branch_is_told_before_any_pattern(self) -> None:
+        self.routine_on_main("nightly", r"^nightly-\d")
+        self.routine_on_main("ci", r"^ci-")
+        self.env["FIELD_LAND_ROUTINE_MAIL"] = str(Path(self._tmp.name) / "mail")
+        self.env["FIELD_ROUTINE_NAME"] = "ci"
+        self.land(self.branch_with("nightly-2-broken", "BREAKS"), "enqueue")
+        self.run_lander()
+        # A branch no routine claims, from a run whose routine main does not have, tells nobody.
+        self.env["FIELD_ROUTINE_NAME"] = "not-on-main"
+        self.land(self.branch_with("stray-broken", "BREAKS"), "enqueue")
+        self.run_lander()
+        self.assertEqual(self.states(), {"nightly-2-broken": "bounced", "stray-broken": "bounced"})
+        self.assertEqual([m["subject"] for m in self.mail("ci")], ["Bounced: nightly-2-broken"])
+        self.assertEqual(self.mail("nightly"), [])
+        self.assertFalse((Path(self._tmp.name) / "mail" / "not-on-main").exists())
+
     # ------------------------------------------------------------------ red on main already
 
     def main_red_runner(self) -> None:
@@ -463,6 +513,31 @@ class LandQueueTest(unittest.TestCase):
         self.git(wt, "commit", "-qam", "third")
         self.assertNotIn("replacing", self.land(wt, "enqueue").stdout)
         self.assertEqual(len(list(queue.glob("*.json"))), 2)
+
+    def test_wait_says_where_the_item_stands_once_and_times_out_with_exit_3(self) -> None:
+        # An agent that could not see progress polled `status` and tailed the wait's log thirteen
+        # times in one routine run (2026-12-05); the wait's own lines are now that progress.
+        self.land(self.branch_with("alpha", "alpha.txt"), "enqueue")
+        beta = self.land(self.branch_with("beta", "beta.txt"), "enqueue")
+        beta_id = beta.stdout.split("queued ", 1)[1].split(" ", 1)[0]
+        self.assertIn("--timeout", beta.stdout, "enqueue's hint names the bounded wait")
+        down = self.land(self.primary, "wait", beta_id, "--timeout", "0.5")
+        self.assertEqual(down.returncode, 3, down.stdout + down.stderr)
+        self.assertIn("lander NOT RUNNING", down.stdout)
+        queue = Path(self.git(self.primary, "rev-parse", "--path-format=absolute", "--git-common-dir")) / "field-land-queue"
+        import fcntl  # noqa: PLC0415
+        with (queue / "lander.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)  # a lander, as far as `wait` can tell
+            queued = self.land(self.primary, "wait", beta_id, "--timeout", "1.5")
+        self.assertEqual(queued.returncode, 3, queued.stdout + queued.stderr)
+        progress = [line for line in queued.stdout.splitlines() if line.startswith("land wait ")]
+        self.assertEqual(len(progress), 1, "an unchanged state is said once, not once per poll")
+        self.assertIn("queued, 1 ahead of it", progress[0])
+        self.assertIn("still queued", queued.stdout)
+        self.assertEqual(self.run_lander().returncode, 0)
+        landed = self.land(self.primary, "wait", beta_id, "--timeout", "5")
+        self.assertEqual(landed.returncode, 0, landed.stdout + landed.stderr)
+        self.assertIn("-> main", landed.stdout)
 
     def test_retract_takes_a_waiting_branch_out_and_it_does_not_land(self) -> None:
         alpha = self.branch_with("alpha", "alpha.txt")
@@ -918,3 +993,29 @@ class PublicationCatchUp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoutinesThatWaitForReviewCannotEnqueue(unittest.TestCase):
+    """A run of a routine whose ROUTINE.md on main says `lands: no` is refused; others are not."""
+
+    def test_only_a_gated_routines_run_is_refused(self) -> None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import land as land_module  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                   "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+            run = lambda *a: subprocess.run(["git", *a], cwd=repo, env=env, check=True, capture_output=True)  # noqa: E731
+            run("init", "-q", "-b", "main")
+            for name, lands in (("gated", "no"), ("lander", "yes")):
+                (repo / "routines" / name).mkdir(parents=True)
+                (repo / "routines" / name / "ROUTINE.md").write_text(f"---\nname: {name}\nlands: {lands}\n---\n\n# {name}\n")
+            run("add", "-A")
+            run("commit", "-q", "-m", "routines")
+            cases = {"gated": True, "lander": False, "unknown": False, "": False}
+            for name, refused in cases.items():
+                with mock.patch.dict(os.environ, {"FIELD_ROUTINE_NAME": name}):
+                    reason = land_module._routine_refusal(repo)
+                self.assertEqual(refused, reason is not None, (name, reason))
+            with mock.patch.dict(os.environ, {"FIELD_ROUTINE_NAME": "gated"}):
+                self.assertIn("lands: no", land_module._routine_refusal(repo))

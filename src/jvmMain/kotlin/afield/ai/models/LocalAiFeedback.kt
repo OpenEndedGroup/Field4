@@ -29,7 +29,8 @@ internal fun localAiMonitorUri(baseUrl: String, override: String? = null): URI {
 internal fun localAiFeedback(monitorUrl: String? = System.getenv("AFIELD_LOCAL_AI_MONITOR_URL")): String {
     if (configuredAiProvider() != "local") return "{\"enabled\":false}"
     return try {
-        val uri = localAiMonitorUri(configuredAiBaseUrl("local"), monitorUrl)
+        val base = if (aiRegistryMode()) activeAiProviderRuntimeConfig().baseUrl else configuredAiBaseUrl("local")
+        val uri = localAiMonitorUri(base, monitorUrl)
         val request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3))
             .header("Accept", "application/json").GET().build()
         val response = feedbackClient.send(request, HttpResponse.BodyHandlers.ofInputStream())

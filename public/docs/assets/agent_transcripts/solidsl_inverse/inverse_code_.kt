@@ -32,7 +32,7 @@ println("is the seed's loss, not a number somebody wrote down last week.")
 println()
 println("truth was  ${truth.joinToString(", ")}")
 println("recovered  ${fit.values.joinToString(", ") { it.f9 }}")
-println("error      ${truth.indices.joinToString(", ") { "%.2e".format(kotlin.math.abs(fit.values[it] - truth[it])) }}")
+println("error      ${truth.indices.joinToString(", ") { "%.2e".format(abs(fit.values[it] - truth[it])) }}")
 println()
 
 // The fitted answer is an ordinary SolidExpr again — not a bag of numbers — so it goes
@@ -44,7 +44,7 @@ println()
 
 // Log scale, because the descent covers twenty orders of magnitude and a linear axis
 // would be a vertical line at iteration 0 followed by a flat one.
-showSignals("ln(loss)" to fit.run.losses.map { kotlin.math.ln(it + 1e-30) })
+showSignals("ln(loss)" to fit.run.losses.map { ln(it + 1e-30) })
 
 val view = MeshView(yawDegrees = 32.0, pitchDegrees = 22.0, width = 660, height = 430)
 showMesh(

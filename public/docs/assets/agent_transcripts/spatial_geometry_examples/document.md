@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. The two decisions inside marching squares
@@ -18,14 +18,14 @@ Marching squares has exactly two decisions in it, and both are places where a pl
 implementation is quietly wrong. Each input below has an answer you already know.
 
 ```edn [field-box id="spatial_marching" role="properties"]
-{"id" "spatial_marching" "index" 0 "name" "The two decisions inside marching squares" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The two decisions inside marching squares" "_tombstone" false "frame" #afield/rect [1020.0 500.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_marching_code_.kt" "lines" 87 "characters" 4084 "sha256" "ff9de544bb090a2621c8317e51c12277fdd97a2711508b283fe822aecf66b9ab"}]}
+{"id" "spatial_marching" "index" 0 "name" "The two decisions inside marching squares" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "The two decisions inside marching squares" "_tombstone" false "frame" #afield/rect [1020.0 500.0 390.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_marching_code_.kt" "lines" 87 "characters" 4060 "sha256" "05a6305fcec85566bb92aa53ddbb757066a9870c565520639abb9c759a646aa5"}]}
 ```
 
 ```kotlin [field-property box="spatial_marching" name="code" path="spatial_marching_code_.kt"]
 // Marching squares has exactly two decisions in it, and both are places where a plausible
 // implementation is quietly wrong. Each input below has an answer you already know.
 val plane: ScalarField2D = { x, _ -> x }
-val circle: ScalarField2D = { x, y -> kotlin.math.hypot(x, y) - 1.0 }
+val circle: ScalarField2D = { x, y -> hypot(x, y) - 1.0 }
 val saddle: ScalarField2D = { x, y -> x * y }
 
 /*
@@ -45,7 +45,7 @@ fun perimeter(loop: List<Vec2>): Double {
     for (i in loop.indices) {
         val a = loop[i]
         val b = loop[(i + 1) % loop.size]
-        total += kotlin.math.hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
+        total += hypot((a.x - b.x).toDouble(), (a.y - b.y).toDouble())
     }
     return total
 }
@@ -124,7 +124,7 @@ the nearest and the second nearest site recovers it from a completely different
 algorithm. Except at exactly zero — see below.
 
 ```edn [field-box id="spatial_contours" role="properties"]
-{"id" "spatial_contours" "index" 1 "name" "A field, and the seam through it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "A field, and the seam through it" "_tombstone" false "frame" #afield/rect [1020.0 80.0 330.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_contours_code_.kt" "lines" 99 "characters" 3661 "sha256" "615ec7e9e83fc1242f4d06df0fb133a316ebe30281d57d4d151fbad54fc503d0"}]}
+{"id" "spatial_contours" "index" 1 "name" "A field, and the seam through it" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "A field, and the seam through it" "_tombstone" false "frame" #afield/rect [1020.0 80.0 330.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_contours_code_.kt" "lines" 99 "characters" 3649 "sha256" "778637f404718e0d66ce89aa73e1ac601af910ebd5baf0321059d6d57d021b1a"}]}
 ```
 
 ```kotlin [field-property box="spatial_contours" name="code" path="spatial_contours_code_.kt"]
@@ -142,7 +142,7 @@ val sites = [
     vec(0.4, -0.1),
 ]
 val gap: ScalarField2D = { x, y ->
-    val d = sites.map { s -> kotlin.math.hypot(x - s.x, y - s.y) }.sorted()
+    val d = sites.map { s -> hypot(x - s.x, y - s.y) }.sorted()
     d[1] - d[0]
 }
 
@@ -508,7 +508,7 @@ equation of a CIRCLE, which degenerates to a line only when the weights match. S
 here is not a polygon: its boundary is made of ArcPieces and LinePieces.
 
 ```edn [field-box id="spatial_apollonius" role="properties"]
-{"id" "spatial_apollonius" "index" 5 "name" "When the bisector is a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "When the bisector is a circle" "_tombstone" false "frame" #afield/rect [80.0 500.0 310.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_apollonius_code_.kt" "lines" 70 "characters" 3222 "sha256" "f36dd8402e415fb1cb2cd5c3202d2363637b2ae40049d294093e1f7fc7f29a6b"}]}
+{"id" "spatial_apollonius" "index" 5 "name" "When the bisector is a circle" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "When the bisector is a circle" "_tombstone" false "frame" #afield/rect [80.0 500.0 310.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "spatial_apollonius_code_.kt" "lines" 70 "characters" 3210 "sha256" "e18a7767c361f7115ce7ab0d516657609a6ba03540ec41a21df861209d7f1917"}]}
 ```
 
 ```kotlin [field-property box="spatial_apollonius" name="code" path="spatial_apollonius_code_.kt"]
@@ -561,7 +561,7 @@ mixed.cells.forEach { cell ->
         val p = piece.samplePoint()
         val own = score(sites[cell.siteIndex], p)
         val other = score(sites[piece.neighborSite], p)
-        worstTie = maxOf(worstTie, kotlin.math.abs(own - other) / maxOf(1.0, own))
+        worstTie = maxOf(worstTie, abs(own - other) / maxOf(1.0, own))
     }
 }
 println()

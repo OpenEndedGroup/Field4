@@ -156,8 +156,9 @@ class RefreshNativePrerequisiteTests(unittest.TestCase):
     def test_runs_the_gradle_task_of_each_needed_prerequisite_once(self):
         self.check()
         argv = self.run.call_args.args[0]
-        # manifold's remedy is `brew install` alone, so it has no task; polyvector's ends in one.
-        self.assertEqual(argv[-3:], ["buildCeresRedistributable", "buildPaintNative", "buildPolyvectorNative"])
+        # Each remedy ends in its task; polyvector's comes after a package-manager line.
+        self.assertEqual(argv[-4:], ["buildCeresRedistributable", "buildManifoldNative", "buildPaintNative",
+                                     "buildPolyvectorNative"])
         self.assertEqual(self.run.call_count, 1)
 
     def test_opt_out(self):
@@ -421,10 +422,10 @@ class TinyVocaModelPathTests(unittest.TestCase):
             lexicon.write_text("a\tAH0\n")
             self.assertEqual(tiny_voca_model_path(Path(".")), model)
 
-    def test_the_key_names_the_smoke_test_as_remedy(self):
+    def test_the_key_names_the_fetch_task_as_remedy(self):
         resolve, remedy = NATIVE_PREREQUISITES["tiny-voca"]
         self.assertIs(resolve, tiny_voca_model_path)
-        self.assertIn("speech.tiny-voca.smoke", remedy)
+        self.assertEqual(remedy, "./gradlew fetchDocsSpeechModels")
 
 
 if __name__ == "__main__":

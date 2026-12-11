@@ -836,8 +836,8 @@ answering with pictures.
 
 ## Tools from an MCP server
 
-AI4 can use the tools of any [MCP](https://modelcontextprotocol.io) server: the
-programs Claude Code, Codex and Cursor connect to. List the servers in
+AI4 can use tools from [MCP](https://modelcontextprotocol.io) servers, like those
+you connect to Claude Code, Codex or Cursor. List the servers in
 `~/.afield/mcp.json`, in the same `mcpServers` shape those programs read.
 
 Run **Open MCP Servers** from the command palette (++cmd+shift+p++) and Field opens
@@ -885,8 +885,8 @@ restarted; one that was removed is stopped.
 
 ### What a server's tools are allowed to do
 
-Field does not know what an outside tool does, so it treats each one as
-undeclared: never read-only, and on the HTTP servers also `network`. Declare
+Field cannot tell what an outside tool does, so it treats each one's effects as
+undeclared: never read-only, and on HTTP servers also `network`. Declare
 effects for a server you trust, for all its tools or tool by tool, using the
 names in the Effects column on [AI4's built-in tools](ai4_tools.md#every-built-in-tool):
 
@@ -926,29 +926,20 @@ by the server about itself.
 
 ## Provider and key settings
 
-The simplest setup is the AI settings card on `/welcome`, where you can select
-OpenAI, OpenRouter or Anthropic (Claude), save the corresponding key, and
-optionally override model names. Anthropic is the one that takes no key: it
-authenticates from an `ant auth login` profile, minting a short-lived bearer
-token per request. Provider changes take effect on the next AI request.
-Provider threads are reset when settings change. Box conversations remain saved; the next turn
-uses the saved conversation as context with the newly selected provider.
-Model overrides are stored separately for each provider and can be cleared by
-saving an empty model field. Saved keys live under `~/.afield/`; they are not
-stored in a document.
+AI4's providers, keys and models are registrations on the [LLMs page](llms.md)
+(**Welcome → AI → LLMs**): OpenAI, OpenRouter, Anthropic (Claude) or a model server
+of your own. Chat, small jobs such as box naming and completion, and the fallback
+each take one, and any of AI4's other jobs can take its own; one may even run on
+another provider than chat. A change takes effect on the next AI request. Provider
+threads are reset when it does; box conversations remain saved, and the next turn
+uses the saved conversation as context with the new registration. Saved keys live
+under `~/.afield/`; they are not stored in a document.
 
-For environment-based setup, Field reads:
-
-- `OPENAI_PLATFORM_KEY` or `OPENAI_API_KEY` for OpenAI
-- `OPENROUTER_API_KEY` for OpenRouter
-- `ANTHROPIC_API_KEY` for Anthropic, or `ANTHROPIC_AUTH_TOKEN` for a bearer
-  token you already hold; either is used ahead of the `ant` profile
-- `AFIELD_AI_PROVIDER`, one of `openai`, `openrouter` or `anthropic`, to choose
-  between them
-
-Environment variables take precedence over saved provider and credential
-files. `AFIELD_AI_BASE_URL` overrides the base URL for OpenAI and OpenRouter;
-Anthropic's own is `ANTHROPIC_BASE_URL`.
+Anthropic needs no key: it authenticates from an `ant auth login` profile, minting a
+short-lived bearer token per request. `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`
+in the environment is used ahead of the profile.
+[LLMs and Keys](llms.md#keys) lists the environment variables each provider reads,
+and the ones that override a choice for one run.
 
 Some AI features maintain conversation state with the configured provider. The
 documentation/code search path indexes selected Kotlin source roots and GLSL

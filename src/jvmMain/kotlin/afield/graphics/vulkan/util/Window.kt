@@ -119,7 +119,18 @@ private object FieldWindowIcon {
     }
 }
 
-class Window(val title : String, val fullscreen : Boolean = false, initialDimensions : Rect? = null) {
+class Window @JvmOverloads constructor(
+    val title : String,
+    val fullscreen : Boolean = false,
+    initialDimensions : Rect? = null,
+    /**
+     * Present straight to a display wired to the renderer's GPU instead of into this window, past
+     * the window system and compositor (`VK_KHR_display`). The window itself stays, small, as the
+     * thing that takes the keyboard and can be closed; its size no longer sizes anything. [width]
+     * and [height] become the display mode's once the renderer has opened the display. Linux only.
+     */
+    val directDisplay: afield.graphics.vulkan.device.DirectDisplay? = null,
+) {
     /** The `GLFWwindow*` this wraps, for GLFW calls this class does not cover. [cleanup] destroys it, after which it is stale. */
     @JvmField
     val windowHandle: Long
@@ -153,6 +164,14 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
     /** The renderer drawing into this window, which claims the slot when it builds its context here. A window nothing renders to leaves it null. */
     @Volatile
     var associatedRenderer: Renderer? = null
+
+    /**
+     * Ask for a 10-bit swapchain (`A2B10G10R10` or `A2R10G10B10`, unorm, sRGB colour space) when the
+     * surface offers one, which under X means a depth-30 screen. Such a swapchain does not apply the
+     * sRGB curve the default `B8G8R8A8_SRGB` one does: a shader writes encoded values. Set before the
+     * window's renderer is made.
+     */
+    var tenBit: Boolean = false
 
     /** Stop submitting this window while retaining its swapchain, for an optional preview. */
     @Volatile
@@ -200,14 +219,23 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
 
         check(GLFWVulkan.glfwVulkanSupported()) { "Cannot find a compatible Vulkan installable client driver (ICD)" }
 
-        val vidMode = requirePrimaryVideoMode(GLFW::glfwGetPrimaryMonitor, GLFW::glfwGetVideoMode)
-        width = vidMode.width()
-        vidMode.refreshRate().takeIf { it > 0 }?.let { refreshRateHz = it }
-        height = vidMode.height()
+        // A window that is never shown on a monitor (a direct display's control surface) or is given
+        // its size does not need one, so a rig whose only monitors are its own displays still opens.
+        val needsMonitor = directDisplay == null && initialDimensions == null
+        val vidMode = if (needsMonitor) requirePrimaryVideoMode(GLFW::glfwGetPrimaryMonitor, GLFW::glfwGetVideoMode)
+            else GLFW.glfwGetPrimaryMonitor().takeIf { it != MemoryUtil.NULL }?.let { GLFW.glfwGetVideoMode(it) }
+        width = vidMode?.width() ?: 640
+        vidMode?.refreshRate()?.takeIf { it > 0 }?.let { refreshRateHz = it }
+        height = vidMode?.height() ?: 360
 
         initialDimensions?.let {
             width = it.w.i
             height = it.h.i
+        }
+        // A direct-display window is only the control surface: keep it small.
+        if (directDisplay != null && initialDimensions == null) {
+            width = 480
+            height = 160
         }
 
         GLFW.glfwDefaultWindowHints()
@@ -227,7 +255,7 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
             GLFW.glfwSetWindowSize(windowHandle, it.w.i, it.h.i)
         }
 
-        if (initialDimensions == null && !fullscreen) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
+        if (vidMode != null && initialDimensions == null && !fullscreen && directDisplay == null) fitWaylandDefaultToMonitor(vidMode.width(), vidMode.height())
 
         // Ensure initial width/height reflect framebuffer pixels (HiDPI / Retina).
         // The framebuffer callback may not fire until the first event poll, but swapchain/RTT sizing
@@ -422,9 +450,36 @@ class Window(val title : String, val fullscreen : Boolean = false, initialDimens
     }
 
     fun resize(width: Int, height: Int) {
+        // On a direct display the control window's size is nobody's business; the display mode is.
+        if (directDisplay != null && displaySized) return
+        if (sizeFixed) return
         isResized = true
         this.width = width
         this.height = height
+    }
+
+    private var displaySized = false
+    private var sizeFixed = false
+
+    /**
+     * Fix this window's size at [width] x [height]: later resizes from the window system are
+     * ignored. For a window taken out of the window manager ([bypassWindowManager]), whose size the
+     * window manager may have changed on the way; a renderer already made for it rebuilds its
+     * swapchain at this size.
+     */
+    internal fun fixSize(width: Int, height: Int) {
+        this.width = width
+        this.height = height
+        if (associatedRenderer != null) isResized = true
+        sizeFixed = true
+    }
+
+    /** Take the size of the display mode a direct-display surface was opened with. */
+    internal fun adoptDisplaySize(width: Int, height: Int, refreshHz: Int) {
+        this.width = width
+        this.height = height
+        if (refreshHz > 0) refreshRateHz = refreshHz
+        displaySized = true
     }
 
     fun setShouldClose() {

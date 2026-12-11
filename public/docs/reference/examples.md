@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-252 source file(s), 823 public symbol(s), 371 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+258 source file(s), 835 public symbol(s), 377 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -28,13 +28,13 @@ Drives `GeometryAgentTools` end to end with **no language model**, and writes do
 
 ### AgentTranscriptMaterializer { #agenttranscriptmaterializer-kt-agenttranscriptmaterializer }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L55)
+[<code class="highlight"><span class="k">object</span> <span class="nc">AgentTranscriptMaterializer</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L56)
 
 Turns every agent transcript under `dev_docs/agents/transcripts/` into a loadable Field **document** — a `<out>/<name>/metadata.edn` scene an editor/welcome can open, run and edit. This is how the transcript corpus becomes both the docs gallery workspace and the welcome "starting points": one source of truth (the yaml), documents derived at build time.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L105) |  |
+| <a id="agenttranscriptmaterializer-kt--agenttranscriptmaterializer--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/AgentTranscriptMaterializer/#L106) |  |
 
 ## Ai4RateLimitRetrySmokeTest.kt { #ai4ratelimitretrysmoketest-kt }
 
@@ -138,13 +138,13 @@ Console-oriented examples for the Boolean-network stdlib.
 
 ### BoxCodeCompileGuard { #boxcodecompileguard-kt-boxcodecompileguard }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">BoxCodeCompileGuard</span></code>](source/jvmMain/afield/examples/BoxCodeCompileGuard/#L28)
+[<code class="highlight"><span class="k">object</span> <span class="nc">BoxCodeCompileGuard</span></code>](source/jvmMain/afield/examples/BoxCodeCompileGuard/#L30)
 
 The landing guard that box code still compiles: each named transcript goes down the path [`DemoTranscriptExecSmokeTest`](examples.md#demotranscriptexecsmoketest-kt-demotranscriptexecsmoketest) classifies it for. COMPILE_ONLY transcripts (the ones that would open a window) build their graph and compile with evaluation skipped; EXECUTE transcripts are headless-safe and run, because a later box may need what an earlier one defines when evaluated; KOTLINJS transcripts compile through the Kotlin/JS path.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="boxcodecompileguard-kt--boxcodecompileguard--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BoxCodeCompileGuard/#L46) |  |
+| <a id="boxcodecompileguard-kt--boxcodecompileguard--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/BoxCodeCompileGuard/#L56) |  |
 
 ## BoxCodeFormat.kt { #boxcodeformat-kt }
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1307) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1359) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1602,6 +1602,20 @@ That a [`BoidSketch`](simulation.md#boidsketch-kt-boidsketch) step on the GPU is
 | --- | --- |
 | <a id="dualquaternionfsmoketest-kt--dualquaternionfsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/DualQuaternionfSmokeTest/#L29) |  |
 
+## EyeDisplaySmoke.kt { #eyedisplaysmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/EyeDisplaySmoke.kt` — [read the source](source/jvmMain/afield/examples/four/EyeDisplaySmoke/)
+
+### EyeDisplaySmoke { #eyedisplaysmoke-kt-eyedisplaysmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">EyeDisplaySmoke</span></code>](source/jvmMain/afield/examples/four/EyeDisplaySmoke/#L43)
+
+What the one-card-per-eye rig offers for presenting, and, when asked, whether two eyes on two cards' own displays flip together.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="eyedisplaysmoke-kt--eyedisplaysmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/EyeDisplaySmoke/#L47) |  |
+
 ## FabricatePassChainDemo.kt { #fabricatepasschaindemo-kt }
 
 `src/jvmMain/kotlin/afield/examples/four/FabricatePassChainDemo.kt` — [read the source](source/jvmMain/afield/examples/four/FabricatePassChainDemo/)
@@ -1676,11 +1690,39 @@ Holds the two simulation templates to the pixels: a Stam stable fluid and a jump
 
 ### FieldStatsSmokeTest { #fieldstatssmoketest-kt-fieldstatssmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L18)
+[<code class="highlight"><span class="k">class</span> <span class="nc">FieldStatsSmokeTest</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L16)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L21) |  |
+| <a id="fieldstatssmoketest-kt--fieldstatssmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/FieldStatsSmokeTest/#L19) |  |
+
+## GpuChoiceSmoke.kt { #gpuchoicesmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/GpuChoiceSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/GpuChoiceSmoke/)
+
+### GpuChoiceSmoke { #gpuchoicesmoke-kt-gpuchoicesmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">GpuChoiceSmoke</span></code>](source/jvmMain/afield/examples/four/GpuChoiceSmoke/#L40)
+
+Two renderers in one JVM, each on the GPU it names with a [`GpuChoice`](graphics.md#physicaldevice-kt-gpuchoice), drawing frames in turn.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gpuchoicesmoke-kt--gpuchoicesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuChoiceSmoke/#L44) |  |
+
+## GpuLinkSmoke.kt { #gpulinksmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/GpuLinkSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/GpuLinkSmoke/)
+
+### GpuLinkSmoke { #gpulinksmoke-kt-gpulinksmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">GpuLinkSmoke</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L48)
+
+That a [`GpuLink`](graphics.md#gpulink-kt-gpulink) mirror really carries each frame of renderer A to renderer B, in order, and how fast: the rig test for one card per eye.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="gpulinksmoke-kt--gpulinksmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/GpuLinkSmoke/#L54) |  |
 
 ## GpuNeighbourGridSmoke.kt { #gpuneighbourgridsmoke-kt }
 
@@ -1874,6 +1916,20 @@ Example demonstrating the usage of ImageReducer utility class.
 | <a id="imagereducerexample-kt--imagereducerexample--runonce"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runOnce</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L25) | Example 1: "Just do it once" - synchronous one-shot execution |
 | <a id="imagereducerexample-kt--imagereducerexample--runperframe"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">runPerFrame</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L47) | Example 2: "Do it every frame" - install into RenderTarget.others |
 | <a id="imagereducerexample-kt--imagereducerexample-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ImageReducerExample/#L78) |  |
+
+## InvocationStateGpuSmoke.kt { #invocationstategpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/InvocationStateGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/)
+
+### InvocationStateGpuSmoke { #invocationstategpusmoke-kt-invocationstategpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">InvocationStateGpuSmoke</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L41)
+
+StackSL state words on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="invocationstategpusmoke-kt--invocationstategpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L46) |  |
 
 ## KeyframeSweepDemo.kt { #keyframesweepdemo-kt }
 
@@ -2307,11 +2363,11 @@ That GPU boids computes the *same force* as a CPU brute force over the same law,
 
 ### ShaderFieldQuantileWarpSmokeTest { #shaderfieldquantilewarpsmoketest-kt-shaderfieldquantilewarpsmoketest }
 
-[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L23)
+[<code class="highlight"><span class="k">class</span> <span class="nc">ShaderFieldQuantileWarpSmokeTest</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L24)
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L26) |  |
+| <a id="shaderfieldquantilewarpsmoketest-kt--shaderfieldquantilewarpsmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderFieldQuantileWarpSmokeTest/#L27) |  |
 
 ## ShaderReloadTransactionSmoke.kt { #shaderreloadtransactionsmoke-kt }
 
@@ -2353,19 +2409,33 @@ The reload-transition matrix, on a real device: one box, one graphics module, an
 | --- | --- |
 | <a id="shadertypedstructurepreamblesmoketest-kt--shadertypedstructurepreamblesmoketest-companion--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderTypedStructurePreambleSmokeTest/#L15) |  |
 
+## ShaderUpdateTeardownRaceSmoke.kt { #shaderupdateteardownracesmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ShaderUpdateTeardownRaceSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/)
+
+### ShaderUpdateTeardownRaceSmoke { #shaderupdateteardownracesmoke-kt-shaderupdateteardownracesmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShaderUpdateTeardownRaceSmoke</span></code>](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/#L49)
+
+A Renderer torn down while other threads are rebuilding pipelines on its device.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="shaderupdateteardownracesmoke-kt--shaderupdateteardownracesmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShaderUpdateTeardownRaceSmoke/#L73) |  |
+
 ## ShapeAsciiGpuSmoke.kt { #shapeasciigpusmoke-kt }
 
 `src/jvmMain/kotlin/afield/examples/four/ShapeAsciiGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/)
 
 ### ShapeAsciiGpuSmoke { #shapeasciigpusmoke-kt-shapeasciigpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ShapeAsciiGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L63)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ShapeAsciiGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L66)
 
 Runs the GPU matcher of `ascii_shape.md` on a real renderer and checks it against the CPU.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="shapeasciigpusmoke-kt--shapeasciigpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L81) |  |
+| <a id="shapeasciigpusmoke-kt--shapeasciigpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ShapeAsciiGpuSmoke/#L84) |  |
 
 ## SlugRenderSmoke.kt { #slugrendersmoke-kt }
 
@@ -2380,6 +2450,20 @@ Real analytic coverage, alpha and immutable atlas replacement on the GPU.
 | Declaration | Summary |
 | --- | --- |
 | <a id="slugrendersmoke-kt--slugrendersmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/SlugRenderSmoke/#L43) |  |
+
+## SmokeMultigridSmoke.kt { #smokemultigridsmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/SmokeMultigridSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/)
+
+### SmokeMultigridSmoke { #smokemultigridsmoke-kt-smokemultigridsmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">SmokeMultigridSmoke</span></code>](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/#L45)
+
+Runs Box of Smoke's two pressure solvers on a real renderer, on the page's 256 x 384 grid, and asserts what `afield_four_graphics.md#box-of-smoke-multigrid` says about them. The divergence is `ShaderSmokeSystem.measureDivergence`'s: the velocity is read back before and after the frame's projection and its divergence recomputed on the CPU, so the GPU does not grade its own solve.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="smokemultigridsmoke-kt--smokemultigridsmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/SmokeMultigridSmoke/#L49) |  |
 
 ## SpectralBunnyFilm.kt { #spectralbunnyfilm-kt }
 

@@ -146,7 +146,7 @@ var t = 0.0
 
 animate {
     t += 1 / 60.0
-    phone.send("/1/fader1", (0.5 + 0.5 * kotlin.math.sin(t * 2)).toFloat())
+    phone.send("/1/fader1", (0.5 + 0.5 * sin(t * 2)).toFloat())
     val track = fline {
         rect(0.0, 0.0, 400.0, 24.0)
         stroked = true

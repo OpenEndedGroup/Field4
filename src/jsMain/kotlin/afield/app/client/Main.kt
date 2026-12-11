@@ -809,6 +809,9 @@ private const val shiftToggleClickSlopPx = 4.0
 var visibleLayers = mutableSetOf("default")
 var activeLayer: String? = null
 
+/** How long boxes and the drawing fade when a layer is shown or hidden from the layers panel or palette. */
+const val LAYER_FADE_MS = 450.0
+
 private fun isLayerDebugEnabled(): Boolean {
     val raw = window.asDynamic().layerDebug
     return !(raw == false || raw == "false" || raw == "0")
@@ -2280,7 +2283,7 @@ private fun openNestedDisclosuresForNavigation(targetBox: HTMLElement) {
     openFor(targetBox)
 }
 
-private fun navigateToBoxProperty(
+internal fun navigateToBoxProperty(
     uid: String,
     property: String = "code",
     scrollToLine: Int? = null,
@@ -2887,33 +2890,72 @@ private fun frameRectsInPane(rects: List<Rect>, pane: CanvasPane, fit: Boolean =
     val t1x = space.x + space.w / 2 - (wx + ww / 2) * z1
     val t1y = space.y + space.h / 2 - (wy + wh / 2) * z1
 
+    // The target's centre travels in a straight line on screen while zoom moves geometrically.
+    animateCanvasCamera(pane, t1x, t1y, z1, wx + ww / 2, wy + wh / 2, 420.0)
+}
+
+/**
+ * Glides the main pane's camera to translation ([nextX], [nextY]) at [zoom] over [durationMs]
+ * (restoring a bookmark). The world point that ends up at the centre of the pane travels in a
+ * straight line on screen while the zoom moves geometrically, eased in and out. Any other camera
+ * move (a pan, a zoom, another bookmark) stops it where it is, and [onDone] is then not called.
+ */
+fun glideCanvasCamera(nextX: Double, nextY: Double, zoom: Double, durationMs: Double, onDone: () -> Unit = {}) {
+    val pane = CanvasCamera.main
+    val z1 = zoom.coerceIn(MIN_CANVAS_ZOOM, MAX_CANVAS_ZOOM)
+    val r = pane.rect
+    val cx = (r.x + r.w / 2 - nextX) / z1
+    val cy = (r.y + r.h / 2 - nextY) / z1
+    animateCanvasCamera(pane, nextX, nextY, z1, cx, cy, durationMs, onDone)
+}
+
+/**
+ * Moves [pane]'s camera to ([t1x], [t1y]) at [z1] over [durationMs], keeping world point ([cx], [cy])
+ * on a straight screen line with the zoom geometric. Frame Selected and [glideCanvasCamera] share it.
+ */
+private fun animateCanvasCamera(
+    pane: CanvasPane,
+    t1x: Double,
+    t1y: Double,
+    z1: Double,
+    cx: Double,
+    cy: Double,
+    durationMs: Double,
+    onDone: () -> Unit = {}
+) {
+    val z0 = pane.zoom
+    val t0x = pane.tx
+    val t0y = pane.ty
     cancelNavigationPanAnimation()
     val generation = ++frameAnimationGeneration
     val start = window.performance.now()
-    val duration = 420.0
-    // The target's centre travels in a straight line on screen while zoom moves geometrically.
-    val cx = wx + ww / 2
-    val cy = wy + wh / 2
     val s0x = cx * z0 + t0x
     val s0y = cy * z0 + t0y
     val s1x = cx * z1 + t1x
     val s1y = cy * z1 + t1y
     fun step(now: Double) {
         if (generation != frameAnimationGeneration) return
-        val u = ((now - start) / duration).coerceIn(0.0, 1.0)
+        val u = if (durationMs <= 0.0) 1.0 else ((now - start) / durationMs).coerceIn(0.0, 1.0)
         val e = if (u < 0.5) 4 * u * u * u else 1 - (-2 * u + 2).let { it * it * it } / 2
         val z = z0 * (z1 / z0).pow(e)
         val sx = s0x + (s1x - s0x) * e
         val sy = s0y + (s1y - s0y) * e
-        applyViewportTranslation(sx - cx * z, sy - cy * z, panning = u < 1.0, syncServer = u >= 1.0, zoom = z, pane = pane)
-        if (u < 1.0) window.requestAnimationFrame { step(it) } else bumpBackgroundVisibility()
+        // The last step lands exactly, free of the easing's rounding.
+        if (u >= 1.0) applyViewportTranslation(t1x, t1y, zoom = z1, pane = pane)
+        else applyViewportTranslation(sx - cx * z, sy - cy * z, panning = true, syncServer = false, zoom = z, pane = pane)
+        if (u < 1.0) window.requestAnimationFrame { step(it) } else {
+            bumpBackgroundVisibility()
+            onDone()
+        }
     }
     window.requestAnimationFrame { step(it) }
 }
 
 private fun cancelNavigationPanAnimation() {
-    // Any other move of the camera (a pan, a zoom, a bookmark, Frame Selected) ends a live flight.
+    // Any other move of the camera (a pan, a zoom, a bookmark, Frame Selected) ends a live flight,
+    // and a glide or a Frame Selected still under way.
     afield.app.canvas.CanvasFlightClient.stopLive("the canvas was moved")
+    frameAnimationGeneration += 1
     navigationPanAnimationGeneration += 1
     navigationPanAnimationHandle?.let { window.cancelAnimationFrame(it) }
     navigationPanAnimationHandle = null
@@ -4527,10 +4569,14 @@ internal fun applyFrameToBox(box: HTMLElement, frame: Rect) {
 }
 
 private fun applyBoxVisibilityImmediate(box: HTMLElement, includeOutputArea: Boolean = false) {
+    val visible = isBoxVisible(box)
+    // A fade already heading where this would put the box finishes on its own; snapping it there
+    // now is what made layer changes blink instead of fade.
+    if (isFadingTo(box, visible)) return
+
     // Immediate state changes can race against prior fade-out timers; cancel those first.
     clearPendingVisibilityHide(box)
 
-    val visible = isBoxVisible(box)
     val uid = box.asDynamic().uid as? String ?: "(unknown)"
     val boxLayers = (box.asDynamic().box_layers as? String) ?: "default"
     val serverVisible = box.asDynamic().server_visible as? Boolean
@@ -4596,6 +4642,11 @@ private fun clearPendingVisibilityHide(element: HTMLElement) {
     }
 }
 
+/**
+ * Fades [element] in or out over [duration] ms. An element already showing (or already hidden) stays
+ * as it is rather than blinking, and while the fade runs [applyBoxVisibilityImmediate] leaves it
+ * alone, so the server's echoes of the same change (`visible`, an animated frame) cannot cut it short.
+ */
 private fun applyFadeVisibility(element: HTMLElement, show: Boolean, duration: Double) {
     clearPendingVisibilityHide(element)
     val uid = element.asDynamic().uid as? String ?: element.className
@@ -4609,7 +4660,16 @@ private fun applyFadeVisibility(element: HTMLElement, show: Boolean, duration: D
             "visibilityBefore" to element.style.visibility
         )
     )
-    element.style.transition = "opacity ${duration}ms ease"
+    val target = if (!show) "0" else if (element.classList.contains("box")) boxVisibleOpacity(element) else "1"
+    val wasHidden = element.style.display == "none" || element.style.visibility == "hidden"
+    val generation = ((element.asDynamic().__fadeGeneration as? Int) ?: 0) + 1
+    element.asDynamic().__fadeGeneration = generation
+    element.asDynamic().__fadeShow = show
+    element.asDynamic().__fadeUntil = window.performance.now() + duration
+    // Keep a frame transition (an active-layer switch moves boxes as they fade) alongside the fade.
+    val others = element.style.transition.split(",").map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("opacity") && it != "none" && it != "all" }
+    element.style.transition = (others + "opacity ${duration}ms ease").joinToString(", ")
     if (show) {
         if (element.classList.contains("box")) {
             element.style.display = "flex"
@@ -4618,10 +4678,12 @@ private fun applyFadeVisibility(element: HTMLElement, show: Boolean, duration: D
         }
         element.style.visibility = "visible"
         element.style.asDynamic().pointerEvents = "auto"
-        if (element.style.opacity.isBlank()) element.style.opacity = "0"
-        window.requestAnimationFrame {
-            element.style.opacity = "1"
+        if (wasHidden) {
+            // Start from transparent and let layout see it, or the browser never runs the transition.
+            element.style.opacity = "0"
+            element.getBoundingClientRect()
         }
+        element.style.opacity = target
     } else {
         element.style.opacity = "0"
         element.style.asDynamic().pointerEvents = "none"
@@ -4637,6 +4699,19 @@ private fun applyFadeVisibility(element: HTMLElement, show: Boolean, duration: D
             json("id" to uid, "handle" to hideHandle, "duration" to duration)
         )
     }
+    // Drop the opacity transition afterwards, so later changes (an offline box dimming) are not slowed.
+    window.setTimeout({
+        if (element.asDynamic().__fadeGeneration == generation) {
+            element.style.transition = element.style.transition.split(",").map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("opacity") }.joinToString(", ")
+        }
+    }, duration.toInt() + 20)
+}
+
+/** Whether [element] is part-way through [applyFadeVisibility] towards [show]. */
+private fun isFadingTo(element: HTMLElement, show: Boolean): Boolean {
+    val until = element.asDynamic().__fadeUntil as? Double ?: return false
+    return window.performance.now() < until && element.asDynamic().__fadeShow == show
 }
 
 fun updateAllBoxVisibility(animated: Boolean = false, duration: Double = 250.0) {
@@ -6273,8 +6348,11 @@ suspend fun main() {
 
         if (found != null) {
             // Add transition CSS
-            found.style.transition =
-                "transform ${set.duration}ms ease-in-out, width ${set.duration}ms ease-in-out, height ${set.duration}ms ease-in-out"
+            // Keeping any opacity fade the box is in (it moves as its layer fades in or out).
+            val fade = found.style.transition.split(",").map { it.trim() }.filter { it.startsWith("opacity") }
+            found.style.transition = (listOf(
+                "transform ${set.duration}ms ease-in-out", "width ${set.duration}ms ease-in-out", "height ${set.duration}ms ease-in-out"
+            ) + fade).joinToString(", ")
 
             // Apply new position and size
             applyFrameToBox(found, set.value)
@@ -6282,7 +6360,8 @@ suspend fun main() {
 
             // Remove transition after animation completes
             window.setTimeout({
-                found.style.transition = ""
+                found.style.transition = found.style.transition.split(",").map { it.trim() }
+                    .filter { it.startsWith("opacity") }.joinToString(", ")
                 requestConnectionGroupRebuild()
             }, set.duration.toInt())
         }
@@ -6317,35 +6396,15 @@ suspend fun main() {
                 return@put Handled.yes
             }
 
-            if (visible) {
-                clearPendingVisibilityHide(found)
-                // Fade in: set visibility first with opacity 0, then animate to 1
-                found.style.display = "flex"
-                found.style.visibility = "visible"
-                found.style.opacity = "0"
-                found.style.transition = "opacity ${duration}ms ease-in-out"
-
-                window.setTimeout({
-                    found.style.opacity = "1"
-                }, 10)
-
-                window.setTimeout({
-                    found.style.transition = ""
-                }, duration.toInt() + 10)
-            } else {
-                // Fade out: animate opacity to 0, then set visibility hidden
-                clearPendingVisibilityHide(found)
-                found.style.transition = "opacity ${duration}ms ease-in-out"
-                found.style.opacity = "0"
-
-                val hideHandle = window.setTimeout({
-                    found.style.visibility = "hidden"
-                    found.style.display = "none"
-                    found.style.transition = ""
-                    found.style.opacity = "1" // Reset for next show
-                    found.asDynamic().__visibilityHideTimeout = null
-                }, duration.toInt())
-                found.asDynamic().__visibilityHideTimeout = hideHandle
+            // The same fade the client starts itself for its own layer change, which this usually
+            // echoes: one already under way is left to finish, and a box already in the state the
+            // server names stays as it is.
+            val show = isBoxVisible(found)
+            if (!isFadingTo(found, show)) {
+                applyFadeVisibility(found, show, duration)
+                (found.getElementsByClassName("outputArea").asList().firstOrNull() as? HTMLElement)?.let {
+                    applyFadeVisibility(it, show, duration)
+                }
             }
 
             // Update connections after animation
@@ -6584,6 +6643,7 @@ suspend fun main() {
             content.appendChild(child)
         }
         attachPanToNestedArea(canvas)
+        installNestListToggle(box, nestedRoot)
         outputArea.style.visibility = "visible"
         outputArea.style.height = "auto"
         return content
@@ -6624,6 +6684,7 @@ suspend fun main() {
         }
 
         parent.unsafeCast<dynamic>().box_nested = nestedIds.toTypedArray()
+        refreshNestListIfShown(parent)
     }
 
     handlers.put("set-topology") { message, _ ->
@@ -7083,6 +7144,11 @@ suspend fun main() {
 
                 "tint" -> {
                     applyBoxTint(found, set.value)
+                }
+
+                "nest_view" -> {
+                    found.unsafeCast<dynamic>().nest_view = set.value
+                    applyPersistedNestView(found.unsafeCast<HTMLElement>())
                 }
 
                 "parentHint" -> {

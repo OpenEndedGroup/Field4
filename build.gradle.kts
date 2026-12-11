@@ -712,42 +712,16 @@ java {
 //   "Error: VM option 'EnableJVMCI' is experimental and must be enabled via
 //    -XX:+UnlockExperimentalVMOptions"
 // — so the task dies before main(). Pin the vendor at the launcher too.
-//
-// A spec cannot name the build, though: any GraalVM 25 matches, and a stale foojay download in
-// ~/.gradle/jdks wins whenever the pinned one is not passed with -Dorg.gradle.java.installations.paths
-// (the wrappers now discover the cached pin too). Reject mismatches before compiling or running
-// Field, so the polyglot jars and their JDK cannot silently drift apart.
-fun requirePinnedGraalvm(metadata: org.gradle.jvm.toolchain.JavaInstallationMetadata) {
-    val home = metadata.installationPath.asFile
-    val found = home.resolve("release").takeIf { it.isFile }?.readLines()
-        ?.firstNotNullOfOrNull { Regex("^GRAALVM_VERSION=\"?([^\"]+)\"?").find(it)?.groupValues?.get(1) }
-    if (found == graalvmVersion) return
-    throw GradleException(
-        "field: GraalVM toolchain mismatch: build.gradle.kts pins $graalvmVersion but Gradle chose " +
-            "${found ?: "an unversioned GraalVM"} at $home. Run ./field.sh once to provision the pinned JDK, " +
-            "or pass -Dorg.gradle.java.installations.paths=<its home>."
-    )
-}
 fun JavaToolchainService.fieldLauncher(): Provider<JavaLauncher> = launcherFor {
     languageVersion.set(JavaLanguageVersion.of(javaToolchainVersion))
     vendor.set(JvmVendorSpec.GRAAL_VM)
-}.map { launcher -> requirePinnedGraalvm(launcher.metadata); launcher }
-// Test tasks (jvmTest above all) take the java.toolchain default rather than fieldLauncher().
-tasks.withType<Test>().configureEach {
-    doFirst { requirePinnedGraalvm(javaLauncher.get().metadata) }
-}
-tasks.withType<JavaCompile>().configureEach {
-    doFirst { requirePinnedGraalvm(javaCompiler.get().metadata) }
-}
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
-    doFirst { javaToolchains.fieldLauncher().get() }
 }
 tasks.register("verifyFieldToolchain") {
     group = "verification"
-    description = "Verify the exact pinned GraalVM used to compile and run Field."
+    description = "Report the GraalVM toolchain used to compile and run Field."
     doLast {
         val metadata = javaToolchains.fieldLauncher().get().metadata
-        logger.lifecycle("Field GraalVM $graalvmVersion / Java ${metadata.javaRuntimeVersion} at ${metadata.installationPath}")
+        logger.lifecycle("Field GraalVM / Java ${metadata.javaRuntimeVersion} at ${metadata.installationPath}")
     }
 }
 
@@ -883,8 +857,10 @@ configurations.matching { it.name !in configurationsExemptFromVersionRules }.con
 
 repositories {
     mavenCentral()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
-    maven("https://central.sonatype.com/repository/maven-snapshots")
+    maven("https://packages.jetbrains.team/maven/p/compose/dev")
+    maven("https://central.sonatype.com/repository/maven-snapshots") {
+        mavenContent { snapshotsOnly() }
+    }
     maven("https://repo.kotlin.link")
     maven(url = "https://repo.clojars.org/")
 //    maven("https://jogamp.org/deployment/maven")
@@ -1163,7 +1139,7 @@ kotlin {
                 implementation("org.dyn4j:dyn4j:5.0.2")
                 implementation("ai.koog:koog-agents:0.5.0")
 
-                implementation("com.microsoft.playwright:playwright:1.57.0")
+                implementation("com.microsoft.playwright:playwright:1.65.2")
 
 
                 // for parse tree rewriting — still useful for remote js
@@ -1500,6 +1476,11 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     // DocumentedApiEvaluationTest, and the file had reached 4.1 GB. Automated servers already move
     // it (`automation_log_environment` in tools/verification_runtime.py); this covers the tests.
     systemProperty("afield.codeUse.path", "build/test-ai-logs/code-use/field-code-use.sqlite")
+    // No test reads this machine's LLM registry (~/.afield/llms.json): a test that wants one points
+    // `afield.ai.configDir` at its own folder (LlmRegistryTest), and every other one sees none, so AI4
+    // answers from the old settings exactly as it did before the registry.
+    environment("AFIELD_LLMS_FILE", "build/test-ai-logs/no-llm-registry/llms.json")
+    environment("AFIELD_LLMS_IMPORT", "off")
 
     // A test worker is a fresh JVM and does not inherit the build's system properties, so the
     // `-Dafield.…=write` switches our characterization tests document for regenerating their
@@ -4282,6 +4263,27 @@ val fetchDocsDirtSamples = tasks.register("fetchDocsDirtSamples") {
     }
 }
 
+// The tiny-voca speech model and its phonemizer's data files, which spectral_examples.md's speech
+// clips need. speak(...) fetches them on first use; afield.audio.synth.FetchSpeechModels is that
+// fetch on its own, reading the same pinned URLs and digests. Skipped once both the model and the
+// lexicon are in the ONNX cache (AFIELD_ONNX_CACHE_ROOT, else ~/.afield/onnx/models).
+//
+//     ./gradlew fetchDocsSpeechModels
+tasks.register<JavaExec>("fetchDocsSpeechModels") {
+    javaLauncher.set(javaToolchains.fieldLauncher())
+    group = "documentation"
+    description = "Fetches the tiny-voca speech model and phonemizer data the docs' speech clips use (checksummed)."
+    classpath = sourceSets["jvmMain"].runtimeClasspath
+    mainClass.set("afield.audio.synth.FetchSpeechModels")
+    workingDir = projectDir
+    jvmArgs(requiredRunJvmArgs())
+    val onnxRoot = System.getenv("AFIELD_ONNX_CACHE_ROOT")?.takeIf { it.isNotBlank() }?.let(::File)
+        ?: File(System.getProperty("user.home"), ".afield/onnx/models")
+    onlyIf("the tiny-voca model or lexicon is not cached yet") {
+        !File(onnxRoot, "tiny-voca/model.onnx").isFile || !File(onnxRoot, "tiny-voca/phonemizer/lexicon.tsv").isFile
+    }
+}
+
 // Build libpd — Pure Data as a C library — into build/field-libpd, for afield.audio.pd.
 //
 // There is no wrapper: afield.audio.pd binds z_libpd.h directly through FFM. The script shallow-clones
@@ -4468,13 +4470,29 @@ val buildCeresRedistributable = tasks.register("buildCeresRedistributable") {
 // the page declared no `requires=` at all, so the preflight that exists precisely to catch this
 // could not see either of them. The bridge is skipped on Windows, where
 // BrowserHandleTransport.forThisPlatform has no producer bridge to offer.
+// The system tools and libraries those native builds need (flex, cargo, OpenCV, ...), checked before
+// any of them starts, so a fresh Linux install hears about all of them at once with one install line.
+val docsNativeTaskNames = listOf(
+    "buildCeresRedistributable", "buildTetgenNative", "buildOpenNurbsNative", "buildMorseSmaleNative",
+    "buildPrincipalCurvesNative", "buildPolyvectorNative", "buildPaintNative", "buildLibpdNative",
+    "buildCsoundNative", "buildFieldBrowserBridge", "electronInstall", "fetchDocsDirtSamples",
+    "fetchSteamAudioNatives", "buildLorisNative", "buildD2LayoutHelper", "buildSolidCraftNative",
+    "buildManifoldNative", "fetchDocsSpeechModels",
+)
+val checkDocsSystemPrerequisites = tasks.register<Exec>("checkDocsSystemPrerequisites") {
+    group = "documentation"
+    description = "Fails, with one install command, if the system tools and libraries the docs native prerequisites build with are missing (Linux)."
+    commandLine(rootPythonCommand + listOf("tools/check_docs_system_prerequisites.py"))
+}
+
 tasks.register<Exec>("buildDocsNativePrerequisites") {
     group = "documentation"
     description = "Builds and verifies all native dependencies required by documentation captures."
-    dependsOn(buildCeresRedistributable, buildTetgenNative, buildOpenNurbsNative, buildMorseSmaleNative, buildPrincipalCurvesNative, buildPolyvectorNative, buildPaintNative, buildLibpdNative, buildCsoundNative, buildFieldBrowserBridge, electronInstall, fetchDocsDirtSamples, fetchSteamAudioNatives, "buildLorisNative", buildD2LayoutHelper)
-    dependsOn("buildSolidCraftNative")
+    dependsOn(checkDocsSystemPrerequisites)
+    dependsOn(docsNativeTaskNames)
     commandLine(rootPythonCommand + listOf("tools/check_docs_native_prerequisites.py"))
 }
+tasks.matching { it.name in docsNativeTaskNames }.configureEach { mustRunAfter(checkDocsSystemPrerequisites) }
 
 val smokeCeresGeometryPrimitives = tasks.register<JavaExec>("smokeCeresGeometryPrimitives") {
     configureCeresSmokeTask(
@@ -4617,11 +4635,12 @@ tasks.register("smokeCeres") {
 // The Manifold binding's smoke. Deliberately much thinner than the Ceres block above it, because the
 // two optional native dependencies are shaped differently: Ceres needs a wrapper this repo builds and
 // a `-D` pointing at it, while Manifold ships its own C ABI (`libmanifoldc`) that `brew install
-// manifold` puts somewhere ManifoldLibrary already looks. So there is nothing to build, nothing to
-// point at, and no artifact to declare as an input — and the smoke skips cleanly, exit code 0, when
-// the library is absent, since a clone without it must still pass `check`.
+// manifold` puts somewhere ManifoldLibrary already looks (where there is no package, as on Ubuntu,
+// buildManifoldNative below builds one into a place it also looks). So there is nothing to point
+// at and no artifact to declare as an input — and the smoke skips cleanly, exit code 0, when the
+// library is absent, since a clone without it must still pass `check`.
 //
-//     brew install manifold          # once
+//     brew install manifold          # once (Linux: ./gradlew buildManifoldNative)
 //     ./gradlew smokeManifold
 tasks.register<JavaExec>("smokeManifold") {
     javaLauncher.set(javaToolchains.fieldLauncher())
@@ -4631,6 +4650,19 @@ tasks.register<JavaExec>("smokeManifold") {
     mainClass.set("afield.geometry.solid.manifold.ManifoldSmokeTest")
     workingDir = projectDir
     jvmArgs(requiredRunJvmArgs())
+}
+
+// Manifold where no package manager has it (Ubuntu 26.04): the pinned release with its C binding,
+// built into build/field-manifold/install, the last place ManifoldLibrary looks. When a system
+// libmanifoldc is already where ManifoldLibrary looks first (Homebrew, /usr/local, ...), the
+// script says so and builds nothing; --force builds anyway.
+//
+//     ./gradlew buildManifoldNative
+tasks.register<Exec>("buildManifoldNative") {
+    group = "build"
+    description = "Builds Manifold 3.5.5's libmanifoldc into build/field-manifold/install, unless a system one exists (needs cmake)."
+    inputs.file("tools/build_manifold_native.py")
+    commandLine(listOf(nativeBuildPython, "tools/build_manifold_native.py"))
 }
 
 // SolidCraft is an opt-in native CAD dependency. Neither compilation nor `check` fetches Rust

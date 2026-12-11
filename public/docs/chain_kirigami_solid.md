@@ -73,10 +73,13 @@ ui.pause(10000)
 
 Every frame of that movie keeps every hinge exact, because a hinge is one shared point. The tiles
 cannot stay exactly rigid on the way, though. The box checks this directly: with every tile and
-every hinge held exactly, asking the closed sheet to open its cuts by 0.05 rad opens them by only about 1e-7, as the first panel's caption above shows, so the closed pattern is locked. The open and closed states fit together, but no rigid
-motion connects them. A real card sheet gets from one to the other by bending a little at the
-hinges and in the tiles. So each frame of the movie opens every cut a step further and holds every
-tile as close to its true shape as it will go. The middle panel's caption above gives the largest change it has to allow on the way: about 17% in one tile's edge length or corner angle, and none at either end.
+every hinge held exactly, asking the closed sheet to open its cuts by 0.05 rad opens them by only
+about 1e-7, as the first panel's caption above shows. The closed pattern is locked. The open and
+closed states fit together, but no rigid motion connects them. A real card sheet gets from one to
+the other by bending a little at the hinges and in the tiles. So each frame of the movie opens
+every cut a step further and holds every tile as close to its true shape as it will go. The middle
+panel's caption gives the largest change it has to allow on the way: about 17% in one tile's edge
+length or corner angle, and none at either end.
 
 ??? aside "What this port does differently from Choi's code"
     The constraint set (edge pairs, angle rings with π/2 corners, the square-ratio constraint, the
@@ -227,10 +230,11 @@ for ((t, states) in runs) println("t = $t: flat until strain ${100 * KirigamiPop
 // Built and launched from dev_docs/agents/transcripts/kirigami_popup.yaml.
 ```
 
-Each sheet stays flat until a critical strain: below half its threshold, no tile tilts more than the
-tenth of a degree the table shows, which is where the imperfection alone puts them. Then the tiles tilt, and the tilt keeps growing with the stretch. The thresholds in the table are 0.31%, 0.51% and 1.04% for the three thicknesses. At the threshold the stress
-curve bends to a shallower slope: once the tiles can tilt, the sheet extends more easily. Before
-the threshold the three stress curves lie on one line. The sheet is then opening in its plane,
+Each sheet stays almost flat until a critical strain. Below half its threshold, no tile tilts more
+than a tenth of a degree, the amount caused by the imperfection alone. Then the tiles tilt further
+as the sheet stretches. The thresholds in the table are 0.31%, 0.51% and 1.04% for the three
+thicknesses. At the threshold the stress curve bends to a shallower slope: once the tiles can tilt,
+the sheet extends more easily. Before the threshold the three stress curves lie on one line. The sheet is then opening in its plane,
 and the in-plane stiffness per unit cross-section does not depend on the thickness.
 
 You can see why the threshold depends on the thickness by comparing the two ways the sheet can

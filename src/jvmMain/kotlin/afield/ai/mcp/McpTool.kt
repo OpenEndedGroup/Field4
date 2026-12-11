@@ -126,7 +126,6 @@ data class McpToolResult(
                             else texts += "[resource ${r.uri}, ${r.mimeType ?: "binary"}, not shown]"
                         else -> texts += "[resource ${r.uri}]"
                     }
-                    else -> texts += "[${block.type.value} content, not shown]"
                 }
             }
             val text = texts.joinToString("\n\n")

@@ -51,8 +51,9 @@ This extends it to ForthField, Clojure, Python and Datalog, and to the AI4 tool 
 | FieldML | `Evaluator.onTopLevelLet`, `recordFieldMLLineNotes` in `FieldMLInterface.kt` | the evaluator walks the spine of top-level lets itself and reports each binding; the typed tree's `TExprLet` chain (same order) supplies the lines; the final expression is recorded when the run finishes. Launch (`launchAll`) does not record |
 | Datalog | `DatalogLineNotes`, `DatalogParser.statements` | no record: queries the box's model on the main thread (2 s timeout); rules compared by text with anonymous variables renumbered |
 
-Kotlin box code: not done. The K2 REPL compiles a box as one snippet and hands back its final value;
-per-statement values would need the source rewritten before compilation. Morpho and Nano: not done —
+Kotlin support was added after this pass: `KotlinLineNotes` records the values of top-level
+`val` and `var` declarations after a successful run. It does not record arbitrary statement values;
+the K2 REPL returns only the snippet's final value. Morpho and Nano were not covered in this pass —
 Morpho's program is a circuit description whose result is one netlist, and Nano's VM would want a
 register trace per instruction, which is a larger change than a note justifies tonight.
 

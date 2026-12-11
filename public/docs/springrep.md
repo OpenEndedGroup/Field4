@@ -73,10 +73,11 @@ Solids live inside one WebAssembly instance shared by the whole Field process; `
 one. Calls are serialised, so two boxes using springrep at once take turns.
 
 ??? aside "How the kernel gets into Field"
-    `native/field-springrep` is a small Rust crate over springrep at a pinned revision. It
-    exposes one text command per call (`block ...`, `difference 3 4`, `mesh 7 0.05`) through a
-    C ABI, built for `wasm32-unknown-unknown` by `native/field-springrep/build.sh` and vendored
-    as `src/jvmMain/resources/springrep/field_springrep.wasm` (about 3.3 MB). The JVM side hosts
+    `native/field-springrep` is a small Rust crate over springrep at a pinned revision, plus the
+    fixes in its `patches/` folder that springrep does not have yet. It exposes one text command
+    per call (`block ...`, `difference 3 4`, `mesh 7 0.05`) through a C ABI, built for
+    `wasm32-wasip1` by `native/field-springrep/build.sh` and vendored
+    as `src/jvmMain/resources/springrep/field_springrep.wasm` (about 4.4 MB). The JVM side hosts
     it in a JS + wasm GraalVM context the way [Faust](faust.md) hosts its compiler. A Rust panic
     traps the instance; Field starts a fresh one on the next call, and the solids of the old one
     are gone.
@@ -297,12 +298,12 @@ go {
 
         // Scaling: a 60 × 60 plate with N holes, cut one after another.
         fun centres(n: Int): List<Pair<Double, Double>> {
-            val k = kotlin.math.sqrt(n.toDouble()).toInt()
+            val k = sqrt(n.toDouble()).toInt()
             return (0 until n).map { i -> (-30.0 + 60.0 * (i % k + 0.5) / k) to (-30.0 + 60.0 * (i / k + 0.5) / k) }
         }
         for (n in ns) {
             val holes = centres(n)
-            val d = 24.0 / kotlin.math.sqrt(n.toDouble())
+            val d = 24.0 / sqrt(n.toDouble())
             val sr = bench(warm = 1, runs = 10) {
                 var part = Brep.extrudeRect(60, 60, 8, feature = "plate")
                 holes.forEachIndexed { i, (x, y) ->

@@ -51,7 +51,9 @@ Automatic dispatch sizing, auto-attaching/presenting pass chains and the other d
 remain declined. Explicit dispatch counts, editable values and declaration/assignment reset
 points stay visible.
 
-## Suggested sequence
+## Sequence proposed at triage
+
+This is the original plan; implementation and the subsequent adoption pass are linked above.
 
 1. Implement/check the eight previously approved families and the new approved work, excluding
    ToolPool notes (Marc will take that to the house-machine agents). Honor the named Syphon cache,

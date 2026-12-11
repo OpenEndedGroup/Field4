@@ -469,7 +469,7 @@ val seedRing =
     }
 // A window sized for where the structure ends up, not for the seed. Fitting to the seed would put
 // the whole clip against the frame edge; re-fitting per frame would make the growth invisible.
-val window = doubleArrayOf(-0.95, -0.95, 0.95, 0.95)
+val window: DoubleArray = [-0.95, -0.95, 0.95, 0.95]
 val ceiling = 3.0
 
 class Morph(
@@ -641,7 +641,7 @@ fun componentSizes(graph: PointGraph): List<Int> {
 
 // Pinned rather than fitted, because the clusters are somewhere else at t = 0 and at t = 4 s: a
 // window derived from the final frame would frame a different picture from the one the run made.
-val window = doubleArrayOf(-0.60, -0.60, 0.60, 0.60)
+val window: DoubleArray = [-0.60, -0.60, 0.60, 0.60]
 println("points outside that window: ${dynamicGraphOutsideWindow(state.points, window)}")
 
 /*

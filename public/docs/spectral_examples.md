@@ -70,7 +70,7 @@ for (i in 0 until 360) {
     if (i % 83 == 0) x += 0.95f
     if (i % 127 == 0) x -= 0.8f
     raw += x
-    eg += gammaEvents(kotlin.math.abs(x))
+    eg += gammaEvents(abs(x))
     eb += betaEvents(x)
 }
 
@@ -320,7 +320,7 @@ val minHz = 120.0
 val maxHz = 3900.0
 val freqs =
     FloatArray(numRes) { i ->
-        kotlin.math.exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
+        exp(ln(minHz) + (ln(maxHz) - ln(minHz)) * i / (numRes - 1)).toFloat()
     }
 val alphas = resonatorAlphaHeuristics(freqs, sampleRate) // per-frequency smoothing / time constant
 val hop = 256
@@ -332,7 +332,7 @@ fun ampAt(s: Int, kk: Int): Float {
     val base = s * 2 * numRes
     val re = flat[base + kk]
     val im = flat[base + numRes + kk]
-    return kotlin.math.sqrt(re * re + im * im)
+    return sqrt(re * re + im * im)
 }
 var maxA = 1e-9f
 for (s in 0 until slices) for (kk in 0 until numRes) {
@@ -747,7 +747,7 @@ value, so it never ramps up from zero when a sound starts. Here a cutoff steps e
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/tpt_filters/smoother.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static
-val steps = floatArrayOf(300f, 1200f, 600f, 2400f, 900f)
+val steps: FloatArray = [300f, 1200f, 600f, 2400f, 900f]
 fun stepped() = SamplesSignal(FloatArray(36_000) { steps[it / 6000 % steps.size] })
 
 fun control(smoother: SignalProcessor?): List<Float> {

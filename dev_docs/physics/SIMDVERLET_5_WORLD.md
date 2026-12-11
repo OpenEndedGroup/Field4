@@ -390,8 +390,8 @@ all round — is what makes a crack start somewhere and go somewhere.
   knob whose measured table is itself a test. Each is an explicit `loop { }` through `showPlane`.
   Pick it off the welcome screen, or replay the transcript.
 - `SimdVerletCollidersTest` (16 cases), `SimdVerletTearingTest` (11), `SimdVerletWindTest` (9),
-  `StrandTest` (12), `SimdVerletWorldCaptureTest` (4) in `src/jvmTest/kotlin/afield/four/physics/`
-  — 74 in the package, all green.
+  `StrandTest` (12), `SimdVerletWorldCaptureTest` (4) in `src/jvmTest/kotlin/afield/simulation/physics/`
+  — 74 in the package in the recorded run, all green at that time.
 - `SimdVerletWorldMeasurements` via `./gradlew jvmMeasurements` — the timing tables above.
 - `cloth_simdverlet_start` (transcript corpus) — the cloth this adds a world to.
 
@@ -412,5 +412,3 @@ all round — is what makes a crack start somewhere and go somewhere.
   and a sheet in the x/y plane has its normal out of the screen. That is a property of the plane
   figure, not of the model, and the fix is to pick the other projection — but it does mean a scene
   mixing an XY view with per-quad wind will look like it is doing nothing until the sheet swings.
-- **Nothing here is parallel.** `Collider` is range-safe on its own and `ColliderSet` is serial;
-  `ForceExecutor` is unused by all of it.

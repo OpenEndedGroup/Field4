@@ -213,7 +213,9 @@ lines along the bottom are critical points on the edge of the grid, where the fi
 
 ### A simulation whose topology churns
 
-Try the diagram on a field whose changes are harder to predict. This box runs a
+Try the diagram on a field whose changes are harder to predict. (For a flow that churns, the
+critical points of [the smoke simulation's velocity](vector_field_topology.md#flow-from-a-simulation)
+are another live source, read back from the GPU each time you ask.) This box runs a
 [Gray–Scott reaction](alife_examples.md) from three seed patches in its spot regime. Each spot
 grows and splits, pushing its daughters apart until spots fill the field. It records
 120 frames, 40 steps apart, and draws the diagram with its cursor at frame 70 beside the field at that frame.

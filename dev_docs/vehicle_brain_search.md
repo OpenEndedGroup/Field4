@@ -9,16 +9,19 @@ Reproduce:
 ```
 ./gradlew jvmTest --tests 'afield.simulation.agents.VehicleBrainSearchTest.fullSweep' -Dafield.vehicleBrainSweep=true --rerun
 ./gradlew jvmTest --tests 'afield.simulation.agents.VehicleBrainSearchTest.fullSweep' -Dafield.vehicleBrainSweep=immigrants --rerun
+./gradlew jvmTest --tests 'afield.simulation.agents.VehicleBrainSearchTest.fullSweep' -Dafield.vehicleBrainSweep=immigrants-mid --rerun
+./gradlew jvmTest --tests 'afield.simulation.agents.VehicleBrainSearchTest.fullSweep' -Dafield.vehicleBrainSweep=budgets --rerun
 ```
 
 Each writes `build/vehicle-brain-sweep-<mode>.txt`. Budget 300 objective calls per run, seeds 1..12,
 10 vehicles x 1500 steps per evaluation (last 500 scored).
 
 Finding: the §9 evolver setting (mu 6, lambda 12, no immigrants) and the hill climber lose to random
-sampling on the median at almost every genome size; both are bimodal (a few seeds find the best
-genomes of any arm, the rest stay on a flat ~0.1 plateau where vehicles never return to the lamp).
-mu 12, lambda 24 with immigrantRate 0.25 beats random at 8-11 of 12 seeds on every task and size
-measured (8, 44, 344 genes). Genome size is not where it flips; escaping the plateau is.
+sampling on the median in most task and genome-size combinations. On orbit, several runs cluster
+near a ~0.1 plateau while others find high-scoring genomes. Mu 12, lambda 24 with immigrantRate 0.25
+beats random in 6–12 of 12 paired seeds across the measured tasks and sizes (8, 22, 44, 112 and
+344 genes). These results suggest escaping the plateau matters; they do not isolate that mechanism
+from the other changed evolution settings.
 
 Budget sweep (orbit, 4 hidden, 100/300/1000): nothing beats random at 100; at 1000 the hill climber
 and the immigrant evolver beat it at 11/12 while the mu 6 evolver stays bimodal.

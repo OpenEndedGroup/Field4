@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-11-29T22:39:56.512Z",
+  "capturedAt": "2026-12-05T09:03:09.029Z",
   "documentName": "box_graph_demo",
   "outputs": [
     {
@@ -14,14 +14,24 @@
       "path": "outputs/0.html"
     },
     {
+      "uid": "bgdemo_bee",
+      "channel": "output",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 331,
+      "height": 40,
+      "path": "outputs/1.html"
+    },
+    {
       "uid": "bgdemo_sketch",
       "channel": "output",
       "open": true,
       "warnings": [],
       "kinds": [],
       "width": 293,
-      "height": 45,
-      "path": "outputs/1.html"
+      "height": 40,
+      "path": "outputs/2.html"
     },
     {
       "uid": "bgdemo_sibling",
@@ -31,7 +41,7 @@
       "kinds": [],
       "width": 200,
       "height": 40,
-      "path": "outputs/2.html"
+      "path": "outputs/3.html"
     }
   ]
 }

@@ -124,7 +124,7 @@ class StackSLVocabularyCoverageTest {
         val documented = (cheatsheetTokens() + vocabularyTokens()).map(::collapse).toSet()
         check(documented.size > 200) { "the documentation scrape looks broken: only ${documented.size} tokens" }
 
-        val undocumented = (stackSLDocumentableWords + stackSLTypedWords)
+        val undocumented = (stackSLDocumentableWords + stackSLTypedWords + stackSLPopulationWords + stackSLStateWords)
             .filter { collapse(it) !in documented }
             .sorted()
 

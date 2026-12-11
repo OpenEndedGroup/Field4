@@ -260,10 +260,10 @@ operations:
               "max |difference| = %.7f"
                   .format(
                       maxOf(
-                          kotlin.math.abs(cpu.min.x - bentImport.boundsMin.x),
-                          kotlin.math.abs(cpu.max.x - bentImport.boundsMax.x),
-                          kotlin.math.abs(cpu.min.y - bentImport.boundsMin.y),
-                          kotlin.math.abs(cpu.max.y - bentImport.boundsMax.y),
+                          abs(cpu.min.x - bentImport.boundsMin.x),
+                          abs(cpu.max.x - bentImport.boundsMax.x),
+                          abs(cpu.min.y - bentImport.boundsMin.y),
+                          abs(cpu.max.y - bentImport.boundsMax.y),
                       ),
                   ),
           )
@@ -272,7 +272,7 @@ operations:
           println("GltfSkinPose(\"walk\", 1f) above and read the message.")
   - create:
       box: gpu_skin
-      name: 4 - the same deformation on the GPU, no shader change
+      name: 4 - CPU-skinned deformation drawn on the GPU
       frame: { x: 40.0, y: 360.0, w: 600.0, h: 136.0 }
       properties:
         code: |
@@ -314,7 +314,7 @@ operations:
 
           val minX = (0 until out.vertexCount).minOf { out.position[it * 3] }
           val maxY = (0 until out.vertexCount).maxOf { out.position[it * 3 + 1] }
-          println("gpu skinned at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
+          println("CPU-skinned pose at t = %.2f -> tip x %.4f, top y %.4f".format(poseTime, minX, maxY))
 
           loop {
               frame()

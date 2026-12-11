@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-05T10:05:18.684Z",
+  "documentName": "rail_cube",
+  "outputs": [
+    {
+      "uid": "rail_search",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 900,
+      "height": 440,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "rail_trefoil",
+      "channel": "Rail Cube",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "rail_trefoil",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "three"
+      ],
+      "width": 760,
+      "height": 520,
+      "path": "outputs/2.html"
+    }
+  ]
+}

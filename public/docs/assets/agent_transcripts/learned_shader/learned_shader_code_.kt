@@ -46,7 +46,7 @@ frames {
         }
         ownedLab.view = requestedView
         if (animate) time += .01
-        ownedLab.time = kotlin.math.sin(time).toFloat()
+        ownedLab.time = sin(time).toFloat()
         frame()
     }
 }.end { ownedLab.close() }

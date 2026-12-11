@@ -1446,6 +1446,24 @@ private fun midPose(sampled: PointBuffer): DubinsPose {
 }
 
 
+/**
+ * Pixels at the top of the page that the desktop app's tab strip covers: pages run up under the
+ * strip's bottom band so a showing tab joins its page (electron/field-preload.js, chromeInsetTop).
+ * 0 in a browser, and in the desktop app while full screen hides the strip.
+ */
+internal fun chromeInsetTop(): Double {
+    val fieldElectron = window.asDynamic().fieldElectron ?: return 0.0
+    if (jsTypeOf(fieldElectron.chromeInsetTop) != "function") return 0.0
+    val inset = (fieldElectron.chromeInsetTop() as? Number)?.toDouble() ?: return 0.0
+    return if (inset.isFinite() && inset > 0.0) inset else 0.0
+}
+
+/** [pane] less the band the tab strip covers, so what is drawn on its top edge can be seen. */
+internal fun uncoveredRect(pane: Rect): Rect {
+    val covered = chromeInsetTop() - pane.y
+    return if (covered <= 0.0) pane else Rect(pane.x, pane.y + covered, pane.w, max(1.0, pane.h - covered))
+}
+
 class CanvasGestures(
     val launcher: (List<HTMLElement>) -> Unit,
     val executionExpansionProvider: (HTMLElement, Boolean) -> List<HTMLElement> = { box, _ -> listOf(box) }
@@ -1492,6 +1510,8 @@ class CanvasGestures(
         window.addEventListener("keyup", { event ->
             handleExecutionModifierKey(event as? KeyboardEvent ?: return@addEventListener)
         })
+        // The tab strip came or went over the page's top edge: move the edge hints with it.
+        window.addEventListener("field-chrome-inset", { requestConnectionGroupRebuild() })
     }
 
     private fun uidOrNull(box: HTMLElement): String? {
@@ -1511,12 +1531,12 @@ class CanvasGestures(
         // pane edge nearest it, where its offscreen hint goes, from its unclipped rect.
         val main = CanvasCamera.main
         val worldRects = screenRects.mapValues { (box, rect) ->
-            main.worldRect(CanvasCamera.visibleRect(box, rect) ?: edgeSliver(rect, CanvasCamera.paneOf(box).rect))
+            main.worldRect(CanvasCamera.visibleRect(box, rect) ?: edgeSliver(rect, uncoveredRect(CanvasCamera.paneOf(box).rect)))
         }
         if (CanvasCamera.isSplit) {
             cachedHintRects = screenRects.mapValues { (_, rect) -> main.worldRect(rect) }
             cachedHintViewports = boxElements.associateWith { box ->
-                val p = CanvasCamera.paneOf(box).rect
+                val p = uncoveredRect(CanvasCamera.paneOf(box).rect)
                 main.worldRect(DOMRect(p.x, p.y, p.w, p.h))
             }
         } else {
@@ -1744,8 +1764,12 @@ class CanvasGestures(
             }
 	        }
 
-	        // The visible world rect: the window, through the camera (screen = world * zoom + t).
-	        val mainViewportRect = DOMRect(-ox / mainZoom, -oy / mainZoom, vbw / mainZoom, vbh / mainZoom)
+	        // The visible world rect: the window, through the camera (screen = world * zoom + t), less
+	        // the band at the top that the desktop app's tab strip covers.
+	        val coveredTop = min(chromeInsetTop(), max(0.0, vbh - 1.0))
+	        val mainViewportRect = DOMRect(
+	            -ox / mainZoom, (coveredTop - oy) / mainZoom, vbw / mainZoom, (vbh - coveredTop) / mainZoom
+	        )
 	        currentConnectionViewportRect = mainViewportRect
 
 	        val nestedDisclosureSnapshotCache = mutableMapOf<String, NestedDisclosureSnapshot>()
@@ -1783,6 +1807,9 @@ class CanvasGestures(
                 val nestedIn = cachedBoxByUid[nestedInUid] ?: return@getOrPut null
                 val snapshot = nestedDisclosureSnapshot(nestedInUid)
                 if (!snapshot.isOpen) return@getOrPut nestedIn
+                // A nest showing its list view hides its canvas: a hidden box measures as a zero
+                // rect at the panel's corner, which drew a stray endpoint dot there.
+                if (nestedIn.asDynamic().nestListMode == true) return@getOrPut nestedIn
                 val childRect = cachedWorldRects[box] ?: return@getOrPut nestedIn
                 val viewportRect = snapshot.viewportWorldRect ?: return@getOrPut nestedIn
                 if (!rectsIntersect(childRect, viewportRect)) nestedIn else null
@@ -1943,6 +1970,8 @@ class CanvasGestures(
         cachedBoxes.forEach { box ->
             if (box.style.visibility === "hidden" || !hasRenderableFrame(box)) return@forEach
             val parentUid = box.unsafeCast<dynamic>().box_nestedIn as? String ?: return@forEach
+            // In a nest's list view its boxes are hidden, not off its edge: no hint for them.
+            if (cachedBoxByUid[parentUid]?.asDynamic()?.nestListMode == true) return@forEach
             val viewportRect = nestedDisclosureSnapshot(parentUid).viewportWorldRect ?: return@forEach
             val boxRect = cachedWorldRects[box] ?: return@forEach
             if (rectsIntersect(boxRect, viewportRect)) return@forEach

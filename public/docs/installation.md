@@ -55,6 +55,19 @@ libraries, normally present on a full desktop installation. Minimal installation
 the launcher reports missing shared libraries by name. Alpine/musl, WSL and headless desktop
 launches are not qualified platforms for this beta.
 
+Building these docs yourself, with their captures, needs more: the native libraries some pages run
+(Csound, Polyvector, the paint library) build with Flex, Bison, Rust, OpenCV, Boost, Eigen and
+libsndfile, and the Lua pages need LuaJIT. `./gradlew checkDocsSystemPrerequisites` lists whatever is
+missing and prints the command that installs it; on Ubuntu 26.04 that is
+
+```diffstatic {data-lang=bash}
+sudo apt install bison flex libboost-dev libeigen3-dev libluajit-5.1-2 libopencv-dev libsndfile1-dev rustup && rustup default stable
+```
+
+Rust comes from `rustup` because Ubuntu's own `cargo` package (Rust 1.93) is older than the 1.95
+that SolidCraft needs. Ubuntu has no Manifold package, so `./gradlew buildDocsNativePrerequisites`
+builds Manifold from source, along with the other native libraries and the speech model.
+
 A Vulkan driver is needed for **native graphics examples**, rather than for the editor itself.
 Install your distribution's Vulkan loader and the driver for your GPU. On Linux, Mesa supplies
 Intel/AMD drivers; NVIDIA users need a matching proprietary driver with Vulkan support. The
@@ -303,6 +316,10 @@ for the deliberate cross-origin exceptions and integration settings.
   `--server-only` to skip desktop bridge compilation.
 - **Missing Electron shared library**: install the library named by the launcher using your
   distribution's package manager; `--server-only` is also available.
+- **Linux Electron sandbox**. On the first desktop launch, Field checks the sandbox after
+  downloading Electron. If the user namespace probe fails and the bundled helper needs setup,
+  an interactive terminal offers to configure the helper with `sudo`. You can decline and
+  run `./field.sh --server-only` to open Field in your browser.
 - **Linux browser GPU problems**: the desktop uses Chromium's normal backend selection.
   `FIELD_ELECTRON_ANGLE_VULKAN=1` explicitly requests its optional Vulkan backend; unset it
   for ordinary desktop use. Field's native Vulkan renderer is configured separately.

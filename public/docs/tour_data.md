@@ -136,7 +136,9 @@ of them with the same summary panel as `stats`:
 ```
 
 [Field Probes](field_probes.md) has the whole particle system, and `fieldStats`, which computes
-the same statistics on the GPU and hands them back to the shader.
+the same statistics on the GPU and hands them back to the shader. In a StackSL slot those
+statistics are single words: `input length .>p75` is 1 for the fastest quarter of the particles
+([Population statistics](stacksl_examples.md#population-statistics)).
 
 ## Where to go from here
 

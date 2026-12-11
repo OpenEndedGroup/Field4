@@ -1,6 +1,6 @@
 # RTP-MIDI / AppleMIDI in Field
 
-Source: `src/jvmMain/kotlin/afield/rtpmidi/` — `RtpMidiCodec.kt` (wire formats),
+Source: `src/jvmMain/kotlin/afield/io/midi/rtp/` — `RtpMidiCodec.kt` (wire formats),
 `RtpMidiSession.kt` (sockets, session state machine), `RtpMidiBox.kt` (`Box.rtpMidi`, per-port
 registry, per-box keyed callbacks dispatched on the Runloop). User page: `public/docs/rtp_midi.md`.
 Demo: `public/docs/assets/rtp_midi_demo/`.

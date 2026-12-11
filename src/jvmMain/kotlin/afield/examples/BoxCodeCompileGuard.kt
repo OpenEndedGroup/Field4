@@ -1,6 +1,8 @@
 package afield.examples
 
 import afield.app.server.thisSessionInfo
+import afield.geometry.solid.manifold.ManifoldLibrary
+import afield.math.optimization.ceres.CeresNativeLibrary
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -42,6 +44,14 @@ object BoxCodeCompileGuard {
         "morpho_circuit_search" to "independent boxes; morpho_search_adder held the Runloop 30 s at load ~135",
     )
 
+    // These transcripts also have independent boxes. Execute them here when their
+    // optional native library is present, and retain compile coverage on a fresh checkout.
+    private val optionalNativeLibrary = mapOf(
+        "photo_to_solid_chain" to ManifoldLibrary,
+        "physical_piano" to CeresNativeLibrary,
+        "support_free_printing" to ManifoldLibrary,
+    )
+
     @JvmStatic
     fun main(args: Array<String>) {
         // As in DemoTranscriptExecSmokeTest: nothing here pumps the first-thread run loop.
@@ -73,11 +83,16 @@ object BoxCodeCompileGuard {
                 // KOTLINJS transcript's code is Kotlin/JS against the browser API (onStart, THREE,
                 // Tone), and an EXECUTE transcript may read types or values an earlier box defines
                 // only when evaluated (shared_kotlin_garden, the DataFrame plugin's generated schema).
-                when (name) {
-                    in COMPILE_ONLY_HERE -> DemoTranscriptExecSmokeTest.runCompileOnlyDemo(yaml, name, failures)
-                    in DemoTranscriptExecSmokeTest.COMPILE_ONLY -> DemoTranscriptExecSmokeTest.runCompileOnlyDemo(yaml, name, failures)
-                    in DemoTranscriptExecSmokeTest.EXECUTE -> DemoTranscriptExecSmokeTest.runExecuteDemo(yaml, name, failures)
-                    in DemoTranscriptExecSmokeTest.KOTLINJS -> DemoTranscriptExecSmokeTest.runKotlinJsDemo(yaml, name, failures)
+                val missingLibrary = optionalNativeLibrary[name]?.takeUnless { it.isAvailable }
+                when {
+                    missingLibrary != null -> {
+                        println("[compile] $name: optional ${missingLibrary.title} library is unavailable")
+                        DemoTranscriptExecSmokeTest.runCompileOnlyDemo(yaml, name, failures)
+                    }
+                    name in COMPILE_ONLY_HERE -> DemoTranscriptExecSmokeTest.runCompileOnlyDemo(yaml, name, failures)
+                    name in DemoTranscriptExecSmokeTest.COMPILE_ONLY -> DemoTranscriptExecSmokeTest.runCompileOnlyDemo(yaml, name, failures)
+                    name in DemoTranscriptExecSmokeTest.EXECUTE -> DemoTranscriptExecSmokeTest.runExecuteDemo(yaml, name, failures)
+                    name in DemoTranscriptExecSmokeTest.KOTLINJS -> DemoTranscriptExecSmokeTest.runKotlinJsDemo(yaml, name, failures)
                     else -> failures.add("$name: UNCLASSIFIED — add to EXECUTE or COMPILE_ONLY in DemoTranscriptExecSmokeTest")
                 }
             } catch (t: Throwable) {

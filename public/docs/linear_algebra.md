@@ -919,7 +919,7 @@ val gridLines =
 
 // While ε² < 0 the curve closes after t = 2π / √(-ε²), so draw one whole period. Past that the
 // series runs off the frame, and t up to ±6 is plenty to show the shape.
-fun halfSpan(k: Double) = if (k < 0) kotlin.math.min(Math.PI / kotlin.math.sqrt(-k), 6.0) else 6.0
+fun halfSpan(k: Double) = if (k < 0) min(Math.PI / sqrt(-k), 6.0) else 6.0
 
 fun draw(k: Double, phase: Double) {
     val w = Hypercomplexd(0.9, 0.5, k)
@@ -990,7 +990,7 @@ fun draw(k: Double, phase: Double) {
 val started = AnimationClock.nowSeconds()
 loop {
     val t = AnimationClock.nowSeconds() - started
-    val k = -kotlin.math.cos(2 * Math.PI * t / 10.0) // -1 → +1 → -1 every ten seconds
+    val k = -cos(2 * Math.PI * t / 10.0) // -1 → +1 → -1 every ten seconds
     draw(k, (t / 2.5) % 1.0) // the dot goes once round every 2.5 seconds
 }
 ```
@@ -1071,7 +1071,7 @@ fun path(points: List<Vec4>, ox: Double) =
             fline {
                 moveTo(at(a))
                 lineTo(at(b))
-                color = vec(0.6 + 0.4 * c, 0.65 - 0.25 * kotlin.math.abs(c), 0.6 - 0.4 * c, 0.95)
+                color = vec(0.6 + 0.4 * c, 0.65 - 0.25 * abs(c), 0.6 - 0.4 * c, 0.95)
                 thickness = 1.8
             }
         }
@@ -1080,11 +1080,11 @@ val ts = (0..240).map { it * 2 * Math.PI / 240 }
 val angles = (0..6).map { it * Math.PI / 6 } // u = cos θ·i + sin θ·j, a unit "imaginary"
 
 val quaternion = angles.flatMap { th ->
-    val u = Quat(kotlin.math.cos(th).toFloat(), kotlin.math.sin(th).toFloat(), 0f, 0f)
+    val u = Quat(cos(th).toFloat(), sin(th).toFloat(), 0f, 0f)
     path(ts.map { quatExp(u, it).let { q -> vec(q.w, q.x, q.y, q.z) } }, 0.0)
 }
 val bicomplex = angles.flatMap { th ->
-    val u = vec(0.0, kotlin.math.cos(th), kotlin.math.sin(th), 0.0)
+    val u = vec(0.0, cos(th), sin(th), 0.0)
     path(ts.map { biExp(u, it) }, 230.0)
 }
 
@@ -1135,7 +1135,7 @@ fun panel(kappa: Double, ox: Double): List<FLine> {
     val ts = (0..160).map { it * 2 * Math.PI / 160 }
     return (0..6).flatMap { step ->
         val th = step * Math.PI / 6
-        val u = vec(0.0, kotlin.math.cos(th), kotlin.math.sin(th), 0.0)
+        val u = vec(0.0, cos(th), sin(th), 0.0)
         ts.map { exp(u, it, kappa) }
             .zipWithNext()
             .filter { (a, _) -> a.length() < 3.5 }
@@ -1145,7 +1145,7 @@ fun panel(kappa: Double, ox: Double): List<FLine> {
                 fline {
                     moveTo(at(a))
                     lineTo(at(b))
-                    color = vec(0.6 + 0.4 * c, 0.65 - 0.25 * kotlin.math.abs(c), 0.6 - 0.4 * c, 0.95)
+                    color = vec(0.6 + 0.4 * c, 0.65 - 0.25 * abs(c), 0.6 - 0.4 * c, 0.95)
                     thickness = 1.6
                 }
             }
@@ -1178,7 +1178,7 @@ fun bar(kappa: Double) = [
 val started = AnimationClock.nowSeconds()
 loop {
     val t = AnimationClock.nowSeconds() - started
-    val kappa = -kotlin.math.cos(2 * Math.PI * t / 10.0) // -1 → +1 → -1 every ten seconds
+    val kappa = -cos(2 * Math.PI * t / 10.0) // -1 → +1 → -1 every ten seconds
     lines(
         border,
         *(panel(kappa, 0.0) + bar(kappa)).toTypedArray(),

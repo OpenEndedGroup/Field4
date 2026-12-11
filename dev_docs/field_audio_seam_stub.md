@@ -2,12 +2,9 @@
 
 `afield.audio.ai` talks to a *separate process*: the Python service in
 `services/field-audio-ai`, a git submodule with its own worker virtual environments, reached over
-HTTP and one WebSocket at `http://127.0.0.1:8765` by default. On this machine, checked rather than
-assumed: there is no `.venv` at the submodule root, and `worker-environments/analysis` and
-`worker-environments/audiocraft` each contain only `README.md`, `adapter.py`,
-`model-revisions.json`, `pyproject.toml` and `uv.lock` — no environment. Installing one means
-downloading models. So for most of the life of this codebase, on most machines, **every code path
-past the WAV renderers has been unrunnable and untested.**
+HTTP and one WebSocket at `http://127.0.0.1:8765` by default. At the time of this investigation,
+the worker environments were not installed on this machine, so the real service could not be used
+to exercise these paths. Installing workers can require downloading models.
 
 `src/jvmTest/kotlin/afield/audio/ai/FieldAudioServiceStub.kt` is the answer:
 a Ktor/Netty server on an ephemeral loopback port that speaks enough of the protocol to drive the
@@ -187,7 +184,7 @@ has never been seen to fail proves something about itself and nothing about the 
    done, so `allOf` keeps waiting for every future long after one has failed. A box got no result and
    no error, indefinitely. Found only because the test took **65.5 s** — `assertFails` had swallowed
    the `TimeoutException` from `get(60, SECONDS)`. Each leg now reports its own failure directly.
-   The test asserts an elapsed-time floor so a timeout can never read as a pass again.
+   The test asserts an elapsed-time ceiling so a timeout can never read as a pass again.
 2. **Nothing ever closed a progress socket or stopped an abandoned poll.**
    `analyzeRenderedAudio` discarded the `CompletableFuture<WebSocket>` that `watch` returns, and
    cancelled nothing on failure. Red as `condition was still false after 5000 ms:

@@ -1,5 +1,7 @@
 package afield.media.vision
 
+import afield.math.statistics.sortedQuantile
+import afield.math.statistics.QuantileMethod
 import afield.document.graph.Box
 import afield.graphics.vulkan.Renderer
 import afield.media.reconstruction.ReconstructionCapture
@@ -37,7 +39,7 @@ expect:
  * Artifacts: build/portable-optical-flow/{translation,wiggle,advection}.png and measurements.json.
  */
 object PortableOpticalFlowSmoke {
-    private fun percentile(sorted: List<Float>,q: Double)=sorted[((sorted.size-1)*q).toInt()]
+    private fun percentile(sorted: List<Float>,q: Double)=sortedQuantile(sorted.size,q,QuantileMethod.LOWER) { sorted[it].toDouble() }.toFloat()
     private fun summary(errors: List<Float>): JSONObject { val s=errors.sorted()
         return JSONObject().put("samples",s.size).put("median",percentile(s,.5)).put("p95",percentile(s,.95))
             .put("max",s.last()).put("fractionOver1px",s.count { it>1f }.toDouble()/s.size) }

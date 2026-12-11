@@ -92,9 +92,9 @@ say so: `gyro` leaves every group of new faces coplanar with the source face it 
 
 **`realize(...)`.** `RealizationConstruction` builds coordinates from combinatorics alone.
 `SpectralRealization` uses the three eigenvectors of the vertex graph Laplacian with the smallest
-non-zero eigenvalues, optionally projected to the unit sphere. For a vertex-transitive graph those
-three modes span one degenerate eigenspace and the embedding *is* the symmetric solid; otherwise it
-is a good starting point, and the KDoc says that rather than claiming a finished object.
+non-zero eigenvalues, optionally projected to the unit sphere. It recovers symmetric embeddings for
+the tested examples where the relevant low eigenspace is three-dimensional; vertex transitivity
+alone does not ensure that. Otherwise it provides a starting point rather than a finished object.
 
 **`relax(...)`.** A run is a `RelaxationPlan`: a list of named, immutable `RealizationConstraint`
 values, a least-squares configuration, and an optional gauge. The families are `edge-length`,
@@ -120,8 +120,8 @@ freedom. That covers every Conway operator over a Platonic seed. Nothing is guar
 non-convex, self-intersecting, higher-genus or non-3-connected input; the run returns `converged`
 plus the diagnostics and expects the caller to look. `kkC` is the worked counter-example for the two
 iterations here: neither finds its canonical form, and the library reports the failure rather than
-returning a smoothed lie. `relaxWithCeres` does reach it, and that took a change of *objective* rather
-than a better solver — see the roadmap section below.
+returning a smoothed lie. `relaxWithCeres` reaches a very small numerical residual, but the measured
+`kkC` result self-intersects; see the roadmap section below.
 
 Because the canonical form is determined by the *combinatorics*, a starting embedding the iteration
 cannot use is not by itself a reason to fail. When an attempt diverges or plateaus above
@@ -192,8 +192,8 @@ consecutive pairs. So a wrong derivation shows up as a wrong published count rat
 nobody checked, and the tests assert exactly those counts, `V - E + F - C = 0` for all four, and the
 number of polygons round an edge against the last entry of each Schläfli symbol.
 
-This is also where the rank-3 assumptions get audited. An edge of a 4-polytope belongs to three or
-four polygons, never two, so `validate(checkManifold = true)` must *reject* a tesseract — and does.
+This is also where the rank-3 assumptions get audited. An edge of these rank-4 seeds belongs to
+three or more polygons rather than two, so `validate(checkManifold = true)` rejects a tesseract.
 `Polytope4` refuses a rank-3 topology in its own constructor. `PolyhedralObject`, by contrast, is
 deliberately rank-agnostic — its `init` checks only that a realization has one coordinate per vertex
 and that no attribute names a foreign element, so a rank-4 topology wraps up in one quite happily.
@@ -252,7 +252,8 @@ constant within an orbit exactly when the embedding is canonical.
 
 Try `"gD"`, `"ktC"`, `"bD"`, `"sD"`, `"dkD"`, `"tI"`, `"eC"`. `"kkC"` is the honest failure for this
 box, which canonicalizes: the diagnostics stay large and the run reports `max iterations`. Send the
-same expression through `relaxWithCeres` and it comes out exact.
+same expression through `relaxWithCeres` and the residual becomes small, but the measured result
+self-intersects as described below.
 
 ### `polytope_conway_demo.yaml`
 
@@ -398,8 +399,8 @@ Not done, and deliberately left:
 `kkC` *was* the standing reminder that item 3 is not finished as a guarantee: a 3-connected planar
 graph has a canonical form, and neither implemented iteration finds this one. The second of the two
 suggested fixes — a proper second-order solve on the tangency conditions — now works.
-`PolyhedralObject.relaxWithCeres(RelaxationPlan.canonicalConditions())` reaches `kkC` and `kkD`
-exactly (tangency spread `1e-8`, 12 iterations, 6 ms against `relax`'s 1507 ms and non-convergence)
+`PolyhedralObject.relaxWithCeres(RelaxationPlan.canonicalConditions())` reaches a tangency spread
+around `1e-8` for `kkC` and `kkD` (12 iterations, 6 ms against `relax`'s 1507 ms and non-convergence)
 and brings `kkT`, `kkO` and `kkI` to spread `1e-4`, where `canonicalize()` leaves all of them worse
 than the seed it started from.
 

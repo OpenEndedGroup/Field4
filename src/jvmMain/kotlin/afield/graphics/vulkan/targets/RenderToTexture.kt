@@ -1,5 +1,6 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.util.graphicsFieldStatsProducers
 import afield.graphics.vulkan.device.BarrierRecorder
 import afield.graphics.vulkan.device.BarrierBatchState
 import afield.graphics.texture.endImageBarrierBatch
@@ -151,6 +152,35 @@ data class RTTParameters(
      */
     var exportDmaBuf: Boolean = false
 )
+
+/**
+ * Render [targets] in order into [command], the one loop through which a [RenderToTexture] may carry
+ * its post-render transitions into the next pass (see [BarrierBatchState]). Each RenderToTexture is
+ * granted the carry; before any other kind of target, and when the loop ends, a carried batch is
+ * issued, because those may record raw `vkCmd…` calls the batch cannot see. A subclass that
+ * overrides `render` (a DLSS or NR output dispatching its own work, say) counts as another kind.
+ */
+internal fun renderTargetsCarrying(command: CommandBuffer, targets: Iterable<Target>, index: Int) {
+    val cmd = command.vkCommandBuffer.address()
+    try {
+        for (t in targets) {
+            if (t is RenderToTexture && rendersAsBasePass.get(t.javaClass)) BarrierBatchState.grantCarry(cmd)
+            else BarrierBatchState.flushCarried(cmd)
+            t.render(command, index)
+        }
+    } finally {
+        BarrierBatchState.revokeCarry()
+    }
+    BarrierBatchState.flushCarried(cmd)
+}
+
+/** Whether a RenderToTexture class renders through [RenderToTexture.render] itself, or a wrapper that only calls it. */
+internal val rendersAsBasePass = object : ClassValue<Boolean>() {
+    override fun computeValue(type: Class<*>): Boolean =
+        type.getMethod("render", CommandBuffer::class.java, Int::class.javaPrimitiveType).declaringClass.let {
+            it == RenderToTexture::class.java || it == FrameCadencedPingPongRenderToTexture::class.java
+        }
+}
 
 /**
  * An offscreen target holding one set of color attachments, any number of them, which its modules
@@ -1458,21 +1488,27 @@ open class RenderToTexture(
     }
 
     override fun render(command: CommandBuffer, index: Int) {
+        // First thing, so that nothing this pass renders inherits the grant.
+        val mayCarry = BarrierBatchState.takeCarryGrant(command.vkCommandBuffer.address())
         val probe = if (profileGpu) gpuProbe ?: GpuPassProbe(renderer, debugName).also { gpuProbe = it } else null
         val active = probe?.takeIf { it.begin(command, profileGpuStatistics) }
         CPUSpan.time(cpuTotal) {
             try {
-                recordRender(command, index, active)
+                recordRender(command, index, active, mayCarry)
             } catch (t: Throwable) {
                 // A throw between a batch's begin and end must not leave it open on this thread.
                 abandonImageBarrierBatches(command.vkCommandBuffer)
                 throw t
             }
         }
-        active?.end(command)
+        if (active != null) {
+            // The closing timestamp is a raw command; it belongs after this pass's transitions.
+            BarrierBatchState.flushCarried(command.vkCommandBuffer.address())
+            active.end(command)
+        }
     }
 
-    private fun recordRender(command: CommandBuffer, index: Int, probe: GpuPassProbe?) {
+    private fun recordRender(command: CommandBuffer, index: Int, probe: GpuPassProbe?, mayCarry: Boolean) {
         beforeRender(index)
         MemoryStack.stackPush().use { stack ->
             // COLOR subresource range for mip 0 ONLY (we don't touch other mips during the attachment phase)
@@ -1647,11 +1683,7 @@ open class RenderToTexture(
             }
 
             CPUSpan.time(cpuDependencies) {
-                modules.values.forEach { mp ->
-                    mp.current.before.values.forEach { target ->
-                        target.render(command, index)
-                    }
-                }
+                modules.values.forEach { mp -> renderTargetsCarrying(command, mp.current.before.values, index) }
             }
 
             CPUSpan.time(cpuMeshPrepare) {
@@ -1667,7 +1699,7 @@ open class RenderToTexture(
                             throw MissingRefException(afield.graphics.vulkan.buffers.unassignedMemberMessage(it))
                         }
                     }
-                    mp.current.before.values.forEach { it.render(command, index) }
+                    renderTargetsCarrying(command, mp.current.before.values, index)
                 }
             }
 
@@ -1699,6 +1731,21 @@ open class RenderToTexture(
                         prepareDraw(meshGpuDrawKeys.getOrPut(name) { "mesh:$name" })
                 }
             }
+
+            // Statistics blocks the pass's vertex, fragment, mesh and task shaders record into: reset
+            // before the pass and reduced after it, since a dispatch cannot go inside one.
+            val statsProducers = graphicsFieldStatsProducers(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            statsProducers.forEach { it.beforeGraphicsProducer(command, renderer) }
+            // State blocks the pass's shaders keep per-invocation state in: their frame number brought up to date
+            // outside the pass, where a buffer update can go.
+            val invocationStates = afield.graphics.vulkan.util.invocationStatesIn(
+                modules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys } +
+                    meshModules.values.map { it.current }.filter { it.valid && it.enabled }.map { it.parameters to it.uniforms.keys }
+            )
+            invocationStates.forEach { it.beforeUse(command, renderer, rowWidth = width) }
 
             CPUSpan.time(cpuDraw) {
                 probe?.beginStatistics(command)
@@ -1734,6 +1781,8 @@ open class RenderToTexture(
                 command.flushDeferredGraphicsHostReadBarriers()
                 probe?.endStatistics(command)
             }
+            statsProducers.forEach { it.afterGraphicsProducer(command, renderer) }
+            invocationStates.forEach { it.afterUse(renderer, graphics = true) }
 
             CPUSpan.time(cpuFinish) {
                 // --- Automatic color mipmap recompute (if requested & supported) ---
@@ -1805,7 +1854,7 @@ open class RenderToTexture(
                     depthLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
                 }
                 // Held, when carrying is on, so the next pass's pre-render transitions join this call.
-                postBatch?.let { endImageBarrierBatch(it, carry = true) }
+                postBatch?.let { endImageBarrierBatch(it, carry = mayCarry) }
 
                 recordPendingFileSaves(command)
             }

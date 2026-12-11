@@ -2,13 +2,13 @@
 
 ## Open it
 
-`gpu_state.yaml`, in this directory, is an operation transcript: three boxes — a renderer, a compute
+`dev_docs/agents/transcripts/gpu_state.yaml` is an operation transcript: three boxes — a renderer, a compute
 box, and a draw box. Replay it into a fresh document with
 
 ```bash
 python3 tools/field_backdoor.py --port 9483 --graphics-context \
-  --command "transcript write gpustate --file dev_docs/agents/transcripts/gpu_state.yaml" \
-  --command "transcript run gpustate"
+  --command "macro write gpustate --file dev_docs/agents/transcripts/gpu_state.yaml" \
+  --command "macro run gpustate"
 ```
 
 or, in a running Field, paste the file into a macro and run it. It opens a window and draws 40,000

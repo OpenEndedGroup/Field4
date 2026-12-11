@@ -1680,10 +1680,12 @@ try {
   document.body.appendChild(launcher);
   for (let i = 0; i < 5; i++) window.notify(`toast ${i}`, `toast-${i}`);
   await delay(350);
-  const live = toasts();
+  // Newest first: toast 4 is leftmost, toast 1 rightmost (toast 0 overflowed).
+  const live = toasts().sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
   const rects = live.map(node => node.getBoundingClientRect());
   const guide = launcher.getBoundingClientRect();
-  const horizontal = rects.length === 4 && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 2) &&
+  const newestLeft = live.map(node => node.textContent).join() === "toast 4,toast 3,toast 2,toast 1";
+  const horizontal = rects.length === 4 && newestLeft && rects.every(rect => Math.abs(rect.bottom - rects[0].bottom) < 2) &&
     rects.every((rect, i) => i === 0 || rect.left >= rects[i - 1].right + 3);
   const clearsGuide = rects.every(rect => !overlaps(rect, guide));
   const editor = document.createElement("div");
@@ -1704,7 +1706,7 @@ try {
   if (originalLauncher) originalLauncher.id = oldId;
   window.restackNotifyBubbles();
   await delay(100);
-  const result = { count: live.length, horizontal, clearsGuide, aboveToast, wrapOk, errors };
+  const result = { count: live.length, newestLeft, horizontal, clearsGuide, aboveToast, wrapOk, errors };
   result.ok = horizontal && clearsGuide && aboveToast && wrapOk && errors.length === 0;
   return result;
 } finally {
@@ -4126,10 +4128,10 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
     timeout_text = str(timeout)
     return [
         UiRegression(
-            id="welcome-local-ai",
-            description="Local AI settings retain drafts through refresh and provider switches, validate the model, and report an unreachable server.",
+            id="llms-page",
+            description="The LLMs page offers each use registrations of its kind, its form shows each kind's fields, and Welcome shows the registry's pickers in place of the old provider form; nothing is saved.",
             commands=[
-                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/welcome-local-ai.js"), "--timeout", pw_timeout]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/llms-page.js"), "--timeout", pw_timeout]),
             ],
             screenshot=shell_join(["screenshot-window", "{screenshot}", "--timeout", pw_timeout]),
         ),
@@ -4529,6 +4531,23 @@ def tests(files: dict[str, Path], *, port: int, timeout: float) -> list[UiRegres
                 "sleep 0.5",
                 shell_join(["run", "@last", "--timeout", timeout_text]),
                 shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/println-adjacent-lines.js"), "--timeout", pw_timeout]),
+            ],
+            screenshot=shell_join(["screenshot-editor", "@last", "{screenshot}", "--no-pan", "--timeout", pw_timeout]),
+        ),
+        UiRegression(
+            id="println-moved-lines",
+            description="After a box is rewritten and run again, println output sits under the lines that print now, no panel from the previous run remains, and a panel stays under its line when a line is typed above it and it resizes.",
+            commands=[
+                "new-box --name PrintlnMovedLines",
+                shell_join(["set", "@last", "code", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines-before.kt")]),
+                "editor-open @last --property code",
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                "sleep 0.5",
+                shell_join(["set", "@last", "code", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines.kt")]),
+                "sleep 0.5",
+                shell_join(["run", "@last", "--timeout", timeout_text]),
+                shell_join(["page-eval", "--body", "--file", str(TOOLS_ROOT / "ui_regressions/println-moved-lines.js"), "--timeout", pw_timeout]),
             ],
             screenshot=shell_join(["screenshot-editor", "@last", "{screenshot}", "--no-pan", "--timeout", pw_timeout]),
         ),

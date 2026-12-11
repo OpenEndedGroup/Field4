@@ -1,0 +1,134 @@
+name: smoke_flow_topology
+description: >
+  The topology of Box of Smoke's velocity field. A renderer, a smoke box that builds a
+  ShaderSmokeSystem and publishes it as the prop `smoke` (as in box_of_smoke), and a topology box
+  beneath it that lets the plume rise, reads the velocity back with `smoke.readFlow()` at three
+  moments, runs VectorFieldTopology.compute on each and draws the critical points and separatrices
+  over the density; a fourth panel is the velocity before the pressure projection. Requires a
+  GPU/Vulkan window.
+docs:
+  - page: afield_four_graphics.md
+    why: "Its Box of Smoke section points to the topology of the plume."
+  - page: vector_field_topology.md
+    why: "The section on a simulated flow is captured from this document's topology box."
+operations:
+  - create:
+      box: sft_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          // once: re-running this box keeps the existing window and renderer
+          once.renderer {
+              window = Window("Smoke flow topology", initialDimensions = Rect(80.0, 80.0, 512.0, 768.0))
+              Renderer(window)
+          }
+          println("renderer ready")
+          // the frame loop runs as this box's coroutine; stopping the box stops rendering
+          start(renderer::run)
+  - create:
+      box: sft_smoke
+      name: box of smoke
+      frame: { x: 340.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          /*
+          Smoke rising in a closed box. Every frame the velocity is carried along by itself,
+          pushed up by heat and down by the smoke's weight, and then made divergence-free by
+          a pressure solve: the Jacobi sweeps find the pressure whose gradient cancels every
+          cell's net inflow or outflow. Turn the sweeps down to 0 and the smoke stops
+          behaving like a fluid: nothing pushes back, so it piles up instead of rolling.
+          The grid is 256 x 384 cells, half the window's pixels on each side.
+          */
+          prop<ShaderSmokeSystem>(smoke) = ShaderSmokeSystem() {
+              width = 256
+              height = 384
+              pressureIterations = 40
+          }
+
+          // this installs the editable velocity step in this box's fragment tab
+          smoke.installInto()
+
+          slider("pressure sweeps", min = 0.0, max = 200.0, step = 1.0, initialValue = 40.0) {
+              smoke.settings.pressureIterations = it.toInt()
+          }
+          slider("buoyancy", min = 0.0, max = 0.05, step = 0.001, initialValue = 0.012) {
+              smoke.settings.buoyancy = it.toFloat()
+          }
+          slider("vorticity confinement", min = 0.0, max = 1.0, step = 0.01, initialValue = 0.25) {
+              smoke.settings.vorticity = it.toFloat()
+          }
+          // 0 smoke, 1 density, 2 temperature, 3 velocity, 4 pressure, 5 divergence, 6 curl
+          slider("view", min = 0.0, max = 6.0, step = 1.0, initialValue = 0.0) {
+              smoke.settings.view = SmokeView.entries[it.toInt()]
+          }
+  - create:
+      box: sft_topology
+      name: topology of the plume
+      frame: { x: 340.0, y: 160.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.geometry.topology.vectorfield.*
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+
+          /*
+          The skeleton of the smoke's flow. The velocity is read back from the GPU as an image,
+          one pixel per cell, blurred, and VectorFieldTopology finds where it stops and the
+          separatrices between those points. Three moments of the projected flow as the plume rises, then
+          the same last moment before the pressure solve, which still has sources and sinks.
+          */
+
+          fun panel(s: SmokeFlow): Pair<String, Img> {
+              // the raw grid is full of cell-sized eddies; blurred, only the rolls of the plume remain
+              val raw = VectorFieldTopology.compute(s.flow, minStrength = 0.03).criticalPoints.size
+              val topology =
+                  VectorFieldTopology.compute(s.flow.gaussianBlur(3.0), minStrength = 0.01, maxLength = 400.0, minSpeed = 0.05)
+              val counts = topology.criticalPoints.groupingBy { it.type }.eachCount()
+              println(
+                  "frame ${s.frame} ${if (s.projected) "projected" else "before projection"}: " +
+                      "${topology.criticalPoints.size} points $counts (raw $raw), ${topology.separatrices.size} separatrices, " +
+                      "readback %.1f ms + %.1f ms".format(s.gpuMillis, s.convertMillis),
+              )
+              val smoke =
+                  Img.generateRGB(s.flow.width, s.flow.height) { x, y ->
+                      val d = s.density.at(x, y)
+                      val g = 0.6f * d / (0.4f + d)
+                      Triple(g, g, g)
+                  }
+              val lines =
+                  topology.streamlines(spacing = 8.0, length = 12.0, minSpeed = 0.05) +
+                      topology.toFLines() +
+                      topology.criticalPointsFLine(4.0)
+              // a caption longer than about 32 characters is cut off under a 512-pixel panel
+              val n = topology.criticalPoints.size
+              val label = if (s.projected) "frame ${s.frame}: $n points / $raw raw" else "frame ${s.frame} pre-solve: $n points"
+              return label to smoke.drawFLines(lines, scale = 2.0)
+          }
+
+          frames {
+              val reads = mutableListOf<SmokeFlow>()
+              for (wait in [100, 100, 200]) {
+                  repeat(wait) { frame() }
+                  reads += smoke.readFlow().await()
+                  println("read frame ${reads.last().frame}")
+              }
+              reads += smoke.readFlow(projected = false).await()
+              // the analysis takes seconds per frame, so it runs off the frame loop
+              val panels = withContext(Dispatchers.Default) { reads.map { panel(it) } }
+              showImgGrid(*panels.toTypedArray(), columns = 4, cellSide = 512)
+          }
+  - connect: { parent: sft_renderer, child: sft_smoke }
+  - connect: { parent: sft_smoke, child: sft_topology }
+  - launch: { box: sft_renderer, property: code, strand: renderer }  # renderer first — it owns the loop
+  - await: {}
+  - launch: { box: sft_smoke, property: code }
+  - await: {}
+  - launch: { box: sft_topology, property: code }
+  - await: {}
