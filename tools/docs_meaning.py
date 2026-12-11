@@ -311,6 +311,10 @@ def add_meaning(graph: Any, repo_root: Path, cache_dir: Path, backend: str, *, s
             if score < floor:
                 break
             a, b = sorted((key, other))
+            # A transcript always reads like the page it documents; that says nothing new.
+            attached = {kind for pair in ((a, b), (b, a)) for kind in graph.edges.get(pair, {}).get("kinds", {})}
+            if attached & {"documents", "opens"}:
+                continue
             if "similar" not in graph.edges.get((a, b), {}).get("kinds", {}):   # one edge per pair, whichever end found it
                 graph.edge(a, b, "similar")
                 graph.edges[(a, b)]["similarity"] = round(score, 3)
