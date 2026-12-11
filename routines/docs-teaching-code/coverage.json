@@ -55,6 +55,12 @@
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
     },
+    "public/docs/animation_time_model.md": {
+      "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
+      "reviewed": "2026-12-12",
+      "edited": false,
+      "note": "Reviewed both default-math-import changes. Live checks measured a 1.5-second edited stop and nine versus two generator crossings, with the defaults matching the retained media."
+    },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
       "reviewed": "2026-12-10",
@@ -66,6 +72,12 @@
       "reviewed": "2026-12-10",
       "edited": true,
       "note": "Ran the panel exclusion fence with both channel choices and drove the Nesting list capture from the revised transcript."
+    },
+    "public/docs/interpolants_examples.md": {
+      "blob": "c49eaac4f68ca1cd116b5fad0d120ac464e74db8",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Reviewed both changed bodies. Default Plotly traces matched exactly; edited cadence and step counts took effect. Recaptured and inspected both published stills."
     },
     "public/docs/pinwheel_calculator.md": {
       "blob": "30b79bc212e0aeff42e5ddf05e693ce482eb73e4",
