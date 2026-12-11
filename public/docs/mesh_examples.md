@@ -494,6 +494,11 @@ add up to less than 180°. The barycentric masses add up to 13.43929, the surfac
 row of `L` sums to zero within 1.11e-15. The smoother on the right uses the same weighting rule
 on the noisy mesh. It takes away the fine noise and keeps the broad lumps.
 
+In the flat plane the same operator's boundary-value problem can be solved without a mesh:
+[Walk on Spheres](walk_on_spheres.md) estimates the solution of Laplace's equation at any point
+inside a set of FLines from random walks, and its page compares it with the mesh and grid
+solvers.
+
 ## Decimate to a budget, and know the price
 
 `decimate(targetTriangles)` is quadric-error-metric edge collapse: each vertex accumulates the
