@@ -72,4 +72,12 @@ class Briggs8087Test {
         val (s8, _) = Briggs8087.sinCos(1.0, 8)
         assertTrue(abs(s8 - sin(1.0)) < 0.01)
     }
+
+    /** The page's three figures draw: a background and ink in each. */
+    @Test
+    fun figuresDraw() {
+        assertTrue(Briggs8087.trace(0.73, 16).staircase(shown = 10).size > 20)
+        assertTrue(Briggs8087.errorCurve(maxStages = 8, samples = 4).size > 5)
+        assertTrue(Briggs8087.rotationDrawing(1.0, shown = 6, stages = 24).size > 5)
+    }
 }
