@@ -190,6 +190,93 @@ display(
 )
 ```
 
+## From a mix back to pat
+
+The loop above ends with you revising the code by ear. `patTranscribeSong` writes the revision's
+starting point for you: it hears a mix of drums, bass and chords and returns one `pat(...)` per part,
+on a sixteen-step grid, ready to paste into a box and keep editing. It generalises `patTranscribe`,
+which reads one monophonic line and refuses chords.
+
+It does not separate sources. It fits one grid from the tempo, then asks each step a few narrow
+questions a mix can still answer:
+
+- did energy arrive below 75 Hz? That is a kick.
+- did noise arrive between 1 and 4 kHz, much brighter there than above 7 kHz? That is a snare.
+- did noise arrive above 7 kHz? That is a hat.
+- what is the strongest spectral peak between D2 and A3 in a low-passed copy? That is the bass note.
+
+Each bar's chroma is matched against the 24 major and minor triads for the chord, and the whole
+window's chroma against the Krumhansl key profiles for the key. Each part is shortened with
+`patCondense` and comes back with the voice that plays it.
+
+This box renders a known five-part song with `patSongPart`, transcribes the mix without being told
+the tempo, and draws the song as written above the song as heard.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/audio_render_analysis/song_round_trip.png" capture="box" open-outputs="true" wait="2" padding="16" timeout="180" w="1120" h="900" name="song-round-trip" alt="Piano roll lanes of kick, snare, hat, bass and chords as written, above the same five lanes as transcribed from the rendered mix"}
+val kick = "bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~"
+val snare = "~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"
+val hat = "~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~"
+val written = [
+    patSongPart("kick", [kick, kick]),
+    patSongPart("snare", [snare, snare]),
+    patSongPart("hat", [hat, hat]),
+    patSongPart("bass", ["43 ~ ~ 43 ~ ~ 46 ~ 48 ~ ~ 48 ~ ~ 46 ~", "41 ~ ~ 41 ~ ~ 45 ~ 48 ~ ~ 48 ~ ~ 45 ~"]),
+    patSongPart("chords", ["[60,64,67]", "[65,69,72]"]),
+]
+// Two bars at 120 BPM, with 50 ms of silence in front so the grid has to be found.
+val mix = FloatArray(2205) + patRenderSongParts(written.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
+val song = patTranscribeSong(mix)
+
+val lanes = written.flatMap { w -> [w.name to w.pattern, "→ heard" to song.part(w.name).pattern] }
+showPatRollOf(*lanes.toTypedArray(), title = "written, then heard", subtitle = song.describe().lines().first(), cycles = 2)
+println(song.code)
+```
+
+The box prints the code it would hand you:
+
+```diffstatic {data-lang=kotlin}
+// 119.8 BPM, C major, 2 bar(s): C F
+val kick = pat("bd ~!7 bd ~ bd ~!5")
+val snare = pat("sd(2,16,4)") with cutoff(1800)
+val hat = pat("hh(4,16,2)")
+val bass = pat("<[43(k4) 46(1,4,2) 48(k4) 46(1,4,2)] [41(k4) 45(1,4,2) 48(k4) 45(1,4,2)]>") with cutoff(500) with gain(0.6)
+val chords = pat("<[60,64,67] [65,69,72]>") with gain(0.25)
+val song = kick.stack(snare.stack(hat.stack(bass.stack(chords))))
+// cps = 0.4993 (one cycle is one bar)
+```
+
+Paste it into a box, add `showPatAudio(song, cycles = 2, cps = 0.5)`, and it plays. Every event of
+every part matches the song that made the mix. `PatSongTranscriptionTest` checks this step by step,
+part by part.
+
+`patTranscribeSongWindows(audio, windowSeconds = 4.0)` transcribes each window on its own. When the
+song changes, so does the code: a kick on every eighth turns `bd ~!7 bd ~ bd ~!5` into `[bd ~]*8`,
+and an A minor pad turns the chord line into `[69,72,76]`. The windows are offline buffers, not a
+microphone. Nothing here listens live yet.
+
+### What fails on real drums
+
+Measured on real recordings, not on Field's own voices:
+
+| Material | Kick | Snare | Hat | Bass | Chords |
+| --- | --- | --- | --- | --- | --- |
+| Dirt `bd`/`sd`/`hh` samples under a synth bass and pad | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| `pat-dirt-study.wav` above, tempo given (192 BPM) | 0.96 | 1.00 | recall 0.26 | — | — |
+
+Figures are note-level F, with step-exact matching.
+
+- **Dense hats are missed.** In the study file a hat sounds on every step, and each one rises out of
+  the last one's tail. Three in four stay below the threshold. The hats that are found are all real.
+- **The tempo can be wrong, and then everything is wrong.** Without a tempo, the study file reads
+  as 120 BPM against a true 96 (or 192). The tempo prior favours 120, and 120 is neither a half nor a double of 96,
+  so no part survives. Pass `bpm =` when you know the tempo.
+- **Bar 1 is wherever the grid starts.** Downbeats are not detected, so a transcription can begin
+  on beat 3.
+- **A pitched snare body can read as a bass note.** Lead lines, swing and anything that is not a
+  triad are not attempted.
+
+Every one of these limits is also listed in `song.warnings`.
+
 ## See also
 
 - [Beat and pitch analysis](audio_ai_analysis.md)

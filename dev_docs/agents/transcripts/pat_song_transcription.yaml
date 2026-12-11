@@ -1,0 +1,74 @@
+name: pat_song_transcription
+description: >
+  Song to pattern: a five-part mix (kick, snare, hat, bass, chords) rendered from pat notation, heard
+  back by patTranscribeSong as drums, bass, chords, key and tempo, and written out as stacked pat code
+  that plays and keeps editing. A third box re-transcribes window by window, so the code rewrites
+  itself when the song changes.
+docs:
+  - page: audio_render_analysis.md
+    why: "The 'From a mix back to pat' section explains the method, the round trip and what fails on real drums."
+operations:
+  - create:
+      box: song_known
+      name: 1 · a known five-part song, rendered and played
+      frame: { x: 40.0, y: 40.0, w: 460.0, h: 100.0 }
+      properties:
+        code: |
+          val kick = "bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~"
+          val snare = "~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"
+          val hat = "~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~"
+          val parts = [
+              patSongPart("kick", [kick, kick]),
+              patSongPart("snare", [snare, snare]),
+              patSongPart("hat", [hat, hat]),
+              patSongPart("bass", ["43 ~ ~ 43 ~ ~ 46 ~ 48 ~ ~ 48 ~ ~ 46 ~", "41 ~ ~ 41 ~ ~ 45 ~ 48 ~ ~ 48 ~ ~ 45 ~"]),
+              patSongPart("chords", ["[60,64,67]", "[65,69,72]"]),
+          ]
+          // 120 BPM, one cycle per bar.
+          val mix = patRenderSongParts(parts.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
+          display("mix", afield.audio.engine.WavFloatArrayWriter.encodeStereo16(mix, mix, PatSoundDocs.SR, normalizePeak = 0.9f))
+          showPatRollOf(*parts.map { it.name to it.pattern }.toTypedArray(), title = "the song as written", cycles = 2, channel = "written")
+  - create:
+      box: song_heard
+      name: 2 · heard back as pat — tempo, drums, bass, chords, key
+      frame: { x: 560.0, y: 40.0, w: 460.0, h: 100.0 }
+      properties:
+        code: |
+          val kick = "bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~"
+          val snare = "~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"
+          val hat = "~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~"
+          val written = [
+              patSongPart("kick", [kick, kick]),
+              patSongPart("snare", [snare, snare]),
+              patSongPart("hat", [hat, hat]),
+              patSongPart("bass", ["43 ~ ~ 43 ~ ~ 46 ~ 48 ~ ~ 48 ~ ~ 46 ~", "41 ~ ~ 41 ~ ~ 45 ~ 48 ~ ~ 48 ~ ~ 45 ~"]),
+              patSongPart("chords", ["[60,64,67]", "[65,69,72]"]),
+          ]
+          // A little silence in front, and no tempo given: the transcriber finds both.
+          val mix = FloatArray(2205) + patRenderSongParts(written.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
+          val song = patTranscribeSong(mix)
+          println(song.code)
+          song.warnings.forEach { println("! $it") }
+          for (w in written) println(patScoreSongPart(w.name, w.events, song.part(w.name).events).describe())
+          showPatRollOf(*song.parts.map { it.name to it.pattern }.toTypedArray(), title = "the song as heard", cycles = song.bars, channel = "heard")
+          val again = patRenderSong(song)
+          display("played back", afield.audio.engine.WavFloatArrayWriter.encodeStereo16(again, again, PatSoundDocs.SR, normalizePeak = 0.9f))
+  - create:
+      box: song_changes
+      name: 3 · the song changes, the code rewrites itself
+      frame: { x: 1080.0, y: 40.0, w: 460.0, h: 100.0 }
+      properties:
+        code: |
+          fun song(kick: String, chord: String): List<PatSongPart> = [
+              patSongPart("kick", [kick]),
+              patSongPart("snare", ["~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"]),
+              patSongPart("hat", ["~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~"]),
+              patSongPart("bass", ["43 ~ ~ 43 ~ ~ 46 ~ 48 ~ ~ 48 ~ ~ 46 ~"]),
+              patSongPart("chords", [chord]),
+          ]
+          fun render(parts: List<PatSongPart>) = patRenderSongParts(parts.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
+          val first = render(song("bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~", "[60,64,67]"))
+          val second = render(song("bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~", "[69,72,76]"))
+          // Four seconds a window: each window is transcribed on its own, as a live listener would.
+          val windows = patTranscribeSongWindows(first + second, windowSeconds = 4.0, bpm = 120.0)
+          for ((i, w) in windows.withIndex()) println("── window ${i + 1}\n${w.code}")

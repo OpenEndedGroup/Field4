@@ -105,6 +105,8 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // audio_render_analysis.md: render a five-part pat song, transcribe the mix, rewrite per window; pure CPU.
+        "pat_song_transcription",
         // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
         "busy_beaver",
         // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.

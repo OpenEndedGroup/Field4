@@ -3750,6 +3750,15 @@ Walkthrough: [Render Field music, then analyse it](audio_render_analysis.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/audio_render_analysis/metadata.edn)
 
+### pat_song_transcription
+
+**Song to pattern.** A five-part song written with `patSongPart` is rendered to one mix, heard back by
+`patTranscribeSong` as tempo, drums, bass, chords and key, and printed as stacked `pat` code that plays
+and keeps editing. The third box re-transcribes window by window, and the code changes when the song does.
+Walkthrough: [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+
+[Open →](offline.html?file=assets/agent_transcripts/pat_song_transcription/metadata.edn)
+
 ### loris_partial_explorer
 
 Analyze the committed public-domain film dialogue, follow native-worker status, inspect irregular
