@@ -41,9 +41,12 @@ const val INVOCATION_STATE_INCLUDE_NAME = "fieldState"
 /** The register names a GLSL shader asks for, from its `fieldStateGet(name)` and `fieldStateSet(name, v)`. */
 private val glslStateNameUse = Regex("""(?<!define )\bfieldState(?:Get|Set)\(\s*([A-Za-z_][A-Za-z0-9_]*)""")
 
-/** The register names [glsl] uses through `fieldStateGet(name)` and `fieldStateSet(name, v)`, in order. */
+private val glslComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/""")
+
+/** The register names [glsl] uses through `fieldStateGet(name)` and `fieldStateSet(name, v)`, in order,
+ * outside comments. */
 fun glslStateNames(glsl: String): Set<String> =
-    glslStateNameUse.findAll(glsl).map { it.groupValues[1] }.toCollection(LinkedHashSet())
+    glslStateNameUse.findAll(glslComment.replace(glsl, " ")).map { it.groupValues[1] }.toCollection(LinkedHashSet())
 
 /** The slot a plain GLSL shader of [stage] holds its named registers under, beside StackSL's `stack.auto` slots. */
 fun glslStateSlot(stage: ShaderKind?): String =
@@ -211,8 +214,9 @@ class ShaderInvocationState(
         for (name in names) {
             val r = register(slot, name)
             if (r == null) {
+                val message = registersExhaustedMessage(slot)
                 registersRolledBack(slot)
-                throw IllegalStateException(registersExhaustedMessage(slot))
+                throw IllegalStateException(message)
             }
             out[name] = r
         }

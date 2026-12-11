@@ -79,7 +79,7 @@ class GlslInvocationStateTest {
     fun `names are found in uses, not in the include's own defines`() {
         assertEquals(
             setOf("a", "b"),
-            glslStateNames("#define fieldStateGet(name) x\nvec4 p = fieldStateGet(a); fieldStateSet( b, p); fieldStateGet(a);")
+            glslStateNames("#define fieldStateGet(name) x\n// fieldStateGet(c)\n/* fieldStateSet(d, v) */\nvec4 p = fieldStateGet(a); fieldStateSet( b, p); fieldStateGet(a);")
         )
     }
 

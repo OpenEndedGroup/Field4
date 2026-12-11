@@ -1738,11 +1738,11 @@ a glow that fades after it was last fast:
 // ... in main(), after moving the particle:
 float smoothed = mix(fieldStateGet(smoothed).x, speed, 1.0 / 60.0);
 fieldStateSet(smoothed, vec4(smoothed));
-float glow = speed > 0.6 ? 1.0 : fieldStateGet(glow).x * 0.97;
+float glow = speed > 0.45 ? 1.0 : fieldStateGet(glow).x * 0.97;
 fieldStateSet(glow, vec4(glow));
 ```
 
-The box makes the block as before, `stateHere(capacity = N, registers = 2)`, one register for each
+The box makes the block as before, `stateHere(capacity = 500_000, registers = 2)`, one register for each
 name. Names are found in the shader's text when the module builds and handed registers from the
 same pool the box's `stack.auto` slots draw on, so a shader and a slot never collide, and running
 out names every holder. A stage keeps its registers by name across edits, like a slot. The values

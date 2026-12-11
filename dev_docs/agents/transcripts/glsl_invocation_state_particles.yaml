@@ -94,7 +94,7 @@ operations:
               float smoothed = mix(fieldStateGet(smoothed).x, speed, 1.0 / 60.0);
               fieldStateSet(smoothed, vec4(smoothed));
               // A glow that is full while the particle is fast and fades over half a second after.
-              float glow = speed > 0.6 ? 1.0 : fieldStateGet(glow).x * 0.97;
+              float glow = speed > 0.45 ? 1.0 : fieldStateGet(glow).x * 0.97;
               fieldStateSet(glow, vec4(glow));
 
               pc.speeds.a[i] = vec4(palette(speed), 1.0);
@@ -105,7 +105,7 @@ operations:
 
           // Before computeModuleHere: the two names the shader keeps, smoothed and glow, take one
           // register each, 40 bytes a particle a register, 38 MiB.
-          stateHere(capacity = N, registers = 2)
+          stateHere(capacity = 500_000, registers = 2)
 
           val particles = defaultBuffer { size = N.vec4s }.buffer
           val speeds = defaultBuffer { size = N.vec4s }.buffer
