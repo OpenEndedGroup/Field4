@@ -6,6 +6,65 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: 1d75a310c0..0ff538f40c -->
+### Walk on Spheres on the GPU, and from a mix back to a pattern
+
+*10–11 December 2026*
+
+- **Walk on Spheres**: Laplace's equation solved by random walks, drawn one walk at a time, then
+  per pixel on the GPU, with a boundary you edit in the drawing layer. [Walk on Spheres](walk_on_spheres.md).
+- **From a mix back to pat**: take a rendered track apart into a Pat pattern, with the cases
+  that work and the ones that fail. [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+- **The 8087 takes a logarithm**: the coprocessor's shift-and-add method, worked through
+  beside the emulators. [The 8087 takes a logarithm](manchester_baby.md#the-8087-takes-a-logarithm).
+- The [Map of the docs](docs_map.md) gains a meaning layer that places pages by what they say.
+
+<!-- changelog: 78ca8ead23..7ec48e8a99 -->
+### The Manchester Baby, running in a box
+
+*10 December 2026*
+
+- **The Manchester Baby**: a Field-native emulator of the 1948 machine, running its first
+  program on a CRT you can watch, with a trace of where each value came from. [The Manchester Baby](manchester_baby.md).
+- **An 8080 and the Altair terminal**: an Intel 8080 core with a serial terminal, and an Altair
+  hello world. [An 8080 and the Altair terminal](manchester_baby.md#an-8080-and-the-altair-terminal).
+- Nested Workshop is easier to edit live.
+
+<!-- changelog: 84f010d6f8..67ad45dd60 -->
+### A renderer on each GPU, and state that lasts between frames
+
+*8–10 December 2026*
+
+- **Multi-GPU**: a renderer on each card, chosen by index or UUID, buffers mirrored between
+  cards, direct displays and windows on a chosen X screen, a 10-bit swapchain, and a stereo
+  particle wall with one card per eye. [Multi-GPU](multi_gpu.md).
+- **State from frame to frame in StackSL**: per-invocation values that carry over, with latch,
+  follow, age and rising. [State from frame to frame](stacksl_examples.md#state-from-frame-to-frame).
+
+<!-- changelog: 155b57bd03..7cef0eb49a -->
+### Busy beavers, support-free printing and explainable clustering
+
+*8 December 2026*
+
+- **Busy Beavers**: write a Turing machine down, run the five-state champion's 47 million steps,
+  and zoom into one nobody can settle. [Busy Beavers](busy_beaver.md).
+- **Printing without supports**: trim a Manifold solid's layers so flared walls lean back far
+  enough to print. [Printing without supports](manifold.md#printing-without-supports).
+- **v-Means**: clustering by sector, with exact threshold intervals that explain each cluster.
+  [Explainable clustering: v-Means](spatial_geometry_examples.md#explainable-clustering-v-means).
+- **A RectSL scene as a code key**, blended like any other code. [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene-as-a-code-key).
+
+<!-- changelog: fb690aefcd..2d06372e8f -->
+### A million settling particles, and shader code keys
+
+*6–7 December 2026*
+
+- **A million particles** driven by StackSL population words, which now settle with a sample,
+  a half-life and a deadband, and work in vertex, fragment, mesh and task shaders.
+  [A million particles](stacksl_examples.md#a-million-particles).
+- **A shader's GLSL as a code key**: keyframe blends GLSL as a fourth code language, with a
+  MIX mode on the GPU. [A shader's GLSL as a code key](keyframer_examples.md#a-shaders-glsl-as-a-code-key).
+
 <!-- changelog: b681f9de73..723e969ce5 -->
 ### Recovering a solid's program, and shaded relief in 3D
 
