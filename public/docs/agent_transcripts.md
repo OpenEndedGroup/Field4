@@ -86,6 +86,15 @@ Kotlin is compiled on every build.
 These build and run headless: no window, no GPU. Open one to get the code in front of you, then run
 its box to see the output (a plot, an inline value thumbnail, a printed line).
 
+### pat_song_transcription
+
+**Song to pattern.** A five-part song written with `patSongPart` is rendered to one mix, heard back by
+`patTranscribeSong` as tempo, drums, bass, chords and key, and printed as stacked `pat` code that plays
+and keeps editing. The third box re-transcribes window by window, and the code changes when the song does.
+Walkthrough: [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+
+[Open →](offline.html?file=assets/agent_transcripts/pat_song_transcription/metadata.edn)
+
 ### adaptive_distribution_feedback
 
 Compare quantile errors with fixed controls and with feedback after an input shift.
@@ -104,6 +113,15 @@ See [Busy Beavers](busy_beaver.md).
 ![The five-state busy beaver champion's whole run as two tall pictures, a widening pale triangle of 1s over time in steps and in macro moves](assets/busy_beaver/bb5.png)
 
 [Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
+
+### intel_8087_logarithm
+
+**How the Intel 8087 takes a logarithm.** Briggs's pseudo-division on a 64-bit fixed-point
+mantissa: a convergence staircase with a slider, the table of ln(1 + 2^-k), the error with and
+without the rational correction, and the same shift-and-add loop rotating a vector for sine and
+cosine. See [The 8087 takes a logarithm](manchester_baby.md#the-8087-takes-a-logarithm).
+
+[Open →](offline.html?file=assets/agent_transcripts/intel_8087_logarithm/metadata.edn)
 
 ### manchester_baby
 
@@ -6365,6 +6383,8 @@ GPUs (chosen by UUID) under X; see
 [Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye).
 
 - The link between the cards: [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink).
+- Particles on one GPU: [`stacksl_population_particles`](#stacksl_population_particles) (a
+  million, coloured by rank) and [`cuda_particles`](#cuda_particles) (moved by a CUDA kernel).
 
 [Open →](offline.html?file=assets/agent_transcripts/stereo_particle_wall/metadata.edn)
 
@@ -6384,6 +6404,19 @@ walks through it.
 <video controls muted loop playsinline preload="metadata" src="assets/stacksl/population-particles.mp4" style="max-width:100%;height:auto" aria-label="The same million particles drawn twice side by side, drifting with six vortices. On the left they are coloured by speed, from orange where they are slowest through blue to cream where they are fastest; on the right they are dim grey, and white wherever the left picture is cream. As the vortices crowd together the cream and the white spread from about a fifth of the square to nearly half, and draw back a little as they part"></video>
 
 [Open →](offline.html?file=assets/agent_transcripts/stacksl_population_particles/metadata.edn)
+
+### glsl_invocation_state_particles
+
+**Half a million particles that remember their own speed, in plain GLSL.** Three boxes: a renderer,
+a compute box with a `stateHere` block whose shader includes `fieldState` and keeps two values per
+particle with `fieldStateGet(name)` and `fieldStateSet(name, v)`, and a draw box beneath it that
+draws them twice. On the left each particle is coloured by its speed this frame; on the right by the
+speed it has smoothed over the last second, with a white glow that fades for half a second after it
+was last fast. Edit either line of state in the compute shader and re-run the box: the names keep
+their registers, so the picture carries on from where it was.
+[From plain GLSL](stacksl_examples.md#from-plain-glsl) walks through it.
+
+[Open →](offline.html?file=assets/agent_transcripts/glsl_invocation_state_particles/metadata.edn)
 
 ## Graphics building blocks
 
@@ -6410,6 +6443,14 @@ this same box *given* that parent, which is how the
 context, and one triangle arrives.
 
 ![A right triangle filling a native Vulkan window against black, filled with a smooth interpolated gradient from deep blue at its lower-left corner to green at its upper-right](assets/afield_four_graphics/00-traditional-triangle.png)
+
+### walk_on_spheres_gpu
+
+**A grid-free Laplace solve, refining every frame.** A renderer, a box whose fragment shader runs a
+few random walks per pixel into a float ping-pong target, and a box that shows the running mean.
+See [Walk on Spheres](walk_on_spheres.md#on-the-gpu).
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_gpu/metadata.edn)
 
 ### variable_width_strokes_gpu
 

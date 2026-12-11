@@ -497,6 +497,7 @@ ratio of **0.80** and a largest-blob share of **0.008**; the two labyrinth prese
 features with ratios of **2.5** and **2.4** and largest shares of **0.64** and **0.45**. Three times
 less round, and dominated by one connected structure. The `holes` preset is the inverse morphology and
 reads as a single blob at 0.78 coverage with a ratio of **90**.
+
 To follow the spots of a run as they are born and split, frame by frame, see
 [Tracking features through time](topology_tracking.md#a-simulation-whose-topology-churns).
 
@@ -3475,5 +3476,4 @@ Implementation and parameter details for the helpers used above:
   [`seed`](reference/alife.md#alife-continuous-kt--leniacreature--seed).
 - The catalogue lifeform: [`LeniaPresets`](reference/alife.md#alife-continuous-kt-leniapresets) —
   [`orbium`](reference/alife.md#alife-continuous-kt--leniapresets--orbium).
-
 - Growing and advancing bonded bodies: [`BondedWorld`](reference/simulation.md#alife-bonded-kt-bondedworld), [`BondedWorld.grow`](reference/simulation.md#alife-bonded-kt--bondedworld--grow), [`BondedWorld.run`](reference/simulation.md#alife-bonded-kt--bondedworld--run), [`BondedWorld.centroid`](reference/simulation.md#alife-bonded-kt--bondedworld--centroid).

@@ -52,6 +52,7 @@ val assembleImagingSources = tasks.register<Sync>("assembleImagingSources") {
         include("afield/media/image/imaging_filters.kt")
         include("afield/media/image/imaging_simd.kt")
         include("afield/media/image/util/PngEncoder.kt")
+        include("afield/math/statistics/quantiles.kt")  // imaging.kt clips by sortedQuantile (51aad0c6f4)
     }
 }
 

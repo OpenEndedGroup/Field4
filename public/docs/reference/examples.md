@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1359) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1369) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -1925,7 +1925,7 @@ Example demonstrating the usage of ImageReducer utility class.
 
 [<code class="highlight"><span class="k">object</span> <span class="nc">InvocationStateGpuSmoke</span></code>](source/jvmMain/afield/examples/four/InvocationStateGpuSmoke/#L41)
 
-StackSL state words on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
+StackSL state words, and plain GLSL's `fieldStateGet` / `fieldStateSet`, on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by two compute modules that share one `stateHere` block and both run every frame, through a scripted input level.
 
 | Declaration | Summary |
 | --- | --- |

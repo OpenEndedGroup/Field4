@@ -201,9 +201,8 @@ fitted recordings. Use the stored 768-dimensional vectors for retrieval or cross
 distance. The worker fixes eigenvector signs so an identical cached request has an identical view,
 but rotations of a newly fitted corpus still have no semantic name.
 
-See also the [general audio visualizers](visualizers.md#speech-embedding-phase-portraits) and
-[beat and pitch analysis](audio_ai_analysis.md).
-
 ## See also
 
-For short regions of other sounds, compare [short-time spectral spaces](audio_ai_spectral_embeddings.md).
+Compare short regions of other sounds with [short-time spectral spaces](audio_ai_spectral_embeddings.md).
+See also the [audio visualizers](visualizers.md#speech-embedding-phase-portraits) and
+[beat and pitch analysis](audio_ai_analysis.md).

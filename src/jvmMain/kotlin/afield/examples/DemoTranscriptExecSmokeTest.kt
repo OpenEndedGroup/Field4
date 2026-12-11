@@ -105,8 +105,12 @@ object DemoTranscriptExecSmokeTest {
 
     /** Pure-compute demos that are safe to run to completion headless. */
     internal val EXECUTE = setOf(
+        // audio_render_analysis.md: render a five-part pat song, transcribe the mix, rewrite per window; pure CPU.
+        "pat_song_transcription",
         // busy_beaver.md: Turing-machine champions, the accelerated BB(5) run and its history; pure CPU.
         "busy_beaver",
+        // manchester_baby.md, The 8087 takes a logarithm: Briggs8087 pseudo-division, its error curve and CORDIC rotation; pure CPU.
+        "intel_8087_logarithm",
         // manchester_baby.md: the SSEM core assembles, runs and draws its CRT store; pure CPU.
         "manchester_baby",
         // pinwheel_calculator.md: register model and FLine drawing of a pinwheel calculator; pure CPU.
@@ -1011,10 +1015,16 @@ object DemoTranscriptExecSmokeTest {
         "keyframe_rectsl_scene",
         // A child draw box beneath `agent_graphics_context`; captured by fline_examples.md (graphics context).
         "variable_width_strokes_gpu",
+        // Walk on Spheres: its own renderer parent, a float ping-pong target and a view box;
+        // captured by walk_on_spheres.md. WalkOnSpheresTest covers the CPU solver without a GPU.
+        "walk_on_spheres_gpu",
         // A million particles coloured by StackSL population words, in their own Window + Renderer; its
         // pixels are the `stacksl-population-particles` video in stacksl_examples.md. StackSLPopulationTest
         // covers the words and the fieldStats passes without a GPU.
         "stacksl_population_particles",
+        // Half a million particles keeping per-particle state from plain GLSL (fieldStateGet/Set) in their
+        // own Window + Renderer; GlslInvocationStateTest and four.invocation-state.gpu cover it without it.
+        "glsl_invocation_state_particles",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.

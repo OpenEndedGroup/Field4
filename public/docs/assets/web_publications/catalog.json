@@ -3103,6 +3103,38 @@
         "public/docs/assets/agent_transcripts/inertial_movement/movement_playground_code_.kt": "1fd4ae7075c2ab84ba53087554241818eae887b5cceb8aac940acdcb44299ec6"
       }
     },
+    "assets/agent_transcripts/intel_8087_logarithm/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-11T11:56:54.450Z",
+      "channels": 6,
+      "file": "assets/web_publications/intel_8087_logarithm/document/metadata.edn",
+      "files": {
+        "assets/web_publications/intel_8087_logarithm/document/metadata.edn": "bd9de75c8e9f9c8f26d9e5cfb86e6673a3916169f00ef93c11bb6710f7144930",
+        "assets/web_publications/intel_8087_logarithm/document/outputs.json": "67b55bf22530dae9464392cb42372a7efcda0c75b8ec142bd05fd146cf27c633",
+        "assets/web_publications/intel_8087_logarithm/outputs/0.html": "135342a7efd67ee39ef0359912b532c352fa40e81a891fb1171399e604e8d2f9",
+        "assets/web_publications/intel_8087_logarithm/outputs/1.html": "f6675b57a4c66d299f7d681996864d187846bcf0faa5823e820db3095ae38a5d",
+        "assets/web_publications/intel_8087_logarithm/outputs/2.html": "11b70bd274ff9343ae3e5d3b1cf8c75367a9c29d7cd7082929a2360a88ea31a0",
+        "assets/web_publications/intel_8087_logarithm/outputs/3.html": "5a61fec51e39fdadd9208060c50347fb3e3dd5b27f2930f26cea7eda5823374f",
+        "assets/web_publications/intel_8087_logarithm/outputs/4.html": "4043bed81433ad74addf0941f35e28dff1abfd6ddc97e202fe96959f03ff1963",
+        "assets/web_publications/intel_8087_logarithm/outputs/5.html": "70cdf82c1f2d72765d1f8944326bc073035ae9c7f79a73d5c5e1fbd8198a18e9"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/intel_8087_logarithm/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/intel_8087_logarithm.yaml": "ac981597d6d7fd10cfa92f288fa09de3cfe0133c4e675d300a2bca6d8909c726",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/briggs_error_code_.kt": "dd19aca1bf9a7aa6c16c3fea66f1b026f24bcac45c47971907e311b4741d3692",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/briggs_staircase_code_.kt": "19c2e800a69b3e49018f4afda311082d39f98994279c5fa2c1da94e752a7129d",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/briggs_table_code_.kt": "ef7a0531c855ba7f08c4f5a49ce8f02426f9014a6ddb7dc6f02334edf5d084ab",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/cordic_rotation_code_.kt": "0e69d7c4fca690d44a68deb07ed7a0a2731b3fa2bab4a9f7dc05ccece89acf7e",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/guides/manchester_baby-shift-add-and-look-up.md": "6b8e38cbf345544fd940f83f29da7987e686b4b8bc9099d46bf61a6e081c3604",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/guides/manchester_baby-the-rational-step.md": "5cdf356caf18b817ea1634918890345635ca770c3fdded63781cbbd24412bcbe",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/guides/manchester_baby-the-same-loop-turned-sideways.md": "ac71733c05e48ea7bb33c3509fa7d961326c4c3e3a04e58e7e8fdf87851ae321",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/guides/manchester_baby-the-table.md": "9d73b5e9545d56567cdc578514a29d6d4f5a80a24f324ba5f4931f47409eb981",
+        "public/docs/assets/agent_transcripts/intel_8087_logarithm/metadata.edn": "420e44bba70ba1a7ea8a3fc09084251937cde539d6d869357a3668b6537b31cf"
+      }
+    },
     "assets/agent_transcripts/interaction_nets_lambda/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-04T20:24:17.059Z",
@@ -4808,6 +4840,35 @@
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/pat_fn_fit_code_.kt": "99ac015055efaea0913a2164b24c8f716e00f6f6d17f4e82daa3afdd2cebf11c",
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/pat_fn_inspect_code_.kt": "d958e117bb02382b07b9e802e5844097bba2763e993800342b668408ef527f59",
         "public/docs/assets/agent_transcripts/pat_fn_graph_fit/pat_fn_permute_code_.kt": "cb306718def196ce623380d2a2c52c05028ae3bf74de089f4033a8317c323d1b"
+      }
+    },
+    "assets/agent_transcripts/pat_song_transcription/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-11T11:56:49.592Z",
+      "channels": 6,
+      "file": "assets/web_publications/pat_song_transcription/document/metadata.edn",
+      "files": {
+        "assets/web_publications/pat_song_transcription/document/metadata.edn": "3f69b2b0c22f242c87784a0c7e8fb1905d9347080967afd9acf36a2faf7a3ed2",
+        "assets/web_publications/pat_song_transcription/document/outputs.json": "ba7eaa4ce5be566636826eae6638f296a6771907599647d6b38a86574ff9cdaa",
+        "assets/web_publications/pat_song_transcription/outputs/0.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
+        "assets/web_publications/pat_song_transcription/outputs/1.html": "ec6409ea5837312cd69780a9d9b0d7c882e9a9ec59e7a85c2f2d2baa7bcc88f0",
+        "assets/web_publications/pat_song_transcription/outputs/2.html": "135fb2019d340fed2a9c25c40c99429a5d0591a98f0c36e26bf557f8959c19a9",
+        "assets/web_publications/pat_song_transcription/outputs/3.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
+        "assets/web_publications/pat_song_transcription/outputs/4.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb",
+        "assets/web_publications/pat_song_transcription/outputs/5.html": "71b67f5325f12473833d5143ee18ea4723a99a7b6095277d5e6e32516dff6fbb"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/pat_song_transcription/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/pat_song_transcription.yaml": "66a2855dc0f3f6e3da6606546c2c1fd456ef77bbee0c5043116546706b6916f6",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/guides/audio_render_analysis.md": "74241586ab51cf706519ed1423aec5b36a22ac476cd267cf0c4d11e69a98736b",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/metadata.edn": "38b03f8d9dfb240b13630eb9bb658e7cd62ede7a96d99e8cd6fb0b71f4d26538",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/song_changes_code_.kt": "35e5f9009741e8064ae9a8bb9248bc54978507929a69ff4a4e890436d3b2be1e",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/song_heard_code_.kt": "1870a142b98cd0b7167d52afc0c7b982a5408f8912c585e0397e642be9f8bcd1",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/song_known_code_.kt": "c9070b9718e5c44c127847d7341d1fd75705c909324d57c6220e60b329387357",
+        "public/docs/assets/agent_transcripts/pat_song_transcription/song_real_track_code_.kt": "573f198e434758806bd5835e5bac84c077cf1c476de8591fe6fb7b9e089f761c"
       }
     },
     "assets/agent_transcripts/path_tracing_camera/metadata.edn": {

@@ -1376,7 +1376,7 @@ class KeyframeCodeBlendTest {
     private val rightScene = rectScene("4", "3.0", "0x0000ff")
 
     private fun bar(source: String) =
-        afield.lang.rectsl.RectAnimationOracle.compile(source).program!!.sample(0.0).rects.first { it.id == "bar" }
+        afield.lang.rectsl.RectAnimationOracle.compile(source).program.sample(0.0).rects.first { it.id == "bar" }
 
     @Test
     fun aRectSLStaticBlendWritesTheScenesNumbersIn() {
@@ -1400,7 +1400,7 @@ class KeyframeCodeBlendTest {
         val colour = plan.movingSites.single { it.kind == CodeBlendSiteKind.COLOUR }
         assertEquals("0x800080", colour.staticText(0.5))
         assertTrue("0x800080 solid" in plan.bake(0.5))
-        afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.25)).program!!
+        afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.25)).program
     }
 
     @Test
@@ -1409,7 +1409,7 @@ class KeyframeCodeBlendTest {
             CodeBlendOptions(mode = CodeBlendMode.STATIC))
         val count = plan.movingSites.single()
         assertEquals("7", count.staticText(0.5), plan.describe())
-        val copies = afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.5)).program!!.sample(0.0).rects.size
+        val copies = afield.lang.rectsl.RectAnimationOracle.compile(plan.bake(0.5)).program.sample(0.0).rects.size
         assertEquals(8, copies, "the bar and seven clones")
     }
 
@@ -1426,7 +1426,7 @@ class KeyframeCodeBlendTest {
         val plan = planRectSLCodeBlend(leftScene, rightScene, CodeBlendOptions(mode = CodeBlendMode.MIX))
         assertEquals(CodeBlendMode.STEP, plan.effectiveMode)
         assertNotNull(plan.refusal)
-        assertTrue("not a value" in plan.refusal!!, plan.refusal)
+        assertTrue("not a value" in plan.refusal, plan.refusal)
     }
 
     @Test

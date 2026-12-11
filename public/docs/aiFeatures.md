@@ -836,8 +836,8 @@ answering with pictures.
 
 ## Tools from an MCP server
 
-AI4 can use the tools of any [MCP](https://modelcontextprotocol.io) server: the
-programs Claude Code, Codex and Cursor connect to. List the servers in
+AI4 can use tools from [MCP](https://modelcontextprotocol.io) servers, like those
+you connect to Claude Code, Codex or Cursor. List the servers in
 `~/.afield/mcp.json`, in the same `mcpServers` shape those programs read.
 
 Run **Open MCP Servers** from the command palette (++cmd+shift+p++) and Field opens
@@ -885,8 +885,8 @@ restarted; one that was removed is stopped.
 
 ### What a server's tools are allowed to do
 
-Field does not know what an outside tool does, so it treats each one as
-undeclared: never read-only, and on the HTTP servers also `network`. Declare
+Field cannot tell what an outside tool does, so it treats each one's effects as
+undeclared: never read-only, and on HTTP servers also `network`. Declare
 effects for a server you trust, for all its tools or tool by tool, using the
 names in the Effects column on [AI4's built-in tools](ai4_tools.md#every-built-in-tool):
 

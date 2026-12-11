@@ -89,6 +89,8 @@ point makes no fixed latency promise.
     uv run --project . --group backdoor python tools/run_field_tests.py --id four.stereo-packing.smoke
     ```
 
+For two eyes on two GPUs, one renderer each, composited onto a stereo LED wall, see
+[Stereo particles, one card per eye](multi_gpu.md#stereo-particles-one-card-per-eye).
 For interactive controls in the scene itself, continue with [ImGui as an in-VR panel](imgui_vr_panel.md).
 For a desktop OpenXR scene on Vision Pro over Wi-Fi, use
 [Linux → CloudXR → AVP](cloudxr_vision_pro.md). For an RTT shown as a stereo video surface,

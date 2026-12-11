@@ -61,6 +61,10 @@ skip link is the registered fragment exception. The asset checker reported an un
 Solid Notation still as unused, and the rendered Solid Notation page includes it.
 The publication index retained all 306 entries.
 
+Precheck against newer `main` found a bare shortcut on Walk on Spheres. The branch includes
+the keycap markup repair so the docs shortcut gate can pass. That page arrived after the pinned
+revision and remains outside this pass's code coverage.
+
 ## Remaining review
 
 The pinned inventory has 260 unreviewed paths after this pass. It includes the geometry,

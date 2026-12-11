@@ -795,6 +795,9 @@ launch_electron_when_ready() {
     if [ -f build/field-launch/electron-args ]; then
         while IFS= read -r earg; do [ -n "$earg" ] && set -- "$@" "$earg"; done < build/field-launch/electron-args
     fi
+    if [ "${ELECTRON_NAMESPACE_SANDBOX:-0}" = 1 ]; then
+        set -- "$@" --disable-setuid-sandbox
+    fi
     CDP_PORT="${FIELD_ELECTRON_CDP_PORT:-$((PORT + 20000))}"
     if [ "$CDP_PORT" != off ]; then
         case "$CDP_PORT" in
@@ -806,13 +809,62 @@ launch_electron_when_ready() {
         fi
         set -- "$@" "--remote-debugging-address=127.0.0.1" "--remote-debugging-port=$CDP_PORT"
     fi
-    cd "$(cat build/field-launch/electron-dir)" || return 0
+    cd "$(cat build/field-launch/electron-dir)" || return 1
     APP_URL="$APP_URL" WITH_DEVTOOLS="${WITH_DEVTOOLS:-0}" exec "$ELECTRON_BIN" "$@" .
 }
 
 electron_launcher_available() {
     ELECTRON_PROBE="$(cat build/field-launch/electron 2>/dev/null || true)"
     [ -n "$ELECTRON_PROBE" ] && [ -x "$ELECTRON_PROBE" ]
+}
+
+electron_sandbox_helper_ready() {
+    [ -f "$1" ] && [ -x "$1" ] && [ "$(stat -Lc '%u:%a' -- "$1" 2>/dev/null)" = 0:4755 ]
+}
+
+prepare_linux_electron() {
+    ELECTRON_NAMESPACE_SANDBOX=0
+    ELECTRON_PROBE="$(cat build/field-launch/electron)"
+    if command -v ldd >/dev/null 2>&1; then
+        ELECTRON_MISSING="$(ldd "$ELECTRON_PROBE" 2>&1 | grep 'not found' || true)"
+        if [ -n "$ELECTRON_MISSING" ]; then
+            echo "field: Electron is missing desktop libraries:" >&2
+            printf '%s\n' "$ELECTRON_MISSING" >&2
+            echo "field: see Linux prerequisites in public/docs/installation.md, or use --server-only" >&2
+            return 1
+        fi
+    fi
+
+    ELECTRON_SANDBOX="${CHROME_DEVEL_SANDBOX:-${ELECTRON_PROBE%/*}/chrome-sandbox}"
+    electron_sandbox_helper_ready "$ELECTRON_SANDBOX" && return 0
+    if command -v unshare >/dev/null 2>&1 && unshare -Ur true 2>/dev/null; then
+        # Disable only the setuid helper. Chromium still requires its namespace sandbox.
+        ELECTRON_NAMESPACE_SANDBOX=1
+        return 0
+    fi
+
+    echo "field: Electron needs a Linux sandbox. The user namespace probe failed and the sandbox helper is unavailable or needs root ownership and mode 4755." >&2
+    printf 'field: sandbox helper: %s\n' "$ELECTRON_SANDBOX" >&2
+    # The helper is downloaded by the first build. Ask here, before starting the server,
+    # and only offer to configure the helper shipped with this Electron installation.
+    if [ -t 0 ] && [ -z "${CHROME_DEVEL_SANDBOX:-}" ] &&
+        [ -f "$ELECTRON_SANDBOX" ] && [ ! -L "$ELECTRON_SANDBOX" ] &&
+        command -v sudo >/dev/null 2>&1; then
+        printf 'Configure this helper with sudo (root ownership and setuid mode)? [y/N] ' >&2
+        read -r FIELD_SANDBOX_ANSWER || FIELD_SANDBOX_ANSWER=
+        case "$FIELD_SANDBOX_ANSWER" in
+            y|Y|yes|YES)
+                if sudo chown root:root -- "$ELECTRON_SANDBOX" &&
+                    sudo chmod 4755 -- "$ELECTRON_SANDBOX" &&
+                    electron_sandbox_helper_ready "$ELECTRON_SANDBOX"; then
+                    return 0
+                fi
+                echo "field: could not configure the Electron sandbox helper" >&2
+                ;;
+        esac
+    fi
+    echo "field: rerun ./field.sh --server-only to use Field in your browser, or ask your administrator to configure the Electron sandbox" >&2
+    return 1
 }
 
 run_first_run_setup() {
@@ -854,6 +906,9 @@ run_field() {
     ensure_gradle_jvm || exit 1
     ensure_graalvm_toolchain || exit 1
     build_field || exit 1
+    if [ "$SERVER_ONLY" != 1 ] && [ "$(uname -s)" = Linux ] && electron_launcher_available; then
+        prepare_linux_electron || return 1
+    fi
     ensure_semantic_sidecar
 
     PORT="${PORT:-9092}"; export PORT
@@ -907,17 +962,6 @@ run_field() {
         return $?
     fi
 
-    if [ "$(uname -s)" = Linux ] && command -v ldd >/dev/null 2>&1; then
-        ELECTRON_MISSING="$(ldd "$(cat build/field-launch/electron)" 2>&1 | grep 'not found' || true)"
-        if [ -n "$ELECTRON_MISSING" ]; then
-            echo "field: Electron is missing desktop libraries:" >&2
-            printf '%s\n' "$ELECTRON_MISSING" >&2
-            echo "field: see Linux prerequisites in public/docs/installation.md, or use --server-only" >&2
-            kill "$BACKEND_PID" 2>/dev/null
-            wait "$BACKEND_PID" 2>/dev/null
-            return 1
-        fi
-    fi
     launch_electron_when_ready &
     ELECTRON_PID=$!
     trap 'kill "$BACKEND_PID" "$ELECTRON_PID" 2>/dev/null' INT TERM
@@ -928,6 +972,9 @@ run_field() {
         # Electron closed or failed. Preserve its verdict; SIGTERM gives the JVM time to save.
         wait "$ELECTRON_PID"
         FIELD_STATUS=$?
+        if [ "$FIELD_STATUS" -ne 0 ]; then
+            printf 'field: Electron exited with status %s. See its errors above, or use --server-only.\n' "$FIELD_STATUS" >&2
+        fi
         kill "$BACKEND_PID" 2>/dev/null
         wait "$BACKEND_PID" 2>/dev/null
     else

@@ -25,6 +25,10 @@ What it reads
   with an edge to each source file a section documents and their "Used in" back-links. Without
   it those pages and every link into them are left out, so a hand-written page's degree is not
   inflated by the generator. Code nodes still carry ``inReference`` either way.
+* **Meaning** (``--meaning [BACKEND]``) — the prose of every page and the intent of every
+  transcript, embedded by ``tools/docs_meaning.py`` (LSA by default, or a Hugging Face sentence
+  model). It adds a ``similar`` edge kind, off in the map until switched on and never counted as
+  a link in the report's other tables, and a "Meaning" section on where meaning and links disagree.
 * **History** — one ``git log --numstat`` pass, cached per HEAD under the output directory and
   extended incrementally. A commit counts as a *sweep* when it touches more than
   ``SWEEP_FILES`` tracked files in scope (a voice pass, a literal sweep, a regeneration) and as
@@ -758,13 +762,16 @@ def strings_in(value: Any) -> Iterable[str]:
 # Analysis
 
 
-def to_networkx(graph: Graph) -> Any:
+def to_networkx(graph: Graph, without: frozenset[str] = frozenset()) -> Any:
+    """The graph for networkx; an edge whose every kind is in ``without`` is left out."""
     import networkx as nx
 
     g = nx.DiGraph()
     for key, attrs in graph.nodes.items():
         g.add_node(key, **attrs)
     for (source, target), attrs in graph.edges.items():
+        if without and set(attrs["kinds"]) <= without:
+            continue
         g.add_edge(source, target, weight=attrs["weight"], kinds=" ".join(sorted(attrs["kinds"])))
     return g
 
@@ -773,7 +780,7 @@ def to_networkx(graph: Graph) -> Any:
 # Drawing
 
 
-VIEW_EDGE_KINDS = ("links", "opens", "documents", "cites", "calls", "mentions", "reference", "usedIn")
+VIEW_EDGE_KINDS = ("links", "opens", "documents", "cites", "calls", "mentions", "reference", "usedIn", "similar")
 VIEW_NODE_FIELDS = (
     "system", "navPath", "inNav", "words", "fences", "created", "lastEdit", "substantiveCommits", "inLinks",
     "outLinks", "pagerank", "codeDriftDays", "apiSize", "lines", "inReference",
@@ -1070,9 +1077,15 @@ def write_site_map(site_dir: Path, repo_root: Path = REPO_ROOT) -> Path:
     """The published site's map (``docs_map.md`` embeds it): every page, transcript, reference
     page and reached source file, linking to the built pages. Written into a built site by
     ``tools/build_zensical_docs.py``. No git history: a clean checkout's full ``--numstat`` log
-    takes minutes, and the age colourings are for us, not for a reader."""
+    takes minutes, and the age colourings are for us, not for a reader. The ``similar`` edges come
+    from the LSA backend: it needs nothing beyond the docs group, downloads nothing and gives the
+    same edges for the same pages."""
+    import docs_meaning  # beside this script
+
     out_dir = site_dir / SITE_MAP_DIR
     graph = build_graph(repo_root, transcripts=True, code=True, reference=True, history=None)
+    docs_meaning.add_meaning(graph, repo_root, out_dir, "lsa", split_fences=split_fences, strings=strings_in,
+                             skip={page_key(p) for p in INDEX_PAGES}, quiet=True)
     analyse(graph, out_dir, top=1, now=time.time(), options={"transcripts": True, "code": True, "reference": True})
     return write_view(graph, out_dir, site_root="../../")
 
@@ -1197,10 +1210,12 @@ def code_neighbours_of(graph: Graph, pages: list[str], page: str, minimum: float
     return sorted(found, reverse=True)
 
 
-def analyse(graph: Graph, out_dir: Path, *, top: int, now: float, options: dict[str, bool]) -> str:
+def analyse(graph: Graph, out_dir: Path, *, top: int, now: float, options: dict[str, bool], meaning: Any = None) -> str:
     import networkx as nx
 
-    g = to_networkx(graph)
+    # What a reader can follow and what code reaches: `similar` edges are a measure, reported in
+    # their own section, and would otherwise count as links in every table here.
+    g = to_networkx(graph, without=frozenset({"similar"}))
     nodes = graph.nodes
     index_keys = {page_key(p) for p in INDEX_PAGES}
     pages = [k for k, a in nodes.items() if a["kind"] == "page" and k not in index_keys]
@@ -1236,6 +1251,7 @@ def analyse(graph: Graph, out_dir: Path, *, top: int, now: float, options: dict[
         "",
         f"Generated {day(now)} by `tools/docs_link_graph.py`"
         + "".join(f" `--{name}`" for name, on in options.items() if on)
+        + (f" `--meaning {meaning.backend}`" if meaning is not None else "")
         + ". Degrees count distinct linking pages; nav listing is not a link.",
         "",
         f"- {len(pages)} pages"
@@ -1397,6 +1413,13 @@ def analyse(graph: Graph, out_dir: Path, *, top: int, now: float, options: dict[
                      [[L(h), L(p), f"{s:.2f}", hops(h, p), shared_files(f)] for s, h, p, f in sorted(hub_gaps, reverse=True)[:top]])
         out.append("")
 
+    # ---- Meaning
+    if meaning is not None:
+        import docs_meaning
+
+        out += docs_meaning.report(meaning, graph, pg, pages, top=top, L=L, table=table,
+                                   code_pairs=code_neighbours(graph, pages) if code_nodes else [])
+
     # ---- Transcripts
     if transcripts:
         unattached = [t for t in transcripts if not any(nodes[v]["kind"] in ("page", "reference") for v in g.successors(t))]
@@ -1485,7 +1508,8 @@ def write_outputs(graph: Graph, out_dir: Path, report: str) -> None:
     payload = {
         "nodes": [{"id": k, **a} for k, a in graph.nodes.items()],
         "links": [{"source": s, "target": t, "weight": a["weight"], "kinds": dict(a["kinds"]),
-                   **({"added": a["added"]} if a.get("added") else {})} for (s, t), a in graph.edges.items()],
+                   **({"added": a["added"]} if a.get("added") else {}),
+                   **({"similarity": a["similarity"]} if "similarity" in a else {})} for (s, t), a in graph.edges.items()],
     }
     (out_dir / "graph.json").write_text(json.dumps(payload, indent=1, default=str), encoding="utf-8")
     g = to_networkx(graph)
@@ -1505,6 +1529,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--code", action="store_true", help="include source files reached by pages and transcripts")
     parser.add_argument("--reference", action="store_true", help="include the generated reference pages")
     parser.add_argument("--all", action="store_true", help="--transcripts --code --reference")
+    parser.add_argument("--meaning", nargs="?", const="lsa", metavar="BACKEND",
+                        help="embed page prose and transcript intent and add `similar` edges and a Meaning section: "
+                             "`lsa` (the default, no download) or a Hugging Face model id, which needs --group track "
+                             "(see tools/docs_meaning.py)")
     parser.add_argument("--no-history", action="store_true", help="skip git history (no age section)")
     parser.add_argument("--top", type=int, default=25, help="rows per table (default 25)")
     parser.add_argument("--out", default=DEFAULT_OUT, help=f"output directory (default {DEFAULT_OUT})")
@@ -1517,8 +1545,14 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = (out_dir if out_dir.is_absolute() else repo_root / out_dir).resolve()
     history = None if args.no_history else parse_history(cached_git_log(repo_root, out_dir, quiet=False))
     graph = build_graph(repo_root, transcripts=args.transcripts, code=args.code, reference=args.reference, history=history)
+    meaning = None
+    if args.meaning:
+        import docs_meaning  # beside this script, so already on sys.path
+
+        meaning = docs_meaning.add_meaning(graph, repo_root, out_dir / "meaning_cache", args.meaning, split_fences=split_fences,
+                                           strings=strings_in, skip={page_key(p) for p in INDEX_PAGES})
     options = {"transcripts": args.transcripts, "code": args.code, "reference": args.reference}
-    report = analyse(graph, out_dir, top=args.top, now=time.time(), options=options)
+    report = analyse(graph, out_dir, top=args.top, now=time.time(), options=options, meaning=meaning)
     write_outputs(graph, out_dir, report)
     print(f"wrote {out_dir / 'report.md'}, graph.html, graph.json, graph.graphml ({len(graph.nodes)} nodes, {len(graph.edges)} edges)")
     return 0
