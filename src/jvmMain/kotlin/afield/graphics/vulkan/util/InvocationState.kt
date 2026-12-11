@@ -35,6 +35,24 @@ const val INVOCATION_STATE_BUFFER_NAME = "FieldInvocationStateBuffer"
 /** The name of the small buffer shaders report ids past the capacity into, which the host reads. */
 const val INVOCATION_STATE_STATUS_BUFFER_NAME = "FieldInvocationStateStatus"
 
+/** The built-in include a plain GLSL shader names to use the box's state block: `#include "fieldState"`. */
+const val INVOCATION_STATE_INCLUDE_NAME = "fieldState"
+
+/** The register names a GLSL shader asks for, from its `fieldStateGet(name)` and `fieldStateSet(name, v)`. */
+private val glslStateNameUse = Regex("""(?<!define )\bfieldState(?:Get|Set)\(\s*([A-Za-z_][A-Za-z0-9_]*)""")
+
+private val glslComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/""")
+
+/** The register names [glsl] uses through `fieldStateGet(name)` and `fieldStateSet(name, v)`, in order,
+ * outside comments. */
+fun glslStateNames(glsl: String): Set<String> =
+    glslStateNameUse.findAll(glslComment.replace(glsl, " ")).map { it.groupValues[1] }.toCollection(LinkedHashSet())
+
+/** The slot the GLSL in shader property [property] (`compute`, `fragment`, or a module's own source property)
+ * holds its named registers under, beside StackSL's `stack.auto` slots. One per property, so two modules
+ * of one box, each compiled from its own property, never give back each other's registers. */
+fun glslStateSlot(property: String): String = "glsl.$property"
+
 /** Default binding for the register buffer, 58, below the fieldStats buffers. */
 const val INVOCATION_STATE_DEFAULT_BINDING = 58
 
@@ -173,12 +191,59 @@ class ShaderInvocationState(
     @Synchronized
     internal fun registersExhaustedMessage(slot: String): String {
         val holders = (0 until registers).joinToString(", ") { r ->
-            registerKeys.entries.firstOrNull { it.value == r }?.key?.let { "$r ← stack.auto.${it.substringBeforeLast('#')} ${it.substringAfterLast('#')}" }
+            registerKeys.entries.firstOrNull { it.value == r }?.key?.let { "$r ← ${slotText(it.substringBeforeLast('#'))} ${it.substringAfterLast('#')}" }
                 ?: "$r free"
         }
-        return "stack.auto.$slot needs another state register, and all $registers registers of the state block in " +
-            "'${box.name}' are taken ($holders). Each `<<name` name, and each latch, follow, age and rising, takes one. " +
+        return "${slotText(slot)} needs another state register, and all $registers registers of the state block in " +
+            "'${box.name}' are taken ($holders). Each `<<name` or `fieldStateGet(name)` name, and each latch, follow, age and rising, takes one. " +
             "Raise stateHere(registers = ${(registers * 2).coerceAtMost(64)}) (${sizeText(bufferBytes(capacity, (registers * 2).coerceAtMost(64)))})."
+    }
+
+    private fun slotText(slot: String) =
+        if (slot.startsWith("glsl.")) "the shader in '${slot.removePrefix("glsl.")}'" else "stack.auto.$slot"
+
+    /**
+     * Hand out the registers the GLSL compiled from shader property [property] names in [glsl], through the same allocation
+     * `stack.auto` slots use, and give back the ones it no longer names. Throws, with what to raise, when
+     * the block has too few. Returns the register of each name.
+     */
+    @Synchronized
+    fun glslRegisters(property: String, glsl: String): Map<String, Int> {
+        val slot = glslStateSlot(property)
+        val names = glslStateNames(glsl)
+        val out = LinkedHashMap<String, Int>()
+        for (name in names) {
+            val r = register(slot, name)
+            if (r == null) {
+                val message = registersExhaustedMessage(slot)
+                registersRolledBack(slot)
+                throw IllegalStateException(message)
+            }
+            out[name] = r
+        }
+        registersCompiled(slot, names)
+        return out
+    }
+
+    /**
+     * What `#include "fieldState"` brings into a GLSL shader of [stage] compiled from shader property
+     * [property]: [includeSource], then a `FIELD_STATE_REG_name` for each register that property names, and `fieldStateGet(name)` /
+     * `fieldStateSet(name, v)` over them. A name the shader has not been scanned for is a compile error
+     * naming `FIELD_STATE_REG_name`.
+     */
+    @Synchronized
+    fun glslIncludeSource(stage: ShaderKind?, property: String): String {
+        val prefix = glslStateSlot(property) + "#"
+        val names = registerKeys.entries.filter { it.key.startsWith(prefix) }
+        return buildString {
+            appendLine(includeSource(stage))
+            appendLine("#ifndef FIELD_STATE_NAMES")
+            appendLine("#define FIELD_STATE_NAMES")
+            for ((key, r) in names) appendLine("#define FIELD_STATE_REG_${key.removePrefix(prefix)} ${r}u")
+            appendLine("#define fieldStateGet(name) fieldStateRead(FIELD_STATE_REG_##name)")
+            appendLine("#define fieldStateSet(name, v) fieldStateWrite(FIELD_STATE_REG_##name, v)")
+            appendLine("#endif")
+        }
     }
 
     /** The block's buffer called [name], one of [INVOCATION_STATE_BUFFER_NAMES]; null for any other name. */

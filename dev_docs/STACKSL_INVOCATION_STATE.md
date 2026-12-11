@@ -163,3 +163,34 @@ Checked by `StackSLStateTest` (compiler output, allocation, shaderc in three sta
 latch, age, rising and follow through a scripted input; ids past the capacity), and a live render-pass
 probe where every vertex of a 3,072-vertex draw and all 131,072 pixels of a 512 × 256 target stepped
 exactly once a frame over 60 frames.
+
+## Plain GLSL (2026-12-11)
+
+The block is reachable from any shader property, not only through `stack.auto`. `#include
+"fieldState"` (`INVOCATION_STATE_INCLUDE_NAME`) brings `ShaderInvocationState.glslIncludeSource`:
+the same guarded `includeSource` StackSL slots get, then `#define FIELD_STATE_REG_<name> <r>u` per
+named register and the macros `fieldStateGet(name)` / `fieldStateSet(name, v)` over
+`fieldStateRead` / `fieldStateWrite`.
+
+Allocation is the one StackSL uses. After the top-level `preprocess` of a stage has expanded every
+template and `{% property %}` include, `glslRegisters(stage, expanded)` scans the text for
+`fieldStateGet(` / `fieldStateSet(` names and calls `register(slot, name)` /
+`registersCompiled(slot, names)` with slot `glsl.<property>` (`glslStateSlot`), the shader property the stage is compiled from (`compute`, `fragment`, or a module's own source property). shaderc resolves the
+`#include` later, so the defines see the registers already handed out. Exhaustion throws
+`registersExhaustedMessage`, which now names GLSL holders as "the shader in 'compute' trail".
+
+Decisions: one slot per shader property. A first cut keyed by stage, so two compute modules of one box
+with different names gave back each other's registers on every recompile (GlslInvocationStateTest now
+pins this). A property identifies one module's stage stably across re-runs. Names are found textually, outside comments, so a
+name built by another macro is not seen (it fails to compile naming `FIELD_STATE_REG_x`). StackSL
+still emits numeric `fieldStateRead(Nu)`: the shared form is the allocator and the include, not the
+call spelling, and a StackSL `<<n` and a GLSL `fieldStateGet(n)` in one box are different registers
+(different slots). Sharing a register between a slot and its host shader is the obvious next step
+if wanted: give StackSL's `register` the host stage's `glsl.<stage>` slot for `<<name`.
+
+RectSL is not wired: it is its own front-end, and it was not examined beyond this note.
+
+Verified by `GlslInvocationStateTest` (compute, vertex, fragment and mesh with shaderc; allocation,
+keep, give-back and shared exhaustion) and by the third module of `four.invocation-state.gpu`, a GLSL
+counter on the same block as the StackSL slots, whose value must equal the block's frame number minus one. Read from GLSL, StackSL's register holds what StackSL reads, one behind: the StackSL modules in that harness miss the block's first frame (both registers are born at frame 1), a start-up question about GpuProbe dispatch, not about the read/write.
+Demo: `dev_docs/agents/transcripts/glsl_invocation_state_particles.yaml`.
