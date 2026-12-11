@@ -6411,6 +6411,14 @@ context, and one triangle arrives.
 
 ![A right triangle filling a native Vulkan window against black, filled with a smooth interpolated gradient from deep blue at its lower-left corner to green at its upper-right](assets/afield_four_graphics/00-traditional-triangle.png)
 
+### walk_on_spheres_gpu
+
+**A grid-free Laplace solve, refining every frame.** A renderer, a box whose fragment shader runs a
+few random walks per pixel into a float ping-pong target, and a box that shows the running mean.
+See [Walk on Spheres](walk_on_spheres.md#on-the-gpu).
+
+[Open →](offline.html?file=assets/agent_transcripts/walk_on_spheres_gpu/metadata.edn)
+
 ### variable_width_strokes_gpu
 
 Another draw box for the `agent_graphics_context` parent: a hand-written "o" and a "z" with its
