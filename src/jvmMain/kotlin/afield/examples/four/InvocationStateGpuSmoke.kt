@@ -187,7 +187,7 @@ object InvocationStateGpuSmoke {
             println("glsl-vs-stacksl: glsl g=${g[0]} stacksl-reg-from-glsl=${g[1]} stacksl count=${a[0]} block frame=${g[2]} born(count*100+glsl)=${g[3]} renderer frame=${ea[1]}")
             val lead = g[0] - a[0]
             if (glslLead == null) glslLead = lead
-            probe.exactly("the GLSL module's fieldStateGet steps with StackSL's <<n", lead, glslLead!!)
+            probe.exactly("the GLSL module's fieldStateGet steps with StackSL's <<n", lead, glslLead)
             probe.atMost("and starts at most a frame apart", abs(lead), 1.0)
             for (i in 0 until CAPACITY) if (g[i * 4] != g[0]) probe.fail("the GLSL module reads ${g[i * 4]} at id $i, ${g[0]} at id 0")
             if (g[CAPACITY * 4] != 0f) probe.fail("the GLSL module keeps a count past the capacity: ${g[CAPACITY * 4]}")
