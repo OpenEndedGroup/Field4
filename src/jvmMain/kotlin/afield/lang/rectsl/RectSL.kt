@@ -4,6 +4,7 @@ import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompileResult
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLSeverity
+import afield.lang.stacksl.StackSLStateOptions
 import afield.graphics.vulkan.Renderer
 import afield.graphics.render.Module
 import afield.graphics.render.Mesh
@@ -4872,7 +4873,10 @@ class StackSLRectMaterialCompiler(
                 prefix = module.prefix,
                 includeHeader = false,
                 declareSamplers = true,
-                externalizeConstants = true
+                externalizeConstants = true,
+                // State words (`<<name`, `>>name`, latch, follow, age, rising) spelled by name, so the
+                // shader's own `stateHere` block hands out their registers when the module compiles.
+                state = StackSLStateOptions.symbolic(module.prefix)
             )
         )
         val wrapper = if (result.ok) convention.wrap(module, result) else null
@@ -4903,6 +4907,9 @@ data class StackSLRectMaterialCompileResult(
     val rectFragGlsl: String?
 ) {
     val ok: Boolean get() = stackSL.diagnostics.none { it.severity == StackSLSeverity.ERROR }
+
+    /** True when the material keeps state from frame to frame, so its shader needs the box's `stateHere` block. */
+    val keepsState: Boolean get() = stackSL.analysis.stateRegisters.isNotEmpty()
 }
 
 fun compileStackSLMaterials(
@@ -5011,6 +5018,9 @@ layout(push_constant) uniform Push {
 fun rectMaterialShaderInsertion(compiledModules: List<StackSLRectMaterialCompileResult> = emptyList()): String {
     val generated = compiledModules.mapNotNull { it.rectFragGlsl }
     return buildString {
+        // A material with state words reads and writes the box's stateHere block by name; the include
+        // brings fieldStateGet / fieldStateSet, and the module hands out the registers.
+        if (compiledModules.any { it.ok && it.keepsState }) appendLine("#include \"fieldState\"")
         appendLine(RECT_MATERIAL_SHADER_INSERTION_PREAMBLE.trimIndent())
         generated.forEach {
             appendLine()

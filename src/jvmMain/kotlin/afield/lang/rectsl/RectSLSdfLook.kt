@@ -1,5 +1,11 @@
 package afield.lang.rectsl
 
+import afield.lang.stacksl.StackSLCompileOptions
+import afield.lang.stacksl.StackSLCompileResult
+import afield.lang.stacksl.StackSLCompiler
+import afield.lang.stacksl.StackSLSeverity
+import afield.lang.stacksl.StackSLStateOptions
+
 /**
  * What to *do* with a RectSL distance field once you have one.
  *
@@ -66,7 +72,17 @@ data class RectSLSdfLook(
     /** True when this look subtracts a second field; [RectSLSdfShader.fragment] then needs one. */
     val carves: Boolean = false,
     /** Antialiasing width, in screen pixels. */
-    val edgeSoftnessPixels: Double = 1.2
+    val edgeSoftnessPixels: Double = 1.2,
+    /**
+     * A StackSL program each pixel runs over its coverage every frame, whose `.x` is the coverage the
+     * look then paints: `input x 1 0.04 follow` leaves a trail that fades over about a second behind
+     * every moving rect. Its input is `vec4(coverage, distance, time, pixel)`. It may use the state
+     * words, `<<name`, `>>name`, `latch`, `follow`, `age` and `rising`, which keep each pixel's values
+     * from one frame to the next in the box's `stateHere` block, so a look with state needs
+     * `stateHere(capacity = width * height)` before the module, which must be a `moduleHere`. Null
+     * paints the coverage as it is.
+     */
+    val memory: String? = null
 ) {
     init {
         require(name.isNotBlank()) { "a look needs a name" }
@@ -265,6 +281,7 @@ vec2 rectslGradient(float dx0, float dx1, float dy0, float dy1, float e) {
         // both fields need (the box prelude, a shared easing curve).
         val globals = LinkedHashMap<String, String>(scene.globals)
         carve?.globals?.forEach { (name, text) -> globals.putIfAbsent(name, text) }
+        val memory = look.memory?.let { compileMemory(it, look) }
 
         return buildString {
             appendLine("#version 450")
@@ -275,6 +292,11 @@ vec2 rectslGradient(float dx0, float dx1, float dy0, float dy1, float e) {
             appendLine()
             appendLine(PUSH_BLOCK)
             appendLine()
+            if (memory != null) {
+                if (memory.analysis.stateRegisters.isNotEmpty()) appendLine("#include \"fieldState\"")
+                appendLine(memory.glsl)
+                appendLine()
+            }
             globals.values.forEach { appendLine(it); appendLine() }
             appendLine(LOOK_HELPERS)
             appendLine()
@@ -290,6 +312,31 @@ vec2 rectslGradient(float dx0, float dx1, float dy0, float dy1, float e) {
             appendLine()
             append(mainBody(look))
         }
+    }
+
+    /** The name of the function a look's [RectSLSdfLook.memory] compiles to. */
+    const val MEMORY_FUNCTION: String = "rectsl_memory"
+
+    /**
+     * [source] compiled as a look's memory, its state words spelled by name (`rectsl_memory_trail`) so
+     * the module's own `stateHere` block hands out their registers when the shader compiles, as it does
+     * for StackSL in a `stack.auto` slot and for `fieldStateGet` in plain GLSL.
+     */
+    fun compileMemory(source: String, look: RectSLSdfLook): StackSLCompileResult {
+        val result = StackSLCompiler.compile(
+            source,
+            StackSLCompileOptions(
+                prefix = MEMORY_FUNCTION,
+                includeHeader = false,
+                declareSamplers = false,
+                state = StackSLStateOptions.symbolic(MEMORY_FUNCTION)
+            )
+        )
+        require(result.ok) {
+            "look '${look.name}': its memory did not compile: " +
+                result.diagnostics.filter { it.severity == StackSLSeverity.ERROR }.joinToString("; ")
+        }
+        return result
     }
 
     /**
@@ -336,6 +383,11 @@ vec2 rectslGradient(float dx0, float dx1, float dy0, float dy1, float e) {
         } else {
             appendLine("    float d = rectslField(p, push.time);")
             appendLine("    float cov = rectslCoverage(d, soft);")
+        }
+        if (look.memory != null) {
+            appendLine()
+            appendLine("    // The look's memory: what this pixel makes of its coverage, given what it kept last frame.")
+            appendLine("    cov = clamp($MEMORY_FUNCTION(vec4(cov, d, push.time, px)).x, 0.0, 1.0);")
         }
         appendLine()
         appendLine("    vec3 c = ${look.background.glsl()};")
