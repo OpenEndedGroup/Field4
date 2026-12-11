@@ -27,8 +27,8 @@ package afield.lang.emu
  * println(altair.terminal)
  * ```
  *
- * The core is written from Intel's 8080 instruction set and covers every documented opcode except
- * `DAA`; the auxiliary-carry flag is not kept. The Altair side is one 88-SIO serial board on ports
+ * The core is written from Intel's 8080 instruction set and covers every documented opcode,
+ * including `DAA` and the auxiliary-carry flag it reads. The Altair side is one 88-SIO serial board on ports
  * 0 (status) and 1 (data): `OUT 1` appends to [I8080Machine.terminal] and `IN 1` reads
  * [I8080Machine.input]. Nothing is copied from emuStudio.
  */
@@ -42,7 +42,7 @@ object I8080 {
     private val implied = mapOf(
         "NOP" to 0x00, "HLT" to 0x76, "RET" to 0xC9, "XCHG" to 0xEB, "XTHL" to 0xE3, "PCHL" to 0xE9,
         "SPHL" to 0xF9, "RLC" to 0x07, "RRC" to 0x0F, "RAL" to 0x17, "RAR" to 0x1F, "CMA" to 0x2F,
-        "STC" to 0x37, "CMC" to 0x3F, "EI" to 0xFB, "DI" to 0xF3,
+        "STC" to 0x37, "CMC" to 0x3F, "EI" to 0xFB, "DI" to 0xF3, "DAA" to 0x27,
     )
 
     /**
@@ -167,6 +167,8 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
     var sign = false
     var parity = false
     var carry = false
+    /** Auxiliary carry: the carry out of bit 3, which `DAA` reads; bit 4 of the PSW. */
+    var auxCarry = false
     var halted = false
         private set
     var steps = 0L
@@ -199,19 +201,36 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
         val b = v and 0xFF
         zero = b == 0; sign = b and 0x80 != 0; parity = Integer.bitCount(b) % 2 == 0
     }
-    private fun psw(): Int = (if (sign) 0x80 else 0) or (if (zero) 0x40 else 0) or (if (parity) 0x04 else 0) or 0x02 or (if (carry) 1 else 0)
+    private fun psw(): Int = (if (sign) 0x80 else 0) or (if (zero) 0x40 else 0) or (if (auxCarry) 0x10 else 0) or (if (parity) 0x04 else 0) or 0x02 or (if (carry) 1 else 0)
     private fun push(v: Int, at: Int) { sp = (sp - 1) and 0xFFFF; write(sp, v shr 8, at); sp = (sp - 1) and 0xFFFF; write(sp, v, at) }
     private fun pop(): Int { val lo = memory[sp]; sp = (sp + 1) and 0xFFFF; val hi = memory[sp]; sp = (sp + 1) and 0xFFFF; return (hi shl 8) or lo }
     private fun cond(c: Int) = when (c) { 0 -> !zero; 1 -> zero; 2 -> !carry; 3 -> carry; 4 -> !parity; 5 -> parity; 6 -> !sign; else -> sign }
     private fun alu(op: Int, v: Int) {
         val x = r[7]
         when (op) {
-            0, 1 -> { val s = x + v + (if (op == 1 && carry) 1 else 0); carry = s > 0xFF; r[7] = s and 0xFF; flags(s) }
-            2, 3, 7 -> { val s = x - v - (if (op == 3 && carry) 1 else 0); carry = s < 0; flags(s); if (op != 7) r[7] = s and 0xFF }
-            4 -> { r[7] = x and v; carry = false; flags(r[7]) }
-            5 -> { r[7] = x xor v; carry = false; flags(r[7]) }
-            6 -> { r[7] = x or v; carry = false; flags(r[7]) }
+            0, 1 -> {
+                val c = if (op == 1 && carry) 1 else 0; val s = x + v + c
+                auxCarry = (x and 0xF) + (v and 0xF) + c > 0xF; carry = s > 0xFF; r[7] = s and 0xFF; flags(s)
+            }
+            2, 3, 7 -> {
+                // The 8080 subtracts by adding the complement, so aux carry is the carry out of that add.
+                val b = if (op == 3 && carry) 1 else 0; val s = x - v - b
+                auxCarry = (x and 0xF) + (v.inv() and 0xF) + (1 - b) > 0xF
+                carry = s < 0; flags(s); if (op != 7) r[7] = s and 0xFF
+            }
+            4 -> { auxCarry = (x or v) and 0x08 != 0; r[7] = x and v; carry = false; flags(r[7]) }
+            5 -> { r[7] = x xor v; carry = false; auxCarry = false; flags(r[7]) }
+            6 -> { r[7] = x or v; carry = false; auxCarry = false; flags(r[7]) }
         }
+    }
+    /** Decimal adjust: turns the binary sum of two packed-BCD bytes in A back into packed BCD. */
+    private fun daa() {
+        val x = r[7]; val lo = x and 0xF
+        var add = if (lo > 9 || auxCarry) 0x06 else 0
+        var cy = carry
+        if ((x shr 4) > 9 || cy || ((x shr 4) >= 9 && lo > 9)) { add += 0x60; cy = true }
+        auxCarry = lo + (add and 0xF) > 0xF
+        r[7] = (x + add) and 0xFF; flags(r[7]); carry = cy
     }
     private fun portIn(port: Int): Int = when (port) {
         0 -> if (input.isEmpty()) 0x01 else 0x00
@@ -231,8 +250,8 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
             op and 0xC0 == 0x80 -> alu((op shr 3) and 7, get(op and 7))
             op and 0xC7 == 0xC6 -> alu((op shr 3) and 7, fetch())
             op and 0xC7 == 0x06 -> set((op shr 3) and 7, fetch(), at)
-            op and 0xC7 == 0x04 -> { val d = (op shr 3) and 7; val v = (get(d) + 1) and 0xFF; set(d, v, at); flags(v) }
-            op and 0xC7 == 0x05 -> { val d = (op shr 3) and 7; val v = (get(d) - 1) and 0xFF; set(d, v, at); flags(v) }
+            op and 0xC7 == 0x04 -> { val d = (op shr 3) and 7; val v = (get(d) + 1) and 0xFF; set(d, v, at); flags(v); auxCarry = v and 0xF == 0 }
+            op and 0xC7 == 0x05 -> { val d = (op shr 3) and 7; val v = (get(d) - 1) and 0xFF; set(d, v, at); flags(v); auxCarry = v and 0xF != 0xF }
             op and 0xCF == 0x01 -> setPair((op shr 4) and 3, fetch16())
             op and 0xCF == 0x03 -> setPair((op shr 4) and 3, getPair((op shr 4) and 3) + 1)
             op and 0xCF == 0x0B -> setPair((op shr 4) and 3, getPair((op shr 4) and 3) - 1)
@@ -240,7 +259,7 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
             op and 0xCF == 0xC5 -> { val p = (op shr 4) and 3; push(if (p == 3) (r[7] shl 8) or psw() else getPair(p), at) }
             op and 0xCF == 0xC1 -> {
                 val p = (op shr 4) and 3; val v = pop()
-                if (p == 3) { r[7] = v shr 8; sign = v and 0x80 != 0; zero = v and 0x40 != 0; parity = v and 0x04 != 0; carry = v and 1 != 0 } else setPair(p, v)
+                if (p == 3) { r[7] = v shr 8; sign = v and 0x80 != 0; zero = v and 0x40 != 0; parity = v and 0x04 != 0; auxCarry = v and 0x10 != 0; carry = v and 1 != 0 } else setPair(p, v)
             }
             op and 0xC7 == 0xC2 -> { val t = fetch16(); if (cond((op shr 3) and 7)) pc = t }
             op and 0xC7 == 0xC4 -> { val t = fetch16(); if (cond((op shr 3) and 7)) { push(pc, at); pc = t } }
@@ -267,6 +286,7 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
                 0x0F -> { carry = r[7] and 1 != 0; r[7] = (r[7] shr 1) or (if (carry) 0x80 else 0) }
                 0x17 -> { val c = carry; carry = r[7] and 0x80 != 0; r[7] = ((r[7] shl 1) or (if (c) 1 else 0)) and 0xFF }
                 0x1F -> { val c = carry; carry = r[7] and 1 != 0; r[7] = (r[7] shr 1) or (if (c) 0x80 else 0) }
+                0x27 -> daa()
                 0x2F -> r[7] = r[7].inv() and 0xFF
                 0x37 -> carry = true
                 0x3F -> carry = !carry
@@ -279,6 +299,7 @@ class I8080Machine(program: IntArray = IntArray(65536)) {
 
     /** Steps until `HLT` or [maxSteps]; returns the number of steps taken. */
     fun run(maxSteps: Int = 1_000_000): Int {
+        if (halted) return 0
         var n = 0
         while (n < maxSteps && step()) n++
         return if (halted) n + 1 else n
