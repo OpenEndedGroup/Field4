@@ -378,7 +378,9 @@ The shared multiview renderer uses floating-point eye images, and the OpenXR han
 a floating-point or ten-bit runtime swapchain. The browser texture can remain eight-bit
 without forcing the scene to that precision. Restart Field to pick up a new swapchain format.
 Runtime format support and WiVRn's negotiated stream bit depth still determine the handoff;
-see [stereo video precision](stereo_video.md#colour-precision) for the stages to check.
+see [stereo video precision](stereo_video.md#colour-precision) for the stages to check. A desktop
+window asks for a 10-bit swapchain the same way with
+[`window.tenBit`](multi_gpu.md#windows-on-an-x-screen).
 
 ## World-space audio through WiVRn
 

@@ -1506,7 +1506,8 @@ frame 8.
 ### A million particles
 
 The same words colour a million particles moving through six drifting vortices, a compute step and a
-draw box laid out like [Compute particles, then draw them](afield_four_graphics.md#compute-particles-then-draw-them).
+draw box laid out like [Compute particles, then draw them](afield_four_graphics.md#compute-particles-then-draw-them); [Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye) splits
+the same layout of a million particles across two GPUs, one per eye.
 The compute shader has two slots, and both are handed the particle's position in `xy` and its speed in `z`. The draw
 box draws the particles twice. On the left they are coloured by the `speed` slot, which spreads the
 speeds evenly over the palette:

@@ -6383,6 +6383,8 @@ GPUs (chosen by UUID) under X; see
 [Multi-GPU](multi_gpu.md#stereo-particles-one-card-per-eye).
 
 - The link between the cards: [`GpuLink`](reference/graphics.md#gpulink-kt-gpulink).
+- Particles on one GPU: [`stacksl_population_particles`](#stacksl_population_particles) (a
+  million, coloured by rank) and [`cuda_particles`](#cuda_particles) (moved by a CUDA kernel).
 
 [Open →](offline.html?file=assets/agent_transcripts/stereo_particle_wall/metadata.edn)
 
