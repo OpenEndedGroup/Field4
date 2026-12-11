@@ -1025,6 +1025,9 @@ object DemoTranscriptExecSmokeTest {
         // Half a million particles keeping per-particle state from plain GLSL (fieldStateGet/Set) in their
         // own Window + Renderer; GlslInvocationStateTest and four.invocation-state.gpu cover it without it.
         "glsl_invocation_state_particles",
+        // A RectSL distance field whose look keeps per-pixel state (follow) in its own Window + Renderer;
+        // RectSLInvocationStateTest and four.invocation-state.gpu cover it without it.
+        "rectsl_invocation_state_trails",
         // Two ShaderBoids flocks on their own native Window + Renderer; captured by neural_particles.md.
         "shader_boids_separation",
         // ShaderParticleLenia on its own native Window + Renderer; captured by particle_lenia.md.

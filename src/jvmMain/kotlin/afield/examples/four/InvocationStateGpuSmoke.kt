@@ -7,6 +7,8 @@ import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.util.GpuProbe
 import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
+import afield.lang.rectsl.RectAnimationOracle
+import afield.lang.rectsl.rectMaterialShaderCode
 import afield.lang.stacksl.StackSLCompileOptions
 import afield.lang.stacksl.StackSLCompiler
 import afield.lang.stacksl.StackSLStateOptions
@@ -20,7 +22,7 @@ id: four.invocation-state.gpu
 requiresDisplay: true
 runner: jvm-main
 entrypoint: afield.examples.four.InvocationStateGpuSmoke
-tags: [smoke, four, gpu, compute, stacksl, glsl]
+tags: [smoke, four, gpu, compute, stacksl, glsl, rectsl]
 timeoutSec: 180
 expect:
   exitCode: 0
@@ -29,7 +31,7 @@ expect:
 */
 
 /**
- * StackSL state words, and plain GLSL's `fieldStateGet` / `fieldStateSet`, on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by
+ * StackSL state words, plain GLSL's `fieldStateGet` / `fieldStateSet`, and a RectSL material's state words, on the GPU: `latch`, `age`, `rising`, `follow` and a `<<n 1 + >>n` counter, run by
  * two compute modules that share one `stateHere` block and both run every frame, through a scripted
  * input level.
  *
@@ -160,10 +162,46 @@ object InvocationStateGpuSmoke {
         }
         check(glslStage.valid) { "the GLSL state shader did not compile" }
 
+        // A RectSL material on the same block: its StackSL quote is compiled with the scene, before any
+        // block, so its `<<n` is spelled `fieldStateGet(rectmat_count_n)` and gets its register here, from
+        // the same allocation, when the module's GLSL is scanned.
+        val rectsl = rectMaterialShaderCode(
+            RectAnimationOracle.compile(
+                "#rectsl\n->wall 4 4 abstract\nmaterial count '( <<n 1 + >>n <<n )\n\"r\" rect 1 ->square count ->material ;\n"
+            ).program
+        ).compiledMaterials.single()
+        check(rectsl.ok && rectsl.keepsState) { "the RectSL material did not compile: ${rectsl.stackSL.diagnostics.joinToString()}" }
+        val rectslBody = """
+            ${rectsl.stackSL.glsl}
+            void main() {
+                uint i = gl_GlobalInvocationID.x;
+                pc.out_.v[i] = vec4(rectmat_count(vec4(0.0)).x, float(fieldState.words[0]), 0.0, 0.0);
+            }
+        """.trimIndent()
+        state.glslRegisters("rectslA", rectslBody)
+        check("glsl.rectslA#rectmat_count_n" in state.registerMap()) { "the RectSL name did not get a register: ${state.registerMap()}" }
+        val rectslOut = probe.fixture("rectsl.out", INVOCATIONS * 4)
+        val rectslStage = probe.stage("state rectsl", """
+            #version 450
+            #extension GL_EXT_buffer_reference : require
+            layout(local_size_x = 64) in;
+            layout(std430, buffer_reference) buffer Vec4s { vec4 v[]; };
+            layout(push_constant) uniform Push { Vec4s out_; } pc;
+            ${state.glslIncludeSource(ShaderKind.COMPUTE_SHADER, "rectslA")}
+            $rectslBody
+        """.trimIndent()) {
+            invocationState = state
+            ssboResolver = { requested -> state.bufferFor(requested.name, renderer) }
+        }.dispatch(groups = INVOCATIONS / 64) {
+            bind("out_") { rectslOut }
+        }
+        check(rectslStage.valid) { "the RectSL state shader did not compile" }
+
         data class Reading(val count: Float, val hold: Float, val age: Float, val rose: Float, val env: Float, val frame: Float,
                            val overflowCount: Float, val overflowHold: Float)
 
         var glslLead: Float? = null
+        var rectslLeadAtStart: Float? = null
         fun read(): Reading {
             probe.idle()
             val (marksA, extraA) = outputs[0]
@@ -191,6 +229,15 @@ object InvocationStateGpuSmoke {
             probe.atMost("and starts at most a frame apart", abs(lead), 1.0)
             for (i in 0 until CAPACITY) if (g[i * 4] != g[0]) probe.fail("the GLSL module reads ${g[i * 4]} at id $i, ${g[0]} at id 0")
             if (g[CAPACITY * 4] != 0f) probe.fail("the GLSL module keeps a count past the capacity: ${g[CAPACITY * 4]}")
+            // The RectSL material's counter: its own register, stepping with the others.
+            val r = probe.read(rectslOut)
+            println("rectsl-vs-stacksl: rectsl count=${r[0]} stacksl count=${a[0]} glsl count=${g[0]} block frame=${r[1]}")
+            val rectslLead = r[0] - a[0]
+            if (rectslLeadAtStart == null) rectslLeadAtStart = rectslLead
+            probe.exactly("the RectSL material's <<n steps with StackSL's", rectslLead, rectslLeadAtStart)
+            probe.atMost("and starts at most a frame apart", abs(rectslLead), 1.0)
+            for (i in 0 until CAPACITY) if (r[i * 4] != r[0]) probe.fail("the RectSL module reads ${r[i * 4]} at id $i, ${r[0]} at id 0")
+            if (r[CAPACITY * 4] != 0f) probe.fail("the RectSL module keeps a count past the capacity: ${r[CAPACITY * 4]}")
             val over = CAPACITY * 4
             return Reading(a[0], a[1], a[2], a[3], ea[0], ea[1], a[over], a[over + 1])
         }
@@ -230,7 +277,7 @@ object InvocationStateGpuSmoke {
         probe.exactly("the counter still steps once a frame", next.count - start.count, next.frame - start.frame)
 
         val verdict = probe.verdict("invocation state")
-        if (verdict == 0) println("invocation state GPU check passed (StackSL and GLSL): count=${next.count} frames=${next.frame - start.frame + start.count}")
+        if (verdict == 0) println("invocation state GPU check passed (StackSL, GLSL and RectSL): count=${next.count} frames=${next.frame - start.frame + start.count}")
         return verdict
     }
 }
