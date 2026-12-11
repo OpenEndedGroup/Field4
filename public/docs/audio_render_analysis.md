@@ -210,9 +210,9 @@ window's chroma against the Krumhansl key profiles for the key. Each part is sho
 `patCondense` and comes back with the voice that plays it.
 
 This box renders a known five-part song with `patSongPart`, transcribes the mix without being told
-the tempo, and draws the song as written above the song as heard.
+the tempo, and draws kick, bass and chords as written above the same parts as heard.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/audio_render_analysis/song_round_trip.png" capture="box" open-outputs="true" wait="2" padding="16" timeout="180" w="1120" h="900" name="song-round-trip" alt="Piano roll lanes of kick, snare, hat, bass and chords as written, above the same five lanes as transcribed from the rendered mix"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/audio_render_analysis/song_round_trip.png" capture="box" open-outputs="true" wait="2" padding="16" timeout="180" w="1000" h="800" embed=true name="song-round-trip" alt="Piano roll lanes of kick, snare, hat, bass and chords as written, above the same five lanes as transcribed from the rendered mix"}
 val kick = "bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~"
 val snare = "~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"
 val hat = "~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~"
@@ -227,7 +227,9 @@ val written = [
 val mix = FloatArray(2205) + patRenderSongParts(written.map { it.pattern to it.voice }, cycles = 2, cps = 0.5)
 val song = patTranscribeSong(mix)
 
-val lanes = written.flatMap { w -> [w.name to w.pattern, "→ heard" to song.part(w.name).pattern] }
+// Three of the five parts, to keep the figure short: snare and hat come back the same way.
+val shown = written.filter { it.name in ["kick", "bass", "chords"] }
+val lanes = shown.flatMap { w -> [w.name to w.pattern, "→ heard" to song.part(w.name).pattern] }
 showPatRollOf(
     *lanes.toTypedArray(),
     title = "written, then heard",
@@ -263,20 +265,50 @@ microphone. Nothing here listens live yet.
 
 ### What fails on real drums
 
+The same transcriber on the real Dirt render from the top of this page. That file is twelve cycles of
+`{bd ~ sd ~, hh*8}` at 1.6 cps, with no tempo given. It reads 192 BPM, the slowest tempo whose
+sixteenth grid holds every hat (at 96 BPM the hats would be thirty-seconds). This box draws the first
+two bars as written above the same bars as heard.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/audio_render_analysis/song_real_dirt.png" capture="box" open-outputs="true" wait="2" padding="16" timeout="180" w="1000" h="700" embed=true name="song-real-dirt" alt="Kick, snare and hat lanes of the real Dirt render as written, above the same lanes as transcribed: kick and snare match, most hats are missing"}
+import afield.audio.engine.WavFloatArrayLoader
+
+val wav = WavFloatArrayLoader.loadWavToFloatArray("public/docs/assets/audio_render_analysis/pat-dirt-study.wav")
+val song = patTranscribeSong(wav.samples, wav.sampleRate)
+
+val written = [
+    patSongPart("kick", ["bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~"]),
+    patSongPart("snare", ["~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~"]),
+    patSongPart("hat", ["hh*16"]),
+]
+val lanes = written.flatMap { w -> [w.name to w.pattern, "→ heard" to song.part(w.name).pattern] }
+showPatRollOf(
+    *lanes.toTypedArray(),
+    title = "pat-dirt-study.wav, written then heard",
+    subtitle = song.describe().lines().first(),
+    cycles = 2,
+)
+```
+
+Kick and snare come back. Most hats do not: above 7 kHz this file is a continuous wash, with a peak
+every 4 to 8 ms at a third to a half of the loudest. Most hats arrive with no rise to detect. Every
+hat that is reported is real.
+
 Measured on real recordings, not on Field's own voices:
 
 | Material | Kick | Snare | Hat | Bass | Chords |
 | --- | --- | --- | --- | --- | --- |
 | Dirt `bd`/`sd`/`hh` samples under a synth bass and pad | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
-| `pat-dirt-study.wav` above, tempo given (192 BPM) | 0.96 | 1.00 | recall 0.26 | — | — |
+| `pat-dirt-study.wav`, no tempo given (reads 192 BPM) | 0.96 | 1.00 | recall 0.26 | — | — |
 
 Figures are note-level F, with step-exact matching.
 
-- **Dense hats are missed.** In the study file a hat sounds on every step, and each one rises out of
-  the last one's tail. Three in four stay below the threshold. The hats that are found are all real.
-- **The tempo can be wrong, and then everything is wrong.** Without a tempo, the study file reads
-  as 120 BPM against a true 96 (or 192). The tempo prior favours 120, and 120 is neither a half nor a double of 96,
-  so no part survives. Pass `bpm =` when you know the tempo.
+- **Dense hats are missed**, as above. A shorter high-band window and percentile scaling were both
+  tried, and both were worse.
+- **The tempo is the slowest grid that fits every onset.** Onsets come from the same detector that
+  `PatOnsetDetection.kt` uses for rendered patterns. Each candidate tempo from 60 to 200 BPM is then
+  scored by how close the onsets land to its grid. Half and double time stay ambiguous: pass
+  `bpm =` when you know the tempo.
 - **Bar 1 is wherever the grid starts.** Downbeats are not detected, so a transcription can begin
   on beat 3.
 - **A pitched snare body can read as a bass note.** Lead lines, swing and anything that is not a

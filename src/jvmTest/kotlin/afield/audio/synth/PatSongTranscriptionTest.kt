@@ -1,5 +1,6 @@
 package afield.audio.synth
 
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -122,18 +123,24 @@ class PatSongTranscriptionTest {
             patScoreSongPart("hat", hatRef, told.part("hat").events)
         )
         scores.forEach { println(it.describe()) }
-        // Measured 2026-12-11: kick F 0.96 (one extra), snare F 1.00, hat P 1.00 but R 0.26. A hat on
-        // every step rises out of the last one's tail, and three in four fall under the threshold. The
-        // floor pins the weakness so an improvement shows up as a reason to raise it.
+        // Measured 2026-12-11: kick F 0.96 (one extra), snare F 1.00, hat P 1.00 but R 0.26. Above 7 kHz
+        // this file is a continuous wash (peaks every 4–8 ms at 30–50% of the loudest), so most hats
+        // carry no rise to find. A 512-sample high band (R 0.01) and 90th-percentile scaling (snare
+        // F 0.40 elsewhere) were both worse. The floor pins the weakness.
         assertTrue(scores[0].f >= 0.9, scores[0].describe())
         assertTrue(scores[1].f >= 0.95, scores[1].describe())
         assertTrue(scores[2].precision >= 0.95 && scores[2].recall >= 0.2, scores[2].describe())
 
         val (est, offset) = patEstimateSongTempo(wav.samples, wav.sampleRate)
-        // Untold, the tempo comes out 120 against a true 96 (or 192): the 120 BPM prior wins over a
-        // 5:4 relation, and every part after it is wrong. Reported, not asserted.
         println("untold: %.2f BPM, offset %.4f s".format(est, offset))
-        println(patTranscribeSong(wav.samples, wav.sampleRate).describe())
+        val untold = patTranscribeSong(wav.samples, wav.sampleRate)
+        println(untold.describe())
+        // Measured 2026-12-11: 191.99 BPM (it was 120 under the old autocorrelation, a 5:4 error). 192 and
+        // 96 are the same piece; 192 is the slowest tempo whose sixteenth grid holds every hat, which at
+        // 96 would be thirty-seconds. Pinned at 192, with the kick and snare it implies.
+        assertTrue(abs(est - 192.0) < 1.0, "tempo untold: $est (96 with hats at 192)")
+        val kickUntold = patScoreSongPart("kick", kickRef, untold.part("kick").events, stepTolerance = 0)
+        println("untold " + kickUntold.describe())
     }
 
     /** A real-time Sonic Pi recording with no notation to compare against: reported, not scored. */

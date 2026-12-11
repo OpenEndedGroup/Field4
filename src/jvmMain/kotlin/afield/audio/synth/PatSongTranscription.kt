@@ -16,8 +16,10 @@
  * come back nearly exactly — `PatSongTranscriptionTest` asserts it per part. On real sampled drums
  * (the Dirt library) kick, snare and bass survive. Hats are the weak class: on the committed
  * `pat-dirt-study.wav` a hat on every step is found one time in four, because each rises out of the
- * last one's tail. Tempo is the most dangerous answer: that same file, untold, reads as 120 BPM against
- * a true 96, because the tempo prior outweighs a 5:4 relation, and every part after it is then wrong. Nothing here separates a lead from a pad, nothing finds
+ * last one's tail; above 7 kHz that file is a continuous wash. Tempo comes from [patEstimateGridTempo]
+ * over [patDetectMixOnsetSamples], both in `PatOnsetDetection.kt`, so there is one onset detector in the
+ * package; untold, the study file reads 192 BPM (the slowest grid that holds its hats; 96 with hats at
+ * thirty-seconds). The autocorrelation this replaced read it as 120, a 5:4 error. Nothing here separates a lead from a pad, nothing finds
  * the downbeat (bar 1 starts at the first step the grid found), and swing is quantised away. Every one
  * of those limits is written into [PatSongTranscription.warnings] rather than left for a listener to
  * discover.
@@ -121,91 +123,20 @@ data class PatSongStepFeatures(
 )
 
 /**
- * Estimate the tempo of a buffer from the autocorrelation of its spectral-flux envelope.
+ * Estimate the tempo of a buffer and the offset of its first sixteenth.
  *
- * Returns beats per minute in [minBpm]..[maxBpm] and the offset of the first step, both refined by
- * maximising the flux that lands on a sixteenth grid. The half/double ambiguity is real and is resolved
- * by a preference for 90–150 BPM, which is a guess about the material and is said to be one.
+ * Onsets come from [patDetectMixOnsetSamples] and the tempo from [patEstimateGridTempo]: the slowest
+ * tempo whose sixteenth grid the onsets fall on. Half- and double-time remain genuinely ambiguous, and
+ * the slowest-fitting rule resolves them toward the slower reading only when the faster one adds nothing.
  */
 fun patEstimateSongTempo(
     samples: FloatArray,
     sampleRate: Int,
-    minBpm: Double = 70.0,
-    maxBpm: Double = 180.0
+    minBpm: Double = 60.0,
+    maxBpm: Double = 200.0
 ): Pair<Double, Double> {
-    val hop = 256
-    val env = fluxEnvelope(samples, hop)
-    if (env.size < 16) return 120.0 to 0.0
-    val hopSec = hop.toDouble() / sampleRate
-    // Autocorrelation over beat lags, weighted toward 120 BPM (log-Gaussian), the usual tempo prior.
-    var bestLag = 0.0
-    var bestScore = Double.NEGATIVE_INFINITY
-    val minLag = (60.0 / maxBpm / hopSec).toInt().coerceAtLeast(1)
-    val maxLag = (60.0 / minBpm / hopSec).toInt().coerceAtMost(env.size - 1)
-    for (lag in minLag..maxLag) {
-        var s = 0.0
-        for (i in 0 until env.size - lag) s += env[i] * env[i + lag]
-        s /= (env.size - lag)
-        val bpm = 60.0 / (lag * hopSec)
-        val prior = exp(-0.5 * (ln(bpm / 120.0) / 0.35).let { it * it })
-        val score = s * prior
-        if (score > bestScore) { bestScore = score; bestLag = lag.toDouble() }
-    }
-    // Refine period and phase on the sixteenth grid at sub-hop resolution.
-    val coarseBeat = bestLag * hopSec
-    var bestBeat = coarseBeat
-    var bestOffset = 0.0
-    var bestSum = Double.NEGATIVE_INFINITY
-    for (k in -40..40) {
-        val beat = coarseBeat * (1.0 + k * 0.0015)
-        val step = beat / 4.0
-        for (o in 0 until 32) {
-            val offset = step * o / 32.0
-            var sum = 0.0
-            var t = offset
-            while (t < samples.size.toDouble() / sampleRate) {
-                val idx = (t / hopSec).toInt()
-                if (idx < env.size) sum += env[idx] + 0.5 * (if (idx + 1 < env.size) env[idx + 1] else 0.0)
-                t += step
-            }
-            if (sum > bestSum) { bestSum = sum; bestBeat = beat; bestOffset = offset }
-        }
-    }
-    return 60.0 / bestBeat to bestOffset
-}
-
-/** Positive log-spectral flux, one value per [hop], centred so a step boundary lands on its own rise. */
-private fun fluxEnvelope(samples: FloatArray, hop: Int, n: Int = 1024): DoubleArray {
-    val frames = max(0, (samples.size - n) / hop)
-    var prev: DoubleArray? = null
-    val out = DoubleArray(frames + n / (2 * hop))
-    for (f in 0 until frames) {
-        val start = f * hop
-        val mag = fft(DoubleArray(n) { samples[start + it].toDouble() }, WindowType.HANN).magnitudeOneSided()
-        val logMag = DoubleArray(mag.size) { ln(1.0 + 100.0 * mag[it]) }
-        val p = prev
-        if (p != null) {
-            var s = 0.0
-            for (k in logMag.indices) { val d = logMag[k] - p[k]; if (d > 0) s += d }
-            // Frame f covers [start, start+n); its new energy arrives near its centre.
-            val at = f + n / (2 * hop)
-            if (at < out.size) out[at] = s
-        }
-        prev = logMag
-    }
-    return out
-}
-
-private fun bandEnergy(samples: FloatArray, start: Int, n: Int, sampleRate: Int, lo: Double, hi: Double): Double {
-    if (n > samples.size) return 0.0
-    @Suppress("NAME_SHADOWING") val start = start.coerceIn(0, samples.size - n)
-    val power = fft(DoubleArray(n) { samples[start + it].toDouble() }, WindowType.HANN).powerOneSided()
-    val binHz = sampleRate.toDouble() / n
-    var s = 0.0
-    val a = max(1, (lo / binHz).toInt())
-    val b = min(power.size - 1, (hi / binHz).toInt())
-    for (k in a..b) s += power[k]
-    return s / max(1, b - a + 1)
+    val tempo = patEstimateGridTempo(patDetectMixOnsetSamples(samples, sampleRate), sampleRate, minBpm, maxBpm)
+    return tempo.bpm to tempo.offsetSeconds
 }
 
 private fun lowpass(samples: FloatArray, hz: Double, sampleRate: Int, passes: Int): FloatArray {
@@ -321,12 +252,7 @@ fun patTranscribeSong(
     for (i in 0 until steps) {
         val at = ((offset + i * stepSec) * sampleRate).toInt()
         val pre = (0.004 * sampleRate).toInt()
-        fun rise(len: Int, lo: Double, hi: Double): Double {
-            val after = bandEnergy(samples, at - pre, len, sampleRate, lo, hi)
-            // Before the buffer starts there was silence, so a hit on step 0 rises from nothing.
-            val before = if (at - pre - len < 0) 0.0 else bandEnergy(samples, at - pre - len, len, sampleRate, lo, hi)
-            return max(0.0, after - before)
-        }
+        fun rise(len: Int, lo: Double, hi: Double): Double = patBandRise(samples, at - pre, len, sampleRate, lo, hi)
         kick[i] = rise(lowN, 30.0, 75.0)
         mid[i] = rise(n, 1000.0, 4000.0)
         high[i] = rise(n, 7000.0, 16000.0)
@@ -394,8 +320,8 @@ fun patTranscribeSong(
             }
         }
         val at = (t0 * sampleRate).toInt()
-        val after = bandEnergy(low, at, 2048, sampleRate, minHz, maxHz)
-        val before = if (at - 2048 < 0) 0.0 else bandEnergy(low, at - 2048, 2048, sampleRate, minHz, maxHz)
+        val after = patBandEnergy(low, at, 2048, sampleRate, minHz, maxHz)
+        val before = if (at - 2048 < 0) 0.0 else patBandEnergy(low, at - 2048, 2048, sampleRate, minHz, maxHz)
         bassRise[i] = if (before <= 1e-15) (if (after > 0) 10.0 else 0.0) else after / before
     }
     // A pitch is only a bass note where the bass band carries real energy. Without this gate a sustained
@@ -453,27 +379,9 @@ fun patTranscribeSong(
     return PatSongTranscription(tempo, offset, barCount, key, chords, parts, warnings, features)
 }
 
-/** Step-grid phase for a known tempo: the offset in one step that collects the most spectral flux. */
-fun patEstimateSongTempoPhase(samples: FloatArray, sampleRate: Int, bpm: Double): Double {
-    val hop = 256
-    val env = fluxEnvelope(samples, hop)
-    val hopSec = hop.toDouble() / sampleRate
-    val step = 60.0 / bpm / 4.0
-    var best = 0.0
-    var bestSum = Double.NEGATIVE_INFINITY
-    for (o in 0 until 64) {
-        val offset = step * o / 64.0
-        var sum = 0.0
-        var t = offset
-        while (t < samples.size.toDouble() / sampleRate) {
-            val idx = (t / hopSec).toInt()
-            if (idx < env.size) sum += env[idx]
-            t += step
-        }
-        if (sum > bestSum) { bestSum = sum; best = offset }
-    }
-    return best
-}
+/** Step-grid phase for a known tempo: the offset in one step that the mix's onsets fit best. */
+fun patEstimateSongTempoPhase(samples: FloatArray, sampleRate: Int, bpm: Double): Double =
+    patEstimateGridTempo(patDetectMixOnsetSamples(samples, sampleRate), sampleRate, fixedBpm = bpm).offsetSeconds
 
 /** The voice and parameters each part is written back with: a track per part, as on a mixer. */
 private val SONG_VOICES: Map<String, Pair<PatVoiceSpec, Map<String, Double>>> = mapOf(

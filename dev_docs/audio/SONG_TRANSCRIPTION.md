@@ -26,3 +26,23 @@ Findings worth keeping (2026-12-11):
 
 Open: dense hats (onset rising from a tail), tempo octave/5:4 errors, downbeat, live microphone
 windowing (only offline windows exist), lead lines.
+
+Round 2 (2026-12-11, judged "continue"):
+
+- **One onset detector.** The private flux envelope and band energy moved into
+  `PatOnsetDetection.kt` as `patSpectralFluxEnvelope`, `patBandEnergy`, `patBandRise`,
+  `patDetectMixOnsetSamples` and `patEstimateGridTempo`. `patDetectOnsetSamples` gained
+  `onsetStrength` (a ready-made strength curve) and `refine` (off in a mix: the 5%-of-peak walk-back
+  lands 30 ms early under a sustained bass). The plain energy difference fired every 30 ms on a saw
+  bass, and a twice-differenced high band every 25 ms. Spectral flux fixed both.
+- **Tempo by grid fit.** Every candidate from 60 to 200 BPM is scored by how close the onsets land to
+  its sixteenth grid (Gaussian kernel, 0.1 step). The answer is the slowest candidate within 0.98 of
+  the best. `pat-dirt-study.wav` with no hint went from 120 (autocorrelation, 5:4 error) to 191.99,
+  the octave of 96: at 96 its hats are thirty-seconds, so 192 is the slowest sixteenth grid that holds
+  them. Pinned at 192, not 96. Flux placed at the window centre read onsets 8 ms early; three
+  quarters in is right.
+- **Hats: no improvement.** Recall is 0.26 before and after. Above 7 kHz the file is a continuous
+  wash (peaks every 4–8 ms at 30–50% of the loudest). A 512-sample high band dropped recall to 0.01
+  and broke snares; percentile scaling broke snares (F 0.40). Both were reverted.
+- Capture `public/docs/assets/audio_render_analysis/song_real_dirt.png` shows the real file: kick
+  (one extra) and snare match, and 9 of 32 hats come back.
