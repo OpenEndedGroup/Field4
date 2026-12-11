@@ -688,6 +688,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - [optics](simulation.md#cameraoptics-kt)
 - [orbits](simulation.md#deepspace-kt)
 - *particles* — [Machine learning](machine-learning.md#neuralparticles-kt) · [Simulation](simulation.md#boidsketch-kt)
+- [pde](simulation.md#walkonspheres-kt)
 - *petri* — [Audio](audio.md#petrimusic-kt) · [Simulation](simulation.md#petrieditorextension-kt) · [Visualization](visualization.md#petrianalysis-kt)
 - [physics](simulation.md#csvreader-kt)
     - [pressure](simulation.md#fastmechanics-kt)
@@ -739,7 +740,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46503 public symbols across 2058 source files**, 28233 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46515 public symbols across 2059 source files**, 28241 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -756,7 +757,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
-| [Simulation](simulation.md) | 67 | 2228 | 1383 (62%) | Making a shape behave. |
+| [Simulation](simulation.md) | 68 | 2240 | 1391 (62%) | Making a shape behave. |
 | [Imaging](imaging.md) | 56 | 976 | 532 (54%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 25 | 1461 | 1331 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
@@ -2794,6 +2795,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>texture/<wbr></small> [VulkanExternalMemory.kt](graphics.md#vulkanexternalmemory-kt) | Graphics | 4 | 4 | Exports a render-to-texture color image as a POSIX file descriptor, so the Linux `field-encode-linux` helper can import it into CUDA and encode it with NVENC. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [VulkanNames.kt](graphics.md#vulkannames-kt) | Graphics | 3 | 0 | Debug names and command-buffer labels for Vulkan objects, as seen in validation messages and frame debuggers such as RenderDoc. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [VulkanProbe.kt](graphics.md#vulkanprobe-kt) | Graphics | 28 | 27 | Reports what Vulkan this machine offers: loader, instance, devices, validation layers, the SDK and, on macOS, the KosmicKrisp driver. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>pde/<wbr></small> [WalkOnSpheres.kt](simulation.md#walkonspheres-kt) | Simulation | 12 | 8 |  | [Walk on Spheres](../walk_on_spheres.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>paint/<wbr></small> [WaterMedia.kt](graphics.md#watermedia-kt) | Graphics | 43 | 43 | Watercolour and ink on paper: the `Paper` kinds, `WaterPigment`s and their `Watercolors` palette, the `WaterPaint` mixed from them, and the reports and ledgers a wash returns. | [Watercolour and ink](../watercolor.md), [An SVG Tiger, Painted](../chain_tiger_paint.md), [Brushes with moving hairs](../paint_gestures.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [WaveDiscovery.kt](graphics.md#wavediscovery-kt) | Graphics | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformFollowupStudies.kt](examples.md#waveformfollowupstudies-kt) | Examples | 0 | 0 |  |  |

@@ -1,0 +1,296 @@
+name: walk_on_spheres_gpu
+description: Solve Laplace's equation by Walk on Spheres in a fragment shader, accumulating walks per pixel every frame.
+docs:
+- page: walk_on_spheres.md#on-the-gpu
+  why: Replay the progressive GPU solve the page describes.
+operations:
+- create:
+    box: agent_graphics_context
+    name: renderer
+    frame:
+      x: 40.0
+      y: 40.0
+      w: 300.0
+      h: 100.0
+    properties:
+      code: |
+        import afield.graphics.vulkan.util.Options
+
+        prop<Window>(window)
+        prop<Renderer>(renderer)
+
+        Options.enableHDR = false
+        Options.profiling = false
+
+        once.renderer {
+            window = Window("Field")
+            Renderer(window)
+        }
+
+        println("agent graphics renderer ready")
+        start(renderer::run)
+- launch:
+    box: agent_graphics_context
+    property: code
+    type: code
+    strand: renderer
+    code: |
+      import afield.graphics.vulkan.util.Options
+
+      prop<Window>(window)
+      prop<Renderer>(renderer)
+
+      Options.enableHDR = false
+      Options.profiling = false
+
+      once.renderer {
+          window = Window("Field")
+          Renderer(window)
+      }
+
+      println("agent graphics renderer ready")
+      start(renderer::run)
+- wait:
+    frames: 3
+- wait:
+    frames: 3
+- create:
+    box: wos_solve
+    name: wos solve
+    frame:
+      x: 40.0
+      y: 200.0
+      w: 300.0
+      h: 100.0
+    properties:
+      vertex: |
+        #version 450
+        layout (location = 0) in vec3 pos;
+        layout (location = 0) out vec2 domain;
+
+        layout(push_constant) uniform Push {
+            vec4 state;
+            vec4 disk;
+        } pc;
+
+        void main()
+        {
+            // the target spans the square [-1, 1]^2 the boundary is described in
+            domain = pos.xy;
+            gl_Position = vec4(pos.xy, 0, 1);
+        }
+      fragment: |
+        #version 450
+        layout(location = 0) in vec2 domain;
+        layout(location = 0) out vec4 outColor;
+
+        // state.x: frames since the boundary last changed, state.y: walks per pixel per frame
+        // disk: centre x, centre y, radius, boundary value
+        layout(push_constant) uniform Push {
+            vec4 state;
+            vec4 disk;
+        } pc;
+
+        layout(set = 0, binding = 0) uniform sampler2D wosPrevious;
+
+        uint hash(uint x) {
+            x ^= x >> 16u;
+            x *= 0x7feb352du;
+            x ^= x >> 15u;
+            x *= 0x846ca68bu;
+            x ^= x >> 16u;
+            return x;
+        }
+
+        float random01(inout uint s) {
+            s = hash(s);
+            return float(s) / 4294967295.0;
+        }
+
+        // Distance to the nearest boundary and the Dirichlet value there. The domain is the square
+        // [-1, 1]^2: top edge held at 1, bottom at -1, sides at 0, with a hot disk (pc.disk) and a cold
+        // disk cut out of it.
+        vec2 closest(vec2 p) {
+            vec2 best = vec2(1.0 - p.y, 1.0);
+            if (p.y + 1.0 < best.x) best = vec2(p.y + 1.0, -1.0);
+            if (p.x + 1.0 < best.x) best = vec2(p.x + 1.0, 0.0);
+            if (1.0 - p.x < best.x) best = vec2(1.0 - p.x, 0.0);
+            float hot = length(p - pc.disk.xy) - pc.disk.z;
+            if (hot < best.x) best = vec2(hot, pc.disk.w);
+            float cold = length(p - vec2(-0.45, 0.4)) - 0.15;
+            if (cold < best.x) best = vec2(cold, -1.0);
+            return best;
+        }
+
+        // One walk on spheres: jump to a random point on the largest empty circle until within epsilon
+        // of the boundary, and return the boundary value found there.
+        float walk(vec2 x, inout uint seed) {
+            for (int i = 0; i < 64; i++) {
+                vec2 c = closest(x);
+                if (c.x < 1e-3) return c.y;
+                float a = 6.2831853 * random01(seed);
+                x += c.x * vec2(cos(a), sin(a));
+            }
+            return closest(x).y;
+        }
+
+        void main() {
+            ivec2 px = ivec2(gl_FragCoord.xy);
+            vec2 p = domain;
+            int frame = int(pc.state.x);
+            int walks = int(pc.state.y);
+
+            uint seed = hash(uint(px.x) + 4099u * uint(px.y)) ^ hash(uint(frame) * 747796405u + 1u);
+            float sum = 0.0;
+            float sumSq = 0.0;
+            for (int w = 0; w < walks; w++) {
+                float u = walk(p, seed);
+                sum += u;
+                sumSq += u * u;
+            }
+
+            // The first frames after a change write fresh sums, so both halves of the ping-pong start from
+            // zero; later frames add to the previous image. A never-written image can hold NaNs: drop those.
+            vec4 previous = frame <= 2 ? vec4(0.0) : texelFetch(wosPrevious, px, 0);
+            if (any(isnan(previous)) || any(isinf(previous))) previous = vec4(0.0);
+            outColor = previous + vec4(sum, sumSq, 0.0, float(walks));
+        }
+      code: |
+        /*
+        Walk on Spheres on the GPU: every pixel of a 768 x 768 float target runs a few random walks a
+        frame and adds them to what the previous frames found, so the Laplace solution sharpens while
+        you watch. Red channel holds the running sum, alpha the walk count; `wos_view` divides them.
+        Run this beneath the renderer box.
+        */
+        import org.lwjgl.vulkan.VK10.*
+
+        prop<PingPongRenderToTexture>(wosTarget) = PingPongRenderToTexture {
+            width = 768
+            height = 768
+            format = VK_FORMAT_R32G32B32A32_SFLOAT
+            clearFirst = false
+            useDepth = false
+        }
+
+        // last frame's sums, read by this box's fragment shader as `sampler2D wosPrevious`
+        prop<HasImageView>(wosPrevious) = wosTarget.otherImageView
+        renderer.renderList += "wosTarget" to wosTarget
+
+        val module = moduleHere {
+            +wosTarget
+            // alpha holds the walk count, not coverage, so write it straight through
+            blend = false
+        }
+        val mesh = Mesh()
+        module += "wosMesh" to mesh
+        wosTarget += "wos" to module
+
+        // The movable boundary: a hot disk at (x, y) with radius r. Change it and the sums restart.
+        var diskX = 0.35
+        var diskY = -0.2
+        val diskR = 0.28
+        val walksPerFrame = 4
+
+        // the frame the current sums began on, set by the first draw so that draw starts from zero
+        var startedAt = -1L
+        var seen = diskX to diskY
+        mesh.state = {
+            if (startedAt < 0 || seen != diskX to diskY) {
+                seen = diskX to diskY
+                startedAt = renderer.frameCounter.toLong()
+            }
+            vec(renderer.frameCounter - startedAt, walksPerFrame, 0, 0)
+        }
+        mesh.disk = { vec(diskX, diskY, diskR, 1.0) }
+
+        // one triangle covering the target
+        mesh.set(3, 1) {
+            pos.add(-1, -1, 0, 3, -1, 0, -1, 3, 0)
+            tri.add(0, 1, 2)
+        }
+- connect:
+    parent: agent_graphics_context
+    child: wos_solve
+- execute:
+    box: wos_solve
+    property: code
+- create:
+    box: wos_view
+    name: wos view
+    frame:
+      x: 40.0
+      y: 360.0
+      w: 300.0
+      h: 100.0
+    properties:
+      vertex: |
+        #version 450
+        layout (location = 0) in vec3 pos;
+        layout (location = 0) out vec2 tc;
+
+        layout(push_constant) uniform Push {
+            vec4 shape;
+        } pc;
+
+        void main()
+        {
+            // the target's +y is up; flip so its top edge is at the top of the window
+            // and widen x by the window's aspect so the square domain stays square, centred
+            tc = vec2(pos.x * pc.shape.x, -pos.y) * 0.5 + 0.5;
+            gl_Position = vec4(pos.xy, 0, 1);
+        }
+      fragment: |
+        #version 450
+        layout(location = 0) in vec2 tc;
+        layout(location = 0) out vec4 outColor;
+
+        layout(set = 0, binding = 0) uniform sampler2D wosResult;
+
+        vec3 diverging(float u) {
+            vec3 cold = vec3(0.13, 0.35, 0.75);
+            vec3 hot = vec3(0.80, 0.20, 0.15);
+            return u < 0.0 ? mix(vec3(0.97), cold, -u) : mix(vec3(0.97), hot, u);
+        }
+
+        void main() {
+            if (any(lessThan(tc, vec2(0.0))) || any(greaterThan(tc, vec2(1.0)))) {
+                outColor = vec4(0.0, 0.0, 0.0, 1.0);
+                return;
+            }
+            vec4 s = texture(wosResult, tc);
+            if (s.a <= 0.0) {
+                outColor = vec4(0.0, 0.0, 0.0, 1.0);
+                return;
+            }
+            float u = s.a > 0.0 ? s.r / s.a : 0.0;
+            vec3 c = diverging(clamp(u, -1.0, 1.0));
+            float band = abs(fract(u * 10.0 + 0.5) - 0.5) / max(fwidth(u * 10.0), 1e-4);
+            c *= mix(0.6, 1.0, clamp(band, 0.0, 1.0));
+            outColor = vec4(c, 1.0);
+        }
+      code: |
+        // Show the running Walk on Spheres estimate from the parent `wos_solve`: sum / count per pixel,
+        // coloured blue (-1) through white to red (+1) with contour lines every 0.1.
+        prop<HasImageView>(wosResult) = wosTarget.thisImageView
+
+        val module = moduleHere()
+        val mesh = Mesh()
+        module += "wosViewMesh" to mesh
+        renderer += "wosView" to module
+
+        // the window's width over its height, so the view keeps the domain square
+        mesh.shape = { vec(window.width.toDouble() / window.height, 0, 0, 0) }
+
+        // one triangle covering the window
+        mesh.set(3, 1) {
+            pos.add(-1, -1, 0, 3, -1, 0, -1, 3, 0)
+            tri.add(0, 1, 2)
+        }
+- connect:
+    parent: wos_solve
+    child: wos_view
+- execute:
+    box: wos_view
+    property: code
+- wait:
+    seconds: 3
