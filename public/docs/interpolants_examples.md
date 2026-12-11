@@ -26,45 +26,53 @@ moment the target changes. Now `steps` reads as responsiveness: the snappy one
 locks on almost immediately, the glacial one is still leaning into the last jump
 when the next one arrives.
 
+Edit `jumpEvery` to change when the target moves. Change the three step counts to compare
+settling times. [`smoothTo`](reference/math.md#interpolants-kt--smoothto) returns an
+[`Interpolant`](reference/math.md#interpolants-kt-interpolant) you can re-aim with
+[`startAt`](reference/math.md#interpolants-kt--needsstartingvalue--startat).
+
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/interpolants_examples/smooth_family.png" wait="1.5" capture="box" open-outputs="true" name="interpolants-family"}
 :::static
-val n = 300
-// A target that jumps to a new set-point every 60 evaluations — the value to chase.
 val setPoints: FloatArray = [0.20f, 0.90f, 0.35f, 0.78f, 0.15f]
-fun targetAt(i: Int) = setPoints[(i / 60).coerceAtMost(setPoints.size - 1)]
+val jumpEvery = 60 // evaluations between target changes
+val snappySteps = 20
+val mediumSteps = 60
+val glacialSteps = 160
+
+val samples = setPoints.size * jumpEvery
+fun targetAt(i: Int) = setPoints[i / jumpEvery]
 
 var goal = setPoints[0]
 fun chaser(steps: Int) = smoothTo<Float>(steps = steps) { goal }.also { it.startAt(goal) }
 
-val snappy = chaser(20) // locks on fast
-val medium = chaser(60) // arrives about when the next jump lands
-val glacial = chaser(160) // always leaning toward the last set-point
+val snappy = chaser(snappySteps)
+val medium = chaser(mediumSteps)
+val glacial = chaser(glacialSteps)
 
-val tgt = FloatArray(n)
-val a = FloatArray(n)
-val b = FloatArray(n)
-val c = FloatArray(n)
-var prev = goal
-for (i in 0 until n) {
-    goal = targetAt(i)
-    if (goal != prev) {
-        // Retarget: re-aim each interpolant from its current value toward the new set-point.
-        snappy.startAt(a[i - 1])
-        medium.startAt(b[i - 1])
-        glacial.startAt(c[i - 1])
-        prev = goal
+val targets = FloatArray(samples)
+val snappyValues = FloatArray(samples)
+val mediumValues = FloatArray(samples)
+val glacialValues = FloatArray(samples)
+for (i in targets.indices) {
+    val nextGoal = targetAt(i)
+    if (nextGoal != goal) {
+        goal = nextGoal
+        // Re-aim from the last measured value to keep the curve continuous.
+        snappy.startAt(snappyValues[i - 1])
+        medium.startAt(mediumValues[i - 1])
+        glacial.startAt(glacialValues[i - 1])
     }
-    tgt[i] = goal
-    a[i] = snappy()
-    b[i] = medium()
-    c[i] = glacial()
+    targets[i] = goal
+    snappyValues[i] = snappy()
+    mediumValues[i] = medium()
+    glacialValues[i] = glacial()
 }
 
 showSignals(
-    "target" to tgt.toList(),
-    "steps = 20 (snappy)" to a.toList(),
-    "steps = 60" to b.toList(),
-    "steps = 160 (glacial)" to c.toList(),
+    "target" to targets.toList(),
+    "steps = $snappySteps (snappy)" to snappyValues.toList(),
+    "steps = $mediumSteps" to mediumValues.toList(),
+    "steps = $glacialSteps (glacial)" to glacialValues.toList(),
     channel = "main",
     title = "smoothTo following a moving target",
     xTitle = "evaluation",
@@ -193,61 +201,63 @@ so each new target puts the motion back at a standstill. Bind a `smoothTo` to a
 mouse position, so that whatever owns it re-aims on every move, and the result
 stutters once per move.
 
-`inertialTo` takes the same target lambda and re-solves instead of restarting. It
-compares the target against the one it was last aimed at, and when they differ it
+[`inertialTo`](reference/math.md#interpolants-kt--inertialto) takes the same target lambda
+and re-solves instead of restarting. It compares the target against the one it was last aimed
+at, and when they differ it
 finds the blend that passes through the value's current position *at its current
 velocity*. Nobody has to call `startAt`, because noticing is the interpolant's
 job, which is why the third interpolant below is the only one with no bookkeeping
-around it:
+around it. Try changing `jumpEvery` or `blendSteps` to see what happens when the target
+changes more or less often than a blend takes to settle.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/interpolants_examples/inertial_family.png" wait="1.5" capture="box" open-outputs="true" name="interpolants-inertial"}
 :::static
-val n = 320
-// The set-point jumps every 45 evaluations, which is less than the 64-evaluation blend,
-// so every jump interrupts a blend that is still running.
 val setPoints: FloatArray = [0.20f, 0.90f, 0.35f, 0.78f, 0.15f]
-fun targetAt(i: Int) = setPoints[(i / 45).coerceAtMost(setPoints.size - 1)]
+val jumpEvery = 45 // evaluations between target changes
+val blendSteps = 64 // evaluations to settle after a restart
+val samples = 320 // keep watching after the last jump
+
+fun targetAt(i: Int) = setPoints[(i / jumpEvery).coerceAtMost(setPoints.lastIndex)]
 
 var goal = setPoints[0]
-val linear = smoothTo<Float>(steps = 64) { goal }
+val linear = smoothTo<Float>(steps = blendSteps) { goal }
 linear.startAt(goal)
-val restarted = inertialTo<Float>(steps = 64) { goal }
-val carried = inertialTo<Float>(steps = 64) { goal }
+val restarted = inertialTo<Float>(steps = blendSteps) { goal }
+val carried = inertialTo<Float>(steps = blendSteps) { goal }
 
-val tgt = FloatArray(n)
-val a = FloatArray(n)
-val b = FloatArray(n)
-val c = FloatArray(n)
-var previous = goal
-for (i in 0 until n) {
-    goal = targetAt(i)
-    if (goal != previous) {
-        linear.startAt(a[i - 1])
-        restarted.startAt(b[i - 1])
-        previous = goal
+val targets = FloatArray(samples)
+val linearValues = FloatArray(samples)
+val restartedValues = FloatArray(samples)
+val carriedValues = FloatArray(samples)
+for (i in targets.indices) {
+    val nextGoal = targetAt(i)
+    if (nextGoal != goal) {
+        goal = nextGoal
+        linear.startAt(linearValues[i - 1])
+        restarted.startAt(restartedValues[i - 1])
     }
-    tgt[i] = goal
-    a[i] = linear()
-    b[i] = restarted()
-    c[i] = carried()
+    targets[i] = goal
+    linearValues[i] = linear()
+    restartedValues[i] = restarted()
+    carriedValues[i] = carried()
 }
 
 // The step-to-step change is the velocity, up to the constant factor of one evaluation.
 fun change(v: FloatArray) = List(v.size) { if (it == 0) 0.0 else (v[it] - v[it - 1]).toDouble() }
 
 showSignals(
-    "smoothTo, re-aimed" to a.toList(),
-    "inertialTo, restarted by startAt" to b.toList(),
-    "inertialTo, left to re-solve" to c.toList(),
-    "target" to tgt.toList(),
+    "smoothTo, re-aimed" to linearValues.toList(),
+    "inertialTo, restarted by startAt" to restartedValues.toList(),
+    "inertialTo, left to re-solve" to carriedValues.toList(),
+    "target" to targets.toList(),
     channel = "value",
     title = "One jumping set-point, three ways of re-aiming at it",
     xTitle = "evaluation",
 )
 showSignals(
-    "smoothTo, re-aimed" to change(a),
-    "inertialTo, restarted by startAt" to change(b),
-    "inertialTo, left to re-solve" to change(c),
+    "smoothTo, re-aimed" to change(linearValues),
+    "inertialTo, restarted by startAt" to change(restartedValues),
+    "inertialTo, left to re-solve" to change(carriedValues),
     channel = "change",
     title = "The same three, differenced — how fast each one is travelling",
     xTitle = "evaluation",
