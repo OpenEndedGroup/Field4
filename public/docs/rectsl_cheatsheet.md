@@ -1381,8 +1381,8 @@ gone:
 ```diffstatic {data-lang=kotlin}
 val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = "input x 1 0.04 follow")
 
-stateHere(capacity = 1600 * 900, registers = 1)
-vertex = RectSLSdfShader.VERTEX
+stateHere(capacity = 1_440_000, registers = 1)
+once.vertex { RectSLSdfShader.VERTEX }
 fragment = RectSLSdfShader.fragment(RectSLGlsl.emitSdf(program, "scene", look.emitOptions()), look)
 val module = moduleHere { blend = false; depthTest = false }
 ```

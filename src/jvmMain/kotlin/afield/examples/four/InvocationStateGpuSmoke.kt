@@ -217,16 +217,16 @@ object InvocationStateGpuSmoke {
             }
             probe.exactly("second module's follow", eb[0], ea[0])
             val g = probe.read(glslOut)
-            probe.exactly("the GLSL counter has counted every frame of the block before this one", g[0], g[2] - 1)
+            // Every frame of the block before this one, except the first, which clears it.
+            probe.exactly("the GLSL counter has counted every frame of the block since the clear", g[0], g[2] - 2)
             probe.exactly("GLSL reads StackSL's register as StackSL does", g[1], a[0])
-            // StackSL's counter is one behind: read from GLSL its register holds the same, and both registers
-            // were handed out before the first frame, so the StackSL modules missed the block's first frame
-            // (a harness start-up question, not the read and write). It must step with the GLSL one after.
+            // The first frame clears the block and keeps nothing, so whichever order the GPU runs the modules
+            // in, none of them is a frame ahead: before that, the module the GPU ran after the clear led.
             println("glsl-vs-stacksl: glsl g=${g[0]} stacksl-reg-from-glsl=${g[1]} stacksl count=${a[0]} block frame=${g[2]} born(count*100+glsl)=${g[3]} renderer frame=${ea[1]}")
             val lead = g[0] - a[0]
             if (glslLead == null) glslLead = lead
             probe.exactly("the GLSL module's fieldStateGet steps with StackSL's <<n", lead, glslLead)
-            probe.atMost("and starts at most a frame apart", abs(lead), 1.0)
+            probe.exactly("and counts the same frames", lead, 0f)
             for (i in 0 until CAPACITY) if (g[i * 4] != g[0]) probe.fail("the GLSL module reads ${g[i * 4]} at id $i, ${g[0]} at id 0")
             if (g[CAPACITY * 4] != 0f) probe.fail("the GLSL module keeps a count past the capacity: ${g[CAPACITY * 4]}")
             // The RectSL material's counter: its own register, stepping with the others.
@@ -235,7 +235,7 @@ object InvocationStateGpuSmoke {
             val rectslLead = r[0] - a[0]
             if (rectslLeadAtStart == null) rectslLeadAtStart = rectslLead
             probe.exactly("the RectSL material's <<n steps with StackSL's", rectslLead, rectslLeadAtStart)
-            probe.atMost("and starts at most a frame apart", abs(rectslLead), 1.0)
+            probe.exactly("and counts the same frames", rectslLead, 0f)
             for (i in 0 until CAPACITY) if (r[i * 4] != r[0]) probe.fail("the RectSL module reads ${r[i * 4]} at id $i, ${r[0]} at id 0")
             if (r[CAPACITY * 4] != 0f) probe.fail("the RectSL module keeps a count past the capacity: ${r[CAPACITY * 4]}")
             val over = CAPACITY * 4
