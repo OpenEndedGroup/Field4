@@ -1,13 +1,13 @@
 name: intel_8087_logarithm
 description: How the Intel 8087 takes a logarithm - Briggs's pseudo-division on a 64-bit fixed-point mantissa, drawn as a convergence staircase with a slider, its constant table, the error with and without the rational correction, and the same shift-and-add loop as a CORDIC rotation for sine and cosine.
 docs:
-  - page: intel_8087_logarithm.md#shift-add-and-look-up
+  - page: manchester_baby.md#shift-add-and-look-up
     why: "The staircase and its stages slider."
-  - page: intel_8087_logarithm.md#the-table
+  - page: manchester_baby.md#the-table
     why: "The table of ln(1 + 2^-k)."
-  - page: intel_8087_logarithm.md#the-rational-step
+  - page: manchester_baby.md#the-rational-step
     why: "The error curve."
-  - page: intel_8087_logarithm.md#the-same-loop-turned-sideways
+  - page: manchester_baby.md#the-same-loop-turned-sideways
     why: "The rotating vector and its stage slider."
 operations:
   - create:
@@ -30,7 +30,9 @@ operations:
           fun draw(shown: Int) = lines(run.staircase(shown), w = 620.0, h = 380.0)
 
           controlGroup("Pseudo-division") {
-              slider("stages shown", min = 0.0, max = 16.0, initialValue = 10.0) { draw(it.toInt()) }
+              slider("stages shown", min = 0.0, max = 16.0, step = 1.0, initialValue = 10.0, significantDigits = 0) {
+                  draw(it.toInt())
+              }
           }
           displayOpen("Pseudo-division")
           draw(10)
@@ -42,12 +44,13 @@ operations:
       properties:
         code: |
           import afield.lang.emu.*
+          import java.util.Locale
 
           val rows =
               (1..16).joinToString("\n") { k ->
                   val factor = 1.0 + Math.scalb(1.0, -k)
                   val entry = Briggs8087.tableValue(k)
-                  "| $k | $factor | $entry | ${(entry / Math.scalb(1.0, -k)).f6} |"
+                  "| $k | $factor | ${"%.20f".format(Locale.ROOT, entry)} | ${(entry / Math.scalb(1.0, -k)).f6} |"
               }
           markdown("table", "| k | 1 + 2^-k | ln(1 + 2^-k) | ln(1 + 2^-k) / 2^-k |\n|---|---|---|---|\n" + rows)
   - execute: { box: briggs_table, property: code }
@@ -80,7 +83,7 @@ operations:
           fun draw(shown: Int) = lines(Briggs8087.rotationDrawing(theta, shown = shown, stages = 24), w = 380.0, h = 380.0)
 
           controlGroup("CORDIC rotation") {
-              slider("stage", min = 0.0, max = 24.0, initialValue = 6.0) { draw(it.toInt()) }
+              slider("stage", min = 0.0, max = 24.0, step = 1.0, initialValue = 6.0, significantDigits = 0) { draw(it.toInt()) }
           }
           displayOpen("CORDIC rotation")
           draw(6)

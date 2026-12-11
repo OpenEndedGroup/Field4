@@ -400,7 +400,9 @@ object Briggs8087 {
             }
         }
         val last = turns[upto]
-        out += label("k = ${upto - 1}  turn by ${if (last.direction >= 0) "+" else "-"}atan(2^-${max(0, upto - 1)})", 10.0, 18.0, amber, 11.0)
+        // stage n (1-based, as on the slider) is the turn by atan(2^-k) with k = n - 1
+        val caption = if (upto == 0) "stage 0  start at (1/K, 0)" else "stage $upto  turned by ${if (last.direction >= 0) "+" else "-"}atan(2^-${upto - 1})"
+        out += label(caption, 10.0, 18.0, amber, 11.0)
         out += label("angle to go " + "%+.9f".format(last.remaining), 10.0, 34.0, cyan, 11.0)
         out += label("cos " + "%.9f".format(last.x) + "  sin " + "%.9f".format(last.y), 10.0, size - 12, dim, 11.0)
         return out
