@@ -14,8 +14,10 @@
  *
  * **What this is good for, and what it is not.** On material rendered by Field's own voices the parts
  * come back nearly exactly — `PatSongTranscriptionTest` asserts it per part. On real sampled drums
- * (the Dirt library) kick and snare survive and hats are the weak class, because a sampled snare is
- * broadband and masks a hat on the same step. Nothing here separates a lead from a pad, nothing finds
+ * (the Dirt library) kick, snare and bass survive. Hats are the weak class: on the committed
+ * `pat-dirt-study.wav` a hat on every step is found one time in four, because each rises out of the
+ * last one's tail. Tempo is the most dangerous answer: that same file, untold, reads as 120 BPM against
+ * a true 96, because the tempo prior outweighs a 5:4 relation, and every part after it is then wrong. Nothing here separates a lead from a pad, nothing finds
  * the downbeat (bar 1 starts at the first step the grid found), and swing is quantised away. Every one
  * of those limits is written into [PatSongTranscription.warnings] rather than left for a listener to
  * discover.
@@ -195,7 +197,8 @@ private fun fluxEnvelope(samples: FloatArray, hop: Int, n: Int = 1024): DoubleAr
 }
 
 private fun bandEnergy(samples: FloatArray, start: Int, n: Int, sampleRate: Int, lo: Double, hi: Double): Double {
-    if (start < 0 || start + n > samples.size) return 0.0
+    if (n > samples.size) return 0.0
+    @Suppress("NAME_SHADOWING") val start = start.coerceIn(0, samples.size - n)
     val power = fft(DoubleArray(n) { samples[start + it].toDouble() }, WindowType.HANN).powerOneSided()
     val binHz = sampleRate.toDouble() / n
     var s = 0.0
@@ -284,7 +287,7 @@ internal fun patTriadNotation(name: String): String {
  *   estimate is reported in the warnings, because a wrong tempo makes every later answer wrong at once.
  * @param bars how many bars to transcribe; null takes as many whole bars as the buffer holds.
  * @param bassRange the bass register in MIDI. Above it the pad is louder than the bass; below it the kick
- *   is. The default (36..55, C2–G3) assumes a kick below 65 Hz and chords voiced from C4 up, which is how [patTriadNotation] writes them back.
+ *   is. The default (38..57, D2–A3) assumes a kick below 70 Hz and chords voiced from C4 up, which is how [patTriadNotation] writes them back.
  */
 fun patTranscribeSong(
     samples: FloatArray,
@@ -292,7 +295,7 @@ fun patTranscribeSong(
     bpm: Double? = null,
     offsetSeconds: Double? = null,
     bars: Int? = null,
-    bassRange: IntRange = 36..55,
+    bassRange: IntRange = 38..57,
     hitThreshold: Double = 0.18
 ): PatSongTranscription {
     val warnings = mutableListOf<String>()
@@ -320,7 +323,8 @@ fun patTranscribeSong(
         val pre = (0.004 * sampleRate).toInt()
         fun rise(len: Int, lo: Double, hi: Double): Double {
             val after = bandEnergy(samples, at - pre, len, sampleRate, lo, hi)
-            val before = bandEnergy(samples, at - pre - len, len, sampleRate, lo, hi)
+            // Before the buffer starts there was silence, so a hit on step 0 rises from nothing.
+            val before = if (at - pre - len < 0) 0.0 else bandEnergy(samples, at - pre - len, len, sampleRate, lo, hi)
             return max(0.0, after - before)
         }
         kick[i] = rise(lowN, 30.0, 75.0)
@@ -356,33 +360,60 @@ fun patTranscribeSong(
     // ── bass ──────────────────────────────────────────────────────────────────────────────────
     val minHz = patMidiToHz(bassRange.first - 0.5)
     val maxHz = patMidiToHz(bassRange.last + 0.5)
-    val low = lowpass(samples, maxHz, sampleRate, passes = 3)
-    val frames = patF0Frames(low, sampleRate, minHz = minHz, maxHz = maxHz, hop = 256)
+    val low = lowpass(samples, maxHz, sampleRate, passes = 6)
     val bassMidi = DoubleArray(steps) { Double.NaN }
     val bassRise = DoubleArray(steps)
+    val bassLevel = DoubleArray(steps)
+    // The strongest spectral peak in the register, not YIN. YIN on a mix reports the mix's common period,
+    // and a G2 saw under a kick and a pad came back as C2 — two-thirds of 98 Hz — on every step. A saw's
+    // fundamental is its loudest partial, so the peak names it; the cost is that a bass whose second
+    // harmonic outweighs its first is written an octave up.
+    val peakN = 4096
+    val padN = 16384
     for (i in 0 until steps) {
         val t0 = offset + i * stepSec
-        val from = ((t0 + 0.3 * stepSec) * sampleRate).toInt()
-        val to = ((t0 + 0.9 * stepSec) * sampleRate).toInt()
-        val inStep = frames.filter { it.centerSample in from until to }
-        val voiced = inStep.filter { it.voiced && it.hz.isFinite() }
-        if (inStep.isNotEmpty() && voiced.size * 2 > inStep.size) {
-            val ms = voiced.map { it.midi }.sorted()
-            bassMidi[i] = ms[ms.size / 2]
+        val from = ((t0 + 0.15 * stepSec) * sampleRate).toInt()
+        if (from + peakN <= low.size) {
+            val window = DoubleArray(padN)
+            for (k in 0 until peakN) window[k] = low[from + k] * (0.5 - 0.5 * kotlin.math.cos(2 * PI * k / (peakN - 1)))
+            val mag = fft(window).magnitudeOneSided()
+            val binHz = sampleRate.toDouble() / padN
+            var best = -1
+            // Local maxima only: the skirt of a kick just below the register would otherwise win at the
+            // register's floor bin and be written as a bass note on every kick.
+            for (k in (minHz / binHz).toInt().coerceAtLeast(1)..(maxHz / binHz).toInt().coerceAtMost(mag.size - 2)) {
+                if (mag[k] < mag[k - 1] || mag[k] < mag[k + 1]) continue
+                if (best < 0 || mag[k] > mag[best]) best = k
+            }
+            if (best > 0) {
+                val (a0, b0, c0) = Triple(mag[best - 1], mag[best], mag[best + 1])
+                val shift = 0.5 * (a0 - c0) / (a0 - 2 * b0 + c0).let { if (abs(it) < 1e-18) 1e-18 else it }
+                val hz = (best + shift) * binHz
+                bassMidi[i] = 69.0 + 12.0 * ln(hz / 440.0) / ln(2.0)
+                bassLevel[i] = b0 * b0
+            }
         }
         val at = (t0 * sampleRate).toInt()
         val after = bandEnergy(low, at, 2048, sampleRate, minHz, maxHz)
-        val before = bandEnergy(low, at - 2048, 2048, sampleRate, minHz, maxHz)
+        val before = if (at - 2048 < 0) 0.0 else bandEnergy(low, at - 2048, 2048, sampleRate, minHz, maxHz)
         bassRise[i] = if (before <= 1e-15) (if (after > 0) 10.0 else 0.0) else after / before
     }
+    // A pitch is only a bass note where the bass band carries real energy. Without this gate a sustained
+    // pad fills every rest with its own virtual root: `[60,64,67]` is periodic at 65 Hz, two octaves
+    // below anything sounding, and the first version of this wrote `36` into every empty step.
+    val levelTop = bassLevel.maxOrNull()?.takeIf { it > 1e-15 } ?: 1.0
     val bassSlots = MutableList(steps) { "~" }
+    var heldLevel = 0.0
     for (i in 0 until steps) {
         val m = bassMidi[i]
-        if (m.isNaN()) continue
+        if (m.isNaN() || bassLevel[i] < 0.2 * levelTop) continue
         val midi = round(m).toInt()
+        val prevSlot = if (i > 0) bassSlots[i - 1] else "~"
         val prev = if (i > 0) bassMidi[i - 1] else Double.NaN
-        val continues = !prev.isNaN() && round(prev).toInt() == midi && bassRise[i] < 1.6 && i % PAT_SONG_STEPS_PER_BAR != 0
-        bassSlots[i] = if (continues) "_" else midi.toString()
+        val continues = prevSlot != "~" && !prev.isNaN() && round(prev).toInt() == midi &&
+            bassRise[i] < 1.6 && i % PAT_SONG_STEPS_PER_BAR != 0 && bassLevel[i] >= 0.5 * heldLevel
+        if (continues) bassSlots[i] = "_"
+        else { bassSlots[i] = midi.toString(); heldLevel = bassLevel[i] }
     }
 
     // ── chords and key ───────────────────────────────────────────────────────────────────────
@@ -408,17 +439,11 @@ fun patTranscribeSong(
         (0 until PAT_SONG_STEPS_PER_BAR).joinToString(" ") { slot(b * PAT_SONG_STEPS_PER_BAR + it) }
     }
     val parts = listOf(
-        songPart("kick", barsOf { if (kickHit[it]) "bd" else "~" }, patVoice(decay = 0.06, sustain = 0.15)),
-        songPart("snare", barsOf { if (snareHit[it]) "sd" else "~" }, patVoice(decay = 0.05, sustain = 0.1), mapOf("cutoff" to 1800.0)),
-        songPart("hat", barsOf { if (hatHit[it]) "hh" else "~" }, patVoice(decay = 0.015, sustain = 0.05)),
-        songPart(
-            "bass", barsOf { bassSlots[it] },
-            patVoice(wave = PatWave.SAW, decay = 0.05, sustain = 0.85), mapOf("cutoff" to 500.0, "gain" to 0.6)
-        ),
-        songPart(
-            "chords", chords.map { patTriadNotation(it) },
-            patVoice(wave = PatWave.TRIANGLE, decay = 0.2, sustain = 0.95), mapOf("gain" to 0.25), perStep = false
-        )
+        patSongPart("kick", barsOf { if (kickHit[it]) "bd" else "~" }),
+        patSongPart("snare", barsOf { if (snareHit[it]) "sd" else "~" }),
+        patSongPart("hat", barsOf { if (hatHit[it]) "hh" else "~" }),
+        patSongPart("bass", barsOf { bassSlots[it] }),
+        patSongPart("chords", chords.map { patTriadNotation(it) })
     )
     if (bassMidi.all { it.isNaN() }) warnings += "no bass pitch was held anywhere in ${bassRange.first}..${bassRange.last}"
 
@@ -450,17 +475,26 @@ fun patEstimateSongTempoPhase(samples: FloatArray, sampleRate: Int, bpm: Double)
     return best
 }
 
+/** The voice and parameters each part is written back with: a track per part, as on a mixer. */
+private val SONG_VOICES: Map<String, Pair<PatVoiceSpec, Map<String, Double>>> = mapOf(
+    "kick" to (patVoice(decay = 0.06, sustain = 0.15) to emptyMap()),
+    "snare" to (patVoice(decay = 0.05, sustain = 0.1) to mapOf("cutoff" to 1800.0)),
+    "hat" to (patVoice(decay = 0.015, sustain = 0.05) to emptyMap()),
+    "bass" to (patVoice(wave = PatWave.SAW, decay = 0.05, sustain = 0.85) to mapOf("cutoff" to 500.0, "gain" to 0.6)),
+    "chords" to (patVoice(wave = PatWave.TRIANGLE, decay = 0.2, sustain = 0.95) to mapOf("gain" to 0.25))
+)
+
 /**
- * Build a part from per-bar strings: one bar when every bar is the same, `<[..] [..]>` otherwise, and the
- * [patCondense] spelling when it is exact and shorter.
+ * A part named `kick`, `snare`, `hat`, `bass` or `chords`, voiced the way [patTranscribeSong] writes it.
+ *
+ * [bars] holds one entry per bar: sixteen space-separated steps for the stepped parts, one chord stack such
+ * as `[60,64,67]` for `chords`. The notation is one bar when every bar is the same, `<[..] [..]>` otherwise,
+ * and the [patCondense] spelling when that is exact and shorter. Building a known song from these is how
+ * the round trip is tested, because the transcription is then heard in the voices it writes back.
  */
-private fun songPart(
-    name: String,
-    bars: List<String>,
-    voice: PatVoiceSpec,
-    params: Map<String, Double> = emptyMap(),
-    perStep: Boolean = true
-): PatSongPart {
+fun patSongPart(name: String, bars: List<String>): PatSongPart {
+    val (voice, params) = SONG_VOICES[name] ?: (patVoice() to emptyMap())
+    val perStep = name != "chords"
     val flat = when {
         bars.distinct().size == 1 -> bars[0]
         else -> "<" + bars.joinToString(" ") { if (perStep) "[$it]" else it } + ">"

@@ -23,19 +23,13 @@ class PatSongTranscriptionTest {
     private val bassBars = listOf("43 ~ ~ 43 ~ ~ 46 ~ 48 ~ ~ 48 ~ ~ 46 ~", "41 ~ ~ 41 ~ ~ 45 ~ 48 ~ ~ 48 ~ ~ 45 ~")
     private val chordBars = listOf("[60,64,67]", "[65,69,72]")
 
-    private fun reference(): List<PatSongPart> {
-        // The transcriber's own voices, so the round trip tests the hearing and not a timbre change.
-        val heard = patTranscribeSong(FloatArray(PatSoundDocs.SR * 4), bpm = bpm, offsetSeconds = 0.0, bars = 2)
-        fun like(name: String, bars: List<String>, notation: String) =
-            heard.part(name).let { PatSongPart(name, bars, notation, it.voice, it.params) }
-        return listOf(
-            like("kick", listOf(kick, kick), kick),
-            like("snare", listOf(snare, snare), snare),
-            like("hat", listOf(hat, hat), hat),
-            like("bass", bassBars, "<" + bassBars.joinToString(" ") { "[$it]" } + ">"),
-            like("chords", chordBars, "<" + chordBars.joinToString(" ") + ">")
-        )
-    }
+    private fun reference(): List<PatSongPart> = listOf(
+        patSongPart("kick", listOf(kick, kick)),
+        patSongPart("snare", listOf(snare, snare)),
+        patSongPart("hat", listOf(hat, hat)),
+        patSongPart("bass", bassBars),
+        patSongPart("chords", chordBars)
+    )
 
     private fun mix(parts: List<PatSongPart>, bars: Int = 2): FloatArray =
         patRenderSongParts(parts.map { it.pattern to it.voice }, bars, cps)
@@ -72,8 +66,8 @@ class PatSongTranscriptionTest {
         val a = reference()
         val b = a.map {
             when (it.name) {
-                "kick" -> PatSongPart("kick", listOf("bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~"), "bd*8", it.voice, it.params)
-                "chords" -> PatSongPart("chords", listOf("[57,60,64]"), "[57,60,64]", it.voice, it.params)
+                "kick" -> patSongPart("kick", listOf("bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~ bd ~"))
+                "chords" -> patSongPart("chords", listOf("[69,72,76]"))
                 else -> it
             }
         }
@@ -97,6 +91,55 @@ class PatSongTranscriptionTest {
         val song = patTranscribeSong(audio, bpm = bpm, offsetSeconds = 0.0, bars = 2)
         println(drums.describe())
         println(song.describe())
-        for (r in ref) println(patScoreSongPart(r.name, r.events, song.part(r.name).events).describe())
+        for (r in ref) {
+            val score = patScoreSongPart(r.name, r.events, song.part(r.name).events)
+            println(score.describe())
+            // Measured 2026-12-11: every part F 1.00 with Dirt bd/sd/hh under the synth bass and pad.
+            assertTrue(score.f >= 0.9, "${r.name} under real drum samples: ${score.describe()}")
+        }
+    }
+
+    /**
+     * A committed recording with a known answer: `public/docs/assets/audio_render_analysis/pat-dirt-study.wav`,
+     * twelve cycles of `{bd ~ sd ~, hh*8}` at 1.6 cps through the pinned Dirt samples (its
+     * `render-provenance.json` says so). At 192 BPM a bar is two cycles: kick on 0 and 8, snare on 4 and
+     * 12, a hat on every step.
+     */
+    @Test
+    fun `a committed Dirt recording with a known pattern`() {
+        val wav = afield.audio.engine.WavFloatArrayLoader.loadWavToFloatArray("public/docs/assets/audio_render_analysis/pat-dirt-study.wav")
+        val bars = 6
+        fun every(vararg steps: Int, token: String) = (0 until bars).flatMap { b -> steps.map { b * 16 + it to token } }
+        val kickRef = every(0, 8, token = "bd")
+        val snareRef = every(4, 12, token = "sd")
+        val hatRef = every(*IntArray(16) { it }, token = "hh")
+
+        val told = patTranscribeSong(wav.samples, wav.sampleRate, bpm = 192.0, offsetSeconds = 0.0, bars = bars)
+        println(told.describe())
+        val scores = listOf(
+            patScoreSongPart("kick", kickRef, told.part("kick").events),
+            patScoreSongPart("snare", snareRef, told.part("snare").events),
+            patScoreSongPart("hat", hatRef, told.part("hat").events)
+        )
+        scores.forEach { println(it.describe()) }
+        // Measured 2026-12-11: kick F 0.96 (one extra), snare F 1.00, hat P 1.00 but R 0.26. A hat on
+        // every step rises out of the last one's tail, and three in four fall under the threshold. The
+        // floor pins the weakness so an improvement shows up as a reason to raise it.
+        assertTrue(scores[0].f >= 0.9, scores[0].describe())
+        assertTrue(scores[1].f >= 0.95, scores[1].describe())
+        assertTrue(scores[2].precision >= 0.95 && scores[2].recall >= 0.2, scores[2].describe())
+
+        val (est, offset) = patEstimateSongTempo(wav.samples, wav.sampleRate)
+        // Untold, the tempo comes out 120 against a true 96 (or 192): the 120 BPM prior wins over a
+        // 5:4 relation, and every part after it is wrong. Reported, not asserted.
+        println("untold: %.2f BPM, offset %.4f s".format(est, offset))
+        println(patTranscribeSong(wav.samples, wav.sampleRate).describe())
+    }
+
+    /** A real-time Sonic Pi recording with no notation to compare against: reported, not scored. */
+    @Test
+    fun `a Sonic Pi recording, reported`() {
+        val wav = afield.audio.engine.WavFloatArrayLoader.loadWavToFloatArray("public/docs/assets/audio_ai_muscriptor/source.wav")
+        println(patTranscribeSong(wav.samples, wav.sampleRate).code)
     }
 }
