@@ -86,6 +86,15 @@ Kotlin is compiled on every build.
 These build and run headless: no window, no GPU. Open one to get the code in front of you, then run
 its box to see the output (a plot, an inline value thumbnail, a printed line).
 
+### pat_song_transcription
+
+**Song to pattern.** A five-part song written with `patSongPart` is rendered to one mix, heard back by
+`patTranscribeSong` as tempo, drums, bass, chords and key, and printed as stacked `pat` code that plays
+and keeps editing. The third box re-transcribes window by window, and the code changes when the song does.
+Walkthrough: [From a mix back to pat](audio_render_analysis.md#from-a-mix-back-to-pat).
+
+[Open →](offline.html?file=assets/agent_transcripts/pat_song_transcription/metadata.edn)
+
 ### adaptive_distribution_feedback
 
 Compare quantile errors with fixed controls and with feedback after an input shift.

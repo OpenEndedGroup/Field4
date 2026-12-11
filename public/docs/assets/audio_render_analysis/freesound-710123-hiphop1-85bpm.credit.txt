@@ -1,0 +1,12 @@
+freesound-710123-hiphop1-85bpm.wav
+
+Title:   hiphop1 85BPM C#min
+Artist:  Jghoffman418
+Source:  https://freesound.org/people/Jghoffman418/sounds/710123/
+Licence: Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Stated:  85 BPM, key of C-sharp minor. "A short hip-hop loop/beat. Xylophone melody over piano
+         chords backed by 808 bassline and classic hip-hop drums. Created in FL Studio 21."
+
+Changes: the site's high-quality MP3 preview (cdn.freesound.org/previews/710/710123_13313392-hq.mp3,
+fetched 2026-12-11) decoded and converted to 32 kHz mono 16-bit WAV with afconvert, full length
+(22.6 s, eight bars at 85 BPM). No other edits.
