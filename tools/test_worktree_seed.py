@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+from typing import Optional
 import subprocess
 import sys
 import tempfile
@@ -176,8 +177,10 @@ class SeedTests(_Repo):
 class ClaudeHookTests(_Repo):
     """`.claude/settings.json` runs `claude-worktree-create` as Claude Code's `WorktreeCreate` hook."""
 
-    def run_hook(self, payload: dict, cwd: Path) -> subprocess.CompletedProcess:
+    def run_hook(self, payload: dict, cwd: Path, project_dir: Optional[Path] = None) -> subprocess.CompletedProcess:
         environment = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        if project_dir is not None:
+            environment["CLAUDE_PROJECT_DIR"] = str(project_dir)
         return subprocess.run([sys.executable, str(Path(worktree_seed.__file__)), "claude-worktree-create"],
                               input=json.dumps(payload), capture_output=True, text=True, cwd=cwd,
                               env=environment, check=False)
@@ -199,6 +202,27 @@ class ClaudeHookTests(_Repo):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip(), str(self.primary / ".claude/worktrees/second"))
 
+    def test_a_stale_project_dir_loses_to_the_payload_cwd(self) -> None:
+        # A session that started in a folder outside the repository and then moved in.
+        elsewhere = self.root / "started-here"
+        elsewhere.mkdir()
+        done = self.run_hook({"name": "moved", "cwd": str(self.primary)}, self.primary, project_dir=elsewhere)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), str(self.primary / ".claude/worktrees/moved"))
+
+    def test_the_settings_command_finds_the_tool_when_project_dir_is_stale(self) -> None:
+        settings = json.loads((Path(__file__).resolve().parent.parent / ".claude/settings.json").read_text())
+        command = settings["hooks"]["WorktreeCreate"][0]["hooks"][0]["command"]
+        # The tool, at the path the command looks for it under the repository it finds.
+        (self.primary / "tools").symlink_to(Path(worktree_seed.__file__).resolve().parent, target_is_directory=True)
+        elsewhere = self.root / "started-here"
+        elsewhere.mkdir()
+        environment = {**os.environ, "CLAUDE_PROJECT_DIR": str(elsewhere)}
+        done = subprocess.run(["sh", "-c", command], input=json.dumps({"name": "via-settings", "cwd": str(self.primary)}),
+                              capture_output=True, text=True, cwd=self.primary, env=environment, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip().splitlines()[-1], str(self.primary / ".claude/worktrees/via-settings"))
+
     def test_an_existing_branch_is_checked_out_as_it_stands(self) -> None:
         git(self.primary, "branch", "claude/resumed", "main")
         (self.primary / "later.txt").write_text("after the branch\n")
@@ -217,7 +241,8 @@ class ClaudeHookTests(_Repo):
     def test_the_project_settings_run_this_hook(self) -> None:
         settings = json.loads((Path(__file__).resolve().parent.parent / ".claude/settings.json").read_text())
         commands = [hook["command"] for entry in settings["hooks"]["WorktreeCreate"] for hook in entry["hooks"]]
-        self.assertEqual(commands, ['python3 "$CLAUDE_PROJECT_DIR/tools/worktree_seed.py" claude-worktree-create'])
+        self.assertEqual(len(commands), 1)
+        self.assertIn("tools/worktree_seed.py\" claude-worktree-create", commands[0])
 
 
 if __name__ == "__main__":
