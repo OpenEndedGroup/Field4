@@ -45,4 +45,29 @@ class WalkOnSpheresTest {
         val est = wos.solve(0.3, 0.0, 20000, Random(3))
         assertTrue(abs(est - 0.91) < 0.03, "got $est")
     }
+
+    @Test
+    fun `a traced walk jumps by the boundary distance and stops in the shell`() {
+        val wos = WalkOnSpheres(disk { x, _ -> x }, epsilon = 1e-3)
+        val trace = wos.trace(0.2, 0.1, Random(5))
+        assertTrue(trace.steps.isNotEmpty())
+        assertTrue(abs(trace.steps.first().r - (1 - sqrt(0.05))) < 1e-3, "first radius ${trace.steps.first().r}")
+        assertTrue(abs(sqrt(trace.endX * trace.endX + trace.endY * trace.endY) - 1) < 2e-3)
+        assertTrue(abs(trace.value - trace.endX) < 0.02)
+    }
+
+    @Test
+    fun `pieces keep open edges open and their own values`() {
+        val top = afield.geometry.path.FLine().moveTo(-1.0, 1.0).lineTo(1.0, 1.0)
+        val bottom = afield.geometry.path.FLine().moveTo(-1.0, -1.0).lineTo(1.0, -1.0)
+        val b = WosBoundary.pieces(listOf(top to 1.0, bottom to -1.0), spacing = 0.5f)
+        val out = DoubleArray(2)
+        b.closest(0.0, 0.8, out)
+        assertTrue(abs(out[0] - 0.2) < 1e-6 && out[1] == 1.0)
+        b.closest(0.0, -0.9, out)
+        assertTrue(abs(out[0] - 0.1) < 1e-6 && out[1] == -1.0)
+        var n = 0
+        b.forEachSegment { _, _, _, _, _, _ -> n++ }
+        assertTrue(n == 2, "two straight edges stay one segment each, got $n")
+    }
 }

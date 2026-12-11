@@ -20,7 +20,13 @@ void main() {
         outColor = vec4(0.0, 0.0, 0.0, 1.0);
         return;
     }
-    float u = s.a > 0.0 ? s.r / s.a : 0.0;
+    // a strip along the bottom: walks per pixel so far, on a log scale, full at 1024
+    if (tc.y > 0.985) {
+        float filled = log2(s.a + 1.0) / 10.0;
+        outColor = vec4(tc.x < filled ? vec3(0.15) : vec3(0.85), 1.0);
+        return;
+    }
+    float u = s.r / s.a;
     vec3 c = diverging(clamp(u, -1.0, 1.0));
     float band = abs(fract(u * 10.0 + 0.5) - 0.5) / max(fwidth(u * 10.0), 1e-4);
     c *= mix(0.6, 1.0, clamp(band, 0.0, 1.0));

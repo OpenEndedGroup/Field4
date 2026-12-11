@@ -4,7 +4,6 @@ layout (location = 0) out vec2 domain;
 
 layout(push_constant) uniform Push {
     vec4 state;
-    vec4 disk;
 } pc;
 
 void main()

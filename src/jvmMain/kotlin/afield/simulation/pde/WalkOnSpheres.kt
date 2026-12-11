@@ -14,6 +14,7 @@ package afield.simulation.pde
 
 import afield.geometry.path.FLine
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.sin
@@ -57,7 +58,51 @@ class WosBoundary(private val segments: DoubleArray, private val values: DoubleA
         out[1] = bestValue
     }
 
+    /** Calls [block] with each segment's ends (ax, ay, bx, by) and its end values (va, vb). */
+    fun forEachSegment(block: (ax: Double, ay: Double, bx: Double, by: Double, va: Double, vb: Double) -> Unit) {
+        for (i in 0 until size) {
+            block(segments[4 * i], segments[4 * i + 1], segments[4 * i + 2], segments[4 * i + 3], values[2 * i], values[2 * i + 1])
+        }
+    }
+
     companion object {
+        /**
+         * Builds a boundary from [pieces], each an [FLine] held at one constant value. Lines are used as
+         * drawn, so an open edge stays open and a closed curve (a circle) closes itself; curved
+         * stretches are sampled every [spacing] units and straight runs kept as single segments.
+         */
+        fun pieces(pieces: List<Pair<FLine, Double>>, spacing: Float = 0.05f): WosBoundary {
+            val seg = ArrayList<Double>()
+            val v = ArrayList<Double>()
+            for ((line, value) in pieces) {
+                val pts = line.sampleByDistance(spacing).toMutableList()
+                if (pts.isEmpty()) continue
+                // sampling stops short of the end unless the length divides evenly: add the end itself
+                val c = line.cursor()
+                c.setD(c.lengthD())
+                val end = c.position()
+                val dx = pts.last().x - end.x
+                val dy = pts.last().y - end.y
+                if (dx * dx + dy * dy > 1e-12f) pts.add(end)
+                // a straight run sampled into many pieces is one segment: drop the points along it
+                var k = 1
+                while (k < pts.size - 1) {
+                    val ux = pts[k].x - pts[k - 1].x
+                    val uy = pts[k].y - pts[k - 1].y
+                    val vx = pts[k + 1].x - pts[k].x
+                    val vy = pts[k + 1].y - pts[k].y
+                    val cross = ux * vy - uy * vx
+                    if (abs(cross) <= 1e-6f * (ux * ux + uy * uy + vx * vx + vy * vy) && ux * vx + uy * vy > 0) pts.removeAt(k) else k++
+                }
+                for (i in 0 until pts.size - 1) {
+                    seg.add(pts[i].x.toDouble()); seg.add(pts[i].y.toDouble())
+                    seg.add(pts[i + 1].x.toDouble()); seg.add(pts[i + 1].y.toDouble())
+                    v.add(value); v.add(value)
+                }
+            }
+            return WosBoundary(seg.toDoubleArray(), v.toDoubleArray())
+        }
+
         /**
          * Builds a boundary from [lines], sampled every [spacing] units, taking the Dirichlet value
          * at each sample from [value].
@@ -133,6 +178,28 @@ class WalkOnSpheres(
         return acc + q[1]
     }
 
+    /**
+     * One walk from (x, y), recorded: every circle it jumped across, in order, and the boundary value
+     * it ended on. The same estimator as [walk] without a source term, kept for drawing the method.
+     */
+    fun trace(x0: Double, y0: Double, random: Random): WosTrace {
+        val q = DoubleArray(2)
+        val steps = ArrayList<WosStep>()
+        var x = x0
+        var y = y0
+        repeat(maxSteps) {
+            boundary.closest(x, y, q)
+            val r = q[0]
+            if (r < epsilon) return WosTrace(steps, x, y, q[1])
+            steps.add(WosStep(x, y, r))
+            val a = random.nextDouble() * 2 * PI
+            x += r * cos(a)
+            y += r * sin(a)
+        }
+        boundary.closest(x, y, q)
+        return WosTrace(steps, x, y, q[1])
+    }
+
     /** Mean of [walks] walks from (x, y). */
     fun solve(x: Double, y: Double, walks: Int, random: Random = Random(1)): Double {
         var s = 0.0
@@ -148,3 +215,9 @@ class WalkOnSpheres(
         }
     }
 }
+
+/** One jump of a walk: the circle centred at ([x], [y]) with radius [r], the distance to the boundary there. */
+data class WosStep(val x: Double, val y: Double, val r: Double)
+
+/** A recorded walk: its [steps], where it stopped ([endX], [endY]) inside the epsilon shell, and the boundary [value] it picked up. */
+data class WosTrace(val steps: List<WosStep>, val endX: Double, val endY: Double, val value: Double)

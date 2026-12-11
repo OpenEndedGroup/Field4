@@ -2,14 +2,19 @@
 layout(location = 0) in vec2 domain;
 layout(location = 0) out vec4 outColor;
 
-// state.x: frames since the boundary last changed, state.y: walks per pixel per frame
-// disk: centre x, centre y, radius, boundary value
+// state.x: frames since the boundary last changed, state.y: walks per pixel this frame
 layout(push_constant) uniform Push {
     vec4 state;
-    vec4 disk;
 } pc;
 
 layout(set = 0, binding = 0) uniform sampler2D wosPrevious;
+
+// The boundary, written by the box from FLines: header.x segments, each two vec4s,
+// (ax, ay, bx, by) then (value at a, value at b, -, -).
+layout(std430, set = 0, binding = 1) readonly buffer Boundary {
+    vec4 header;
+    vec4 segments[2048];
+} boundary;
 
 uint hash(uint x) {
     x ^= x >> 16u;
@@ -25,18 +30,18 @@ float random01(inout uint s) {
     return float(s) / 4294967295.0;
 }
 
-// Distance to the nearest boundary and the Dirichlet value there. The domain is the square
-// [-1, 1]^2: top edge held at 1, bottom at -1, sides at 0, with a hot disk (pc.disk) and a cold
-// disk cut out of it.
+// Distance to the nearest boundary segment and the Dirichlet value at the closest point on it.
 vec2 closest(vec2 p) {
-    vec2 best = vec2(1.0 - p.y, 1.0);
-    if (p.y + 1.0 < best.x) best = vec2(p.y + 1.0, -1.0);
-    if (p.x + 1.0 < best.x) best = vec2(p.x + 1.0, 0.0);
-    if (1.0 - p.x < best.x) best = vec2(1.0 - p.x, 0.0);
-    float hot = length(p - pc.disk.xy) - pc.disk.z;
-    if (hot < best.x) best = vec2(hot, pc.disk.w);
-    float cold = length(p - vec2(-0.45, 0.4)) - 0.15;
-    if (cold < best.x) best = vec2(cold, -1.0);
+    int n = int(boundary.header.x);
+    vec2 best = vec2(1e9, 0.0);
+    for (int i = 0; i < n; i++) {
+        vec4 s = boundary.segments[2 * i];
+        vec2 v = boundary.segments[2 * i + 1].xy;
+        vec2 d = s.zw - s.xy;
+        float t = clamp(dot(p - s.xy, d) / max(dot(d, d), 1e-12), 0.0, 1.0);
+        float dist = length(s.xy + t * d - p);
+        if (dist < best.x) best = vec2(dist, mix(v.x, v.y, t));
+    }
     return best;
 }
 
@@ -45,7 +50,7 @@ vec2 closest(vec2 p) {
 float walk(vec2 x, inout uint seed) {
     for (int i = 0; i < 64; i++) {
         vec2 c = closest(x);
-        if (c.x < 1e-3) return c.y;
+        if (c.x < 2e-3) return c.y;
         float a = 6.2831853 * random01(seed);
         x += c.x * vec2(cos(a), sin(a));
     }
