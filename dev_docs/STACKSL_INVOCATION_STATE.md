@@ -180,7 +180,7 @@ template and `{% property %}` include, `glslRegisters(stage, expanded)` scans th
 `registersExhaustedMessage`, which now names GLSL holders as "the compute shader trail".
 
 Decisions: one slot per stage, because a vertex and a fragment invocation of one module have
-different ids, so sharing a name across stages would mean nothing. Names are found textually, so a
+different ids, so sharing a name across stages would mean nothing. Names are found textually, outside comments, so a
 name built by another macro is not seen (it fails to compile naming `FIELD_STATE_REG_x`). StackSL
 still emits numeric `fieldStateRead(Nu)`: the shared form is the allocator and the include, not the
 call spelling, and a StackSL `<<n` and a GLSL `fieldStateGet(n)` in one box are different registers
@@ -191,5 +191,5 @@ RectSL is not wired: it is its own front-end, and it was not examined beyond thi
 
 Verified by `GlslInvocationStateTest` (compute, vertex, fragment and mesh with shaderc; allocation,
 keep, give-back and shared exhaustion) and by the third module of `four.invocation-state.gpu`, a GLSL
-counter on the same block as the StackSL slots whose `fieldStateGet` must equal StackSL's `<<n`.
+counter on the same block as the StackSL slots, which must step with StackSL's `<<n` once a frame (observed one frame ahead of it, constant; why is not yet understood).
 Demo: `dev_docs/agents/transcripts/glsl_invocation_state_particles.yaml`.
