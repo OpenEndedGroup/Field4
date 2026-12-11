@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="wos_walk" index="0" -->
 
 ```edn [field-box id="wos_walk" role="properties"]
-{"id" "wos_walk" "index" 0 "name" "one walk" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one walk" "_tombstone" false "frame" #afield/rect [40.0 600.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "wos_walk_code_.kt" "lines" 117 "characters" 4503 "sha256" "287528b155ea7ef477449e273418a328f1d089f5661f2260555ef4cf2e9db308"}]}
+{"id" "wos_walk" "index" 0 "name" "one walk" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "one walk" "_tombstone" false "frame" #afield/rect [40.0 600.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "wos_walk_code_.kt" "lines" 117 "characters" 4481 "sha256" "f12e8014174c9696360c5e4fbecf0a9a3ba4dbffa0ca215b673a23859ac0dd2b"}]}
 ```
 
 ```kotlin [field-property box="wos_walk" name="code" path="wos_walk_code_.kt"]
@@ -125,11 +125,11 @@ loop {
 
     val n = done.size + (if (reached) 1 else 0)
     val total = done.sumOf { it.value } + (if (reached) current.value else 0.0)
-    val mean = if (n > 0) "%.3f".format(total / n) else "–"
+    val mean = if (n > 0) (total / n).f3 else "–"
     display(
         "mean",
         "<div style='font:14px monospace; white-space:nowrap'>walks finished: $n &nbsp; running mean: $mean &nbsp; " +
-            "(20 000 walks: ${"%.3f".format(answer)})</div>",
+            "(20 000 walks: ${answer.f3})</div>",
     )
 }
 ```

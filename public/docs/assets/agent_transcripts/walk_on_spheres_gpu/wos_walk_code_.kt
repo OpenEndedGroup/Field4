@@ -108,10 +108,10 @@ loop {
 
     val n = done.size + (if (reached) 1 else 0)
     val total = done.sumOf { it.value } + (if (reached) current.value else 0.0)
-    val mean = if (n > 0) "%.3f".format(total / n) else "–"
+    val mean = if (n > 0) (total / n).f3 else "–"
     display(
         "mean",
         "<div style='font:14px monospace; white-space:nowrap'>walks finished: $n &nbsp; running mean: $mean &nbsp; " +
-            "(20 000 walks: ${"%.3f".format(answer)})</div>",
+            "(20 000 walks: ${answer.f3})</div>",
     )
 }

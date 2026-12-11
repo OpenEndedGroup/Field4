@@ -133,11 +133,11 @@ loop {
 
     val n = done.size + (if (reached) 1 else 0)
     val total = done.sumOf { it.value } + (if (reached) current.value else 0.0)
-    val mean = if (n > 0) "%.3f".format(total / n) else "–"
+    val mean = if (n > 0) (total / n).f3 else "–"
     display(
         "mean",
         "<div style='font:14px monospace; white-space:nowrap'>walks finished: $n &nbsp; running mean: $mean &nbsp; " +
-            "(20 000 walks: ${"%.3f".format(answer)})</div>",
+            "(20 000 walks: ${answer.f3})</div>",
     )
 }
 ```
@@ -269,7 +269,8 @@ frame beside the box becomes boundary, held at +1 if it is red, -1 if it is blue
 
 ```diffstatic {data-lang=kotlin}
 fun upload() {
-    val boundary = WosBoundary.pieces(walls + drawnInside().map { inSquare(it) to valueOf(it.stroke) })
+    // walls: the square's edges; drawn: an (FLine, value) pair for each mark inside the frame
+    val boundary = WosBoundary.pieces(walls + drawn)
     module.Boundary.mapAndWrite {
         add(minOf(boundary.size, 1024), 0, 0, 0)
         var n = 0
