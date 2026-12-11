@@ -242,8 +242,9 @@ second. It stores:
   other resolved parameter.
 
 The source asset remains unchanged. The NPZ is the full numerical analysis; the service's
-[preview endpoint](field_audio_service_reference.md#http-operations) downsamples only the five scalar curves for browser-safe previews. Field downloads the dense
-MessagePack artifact when it needs to build a space.
+[preview endpoint](field_audio_service_reference.md#http-operations) downsamples only the five
+scalar curves for browser-safe previews. Field downloads the dense MessagePack artifact when it
+needs to build a space.
 
 ## Temporal pooling and projection
 
@@ -301,10 +302,8 @@ display(
 )
 ```
 
-See also: [Audio AI analysis](audio_ai_analysis.md) for beats and pitch, and
-[Visualizers](visualizers.md#short-time-spectral-phase-portraits) for how the panels share a cursor.
-
 ## See also
 
-To browse similarities across a library of clips, see the
-[Corpus microscope](audio_ai_corpus_microscope.md).
+Browse similarities across a library of clips with the [corpus microscope](audio_ai_corpus_microscope.md).
+For beats and pitch, see [Audio AI analysis](audio_ai_analysis.md); for how the panels share a
+cursor, see [Visualizers](visualizers.md#short-time-spectral-phase-portraits).

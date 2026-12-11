@@ -104,8 +104,8 @@ runAsync<AudioAsset>(
 
 `segmentCorpus` records deterministic windows and their previous/next source neighbours.
 `embedCorpus` pools the five descriptor groups over those exact windows. Re-running either unchanged
-request returns its saved result immediately. The states a job passes through on the monitor, and
-the error codes a failed one reports, are listed in the
+request returns its saved result immediately. For the states shown in the job monitor and the
+error codes a failed job can report, see the
 [Field Audio service reference](field_audio_service_reference.md#job-states).
 
 ## Query, await and visualize
