@@ -17,9 +17,9 @@
       "edited": false
     },
     "public/docs/afield_four_graphics.md": {
-      "blob": "98bfbb4275b0dcad64b59d16120458b0140bc024",
-      "reviewed": "2026-12-10",
-      "edited": true
+      "blob": "e92e599e639ae89d2395f3d64434d14809df735a",
+      "reviewed": "2026-12-12",
+      "edited": false
     },
     "public/docs/ai4_live_iframe.md": {
       "blob": "1c56ced93d2fc9c852318d5b33bf4b40217a4dd1",
@@ -93,8 +93,13 @@
       "edited": true
     },
     "public/docs/audio_render_analysis.md": {
-      "blob": "e0504cbb1575334d7c7f4f2b80b3a5dc0c2c7f3e",
-      "reviewed": "2026-12-11",
+      "blob": "0f1e9a8d300815321476190d2ad248b9f293f77f",
+      "reviewed": "2026-12-12",
+      "edited": true
+    },
+    "public/docs/autodiff_examples.md": {
+      "blob": "884fb49f306be5b30d6807fe1f7c2f3f14038ba1",
+      "reviewed": "2026-12-12",
       "edited": false
     },
     "public/docs/automating_field.md": {
@@ -102,14 +107,29 @@
       "reviewed": "2026-12-10",
       "edited": true
     },
+    "public/docs/body_tracking.md": {
+      "blob": "0f0cb20f512f32ad73f132829df5d61835b42042",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
+    "public/docs/boolean_networks_examples.md": {
+      "blob": "b4035343caa5dcb12f6ee8b1adeba131aeab4859",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
     "public/docs/box_output.md": {
       "blob": "b001a558b9223f58ce00f4be4fc5e8eb63da5f61",
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/building_and_testing.md": {
+      "blob": "aa88059a37c020b9f260a3b4627a5677477bc820",
+      "reviewed": "2026-12-12",
+      "edited": false
+    },
     "public/docs/capture_limits.md": {
-      "blob": "75c66b83ffcb0ff12c42328a91b693cc1757b88b",
-      "reviewed": "2026-12-10",
+      "blob": "896c5864585bcf33f84bc7ca9ee133a621c261cc",
+      "reviewed": "2026-12-12",
       "edited": false
     },
     "public/docs/chain_kirigami_solid.md": {
@@ -118,10 +138,9 @@
       "edited": true
     },
     "public/docs/docs_map.md": {
-      "blob": "2de151a60660b0e29be04bd8b315c99f8bc66522",
-      "reviewed": "2026-12-02",
-      "edited": true,
-      "note": "docs(voice): partial catchup ac7b91cad4"
+      "blob": "3e8003a915cb25170a7549058c3b3b31d3371924",
+      "reviewed": "2026-12-12",
+      "edited": true
     },
     "public/docs/drawing_from_data.md": {
       "blob": "636fe15a095ed6136597270fe11b25cebb59e65a",
@@ -135,8 +154,8 @@
       "edited": false
     },
     "public/docs/explainer_teichmuller.md": {
-      "blob": "3fc35f336b883e7c17b920a95e603cde001fa09e",
-      "reviewed": "2026-12-10",
+      "blob": "f5aa819aef44bb97f0451445a3e5cbab57ee0173",
+      "reviewed": "2026-12-12",
       "edited": false
     },
     "public/docs/files_and_paths.md": {
@@ -172,9 +191,9 @@
       "edited": false
     },
     "public/docs/mesh_examples.md": {
-      "blob": "4d124dd4acb2e517440ca83c3006faf4b450e969",
-      "reviewed": "2026-12-10",
-      "edited": false
+      "blob": "929d79b8a77df585cf0bd11941b7e470ff71ff9d",
+      "reviewed": "2026-12-12",
+      "edited": true
     },
     "public/docs/moving_around_the_canvas.md": {
       "blob": "242fc66366f32f04fd89b352cfa4a6a3715bf5de",

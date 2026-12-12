@@ -192,9 +192,9 @@ display(
 
 ## From a mix back to pat
 
-The loop above ends with you revising the code by ear. `patTranscribeSong` writes the revision's
-starting point for you: it hears a mix of drums, bass and chords and returns one `pat(...)` per part,
-on a sixteen-step grid, ready to paste into a box and keep editing. It generalises `patTranscribe`,
+The loop above ends with you revising the code by ear. Give `patTranscribeSong` a mix of drums, bass
+and chords and it returns one `pat(...)` per part, on a sixteen-step grid. You can paste the result
+into a box and keep editing. It generalises `patTranscribe`,
 which reads one monophonic line and refuses chords.
 
 It does not separate sources. It fits one grid from the tempo, then asks each step a few narrow
@@ -239,8 +239,7 @@ showPatRollOf(
 println(song.code)
 ```
 
-Listen to the song as written, then as heard: the mix transcribed and played back from the code
-the transcriber wrote.
+Listen to the song as written, then to the transcription played back from the generated code.
 
 ```diffstatic_runner {data-lang=kotlin audio="assets/audio_render_analysis/song-written.wav" audio-spec="written" audio-renderer="afield.audio.synth.PatSongTranscriptionDocs" embed=true hidden=true name="song-written-audio"}
 // Offline-rendered by PatSongTranscriptionDocs.renderWav("written").
@@ -265,14 +264,13 @@ val song = kick.stack(snare.stack(hat.stack(bass.stack(chords))))
 // cps = 0.4993 (one cycle is one bar)
 ```
 
-Paste it into a box, add `showPatAudio(song, cycles = 2, cps = 0.5)`, and it plays. Every event of
+Paste it into a box and add `showPatAudio(song, cycles = 2, cps = 0.5)` to play it. Every event of
 every part matches the song that made the mix. `PatSongTranscriptionTest` checks this step by step,
 part by part.
 
 `patTranscribeSongWindows(audio, windowSeconds = 4.0)` transcribes each window on its own. When the
 song changes, so does the code: a kick on every eighth turns `bd ~!7 bd ~ bd ~!5` into `[bd ~]*8`,
-and an A minor pad turns the chord line into `[69,72,76]`. The windows are offline buffers, not a
-microphone. Nothing here listens live yet.
+and an A minor pad turns the chord line into `[69,72,76]`. The windows are offline buffers; the transcriber does not listen to a microphone live yet.
 
 ### The easy case: a Field render through real Dirt samples
 
@@ -317,7 +315,7 @@ mono WAV.
 
 <audio controls preload="metadata" src="assets/audio_render_analysis/freesound-710123-hiphop1-85bpm.wav"></audio>
 
-Nothing here says where every hit falls, so only the stated facts can be checked:
+Without a score marking each hit, only the stated facts can be checked:
 
 - **Tempo:** 85.0 BPM with no hint, against the stated 85.
 - **Key:** C♯ major, against the stated C♯ minor. The tonic is right and the mode is wrong. The

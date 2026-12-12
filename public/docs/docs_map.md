@@ -10,8 +10,8 @@ and what links to it. The node draws its neighbours closer as you select it. Dou
 centre it in the view, or follow its title to open the page or the file's section of the
 [reference](reference/index.md). Switch on **cites file**, **calls (fences)**
 or **mentions (prose)** and the source files move in beside the pages that use them. Switch on
-**similar meaning** and each page is joined to the pages whose prose reads most like its own,
-whether or not either links the other. A selected page lists them under *Similar in meaning*. The
+**similar meaning** to join each page to those whose prose reads most like its own,
+whether or not they link to each other. A selected page lists them under *Similar in meaning*. The
 map icon at the right of every page's title opens the map at that page.
 
 <iframe
