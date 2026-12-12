@@ -43,7 +43,9 @@ expect:
  *
  * Without CUDA (macOS, no NVIDIA driver) it prints `gpu link smoke SKIPPED` with the reason and
  * exits 0. With one NVIDIA GPU both renderers open it, which still exercises every semaphore.
- * Arguments: the mirror size in MiB (256 by default), then the lag, 0 or 1 (1 by default).
+ * Arguments: the mirror size in MiB (256 by default), the lag (1 by default), and
+ * the submission order (`receiver-first` by default, or `sender-first`). The receiver-first
+ * order exercises the finished-eye return path in a stereo rig.
  */
 object GpuLinkSmoke {
     private const val TICKS = 240
@@ -59,6 +61,12 @@ object GpuLinkSmoke {
         }
         val mib = args.firstOrNull()?.toLongOrNull() ?: 256L
         val lag = args.getOrNull(1)?.toIntOrNull() ?: 1
+        val order = args.getOrNull(2) ?: "receiver-first"
+        val submitReceiverFirst = when (order) {
+            "receiver-first" -> true
+            "sender-first" -> false
+            else -> error("Unknown submission order $order")
+        }
         val size = mib * 1024 * 1024
 
         val windowA = Window("GPU link A")
@@ -122,8 +130,15 @@ object GpuLinkSmoke {
         val t0 = System.nanoTime()
         runCatching {
             repeat(TICKS) {
-                windowA.pollEvents(); a.render()
-                windowB.pollEvents(); b.render()
+                windowA.pollEvents()
+                windowB.pollEvents()
+                if (submitReceiverFirst) {
+                    b.render()
+                    a.render()
+                } else {
+                    a.render()
+                    b.render()
+                }
                 drawn++
             }
         }.onFailure { println("rendering stopped after $drawn frame pairs: $it") }
@@ -131,7 +146,7 @@ object GpuLinkSmoke {
         a.graphQueue.waitIdle(); b.graphQueue.waitIdle()
 
         val stats = link.stats
-        println("path ${link.path}, lag $lag; ${stats.copies} copies of ${mib} MiB; trip %.2f ms mean, %.2f ms last, %.1f GB/s; %d frame pairs in %.1f s (%.1f per second)"
+        println("path ${link.path}, $order, lag $lag; ${stats.copies} copies of ${mib} MiB; trip %.2f ms mean, %.2f ms last, %.1f GB/s; %d frame pairs in %.1f s (%.1f per second)"
             .format(stats.meanCopyMs, stats.lastCopyMs, stats.gigabytesPerSecond, drawn, seconds, drawn / seconds))
         println("A waits for its snapshot: %.2f ms mean, %.2f ms last (the trip overlaps A's next frame)"
             .format(stats.meanSnapshotMs, stats.lastSnapshotMs))

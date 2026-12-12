@@ -38,8 +38,9 @@
  * waited on a Vulkan frame still running on the same card competed with it for the card once frames
  * ran long, and the rig fell from 60 to 1 fps.)
  *
- * The two renderers must take turns, one frame of A then one of B, as a loop that calls
- * `a.render(); b.render()` does. Linux with NVIDIA GPUs only, through [CudaVulkan]; elsewhere
+ * The two renderers take turns, one submission each, in either order. A pair of links can
+ * move particle state in one direction and return a finished eye in the other. Linux with
+ * NVIDIA GPUs only, through [CudaVulkan]; elsewhere
  * [GpuLink.between] throws with the reason. The rig test is `afield.examples.four.GpuLinkSmoke`.
  */
 
@@ -51,6 +52,7 @@ import afield.graphics.vulkan.buffers.VulkanBuffer
 import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.device.ExportedTimelineSemaphore
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.withLock
 
 /**
  * A copy path from renderer [a] to renderer [b]. Get it with [between].
@@ -99,7 +101,11 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     private val timers = List(4) { Timer(cudaA.context.event(), cudaA.context.event(), cudaA.context.event(), cudaA.context.event()) }
     private val pendingTimers = ArrayDeque<Pair<Int, Long>>()
 
-    private val lock = Object()
+    private val lock = java.util.concurrent.locks.ReentrantLock()
+    private val copiesLanded = lock.newCondition()
+    private val landingRequested = lock.newCondition()
+    private data class LandingRequest(val throughCopy: Long, val afterReadFrame: Long)
+    private val landingRequests = ArrayDeque<LandingRequest>()
     private val mirrors = ConcurrentHashMap<String, Mirror>()
     @Volatile private var closed = false
     @Volatile private var failure: Throwable? = null
@@ -157,7 +163,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     private var lastSnapMs = 0.0
 
     /** The timings measured so far. Timings arrive a frame or two after their copies. */
-    val stats: Stats get() = synchronized(lock) {
+    val stats: Stats get() = lock.withLock {
         Stats(copies, mirrors.values.sumOf { it.bytes }, lastTripMs, if (timedCopies > 0) tripMsTotal / timedCopies else 0.0,
             lastSnapMs, if (timedCopies > 0) snapMsTotal / timedCopies else 0.0)
     }
@@ -199,7 +205,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     fun mirror(name: String, bytes: Long): Mirror {
         check(!closed) { "This GpuLink is closed" }
         mirrors[name]?.let { if (it.bytes == bytes) return it }
-        synchronized(lock) {
+        lock.withLock {
             mirrors.remove(name)?.let { old -> drain(); old.closeSlots() }
             val sharedA = cudaA.sharedBuffer("gpulink:$name", bytes)
             val sharedB = cudaB.sharedBuffer("gpulink:$name", bytes)
@@ -225,7 +231,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         override fun render(command: CommandBuffer, index: Int) {
             if (closed) return
             failure?.let { throw IllegalStateException("GpuLink stopped: $it", it) }
-            synchronized(lock) {
+            lock.withLock {
                 // Do not overwrite A's buffers until the last snapshot has read them; say when this frame is done.
                 a.externalGraphicsSync(command, aSnapped.handle, lastQueued, wait = true)
                 framesA++
@@ -243,9 +249,15 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
         override fun render(command: CommandBuffer, index: Int) {
             if (closed) return
             failure?.let { throw IllegalStateException("GpuLink stopped: $it", it) }
-            synchronized(lock) {
+            lock.withLock {
                 val due = lastQueued - lag
-                if (due > copySeenByB) copySeenByB = due
+                if (due > copySeenByB) {
+                    // This submission will read the newly selected copy. The preceding B
+                    // submission is the last that can still read the old contents of mirror.b.
+                    landingRequests.addLast(LandingRequest(due, framesB))
+                    landingRequested.signal()
+                    copySeenByB = due
+                }
                 if (copySeenByB > 0) stampSeenByB = stamps[(copySeenByB % stamps.size).toInt()]
                 if (copySeenByB > 0) b.externalGraphicsSync(command, bLanded.handle, copySeenByB, wait = true)
                 framesB++
@@ -262,12 +274,12 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             val slot = (k % slots).toInt()
             // The slot's previous copy has to have left it: its trip, and its landing on B.
             if (k > slots) {
-                synchronized(lock) { while (landedCopies < k - slots && !closed) lock.wait(100) }
+                lock.withLock { while (landedCopies < k - slots && !closed) copiesLanded.await(100, java.util.concurrent.TimeUnit.MILLISECONDS) }
                 if (closed) return
                 tripped[slot].synchronize()
                 landed[slot].synchronize()
             }
-            val current = synchronized(lock) { mirrors.values.toList() }
+            val current = lock.withLock { mirrors.values.toList() }
             val timer = timers[(k % timers.size).toInt()]
             timer.snapStart.record(snapStream)
             for (m in current) snapStream.copyPeer(m.snaps[slot].pointer, cudaA.context, m.sharedA.pointer, cudaA.context, m.bytes)
@@ -279,7 +291,7 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             for (m in current) tripStream.copyPeer(m.landings[slot].pointer, cudaB.context, m.snaps[slot].pointer, cudaA.context, m.bytes)
             timer.tripEnd.record(tripStream)
             tripped[slot].record(tripStream)
-            synchronized(lock) {
+            lock.withLock {
                 copies = k
                 pendingTimers.addLast((k % timers.size).toInt() to k)
                 collectTimings()
@@ -294,13 +306,21 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
             val k = toLand.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
             val slot = (k % slots).toInt()
             tripped[slot].synchronize()
-            // B's frames take their copy lag frames behind A (the renderers take turns): copy k-1 was read by B's frame k-1+lag.
-            if (k - 1 + lag > 0 && !waitTimeline(b, bRead, k - 1 + lag)) return
-            val current = synchronized(lock) { mirrors.values.toList() }
+            val afterReadFrame = lock.withLock {
+                while (landingRequests.isEmpty() && !closed) landingRequested.await()
+                if (closed) return
+                val request = landingRequests.first()
+                check(k <= request.throughCopy)
+                // If B advanced past a copy, that copy shares the same retirement boundary.
+                if (k == request.throughCopy) landingRequests.removeFirst()
+                request.afterReadFrame
+            }
+            if (afterReadFrame > 0 && !waitTimeline(b, bRead, afterReadFrame)) return
+            val current = lock.withLock { mirrors.values.toList() }
             for (m in current) landStream.copyPeer(m.sharedB.pointer, cudaB.context, m.landings[slot].pointer, cudaB.context, m.bytes)
             cudaBLanded.signal(landStream, k)
             landed[slot].record(landStream)
-            synchronized(lock) { landedCopies = k; lock.notifyAll() }
+            lock.withLock { landedCopies = k; copiesLanded.signalAll() }
         }
     }
 
@@ -351,7 +371,10 @@ class GpuLink private constructor(val a: Renderer, val b: Renderer, val lag: Int
     override fun close() {
         if (closed) return
         closed = true
-        synchronized(lock) { lock.notifyAll() }
+        lock.withLock {
+            copiesLanded.signalAll()
+            landingRequested.signalAll()
+        }
         runCatching { sender.join(2000) }
         runCatching { receiver.join(2000) }
         a.renderList.preTargets.remove(sendKey)

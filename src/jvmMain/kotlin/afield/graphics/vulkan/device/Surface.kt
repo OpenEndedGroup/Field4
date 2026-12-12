@@ -83,7 +83,7 @@ data class DirectDisplay(val display: String? = null, val width: Int = 0, val he
             vkGetPhysicalDeviceDisplayPropertiesKHR(pd, n, props)
             (0 until props.capacity()).map { i ->
                 val p = props[i]
-                Info(i, p.displayNameString() ?: "display $i", p.display(), p.physicalResolution().width(), p.physicalResolution().height(),
+                Info(i, org.lwjgl.system.MemoryUtil.memGetAddress(p.address() + VkDisplayPropertiesKHR.DISPLAYNAME).let { if (it == 0L) "display $i" else org.lwjgl.system.MemoryUtil.memUTF8(it) }, p.display(), p.physicalResolution().width(), p.physicalResolution().height(),
                     modesOf(device, p.display()))
             }
         }
