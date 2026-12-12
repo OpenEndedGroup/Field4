@@ -34,7 +34,7 @@ class RectSLInvocationStateTest {
     """.trimIndent()
 
     private fun fragment(): String =
-        rectMaterialShaderCode(RectAnimationOracle.compile(scene).program).exampleFragmentShader!!
+        rectMaterialShaderCode(RectAnimationOracle.compile(scene).program).exampleFragmentShader
 
     @Test
     fun `a material's state words are spelled by name, not by register`() {

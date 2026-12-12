@@ -410,7 +410,7 @@ object ClothSolverRace {
                     rs += c.residual()
                     es += c.energy() - eStar
                 }
-                if (best == null || ts.last() < best!!.seconds.last()) best = Curve(name, ts, rs, es)
+                if (best == null || ts.last() < best.seconds.last()) best = Curve(name, ts, rs, es)
             }
             return best!!
         }
