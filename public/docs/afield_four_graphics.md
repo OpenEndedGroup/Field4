@@ -2092,6 +2092,8 @@ The box's `fragment` tab holds the velocity step, advection, buoyancy and confin
 
 `smoke.readFlow()` copies one frame's velocity and density back as images, which is how the plume's critical points and separatrices are found in [Flow from a simulation](vector_field_topology.md#flow-from-a-simulation).
 
+The pressure solve is a Poisson equation on a grid. [Walk on Spheres](walk_on_spheres.md) solves the same kind of equation with no grid at all, one point at a time, for Dirichlet values on drawn FLine boundaries.
+
 ## A forest fire { #forest-fire }
 
 [`ShaderForestFireSystem`](reference/alife.md#alife-fire-kt-shaderforestfiresystem) spreads fire through a forest. Each texel is a tree or bare ground, decided once from a hash of its position, and each tree is ready to burn, burning, or recovering. A ready tree catches from a burning neighbour, by chance: each burning neighbour gets one try per frame with probability `spreadProbability`, half by default. A tree burns for a few frames, then cannot burn again until it has recovered. Because trees recover, the fire never runs out of fuel, and a front can be followed by another one through the same trees. There are four kinds of fire, one per colour channel, and they compete: a tree that catches one kind is not available to the others until it has recovered. This box builds a forest the shape of the window:

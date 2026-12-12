@@ -299,6 +299,31 @@ are the disks. Drag one, resize it, delete it, or draw a new ellipse or a freeha
 the frame, coloured red, blue or anything else, and the render window starts again from speckle
 with the new boundary. Running `wos solve` again puts the two starting disks back.
 
+## Field's other Laplace solvers
+
+Walk on Spheres is one of several places where Field solves an equation built on the Laplacian,
+and it is the only one that never divides up the inside of the domain. The others put the operator
+on a triangle mesh or a grid first, and solve for the whole domain at once:
+
+- **A planar triangle mesh, with fixed boundary values.** The harmonic map in
+  [Teichmüller maps](explainer_teichmuller.md) ("From μ back to a map") is the same problem as
+  this page, Laplace's equation with Dirichlet data, solved for both coordinates of a map.
+  `harmonicMap` is the linear Beltrami solver at μ = 0: it assembles the cotangent Laplacian of a
+  `PlanarMesh` with linear elements and solves it by conjugate gradients.
+- **A triangle mesh, as an eigenproblem.** [Eigendrum](eigendrum.md#how-it-is-computed) finds the
+  modes of −∇²u = λu with u = 0 on a drawn rim, by linear finite elements on a Delaunay mesh of
+  the inside.
+- **A curved surface mesh.** [One cotangent Laplacian](mesh_examples.md#one-cotangent-laplacian)
+  is the operator that a `TriMesh`'s smoothing, geodesics, mean curvature and spectral basis
+  share. It lives on a surface, which a walk in the plane cannot reach.
+- **A grid, on the GPU.** The smoke in [Field 4 graphics](afield_four_graphics.md#box-of-smoke)
+  solves a Poisson equation for its pressure every frame, by Jacobi sweeps or multigrid on the
+  simulation grid, with mirrored (Neumann) walls instead of fixed values.
+
+A walk answers one point at a time. Reach for it when the boundary is a drawn shape, when only some
+points matter, or when the boundary keeps changing. Reach for a mesh or grid solver when you need
+the whole field to a tight tolerance.
+
 ## Where to go next
 
 - [Graphics on the GPU](tour_gpu_graphics.md) for the renderer parent this hangs from.

@@ -575,3 +575,5 @@ See also: [Sound](explainer_sound.md), [Cameras and Lenses](explainer_cameras.md
   solids.
 - [Spectral geometry](spectral_geometry.md): the cotangent Laplacian, which is the linear Beltrami
   solver's matrix when μ = 0.
+- [Walk on Spheres](walk_on_spheres.md): the harmonic map's equation, Laplace's with fixed
+  boundary values, solved with no mesh by random walks inside FLine boundaries.
