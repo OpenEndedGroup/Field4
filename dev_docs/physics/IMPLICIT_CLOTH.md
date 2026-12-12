@@ -25,7 +25,7 @@ Page: `public/docs/physics.md#implicit-cloth-one-step-as-a-minimisation`. Demo:
 
 ## Traps
 - Without the PSD clamp, VBD's block solve diverges in compression.
-- At a small iteration budget VBD reads as extra damping (the sheet falls slowly), not as error.
+- At 4 iterations/step VBD's residual stays ~1–3 and its live sheet over-stretches and wrinkles; Newton stays ~1e-4.
 - `ClothSolverRace` warms the sheet first; from a cold `beginStep()` the first residual is huge
   and dominates the curves.
 

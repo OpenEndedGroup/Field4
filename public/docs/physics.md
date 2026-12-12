@@ -1355,10 +1355,10 @@ agree to within 10⁻⁹ in every coordinate.
 Here two copies of a sheet, pinned at two corners, fall under the two solvers at once. The slider
 sets how many iterations each gets per time step, and the running simulation picks it up on the
 next step. With a few iterations VBD leaves the step unconverged, its residual stays above 1, and
-its sheet falls more slowly and stiffly, because an unfinished local solve acts like extra damping.
+its sheet stretches further than Newton's and wrinkles as it swings.
 Newton's residual is around 10⁻⁴ from the first frames:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" duration="12" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet lags and stays stiffer. A line underneath gives each solver's residual and milliseconds per step."}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" duration="12" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
 import afield.graphics.render.color
 import afield.simulation.physics.*
 
@@ -1399,14 +1399,14 @@ loop {
             if (cloth.stiffness[s] < 100.0) continue
             val a = cloth.springs[2 * s]
             val b = cloth.springs[2 * s + 1]
-            f.moveTo(k * 360 + 200 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -200 * cloth.x[3 * a + 1])
-            f.lineTo(k * 360 + 200 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -200 * cloth.x[3 * b + 1])
+            f.moveTo(k * 300 + 150 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -150 * cloth.x[3 * a + 1])
+            f.lineTo(k * 300 + 150 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -150 * cloth.x[3 * b + 1])
         }
         f.color = tints[k]
         picture += f
         stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
     }
-    lines(picture, channel = "drape", w = 640.0, h = 380.0)
+    lines(picture, channel = "drape", w = 560.0, h = 420.0)
     display(
         "stats",
         "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
@@ -1421,7 +1421,7 @@ and records the residual and the energy gap `E − E*` after every iteration. `E
 tightly converged Newton solve. Each solver runs three times and the fastest run is kept, and both
 axes are logarithmic so the cheap VBD sweeps and the expensive Newton steps fit on one chart:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/implicit_cloth_race.png" embed=true wait="10.0" capture="box" open-outputs="true" w="1080" h="900" padding="14" name="physics-implicit-cloth-race" alt="Two log-log charts against wall-clock seconds for one implicit cloth step. VBD's 400 sweeps start within microseconds and creep down slowly; Newton-CG's eight steps start later, around a millisecond, and fall by many decades within a few steps."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/implicit_cloth_race.png" embed=true wait="10.0" capture="box" open-outputs="true" w="1080" h="900" padding="14" name="physics-implicit-cloth-race" alt="Two log-log charts against wall-clock seconds for one implicit cloth step. VBD's 400 sweeps run from tens of microseconds to 20 milliseconds and bring the residual down by less than one decade; Newton-CG's eight steps start at about a millisecond and reach 1e-9 by 7 milliseconds."}
 import afield.simulation.physics.*
 
 // One implicit step of a moving 16 x 16 sheet, solved from the same state both ways.

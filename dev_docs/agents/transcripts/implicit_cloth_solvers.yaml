@@ -55,14 +55,14 @@ operations:
                       if (cloth.stiffness[s] < 100.0) continue
                       val a = cloth.springs[2 * s]
                       val b = cloth.springs[2 * s + 1]
-                      f.moveTo(k * 360 + 200 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -200 * cloth.x[3 * a + 1])
-                      f.lineTo(k * 360 + 200 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -200 * cloth.x[3 * b + 1])
+                      f.moveTo(k * 300 + 150 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -150 * cloth.x[3 * a + 1])
+                      f.lineTo(k * 300 + 150 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -150 * cloth.x[3 * b + 1])
                   }
                   f.color = tints[k]
                   picture += f
                   stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
               }
-              lines(picture, channel = "drape", w = 640.0, h = 380.0)
+              lines(picture, channel = "drape", w = 560.0, h = 420.0)
               display(
                   "stats",
                   "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
