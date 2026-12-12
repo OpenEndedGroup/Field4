@@ -1360,3 +1360,61 @@ that report read aloud. Three classifications, and what each means for you:
 
 </div>
 
+
+## State from frame to frame
+
+Tracks are closed-form, so a scene by itself has no memory: the same instant always
+draws the same picture. The GPU can add one. RectSL's two shader programs, a
+`material` quote and a distance-field look's `memory`, are StackSL, and they take
+StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising`
+([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel
+keeps its own values in the box's state block, the one StackSL slots and plain GLSL's
+`fieldStateGet` use, which the box makes with `stateHere(capacity = …)` before
+`moduleHere`. The capacity is the number of pixels in the window.
+
+A look's `memory` is the one to reach for, because a distance field runs every pixel
+every frame. Each pixel runs the program over `vec4(coverage, distance, time, pixel)`,
+and the program's `.x` is the coverage the look paints. This leaves a trail behind
+every moving rect, lit at once and falling 4% of the way a frame after the rect has
+gone:
+
+```diffstatic {data-lang=kotlin}
+val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = "input x 1 0.04 follow")
+
+stateHere(capacity = 1_440_000, registers = 1)
+once.vertex { RectSLSdfShader.VERTEX }
+fragment = RectSLSdfShader.fragment(RectSLGlsl.emitSdf(program, "scene", look.emitOptions()), look)
+val module = moduleHere {
+    blend = false
+    depthTest = false
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="rectsl_state_renderer" transcript="dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml" screenshot="assets/rectsl/rectsl-state-trails.png" wait="3" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="rectsl-state-trails" alt="Six light blue blades on a dark grey wall, swept to the lower left. Behind the leading blade a fan of fainter copies trails off, each a little dimmer than the one in front: where each blade was on earlier frames, fading"}
+// The transcript draws six sweeping blades with the trail look above, in its own window.
+```
+
+Other memories:
+
+```diffstatic {data-lang=stacksl}
+input x 0.5 > age 20 / 1 min          // brighter the longer a pixel has been covered
+input x 0.5 > rising 1 0.08 follow    // a flash where a rect arrives
+input x 0.6 0.4 latch                 // an edge that does not flicker as a rect slows
+```
+
+A `material` keeps state the same way, per fragment of its rect. A fragment runs only
+where its rect covers the pixel, so a material's memory pauses where the rect is not
+and carries on when it comes back.
+
+Each name, and each `latch`, `follow`, `age` and `rising`, takes one register, 40 bytes
+a pixel: one register over a 1600 × 900 window is 55 MiB. Replay
+`dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml` to see the trails.
+
+??? aside "Agents: how RectSL reaches the block"
+    A scene compiles before any box or block exists, so its state words cannot be handed
+    register numbers. They are spelled by name, `fieldStateGet(rectsl_memory_follow_0)` or
+    `fieldStateGet(rectmat_<material>_<name>)`, through `StackSLStateOptions.symbolic`, and
+    `moduleHere` hands out the registers when it scans the fragment, as it does for
+    hand-written GLSL. `RectSLInvocationStateTest` pins this; the RectSL row of
+    `four.invocation-state.gpu` checks a material's counter on the GPU beside StackSL's
+    and GLSL's.

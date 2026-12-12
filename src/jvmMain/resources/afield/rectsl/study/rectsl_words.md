@@ -696,3 +696,11 @@ One `grid`, and every number in it computed rather than typed. Each cell knows i
 | `<`, `lt`, `<=`, `lte`, `>`, `gt`, `>=`, `gte`, `=`, `eq`, `!=`, `<>`, `neq` | `a b -- bool` | Numeric/string comparisons where supported. |
 | `and`, `or`, `not` | `bool... -- bool` | Boolean operators using nonzero truth. |
 | `pi`, `tau` | `-- number` | Pushes pi; `tau` pushes a full turn, twice pi. Both are useful with angles expressed in radians. |
+
+## State from frame to frame
+
+Tracks are closed-form, so a scene by itself has no memory: the same instant always draws the same picture. The GPU can add one. RectSL's two shader programs, a `material` quote and a distance-field look's `memory`, are StackSL, and they take StackSL's state words: `<<name` and `>>name`, `latch`, `follow`, `age` and `rising` ([StackSL cheatsheet](stacksl_cheatsheet.md#state-from-frame-to-frame)). Each pixel keeps its own values in the box's state block, the one StackSL slots and plain GLSL's `fieldStateGet` use, which the box makes with `stateHere(capacity = …)` before `moduleHere`. The capacity is the number of pixels in the window.
+
+```rectsl
+// The transcript draws six sweeping blades with the trail look above, in its own window.
+```

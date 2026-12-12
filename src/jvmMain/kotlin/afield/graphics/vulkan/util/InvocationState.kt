@@ -97,7 +97,10 @@ private val invocationStateReadbackExecutor = Executors.newCachedThreadPool { ru
  * that skips frames resumes from its own last value.
  *
  * The frame number advances once per renderer frame, the first time the block is used in it, so a frame
- * that does not use the block does not age it. Registers are handed out to `stack.auto` slots by name and
+ * that does not use the block does not age it. The first frame the block is used in clears it, and in that
+ * frame every program reads zero and keeps nothing: the clear is recorded with whichever module asks first,
+ * and the GPU may run other modules' work before it, so a write made that frame would survive in some
+ * modules and not others. Skipping it starts every module, StackSL, GLSL and RectSL alike, on the same frame. Registers are handed out to `stack.auto` slots by name and
  * kept across re-runs, so editing a program leaves the state it was building where it was.
  *
  * Allocate one through `Box.stateHere` rather than constructing it.
@@ -128,7 +131,8 @@ class ShaderInvocationState(
         }
     }
 
-    /** Header words: the frame number, the row width a fragment id uses, two spare, then each register's first frame. */
+    /** Header words: the frame number, the row width a fragment id uses, 1 in the frame that clears the block,
+     * one spare, then each register's first frame. */
     private val headerWords = (4 + registers + 3) / 4 * 4
 
     /** Words per register: two stamps and two `vec4`s per id. */
@@ -145,6 +149,8 @@ class ShaderInvocationState(
     /** The block's frame number: advanced once per renderer frame that uses the block, from 1. */
     private var frame = 0
     private var lastRendererFrame = -1L
+    /** The block frame the clear was recorded in, in which nothing reads or writes; -1 before it. */
+    private var clearFrame = -1
     /** The frame from which each register's values count: a register handed to a new key starts empty. */
     private val born = IntArray(registers)
 
@@ -256,7 +262,10 @@ class ShaderInvocationState(
     private fun ensureRenderer(renderer: Renderer) {
         if (rendererRef === renderer && stateParameters != null) return
         rendererRef = renderer
-        initialized = false
+        synchronized(this) {
+            initialized = false
+            clearFrame = -1
+        }
         stateParameters = buffer(from = null, name = INVOCATION_STATE_BUFFER_NAME) {
             size = bytes
             storage()
@@ -288,14 +297,21 @@ class ShaderInvocationState(
     internal fun beforeUse(command: CommandBuffer, renderer: Renderer, rowWidth: Int = 0) {
         ensureRenderer(renderer)
         val state = stateBuffer()
+        var clearNow = false
         val header = synchronized(this) {
             if (renderer.frameCounter != lastRendererFrame) {
                 lastRendererFrame = renderer.frameCounter
                 frame++
             }
+            if (!initialized) {
+                initialized = true
+                clearNow = true
+                clearFrame = frame
+            }
             IntArray(headerWords).also {
                 it[0] = frame
                 it[1] = rowWidth
+                it[2] = if (frame == clearFrame) 1 else 0
                 born.copyInto(it, 4)
             }
         }
@@ -321,10 +337,9 @@ class ShaderInvocationState(
                 VK13.VK_ACCESS_2_SHADER_READ_BIT or VK13.VK_ACCESS_2_SHADER_WRITE_BIT or VK13.VK_ACCESS_2_TRANSFER_WRITE_BIT,
                 "InvocationState.beforeHeader"
             )
-            if (!initialized) {
+            if (clearNow) {
                 state.zero(command)
                 statusBuffer().zero(command)
-                initialized = true
             }
             VK10.vkCmdUpdateBuffer(command.vkCommandBuffer, state.buffer, 0L, stack.ints(*header))
             barrier(
@@ -432,10 +447,11 @@ class ShaderInvocationState(
             return v1 ? 1u : 2u;
         }
 
-        // Register r as this invocation left it the last frame it ran; zero at first.
+        // Register r as this invocation left it the last frame it ran; zero at first, and in the frame that
+        // clears the block.
         vec4 fieldStateRead(uint r) {
             uint id = fieldStateId();
-            if (id >= FIELD_STATE_CAPACITY || r >= FIELD_STATE_REGISTERS) return vec4(0.0);
+            if (id >= FIELD_STATE_CAPACITY || r >= FIELD_STATE_REGISTERS || fieldState.words[2] != 0u) return vec4(0.0);
             uint side = fieldStateLatest(r, id);
             if (side == 2u) return vec4(0.0);
             uint at = fieldStateBase(r) + 2u * FIELD_STATE_CAPACITY + (side * FIELD_STATE_CAPACITY + id) * 4u;
@@ -445,7 +461,8 @@ class ShaderInvocationState(
         // Register r as the next frame will read it. Written to the value fieldStateRead did not read, so
         // another invocation with this id in this frame still reads last frame's.
         void fieldStateWrite(uint r, vec4 v) {
-            if (r >= FIELD_STATE_REGISTERS) return;
+            // Nothing is kept in the frame that clears the block: the clear may run after this.
+            if (r >= FIELD_STATE_REGISTERS || fieldState.words[2] != 0u) return;
             uint id = fieldStateId();
             if (id >= FIELD_STATE_CAPACITY) {
                 atomicAdd(fieldStateStatus.overflowCount, 1u);

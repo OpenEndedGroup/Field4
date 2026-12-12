@@ -777,6 +777,8 @@ The values live in registers of the box's state block, which it makes with
 `stateHere(capacity = …)` before the module, the capacity being how many invocations keep state.
 A read is always last frame's value, whatever order the program reads and writes in.
 [State from frame to frame](stacksl_examples.md#state-from-frame-to-frame) has the whole box.
+RectSL's materials and distance-field looks take the same words
+([RectSL cheatsheet](rectsl_cheatsheet.md#state-from-frame-to-frame)).
 
 <div data-code-lang="stacksl" markdown>
 
