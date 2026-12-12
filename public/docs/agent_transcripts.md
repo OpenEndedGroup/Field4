@@ -298,6 +298,15 @@ read them from `~/.afield/cache/terrarium/` afterwards.
 [Open ↗](offline.html?file=assets/agent_transcripts/engraved_atlas/metadata.edn) ·
 [Walkthrough and parameters](engraved_atlas.md)
 
+### implicit_cloth_solvers
+
+**One implicit cloth step, two solvers.** `drape` runs two falling sheets live, one solved by
+Vertex Block Descent and one by Newton-CG, with the iterations per step on a slider. `race` plots
+residual and energy gap against wall-clock time. See
+[Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_solvers/metadata.edn)
+
 ### physical_piano
 
 A physically modelled grand piano, ported from [coopiano](https://github.com/peterc/coopiano).

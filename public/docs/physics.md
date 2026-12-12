@@ -1318,6 +1318,140 @@ slinky's own small changes of stride carry it up for a while and then back down 
 one-step slinky keeps pace with its slower escalator for nine seconds. Then, as on still stairs,
 it runs out, comes to rest on a tread, and rides the escalator up at exactly the treads' speed.
 
+## Implicit cloth: one step as a minimisation
+
+`Cloth` takes a step by projecting positions. `ImplicitCloth` takes a backward-Euler step instead,
+and a backward-Euler step is the minimiser of the step's *incremental potential*:
+
+E(x) = 1/(2h²) · Σ mᵢ ‖xᵢ − x̃ᵢ‖² + Σ ½ k (‖x_a − x_b‖ − L)² + Σ mᵢ g yᵢ
+
+where `x̃ = x + h·v` is where the cloth would go if nothing pulled on it. The first term keeps the
+step close to that, the springs pull it back to shape, and gravity pulls it down. Taking a step
+means finding the x that makes E smallest, so any optimiser can take it, and how well it did is a
+number you can read off: `residual()` is ‖∇E‖, which is zero at the answer.
+
+The sheet is a grid of structural, shear and skip-one bending springs in double precision.
+`energy`, `gradient` and `vertexHessian` evaluate E, its gradient and each vertex's 3×3 Hessian
+block. Two solvers take the same step:
+
+- `vbdIteration()` is **Vertex Block Descent**: a sweep that moves one vertex at a time by the
+  Newton step of its own block, halving the move if it would raise E. A sweep is cheap and local.
+- `newtonIteration()` is one **Newton** step for the whole sheet, solved by conjugate gradients on
+  spring Hessians clamped to be positive semidefinite, followed by a line search. A step costs
+  more, and fixes the whole sheet at once.
+
+```diffstatic {data-lang=kotlin}
+val cloth = ImplicitCloth.grid(16, 16, spacing = 0.08)
+repeat(60) {
+    cloth.beginStep()
+    repeat(20) { cloth.vbdIteration() }
+    cloth.endStep()
+}
+```
+
+Both converge to the same step: on a small moving sheet, 4,000 VBD sweeps and 30 Newton steps
+agree to within 10⁻⁹ in every coordinate.
+
+Here two copies of a sheet, pinned at two corners, fall under the two solvers at once. The slider
+sets how many iterations each gets per time step, and the running simulation picks it up on the
+next step. With a few iterations VBD leaves the step unconverged, its residual stays above 1, and
+its sheet falls more slowly and stiffly, because an unfinished local solve acts like extra damping.
+Newton's residual is around 10⁻⁴ from the first frames:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" duration="12" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet lags and stays stiffer. A line underneath gives each solver's residual and milliseconds per step."}
+import afield.graphics.render.color
+import afield.simulation.physics.*
+
+// a sheet lying flat, pinned at its two far corners, so it falls and swings
+fun sheet(): ImplicitCloth {
+    val cloth = ImplicitCloth.grid(14, 14, spacing = 0.08, stiffness = 800.0)
+    for (i in 0 until cloth.n) {
+        cloth.x[3 * i + 2] = -cloth.x[3 * i + 1]
+        cloth.x[3 * i + 1] = 0.0
+    }
+    return cloth
+}
+
+val names = ["VBD", "Newton-CG"]
+val tints = [vec(0.35, 0.75, 1.0, 1.0), vec(1.0, 0.6, 0.25, 1.0)]
+var cloths = names.map { sheet() }
+var budget = 4
+var frame = 0
+
+slider("iterations per step", min = 1.0, max = 30.0, step = 1.0, initialValue = 4.0) { budget = it.toInt() }
+
+loop {
+    // start again every 240 steps so the fall is seen again
+    if (frame % 240 == 0) cloths = names.map { sheet() }
+    frame++
+    val picture = ArrayList<FLine>()
+    val stats = ArrayList<String>()
+    for ((k, cloth) in cloths.withIndex()) {
+        val t0 = System.nanoTime()
+        cloth.beginStep()
+        repeat(budget) { if (k == 0) cloth.vbdIteration() else cloth.newtonIteration() }
+        val residual = cloth.residual()
+        cloth.endStep()
+        val ms = (System.nanoTime() - t0) * 1e-6
+        // seen from the front and a little from the side, the sheets side by side
+        val f = FLine()
+        for (s in 0 until cloth.springs.size / 2) {
+            if (cloth.stiffness[s] < 100.0) continue
+            val a = cloth.springs[2 * s]
+            val b = cloth.springs[2 * s + 1]
+            f.moveTo(k * 360 + 200 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -200 * cloth.x[3 * a + 1])
+            f.lineTo(k * 360 + 200 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -200 * cloth.x[3 * b + 1])
+        }
+        f.color = tints[k]
+        picture += f
+        stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
+    }
+    lines(picture, channel = "drape", w = 640.0, h = 380.0)
+    display(
+        "stats",
+        "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
+            stats.joinToString(" &nbsp; ") +
+            "</div>",
+    )
+}
+```
+
+`ClothSolverRace.race()` solves one step of a moving 16 × 16 sheet both ways from the same state
+and records the residual and the energy gap `E − E*` after every iteration. `E*` comes from a
+tightly converged Newton solve. Each solver runs three times and the fastest run is kept, and both
+axes are logarithmic so the cheap VBD sweeps and the expensive Newton steps fit on one chart:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/physics/implicit_cloth_race.png" embed=true wait="10.0" capture="box" open-outputs="true" w="1080" h="900" padding="14" name="physics-implicit-cloth-race" alt="Two log-log charts against wall-clock seconds for one implicit cloth step. VBD's 400 sweeps start within microseconds and creep down slowly; Newton-CG's eight steps start later, around a millisecond, and fall by many decades within a few steps."}
+import afield.simulation.physics.*
+
+// One implicit step of a moving 16 x 16 sheet, solved from the same state both ways.
+val curves = ClothSolverRace.race()
+var residual = Chart(title = "one step: residual against time", xLabel = "seconds", yLabel = "|grad E|")
+var gap = Chart(title = "one step: energy above the minimum against time", xLabel = "seconds", yLabel = "E - E*")
+for (chart in [residual, gap]) {
+    chart.xKind = ScaleKind.LOG
+    chart.yKind = ScaleKind.LOG
+}
+for (c in curves) {
+    // drop the starting point, which sits at zero seconds
+    val t = c.seconds.drop(1)
+    residual = residual.line(c.name, t, c.residual.drop(1))
+    gap = gap.line(c.name, t, c.energyGap.drop(1).map { maxOf(it, 1e-16) })
+}
+display("residual", residual)
+display("gap", gap)
+```
+
+On a sheet this size a VBD sweep costs about 50 µs and a Newton step about 1.7 ms, but Newton
+reaches 10⁻⁹ in a handful of steps, while VBD's error falls slowly once the fast, local
+part of it is gone. Smooth, sheet-wide sag is the slow part for a local method. VBD is the one to
+use when you need an approximate step at a fixed, small cost per frame. Use Newton when the step
+has to be right.
+
+There is no collision or penetration handling in `ImplicitCloth`, and it is not wired into
+`SimdVerlet`'s colliders. [implicit_cloth_solvers](agent_transcripts.md#implicit_cloth_solvers)
+has both boxes.
+
 ## Also in the box
 
 `afield.simulation.physics` holds more than the particle solver, and the rest is not covered here:
