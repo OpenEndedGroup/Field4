@@ -212,10 +212,16 @@ provider which box you're editing and what you've typed so far.
 
 Index access completes the same way. `FileManager["` offers the names registered so far, and with
 `val tools = PaintToolbox()`, both `tools["` and `tools.brush("` offer the tools it holds. For
-`foo.bar["pea`, an annotation on the property `bar` decides, and failing that, one on the key
-parameter of `bar`'s `operator fun get` or `set`. A class declared in a box can use this too:
+`shelf.stock["pe`, Field checks for an annotation on `stock` first, then on the key parameter
+of its `operator fun get` or `set`. In this box the inventory at the top supplies both the names
+and the quantities:
 
 ```diffstatic {data-lang=kotlin}
+class Shelf {
+    @CompletesWith(Fruit::class)
+    val stock = mutableMapOf("peach" to 6, "pear" to 2, "plum" to 4)
+}
+
 object Fruit : StringCompletions {
     override fun candidates(context: StringCompletionContext): List<String> =
         (context.receiver as? Map<*, *>)?.keys?.filterIsInstance<String>().orEmpty()
@@ -230,21 +236,21 @@ object Fruit : StringCompletions {
     }
 }
 
-class Shelf {
-    @CompletesWith(Fruit::class)
-    val stock = mutableMapOf("peach" to 6, "pear" to 2, "plum" to 4)
-}
-
-val foo = Shelf()
+val shelf = Shelf()
 ```
 
-Once that box has run, `foo.stock["pe` offers `peach` and `pear`. The optional `details` method
-adds a short `comment` beside each name, longer `documentation` in the details pane, and a
-`previewHtml` card. Use `.h` to render a value with Field's visualizer. The
+Run the box, then type `shelf.stock["pe` to see `peach` and `pear`. Try editing the peach count
+or adding another fruit to `stock`, then rerun and open completion again. Field asks the
+[`StringCompletions`](reference/workspace.md#stringliteralcompletion-kt-stringcompletions) provider for
+[`candidates`](reference/workspace.md#stringliteralcompletion-kt--stringcompletions--candidates)
+each time. Its optional
+[`details`](reference/workspace.md#stringliteralcompletion-kt--stringcompletions--details)
+method supplies the `comment`, `documentation`, and `previewHtml` in the popup.
+Use `.h` to render a value with Field's visualizer. The
 [keyframe lane popup](keyframer_examples.md#recall-a-saved-look-or-edit-it-over-a-base) uses all
 three to show a lane's note and stored value.
 
-Field follows `foo.stock` by
+Field follows `shelf.stock` by
 reading the property's stored value, never by calling a getter, so a property computed by a getter
 still finds its annotation but hands the provider no receiver. Field finds these annotations by
 reflection on compiled code: on functions in Field itself, in your `src/personal` layer, and on the

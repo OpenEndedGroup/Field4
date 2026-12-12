@@ -7,8 +7,8 @@ contents or keeps more empty space than you expect, start with the symptoms belo
 For an introduction to panels and channels, see [Box Output](box_output.md); for 3D viewers, see
 [Field's 3D output](three_output.md#which-renderer-draws-this).
 
-Call `display` in a box and the box grows a grey disclosure to hold the output. That is an output
-panel. Closed, it is exactly 200 pixels wide
+Call [`display`](reference/visualization.md#outputs-kt--hasoutput--display) in a box and the box
+grows a grey disclosure to hold the output. That is an output panel. Closed, it is exactly 200 pixels wide
 (`src/commonMain/resources/outputareas2.js:5#const CLOSED_W`). Open, it is whatever size
 `contentSizeForDisclosure` decides the content wants, re-measured over seven passes
 (`src/commonMain/resources/outputareas2.js:17#const AUTO_SIZE_PASSES`) as fonts load and iframes
@@ -227,35 +227,47 @@ re-rendered faster than that, such as a build panel ticking through its progress
 the content changes and shrinks once when it settles
 (`src/commonMain/resources/outputareas2.js:644#function settleShrink`).
 
-This box puts a tall list, a short line, a wide table and the short line again into one panel, a
-second and a half each. Watch the panel grow at once for the list and the table, and wait before
-it comes back down to the short line:
+This box shows a tall list, a short line, a wide table and the short line again, about a second and
+a half each. Launch it with ++alt+arrow-up++ to make the `main` panel, open it, then launch it
+again. The panel grows at once for the list and table, and waits before it comes back down to
+the short line. The small meter shows the panel is still receiving updates while its size holds.
+Try `tallRows = 20` or `tableColumns = 16` and launch the box again.
 
-```diffstatic_runner {data-lang=kotlin video="assets/output_panel_sizing/follow-down.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="10" timeout="180" w="1040" embed=true name="output-panel-sizing-follow-down" alt="One output panel labelled main. A fourteen-line list fills it, then a single short line replaces the list and the panel shrinks to fit a moment later, then a three-row table twelve columns wide widens the panel, then the short line returns and the panel shrinks back."}
-import kotlinx.coroutines.delay
+```diffstatic_runner {data-lang=kotlin video="assets/output_panel_sizing/follow-down.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-contains="wide ·" execution="launch" duration="7.5" fps="5" timeout="180" w="1040" padding="130" clip="112,110,650,345" embed=true name="output-panel-sizing-follow-down" alt="One output panel labelled main. A fourteen-line list fills it, then a single short line replaces the list and the panel shrinks after a few updates. A three-row table twelve columns wide widens it. The short line returns and the panel drops in height again."}
+val tallRows = 14
+val tableColumns = 12
+val refreshSeconds = 0.2
+val updatesPerStage = 8
 
-/*
-One panel, three contents in turn: tall, then short, then a wide table, then short again.
-A clock line at the top re-renders the panel five times a second.
-The wide content is an HTML table on purpose: it is what is being sized (idiom-ok: html-table).
-*/
-val tall = (1..14).joinToString("") { "<div>line $it of a tall list</div>" }
+val tall = (1..tallRows).joinToString("") { "<div>line $it of a tall list</div>" }
 val short = "<div>one short line</div>"
+// Use an HTML table so the panel has to measure its intrinsic width (idiom-ok: html-table).
 val wide =
     "<table>" +
-        (1..3).joinToString("") { r ->
-            "<tr>" + (1..12).joinToString("") { c -> "<td style='padding:2px 10px'>r${r}c$c</td>" } + "</tr>"
+        (1..3).joinToString("") { row ->
+            "<tr>" +
+                (1..tableColumns).joinToString("") { column -> "<td style='padding:2px 10px'>r${row}c$column</td>" } +
+                "</tr>"
         } +
         "</table>"
-go {
+frames {
+    // Field's clock advances with the movie frames during capture.
+    var nextUpdate = AnimationClock.nowSeconds()
     for ((name, content) in ["tall" to tall, "short" to short, "wide" to wide, "short" to short]) {
-        repeat(8) { tick ->
-            display("main", "<div style='color:#8ab'>$name · ${(tick * 0.2).f1} s</div>$content")
-            delay(200)
+        repeat(updatesPerStage) { tick ->
+            val elapsedSeconds = tick * refreshSeconds
+            val meter = "█".repeat(tick + 1) + "░".repeat(updatesPerStage - tick - 1)
+            display("main", "<div style='color:#8ab'>$meter · $name · ${elapsedSeconds.f1} s</div>$content")
+            nextUpdate += refreshSeconds
+            while (AnimationClock.nowSeconds() < nextUpdate) frame()
         }
     }
 }
 ```
+
+[`frames`](reference/workspace.md#phased-kt--frames) runs this sequence once.
+[`AnimationClock.nowSeconds()`](reference/workspace.md#runloop-kt--animationclock--nowseconds)
+keeps the update interval the same when the box runs live or is recorded.
 
 A panel whose content reaches its bottom edge without having a height of its own keeps the height it
 has. That covers a `height:100%` wrapper, a `flex:1` column, and any iframe, since
