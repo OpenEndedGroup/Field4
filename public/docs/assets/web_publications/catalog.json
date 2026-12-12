@@ -1813,6 +1813,38 @@
         "public/docs/engraved_atlas.md#capture-box=eat_renderer"
       ]
     },
+    "assets/agent_transcripts/enigma_machine/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-12T13:25:41.927Z",
+      "channels": 6,
+      "file": "assets/web_publications/enigma_machine/document/metadata.edn",
+      "files": {
+        "assets/web_publications/enigma_machine/document/metadata.edn": "919e83939471b828942110949b8f2d77e4bb61272b43cb7c51b83427f4ab76d6",
+        "assets/web_publications/enigma_machine/document/outputs.json": "797cc89fdbf8aad95cb3b5b775cf425765a60dbb0cee1e3f10014f9734deceed",
+        "assets/web_publications/enigma_machine/outputs/0.html": "50d8d0b1ff44788383628c243c51f4cc563f31efbc66438cff9df435af1e6c12",
+        "assets/web_publications/enigma_machine/outputs/1.html": "3330ccc5684579046da07e222a420694c329bb7ff37368428bbf886e380b8890",
+        "assets/web_publications/enigma_machine/outputs/2.html": "05225d1aa1d41c06a35026470e1556458cd8f6f33f3d1a31562632062c61080a",
+        "assets/web_publications/enigma_machine/outputs/3.html": "bdaa00c05bc0f6ee54d7b00502d61b973f5e0d3c905daf1e0d575f7b94ebd48e",
+        "assets/web_publications/enigma_machine/outputs/4.html": "92bbe6f137efc7237af44c29460d874aed787b403bb6d55a6280476468dce5cd",
+        "assets/web_publications/enigma_machine/outputs/5.html": "f81537a4973fe2751aba69f514e68e324c7fc337a1fbfd2d6141e5d5d0318989"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/enigma_machine/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/enigma_machine.yaml": "c0f7464e462748de878435ab0f700d9e26fbc81f9b224977272cce78104efeef",
+        "public/docs/assets/agent_transcripts/enigma_machine/enigma_crib_code_.kt": "1338c53873d1d8a0ebbdf466ab4c23782a7bb1e951f91199915ba836884e0363",
+        "public/docs/assets/agent_transcripts/enigma_machine/enigma_rotor_code_.kt": "376aeed1664c51366feb4ae73557ca3824484ec77d353db8b8413066b8f28739",
+        "public/docs/assets/agent_transcripts/enigma_machine/enigma_stepping_code_.kt": "65004f3eca9e859698566f582b5d33493754da0c818c4eb8109d101ed899d2e7",
+        "public/docs/assets/agent_transcripts/enigma_machine/enigma_typing_code_.kt": "53dff377c050e5479ab06eed51dff4dd1e3e941e48b4ddcef9d4bf9a52e6ae3e",
+        "public/docs/assets/agent_transcripts/enigma_machine/guides/enigma-one-key-press-all-the-way-through.md": "29d3009397489d30caa95ce5a334e8fb38344023f3943650e493ba22dde5a1cd",
+        "public/docs/assets/agent_transcripts/enigma_machine/guides/enigma-one-rotor.md": "cc99b3d69cdaa5db5f7c64697b106854ee0f86abc252ce8dc563f993705bf6f5",
+        "public/docs/assets/agent_transcripts/enigma_machine/guides/enigma-sliding-a-crib.md": "77c8b68d38e3ace039809a68adba34f69f29204e873ab0bc9df0b6abeb0f5810",
+        "public/docs/assets/agent_transcripts/enigma_machine/guides/enigma-three-rotors-and-the-double-step.md": "e7e7f5e8df5833896a183f2443524878c95665a82484ff8c6223a9858dae20c4",
+        "public/docs/assets/agent_transcripts/enigma_machine/metadata.edn": "40d7f01f87398564960024ef91e3f650c6d4b46df09899b5625c49e3164696ab"
+      }
+    },
     "assets/agent_transcripts/exact_triangle_coverage/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:52:24.440Z",
