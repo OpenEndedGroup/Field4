@@ -114,6 +114,15 @@ See [Busy Beavers](busy_beaver.md).
 
 [Open →](offline.html?file=assets/agent_transcripts/busy_beaver/metadata.edn)
 
+### enigma_machine
+
+**The Enigma I built up from its parts.** One key press traced through plugboard, rotors and
+reflector, with a slider that types a message letter by letter; one rotor sliding by a contact;
+the double step from ADU; and a crib slid along a ciphertext with its clashes struck out and the
+start position found. See [The Enigma machine](enigma.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/enigma_machine/metadata.edn)
+
 ### intel_8087_logarithm
 
 **How the Intel 8087 takes a logarithm.** Briggs's pseudo-division on a 64-bit fixed-point

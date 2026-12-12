@@ -383,6 +383,7 @@ original hyperbolic CORDIC; it uses the Briggs and Meggitt method shown above.
   the 8087 staircase, error curve and rotating vector with their sliders, and Ken Shirriff's
   [8087 logarithm post](http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html) for the
   microcode, the constant ROM and the die.
+* [The Enigma machine](enigma.md) for a cipher machine built up the same way, from its wiring.
 * [Busy Beavers](busy_beaver.md) for another very small computer, run to the end and drawn whole.
 * The [University of Manchester's Baby pages](https://www.cs.manchester.ac.uk/about/history/baby/)
   for the machine's history and the reconstruction.

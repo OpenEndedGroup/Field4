@@ -1,0 +1,93 @@
+name: enigma_machine
+description: The Enigma I built up from its parts - one key press traced through plugboard, rotors and reflector with a slider that types a message letter by letter, one rotor sliding by a contact, the double step, and a crib slid along a ciphertext with its clashes struck out.
+docs:
+  - page: enigma.md#one-key-press-all-the-way-through
+    why: "The machine drawing, here with a key-press slider."
+  - page: enigma.md#one-rotor
+    why: "The flattened rotor and its position slider."
+  - page: enigma.md#three-rotors-and-the-double-step
+    why: "The odometer rows from ADU."
+  - page: enigma.md#sliding-a-crib
+    why: "The crib alignments and the start-position search."
+operations:
+  - create:
+      box: enigma_typing
+      name: typing a message
+      frame: { x: 40.0, y: 200.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          val message = "WETTERBERICHT"
+          val machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
+          val presses = message.map { machine.press(it) }
+          println("cipher " + presses.map { it.lamp }.joinToString(""))
+
+          fun draw(n: Int) {
+              val p = presses[n]
+              println("press " + (n + 1) + ": windows " + p.before + " -> " + p.after + ", " + p.key + " lights " + p.lamp)
+              lines(Enigma.pathFigure(p), w = 720.0, h = 520.0)
+          }
+
+          controlGroup("Typing") {
+              slider(
+                  "key press",
+                  min = 0.0,
+                  max = (message.length - 1).toDouble(),
+                  step = 1.0,
+                  initialValue = 2.0,
+                  significantDigits = 0,
+              ) {
+                  draw(it.toInt())
+              }
+          }
+          displayOpen("Typing")
+          draw(2)
+  - execute: { box: enigma_typing, property: code }
+  - create:
+      box: enigma_rotor
+      name: one rotor
+      frame: { x: 40.0, y: 360.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          fun draw(position: Int) = lines(Enigma.rotorFigure("I", position = 'A' + position, key = 'A'), w = 720.0, h = 250.0)
+
+          controlGroup("Rotor I") {
+              slider("position", min = 0.0, max = 25.0, step = 1.0, initialValue = 1.0, significantDigits = 0) {
+                  draw(it.toInt())
+              }
+          }
+          displayOpen("Rotor I")
+          draw(1)
+  - execute: { box: enigma_rotor, property: code }
+  - create:
+      box: enigma_stepping
+      name: the double step
+      frame: { x: 40.0, y: 520.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          lines(Enigma.steppingFigure("ADU", presses = 6), w = 420.0, h = 260.0)
+          println("rotor positions before they repeat: " + Enigma.period(["I", "II", "III"]))
+  - execute: { box: enigma_stepping, property: code }
+  - create:
+      box: enigma_crib
+      name: sliding a crib
+      frame: { x: 40.0, y: 680.0, w: 320.0, h: 110.0 }
+      properties:
+        code: |
+          import afield.lang.emu.*
+
+          val plain = "KEINEBESONDERENEREIGNISSEWETTERBERICHT"
+          val cipher = Enigma.Machine(["I", "II", "III"], positions = "QEV").encipher(plain)
+          val crib = "WETTERBERICHT"
+
+          lines(Enigma.cribFigure(cipher, crib), w = 720.0, h = 500.0)
+
+          val survivors = Enigma.cribAlignments(cipher, crib).filter { it.possible }.map { it.offset }
+          println("offsets that survive: " + survivors)
+          for (offset in survivors) println("offset " + offset + ": start positions " + Enigma.searchStart(cipher, crib, offset))
+  - execute: { box: enigma_crib, property: code }
