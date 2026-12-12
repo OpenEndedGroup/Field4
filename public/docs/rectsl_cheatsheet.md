@@ -1384,7 +1384,14 @@ val look = RectSLSdfLook.preset("fill").copy(name = "trail", memory = "input x 1
 stateHere(capacity = 1_440_000, registers = 1)
 once.vertex { RectSLSdfShader.VERTEX }
 fragment = RectSLSdfShader.fragment(RectSLGlsl.emitSdf(program, "scene", look.emitOptions()), look)
-val module = moduleHere { blend = false; depthTest = false }
+val module = moduleHere {
+    blend = false
+    depthTest = false
+}
+```
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="rectsl_state_renderer" transcript="dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml" screenshot="assets/rectsl/rectsl-state-trails.png" wait="3" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="rectsl-state-trails" alt="Six light blue blades on a dark grey wall, swept to the lower left. Behind the leading blade a fan of fainter copies trails off, each a little dimmer than the one in front: where each blade was on earlier frames, fading"}
+// The transcript draws six sweeping blades with the trail look above, in its own window.
 ```
 
 Other memories:
