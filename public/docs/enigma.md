@@ -39,6 +39,48 @@ lines(Enigma.pathFigure(press), w = 720.0, h = 520.0)
 The windows show `AAB`, not `AAA`: the right rotor turned before the current flowed. Pressing `A`
 five times from `AAA` gives `BDZGO`, which is the standard check for an Enigma I simulator.
 
+Pressing keys one after another is where the machine comes alive. Here it types `WETTERBERICHT`
+from `ADU`, a little more than one key a second, with the current running out from the key to
+the reflector and back before the lamp lights. Watch the windows above the rotors: the third press takes them from
+`AEW` to `BFX`, the double step described further down, and every press reroutes the whole tangle,
+so the two `T`s of `WETTER` take entirely different paths:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/enigma/typing.mp4" duration="16" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="typing" wait="0.5" timeout="300" w="760" h="640" embed=true name="enigma-typing" alt="The five-column machine drawing animating once a second as WETTERBERICHT is typed from ADU: the window letters above the rotors step, through AEW to BFX on the third press, the faint wiring of each rotor shifts, and an amber path from each key runs to the reflector and back as a cyan path to a different lamp, while the ciphertext grows in the printed output below"}
+import afield.lang.emu.*
+
+val message = "WETTERBERICHT"
+var machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
+var press = machine.press(message[0])
+var typed = 1
+var cipher = "" + press.lamp
+var start = System.nanoTime()
+var drawn = -1
+
+// Each key takes 1.4 s: the current travels one hop every 0.08 s, then the lamp stays lit.
+// After the last letter the machine is reset to ADU and starts again.
+loop {
+    val t = (System.nanoTime() - start) / 1.0e9
+    if (t > 1.4) {
+        if (typed == message.length) {
+            machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
+            typed = 0
+            cipher = ""
+        }
+        press = machine.press(message[typed])
+        typed++
+        cipher += press.lamp
+        start = System.nanoTime()
+        drawn = -1
+    }
+    val shown = minOf(9, (t / 0.08).toInt() + 1)
+    if (shown != drawn) {
+        drawn = shown
+        if (shown == 9) println(press.before + " -> " + press.after + "   " + message.take(typed) + " -> " + cipher)
+        lines(Enigma.pathFigure(press, shown = shown), channel = "typing", w = 720.0, h = 520.0)
+    }
+}
+```
+
 ## One rotor
 
 A rotor is a disc with 26 contacts on each face and a fixed tangle of wires between them. Drawn
@@ -72,7 +114,7 @@ same wires the other way round. So an operator deciphers by setting the same sta
 typing the ciphertext. And no letter can ever light its own lamp, because the reflector never
 connects a contact to itself:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/enigma/reflector.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="Printed output: a German weather message, the ciphertext from the same machine, the ciphertext typed back into a machine at the same start giving the original message, and a count of zero letters that came out as themselves in 16,900 positions"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/enigma/reflector.png" capture="box" open-outputs="true" wait="3.0" padding="20" embed=true alt="A text panel: a German weather message, the ciphertext from the same machine, the ciphertext typed back into a machine at the same start giving the original message, and a count of zero letters that came out as themselves in 16,900 positions"}
 :::static
 import afield.lang.emu.*
 
@@ -80,9 +122,7 @@ fun machine() = Enigma.Machine(["II", "IV", "V"], positions = "BLA", rings = "BU
 
 val plain = "WETTERVORHERSAGEBISKAYA"
 val cipher = machine().encipher(plain)
-println("plain     " + plain)
-println("cipher    " + cipher)
-println("typed in  " + machine().encipher(cipher))
+val back = machine().encipher(cipher)
 
 val m = machine()
 var selfLetters = 0
@@ -90,7 +130,14 @@ repeat(16900) {
     m.step()
     for (c in 0 until 26) if (m.scramble(c) == c) selfLetters++
 }
-println("letters that lit their own lamp, over 16,900 positions: " + selfLetters)
+
+markdown(
+    "reflector",
+    "Plain: `$plain`\n\n" +
+        "Cipher: `$cipher`\n\n" +
+        "Cipher typed back in: `$back`\n\n" +
+        "Letters that lit their own lamp, over 16,900 positions: **$selfLetters**",
+)
 ```
 
 The second property was a weakness. A codebreaker who guessed a word in the message could rule out

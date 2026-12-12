@@ -224,9 +224,10 @@ object Enigma {
      * middle and right rotors, the plugboard, and the keys and lamps. Each rotor is drawn flat
      * with all 26 of its internal wires, at the position it is in after stepping, so the faint
      * wiring is the machine's state; the current from the key is amber on its way in and cyan on
-     * its way back to the lamp.
+     * its way back to the lamp. [shown] (0..9) draws only the first that many hops of the path, so
+     * an animation can let the current travel; the lamp lights only when all nine are shown.
      */
-    fun pathFigure(p: Press, w: Double = 720.0, h: Double = 520.0): List<FLine> {
+    fun pathFigure(p: Press, w: Double = 720.0, h: Double = 520.0, shown: Int = 9): List<FLine> {
         val m = p.machine
         val out = ArrayList<FLine>()
         out += rect(0.0, 0.0, w, h, paper)
@@ -264,21 +265,26 @@ object Enigma {
             } else out += wire(right(c), y(a), left(c), y(b), col, 2.5)
         }
         // in: plug (col 4), R (3), M (2), L (1)
-        lit(4, hops[0].input, hops[0].output, amber)
-        for (k in 1..3) { out += FLine().apply { moveTo(right(4 - k), y(hops[k].input)).lineTo(left(5 - k), y(hops[k].input)); color = amber; thickness = 2.5 }; lit(4 - k, hops[k].input, hops[k].output, amber) }
-        out += FLine().apply { moveTo(right(0), y(hops[4].input)).lineTo(left(1), y(hops[4].input)); color = amber; thickness = 2.5 }
-        lit(0, hops[4].input, hops[4].output, amber)
-        for (k in 5..7) { out += FLine().apply { moveTo(right(k - 5), y(hops[k].input)).lineTo(left(k - 4), y(hops[k].input)); color = cyan; thickness = 2.5 }; out += wire(left(k - 4), y(hops[k].input), right(k - 4), y(hops[k].output), cyan, 2.5) }
-        out += FLine().apply { moveTo(right(3), y(hops[8].input)).lineTo(left(4), y(hops[8].input)); color = cyan; thickness = 2.5 }
-        out += wire(left(4), y(hops[8].input), right(4), y(hops[8].output), cyan, 2.5)
+        if (shown >= 1) lit(4, hops[0].input, hops[0].output, amber)
+        for (k in 1..3) if (shown > k) { out += FLine().apply { moveTo(right(4 - k), y(hops[k].input)).lineTo(left(5 - k), y(hops[k].input)); color = amber; thickness = 2.5 }; lit(4 - k, hops[k].input, hops[k].output, amber) }
+        if (shown > 4) {
+            out += FLine().apply { moveTo(right(0), y(hops[4].input)).lineTo(left(1), y(hops[4].input)); color = amber; thickness = 2.5 }
+            lit(0, hops[4].input, hops[4].output, amber)
+        }
+        for (k in 5..7) if (shown > k) { out += FLine().apply { moveTo(right(k - 5), y(hops[k].input)).lineTo(left(k - 4), y(hops[k].input)); color = cyan; thickness = 2.5 }; out += wire(left(k - 4), y(hops[k].input), right(k - 4), y(hops[k].output), cyan, 2.5) }
+        val lampLit = shown > 8
+        if (lampLit) {
+            out += FLine().apply { moveTo(right(3), y(hops[8].input)).lineTo(left(4), y(hops[8].input)); color = cyan; thickness = 2.5 }
+            out += wire(left(4), y(hops[8].input), right(4), y(hops[8].output), cyan, 2.5)
+        }
         // keys and lamps
         val kx = right(4) + 20
         for (i in 0 until 26) {
-            val c = when (i) { hops[0].input -> amber; hops[8].output -> cyan; else -> dim }
+            val c = when { i == hops[0].input -> amber; lampLit && i == hops[8].output -> cyan; else -> dim }
             out += label("${'A' + i}", kx, y(i) + 4, c, 11.0)
         }
         out += label("key ${p.key}", kx + 16, y(hops[0].input) + 4, amber, 11.0)
-        out += label("lamp ${p.lamp}", kx + 16, y(hops[8].output) + 4, cyan, 11.0)
+        if (lampLit) out += label("lamp ${p.lamp}", kx + 16, y(hops[8].output) + 4, cyan, 11.0)
         return out
     }
 
