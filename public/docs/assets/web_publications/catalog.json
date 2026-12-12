@@ -3107,6 +3107,32 @@
         "public/docs/assets/agent_transcripts/imaging_vector_kernels/metadata.edn": "d229f93ede4c16537c352a6fd1e842b800f58e3a2f60aee109118a51ec310e80"
       }
     },
+    "assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-12T15:34:45.098Z",
+      "channels": 5,
+      "file": "assets/web_publications/implicit_cloth_solvers/document/metadata.edn",
+      "files": {
+        "assets/web_publications/implicit_cloth_solvers/document/metadata.edn": "2dcb6488dda500c29b6cc5bffcb903e03caa33cb1e71df121cb8348ea925a769",
+        "assets/web_publications/implicit_cloth_solvers/document/outputs.json": "583bcc6a0db2a8c91a5630511bec366ad4378483252ea17ba0066724079f22e4",
+        "assets/web_publications/implicit_cloth_solvers/outputs/0.html": "5e3ec95bc819e0ababe0c54ee8b31ae520bfba76e9151bd8cf556047f2244ba0",
+        "assets/web_publications/implicit_cloth_solvers/outputs/1.html": "5c0714373e86b5e9d2d9e1848506b1311fc919522688aefa9ef072768c1a2925",
+        "assets/web_publications/implicit_cloth_solvers/outputs/2.html": "13a766199eac3c50c07c43e1b72c1a2e8023d0ced0a205288fceb3c15fb33739",
+        "assets/web_publications/implicit_cloth_solvers/outputs/3.html": "f78de56e66f43182a056b12daa3f6e0e03344bab1f554958e722ee6ba335e2b7",
+        "assets/web_publications/implicit_cloth_solvers/outputs/4.html": "bf02c45ba2cd4e5cada72dd56f03ef120e9747992e007016b07c54c666b27f50"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/implicit_cloth_solvers/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/implicit_cloth_solvers.yaml": "3220d1feea4252288fbc94e4eeb2ca906cd3ae333a53ff35ad4ea65f6d57894f",
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/cloth_drape_code_.kt": "c65cd913a3bdd2b2d30d74bd5d7684cfa2b5e7982548f093d14091f1d4764c9a",
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/cloth_race_code_.kt": "0ce08d1c2125af8bede08681c180741bb720830b886f4d0762d2414f978aee45",
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/guides/physics.md": "168f2bc719e4c82bff5d1837ee26c4bd91b2fedeba6ea1ba3c444ee3e56147c1",
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": "7593a68ba197527cfc4d94989366aba33f73aa007d778789c1c39fd45cc5d0d7"
+      }
+    },
     "assets/agent_transcripts/inertial_movement/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:05:02.706Z",

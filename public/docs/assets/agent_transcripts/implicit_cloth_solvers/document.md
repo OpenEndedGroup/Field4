@@ -40,7 +40,7 @@ display("gap", gap)
 <!-- field-box id="cloth_drape" index="1" -->
 
 ```edn [field-box id="cloth_drape" role="properties"]
-{"id" "cloth_drape" "index" 1 "name" "drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_drape_code_.kt" "lines" 55 "characters" 2096 "sha256" "9bdeeb6391d8324009a493d80b68caeac39a1d072482ee8bffc1b912f98cabb4"}]}
+{"id" "cloth_drape" "index" 1 "name" "drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_drape_code_.kt" "lines" 55 "characters" 2096 "sha256" "c65cd913a3bdd2b2d30d74bd5d7684cfa2b5e7982548f093d14091f1d4764c9a"}]}
 ```
 
 ```kotlin [field-property box="cloth_drape" name="code" path="cloth_drape_code_.kt"]
@@ -84,8 +84,8 @@ loop {
             if (cloth.stiffness[s] < 100.0) continue
             val a = cloth.springs[2 * s]
             val b = cloth.springs[2 * s + 1]
-            f.moveTo(k * 300 + 150 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -150 * cloth.x[3 * a + 1])
-            f.lineTo(k * 300 + 150 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -150 * cloth.x[3 * b + 1])
+            f.moveTo(k * 280 + 120 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -120 * cloth.x[3 * a + 1])
+            f.lineTo(k * 280 + 120 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -120 * cloth.x[3 * b + 1])
         }
         f.color = tints[k]
         picture += f

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-12T15:34:45.098Z",
+  "documentName": "implicit_cloth_solvers",
+  "outputs": [
+    {
+      "uid": "cloth_race",
+      "channel": "residual",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "cloth_race",
+      "channel": "gap",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "cloth_drape",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "cloth_drape",
+      "channel": "drape",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "cloth_drape",
+      "channel": "stats",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 438,
+      "height": 40,
+      "path": "outputs/4.html"
+    }
+  ]
+}
