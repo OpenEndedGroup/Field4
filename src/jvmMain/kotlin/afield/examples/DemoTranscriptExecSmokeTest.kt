@@ -203,6 +203,8 @@ object DemoTranscriptExecSmokeTest {
         // Five CPU boxes: the coopiano port rendered offline (A4, string shape, a pattern, pedal takes,
         // audio-rate stiffness) into audio players. The sixth, `live`, is created but not executed.
         "physical_piano",
+        // Implicit cloth: VBD and Newton-CG on one backward-Euler step, charts and FLines only.
+        "implicit_cloth_solvers",
         // PatMuse: pitched rolls of weighted, locked and improvised hands, and one offline piano render;
         // the fifth box, `live`, plays on the audio engine and is created but not executed.
         "muse_sequencer",
