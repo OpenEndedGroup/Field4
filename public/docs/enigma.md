@@ -27,7 +27,7 @@ every other path through the machine at this position:
 :::static
 import afield.lang.emu.*
 
-val machine = Enigma.Machine(listOf("I", "II", "III"), positions = "AAA")
+val machine = Enigma.Machine(["I", "II", "III"], positions = "AAA")
 val press = machine.press('A')
 
 println("windows " + press.before + " -> " + press.after + ", key " + press.key + " lights " + press.lamp)
@@ -76,7 +76,7 @@ connects a contact to itself:
 :::static
 import afield.lang.emu.*
 
-fun machine() = Enigma.Machine(listOf("II", "IV", "V"), positions = "BLA", rings = "BUL", plugboard = "AV BS CG DL FU HZ IN KM OW RX")
+fun machine() = Enigma.Machine(["II", "IV", "V"], positions = "BLA", rings = "BUL", plugboard = "AV BS CG DL FU HZ IN KM OW RX")
 
 val plain = "WETTERVORHERSAGEBISKAYA"
 val cipher = machine().encipher(plain)
@@ -111,7 +111,7 @@ from `ADU` with rotors I, II and III (notches at Q, E and V):
 import afield.lang.emu.*
 
 lines(Enigma.steppingFigure("ADU", presses = 6), w = 420.0, h = 260.0)
-println("rotor positions before they repeat: " + Enigma.period(listOf("I", "II", "III")))
+println("rotor positions before they repeat: " + Enigma.period(["I", "II", "III"]))
 ```
 
 `ADV` to `AEW` is the right rotor's notch kicking the middle one. `AEW` to `BFX` is the double
@@ -132,7 +132,7 @@ are the cables:
 :::static
 import afield.lang.emu.*
 
-val machine = Enigma.Machine(listOf("I", "II", "III"), positions = "AAA", rings = "BUL", plugboard = "AV BS CG DL FU HZ IN KM OW RX")
+val machine = Enigma.Machine(["I", "II", "III"], positions = "AAA", rings = "BUL", plugboard = "AV BS CG DL FU HZ IN KM OW RX")
 val press = machine.press('A')
 println("key " + press.key + " lights " + press.lamp + " with plugboard " + machine.plugboardPairs())
 lines(Enigma.pathFigure(press), w = 720.0, h = 520.0)
@@ -151,7 +151,7 @@ survive. Here the message was enciphered from `QEV`:
 import afield.lang.emu.*
 
 val plain = "KEINEBESONDERENEREIGNISSEWETTERBERICHT"
-val cipher = Enigma.Machine(listOf("I", "II", "III"), positions = "QEV").encipher(plain)
+val cipher = Enigma.Machine(["I", "II", "III"], positions = "QEV").encipher(plain)
 val crib = "WETTERBERICHT"
 
 lines(Enigma.cribFigure(cipher, crib), w = 720.0, h = 500.0)
@@ -163,7 +163,7 @@ for (offset in survivors) println("offset " + offset + ": start positions " + En
 ```
 
 For each surviving offset, `searchStart` tries all 17,576 start positions with the rotor order
-known and no plugboard, and keeps those under which the crib enciphers to the ciphertext. The
+known and no plugboard, and keeps those under which the crib enciphers to the ciphertext. Here it finds two, `QDV` and `QEV`. They differ only in the middle rotor, which does not move during these 13 letters, so the crib cannot tell them apart. A longer crib, or the rest of the message, settles which one it is. The
 British bombes did a version of this electromechanically. They also had to defeat the plugboard,
 which they did by following loops of letters in the crib that the plugboard could not hide. That
 part is not modelled here.

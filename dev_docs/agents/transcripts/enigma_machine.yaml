@@ -19,7 +19,7 @@ operations:
           import afield.lang.emu.*
 
           val message = "WETTERBERICHT"
-          val machine = Enigma.Machine(listOf("I", "II", "III"), positions = "ADU")
+          val machine = Enigma.Machine(["I", "II", "III"], positions = "ADU")
           val presses = message.map { machine.press(it) }
           println("cipher " + presses.map { it.lamp }.joinToString(""))
 
@@ -30,7 +30,16 @@ operations:
           }
 
           controlGroup("Typing") {
-              slider("key press", min = 0.0, max = (message.length - 1).toDouble(), step = 1.0, initialValue = 2.0, significantDigits = 0) { draw(it.toInt()) }
+              slider(
+                  "key press",
+                  min = 0.0,
+                  max = (message.length - 1).toDouble(),
+                  step = 1.0,
+                  initialValue = 2.0,
+                  significantDigits = 0,
+              ) {
+                  draw(it.toInt())
+              }
           }
           displayOpen("Typing")
           draw(2)
@@ -46,7 +55,9 @@ operations:
           fun draw(position: Int) = lines(Enigma.rotorFigure("I", position = 'A' + position, key = 'A'), w = 720.0, h = 250.0)
 
           controlGroup("Rotor I") {
-              slider("position", min = 0.0, max = 25.0, step = 1.0, initialValue = 1.0, significantDigits = 0) { draw(it.toInt()) }
+              slider("position", min = 0.0, max = 25.0, step = 1.0, initialValue = 1.0, significantDigits = 0) {
+                  draw(it.toInt())
+              }
           }
           displayOpen("Rotor I")
           draw(1)
@@ -60,7 +71,7 @@ operations:
           import afield.lang.emu.*
 
           lines(Enigma.steppingFigure("ADU", presses = 6), w = 420.0, h = 260.0)
-          println("rotor positions before they repeat: " + Enigma.period(listOf("I", "II", "III")))
+          println("rotor positions before they repeat: " + Enigma.period(["I", "II", "III"]))
   - execute: { box: enigma_stepping, property: code }
   - create:
       box: enigma_crib
@@ -71,7 +82,7 @@ operations:
           import afield.lang.emu.*
 
           val plain = "KEINEBESONDERENEREIGNISSEWETTERBERICHT"
-          val cipher = Enigma.Machine(listOf("I", "II", "III"), positions = "QEV").encipher(plain)
+          val cipher = Enigma.Machine(["I", "II", "III"], positions = "QEV").encipher(plain)
           val crib = "WETTERBERICHT"
 
           lines(Enigma.cribFigure(cipher, crib), w = 720.0, h = 500.0)

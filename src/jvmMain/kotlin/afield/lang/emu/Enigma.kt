@@ -174,7 +174,7 @@ object Enigma {
     /**
      * A bombe-like search without a plugboard: every start position of rotors [order] at [rings]
      * under which [crib] at [offset] enciphers to the matching stretch of [cipher]. Returns the
-     * window letters of each one (usually a single answer for a crib of ten letters or more).
+     * window letters of each one (a crib that never moves the middle rotor leaves several).
      */
     fun searchStart(cipher: String, crib: String, offset: Int, order: List<String> = listOf("I", "II", "III"), rings: String = "AAA"): List<String> {
         val c = cipher.uppercase().filter { it in 'A'..'Z' }
