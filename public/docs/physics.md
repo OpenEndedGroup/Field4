@@ -1358,7 +1358,7 @@ next step. With a few iterations VBD leaves the step unconverged, its residual s
 its sheet stretches further than Newton's and wrinkles as it swings.
 Newton's residual is around 10⁻⁴ from the first frames:
 
-```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" duration="12" fps="15" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_drape.mp4" video-width="640" video-crf="32" duration="10" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.5" timeout="300" w="760" h="560" embed=true name="physics-implicit-cloth-drape" alt="Two wireframe sheets, blue for VBD and orange for Newton-CG, released flat from two pinned corners at four iterations per step. Both fall and swing; the blue sheet stretches further and wrinkles while the orange one stays smooth. A line underneath gives each solver's residual and milliseconds per step."}
 import afield.graphics.render.color
 import afield.simulation.physics.*
 
@@ -1399,8 +1399,8 @@ loop {
             if (cloth.stiffness[s] < 100.0) continue
             val a = cloth.springs[2 * s]
             val b = cloth.springs[2 * s + 1]
-            f.moveTo(k * 300 + 150 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -150 * cloth.x[3 * a + 1])
-            f.lineTo(k * 300 + 150 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -150 * cloth.x[3 * b + 1])
+            f.moveTo(k * 280 + 120 * (cloth.x[3 * a] + 0.5 * cloth.x[3 * a + 2]), -120 * cloth.x[3 * a + 1])
+            f.lineTo(k * 280 + 120 * (cloth.x[3 * b] + 0.5 * cloth.x[3 * b + 2]), -120 * cloth.x[3 * b + 1])
         }
         f.color = tints[k]
         picture += f
