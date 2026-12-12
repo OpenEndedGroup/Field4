@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-258 source file(s), 835 public symbol(s), 377 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+259 source file(s), 837 public symbol(s), 378 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1369) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1370) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2602,6 +2602,20 @@ Real float RTT reductions, weighted pooling, directional alpha-beta tracking and
 | Declaration | Summary |
 | --- | --- |
 | <a id="videoautoexposuresmoke-kt--videoautoexposuresmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/VideoAutoExposureSmoke/#L38) |  |
+
+## WalkOnSpheresGpuSmoke.kt { #walkonspheresgpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/WalkOnSpheresGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/)
+
+### WalkOnSpheresGpuSmoke { #walkonspheresgpusmoke-kt-walkonspheresgpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">WalkOnSpheresGpuSmoke</span></code>](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/#L61)
+
+The GPU Walk on Spheres of `walk_on_spheres_gpu.yaml`, checked against the CPU reference [`WalkOnSpheres`](simulation.md#walkonspheres-kt-walkonspheres) and against closed-form solutions.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="walkonspheresgpusmoke-kt--walkonspheresgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/WalkOnSpheresGpuSmoke/#L72) |  |
 
 ## EvolveWorkedExample.kt { #evolveworkedexample-kt }
 

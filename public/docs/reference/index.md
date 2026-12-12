@@ -740,13 +740,13 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46601 public symbols across 2062 source files**, 28308 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46603 public symbols across 2063 source files**, 28309 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
 | Category | Files | Symbols | Documented | Covers |
 | --- | --- | --- | --- | --- |
-| [Examples](examples.md) | 258 | 835 | 377 (45%) | Runnable examples, galleries and verification programs. |
+| [Examples](examples.md) | 259 | 837 | 378 (45%) | Runnable examples, galleries and verification programs. |
 | [Internal](internal.md) | 27 | 260 | 100 (38%) | Implementation details explicitly marked Internal by their source. |
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
@@ -2799,6 +2799,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>device/<wbr></small> [VulkanNames.kt](graphics.md#vulkannames-kt) | Graphics | 3 | 0 | Debug names and command-buffer labels for Vulkan objects, as seen in validation messages and frame debuggers such as RenderDoc. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>util/<wbr></small> [VulkanProbe.kt](graphics.md#vulkanprobe-kt) | Graphics | 28 | 27 | Reports what Vulkan this machine offers: loader, instance, devices, validation layers, the SDK and, on macOS, the KosmicKrisp driver. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>pde/<wbr></small> [WalkOnSpheres.kt](simulation.md#walkonspheres-kt) | Simulation | 17 | 13 |  | [Walk on Spheres](../walk_on_spheres.md) |
+| <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>four/<wbr></small> [WalkOnSpheresGpuSmoke.kt](examples.md#walkonspheresgpusmoke-kt) | Examples · internal | 2 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>paint/<wbr></small> [WaterMedia.kt](graphics.md#watermedia-kt) | Graphics | 43 | 43 | Watercolour and ink on paper: the `Paper` kinds, `WaterPigment`s and their `Watercolors` palette, the `WaterPaint` mixed from them, and the reports and ledgers a wash returns. | [Watercolour and ink](../watercolor.md), [An SVG Tiger, Painted](../chain_tiger_paint.md), [Brushes with moving hairs](../paint_gestures.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>spectral/<wbr></small> [WaveDiscovery.kt](graphics.md#wavediscovery-kt) | Graphics | 2 | 2 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>audio/<wbr></small> [WaveformFollowupStudies.kt](examples.md#waveformfollowupstudies-kt) | Examples | 0 | 0 |  |  |
