@@ -120,7 +120,8 @@ other spellings of inherited and reactive properties.
 
 ## A missing value runs its supplier
 
-`propDown` covers a value that changes. `propUp` covers a value that is not there yet: you open a
+`propDown` covers a value that changes. [`propUp`](reference/workspace.md#reactiveprops-kt--propup)
+covers a value that is not there yet: you open a
 document and run a box near the bottom of a chain before the boxes above it. **Scale** sets `scale`
 and counts its runs:
 
@@ -133,17 +134,19 @@ runs += 1
 
 **Plot**, beneath it, also declares `propUp<Double>(scale)`, and only Plot is run:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/reactive_properties/plot.png" capture="box" open-outputs="true" wait="1.5" timeout="180" embed=true name="reactive-props-plot" macro-file="../../dev_docs/agents/transcripts/docs_capture/reactive_props_up.yaml" capture-box="rp_plot" w="560" h="80" alt="Plot's main output, one line: scale = 2.5 (Scale has run 1 time)"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/reactive_properties/plot.png" capture="box" open-outputs="true" wait="1.5" timeout="180" embed=true name="reactive-props-plot" macro-file="../../dev_docs/agents/transcripts/docs_capture/reactive_props_up.yaml" capture-box="rp_plot" w="560" h="80" alt="Plot's output: scale = 2.5 (Scale runs: 1)"}
 propUp<Double>(scale)
 prop<Int>(runs, 0)
-val s = scale
-val ran = named("Scale").runs
-display("main", "<p>scale = $s (Scale has run $ran time)</p>")
+val currentScale = scale
+val supplierRuns = named("Scale").runs
+markdown("scale = $currentScale (Scale runs: $supplierRuns)")
 ```
 
 Plot's read of `scale` found nothing, ran Scale *inside the read*, waited for it, and carried on with
-2.5. A chain unwinds the same way: a leaf that reads from B, which reads from A, runs B, which runs
-A, in that order, each once.
+2.5. [`named`](reference/workspace.md#stdlib-graph-kt--named) then finds Scale so Plot can report
+its run count. In a fresh pair of boxes, try changing `2.5` in Scale to `4.0` before running Plot:
+the value changes, but Scale still runs once. A chain unwinds the same way: a leaf that reads from B,
+which reads from A, runs B, which runs A, in that order, each once.
 
 - **The reader declares it.** Up is decided by the reading box's declaration. A box that only reads a
   parent's `propUp` value compiles against the parent's declaration even before the parent has run.

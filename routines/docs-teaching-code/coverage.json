@@ -37,6 +37,12 @@
       "edited": true,
       "note": "Reviewed all three changed actor bodies; live defaults and two edited Bee messages"
     },
+    "dev_docs/agents/transcripts/docs_capture/reactive_props_up.yaml": {
+      "blob": "481cfb700aea5144fd22537c49876bbc5b3fb618",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
+    },
     "dev_docs/agents/transcripts/frames_lifecycle.yaml": {
       "blob": "708b51559d6c813cd39ca46de6de0a2a4945d41b",
       "reviewed": "2026-12-10",
@@ -84,6 +90,12 @@
       "reviewed": "2026-12-02",
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
+    },
+    "public/docs/reactive_properties.md": {
+      "blob": "4194cc6c58f756ad25e7893c8f0cac50ca365195",
+      "reviewed": "2026-12-12",
+      "edited": true,
+      "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
     }
   }
 }
