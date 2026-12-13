@@ -1508,6 +1508,8 @@ inside or around a shape.
   3D, with coils as rings, which needs a shear model that stands without pumping energy; and the
   same walk in real units against a filmed toy. The sweeps so far are in
   [`SLINKY_ESCALATOR.md`](https://github.com/OpenEndedGroup/Field4/blob/main/dev_docs/physics/SLINKY_ESCALATOR.md).
+- [Driving a car: engine, gearbox and tyre forces](vehicle_dynamics.md) — a rigid car on Pacejka
+  tyres, with load transfer, a drivetrain and a drift you can watch the tyres make.
 - [Evolving Creatures](evolving_creatures.md) — bodies of points and springs simulated with
   `SimdVerlet`, which a genetic algorithm breeds to swim on water or crawl along a floor.
 - [Visualizers & Controls](visualizers.md) and [Field's 3D Output](three_output.md) — where
