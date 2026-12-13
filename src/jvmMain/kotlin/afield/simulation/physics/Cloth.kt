@@ -307,10 +307,10 @@ class Cloth private constructor(
      * One step minimises the incremental potential of this patch: inertia, gravity, structural
      * springs on the edges the constraint set still holds (a torn edge stays torn), shear springs
      * across each cell and skip-one bending springs, plus a penalty `½ κ d²` for every vertex a
-     * collider in [colliders] finds penetrating by `d` (including [Collider.margin]), and a spring
-     * of [grabStiffness] from the grabbed node to its target. Contact is frictionless: a
-     * collider's [Collider.friction] and [Collider.restitution] do nothing here, and the penalty
-     * lets a vertex sink by roughly `m g / κ` before it holds.
+     * collider in [colliders] finds penetrating by `d` (including [Collider.margin]), lagged
+     * Coulomb friction with the collider's own [Collider.friction] (see [ColliderPenalty]), and a
+     * spring of [grabStiffness] from the grabbed node to its target. [Collider.restitution] does
+     * nothing here, and the penalty lets a vertex sink by roughly `m g / κ` before it holds.
      *
      * @property springStiffness stiffness of structural springs, in force per unit stretch (a
      *   physical constant, not the Verlet solve's 0..1 [Cloth.stiffness]); shear springs get half.
@@ -418,7 +418,7 @@ class Cloth private constructor(
         val live = settings.colliders.filter { it.enabled }
         live.forEach { it.advance(dt) }
         val contact = if (live.isEmpty()) null else ColliderPenalty(live, settings.contactStiffness)
-        contact?.let { solver.potentials += it }
+        contact?.let { it.lagContacts(pos); solver.potentials += it }
         val g = grabbed
         if (g >= 0) {
             val gk = g - base
@@ -743,12 +743,20 @@ fun SimdVerlet.addCloth(
 )
 
 /**
- * Colliders as a term of an implicit step's energy: `½ κ d²` for a vertex that [colliders] find
- * penetrating by `d`, with gradient `−κ d n` and Gauss–Newton block `κ n nᵀ`, `n` the push-out
- * direction. No collider exposes a signed distance, so the penalty asks each one the question it
- * already answers: where would [Collider.projectRange] put a still particle at this point? The
- * push-out is `d n`. Friction, damping and restitution are switched off for the question, so the
- * answer is purely geometric, and are restored after it.
+ * Colliders as terms of an implicit step's energy.
+ *
+ * **Contact.** `½ κ d²` for a vertex that [colliders] find penetrating by `d`, with gradient
+ * `−κ d n` and Gauss–Newton block `κ n nᵀ`, `n` the push-out direction. No collider exposes a
+ * signed distance, so the penalty asks each one the question it already answers: where would
+ * [Collider.projectRange] put a still particle at this point? The push-out is `d n`. Friction,
+ * damping and restitution are switched off for the question, so the answer is purely geometric.
+ *
+ * **Friction.** After [lagContacts] has recorded, at the start of a step, which vertices touch
+ * which collider, with what normal and what normal force `λ = κ d`, each such contact adds
+ * lagged, smoothed Coulomb friction on the tangential part `u` of the vertex's motion over the
+ * step: `μ λ (‖u‖ − ε/2)` beyond `ε`, `μ λ ‖u‖² / (2ε)` within it, `μ` the collider's own
+ * [Collider.friction]. The quadratic part holds a resting vertex still; the linear part lets a
+ * vertex pushed harder than `μ λ` slide. Without [lagContacts] there is no friction.
  *
  *   val solver = ImplicitCloth.grid(12, 12)
  *   solver.potentials += ColliderPenalty(listOf(SphereCollider(0.5f, -0.8f, 0f, radius = 0.3f)), 4e4)
@@ -758,28 +766,77 @@ class ColliderPenalty(val colliders: List<Collider>, var stiffness: Double) : Im
         FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1),
         FloatArray(1), FloatArray(1), FloatArray(1)
     )
+    private val push = DoubleArray(3)
+
+    /** Tangential slip, in distance per step, below which friction is a stiff spring rather than Coulomb. */
+    var slip: Double = 1e-4
+
+    // per vertex: start position, then (nx, ny, nz, μλ) per collider in contact; empty when lagContacts has not run
+    private var start = DoubleArray(0)
+    private var lagged = DoubleArray(0)
+
+    /** Penetration of ([x], [y], [z]) into [c], with the push-out direction left in [push]; 0 when clear. */
+    private fun depth(c: Collider, x: Double, y: Double, z: Double): Double {
+        val f = c.friction; val td = c.tangentialDamping; val rs = c.restitution
+        c.friction = 0f; c.tangentialDamping = 0f; c.restitution = 0f
+        probe.x[0] = x.toFloat(); probe.y[0] = y.toFloat(); probe.z[0] = z.toFloat()
+        probe.px[0] = probe.x[0]; probe.py[0] = probe.y[0]; probe.pz[0] = probe.z[0]
+        val hit = try { c.projectRange(probe, 0, 1) } finally {
+            c.friction = f; c.tangentialDamping = td; c.restitution = rs
+        }
+        if (hit == 0) return 0.0
+        val dx = probe.x[0] - x; val dy = probe.y[0] - y; val dz = probe.z[0] - z
+        val d = sqrt(dx * dx + dy * dy + dz * dz)
+        if (d < 1e-9) return 0.0
+        push[0] = dx / d; push[1] = dy / d; push[2] = dz / d
+        return d
+    }
+
+    /**
+     * Records, from the positions [x] at the start of a step (three per vertex), each vertex's
+     * contacts for the friction term. Call before every step; a stale record is a wrong one.
+     */
+    fun lagContacts(x: DoubleArray) {
+        val n = x.size / 3
+        start = x.copyOf()
+        lagged = DoubleArray(n * colliders.size * 4)
+        for (i in 0 until n) for ((k, c) in colliders.withIndex()) {
+            val d = depth(c, x[3 * i], x[3 * i + 1], x[3 * i + 2])
+            if (d == 0.0 || c.friction == 0f) continue
+            val o = (i * colliders.size + k) * 4
+            lagged[o] = push[0]; lagged[o + 1] = push[1]; lagged[o + 2] = push[2]
+            lagged[o + 3] = c.friction * stiffness * d
+        }
+    }
 
     override fun add(i: Int, x: Double, y: Double, z: Double, g: DoubleArray?, hb: DoubleArray?): Double {
         var e = 0.0
-        for (c in colliders) {
-            val f = c.friction; val td = c.tangentialDamping; val rs = c.restitution
-            c.friction = 0f; c.tangentialDamping = 0f; c.restitution = 0f
-            probe.x[0] = x.toFloat(); probe.y[0] = y.toFloat(); probe.z[0] = z.toFloat()
-            probe.px[0] = probe.x[0]; probe.py[0] = probe.y[0]; probe.pz[0] = probe.z[0]
-            val hit = try { c.projectRange(probe, 0, 1) } finally {
-                c.friction = f; c.tangentialDamping = td; c.restitution = rs
+        val k = stiffness
+        for ((ci, c) in colliders.withIndex()) {
+            val d = depth(c, x, y, z)
+            if (d > 0.0) {
+                val n0 = push[0]; val n1 = push[1]; val n2 = push[2]
+                e += 0.5 * k * d * d
+                if (g != null) { g[0] -= k * d * n0; g[1] -= k * d * n1; g[2] -= k * d * n2 }
+                if (hb != null) {
+                    val nv = doubleArrayOf(n0, n1, n2)
+                    for (r in 0..2) for (cc in 0..2) hb[3 * r + cc] += k * nv[r] * nv[cc]
+                }
             }
-            if (hit == 0) continue
-            val dx = probe.x[0] - x; val dy = probe.y[0] - y; val dz = probe.z[0] - z
-            val d = sqrt(dx * dx + dy * dy + dz * dz)
-            if (d < 1e-9) continue
-            val n0 = dx / d; val n1 = dy / d; val n2 = dz / d
-            val k = stiffness
-            e += 0.5 * k * d * d
-            if (g != null) { g[0] -= k * d * n0; g[1] -= k * d * n1; g[2] -= k * d * n2 }
-            if (hb != null) {
-                val n = doubleArrayOf(n0, n1, n2)
-                for (r in 0..2) for (cc in 0..2) hb[3 * r + cc] += k * n[r] * n[cc]
+            val o = (i * colliders.size + ci) * 4
+            if (o + 3 >= lagged.size || lagged[o + 3] == 0.0) continue
+            val nv = doubleArrayOf(lagged[o], lagged[o + 1], lagged[o + 2])
+            val mu = lagged[o + 3]
+            val dx = x - start[3 * i]; val dy = y - start[3 * i + 1]; val dz = z - start[3 * i + 2]
+            val dn = dx * nv[0] + dy * nv[1] + dz * nv[2]
+            val u = doubleArrayOf(dx - dn * nv[0], dy - dn * nv[1], dz - dn * nv[2])
+            val ul = sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2])
+            val eps = slip
+            e += if (ul < eps) mu * ul * ul / (2 * eps) else mu * (ul - eps / 2)
+            val w = mu / maxOf(ul, eps)
+            if (g != null) for (r in 0..2) g[r] += w * u[r]
+            if (hb != null) for (r in 0..2) for (cc in 0..2) {
+                hb[3 * r + cc] += w * ((if (r == cc) 1.0 else 0.0) - nv[r] * nv[cc])
             }
         }
         return e

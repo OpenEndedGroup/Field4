@@ -70,6 +70,30 @@ class ClothImplicitTest {
     }
 
     @Test
+    fun frictionStopsASlidingSheetAndNoFrictionDoesNot() {
+        fun slide(mu: Float): Float {
+            val sim = SimdVerlet(SimdVerlet.State3.empty())
+            val c = sim.addCloth(
+                width = 6, height = 6, spacing = 0.1f,
+                position = { col, row -> afield.math.linalg.vec(col * 0.1f, 0.005f, row * 0.1f) },
+                pinned = { _, _ -> false },
+            )
+            val floor = PlaneCollider(0f, 1f, 0f, offset = 0f).also { it.margin = 0.01f; it.friction = mu }
+            c.useImplicit(floor)
+            repeat(20) { c.step(gravity = -9.8f, iterations = 10) }
+            // throw it along +x at 1 unit per second
+            for (k in c.base until c.end) c.sim.state.px[k] = c.sim.state.x[k] - 1f / 60f
+            val x0 = c.position(0, 0).x
+            repeat(120) { c.step(gravity = -9.8f, iterations = 10) }
+            return c.position(0, 0).x - x0
+        }
+        val frictionless = slide(0f)
+        val rough = slide(0.6f)
+        assertTrue(frictionless > 0.9f, "a frictionless sheet keeps sliding: $frictionless")
+        assertTrue(rough < 0.25f * frictionless, "a rough floor stops it: $rough against $frictionless")
+    }
+
+    @Test
     fun everyIterationLowersTheEnergyWithAColliderPresent() {
         for (newton in listOf(false, true)) {
             val sheet = ImplicitCloth.grid(10, 10, spacing = 0.1)
