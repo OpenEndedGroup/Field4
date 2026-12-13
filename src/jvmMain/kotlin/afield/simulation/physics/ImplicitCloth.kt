@@ -30,7 +30,9 @@ import kotlin.math.sqrt
  *   }
  *
  * Positions and velocities are flat `DoubleArray`s, three per vertex. A pinned vertex never
- * moves. There is no collision handling.
+ * moves. Anything else that acts on one vertex at a time (a grab spring, a collider's contact
+ * penalty) joins E as a [VertexPotential] in [potentials]; every solver sees it. [Cloth.stepImplicit]
+ * is how a [Cloth] on a [SimdVerlet] is stepped this way, with its pins, grab and colliders.
  */
 class ImplicitCloth(
     /** Vertex positions, `[x0, y0, z0, x1, ...]`. */
@@ -60,6 +62,28 @@ class ImplicitCloth(
     val xTilde = DoubleArray(3 * n)
 
     private val xStart = DoubleArray(3 * n)
+
+    /**
+     * A term of E that depends on one vertex at a time: `Σ_i φ(i, x_i)`. [add] returns `φ` at
+     * `(x, y, z)` for vertex [i] and, when [g] / [hb] are non-null, adds its gradient (3) and a
+     * positive-semidefinite 3×3 Hessian block (9, row-major) into them.
+     */
+    fun interface VertexPotential {
+        /** See [VertexPotential]. */
+        fun add(i: Int, x: Double, y: Double, z: Double, g: DoubleArray?, hb: DoubleArray?): Double
+    }
+
+    /** Extra per-vertex terms of E, summed over every vertex by every solver. */
+    val potentials: MutableList<VertexPotential> = ArrayList()
+
+    private val scratch3 = DoubleArray(3)
+    private val scratch9 = DoubleArray(9)
+
+    private fun potentialAt(i: Int, at: DoubleArray, g: DoubleArray?, hb: DoubleArray?): Double {
+        var e = 0.0
+        for (p in potentials) e += p.add(i, at[3 * i], at[3 * i + 1], at[3 * i + 2], g, hb)
+        return e
+    }
 
     /** For each vertex, the springs touching it (CSR offsets into [adjSprings]). */
     val adjOffset: IntArray
@@ -115,6 +139,7 @@ class ImplicitCloth(
             val l = dist(at, a, b) - restLength[s]
             e += 0.5 * stiffness[s] * l * l
         }
+        if (potentials.isNotEmpty()) for (i in 0 until n) e += potentialAt(i, at, null, null)
         return e
     }
 
@@ -124,6 +149,11 @@ class ImplicitCloth(
         for (i in 0 until n) {
             for (c in 0..2) out[3 * i + c] = ih2 * mass[i] * (at[3 * i + c] - xTilde[3 * i + c])
             out[3 * i + 1] += mass[i] * gravity
+        }
+        if (potentials.isNotEmpty()) for (i in 0 until n) {
+            scratch3.fill(0.0)
+            potentialAt(i, at, scratch3, null)
+            for (c in 0..2) out[3 * i + c] += scratch3[c]
         }
         for (s in 0 until springs.size / 2) {
             val a = springs[2 * s]
@@ -163,6 +193,7 @@ class ImplicitCloth(
             val o = if (springs[2 * s] == i) springs[2 * s + 1] else springs[2 * s]
             addSpringBlock(s, i, o, at, g, hb)
         }
+        if (potentials.isNotEmpty()) potentialAt(i, at, g, hb)
     }
 
     private fun addSpringBlock(s: Int, i: Int, o: Int, at: DoubleArray, g: DoubleArray?, hb: DoubleArray) {
@@ -220,6 +251,7 @@ class ImplicitCloth(
             val l = dist(x, springs[2 * s], springs[2 * s + 1]) - restLength[s]
             e += 0.5 * stiffness[s] * l * l
         }
+        if (potentials.isNotEmpty()) e += potentialAt(i, x, null, null)
         return e
     }
 
@@ -238,6 +270,11 @@ class ImplicitCloth(
                 out[3 * a + r] += acc
                 out[3 * b + r] -= acc
             }
+        }
+        if (potentials.isNotEmpty()) for (i in 0 until n) {
+            scratch9.fill(0.0)
+            potentialAt(i, x, null, scratch9)
+            for (r in 0..2) for (c in 0..2) out[3 * i + r] += scratch9[3 * r + c] * p[3 * i + c]
         }
         for (i in 0 until n) if (pinned[i]) for (c in 0..2) out[3 * i + c] = p[3 * i + c]
     }

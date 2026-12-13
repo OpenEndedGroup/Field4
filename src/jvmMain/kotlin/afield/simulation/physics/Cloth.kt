@@ -68,6 +68,11 @@ import kotlin.math.sqrt
  * renumber them, so a cloth does not survive particle removal anywhere below its own top
  * index. Adding particles after the cloth is fine.
  *
+ * **Implicit Euler.** [useImplicit] switches [step] (and so [frames]) from the Verlet constraint
+ * solve to one backward-Euler step of this patch, solved as the minimisation [ImplicitCloth]
+ * describes. Pins, [grabNearest] / [moveGrabbed] and [lines] work the same; colliders join the
+ * minimised energy as contact penalties; see [Implicit].
+ *
  * [step], [lines] and the grab controls serialize on this cloth's own monitor, so a render
  * thread pulling [frames] and an input thread calling [moveGrabbed] don't have to coordinate.
  */
@@ -284,6 +289,7 @@ class Cloth private constructor(
         iterations: Int = 8,
         accumulateForces: ((state: SimdVerlet.State3, dt: Float) -> Unit)? = null
     ) = synchronized(lock) {
+        implicit?.let { stepImplicitLocked(it, dt, damping, gravity, iterations); return@synchronized }
         constraints.ensureCapacity(state.size)
         sim.step(
             dt = dt,
@@ -293,6 +299,148 @@ class Cloth private constructor(
             constraints = constraints,
             accumulateForces = accumulateForces
         )
+    }
+
+    /**
+     * Settings for the implicit-Euler solver of a cloth; see [useImplicit].
+     *
+     * One step minimises the incremental potential of this patch: inertia, gravity, structural
+     * springs on the edges the constraint set still holds (a torn edge stays torn), shear springs
+     * across each cell and skip-one bending springs, plus a penalty `½ κ d²` for every vertex a
+     * collider in [colliders] finds penetrating by `d` (including [Collider.margin]), and a spring
+     * of [grabStiffness] from the grabbed node to its target. Contact is frictionless: a
+     * collider's [Collider.friction] and [Collider.restitution] do nothing here, and the penalty
+     * lets a vertex sink by roughly `m g / κ` before it holds.
+     *
+     * @property springStiffness stiffness of structural springs, in force per unit stretch (a
+     *   physical constant, not the Verlet solve's 0..1 [Cloth.stiffness]); shear springs get half.
+     * @property bendStiffness stiffness of the skip-one bending springs.
+     * @property contactStiffness κ of the collider penalty.
+     * @property grabStiffness stiffness of the spring that drags a grabbed node to its target.
+     * @property newton solve with [ImplicitCloth.newtonIteration] (a handful of iterations)
+     *   rather than [ImplicitCloth.vbdIteration] sweeps; [step]'s `iterations` counts either.
+     * @property colliders shapes the sheet collides with, read live every step; pass a
+     *   [ColliderSet.colliders] list to share one with a Verlet simulation.
+     */
+    class Implicit(
+        var springStiffness: Double,
+        var bendStiffness: Double,
+        var contactStiffness: Double,
+        var grabStiffness: Double,
+        var newton: Boolean,
+        val colliders: MutableList<Collider>,
+    ) {
+        /** Total collider penalty energy at the end of the last step; zero when nothing touches. */
+        var contactEnergy: Double = 0.0
+            internal set
+
+        /** The incremental potential the last step reached. */
+        var energy: Double = 0.0
+            internal set
+    }
+
+    /** The implicit solver settings while [step] uses it, or null for the Verlet solve. */
+    @Volatile
+    var implicit: Implicit? = null
+
+    /**
+     * Makes [step] solve this cloth by implicit Euler rather than through [sim]'s constraint
+     * solve, and returns the settings, which stay live. [step]'s `gravity` and `damping` keep their
+     * meaning; `iterations` counts solver sweeps; `accumulateForces`, bulk forces and the
+     * curvature pass are not consulted. Only this patch moves: other particles in [sim] stand still
+     * while it is stepped this way. Call `implicit = null` to go back.
+     *
+     *   val cloth = sim.addCloth(width = 16, height = 16, spacing = 0.25f)
+     *   val ball = SphereCollider(2f, 1f, 0f, radius = 1f)
+     *   cloth.useImplicit(ball)
+     *   cloth.frames(gravity = -9.8f, iterations = 20)
+     */
+    fun useImplicit(
+        vararg colliders: Collider,
+        springStiffness: Double = 4000.0 * mass,
+        bendStiffness: Double = springStiffness / 100.0,
+        contactStiffness: Double = springStiffness * 10.0,
+        grabStiffness: Double = springStiffness,
+        newton: Boolean = false,
+    ): Implicit = Implicit(
+        springStiffness, bendStiffness, contactStiffness, grabStiffness, newton, colliders.toMutableList()
+    ).also { implicit = it }
+
+    private fun stepImplicitLocked(settings: Implicit, dt: Float, damping: Float, gravity: Float, iterations: Int) {
+        val n = count
+        val pos = DoubleArray(3 * n)
+        for (k in 0 until n) {
+            pos[3 * k] = state.x[base + k].toDouble()
+            pos[3 * k + 1] = state.y[base + k].toDouble()
+            pos[3 * k + 2] = state.z[base + k].toDouble()
+        }
+        val sp = ArrayList<Int>()
+        val rest = ArrayList<Double>()
+        val ks = ArrayList<Double>()
+        fun restOf(a: Int, b: Int): Double? {
+            val i = base + a
+            val j = base + b
+            if (i >= constraints.size) return null
+            if (constraints.n0[i] == j) return constraints.r0[i].toDouble()
+            if (constraints.n1[i] == j) return constraints.r1[i].toDouble()
+            if (constraints.n2[i] == j) return constraints.r2[i].toDouble()
+            if (constraints.n3[i] == j) return constraints.r3[i].toDouble()
+            return null
+        }
+        fun add(a: Int, b: Int, l: Double, k: Double) { sp += a; sp += b; rest += l; ks += k }
+        val k0 = settings.springStiffness
+        for (r in 0 until height) for (c in 0 until width) {
+            val a = r * width + c
+            val right = if (c + 1 < width) restOf(a, a + 1) else null
+            val up = if (r + 1 < height) restOf(a, a + width) else null
+            if (right != null) add(a, a + 1, right, k0)
+            if (up != null) add(a, a + width, up, k0)
+            if (right != null && up != null) {
+                val d = sqrt(right * right + up * up)
+                add(a, a + width + 1, d, k0 * 0.5)
+                add(a + 1, a + width, d, k0 * 0.5)
+            }
+            if (c + 2 < width && right != null) restOf(a + 1, a + 2)?.let { add(a, a + 2, right + it, settings.bendStiffness) }
+            if (r + 2 < height && up != null) restOf(a + width, a + 2 * width)?.let { add(a, a + 2 * width, up + it, settings.bendStiffness) }
+        }
+        val invMass = state.invMass
+        val pinned = BooleanArray(n) { invMass != null && invMass[base + it] == 0f }
+        val solver = ImplicitCloth(
+            pos, DoubleArray(n) { mass.toDouble() }, sp.toIntArray(), rest.toDoubleArray(), ks.toDoubleArray(),
+            pinned, h = dt.toDouble(), gravity = -gravity.toDouble()
+        )
+        val ih = 1.0 / dt
+        for (k in 0 until n) {
+            solver.v[3 * k] = (state.x[base + k] - state.px[base + k]) * ih * damping
+            solver.v[3 * k + 1] = (state.y[base + k] - state.py[base + k]) * ih * damping
+            solver.v[3 * k + 2] = (state.z[base + k] - state.pz[base + k]) * ih * damping
+        }
+        val live = settings.colliders.filter { it.enabled }
+        live.forEach { it.advance(dt) }
+        val contact = if (live.isEmpty()) null else ColliderPenalty(live, settings.contactStiffness)
+        contact?.let { solver.potentials += it }
+        val g = grabbed
+        if (g >= 0) {
+            val gk = g - base
+            val tx = targetX.toDouble(); val ty = targetY.toDouble(); val tz = targetZ.toDouble()
+            val kg = settings.grabStiffness
+            solver.potentials += ImplicitCloth.VertexPotential { i, x, y, z, gr, hb ->
+                if (i != gk) return@VertexPotential 0.0
+                val dx = x - tx; val dy = y - ty; val dz = z - tz
+                if (gr != null) { gr[0] += kg * dx; gr[1] += kg * dy; gr[2] += kg * dz }
+                if (hb != null) { hb[0] += kg; hb[4] += kg; hb[8] += kg }
+                0.5 * kg * (dx * dx + dy * dy + dz * dz)
+            }
+        }
+        solver.beginStep()
+        repeat(maxOf(1, iterations)) { if (settings.newton) solver.newtonIteration() else solver.vbdIteration() }
+        settings.energy = solver.energy()
+        settings.contactEnergy = contact?.let { c -> (0 until n).sumOf { c.add(it, pos[3 * it], pos[3 * it + 1], pos[3 * it + 2], null, null) } } ?: 0.0
+        for (k in 0 until n) {
+            val i = base + k
+            state.px[i] = state.x[i]; state.py[i] = state.y[i]; state.pz[i] = state.z[i]
+            state.x[i] = pos[3 * k].toFloat(); state.y[i] = pos[3 * k + 1].toFloat(); state.z[i] = pos[3 * k + 2].toFloat()
+        }
     }
 
     /**
@@ -593,3 +741,47 @@ fun SimdVerlet.addCloth(
     constraints = constraints,
     name = name
 )
+
+/**
+ * Colliders as a term of an implicit step's energy: `½ κ d²` for a vertex that [colliders] find
+ * penetrating by `d`, with gradient `−κ d n` and Gauss–Newton block `κ n nᵀ`, `n` the push-out
+ * direction. No collider exposes a signed distance, so the penalty asks each one the question it
+ * already answers: where would [Collider.projectRange] put a still particle at this point? The
+ * push-out is `d n`. Friction, damping and restitution are switched off for the question, so the
+ * answer is purely geometric, and are restored after it.
+ *
+ *   val solver = ImplicitCloth.grid(12, 12)
+ *   solver.potentials += ColliderPenalty(listOf(SphereCollider(0.5f, -0.8f, 0f, radius = 0.3f)), 4e4)
+ */
+class ColliderPenalty(val colliders: List<Collider>, var stiffness: Double) : ImplicitCloth.VertexPotential {
+    private val probe = SimdVerlet.State3(
+        FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1),
+        FloatArray(1), FloatArray(1), FloatArray(1)
+    )
+
+    override fun add(i: Int, x: Double, y: Double, z: Double, g: DoubleArray?, hb: DoubleArray?): Double {
+        var e = 0.0
+        for (c in colliders) {
+            val f = c.friction; val td = c.tangentialDamping; val rs = c.restitution
+            c.friction = 0f; c.tangentialDamping = 0f; c.restitution = 0f
+            probe.x[0] = x.toFloat(); probe.y[0] = y.toFloat(); probe.z[0] = z.toFloat()
+            probe.px[0] = probe.x[0]; probe.py[0] = probe.y[0]; probe.pz[0] = probe.z[0]
+            val hit = try { c.projectRange(probe, 0, 1) } finally {
+                c.friction = f; c.tangentialDamping = td; c.restitution = rs
+            }
+            if (hit == 0) continue
+            val dx = probe.x[0] - x; val dy = probe.y[0] - y; val dz = probe.z[0] - z
+            val d = sqrt(dx * dx + dy * dy + dz * dz)
+            if (d < 1e-9) continue
+            val n0 = dx / d; val n1 = dy / d; val n2 = dz / d
+            val k = stiffness
+            e += 0.5 * k * d * d
+            if (g != null) { g[0] -= k * d * n0; g[1] -= k * d * n1; g[2] -= k * d * n2 }
+            if (hb != null) {
+                val n = doubleArrayOf(n0, n1, n2)
+                for (r in 0..2) for (cc in 0..2) hb[3 * r + cc] += k * n[r] * n[cc]
+            }
+        }
+        return e
+    }
+}
