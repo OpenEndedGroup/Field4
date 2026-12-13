@@ -142,6 +142,59 @@ class PacejkaCarTest {
         assertTrue(maxRatio > 1.3, "yaws faster than the steering asks: $maxRatio")
     }
 
+    /**
+     * A held drift: once the tail is out, countersteer and throttle held against the drift angle keep
+     * the car sliding at about 20 degrees for five seconds, with the rear tyres past their peak, the
+     * front wheels steered against the turn, and the car still turning the way it was going.
+     */
+    @Test
+    fun countersteerHoldsADrift() {
+        val car = Car()
+        car.place(speed = 8.0)
+        car.gear = 2
+        car.autoShift = false
+        val target = -0.35
+        var drifting = false
+        var last = 0.0
+        var held = 0
+        var counter = 0
+        var samples = 0
+        var sideslipSum = 0.0
+        while (car.time < 14.0) {
+            val rate = (car.sideslip - last) / car.dt
+            last = car.sideslip
+            val t = car.time
+            if (t < 2.0) {
+                car.inputs.steer = 0.0
+                car.inputs.throttle = 0.5
+            } else if (t < 5.0) {
+                car.inputs.steer = 0.08
+                car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
+            } else {
+                if (car.sideslip < -0.12) drifting = true
+                if (!drifting) {
+                    car.inputs.steer = 0.15
+                    car.inputs.throttle = 1.0
+                } else {
+                    car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
+                    car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
+                }
+            }
+            car.step()
+            if (car.time in 7.0..12.0) {
+                samples++
+                sideslipSum += car.sideslip
+                if (abs(car.rearSlipAngle) > car.params.rearTire.lateral.peakSlip()) held++
+                if (car.inputs.steer < 0 && car.yawRate > 0) counter++
+            }
+        }
+        val meanSideslip = sideslipSum / samples
+        println("held drift 7-12 s: mean sideslip ${"%.1f".format(meanSideslip * 180 / PI)} deg, rear past peak ${100 * held / samples}%, countersteering ${100 * counter / samples}%, speed ${"%.1f".format(car.speed)} m/s")
+        assertTrue(meanSideslip < -0.25 && meanSideslip > -0.7, "drift angle $meanSideslip")
+        assertTrue(held > 0.95 * samples, "rear tyres past the peak for ${held}/${samples}")
+        assertTrue(counter > 0.5 * samples, "countersteering for ${counter}/${samples}")
+    }
+
     /** The same bend at part throttle: understeer, the front slipping more than the rear. */
     @Test
     fun partThrottleUndersteers() {

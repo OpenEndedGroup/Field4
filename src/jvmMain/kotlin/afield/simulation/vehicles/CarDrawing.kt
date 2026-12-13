@@ -14,17 +14,20 @@ import kotlin.math.sin
 /**
  * Draws a [Car] from above as FLines for `lines(...)`: the body, four wheels coloured by how much of
  * their friction budget they use, the path the centre of mass has driven, and dark skid marks where
- * a tyre was at the edge of its friction ellipse.
+ * a tyre was sliding, past the peak of its slip-angle or slip-ratio curve.
  *
  *     val car = Car()
  *     val view = CarView(car)
  *     loop {
  *         car.advance(1 / 60.0)
  *         view.record()
- *         lines(view.lines(), w = 640.0, h = 480.0)
+ *         lines(view.lines())
  *     }
  *
- * World metres become [scale] pixels, with world `y` drawn upward.
+ * World metres become [scale] pixels, with world `y` drawn upward. With [follow] on (the default)
+ * the drawing is a [width] by [height] pixel window that keeps the car in its middle, with a grid
+ * of marks every [gridSpacing] metres on the ground, so the road moves under a car that stays put;
+ * with it off, the whole path is drawn and `lines` fits it.
  */
 class CarView(
     /** The car to draw. */
@@ -33,6 +36,14 @@ class CarView(
     var scale: Double = 8.0,
     /** How many path points to keep. */
     var trailLength: Int = 3000,
+    /** Keep the car in the middle of a fixed window, rather than drawing everything. */
+    var follow: Boolean = true,
+    /** Window width, pixels, when following. */
+    var width: Double = 640.0,
+    /** Window height, pixels, when following. */
+    var height: Double = 400.0,
+    /** Spacing of the ground marks, metres, when following; 0 for none. */
+    var gridSpacing: Double = 5.0,
 ) {
     private val trail = ArrayDeque<Pair<Double, Double>>()
     private val skids = ArrayList<ArrayList<Pair<Double, Double>>>()
@@ -43,8 +54,8 @@ class CarView(
         trail.addLast(car.x to car.y)
         while (trail.size > trailLength) trail.removeFirst()
         car.wheels.forEachIndexed { i, w ->
-            val sliding = car.tireOf(w).usage(w.fx, w.fy, w.load) > 0.97 &&
-                (abs(w.slipAngle) > car.tireOf(w).lateral.peakSlip() || abs(w.slipRatio) > car.tireOf(w).longitudinal.peakSlip())
+            val tire = car.tireOf(w)
+            val sliding = abs(w.slipAngle) > tire.lateral.peakSlip() || abs(w.slipRatio) > tire.longitudinal.peakSlip()
             if (sliding) {
                 val p = worldOf(w.px, w.py)
                 val mark = openSkid[i] ?: ArrayList<Pair<Double, Double>>().also {
@@ -70,8 +81,30 @@ class CarView(
         return (car.x + c * px - s * py) to (car.y + s * px + c * py)
     }
 
+    private fun sx(x: Double) = (x - if (follow) car.x else 0.0) * scale
+    private fun sy(y: Double) = -(y - if (follow) car.y else 0.0) * scale
+    private fun inside(p: Pair<Double, Double>) = !follow || (abs(sx(p.first)) <= width / 2 && abs(sy(p.second)) <= height / 2)
+
     private fun FLine.to(p: Pair<Double, Double>, first: Boolean) {
-        if (first) moveTo(p.first * scale, -p.second * scale) else lineTo(p.first * scale, -p.second * scale)
+        if (first) moveTo(sx(p.first), sy(p.second)) else lineTo(sx(p.first), sy(p.second))
+    }
+
+    /** A polyline through [points], broken where it leaves the window. */
+    private fun path(points: Collection<Pair<Double, Double>>, rgba: Vec4, t: Double): FLine? {
+        val line = FLine()
+        var pen = false
+        for (p in points) {
+            if (!inside(p)) {
+                pen = false
+                continue
+            }
+            line.to(p, !pen)
+            pen = true
+        }
+        if (line.nodes.size < 2) return null
+        line.color = rgba
+        line.thickness = t
+        return line
     }
 
     private fun box(cx: Double, cy: Double, angle: Double, length: Double, width: Double): List<Pair<Double, Double>> {
@@ -96,16 +129,37 @@ class CarView(
     /** The path, skid marks, body and wheels, in drawing order. */
     fun lines(): List<FLine> {
         val out = ArrayList<FLine>()
-        if (trail.size > 1) out += FLine().apply {
-            trail.forEachIndexed { i, p -> to(p, i == 0) }
-            color = vec(0.45, 0.75, 1.0, 0.55)
-            thickness = 1.2
+        if (follow) {
+            // An invisible frame the size of the window, so the fit, and so the scale, never changes.
+            out += FLine().apply {
+                moveTo(-width / 2, -height / 2)
+                lineTo(width / 2, -height / 2)
+                lineTo(width / 2, height / 2)
+                lineTo(-width / 2, height / 2)
+                lineTo(-width / 2, -height / 2)
+                color = vec(1.0, 1.0, 1.0, 0.08)
+                thickness = 1.0
+            }
+            if (gridSpacing > 0) {
+                val g = gridSpacing
+                val nx = (width / 2 / scale / g).toInt() + 1
+                val ny = (height / 2 / scale / g).toInt() + 1
+                val gx = Math.floor(car.x / g) * g
+                val gy = Math.floor(car.y / g) * g
+                for (i in -nx..nx + 1) for (j in -ny..ny + 1) {
+                    val p = (gx + i * g) to (gy + j * g)
+                    if (!inside(p)) continue
+                    out += FLine().apply {
+                        moveTo(sx(p.first) - 2, sy(p.second))
+                        lineTo(sx(p.first) + 2, sy(p.second))
+                        color = vec(1.0, 1.0, 1.0, 0.25)
+                        thickness = 1.0
+                    }
+                }
+            }
         }
-        for (s in skids) if (s.size > 1) out += FLine().apply {
-            s.forEachIndexed { i, p -> to(p, i == 0) }
-            color = vec(0.05, 0.05, 0.05, 0.75)
-            thickness = 0.2 * scale
-        }
+        path(trail, vec(0.45, 0.75, 1.0, 0.55), 1.2)?.let { out += it }
+        for (mark in skids) path(mark, vec(0.75, 0.62, 0.5, 0.55), 0.22 * scale)?.let { out += it }
         val p = car.params
         out += polygon(box((p.cgToFront - p.cgToRear) / 2, 0.0, 0.0, p.wheelbase + 1.5, p.track + 0.3), vec(0.85, 0.88, 0.92, 1.0), true)
         out += polygon(box(p.cgToFront + 0.15, 0.0, 0.0, 0.5, p.track - 0.1), vec(0.3, 0.35, 0.42, 1.0), true)
