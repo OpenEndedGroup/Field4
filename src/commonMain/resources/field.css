@@ -5537,10 +5537,16 @@ kbd {
     }
 }
 
+/* The tooltip is positioned inside a 5–15px pill, so without an explicit width it
+   shrink-wraps to the pill and wraps every word. Size it to its content instead,
+   capped at the output area's width. */
 .statusArea .tooltiptext {
     visibility: hidden;
     position: absolute;
     z-index: 5;
+    width: max-content;
+    max-width: min(520px, 70vw);
+    overflow-wrap: anywhere;
     background: var(--field-surface);
     padding: 5px;
     margin: 5px;
@@ -5565,14 +5571,15 @@ kbd {
 .box:has(> .statusArea:hover) {
     z-index: 100000 !important;
 }
-.statusArea:hover .tooltiptext {
+/* Within the box, the tooltip must also beat this box's own .outputArea (a later
+   sibling with backdrop-filter). The tooltip's own z-index can't do that: .flash-inverted
+   leaves a filter on the pill (animation fill: forwards), which makes the pill a
+   stacking context and traps the tooltip inside it. So lift the pill itself. */
+.statusArea:hover {
     z-index: 1000;
 }
-
-.statusArea .tooltiptext {
-    visibility: hidden;
-    position: absolute;
-    z-index: 5;
+.statusArea:hover .tooltiptext {
+    z-index: 1000;
 }
 
 .badge {
