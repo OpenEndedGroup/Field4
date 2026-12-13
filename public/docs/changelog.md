@@ -6,6 +6,29 @@ fixes and wording changes, open **Changelog** on the Welcome screen.
 
 ## December 2026
 
+<!-- changelog: a337707bb6..1504d96920 -->
+### Implicit cloth, and state that lasts between frames in RectSL
+
+*12–13 December 2026*
+
+- **Implicit cloth**: one implicit-Euler step of a cloth posed as a minimisation and solved two
+  ways, by vertex block descent and by Newton-CG, with a drape and a race between them.
+  [Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
+- **State from frame to frame in RectSL**: per-invocation values kept in the box's state block,
+  shown with a trails demo. [State from frame to frame](rectsl_cheatsheet.md#state-from-frame-to-frame).
+- The error pill's tooltip is wider and draws above output areas.
+
+<!-- changelog: 8f6d728554..8f9c287175 -->
+### The Enigma machine
+
+*12 December 2026*
+
+- **The Enigma machine**: a model of the Enigma I, followed one key press at a time through
+  rotors, reflector, the double step, ring settings and plugboard, ending with a sliding crib.
+  [The Enigma machine](enigma.md).
+- [Walk on Spheres](walk_on_spheres.md#fields-other-laplace-solvers) now points to Field's
+  other Laplace solvers, and interpolation timing is easier to edit live.
+
 <!-- changelog: 1d75a310c0..0ff538f40c -->
 ### Walk on Spheres on the GPU, and from a mix back to a pattern
 
