@@ -4679,7 +4679,7 @@ first, and the job is registered with the box so it stops when the box does.
 
 `src/jvmMain/kotlin/afield/audio/synth/Visualizers.kt` — [read the source](source/jvmMain/afield/audio/synth/Visualizers/)
 
-**Used in:** [How to make sound in Field](../sound_paths.md), [Visualizers, Displays, and Little Instruments](../visualizers.md), [Sound](../explainer_sound.md)
+**Used in:** [Visualizers, Displays, and Little Instruments](../visualizers.md), [How to make sound in Field](../sound_paths.md)
 
 ### Top-level functions { #visualizers-kt-functions }
 

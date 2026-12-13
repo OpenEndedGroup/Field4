@@ -4,7 +4,7 @@
 
 Runnable examples, galleries and verification programs. Read these for usage patterns; their entry points are not a promise of a reusable box API.
 
-259 source file(s), 837 public symbol(s), 378 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+260 source file(s), 839 public symbol(s), 379 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -323,7 +323,7 @@ Verification-integrity harness: executes / compiles the box bodies of *every* sh
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1377) |  |
+| <a id="demotranscriptexecsmoketest-kt--demotranscriptexecsmoketest--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/DemoTranscriptExecSmokeTest/#L1381) |  |
 
 ## DocsPanelCodeLinksSmokeTest.kt { #docspanelcodelinkssmoketest-kt }
 
@@ -2248,6 +2248,20 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 | Declaration | Summary |
 | --- | --- |
 | <a id="plyloadertest-kt--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PlyLoaderTest/#L9) | Simple test program to verify PLY loader functionality without requiring full graphics setup |
+
+## ReactionDiffusionGpuSmoke.kt { #reactiondiffusiongpusmoke-kt }
+
+`src/jvmMain/kotlin/afield/examples/four/ReactionDiffusionGpuSmoke.kt` — [read the source](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/)
+
+### ReactionDiffusionGpuSmoke { #reactiondiffusiongpusmoke-kt-reactiondiffusiongpusmoke }
+
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReactionDiffusionGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L60)
+
+That the GPU reaction–diffusion engine computes the same Gray–Scott as the CPU stepper, cell for cell, and that every rule in the catalogue runs without blowing up.
+
+| Declaration | Summary |
+| --- | --- |
+| <a id="reactiondiffusiongpusmoke-kt--reactiondiffusiongpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L65) |  |
 
 ## ReadingFillSmoke.kt { #readingfillsmoke-kt }
 
