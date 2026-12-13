@@ -1,0 +1,265 @@
+@file:afield.runtime.completion.CompletionCategory("Simulation")
+
+/**
+ * Film language for camera figures: a standing figure to photograph, and [nameShot], which says what a
+ * camera's picture of it would be called on a film set.
+ *
+ * A shot is named by two things. Its *size* says how much of the person the frame holds, and is read
+ * from where the bottom edge of the frame cuts the body: below the feet it is a wide or full shot, at the
+ * thighs a medium wide, at the waist a medium shot, across the chest a medium close-up, at the shoulders
+ * a close-up, and above the chin an extreme close-up. Its *angle* says where the camera stands relative
+ * to the subject's eyes: level with them, above (high angle, and straight down a bird's eye), below (low
+ * angle, and from the ground a worm's eye), and whether the horizon is tilted (a Dutch angle).
+ *
+ *     import afield.simulation.optics.*
+ *
+ *     val figure = ShotFigure.standing()
+ *     val camera = SensorCamera(y = 1.6, z = -2.0, lookY = 1.3, lookZ = 0.0, sensorDistance = 1.4)
+ *     println(nameShot(camera, figure))   // medium shot, eye level
+ *
+ * [nameShot] projects the figure's [BodyLandmark]s through the camera and hands their heights in the
+ * frame to [shotSizeInFrame], which needs nothing but those heights. A pose detector that finds the
+ * same landmarks in a film still can call [shotSizeInFrame] directly.
+ */
+
+package afield.simulation.optics
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.sin
+
+/** The points of a body a shot is named by, from the feet up. */
+enum class BodyLandmark(
+    /** Where the landmark sits on a standing body, as a fraction of its height: `0` the soles, `1` the top of the head. */
+    val heightFraction: Double,
+) {
+    Feet(0.0), Knees(0.28), Waist(0.58), Shoulders(0.82), Chin(0.87), Eyes(0.935), HeadTop(1.0)
+}
+
+/** How much of a person the frame holds, widest first. */
+enum class ShotSize(
+    /** The name a script or a shot list uses. */
+    val label: String,
+) {
+    /** The person is a small part of a large view: less than a fifth of the frame's height. */
+    ExtremeWide("extreme wide shot"),
+
+    /** The whole body with plenty of the place around it: under 45% of the frame's height. */
+    Wide("wide shot"),
+
+    /** The whole body, head to feet, filling most of the frame's height. */
+    Full("full shot"),
+
+    /** The frame cuts across the legs, at the knees or thighs. Also called a medium long shot, or an American shot. */
+    MediumWide("medium wide shot"),
+
+    /** The frame cuts at the waist. */
+    Medium("medium shot"),
+
+    /** The frame cuts across the chest. */
+    MediumCloseUp("medium close-up"),
+
+    /** The head and the top of the shoulders. */
+    CloseUp("close-up"),
+
+    /** Part of the face: the frame cuts above the chin. */
+    ExtremeCloseUp("extreme close-up"),
+}
+
+/** Where the camera is relative to the subject's eyes. */
+enum class ShotAngle(
+    /** The name a script or a shot list uses. */
+    val label: String,
+) {
+    /** Straight down from above, 60° or more above the eyes. */
+    BirdsEye("bird's-eye view"),
+
+    /** Above the eyes, looking down. */
+    High("high angle"),
+
+    /** Within 10° of the eyes' height. */
+    EyeLevel("eye level"),
+
+    /** Below the eyes, looking up. */
+    Low("low angle"),
+
+    /** From the ground, 60° or more below the eyes. */
+    WormsEye("worm's-eye view"),
+}
+
+/**
+ * What [nameShot] calls a picture: its [size], its [angle], and whether it is [dutch], with the
+ * measurements they were read from.
+ *
+ * @param elevation degrees from the subject's eyes up to the camera: positive above, negative below.
+ * @param roll the camera's roll in degrees, the tilt of the horizon.
+ * @param cut where the bottom of the frame crosses the body, as a [BodyLandmark.heightFraction]: below
+ * `0` the feet are in the frame.
+ */
+data class ShotName(
+    val size: ShotSize,
+    val angle: ShotAngle,
+    val dutch: Boolean,
+    val elevation: Double,
+    val roll: Double,
+    val cut: Double,
+) {
+    /** For example `medium close-up, low angle, Dutch`. */
+    override fun toString(): String = size.label + ", " + angle.label + if (dutch) ", Dutch" else ""
+}
+
+/**
+ * A person to photograph: where each [BodyLandmark] is in the world, as `[x, y, z]`, and the spheres the
+ * figure is drawn with in an [OpticsScene].
+ */
+class ShotFigure(
+    val landmarks: Map<BodyLandmark, DoubleArray>,
+    val spheres: List<OpticsSphere>,
+) {
+    /** The figure standing on the checkerboard among [props], as a scene for [SensorCamera.render]. */
+    fun scene(props: List<OpticsSphere> = emptyList(), floorHalfSize: Double = 40.0): OpticsScene =
+        OpticsScene(spheres + props, floorHalfSize = floorHalfSize)
+
+    companion object {
+        /**
+         * A figure [height] tall standing at ([x], [z]) on the floor, facing [facing] degrees from `-z`
+         * (towards a camera on the `-z` side, where every [SensorCamera] starts), built from spheres
+         * strung along its bones: a pale head with dark eyes, a blue shirt, grey trousers.
+         */
+        fun standing(x: Double = 0.0, z: Double = 0.0, height: Double = 1.75, facing: Double = 0.0): ShotFigure {
+            val turn = facing * PI / 180
+            // Body coordinates: a sideways, b up (fraction of height), c forward (towards -z when facing 0).
+            fun at(a: Double, b: Double, c: Double = 0.0): DoubleArray {
+                val ax = a * height; val cz = c * height
+                return doubleArrayOf(x + ax * cos(turn) - cz * sin(turn), b * height, z - ax * sin(turn) - cz * cos(turn))
+            }
+            val skin = doubleArrayOf(0.93, 0.78, 0.66)
+            val shirt = doubleArrayOf(0.2, 0.36, 0.75)
+            val trousers = doubleArrayOf(0.35, 0.35, 0.38)
+            val shoes = doubleArrayOf(0.1, 0.08, 0.07)
+            val spheres = mutableListOf<OpticsSphere>()
+            fun ball(p: DoubleArray, radius: Double, c: DoubleArray) {
+                spheres += OpticsSphere(p[0], p[1], p[2], radius * height, c[0], c[1], c[2])
+            }
+            // A bone: spheres from p to q, overlapping so the limb reads as one piece.
+            fun bone(p: DoubleArray, q: DoubleArray, radius: Double, c: DoubleArray) {
+                val length = hypot(hypot(q[0] - p[0], q[1] - p[1]), q[2] - p[2])
+                val n = max(1, ceil(length / (radius * height * 0.9)).toInt())
+                for (k in 0..n) {
+                    val t = k.toDouble() / n
+                    ball(DoubleArray(3) { p[it] + t * (q[it] - p[it]) }, radius, c)
+                }
+            }
+            for (side in [-1.0, 1.0]) {
+                bone(at(side * 0.06, 0.035, 0.03), at(side * 0.06, 0.035, -0.02), 0.03, shoes)
+                bone(at(side * 0.06, 0.05), at(side * 0.06, BodyLandmark.Knees.heightFraction), 0.034, trousers)
+                bone(at(side * 0.06, BodyLandmark.Knees.heightFraction), at(side * 0.055, 0.5), 0.042, trousers)
+                bone(at(side * 0.12, 0.8), at(side * 0.14, 0.63), 0.03, shirt)
+                bone(at(side * 0.14, 0.63), at(side * 0.15, 0.47), 0.026, skin)
+            }
+            bone(at(0.0, 0.5), at(0.0, 0.56), 0.075, trousers)
+            bone(at(0.0, 0.6), at(0.0, 0.77), 0.08, shirt)
+            bone(at(-0.08, 0.79), at(0.08, 0.79), 0.04, shirt)
+            bone(at(0.0, 0.8), at(0.0, 0.86), 0.03, skin)
+            ball(at(0.0, 0.935), 0.065, skin)
+            for (side in [-1.0, 1.0]) ball(at(side * 0.022, 0.945, 0.058), 0.011, doubleArrayOf(0.05, 0.05, 0.08))
+            // The landmarks lie on the body's centre line, at its front surface.
+            val landmarks = BodyLandmark.entries.associateWith { at(0.0, it.heightFraction, 0.0) }
+            return ShotFigure(landmarks, spheres)
+        }
+    }
+}
+
+/**
+ * The shot size of a frame from the heights of the body's landmarks in it: each a fraction of the
+ * frame's height, `0` at the bottom edge and `1` at the top (pixel rows from the top of an image of
+ * height `h` become `1 - row / h`). A landmark outside the frame has a height below `0` or above `1`.
+ *
+ * With the feet in the frame the shot is wide or full, by how much of the frame's height the body takes
+ * up; otherwise it is named by where the bottom edge crosses the body. Returns `null` when the eyes are
+ * not in the frame, since then there is no subject to name the shot by.
+ */
+fun shotSizeInFrame(heights: Map<BodyLandmark, Double>): ShotSize? {
+    val eyes = heights[BodyLandmark.Eyes] ?: return null
+    if (eyes < 0.0 || eyes > 1.0) return null
+    val cut = frameCut(heights) ?: return null
+    if (cut < 0.0) {
+        val span = (heights[BodyLandmark.HeadTop] ?: return null) - (heights[BodyLandmark.Feet] ?: return null)
+        return when {
+            span < 0.2 -> ShotSize.ExtremeWide
+            span < 0.45 -> ShotSize.Wide
+            else -> ShotSize.Full
+        }
+    }
+    return when {
+        cut < 0.43 -> ShotSize.MediumWide
+        cut < 0.71 -> ShotSize.Medium
+        cut < 0.8 -> ShotSize.MediumCloseUp
+        cut < BodyLandmark.Chin.heightFraction -> ShotSize.CloseUp
+        else -> ShotSize.ExtremeCloseUp
+    }
+}
+
+/**
+ * Where the bottom edge of the frame crosses the body, as a [BodyLandmark.heightFraction]: the first
+ * pair of landmarks, from the feet up, with one below the edge and the next in the frame, interpolated
+ * between them. `-1` when the feet are in the frame, `null` when a landmark is missing.
+ */
+fun frameCut(heights: Map<BodyLandmark, Double>): Double? {
+    val order = BodyLandmark.entries
+    val h = order.map { heights[it] ?: return null }
+    if (h[0] >= 0.0) return -1.0
+    for (k in 0 until order.size - 1) {
+        if (h[k] < 0.0 && h[k + 1] >= 0.0) {
+            val t = -h[k] / (h[k + 1] - h[k])
+            return order[k].heightFraction + t * (order[k + 1].heightFraction - order[k].heightFraction)
+        }
+    }
+    return 1.0
+}
+
+/** The shot angle for a camera [elevation] degrees above (negative: below) the subject's eyes. */
+fun shotAngle(elevation: Double): ShotAngle = when {
+    elevation >= 60.0 -> ShotAngle.BirdsEye
+    elevation >= 10.0 -> ShotAngle.High
+    elevation > -10.0 -> ShotAngle.EyeLevel
+    elevation > -60.0 -> ShotAngle.Low
+    else -> ShotAngle.WormsEye
+}
+
+/**
+ * What [camera]'s picture of [figure] is called: its shot size, its angle and whether it is a Dutch
+ * angle (a roll of [dutchRoll] degrees or more).
+ *
+ * The size comes from projecting each landmark through the camera with its roll taken out, so tilting
+ * the horizon does not change it, and reading their heights in the frame with [shotSizeInFrame]; the
+ * angle from the camera's elevation seen from the eyes. Returns `null` when the eyes are behind the
+ * camera or outside the frame.
+ */
+fun nameShot(camera: SensorCamera, figure: ShotFigure, dutchRoll: Double = 5.0): ShotName? {
+    val level = SensorCamera(
+        camera.x, camera.y, camera.z, camera.lookX, camera.lookY, camera.lookZ,
+        camera.sensorWidth, camera.sensorHeight, camera.sensorDistance,
+    )
+    val heights = HashMap<BodyLandmark, Double>()
+    for ((mark, p) in figure.landmarks) {
+        val c = level.toCamera(p[0], p[1], p[2])
+        if (c[2] <= 1e-9) {
+            if (mark == BodyLandmark.Eyes) return null
+            // Behind the camera: certainly not in the frame, below it if it is below the camera.
+            heights[mark] = if (p[1] < camera.y) -1e6 else 1e6
+            continue
+        }
+        if (mark == BodyLandmark.Eyes && abs(c[0] / c[2] * level.sensorDistance) > level.sensorWidth / 2) return null
+        heights[mark] = 0.5 + c[1] / c[2] * level.sensorDistance / level.sensorHeight
+    }
+    val size = shotSizeInFrame(heights) ?: return null
+    val eyes = figure.landmarks[BodyLandmark.Eyes] ?: return null
+    val elevation = atan2(camera.y - eyes[1], hypot(camera.x - eyes[0], camera.z - eyes[2])) * 180 / PI
+    return ShotName(size, shotAngle(elevation), abs(camera.rollDegrees) >= dutchRoll, elevation, camera.rollDegrees, frameCut(heights)!!)
+}
