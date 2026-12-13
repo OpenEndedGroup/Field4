@@ -458,7 +458,7 @@ How the Intel 8087 takes a logarithm, rebuilt as shift-and-add arithmetic on a 6
 
 [<code class="highlight"><span class="k">object</span> <span class="nc">Enigma</span></code>](source/jvmMain/afield/lang/emu/Enigma/#L37)
 
-The Wehrmacht Enigma I, from the published wiring of rotors I, II and III and reflector B, with a trace of every contact a key press passes through so a figure can draw the current path.
+The Wehrmacht Enigma I, from the published wiring of rotors I to V and reflector B, with a trace of every contact a key press passes through so a figure can draw the current path.
 
 | Declaration | Summary |
 | --- | --- |
