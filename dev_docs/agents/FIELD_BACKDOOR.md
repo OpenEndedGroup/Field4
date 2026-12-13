@@ -219,7 +219,8 @@ point: the verdict is waived, `data.errors` is still filled in, and
 `macro run` / `macro undo` (and their `transcript` aliases) also fail when the
 returned box output contains an execution error (empty clear packets are ignored).
 `data.operationSuccess` preserves the server's operation verdict, while `data.executionErrors`, `data.errors`,
-and `data.error` preserve the box diagnostics. `--no-fail-on-error` explicitly waives
+and `data.error` preserve the box diagnostics; `data.message` then carries `errors=N` equal to
+the length of `data.errors` (not the server's operation-only count) and names the first failing box. `--no-fail-on-error` explicitly waives
 the execution verdict, not a failed operation, and records `data.executionErrorsIgnored`.
 Successful operations are not rolled back by this reporting change.
 

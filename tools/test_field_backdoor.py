@@ -1414,6 +1414,23 @@ class MacroAliasTests(unittest.TestCase):
                 self.assertTrue(result["data"]["operationSuccess"])
                 self.assertEqual(result["data"]["errors"], [diagnostic])
                 self.assertIn(diagnostic, result["data"]["message"])
+                # The summary reviewers trust must not keep saying errors=0 (backlog C1212-2).
+                self.assertIn("errors=1", result["data"]["message"])
+                self.assertNotIn("errors=0", result["data"]["message"])
+                self.assertIn("in box renderer", result["data"]["message"])
+
+    def test_summary_count_adds_only_new_output_errors(self) -> None:
+        result = self.run_reply({
+            "success": False, "message": "Ran macro 'demo': applied=1 skipped=1 errors=2.",
+            "errors": ["missing box a", "b/code:2 [rev]: boom"],
+            "output": [
+                {"uid": "b", "kind": "error", "line": 2, "html": "boom"},
+                {"uid": "c", "kind": "error", "line": 1, "html": "c failed later"},
+            ],
+        })
+        self.assertFalse(result["ok"])
+        self.assertEqual(len(result["data"]["errors"]), 3)
+        self.assertIn("errors=3", result["data"]["message"])
 
     def test_undo_reports_execution_failure_too(self) -> None:
         result = self.run_reply({

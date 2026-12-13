@@ -348,6 +348,11 @@ agent turns an assembled scene into a loadable document.
 ```
 
 - **`success`** is `false` if any op errored (including a loud `launch` failure).
+  A box that fails to compile or throws during its `launch` / `execute` setup — alone or in a
+  launch batch — is an op error: the run stops there, `errors` holds the box's diagnostic
+  (`<uid>/code:<line> [<revision>]: <text>`) and the backdoor exits nonzero. An error line that
+  reaches `output` without failing an op (a box failing after setup, inside the run) is added by
+  the backdoor, and the summary's `errors=N` is rewritten to match the `errors` list.
 - **`applied` / `skipped` / `errors`** count what happened. `skipped` with no `errors`
   and the note *"No operations changed anything"* usually means a box id didn't resolve.
 - **`output`** collects `print` / `_print` / `println` and inline display output from
