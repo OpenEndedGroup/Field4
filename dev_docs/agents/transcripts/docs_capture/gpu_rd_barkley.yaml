@@ -1,0 +1,39 @@
+name: gpu_rd_barkley
+description: >
+  Barkley spiral waves on the GPU engine, for alife_examples.md.
+docs:
+  - page: alife_examples.md
+    why: "Captures the Barkley spiral figure in section 4."
+operations:
+  - create:
+      box: gpu_rd_barkley_renderer
+      name: renderer
+      frame: { x: 40.0, y: 40.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.graphics.vulkan.util.Options
+
+          prop<Window>(window)
+          prop<Renderer>(renderer)
+          Options.enableHDR = false
+          Options.profiling = false
+          once.renderer {
+              window = Window("Reaction-diffusion", initialDimensions = Rect(80.0, 80.0, 960.0, 640.0))
+              Renderer(window)
+          }
+          start(renderer::run)
+  - create:
+      box: gpu_rd_barkley_rule
+      name: 'rule'
+      frame: { x: 40.0, y: 200.0, w: 300.0, h: 100.0 }
+      properties:
+        code: |
+          rdClear()
+          val rd = ReactionDiffusionGpu(RD_BARKLEY, width = 384, height = 256)
+          rd.substeps = 64
+          rd.installInto()
+  - connect: { parent: gpu_rd_barkley_renderer, child: gpu_rd_barkley_rule }
+  - launch: { box: gpu_rd_barkley_renderer, property: code, strand: renderer }
+  - await: {}
+  - execute: { box: gpu_rd_barkley_rule, property: code }
+  - await: {}

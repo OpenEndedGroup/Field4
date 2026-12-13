@@ -5,6 +5,7 @@ package afield.simulation.agents
 
 import afield.document.context.fromContext
 import afield.document.graph.Box
+import afield.runtime.lifecycle.Frames
 import afield.ui.output.controlGroup
 import afield.graphics.render.ComputeModule
 import afield.graphics.render.ComputeModulePointer
@@ -22,7 +23,6 @@ import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.targets.RenderTarget
 import afield.graphics.vulkan.util.WindowPointer
 import afield.math.linalg.Rectanglef
-import afield.math.linalg.Vec4
 import afield.media.image.Img
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK10
@@ -37,7 +37,6 @@ import org.lwjgl.vulkan.VkMemoryBarrier2
 import java.nio.ByteOrder
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.TimeUnit
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
@@ -189,7 +188,7 @@ data class RdRule(
             layout(std430, buffer_reference, scalar) buffer State { vec4 a[]; };
             layout(std430, buffer_reference, scalar) buffer Counter { uint n[]; };
 
-            layout(push_constant, scalar) uniform Push {
+            layout(push_constant) uniform Push {
                 State src;
                 State dst;
                 Counter counter;
@@ -201,7 +200,7 @@ data class RdRule(
                 float stampX;
                 float stampY;
                 float stampR;
-                vec4 stampValue;
+                float s0; float s1; float s2; float s3; // what a disc stamp writes
                 ${(0 until ReactionDiffusionGpu.MAX_PARAMS).joinToString(" ") { "float p$it;" }}
             } pc;
 
@@ -257,7 +256,7 @@ data class RdRule(
                     float R = max(pc.stampR, 0.5);
                     if (pc.stampMode == 1 && r2 < R * R) {
                         float s = 1.0 - smoothstep(0.6 * R, R, sqrt(r2));
-                        n = mix(n, pc.stampValue, s);
+                        n = mix(n, vec4(pc.s0, pc.s1, pc.s2, pc.s3), s);
                     } else if (pc.stampMode == 2 && r2 < 9.0 * R * R) {
                         float rr = sqrt(r2);
                         float m = tanh(rr / R);
@@ -286,13 +285,13 @@ data class RdRule(
 
             layout(std430, buffer_reference, scalar) buffer State { vec4 a[]; };
 
-            layout(push_constant, scalar) uniform Push {
+            layout(push_constant) uniform Push {
                 State state;
                 int w;
                 int h;
                 float viewW;
                 float viewH;
-                vec4 tile; // x, y, w, h as fractions of the window
+                float tileX; float tileY; float tileW; float tileH; // fractions of the window
             } pc;
 
             layout(location = 0) out vec4 outColor;
@@ -333,8 +332,8 @@ data class RdRule(
 
             void main() {
                 vec2 view = vec2(pc.viewW, pc.viewH);
-                vec2 lo = pc.tile.xy * view;
-                vec2 size = pc.tile.zw * view;
+                vec2 lo = vec2(pc.tileX, pc.tileY) * view;
+                vec2 size = vec2(pc.tileW, pc.tileH) * view;
                 vec2 fc = gl_FragCoord.xy - lo;
                 if (fc.x < 0.0 || fc.y < 0.0 || fc.x >= size.x || fc.y >= size.y) discard; // another tile's
                 float scale = min(size.x / float(pc.w), size.y / float(pc.h));
@@ -366,7 +365,7 @@ data class RdRule(
 }
 
 /**
- * What [ReactionDiffusionGpu.snapshot] read: every field of every cell, and the step count it
+ * What [ReactionDiffusionGpu.requestSnapshot] read: every field of every cell, and the step count it
  * belongs to.
  */
 class RdSnapshot(
@@ -436,8 +435,9 @@ class RdSnapshot(
  *
  * #### Reading it back
  *
- * [snapshot] pauses stepping for a few frames, waits for the GPU to be done with both buffers,
- * reads the state and resumes; the step count it reports is the GPU's own. [reset] uses the same
+ * [requestSnapshot] pauses stepping for a few frames, waits for the GPU to be done with both
+ * buffers, reads the state and resumes; the step count it reports is the GPU's own. Inside
+ * `frames { }` a box waits for it with `snapshot(rd)`. [reset] uses the same
  * pause to write a fresh starting state.
  */
 class ReactionDiffusionGpu(
@@ -533,9 +533,6 @@ class ReactionDiffusionGpu(
     var framesStepped: Long = 0L
         private set
 
-    @Volatile
-    private var renderThread: Thread? = null
-
     init {
         val start = startingState()
         stateA.mapAndWrite { put(0, start, 0, start.size) }
@@ -619,14 +616,14 @@ class ReactionDiffusionGpu(
     }
 
     /**
-     * Reads the whole state, waiting up to [timeoutMs] for the renderer to reach a frame where the
-     * GPU is done with it. Call it from a box, not from the renderer's own thread.
+     * Asks for the whole state. The renderer pauses stepping for a few frames, until the GPU is done
+     * with both buffers, reads them and completes the future; nothing here blocks. In a box, wait
+     * for it inside `frames { }` with [Frames.snapshot], which lets the frames it needs go by.
      */
-    fun snapshot(timeoutMs: Long = 5000): RdSnapshot {
-        check(Thread.currentThread() !== renderThread) { "snapshot() would wait on the thread that has to answer it" }
+    fun requestSnapshot(): CompletableFuture<RdSnapshot> {
         val f = CompletableFuture<RdSnapshot>()
         hostOps += Read(f)
-        return f.get(timeoutMs, TimeUnit.MILLISECONDS)
+        return f
     }
 
     /**
@@ -702,7 +699,10 @@ class ReactionDiffusionGpu(
             push.bind("h") { height }
             push.bind("viewW") { renderer.window.width.toFloat() }
             push.bind("viewH") { renderer.window.height.toFloat() }
-            push.bind("tile") { this@ReactionDiffusionGpu.tile.let { Vec4(it[0].toFloat(), it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }
+            push.bind("tileX") { this@ReactionDiffusionGpu.tile[0].toFloat() }
+            push.bind("tileY") { this@ReactionDiffusionGpu.tile[1].toFloat() }
+            push.bind("tileW") { this@ReactionDiffusionGpu.tile[2].toFloat() }
+            push.bind("tileH") { this@ReactionDiffusionGpu.tile[3].toFloat() }
         }
         renderTarget += "$name-draw" to draw
         return draw
@@ -715,7 +715,6 @@ class ReactionDiffusionGpu(
     }
 
     override fun render(command: CommandBuffer, index: Int) {
-        renderThread = Thread.currentThread()
         stepModule.render(command, Rectanglef(0f, 0f, 0f, 0f))
     }
 
@@ -852,8 +851,6 @@ val RD_GRAY_SCOTT: RdRule = RdRule(
         "maze" to mapOf("F" to 0.029, "k" to 0.057),
         "mitosis" to mapOf("F" to 0.0367, "k" to 0.0649),
         "holes" to mapOf("F" to 0.039, "k" to 0.058),
-        "coral" to mapOf("F" to 0.0545, "k" to 0.062),
-        "waves" to mapOf("F" to 0.014, "k" to 0.045),
     ),
     background = [1.0, 0.0],
     stamp = [0.5, 0.25],
@@ -880,8 +877,7 @@ val RD_BRUSSELATOR: RdRule = RdRule(
     clamp = [0.0..50.0, 0.0..50.0],
     presets = mapOf(
         "spots" to mapOf("a" to 3.0, "b" to 9.0, "Du" to 5.0, "Dv" to 40.0),
-        "stripes" to mapOf("a" to 3.0, "b" to 6.5, "Du" to 5.0, "Dv" to 40.0),
-        "oscillating" to mapOf("a" to 2.0, "b" to 5.5, "Du" to 5.0, "Dv" to 20.0),
+        "stripes" to mapOf("a" to 3.0, "b" to 4.6, "Du" to 5.0, "Dv" to 40.0),
     ),
     background = [3.0, 3.0],
     stamp = [4.0, 2.0],
@@ -909,8 +905,6 @@ val RD_BARKLEY: RdRule = RdRule(
     clamp = [-0.1..1.1, -0.1..1.1],
     presets = mapOf(
         "spiral" to mapOf("a" to 0.75, "b" to 0.02, "eps" to 0.02),
-        "meander" to mapOf("a" to 0.6, "b" to 0.05, "eps" to 0.02),
-        "turbulence" to mapOf("a" to 0.75, "b" to 0.06, "eps" to 0.08),
     ),
     background = [0.0, 0.0],
     stamp = [1.0, 0.0],
@@ -944,7 +938,6 @@ val RD_SCHNAKENBERG: RdRule = RdRule(
     clamp = [0.0..20.0, 0.0..20.0],
     presets = mapOf(
         "spots" to mapOf("a" to 0.1, "b" to 0.9),
-        "stripes" to mapOf("a" to 0.05, "b" to 1.4),
         "fine" to mapOf("g" to 0.9),
     ),
     background = [1.0, 0.9],
@@ -973,7 +966,6 @@ val RD_GIERER_MEINHARDT: RdRule = RdRule(
     clamp = [0.0..20.0, 1e-4..200.0],
     presets = mapOf(
         "spots" to mapOf("sigma" to 0.001),
-        "stripes" to mapOf("sigma" to 0.01, "Dh" to 6.0),
     ),
     background = [1.0, 1.0],
     stamp = [3.0, 1.0],
@@ -1032,8 +1024,6 @@ val RD_GINZBURG_LANDAU: RdRule = RdRule(
     dt = 0.05,
     presets = mapOf(
         "spirals" to mapOf("alpha" to 0.0, "beta" to 1.0),
-        "frozen" to mapOf("alpha" to 0.0, "beta" to 0.35),
-        "defect turbulence" to mapOf("alpha" to 2.0, "beta" to -1.0),
     ),
     background = [0.0, 0.0],
     stamp = [0.0, 0.0],
@@ -1043,6 +1033,23 @@ val RD_GINZBURG_LANDAU: RdRule = RdRule(
     primaryField = 0,
     credit = "Aranson and Kramer 2002",
 )
+
+/**
+ * Waits, a frame at a time, for [ReactionDiffusionGpu.requestSnapshot] and returns it. Fails after
+ * [timeoutMs] if the engine is not installed or the renderer is not running.
+ */
+suspend fun Frames.snapshot(rd: ReactionDiffusionGpu, timeoutMs: Long = 10_000): RdSnapshot {
+    val f = rd.requestSnapshot()
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (!f.isDone) {
+        check(System.currentTimeMillis() < deadline) {
+            "${rd.rule.name}: no frame reached this engine within $timeoutMs ms. Is it installed (installInto) " +
+                "and is the renderer running? Frames stepped so far: ${rd.framesStepped}"
+        }
+        frame()
+    }
+    return f.get()
+}
 
 /** Every rule in the catalogue, by name. */
 val RD_RULES: Map<String, RdRule> = [
@@ -1141,10 +1148,10 @@ fun rdPatternScore(report: MorphologyReport, field: Img): Double {
  * state, lets the GPU take [steps] steps, reads the result back and scores it with
  * [rdPatternScore]. Returns every sample, best first, and leaves the engine on the best.
  *
- * Blocks while it runs, a second or so per sample at the default size; call it from a box, not
- * from the renderer's thread.
+ * It waits for the GPU frame by frame, so call it inside `frames { }`, which keeps the renderer
+ * running while it waits: a second or so per sample at the default size.
  */
-fun rdSearch(
+suspend fun Frames.rdSearch(
     rd: ReactionDiffusionGpu,
     samples: Int = 16,
     steps: Int = 4000,
@@ -1166,10 +1173,10 @@ fun rdSearch(
             }
             rd.reset()
             // the reset is applied after a few idle frames; a snapshot after it sees the new start
-            val start = rd.snapshot().steps
+            val start = snapshot(rd).steps
             val deadline = System.currentTimeMillis() + 120_000
-            while (rd.stepsTaken() - start < steps && System.currentTimeMillis() < deadline) Thread.sleep(20)
-            val s = rd.snapshot()
+            while (rd.stepsTaken() - start < steps && System.currentTimeMillis() < deadline) frame()
+            val s = snapshot(rd)
             val field = s.field()
             val report = field.morphology()
             val result = RdSearchResult(
@@ -1188,4 +1195,14 @@ fun rdSearch(
         rd.reset()
     }
     return results
+}
+
+/**
+ * Takes every reaction–diffusion engine back out of [renderer]: the stepping and the draws of
+ * every name starting `rd-`. A box that builds engines calls it first, so running it again, or
+ * running a different one, replaces what was there instead of drawing over it.
+ */
+fun rdClear(renderer: Renderer = fromContext()) {
+    renderer.computeList.others.keys.filter { it.startsWith("rd-") }.forEach { renderer.computeList.others.remove(it) }
+    renderer.renderList.modules.keys.filter { it.startsWith("rd-") }.forEach { renderer.renderList.modules.remove(it) }
 }
