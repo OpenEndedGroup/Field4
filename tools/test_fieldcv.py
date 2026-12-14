@@ -155,6 +155,26 @@ class Shots(unittest.TestCase):
 
 
 @unittest.skipIf(MISSING, MISSING or "")
+class Gpu(unittest.TestCase):
+    def test_a_seated_figure_cut_at_the_hips_is_placed_by_its_visible_joints(self):
+        """YOLO keypoints from the head to the hips, the knees off the frame: the fitted knees fall below it."""
+        from fieldcv import gpu
+        kp = np.zeros((17, 3))
+        for k, y in {0: 0.30, 1: 0.27, 2: 0.27, 5: 0.45, 6: 0.45, 11: 0.85, 12: 0.85}.items():
+            kp[k] = (0.5, y, 0.9)
+        pose, vis = gpu.to_mediapipe(np.array([0.3, 0.2, 0.7, 1.0]), kp)
+        self.assertAlmostEqual(float(pose[23, 1]), 0.85, places=5)  # a seen hip keeps YOLO's position
+        self.assertGreater(float(pose[25, 1]), 1.0)                 # the knees are below the frame
+        self.assertEqual(float(vis[25]), 0.0)
+        self.assertLess(float(pose[11, 1]), float(pose[23, 1]))      # shoulders above hips
+
+    def test_the_answer_key_matches_the_shot_counts(self):
+        import json, os
+        key = json.load(open(os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels.json")))
+        self.assertEqual({f: len(v["size"]) for f, v in key["films"].items()}, {"cemetery": 22, "newsroom": 9, "charade": 50})
+
+
+@unittest.skipIf(MISSING, MISSING or "")
 class Sources(unittest.TestCase):
     def test_images_are_sorted_and_timed_by_fps(self):
         with tempfile.TemporaryDirectory() as d:

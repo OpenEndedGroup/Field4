@@ -53,13 +53,18 @@ operations:
             path = cv4.sample_path(name)
             shots = cv4.find_shots(path)                                         # split at hard cuts
             first = cv4.shot_people(path, shots, samples=5, fallbacks=False)    # the first version
-            found = cv4.shot_people(path, shots)                                 # more frames, tiles, face, lines
+            if cv4.gpu.available():  # an NVIDIA GPU and the cv-gpu group: YOLO looks again where mediapipe finds no one
+                found = cv4.gpu.shot_people(path, shots)
+            else:
+                found = cv4.shot_people(path, shots)                             # more frames, tiles, face, lines
             rows = []
             for f, before in zip(found, first):
                 thumb = cv2.resize(f.image, (160, 120), interpolation=cv2.INTER_AREA)
                 jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]).decode()
+                still = cv2.resize(f.image, (480, round(480 * f.image.shape[0] / f.image.shape[1])), interpolation=cv2.INTER_AREA)
+                frame = base64.b64encode(cv2.imencode(".jpg", still, [cv2.IMWRITE_JPEG_QUALITY, 85])[1]).decode()
                 rows.append(dict(
-                    start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg,
+                    start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg, frame=frame,
                     before=people(before), people=people(f), tiled=f.tiled,
                     # Angle cues: the camera's tilt only when six or more upright lines agreed on it.
                     camera=f.camera_pitch if f.pitch_lines >= 6 else None,
@@ -68,10 +73,13 @@ operations:
             out.append(dict(name=name, title=title, shots=rows))
             summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}"
                            f" (first version {sum(1 for r in rows if r['before'])})")
+        summary.append("people found with " + ("mediapipe, and YOLO on the GPU where it finds no one" if cv4.gpu.available() else "mediapipe"))
 
         # The Kotlin box beside this one reads the shots from here.
+        # The labelling box saves your names for the shots beside the films, in shot_labels_mine.json.
+        labels = os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels_mine.json")
         with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as file:
-            json.dump(out, file)
+            json.dump(dict(films=out, labels=labels), file)
         print("\n".join(summary))
 - connect:
     parent: fsc_python
@@ -97,7 +105,7 @@ operations:
 
         // The shots the Python box found, read back from where it left them.
         val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
-        val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
+        val films = Json.parseToJsonElement(file.readText()).jsonObject["films"]!!.jsonArray.map { it.jsonObject }
         fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
         fun JsonElement.values() = jsonArray.map { it.jsonPrimitive.double }
         fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.doubleOrNull
@@ -353,4 +361,67 @@ operations:
         )
 - execute:
     box: fsc_name
+    property: code
+- create:
+    box: fsc_label
+    name: label shots
+    frame:
+      x: 560.0
+      y: 300.0
+      w: 220.0
+      h: 60.0
+    properties:
+      code: |
+        import java.io.File
+        import kotlinx.serialization.json.*
+
+        // Name the shots yourself: each shot's frame, a button per size and per angle. Every click is saved
+        // to shot_labels_mine.json beside the films, in the same shape as shot_labels.json, so your names can
+        // stand in for mine as the answer key.
+        val found = Json.parseToJsonElement(File(System.getProperty("java.io.tmpdir"), "field_film_shots.json").readText()).jsonObject
+        val films = found["films"]!!.jsonArray.map { it.jsonObject }
+        val saved = File(found["labels"]!!.jsonPrimitive.content)
+        val shots = films.flatMap { f -> f["shots"]!!.jsonArray.indices.map { f["name"]!!.jsonPrimitive.content to it } }
+        val sizes = listOf("EW", "W", "F", "MW", "M", "MCU", "CU", "ECU", "-")
+        val angles = listOf("High", "EyeLevel", "Low", "-")
+
+        // What is already saved: film -> size list and angle list, "?" where a shot is not named yet.
+        val mine = films.associate { f ->
+            val name = f["name"]!!.jsonPrimitive.content
+            val n = f["shots"]!!.jsonArray.size
+            val old = if (saved.exists()) Json.parseToJsonElement(saved.readText()).jsonObject["films"]?.jsonObject?.get(name)?.jsonObject else null
+            fun column(key: String) = MutableList(n) { k -> old?.get(key)?.jsonArray?.getOrNull(k)?.jsonPrimitive?.content ?: "?" }
+            name to mapOf("size" to column("size"), "angle" to column("angle"))
+        }
+        var at = shots.indexOfFirst { (f, k) -> mine.getValue(f).getValue("size")[k] == "?" }.coerceAtLeast(0)
+
+        fun save() {
+            val films = mine.mapValues { (_, c) -> JsonObject(c.mapValues { (_, v) -> JsonArray(v.map(::JsonPrimitive)) }) }
+            saved.writeText(JsonObject(mapOf("labeller" to JsonPrimitive("named in Field's label shots box"), "films" to JsonObject(films))).toString())
+        }
+
+        fun show() {
+            val (film, k) = shots[at]
+            val shot = films.first { it["name"]!!.jsonPrimitive.content == film }["shots"]!!.jsonArray[k].jsonObject
+            val c = mine.getValue(film)
+            val done = shots.count { (f, i) -> mine.getValue(f).getValue("size")[i] != "?" }
+            display(
+                "shot",
+                "<img src='data:image/jpeg;base64,${shot["frame"]!!.jsonPrimitive.content}' style='width:480px'>" +
+                    "<div>$film shot ${k + 1}: size <b>${c.getValue("size")[k]}</b>, angle <b>${c.getValue("angle")[k]}</b>" +
+                    " ($done of ${shots.size} named)</div>",
+            )
+        }
+
+        controlGroup(columns = 4) {
+            for (s in sizes) button(s) { down -> if (down) { val (f, k) = shots[at]; mine.getValue(f).getValue("size")[k] = s; save(); show() } }
+        }
+        controlGroup(columns = 4) {
+            for (a in angles) button(a) { down -> if (down) { val (f, k) = shots[at]; mine.getValue(f).getValue("angle")[k] = a; save(); show() } }
+            button("back") { down -> if (down) { at = (at - 1 + shots.size) % shots.size; show() } }
+            button("next") { down -> if (down) { at = (at + 1) % shots.size; show() } }
+        }
+        show()
+- execute:
+    box: fsc_label
     property: code

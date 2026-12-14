@@ -7,9 +7,11 @@
 :func:`find_shots` finds hard cuts. For each pair of neighbouring frames, shrunk to 64 × 48 grey
 pixels, it adds the change in the brightness histogram (half the summed absolute difference of a
 32-bin histogram, 0 to 1) to the mean absolute pixel difference (0 to 1). Within a shot that sum
-stays small even when the camera moves: below 0.25 on the bundled films. A cut makes it jump to 0.3
-or more, so a frame starts a new shot when its score is over ``threshold`` and the largest within
-half a second. Dissolves and fades are not found; they change too slowly for any one pair of
+stays small even when the camera moves: about 0.2 at most on the bundled films. A cut makes it jump
+to about 0.3 or more, so a frame starts a new shot when its score is over ``threshold`` (0.25) and the
+largest within half a second. The threshold sits in the middle of the gap: one cut in *His Girl
+Friday* scores 0.306 with OpenCV 5.0's decoder and 0.292 with 5.1's, so a threshold of 0.3 found a
+different number of shots on two machines; anywhere from 0.22 to 0.27 finds the same ones on both. Dissolves and fades are not found; they change too slowly for any one pair of
 frames to stand out.
 
 :func:`shot_people` runs mediapipe's pose landmarker on a few frames spread across the middle of each
@@ -64,7 +66,7 @@ def cut_scores(path: str) -> tuple[np.ndarray, float]:
     return np.array(scores[: max(1, len(scores))]), fps
 
 
-def find_shots(path: str, threshold: float = 0.3, min_seconds: float = 0.3) -> list[Shot]:
+def find_shots(path: str, threshold: float = 0.25, min_seconds: float = 0.3) -> list[Shot]:
     """The film at ``path`` as a list of shots, split at hard cuts (see the module notes)."""
     scores, fps = cut_scores(path)
     half = max(1, int(round(fps / 2)))

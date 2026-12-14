@@ -120,6 +120,17 @@ The line mesh shows two things that are easy to get wrong. Field's NDC is y-up, 
 `v` maps to `1 - 2v`. And a `Mesh` always draws through its index buffer, so a `lines` mesh needs
 a `tri.add(a, b)` for every segment: `set(n)` without indices draws nothing at all.
 
+## On an NVIDIA GPU (optional)
+
+`fieldcv.gpu` adds YOLO pose, SAM 3 person masks and zero-shot CLIP for naming film shots. Install
+it with `uv sync --inexact --group cv --group cv-gpu`; it does nothing unless `fieldcv.gpu.available()`
+(torch sees CUDA and ultralytics is installed), so a Mac keeps the mediapipe path.
+`fieldcv.gpu.shot_people` runs mediapipe as before and lets YOLO look again at the shots where
+mediapipe finds no one. Measured against hand labels, that finds every figure but sizes no more shots
+correctly, and CLIP alone is far worse than the rules: see `dev_docs/FILM_SHOT_GPU_BACKEND.md`.
+Weights: `FIELDCV_YOLO_POSE` (default `yolo11x-pose.pt`, AGPL-3.0, fetched by ultralytics);
+`FIELDCV_SAM3`, a path to Meta's gated `sam3.pt` (SAM License; masks are skipped without it).
+
 ## Outside Field
 
 `python -m fieldcv` is pythonhead's old command line. It prints one JSON object per frame, and
