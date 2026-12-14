@@ -326,6 +326,44 @@ command today (the only `cpuOnly = …` left is `magic.kt`'s inlined buffers), a
   a lock: a `realloc` that passed it just before teardown can still leak one allocation and make
   `cleanupAllocatorForRenderer` throw. Not observed.
 
+## Re-running a box that builds a GPU simulation (2026-12-15)
+
+A re-run replaces a simulation's modules by name, but its buffers and images used to wait for the
+garbage collector, which does not see GPU memory. Measured on a live renderer with
+`gpuAllocationCensus(renderer)` (`vma.kt`: live VMA allocations and bytes, plus every
+`AutoDisposer` handle by kind) over 10 re-runs, no forced GC:
+
+| sim | before (run 1 -> run 10) | after |
+| --- | --- | --- |
+| `ShaderPhysarumSystem`, 1M agents | VMA 3 -> 30 buffers, 17.7 MB -> 177 MB | 3 buffers, 17.7 MB flat |
+| `ShaderLatticeBoltzmannSystem` 800x480 | Image 13 -> 103, handles 55 -> 415 | Image 13 flat, handles 55 -> 71 |
+| `ShaderSmokeSystem` 256x384 | Image 37 -> 343, handles 173 -> 1595 | Image 37 flat, handles 173 -> 200 |
+
+The fix extends the lifecycle ledger rather than adding a registry: a constructor starts
+`AutoDisposer.beginCollecting()` as its first property and ends with
+`ownGpuResources(renderer, "<kind>:${settings.name}", collection)` (`OwnedModules.kt`). That files a
+`gpu-resources` claim, `KEYED`, slotted on (renderer, key). The next build under the same key closes
+the previous claim, whose release queues the collected tokens on the renderer's retirement queue. It
+runs after the new build has registered its same-named modules, so nothing still drawing binds them.
+Box delete and renderer dispose release it as well. Stop does not.
+
+Only per-object kinds are taken (buffers, images, views, samplers, fences, module pipelines,
+descriptor-set layouts, pass probes). A kind is safe when the first build adds the same count as
+every later one; a cached object would show only in the first.
+
+Adopted by physarum, `TrailField`, `TrailFollowers`, BML, DLA, forest fire, LBM, smoke and
+`ShaderBoids`. **Not yet:** `alife_reaction_diffusion_gpu.kt` (another branch owned it that
+night): add `private val gpuCollection = AutoDisposer.beginCollecting()` after `settings`, wrap
+`init` in `try { ...; ownGpuResources(renderer, "rd:${settings.name}", gpuCollection) } catch (t:
+Throwable) { gpuCollection.finish(); throw t }`. Also not yet: `ShaderParticleLenia`, the particle
+sketches, Flow Lenia.
+
+Residual: about one `ModulePipeline` and one `DescriptorSetLayout` a run still wait for GC. They are
+built after construction, when a module adopted into the box's shader tab rebuilds behind its
+`ModulePointer`. They hold no memory to speak of. Pinned by `alife.physarum-gpu.smoke` ("rebuild
+releases": ten same-named builds, all kept reachable, must hold no more VMA memory or images than
+one) and `AutoDisposerTest.collectedTokensReleaseNewestFirstAndOnlyOnce`.
+
 ## Verification
 
 - `src/jvmTest/kotlin/afield/graphics/vulkan/RendererTeardownOrderTest.kt` exercises the order with a fake device
