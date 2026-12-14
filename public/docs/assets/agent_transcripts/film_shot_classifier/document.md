@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 5 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
 ```
 
 ## 1. python
@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="fsc_python" index="0" -->
 
 ```edn [field-box id="fsc_python" role="properties"]
-{"id" "fsc_python" "index" 0 "name" "python" "parents" ["root"] "children" ["fsc_find"] "properties" {"children" #{#afield/box "fsc_find"} "parents" #{#afield/box "root"} "name" "python" "_tombstone" false "frame" #afield/rect [40.0 200.0 200.0 60.0] "mainLanguage" "python"} "blockProperties" []}
+{"id" "fsc_python" "index" 0 "name" "python" "parents" ["root"] "children" ["fsc_find" "fsc_vlm"] "properties" {"children" #{#afield/box "fsc_find" #afield/box "fsc_vlm"} "parents" #{#afield/box "root"} "name" "python" "_tombstone" false "frame" #afield/rect [40.0 200.0 200.0 60.0] "mainLanguage" "python"} "blockProperties" []}
 ```
 
 ## 2. name shots
@@ -285,12 +285,46 @@ markdown(
 )
 ```
 
-## 3. label shots
+## 3. ask a vision model
 
-<!-- field-box id="fsc_label" index="2" -->
+<!-- field-box id="fsc_vlm" index="2" -->
+
+```edn [field-box id="fsc_vlm" role="properties"]
+{"id" "fsc_vlm" "index" 2 "name" "ask a vision model" "parents" ["root" "fsc_python"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "fsc_python"} "name" "ask a vision model" "_tombstone" false "frame" #afield/rect [40.0 400.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_vlm_code_.kt" "lines" 23 "characters" 1175 "sha256" "17b8d09633f01c9ba7bc27d489e072851b1e341c015ab5469026a4e02b745f7e"}]}
+```
+
+```kotlin [field-property box="fsc_vlm" name="code" path="fsc_vlm_code_.kt"]
+import json
+import os
+import tempfile
+import fieldcv as cv4
+from fieldcv import vlm
+
+# Each shot's middle frame goes to a vision model with the definitions the rules use. The model is
+# the registration the "Film shot namer" use resolves to on Field's LLMs page; name one to compare,
+# for instance registration="local". Answers are cached, so a second run asks again only for failures.
+registration = None
+key = json.load(open(os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels.json")))["films"]
+cache = os.path.join(tempfile.gettempdir(), "field_film_shots_vlm.json")
+
+rows = []
+for film in ("cemetery", "newsroom", "charade"):
+    names = vlm.name_shots(cv4.sample_path(film), registration=registration, cache=cache)
+    right = sum(n.size == label for n, label in zip(names, key[film]["size"]))
+    rows.append(f"{film}: {right} of {len(names)} sizes match the labels")
+    for i, (n, label) in enumerate(zip(names, key[film]["size"])):
+        if n.size != label:
+            rows.append(f"  shot {i}: model {n.size}, label {label}: {n.subject}; {n.reason}{n.error}")
+print(f"asked {names[0].registration} ({names[0].model})")
+print("\n".join(rows))
+```
+
+## 4. label shots
+
+<!-- field-box id="fsc_label" index="3" -->
 
 ```edn [field-box id="fsc_label" role="properties"]
-{"id" "fsc_label" "index" 2 "name" "label shots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "label shots" "_tombstone" false "frame" #afield/rect [560.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_label_code_.kt" "lines" 84 "characters" 3110 "sha256" "a36d90e8a9aa63dbe21e454206d577cd9bbbea2c0d832ebaac0600bec94618b8"}]}
+{"id" "fsc_label" "index" 3 "name" "label shots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "label shots" "_tombstone" false "frame" #afield/rect [560.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_label_code_.kt" "lines" 84 "characters" 3110 "sha256" "a36d90e8a9aa63dbe21e454206d577cd9bbbea2c0d832ebaac0600bec94618b8"}]}
 ```
 
 ```kotlin [field-property box="fsc_label" name="code" path="fsc_label_code_.kt"]
@@ -380,12 +414,12 @@ controlGroup(columns = 4) {
 show()
 ```
 
-## 4. find shots
+## 5. find shots
 
-<!-- field-box id="fsc_find" index="3" -->
+<!-- field-box id="fsc_find" index="4" -->
 
 ```edn [field-box id="fsc_find" role="properties"]
-{"id" "fsc_find" "index" 3 "name" "find shots" "parents" ["root" "fsc_python"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "fsc_python"} "name" "find shots" "_tombstone" false "frame" #afield/rect [40.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_find_code_.kt" "lines" 52 "characters" 2884 "sha256" "c550894c40b1267099f5937223e0c64da25ca64132ea7b959de7426856d21307"}]}
+{"id" "fsc_find" "index" 4 "name" "find shots" "parents" ["root" "fsc_python"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "fsc_python"} "name" "find shots" "_tombstone" false "frame" #afield/rect [40.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_find_code_.kt" "lines" 52 "characters" 2884 "sha256" "c550894c40b1267099f5937223e0c64da25ca64132ea7b959de7426856d21307"}]}
 ```
 
 ```kotlin [field-property box="fsc_find" name="code" path="fsc_find_code_.kt"]
