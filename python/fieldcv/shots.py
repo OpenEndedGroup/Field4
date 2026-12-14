@@ -94,7 +94,15 @@ class ShotPeople:
     """What :func:`shot_people` found in one shot: the frame it chose, and everyone in it, largest first.
 
     ``poses`` and ``world_poses`` are as :class:`~fieldcv.Pose` reports them, ``(P, 33, 3)``, sorted by
-    how tall each person stands in the frame (top of the head to the lowest landmark).
+    how tall each person stands in the frame (top of the head to the lowest landmark); ``visibility``
+    is mediapipe's ``(P, 33)`` guess that each landmark is in view rather than hidden or off the frame.
+    ``tiled`` is true when the poses came from the upscaled tiles, not the whole frame.
+
+    For the angle: ``face`` is ``(top, bottom, pitch)`` of the largest face
+    the face landmarker finds, forehead and chin as fractions of the frame height from the top, and
+    the head's pitch in degrees (positive: the face is seen from above). ``camera_pitch`` is the
+    camera's tilt in degrees (positive: looking down) read from how the frame's near-vertical lines
+    converge, with ``pitch_lines`` the number of lines that agreed; ``None`` when too few did.
     """
 
     shot: Shot
@@ -103,20 +111,111 @@ class ShotPeople:
     poses: np.ndarray
     world_poses: np.ndarray
     visibility: np.ndarray = field(default_factory=lambda: np.zeros((0, 33), np.float32))
+    tiled: bool = False
+    face: tuple[float, float, float] | None = None
+    camera_pitch: float | None = None
+    pitch_lines: int = 0
 
 
 def _extent(pose: np.ndarray) -> float:
     return float(pose[:, 1].max() - pose[:, 1].min())
 
 
-def shot_people(path: str, shots: list[Shot], samples: int = 5, max_people: int = 4, model: str = "heavy") -> list[ShotPeople]:
-    """For each shot, the people mediapipe finds in it (see the module notes)."""
+def _rgb(image: np.ndarray):
+    import mediapipe as mp
+    return mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)))
+
+
+def _poses(landmarker, image: np.ndarray):
+    result = landmarker.detect(_rgb(image))
+    poses = np.array([[(p.x, p.y, p.z) for p in g] for g in result.pose_landmarks], np.float32).reshape(-1, 33, 3)
+    world = np.array([[(p.x, p.y, p.z) for p in g] for g in result.pose_world_landmarks], np.float32).reshape(-1, 33, 3)
+    vis = np.array([[p.visibility or 0.0 for p in g] for g in result.pose_landmarks], np.float32).reshape(-1, 33)
+    return poses, world, vis
+
+
+def _tiled_poses(landmarker, image: np.ndarray):
+    """Pose on four overlapping quarters of the frame, each upscaled twice, mapped back to the frame.
+
+    Mediapipe looks for people in a small copy of the whole frame, so a figure a few dozen pixels tall
+    vanishes; in an upscaled quarter it is four times the area.
+    """
+    h, w = image.shape[:2]
+    found = ([], [], [])
+    for x0 in (0.0, 0.4):
+        for y0 in (0.0, 0.4):
+            tile = image[int(y0 * h):int((y0 + 0.6) * h), int(x0 * w):int((x0 + 0.6) * w)]
+            poses, world, vis = _poses(landmarker, cv2.resize(tile, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC))
+            for p, wp, v in zip(poses, world, vis):
+                p = p.copy()
+                p[:, 0] = x0 + 0.6 * p[:, 0]
+                p[:, 1] = y0 + 0.6 * p[:, 1]
+                found[0].append(p); found[1].append(wp); found[2].append(v)
+    if not found[0]:
+        return np.zeros((0, 33, 3), np.float32), np.zeros((0, 33, 3), np.float32), np.zeros((0, 33), np.float32)
+    return np.array(found[0]), np.array(found[1]), np.array(found[2])
+
+
+def _face(landmarker, image: np.ndarray):
+    """The largest face: forehead and chin heights in the frame, and its pitch from the face mesh."""
+    result = landmarker.detect(_rgb(image))
+    best = None
+    for k, g in enumerate(result.face_landmarks):
+        top, bottom = g[10].y, g[152].y
+        if best is None or bottom - top > best[1] - best[0]:
+            m = np.array(result.facial_transformation_matrixes[k]) if result.facial_transformation_matrixes else None
+            # The mesh's forward axis, in camera space (y down): tipped up towards the lens means seen from above.
+            pitch = float(np.degrees(np.arcsin(np.clip(m[1, 2], -1, 1)))) if m is not None else 0.0
+            best = (float(top), float(bottom), pitch)
+    return best
+
+
+def camera_pitch(image: np.ndarray, min_lines: int = 4):
+    """The camera's tilt from how near-vertical lines converge, or ``(None, n)`` with too few lines.
+
+    A camera tilted down by θ sends upright edges towards a vanishing point below the frame, so each
+    line's lean ``dx/dy`` grows with its distance from the centre: ``dx/dy ≈ -(x - cx) tan θ / f``. The
+    focal length ``f`` is taken as the frame width, a 53° lens; a fit of the leans against ``x - cx``
+    gives ``tan θ``. Returns degrees (positive: looking down) and how many lines it used.
+    """
+    h, w = image.shape[:2]
+    fld = cv2.ximgproc.createFastLineDetector(length_threshold=int(h / 8), do_merge=True)
+    segments = fld.detect(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+    if segments is None:
+        return None, 0
+    xs, leans = [], []
+    for x1, y1, x2, y2 in segments.reshape(-1, 4):
+        dy = y2 - y1
+        if abs(dy) < 1e-3:
+            continue
+        lean = (x2 - x1) / dy
+        if abs(lean) < 0.25:  # within 14° of vertical
+            xs.append((x1 + x2) / 2 - w / 2); leans.append(lean)
+    if len(xs) < min_lines:
+        return None, len(xs)
+    xs, leans = np.array(xs), np.array(leans)
+    k = float((xs * leans).sum() / max((xs * xs).sum(), 1e-6))
+    return float(np.degrees(np.arctan(-k * w))), len(xs)
+
+
+def shot_people(path: str, shots: list[Shot], samples: int = 9, max_people: int = 4, model: str = "heavy",
+                fallbacks: bool = True) -> list[ShotPeople]:
+    """For each shot, the people mediapipe finds in it (see the module notes).
+
+    With ``fallbacks`` (the default), a shot where no frame gives a pose is tried again on upscaled
+    tiles of its middle frame, and every shot gets its largest ``face`` and a ``camera_pitch`` from
+    its lines. ``fallbacks=False, samples=5`` is the first
+    version, kept so the two can be compared.
+    """
     import mediapipe as mp
     from .models import model_path
     v = mp.tasks.vision
     landmarker = v.PoseLandmarker.create_from_options(v.PoseLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_path=model_path(f"pose_{model}")),
         running_mode=v.RunningMode.IMAGE, num_poses=max_people))
+    faces = v.FaceLandmarker.create_from_options(v.FaceLandmarkerOptions(
+        base_options=mp.tasks.BaseOptions(model_asset_path=model_path("face")),
+        running_mode=v.RunningMode.IMAGE, num_faces=4, output_facial_transformation_matrixes=True)) if fallbacks else None
     capture = cv2.VideoCapture(path)
     out = []
     try:
@@ -131,17 +230,26 @@ def shot_people(path: str, shots: list[Shot], samples: int = 5, max_people: int 
                 ok, image = capture.read()
                 if not ok:
                     continue
-                result = landmarker.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(image, cv2.COLOR_BGR2RGB)))
-                poses = np.array([[(p.x, p.y, p.z) for p in g] for g in result.pose_landmarks], np.float32).reshape(-1, 33, 3)
-                world = np.array([[(p.x, p.y, p.z) for p in g] for g in result.pose_world_landmarks], np.float32).reshape(-1, 33, 3)
-                vis = np.array([[p.visibility or 0.0 for p in g] for g in result.pose_landmarks], np.float32).reshape(-1, 33)
+                poses, world, vis = _poses(landmarker, image)
                 order = sorted(range(len(poses)), key=lambda k: -_extent(poses[k]))
                 found = ShotPeople(shot, index, image, poses[order], world[order], vis[order])
                 score = _extent(poses[order[0]]) if order else -1.0
                 if best is None or score > best[0]:
                     best = (score, found)
-            out.append(best[1])
+            found = best[1]
+            if fallbacks:
+                if len(found.poses) == 0:
+                    poses, world, vis = _tiled_poses(landmarker, found.image)
+                    if len(poses):
+                        order = sorted(range(len(poses)), key=lambda k: -_extent(poses[k]))
+                        found.poses, found.world_poses, found.visibility = poses[order], world[order], vis[order]
+                        found.tiled = True
+                found.face = _face(faces, found.image)
+                found.camera_pitch, found.pitch_lines = camera_pitch(found.image)
+            out.append(found)
     finally:
         capture.release()
         landmarker.close()
+        if faces is not None:
+            faces.close()
     return out

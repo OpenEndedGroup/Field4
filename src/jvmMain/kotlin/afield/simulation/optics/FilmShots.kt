@@ -316,13 +316,32 @@ data class FrameName(
  * camera position, so the angle is a guess from how the body leans towards the camera: the line from
  * the hips to the shoulders, in [world], tilted with its top towards the lens reads as a camera above
  * the person, tilted away as one below. It is right only for someone standing or sitting upright, and
- * MediaPipe's depth is the least reliable part of its answer. Returns `null` when the eyes are outside
- * the frame.
+ * MediaPipe's depth is the least reliable part of its answer, and on film stills this lean was right
+ * about half the time; [shotAngleFromCues] reads the angle from the frame instead.
+ *
+ * With [visibility], MediaPipe's 33 guesses that each landmark is in view, the cut is kept between the
+ * lowest landmark that is both visible and inside the frame and the landmark below it: MediaPipe
+ * places the landmarks it cannot see, often well off the frame, and the interpolation would otherwise
+ * trust them. A figure whose eyes are less than half visible is not named.
+ *
+ * Returns `null` when the eyes are outside the frame.
  */
-fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null): FrameName? {
+fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null, visibility: List<Double>? = null): FrameName? {
     val heights = poseLandmarkHeights(pose)
-    val size = shotSizeInFrame(heights) ?: return null
-    val cut = frameCut(heights) ?: return null
+    val size: ShotSize
+    val cut: Double
+    if (visibility == null) {
+        size = shotSizeInFrame(heights) ?: return null
+        cut = frameCut(heights) ?: return null
+    } else {
+        require(visibility.size >= 33) { "MediaPipe pose has 33 visibilities, got ${visibility.size}" }
+        if (maxOf(visibility[2], visibility[5]) < 0.5) return null
+        val eyes = heights.getValue(BodyLandmark.Eyes)
+        if (eyes < 0.0 || eyes > 1.0) return null
+        val raw = frameCut(heights) ?: return null
+        cut = if (raw < 0.0) raw else visibleCut(raw, heights, poseLandmarkVisibility(visibility))
+        size = sizeForCut(cut, heights) ?: return null
+    }
     val elevation = world?.takeIf { it.size >= 33 }?.let { w ->
         fun mid(a: Int, b: Int, c: Int) = (w[a][c] + w[b][c]) / 2
         val upY = mid(11, 12, 1) - mid(23, 24, 1)
@@ -330,4 +349,64 @@ fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null): FrameN
         atan2(-upZ, -upY) * 180 / PI
     }
     return FrameName(size, cut, elevation, elevation?.let { shotAngle(it) })
+}
+
+/** The size [shotSizeInFrame] gives a [cut], with [heights] for the span when the feet are in frame. */
+private fun sizeForCut(cut: Double, heights: Map<BodyLandmark, Double>): ShotSize? {
+    if (cut < 0.0) return shotSizeInFrame(heights)
+    return when {
+        cut < 0.43 -> ShotSize.MediumWide
+        cut < 0.71 -> ShotSize.Medium
+        cut < 0.8 -> ShotSize.MediumCloseUp
+        cut < BodyLandmark.Chin.heightFraction -> ShotSize.CloseUp
+        else -> ShotSize.ExtremeCloseUp
+    }
+}
+
+/**
+ * MediaPipe's visibility of each [BodyLandmark], the larger of the pair it is made from (both eyes,
+ * both knees, ...), from the 33 values `fieldcv` reports with a pose.
+ */
+fun poseLandmarkVisibility(visibility: List<Double>): Map<BodyLandmark, Double> {
+    fun best(vararg i: Int) = i.maxOf { visibility[it] }
+    return mapOf(
+        BodyLandmark.Feet to best(29, 30, 31, 32),
+        BodyLandmark.Knees to best(25, 26),
+        BodyLandmark.Waist to best(23, 24),
+        BodyLandmark.Shoulders to best(11, 12),
+        BodyLandmark.Chin to best(9, 10),
+        BodyLandmark.Eyes to best(2, 5),
+        BodyLandmark.HeadTop to best(2, 5),
+    )
+}
+
+/**
+ * [cut] held between the lowest landmark that is visible (over one half) and inside the frame, which
+ * the frame's edge must be below, and the landmark under it, which it must be above.
+ */
+fun visibleCut(cut: Double, heights: Map<BodyLandmark, Double>, visibility: Map<BodyLandmark, Double>): Double {
+    val order = BodyLandmark.entries
+    val low = order.indexOfFirst { (visibility[it] ?: 0.0) >= 0.5 && (heights[it] ?: -1.0) >= 0.0 }
+    if (low < 0) return cut
+    val upper = order[low].heightFraction
+    val lower = if (low > 0) order[low - 1].heightFraction else 0.0
+    return cut.coerceIn(lower, upper)
+}
+
+/**
+ * The shot angle a film still shows, from two cues measured in the frame, or `null` when they disagree
+ * or neither is there: uncertain.
+ *
+ * [cameraPitch] is the camera's tilt in degrees, positive looking down, from how the frame's upright
+ * lines converge (`fieldcv` `camera_pitch`; pass `null` when fewer than six lines agreed). Looking down
+ * is a high angle. [headPitch] is the pitch of the largest face from MediaPipe's face mesh, positive
+ * when the face is seen from above; on film stills it reads [headPitchBias] for a level camera, and a
+ * head can tilt by itself, so it is given a wider band: 12° from level instead of 10°.
+ */
+fun shotAngleFromCues(cameraPitch: Double?, headPitch: Double?, headPitchBias: Double = -8.0): ShotAngle? {
+    val names = buildSet {
+        cameraPitch?.let { add(shotAngle(it)) }
+        headPitch?.let { add(shotAngle((it - headPitchBias) * 10.0 / 12.0)) }
+    }
+    return names.singleOrNull()
 }

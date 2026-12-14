@@ -149,4 +149,30 @@ class FilmShotsTest {
         assertNull(nameFrame(pose)!!.angle)
         assertEquals(ShotSize.MediumWide, nameFrame(pose)!!.size)
     }
+
+    @Test
+    fun invisibleLandmarksDoNotMoveTheCut() {
+        // Night of the Living Dead, shot 3: MediaPipe sees the head and shoulders, and puts the hidden
+        // hips below the frame but the hidden knees inside it, so the raw cut lands near the knees.
+        val pose = List(33) { i ->
+            val y = when (i) { in 1..6 -> 0.39; 9, 10 -> 0.46; 11, 12 -> 0.6; 23, 24 -> 1.17; 25, 26 -> 0.88; else -> if (i >= 27) 1.22 else 0.4 }
+            doubleArrayOf(0.5, y)
+        }
+        val seen = List(33) { i -> if (i <= 12) 0.95 else 0.02 }
+        assertEquals(ShotSize.MediumWide, nameFrame(pose)!!.size)
+        val named = nameFrame(pose, visibility = seen)!!
+        assertEquals(ShotSize.Medium, named.size)
+        assertEquals(BodyLandmark.Waist.heightFraction, named.cut, 1e-9)
+        // Eyes MediaPipe is unsure of: no name.
+        assertNull(nameFrame(pose, visibility = List(33) { 0.3 }))
+    }
+
+    @Test
+    fun anglesFromTheFrameAgreeOrAreUncertain() {
+        assertEquals(ShotAngle.EyeLevel, shotAngleFromCues(cameraPitch = 2.0, headPitch = -9.0))
+        assertEquals(ShotAngle.High, shotAngleFromCues(cameraPitch = 25.0, headPitch = null))
+        assertEquals(ShotAngle.Low, shotAngleFromCues(cameraPitch = null, headPitch = -30.0))
+        assertNull(shotAngleFromCues(cameraPitch = -30.0, headPitch = -8.0))
+        assertNull(shotAngleFromCues(cameraPitch = null, headPitch = null))
+    }
 }

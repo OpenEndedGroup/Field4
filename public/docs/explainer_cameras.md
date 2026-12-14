@@ -2338,52 +2338,72 @@ controlGroup {
 
 The same classifier can name the shots of a real film. It needs a person's landmarks, and a pose
 detector finds those in a frame: [`fieldcv`](python_cv.md), Field's computer-vision library for
-Python boxes, runs MediaPipe's, which reports 33 landmarks per person, including ones it places
-beyond the edge of the frame. [`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights)
-turns them into the seven `nameShot` uses, placing the chin and the top of the head from the eyes
-and the mouth, and [`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot.
+Python boxes, runs MediaPipe's, which reports 33 landmarks per person, how visible it thinks each
+one is, and a place for the ones it cannot see, often beyond the edge of the frame.
+[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns them into
+the seven `nameShot` uses, placing the chin and the top of the head from the eyes and the mouth, and
+[`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot.
 
-The films are two three-minute excerpts that come with `fieldcv`, both public domain: the cemetery
-opening of *Night of the Living Dead* (George A. Romero, 1968), from
-[the Internet Archive](https://archive.org/details/night_of_the_living_dead_dvd), and Hildy's return
-to the newsroom in *His Girl Friday* (Howard Hawks, 1940), also from
-[the Internet Archive](https://archive.org/details/his_girl_friday_ipod).
+The films are three three-minute excerpts that come with `fieldcv`, all public domain and all from
+the Internet Archive: the cemetery opening of *Night of the Living Dead* (George A. Romero, 1968,
+[source](https://archive.org/details/night_of_the_living_dead_dvd)), Hildy's return to the newsroom
+in *His Girl Friday* (Howard Hawks, 1940, [source](https://archive.org/details/his_girl_friday_ipod)),
+and the ski-lodge terrace in *Charade* (Stanley Donen, 1963,
+[source](https://archive.org/details/charade_202604), marked with the Public Domain Mark). I named
+the shots of the first two while I built the classifier, so it has seen their answers. *Charade* I
+named from its frames before any detector ran on it, and it is kept apart as the test.
 
 The first box is Python. `find_shots` cuts each film at its hard cuts: from one frame to the next,
 the brightness histogram and the pixels both jump at a cut and barely move within a shot, even
-while the camera pans. `shot_people` then runs the pose detector on five frames from the middle of
-each shot and keeps the one where it found the tallest person, with everyone in it, largest first.
-The box writes what it found to a file for the next box.
+while the camera pans. `shot_people` then looks for people, twice, so the two versions can be set
+side by side. The first version runs the pose detector on five frames from the middle of each shot
+and keeps the one with the tallest person. The current one samples nine frames, and when none of
+them gives a pose it tries again on four overlapping quarters of the frame, each enlarged: MediaPipe
+looks for people in a small copy of the whole frame, where a distant figure is a few pixels. It also
+finds the largest face with MediaPipe's face mesh, and measures the camera's tilt from how the
+frame's upright lines lean, for the angle.
 
-```diffstatic_runner {data-lang=python screenshot="assets/explainer_cameras/film_shots_found.png" capture="editor" outputs="inline" wait="4" padding="10" w="900" h="560" timeout="600" requires="jep,python:cv2,python:mediapipe" embed=true name="film-shots-find" alt="A Python box that cuts two public-domain film excerpts into shots and runs a pose detector on each, printing that Night of the Living Dead has 22 shots with a person found in 13, and His Girl Friday 9 shots with a person in all 9."}
+```diffstatic_runner {data-lang=python screenshot="assets/explainer_cameras/film_shots_found.png" capture="editor" outputs="inline" wait="4" padding="10" w="900" h="560" timeout="900" requires="jep,python:cv2,python:mediapipe" embed=true name="film-shots-find" alt="A Python box that cuts three public-domain film excerpts into shots and runs the pose and face landmarkers on each, printing for each film its shot count and how many shots had a person found, now and in the first version."}
 :::static
 import base64, json, os, tempfile
 import cv2
 import fieldcv as cv4
 
-# Two three-minute public-domain excerpts that come with fieldcv: a horror film cut into many
-# shots, and a comedy staged in long takes.
+# Three three-minute public-domain excerpts that come with fieldcv. I named the shots of the first
+# two while building the classifier; Charade I named before anything ran on it, to test on.
 films = [
     ("cemetery", "Night of the Living Dead (George A. Romero, 1968), 3:20 to 6:20"),
     ("newsroom", "His Girl Friday (Howard Hawks, 1940), 4:00 to 7:00"),
+    ("charade", "Charade (Stanley Donen, 1963), 4:20 to 7:20"),
 ]
+
+
+def people(found):
+    return [dict(pose=p[:, :2].tolist(), world=w.tolist(), visibility=v.tolist())
+            for p, w, v in zip(found.poses, found.world_poses, found.visibility)]
+
 
 out = []
 summary = []
 for name, title in films:
     path = cv4.sample_path(name)
-    shots = cv4.find_shots(path)              # split at hard cuts
-    found = cv4.shot_people(path, shots)      # pose landmarks for everyone, largest first
+    shots = cv4.find_shots(path)                                         # split at hard cuts
+    first = cv4.shot_people(path, shots, samples=5, fallbacks=False)    # the first version
+    found = cv4.shot_people(path, shots)                                 # more frames, tiles, face, lines
     rows = []
-    for f in found:
-        thumb = cv2.resize(f.image, (240, 180), interpolation=cv2.INTER_AREA)
-        jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
+    for f, before in zip(found, first):
+        thumb = cv2.resize(f.image, (160, 120), interpolation=cv2.INTER_AREA)
+        jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]).decode()
         rows.append(dict(
             start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg,
-            people=[dict(pose=p[:, :2].tolist(), world=w.tolist()) for p, w in zip(f.poses, f.world_poses)],
+            before=people(before), people=people(f), tiled=f.tiled,
+            # Angle cues: the camera's tilt only when six or more upright lines agreed on it.
+            camera=f.camera_pitch if f.pitch_lines >= 6 else None,
+            head=f.face[2] if f.face else None,
         ))
     out.append(dict(name=name, title=title, shots=rows))
-    summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}")
+    summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}"
+                   f" (first version {sum(1 for r in rows if r['before'])})")
 
 # The Kotlin box beside this one reads the shots from here.
 with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as file:
@@ -2391,13 +2411,13 @@ with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as 
 print("\n".join(summary))
 ```
 
-The second box is Kotlin. It names the largest figure in each shot with `nameFrame`, and sets the
-names against my own, made by looking at the same frames. The contact sheet shows every shot's
-frame, its length, the name in green where we agree and in red where we do not, with mine
-underneath. The strips are the two films laid out in time, coloured by shot size, and the table
-gives each film's shot count, average shot length and mix of sizes.
+The second box is Kotlin. It names the largest figure in each shot both ways: the first version with
+`nameFrame` and the body's lean, and the current one with MediaPipe's visibility and
+[`shotAngleFromCues`](reference/simulation.md#filmshots-kt--shotanglefromcues). It shows only the
+shots still named wrongly, with the stage each error goes back to, then the three films as strips
+coloured by size, and the agreement with my labels stage by stage.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/film_shots_named.png" scale="1.5" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="film-shots-name" alt="A contact sheet of 31 film frames, black and white, each captioned with the shot's length and its predicted size and angle, green where it matches a hand label and red with the hand label beneath where it does not; under it two coloured strips, one per film, a block per shot coloured by size; and a table of shots, average shot length and predicted sizes for each film, followed by the agreement counts and the list of disagreements."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/film_shots_named.png" scale="1.5" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="film-shots-name" alt="A grid of the film frames still named wrongly, each captioned with the predicted size, the hand label and the stage at fault; three coloured strips, one per film, a block per shot coloured by size; a table of shots and average shot length per film; and a table of agreement with the hand labels before and after, for size, figure found and angle, on the two films used to build the classifier and on Charade, held out."}
 :::fold imports
 import afield.simulation.optics.*
 import kotlinx.serialization.json.*
@@ -2408,57 +2428,85 @@ import java.io.File
 val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
 val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
 fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
+fun JsonElement.values() = jsonArray.map { it.jsonPrimitive.double }
+fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.doubleOrNull
 
-// One shot: when it starts and how long it lasts, its frame, and the name of its largest figure.
-class Named(val film: String, val index: Int, val start: Double, val seconds: Double, val thumb: String, val name: FrameName?, val people: Int)
+// One shot, named twice: [before] by the first version (pose on five frames, the body's lean for the
+// angle), [after] with visibility, and the angle from the frame's lines and the face, or uncertain.
+class Named(
+    val film: String, val index: Int, val start: Double, val seconds: Double, val thumb: String,
+    val before: FrameName?, val after: FrameName?, val angleBefore: ShotAngle?, val angleAfter: ShotAngle?,
+)
 
 val named = films.flatMap { film ->
     film["shots"]!!.jsonArray.mapIndexed { k, s ->
         val shot = s.jsonObject
-        val people = shot["people"]!!.jsonArray.map { it.jsonObject }
-        // The largest figure, if there is one; nameFrame is null when its eyes are out of frame.
-        val name = people.firstOrNull()?.let { nameFrame(it["pose"]!!.numbers(), it["world"]!!.numbers()) }
+        val first = shot["before"]!!.jsonArray.firstOrNull()?.jsonObject
+        val person = shot["people"]!!.jsonArray.firstOrNull()?.jsonObject
+        val before = first?.let { nameFrame(it["pose"]!!.numbers(), it["world"]!!.numbers()) }
+        val after = person?.let { nameFrame(it["pose"]!!.numbers(), visibility = it["visibility"]!!.values()) }
         Named(
             film["name"]!!.jsonPrimitive.content, k, shot["start"]!!.jsonPrimitive.double,
-            shot["seconds"]!!.jsonPrimitive.double, shot["thumb"]!!.jsonPrimitive.content, name, people.size,
+            shot["seconds"]!!.jsonPrimitive.double, shot["thumb"]!!.jsonPrimitive.content,
+            before, after, before?.angle,
+            after?.let { shotAngleFromCues(shot.number("camera"), shot.number("head")) },
         )
     }
 }
 
-// What I call each shot, looking at the same frame: the size of the largest figure, and the angle.
-// "-" is a shot with no one in it.
+// What I call each shot, looking at the same frame: the size of the largest figure ("-": no one).
+// One labeller, me; the cemetery and the newsroom named while building this, Charade before it ran.
 val labels = mapOf(
     "cemetery" to ["MCU", "F", "M", "-", "EW", "F", "M", "M", "M", "W", "M", "CU", "-", "M", "-", "M", "MW", "M", "CU", "F", "CU", "-"],
     "newsroom" to ["MW", "M", "MW", "M", "MW", "MCU", "MW", "M", "MW"],
+    "charade" to [
+        "MCU", "MCU", "MCU", "M", "MW", "F", "MCU", "MCU", "M", "MCU", "MCU", "MW", "MCU", "MCU", "MCU", "MCU", "MCU",
+        "MCU", "MCU", "MCU", "F", "MCU", "MCU", "-", "MCU", "M", "MW", "M", "MCU", "MCU", "MW", "MCU", "MCU", "MCU",
+        "MCU", "MCU", "MW", "M", "MCU", "M", "MCU", "MW", "MCU", "MCU", "MCU", "MCU", "MW", "MCU", "-", "F",
+    ],
 )
-val lowAngle = setOf("cemetery" to 10, "cemetery" to 11)
+// Every shot is eye level to me except these.
+val notLevel = mapOf(("cemetery" to 10) to ShotAngle.Low, ("cemetery" to 11) to ShotAngle.Low, ("charade" to 21) to ShotAngle.High)
 val short = mapOf(
     ShotSize.ExtremeWide to "EW", ShotSize.Wide to "W", ShotSize.Full to "F", ShotSize.MediumWide to "MW",
     ShotSize.Medium to "M", ShotSize.MediumCloseUp to "MCU", ShotSize.CloseUp to "CU", ShotSize.ExtremeCloseUp to "ECU",
 )
-fun predicted(n: Named) = n.name?.let { short[it.size] } ?: "-"
+fun size(name: FrameName?) = name?.let { short[it.size] } ?: "-"
 fun label(n: Named) = labels.getValue(n.film)[n.index]
+fun angle(n: Named) = notLevel[n.film to n.index] ?: ShotAngle.EyeLevel
 
-// The contact sheet: every shot's frame, what nameShot says, and what I said.
-val sheet = named.joinToString("") { n ->
-    val ok = predicted(n) == label(n)
-    val colour = if (ok) "#7fd18b" else "#ff8a7a"
+// Which stage a wrong name goes back to.
+val order = ["EW", "W", "F", "MW", "M", "MCU", "CU", "ECU"]
+fun stage(n: Named): String {
+    val mine = label(n)
+    val said = size(n.after)
+    return when {
+        mine == "-" -> "a figure where there is none"
+        said == "-" -> "pose missed the figure"
+        abs(order.indexOf(mine) - order.indexOf(said)) == 1 -> "one step off"
+        else -> "wrong frame or wrong person"
+    }
+}
+
+// The shots still named wrongly, each with its frame, what it is called and what I call it.
+val wrong = named.filter { size(it.after) != label(it) }
+val sheet = wrong.joinToString("") { n ->
     "<figure style='margin:0'><img src='data:image/jpeg;base64,${n.thumb}' width='160' height='120' style='display:block'>" +
         "<figcaption style='font-size:11px;line-height:1.3'>${n.film} ${n.index + 1} · %.1f s<br>".format(n.seconds) +
-        "<span style='color:$colour'>${n.name ?: "no figure"}</span>" +
-        (if (ok) "" else "<br>mine: ${label(n)}") + "</figcaption></figure>"
+        "<span style='color:#ff8a7a'>${n.after?.size?.label ?: "no figure"}</span><br>mine: ${label(n)}<br>${stage(n)}</figcaption></figure>"
 }
-display("contact sheet", "<div style='display:grid;grid-template-columns:repeat(4,160px);gap:10px 8px'>$sheet</div>")
+display("still wrong", "<div style='display:grid;grid-template-columns:repeat(4,160px);gap:10px 8px'>$sheet</div>")
 
-// Each film as a strip, one block per shot, as long as the shot and coloured by its predicted size.
-val sizes = ["EW", "W", "F", "MW", "M", "MCU", "CU", "ECU", "-"]
+// Each film as a strip, one block per shot, as long as the shot and coloured by its size.
+val sizes = order + "-"
 val colours = [
     vec(0.10, 0.20, 0.45, 1.0), vec(0.15, 0.35, 0.70, 1.0), vec(0.20, 0.55, 0.85, 1.0), vec(0.30, 0.70, 0.65, 1.0),
     vec(0.55, 0.80, 0.35, 1.0), vec(0.90, 0.80, 0.25, 1.0), vec(0.95, 0.55, 0.20, 1.0), vec(0.85, 0.25, 0.20, 1.0),
     vec(0.35, 0.35, 0.38, 1.0),
 ]
+val rows = ["cemetery", "newsroom", "charade"]
 val strips = named.map { n ->
-    val row = if (n.film == "cemetery") 0.0 else 50.0
+    val row = 50.0 * rows.indexOf(n.film)
     val x0 = 3.4 * n.start
     val x1 = x0 + 3.4 * n.seconds - 1.0
     fline {
@@ -2469,60 +2517,95 @@ val strips = named.map { n ->
         close()
         filled = true
         stroked = false
-        color = colours[sizes.indexOf(predicted(n))]
+        color = colours[sizes.indexOf(size(n.after))]
     }
 }
-showPlane(strips, channel = "timeline", width = 640, height = 100, padding = 4.0, window = Rect(0.0, 0.0, 612.0, 86.0), interactive = false)
+showPlane(strips, channel = "timeline", width = 640, height = 150, padding = 4.0, window = Rect(0.0, 0.0, 612.0, 136.0), interactive = false)
 
-// The numbers a film historian asks for first.
+// Before and after, stage by stage, on the films I built it on and on the one held out.
+fun scores(shots: List<Named>): List<String> {
+    val withFigure = shots.filter { label(it) != "-" }
+    fun angles(pick: (Named) -> ShotAngle?): String {
+        val given = withFigure.filter { pick(it) != null }
+        return "${given.count { pick(it) == angle(it) }} of ${given.size}, ${withFigure.size - given.size} unnamed"
+    }
+    return [
+        "${shots.count { size(it.before) == label(it) }} of ${shots.size}",
+        "${shots.count { size(it.after) == label(it) }} of ${shots.size}",
+        "${withFigure.count { it.before != null }} → ${withFigure.count { it.after != null }} of ${withFigure.size}",
+        angles { it.angleBefore },
+        angles { it.angleAfter },
+        "${withFigure.count { angle(it) == ShotAngle.EyeLevel }} of ${withFigure.size}",
+    ]
+}
+val built = scores(named.filter { it.film != "charade" })
+val held = scores(named.filter { it.film == "charade" })
+val confusions = wrong.groupingBy { "mine ${label(it)} → ${size(it.after)}" }.eachCount().entries.sortedByDescending { it.value }
+
 fun stats(film: String): String {
     val shots = named.filter { it.film == film }
-    val counts = sizes.map { s -> s to shots.count { predicted(it) == s } }.filter { it.second > 0 }
+    val counts = sizes.map { s -> s to shots.count { size(it.after) == s } }.filter { it.second > 0 }
     return "| $film | ${shots.size} | %.1f s | ".format(shots.sumOf { it.seconds } / shots.size) +
         counts.joinToString(", ") { "${it.first} ${it.second}" } + " |"
-}
-val right = named.count { predicted(it) == label(it) }
-val withFigure = named.filter { label(it) != "-" }
-val found = withFigure.count { it.name != null }
-val confusions = named.filter { predicted(it) != label(it) }
-    .groupingBy { "mine ${label(it)} → named ${predicted(it)}" }.eachCount()
-    .entries.sortedByDescending { it.value }
-val angles = named.filter { it.name?.angle != null }
-val angleRight = angles.count { n ->
-    val mine = if ((n.film to n.index) in lowAngle) ShotAngle.Low else ShotAngle.EyeLevel
-    n.name!!.angle == mine
 }
 
 markdown(
     "numbers",
     """
-    Top strip the cemetery, bottom the newsroom, each three minutes long, one block per shot. Colours, widest to closest: dark blue EW, W, F, teal MW, green M, yellow MCU, orange CU, red ECU; grey, no figure.
+    Strips, top to bottom: the cemetery, the newsroom, Charade, three minutes each. Widest to closest: dark blue EW, W, F, teal MW, green M, yellow MCU, orange CU, red ECU; grey, no figure.
 
-    | film | shots | average shot length | predicted sizes |
+    | film | shots | average shot length | sizes |
     | --- | --- | --- | --- |
     ${stats("cemetery")}
     ${stats("newsroom")}
+    ${stats("charade")}
 
-    **Shot size:** $right of ${named.size} shots agree with my labels. A figure was found in $found of the ${withFigure.size} shots that have one.
-    Disagreements: ${confusions.joinToString("; ") { "${it.key} (${it.value})" }}.
+    | agrees with me | cemetery and newsroom | Charade, held out |
+    | --- | --- | --- |
+    | size, first version | ${built[0]} | ${held[0]} |
+    | size, now | ${built[1]} | ${held[1]} |
+    | figure found | ${built[2]} | ${held[2]} |
+    | angle from the body's lean | ${built[3]} | ${held[3]} |
+    | angle from lines and face | ${built[4]} | ${held[4]} |
+    | "eye level" every time | ${built[5]} | ${held[5]} |
 
-    **Angle:** $angleRight of ${angles.size} figures given an angle agree with mine (two low angles, the rest eye level).
+    Still wrong: ${confusions.joinToString("; ") { "${it.key} (${it.value})" }}.
     """.trimIndent(),
 )
 ```
 
-On these two films the sizes agree with mine in about two shots of three, and the misses are
-instructive. Most are shots where the detector found no one: a man bent double over a grave, a
-two-shot of people standing close, a face thrown back, figures too small to find in a wide shot. MediaPipe looks for one clear
-body, and film is full of bodies that are cut, crowded, turned away or tiny. The rest are a step
-apart on the scale, at a boundary I could argue either way. The numbers that matter to a film
-historian come out at once: the cemetery averages about 8 seconds a shot, the newsroom about 20,
-Hawks's long takes against Romero's cutting.
+What changed, stage by stage:
 
-The angle does worse, about half right. A still has no camera position, so `nameFrame` guesses it
-from how the body leans towards the lens in MediaPipe's 3D pose, and the depth it reports is the
-weakest part of its answer: it calls most of these level shots high. Naming the angle well needs
-more than one person's pose, such as the horizon, the floor, or where several people's eyes fall.
+- **Cuts.** No errors found: every cut I can see is a cut it finds, and no pan or walk splits a shot.
+- **Finding the figure.** The enlarged quarters found the man in the cemetery's third shot, too small
+  for the whole frame. The other misses stay: a face thrown back, a man bent double over a grave,
+  two people pressed together, figures a few pixels high in the dark. The face mesh finds none of
+  those faces either, so it does not help the size. I also tried OpenCV's HOG person detector for
+  tiny figures; it found people in empty shots of gravestones, and is not used.
+- **Where the frame cuts the body.** MediaPipe places the landmarks it cannot see, and the first
+  version trusted them. Holding the cut between the lowest landmark it can see and the one below
+  turned that same third shot from medium wide into medium, as I call it. The remaining size errors
+  are one step apart on the scale, at boundaries I could argue either way. Fitting the boundaries
+  to the first two films leaves them where they were, so they were not moved; on *Charade* most
+  misses are medium close-ups called medium, which a boundary a little lower would catch, but
+  moving it there would be fitting the test.
+- **The angle.** The first version guessed it from how the body leans towards the lens in
+  MediaPipe's 3D pose, and was right in about a third of shots. The current one reads the camera's
+  tilt from converging upright lines and the face's pitch from the face mesh, names an angle only
+  when the cues agree, and says "uncertain" otherwise. It is right far more often, but look at the
+  last row of the table: almost every shot in these films is at eye level, so a classifier that
+  always says "eye level" does as well. The two low angles in the cemetery and the high one on the
+  terrace are not caught; the angle is not solved.
+
+On *Charade*, held out, the sizes agree with mine in about four shots of five, better than on the
+films it was built with: its close shots of two people talking are what a pose detector sees best.
+
+The answers are mine alone, one labeller, and two people would disagree on some of the
+one-step misses. Larger labelled sets exist, but not for a page like this: CineScale's labels and
+frames come under a research agreement that forbids reproducing them, and MovieShots' project pages
+no longer load, so its terms could not be checked. The numbers that matter to a film historian come
+out regardless: the cemetery averages about 8 seconds a shot, the newsroom about 20, the terrace
+under 4.
 
 ## Further reading
 
@@ -2551,5 +2634,5 @@ prescription from a patent: the tables give every number it needs.
 Implementation and parameter details for the helpers used above:
 
 - [`SensorCamera`](reference/simulation.md#cameraoptics-kt-sensorcamera)
-- [`nameShot`](reference/simulation.md#filmshots-kt--nameshot), [`ShotFigure`](reference/simulation.md#filmshots-kt-shotfigure) and [`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe)
+- [`nameShot`](reference/simulation.md#filmshots-kt--nameshot), [`ShotFigure`](reference/simulation.md#filmshots-kt-shotfigure) and [`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe); [`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) and [`shotAngleFromCues`](reference/simulation.md#filmshots-kt--shotanglefromcues) for film stills
 - [`LensPrescription`](reference/simulation.md#sequentiallens-kt-lensprescription) and [`LensSurface`](reference/simulation.md#sequentiallens-kt-lenssurface)

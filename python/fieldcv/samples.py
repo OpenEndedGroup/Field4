@@ -23,8 +23,12 @@ Each clip is a silent excerpt, re-encoded small. The films and their sources:
 * ``newsroom`` — *His Girl Friday*, Howard Hawks, 1940 (public domain: its copyright was not
   renewed). 4:00–7:00, Hildy comes back to Walter's office. Source copy:
   https://archive.org/details/his_girl_friday_ipod, marked public domain there.
+* ``charade`` — *Charade*, Stanley Donen, 1963 (public domain: released without a valid copyright
+  notice). 4:20–7:20, Reggie meets Peter on the ski-lodge terrace. Source copy:
+  https://archive.org/details/charade_202604, marked with the Public Domain Mark there. 480 pixels
+  wide. Its shots were labelled by hand before any detector ran on it, as a held-out test.
 
-``cemetery`` and ``newsroom`` are three minutes each, 360 pixels wide, for :mod:`fieldcv.shots`:
+``cemetery``, ``newsroom`` and ``charade`` are three minutes each, for :mod:`fieldcv.shots`:
 a film cut into many shots and one shot in long takes.
 """
 
@@ -44,6 +48,7 @@ SAMPLES: dict[str, str] = {
     "muybridge": "muybridge_woman_dancing.mp4",
     "cemetery": "night_of_the_living_dead_cemetery.mp4",
     "newsroom": "his_girl_friday_newsroom.mp4",
+    "charade": "charade_terrace.mp4",
 }
 
 
