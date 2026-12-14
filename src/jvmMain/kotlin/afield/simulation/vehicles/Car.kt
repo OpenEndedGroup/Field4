@@ -110,6 +110,12 @@ data class CarParams(
     val rearBrakeTorque: Double = 1400.0,
     /** Handbrake torque per rear wheel, N·m. */
     val handbrakeTorque: Double = 3000.0,
+    /**
+     * Time constant, s, with which load transfer follows the accelerations: the suspension's roll and
+     * pitch take time, and an instantaneous transfer feeds a step's force straight back into the next
+     * step's loads, which flips the front tyres' loads back and forth when they near zero slip.
+     */
+    val loadTransferLag: Double = 0.08,
     /** Aerodynamic drag, `F = dragCoefficient · v²`, N·s²/m². */
     val dragCoefficient: Double = 0.4,
     /** Front tyres. */
@@ -182,9 +188,10 @@ class Wheel(
  *
  * #### One step
  *
- * 1. **Load.** Each wheel carries its static share of the weight, shifted rearward by the last
- *    step's forward acceleration (`ΔFz = m·ax·h / L`) and outward by its sideways acceleration
- *    (`ΔFz = m·ay·h / track`, split between the axles by weight distribution).
+ * 1. **Load.** Each wheel carries its static share of the weight, shifted rearward by the
+ *    forward acceleration (`ΔFz = m·ax·h / L`) and outward by its sideways acceleration
+ *    (`ΔFz = m·ay·h / track`, split between the axles by weight distribution), both followed with
+ *    the lag [CarParams.loadTransferLag] the suspension adds.
  * 2. **Slip.** The velocity of each contact patch, rotated into the wheel's frame, gives a slip ratio
  *    `κ = (ω·R − vx) / |vx|` against the wheel's spin and a slip angle `α = −atan(vy / |vx|)`.
  *    Both use a floor of 1 m/s under `|vx|` so a car at rest does not divide by zero.
@@ -227,6 +234,9 @@ class Car(
     /** Leftward acceleration felt in the car at the last step, m/s²: the lateral acceleration. */
     var ay = 0.0
         private set
+
+    private var axLoad = 0.0
+    private var ayLoad = 0.0
 
     /** Current gear: 1.. forward, 0 neutral, −1 reverse. */
     var gear = 1
@@ -281,6 +291,8 @@ class Car(
         yawRate = 0.0
         ax = 0.0
         ay = 0.0
+        axLoad = 0.0
+        ayLoad = 0.0
         time = 0.0
         for (w in wheels) w.omega = speed / params.wheelRadius
     }
@@ -316,11 +328,14 @@ class Car(
         val cd = cos(delta)
         val sd = sin(delta)
 
-        // 1. Load, from the last step's accelerations.
+        // 1. Load, from the accelerations, lagged by the suspension.
+        val follow = if (p.loadTransferLag > 0) dt / (p.loadTransferLag + dt) else 1.0
+        axLoad += (ax - axLoad) * follow
+        ayLoad += (ay - ayLoad) * follow
         val frontStatic = m * g * p.cgToRear / l / 2
         val rearStatic = m * g * p.cgToFront / l / 2
-        val longShift = m * ax * p.cgHeight / l / 2
-        val latShift = m * ay * p.cgHeight / p.track
+        val longShift = m * axLoad * p.cgHeight / l / 2
+        val latShift = m * ayLoad * p.cgHeight / p.track
         val latFront = latShift * p.cgToRear / l
         val latRear = latShift * p.cgToFront / l
         wheels[0].load = max(0.0, frontStatic - longShift - latFront)
@@ -401,5 +416,85 @@ class Car(
         x += (vx * ch - vy * sh) * dt
         y += (vx * sh + vy * ch) * dt
         time += dt
+    }
+}
+
+/**
+ * A scripted driver that catches a rear-driven car's slide and holds it. Once the car is at more
+ * than [trigger] radians to its path it points the front wheels along the front axle's own
+ * direction of travel, plus [frontSlip] of slip for grip — which in a drift is opposite lock, or
+ * countersteer — and corrects the drift angle with small steering and throttle terms in its error
+ * from [target] and its rate.
+ *
+ *     val driver = DriftDriver()
+ *     car.inputs.throttle = 1.0
+ *     car.inputs.steer = 0.15
+ *     loop { driver.drive(car, 1 / 60.0); car.advance(1 / 60.0) }
+ *
+ * Until the car slides [drive] leaves the inputs alone, so the script around it decides how the
+ * slide starts. Steering by the front axle's velocity is what keeps the front tyres steady: a driver
+ * that instead steers in proportion to the drift-angle error alone chases each twitch of the tail,
+ * and its front slip angle saws between 0 and 17 degrees (the tests pin the difference). The drift
+ * angle's rate is low-passed over [rateSmoothing] seconds, and the steering and throttle move at
+ * most [steerRate] rad/s and [throttleRate] per second. Negative angles are a left-hand drift.
+ */
+class DriftDriver(
+    /** The drift angle to hold, radians; negative for a left-hand bend. */
+    var target: Double = -0.35,
+    /** The drift angle at which the driver takes over, radians, same sign as [target]. */
+    var trigger: Double = -0.12,
+    /** Steering per radian of drift-angle error. */
+    var steerGain: Double = 0.3,
+    /** Steering per rad/s of drift-angle rate. */
+    var steerDamping: Double = 0.2,
+    /** Throttle per radian of drift-angle error. */
+    var throttleGain: Double = 3.0,
+    /** Throttle per rad/s of drift-angle rate. */
+    var throttleDamping: Double = 0.6,
+    /** Throttle with the drift angle on target. */
+    var baseThrottle: Double = 0.95,
+    /** Slip angle, radians, the front tyres are given beyond the front axle's direction of travel. */
+    var frontSlip: Double = 0.1,
+    /** Time constant of the low-pass on the drift angle's rate, s. */
+    var rateSmoothing: Double = 0.05,
+    /** Fastest the steering may move, rad/s. */
+    var steerRate: Double = 10.0,
+    /** Fastest the throttle may move, per second. */
+    var throttleRate: Double = 20.0,
+) {
+    /** Whether the slide has been caught. */
+    var drifting = false
+        private set
+
+    private var lastSideslip = Double.NaN
+    private var rate = 0.0
+
+    /** Forget the slide, for a fresh run. */
+    fun reset() {
+        drifting = false
+        lastSideslip = Double.NaN
+        rate = 0.0
+    }
+
+    /** Looks at [car] and, once it slides, sets its steering and throttle for the next [dt] seconds. */
+    fun drive(car: Car, dt: Double) {
+        val beta = car.sideslip
+        if (!lastSideslip.isNaN() && dt > 0) {
+            val raw = (beta - lastSideslip) / dt
+            rate += (raw - rate) * (dt / (rateSmoothing + dt))
+        }
+        lastSideslip = beta
+        if (!drifting && beta * sign(target) > abs(trigger)) drifting = true
+        if (!drifting) return
+        val error = beta - target
+        // Point the front wheels along the front axle's own velocity, plus a little slip for grip,
+        // and correct the drift angle on top of that.
+        val along = atan2(car.vy + car.yawRate * car.params.cgToFront, max(abs(car.vx), 1.0))
+        val steer = (along + frontSlip + steerGain * error + steerDamping * rate).coerceIn(-0.6, 0.6)
+        val throttle = (baseThrottle + throttleGain * error + throttleDamping * rate).coerceIn(0.0, 1.0)
+        val ds = steerRate * dt
+        val dth = throttleRate * dt
+        car.inputs.steer += (steer - car.inputs.steer).coerceIn(-ds, ds)
+        car.inputs.throttle += (throttle - car.inputs.throttle).coerceIn(-dth, dth)
     }
 }

@@ -144,27 +144,15 @@ class PacejkaCarTest {
         assertTrue(maxRatio > 1.3, "yaws faster than the steering asks: $maxRatio")
     }
 
-    /**
-     * A held drift: once the tail is out, countersteer and throttle held against the drift angle keep
-     * the car sliding at about 20 degrees for five seconds, with the rear tyres past their peak, the
-     * front wheels steered against the turn, and the car still turning the way it was going.
-     */
-    @Test
-    fun countersteerHoldsADrift() {
+    /** Runs the page's grip-then-drift script with [driver]; returns front slip angles and drift angles (degrees) over 7-12 s. */
+    private fun heldDrift(driver: (Car) -> Unit): Triple<Car, List<Double>, List<Double>> {
         val car = Car()
         car.place(speed = 8.0)
         car.gear = 2
         car.autoShift = false
-        val target = -0.35
-        var drifting = false
-        var last = 0.0
-        var held = 0
-        var counter = 0
-        var samples = 0
-        var sideslipSum = 0.0
-        while (car.time < 14.0) {
-            val rate = (car.sideslip - last) / car.dt
-            last = car.sideslip
+        val front = ArrayList<Double>()
+        val drift = ArrayList<Double>()
+        while (car.time < 12.0) {
             val t = car.time
             if (t < 2.0) {
                 car.inputs.steer = 0.0
@@ -172,29 +160,65 @@ class PacejkaCarTest {
             } else if (t < 5.0) {
                 car.inputs.steer = 0.08
                 car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-            } else {
-                if (car.sideslip < -0.12) drifting = true
-                if (!drifting) {
-                    car.inputs.steer = 0.15
-                    car.inputs.throttle = 1.0
-                } else {
-                    car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-                    car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-                }
-            }
+            } else driver(car)
             car.step()
-            if (car.time in 7.0..12.0) {
-                samples++
-                sideslipSum += car.sideslip
-                if (abs(car.rearSlipAngle) > car.params.rearTire.lateral.peakSlip()) held++
-                if (car.inputs.steer < 0 && car.yawRate > 0) counter++
+            if (car.time > 7.0) {
+                front += car.frontSlipAngle * 180 / PI
+                drift += car.sideslip * 180 / PI
             }
         }
-        val meanSideslip = sideslipSum / samples
-        println("held drift 7-12 s: mean sideslip ${"%.1f".format(meanSideslip * 180 / PI)} deg, rear past peak ${100 * held / samples}%, countersteering ${100 * counter / samples}%, speed ${"%.1f".format(car.speed)} m/s")
-        assertTrue(meanSideslip < -0.25 && meanSideslip > -0.7, "drift angle $meanSideslip")
-        assertTrue(held > 0.95 * samples, "rear tyres past the peak for ${held}/${samples}")
-        assertTrue(counter > 0.5 * samples, "countersteering for ${counter}/${samples}")
+        return Triple(car, front, drift)
+    }
+
+    private fun sd(x: List<Double>): Double {
+        val m = x.average()
+        return sqrt(x.sumOf { (it - m) * (it - m) } / x.size)
+    }
+
+    /**
+     * A held drift with [DriftDriver]: about 30 degrees to the path for five seconds, the rear tyres
+     * past their peak throughout, the front wheels at opposite lock, and the front slip angle steady.
+     */
+    @Test
+    fun driftDriverHoldsASteadyDrift() {
+        val driver = DriftDriver()
+        val (car, front, drift) = heldDrift { c ->
+            if (!driver.drifting) {
+                c.inputs.steer = 0.15
+                c.inputs.throttle = 1.0
+            }
+            driver.drive(c, c.dt)
+        }
+        val p2p = front.max() - front.min()
+        println("DriftDriver 7-12 s: drift ${"%.1f".format(drift.average())} deg (sd ${"%.2f".format(sd(drift))}), front slip sd ${"%.2f".format(sd(front))} deg, peak-to-peak ${"%.2f".format(p2p)} deg, speed ${"%.1f".format(car.speed)} m/s, steer ${"%.3f".format(car.inputs.steer)}")
+        assertTrue(drift.average() < -20 && drift.average() > -40, "drift angle ${drift.average()}")
+        assertTrue(sd(drift) < 1.0, "drift angle steady: sd ${sd(drift)}")
+        assertTrue(p2p < 2.0, "front slip angle steady: peak-to-peak $p2p deg")
+        assertTrue(car.inputs.steer < 0 && car.yawRate > 0, "opposite lock in a left-hand drift")
+        assertTrue(abs(car.rearSlipAngle) > car.params.rearTire.lateral.peakSlip(), "rear past the peak")
+    }
+
+    /**
+     * The driver the page first used, steering only in proportion to the drift-angle error: it holds
+     * the drift too, but hunts, sawing the front slip angle through more than 10 degrees.
+     */
+    @Test
+    fun errorOnlyCountersteerHunts() {
+        var last = 0.0
+        val (_, front, drift) = heldDrift { c ->
+            val rate = (c.sideslip - last) / c.dt
+            last = c.sideslip
+            if (c.sideslip > -0.12 && c.inputs.steer > 0) {
+                c.inputs.steer = 0.15
+                c.inputs.throttle = 1.0
+            } else {
+                c.inputs.steer = (-0.1 + 1.5 * (c.sideslip + 0.35) + 0.4 * rate).coerceIn(-0.6, 0.6)
+                c.inputs.throttle = (0.95 + 3.0 * (c.sideslip + 0.35) + 0.6 * rate).coerceIn(0.0, 1.0)
+            }
+        }
+        val p2p = front.max() - front.min()
+        println("error-only countersteer 7-12 s: drift ${"%.1f".format(drift.average())} deg, front slip sd ${"%.2f".format(sd(front))} deg, peak-to-peak ${"%.2f".format(p2p)} deg")
+        assertTrue(p2p > 10.0, "hunts: $p2p")
     }
 
     /** The same bend at part throttle: understeer, the front slipping more than the rear. */

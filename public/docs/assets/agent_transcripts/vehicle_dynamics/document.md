@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="slip_trace" index="0" -->
 
 ```edn [field-box id="slip_trace" role="properties"]
-{"id" "slip_trace" "index" 0 "name" "grip, then drift: slip angles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "grip, then drift: slip angles" "_tombstone" false "frame" #afield/rect [560.0 260.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slip_trace_code_.kt" "lines" 63 "characters" 2119 "sha256" "7d7ab795fa684ed338039e58f3c61d15c35fb04cbf946cf403b5b3b9e7d3256e"}]}
+{"id" "slip_trace" "index" 0 "name" "grip, then drift: slip angles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "grip, then drift: slip angles" "_tombstone" false "frame" #afield/rect [560.0 260.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slip_trace_code_.kt" "lines" 58 "characters" 1871 "sha256" "82a68f5169aba1495018de20d0c195bb4feabb4dd254fee4c04c39b0f83160e3"}]}
 ```
 
 ```kotlin [field-property box="slip_trace" name="code" path="slip_trace_code_.kt"]
@@ -21,9 +21,7 @@ val car = Car()
 car.place(speed = 8.0)
 car.gear = 2
 car.autoShift = false
-val target = -0.35
-var drifting = false
-var last = 0.0
+val driver = DriftDriver()
 val time = ArrayList<Double>()
 val front = ArrayList<Double>()
 val rear = ArrayList<Double>()
@@ -31,8 +29,6 @@ val drift = ArrayList<Double>()
 
 // The same script as the drive below, stepped at the car's own 1 ms and sampled every 20 ms.
 while (car.time < 12.0) {
-    val rate = (car.sideslip - last) / car.dt
-    last = car.sideslip
     val t = car.time
     if (t < 2.0) {
         car.inputs.steer = 0.0
@@ -40,16 +36,11 @@ while (car.time < 12.0) {
     } else if (t < 5.0) {
         car.inputs.steer = 0.08
         car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-    } else {
-        if (car.sideslip < -0.12) drifting = true
-        if (!drifting) {
-            car.inputs.steer = 0.15
-            car.inputs.throttle = 1.0
-        } else {
-            car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-            car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-        }
+    } else if (!driver.drifting) {
+        car.inputs.steer = 0.15
+        car.inputs.throttle = 1.0
     }
+    driver.drive(car, car.dt)
     car.step()
     if (time.isEmpty() || car.time - time.last() >= 0.02) {
         time += car.time
@@ -74,6 +65,10 @@ println(
         held.minOf { rear[it] }.f1 +
         "° to " +
         held.maxOf { rear[it] }.f1 +
+        "°, front " +
+        held.minOf { front[it] }.f1 +
+        "° to " +
+        held.maxOf { front[it] }.f1 +
         "°, drift angle " +
         held.map { drift[it] }.average().f1 +
         "° on average",
@@ -171,7 +166,7 @@ controlGroup {
 <!-- field-box id="drive" index="3" -->
 
 ```edn [field-box id="drive" role="properties"]
-{"id" "drive" "index" 3 "name" "drive the car" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drive the car" "_tombstone" false "frame" #afield/rect [1060.0 260.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "drive_code_.kt" "lines" 108 "characters" 3111 "sha256" "c68565b996b218fdde53256f85b6aaa87527df7ce3d255da0956b75145d83c6e"}]}
+{"id" "drive" "index" 3 "name" "drive the car" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drive the car" "_tombstone" false "frame" #afield/rect [1060.0 260.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "drive_code_.kt" "lines" 101 "characters" 2779 "sha256" "b3c7a9111501312bad6d27d7b164bffd77907c9c17ec81d84c24fabe7b647587"}]}
 ```
 
 ```kotlin [field-property box="drive" name="code" path="drive_code_.kt"]
@@ -185,37 +180,26 @@ var gas = false
 var braking = false
 var handbrake = false
 
-var drifting = false
-var lastSideslip = 0.0
-var lastTime = 0.0
+val driver = DriftDriver()
 
 /*
 The script: two seconds of acceleration in a straight line, three seconds round a gentle bend
-at 14 m/s, then full throttle and more lock until the tail steps out. From there it holds the
-drift the way a driver does: steering against the slide (countersteer) and feathering the
-throttle to keep the car at about 20 degrees to its path.
+at 14 m/s, then full throttle and more lock until the tail steps out. From there a DriftDriver
+holds the slide: front wheels along the front axle's direction of travel (opposite lock) and the
+throttle feathered to keep the car at about 30 degrees to its path.
 */
-fun script(t: Double) {
-    val rate = (car.sideslip - lastSideslip) / max(car.time - lastTime, 1e-3)
-    lastTime = car.time
-    lastSideslip = car.sideslip
-    val target = -0.35
+fun script(t: Double, dt: Double) {
     if (t < 2.0) {
         car.inputs.steer = 0.0
         car.inputs.throttle = 0.5
     } else if (t < 5.0) {
         car.inputs.steer = 0.08
         car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-    } else {
-        if (car.sideslip < -0.12) drifting = true
-        if (!drifting) {
-            car.inputs.steer = 0.15
-            car.inputs.throttle = 1.0
-        } else {
-            car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-            car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-        }
+    } else if (!driver.drifting) {
+        car.inputs.steer = 0.15
+        car.inputs.throttle = 1.0
     }
+    driver.drive(car, dt)
     car.inputs.brake = 0.0
 }
 
@@ -223,9 +207,7 @@ fun restart() {
     car.place(speed = 8.0)
     car.gear = 2
     car.autoShift = !scripted
-    drifting = false
-    lastSideslip = 0.0
-    lastTime = 0.0
+    driver.reset()
     view.clear()
 }
 
@@ -271,14 +253,20 @@ loop {
     val now = AnimationClock.nowSeconds()
     val elapsed = (now - clock).coerceIn(0.0, 0.05)
     clock = now
-    if (scripted) script(car.time)
-    else {
+    if (scripted) {
+        var left = elapsed
+        while (left > 1e-9) {
+            script(car.time, car.dt)
+            car.step()
+            left -= car.dt
+        }
+    } else {
         car.inputs.steer += (steer - car.inputs.steer) * 0.15
         car.inputs.throttle = if (gas) 1.0 else 0.0
         car.inputs.brake = if (braking) 1.0 else 0.0
         car.inputs.handbrake = if (handbrake) 1.0 else 0.0
+        car.advance(elapsed)
     }
-    car.advance(elapsed)
     if (scripted && car.time > 13.0) restart()
     view.record()
     draw()

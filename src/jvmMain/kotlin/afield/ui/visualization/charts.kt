@@ -1158,8 +1158,13 @@ class Chart(
             color = Vec4(mark.color)
             thickness = mark.thickness
         }
-        if (mark.label.isNotEmpty()) f.label = mark.label
-        return listOf(f)
+        if (mark.label.isEmpty()) return listOf(f)
+        f.label = mark.label
+        // The label is drawn too, in the rule's colour: `FLine.label` alone is hover metadata, so a
+        // rule given a label used to show none in a still figure.
+        val text = if (horizontal) labelLines(mark.label, plot.x + plot.w - 4.0, p - 5.0, Anchor.RIGHT, colour = Vec4(mark.color))
+        else labelLines(mark.label, p + 5.0, plot.y + LABEL_SIZE + 2.0, Anchor.LEFT, colour = Vec4(mark.color))
+        return listOf(f) + text
     }
 
     /**

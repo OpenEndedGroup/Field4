@@ -8,37 +8,26 @@ var gas = false
 var braking = false
 var handbrake = false
 
-var drifting = false
-var lastSideslip = 0.0
-var lastTime = 0.0
+val driver = DriftDriver()
 
 /*
 The script: two seconds of acceleration in a straight line, three seconds round a gentle bend
-at 14 m/s, then full throttle and more lock until the tail steps out. From there it holds the
-drift the way a driver does: steering against the slide (countersteer) and feathering the
-throttle to keep the car at about 20 degrees to its path.
+at 14 m/s, then full throttle and more lock until the tail steps out. From there a DriftDriver
+holds the slide: front wheels along the front axle's direction of travel (opposite lock) and the
+throttle feathered to keep the car at about 30 degrees to its path.
 */
-fun script(t: Double) {
-    val rate = (car.sideslip - lastSideslip) / max(car.time - lastTime, 1e-3)
-    lastTime = car.time
-    lastSideslip = car.sideslip
-    val target = -0.35
+fun script(t: Double, dt: Double) {
     if (t < 2.0) {
         car.inputs.steer = 0.0
         car.inputs.throttle = 0.5
     } else if (t < 5.0) {
         car.inputs.steer = 0.08
         car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-    } else {
-        if (car.sideslip < -0.12) drifting = true
-        if (!drifting) {
-            car.inputs.steer = 0.15
-            car.inputs.throttle = 1.0
-        } else {
-            car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-            car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-        }
+    } else if (!driver.drifting) {
+        car.inputs.steer = 0.15
+        car.inputs.throttle = 1.0
     }
+    driver.drive(car, dt)
     car.inputs.brake = 0.0
 }
 
@@ -46,9 +35,7 @@ fun restart() {
     car.place(speed = 8.0)
     car.gear = 2
     car.autoShift = !scripted
-    drifting = false
-    lastSideslip = 0.0
-    lastTime = 0.0
+    driver.reset()
     view.clear()
 }
 
@@ -94,14 +81,20 @@ loop {
     val now = AnimationClock.nowSeconds()
     val elapsed = (now - clock).coerceIn(0.0, 0.05)
     clock = now
-    if (scripted) script(car.time)
-    else {
+    if (scripted) {
+        var left = elapsed
+        while (left > 1e-9) {
+            script(car.time, car.dt)
+            car.step()
+            left -= car.dt
+        }
+    } else {
         car.inputs.steer += (steer - car.inputs.steer) * 0.15
         car.inputs.throttle = if (gas) 1.0 else 0.0
         car.inputs.brake = if (braking) 1.0 else 0.0
         car.inputs.handbrake = if (handbrake) 1.0 else 0.0
+        car.advance(elapsed)
     }
-    car.advance(elapsed)
     if (scripted && car.time > 13.0) restart()
     view.record()
     draw()

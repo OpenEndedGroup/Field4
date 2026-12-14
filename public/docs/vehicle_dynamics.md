@@ -14,6 +14,7 @@ The pieces are in `afield.simulation.vehicles`:
 | `Tire` | a longitudinal and a lateral curve, load sensitivity, and combined slip |
 | `TorqueCurve` | engine torque against rpm, and so power |
 | `Car`, `CarParams`, `CarInputs` | the engine, gearbox, wheels and chassis, stepped at a fixed `dt` |
+| `DriftDriver` | a scripted driver that catches a slide and holds it |
 | `CarView`, `frictionCircleLines` | the car from above and each tyre's friction budget, as FLines |
 
 ## Slip makes force
@@ -208,7 +209,8 @@ sixth gear's 0.75 × 3.7 gives about a quarter of that at four times the road sp
 sideways speed `vy` and yaw rate. Each wheel also has its own spin `ω`. One `step()` of `dt = 1 ms`:
 
 1. **Load.** Each wheel carries its static share of the weight, shifted rearward by the forward
-   acceleration (`ΔFz = m·ax·h / L`) and outward by the sideways acceleration.
+   acceleration (`ΔFz = m·ax·h / L`) and outward by the sideways acceleration, following both with
+   an 80 ms lag for the suspension's roll and pitch.
 2. **Slip.** The velocity of each contact patch, turned into the wheel's frame, gives its slip ratio
    against the wheel's spin and its slip angle.
 3. **Force.** `Tire.force` turns slip and load into a force inside the friction ellipse.
@@ -232,21 +234,20 @@ the curve, and the tail steps out. A driver catches it by steering against the t
 lock, or *countersteer*) and holds it with the throttle.
 
 The box scripts that: two seconds of acceleration in a straight line, three seconds round a gentle
-bend at 14 m/s, then full throttle and more lock until the car is at 7° to its path, and from then
-a simple driver that steers and throttles against the error in the drift angle. It aims at 20°
-and, being only proportional, settles nearer 30°.
-It steps the car at its own 1 ms for twelve seconds and plots the slip angles.
+bend at 14 m/s, then full throttle and more lock until the car is at 7° to its path. From there a
+`DriftDriver` holds the slide. It points the front wheels along the direction the front axle is
+travelling, plus 0.1 rad of slip for grip, which in a drift is opposite lock, and it feathers the
+throttle against the error in the drift angle. The box steps the car at its own 1 ms for twelve
+seconds and plots the slip angles.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/vehicle_dynamics/slip_trace.png" embed=true wait="5.0" timeout="240" capture="box" open-outputs="true" padding="20" alt="Front slip angle, rear slip angle and drift angle in degrees over twelve seconds, with a horizontal line at the curve's 8.4 degree peak; all three stay under it until five seconds, then the rear slip angle and drift angle climb to about 30 degrees and stay there, while the front slip angle saws between 0 and 15 degrees"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/vehicle_dynamics/slip_trace.png" embed=true wait="5.0" timeout="240" capture="box" open-outputs="true" padding="20" alt="Front slip angle, rear slip angle and drift angle in degrees over twelve seconds, with a labelled horizontal line at the curve's 8.4 degree peak; all three stay under it until five seconds, then the rear slip angle and drift angle climb to about 30 degrees and stay there while the front slip angle holds steady near 3 degrees"}
 import afield.simulation.vehicles.*
 
 val car = Car()
 car.place(speed = 8.0)
 car.gear = 2
 car.autoShift = false
-val target = -0.35
-var drifting = false
-var last = 0.0
+val driver = DriftDriver()
 val time = ArrayList<Double>()
 val front = ArrayList<Double>()
 val rear = ArrayList<Double>()
@@ -254,8 +255,6 @@ val drift = ArrayList<Double>()
 
 // The same script as the drive below, stepped at the car's own 1 ms and sampled every 20 ms.
 while (car.time < 12.0) {
-    val rate = (car.sideslip - last) / car.dt
-    last = car.sideslip
     val t = car.time
     if (t < 2.0) {
         car.inputs.steer = 0.0
@@ -263,16 +262,11 @@ while (car.time < 12.0) {
     } else if (t < 5.0) {
         car.inputs.steer = 0.08
         car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-    } else {
-        if (car.sideslip < -0.12) drifting = true
-        if (!drifting) {
-            car.inputs.steer = 0.15
-            car.inputs.throttle = 1.0
-        } else {
-            car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-            car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-        }
+    } else if (!driver.drifting) {
+        car.inputs.steer = 0.15
+        car.inputs.throttle = 1.0
     }
+    driver.drive(car, car.dt)
     car.step()
     if (time.isEmpty() || car.time - time.last() >= 0.02) {
         time += car.time
@@ -297,6 +291,10 @@ println(
         held.minOf { rear[it] }.f1 +
         "° to " +
         held.maxOf { rear[it] }.f1 +
+        "°, front " +
+        held.minOf { front[it] }.f1 +
+        "° to " +
+        held.maxOf { front[it] }.f1 +
         "°, drift angle " +
         held.map { drift[it] }.average().f1 +
         "° on average",
@@ -304,12 +302,13 @@ println(
 ```
 
 Until five seconds every slip angle is under the 8.4° peak of the curve: the car grips. Once the
-throttle goes down the rear slip angle climbs through the peak within a second and settles above
-30°, nearly four times the angle of the most grip, while the car keeps travelling round the bend
-at about 30° to its path. The front slip angle saws up and down because the scripted driver hunts:
-it steers against each twitch of the tail a little late. The tests in
-`src/jvmFastTest/kotlin/afield/simulation/vehicles/PacejkaCarTest.kt` hold the same numbers; one
-leaves out the countersteer, and there the drift angle passes 75° within a second and a half.
+throttle goes down the rear slip angle climbs through the peak within a second and settles near
+30°, three and a half times the angle of the most grip, while the car keeps travelling round the
+bend at 29° to its path and the front tyres hold a steady 3°. A driver that steers only against the
+error in the drift angle holds the slide too, but it chases each twitch of the tail and saws the
+front slip angle through 17°. The tests in
+`src/jvmFastTest/kotlin/afield/simulation/vehicles/PacejkaCarTest.kt` hold both numbers; another
+leaves the countersteer out, and there the drift angle passes 75° within a second and a half.
 
 ### Driving it
 
@@ -334,37 +333,26 @@ var gas = false
 var braking = false
 var handbrake = false
 
-var drifting = false
-var lastSideslip = 0.0
-var lastTime = 0.0
+val driver = DriftDriver()
 
 /*
 The script: two seconds of acceleration in a straight line, three seconds round a gentle bend
-at 14 m/s, then full throttle and more lock until the tail steps out. From there it holds the
-drift the way a driver does: steering against the slide (countersteer) and feathering the
-throttle to keep the car at about 20 degrees to its path.
+at 14 m/s, then full throttle and more lock until the tail steps out. From there a DriftDriver
+holds the slide: front wheels along the front axle's direction of travel (opposite lock) and the
+throttle feathered to keep the car at about 30 degrees to its path.
 */
-fun script(t: Double) {
-    val rate = (car.sideslip - lastSideslip) / max(car.time - lastTime, 1e-3)
-    lastTime = car.time
-    lastSideslip = car.sideslip
-    val target = -0.35
+fun script(t: Double, dt: Double) {
     if (t < 2.0) {
         car.inputs.steer = 0.0
         car.inputs.throttle = 0.5
     } else if (t < 5.0) {
         car.inputs.steer = 0.08
         car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
-    } else {
-        if (car.sideslip < -0.12) drifting = true
-        if (!drifting) {
-            car.inputs.steer = 0.15
-            car.inputs.throttle = 1.0
-        } else {
-            car.inputs.steer = (-0.1 + 1.5 * (car.sideslip - target) + 0.4 * rate).coerceIn(-0.6, 0.6)
-            car.inputs.throttle = (0.95 + 3.0 * (car.sideslip - target) + 0.6 * rate).coerceIn(0.0, 1.0)
-        }
+    } else if (!driver.drifting) {
+        car.inputs.steer = 0.15
+        car.inputs.throttle = 1.0
     }
+    driver.drive(car, dt)
     car.inputs.brake = 0.0
 }
 
@@ -372,9 +360,7 @@ fun restart() {
     car.place(speed = 8.0)
     car.gear = 2
     car.autoShift = !scripted
-    drifting = false
-    lastSideslip = 0.0
-    lastTime = 0.0
+    driver.reset()
     view.clear()
 }
 
@@ -420,14 +406,20 @@ loop {
     val now = AnimationClock.nowSeconds()
     val elapsed = (now - clock).coerceIn(0.0, 0.05)
     clock = now
-    if (scripted) script(car.time)
-    else {
+    if (scripted) {
+        var left = elapsed
+        while (left > 1e-9) {
+            script(car.time, car.dt)
+            car.step()
+            left -= car.dt
+        }
+    } else {
         car.inputs.steer += (steer - car.inputs.steer) * 0.15
         car.inputs.throttle = if (gas) 1.0 else 0.0
         car.inputs.brake = if (braking) 1.0 else 0.0
         car.inputs.handbrake = if (handbrake) 1.0 else 0.0
+        car.advance(elapsed)
     }
-    car.advance(elapsed)
     if (scripted && car.time > 13.0) restart()
     view.record()
     draw()
