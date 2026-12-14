@@ -75,7 +75,7 @@ operations:
               val results = rdSearch(rdEngine, samples = 12, steps = 3000, vary = vary) { n, r -> println("" + n + ": " + r) }
               showImg(
                   montage(
-                      results.take(8).map { r -> ("score " + "%.2f".format(r.score)) to r.field.colormap("magma").upscaleNearest(1) },
+                      results.take(8).map { r -> ("score " + r.score.f2) to r.field.colormap("magma").upscaleNearest(1) },
                       columns = 4,
                       cellSide = 200,
                   ),

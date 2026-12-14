@@ -187,6 +187,11 @@ class DocumentedApiEvaluationTest {
      * and "no cheap evaluator exists" are different sentences.
      */
     private val COMPILE_ONLY_REMAINDER: Map<String, String> = mapOf(
+        // alife_examples.md "Many rules on the GPU" (2026-12-14): both need a running Field, which the
+        // jvm-main smoke alife.reaction-diffusion-gpu.smoke does not have; the demo transcript is COMPILE_ONLY
+        // because it opens a Window. Both were run by hand in the gpu_reaction_diffusion document.
+        "rdControls" to "alife_examples.md; a Box control group (sliders, buttons) that needs a live box output area; run in the gpu_reaction_diffusion document",
+        "rdSearch" to "alife_examples.md; a suspend Frames extension that waits on the Runloop's frames, which a jvm-main smoke has no Runloop for; run in the gpu_reaction_diffusion document",
         // multi_gpu.md (2026-12-10): wall_test_card and stereo_particle_wall drive the residency stereo
         // wall, two NVIDIA cards chosen by UUID under X, so both transcripts are COMPILE_ONLY in CI; they
         // were run on that machine, whose docs captures use the residency-wall profile.

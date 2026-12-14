@@ -5,7 +5,9 @@ import afield.graphics.vulkan.util.Options
 import afield.graphics.vulkan.util.Window
 import afield.simulation.agents.GRAY_SCOTT_WORMS
 import afield.simulation.agents.RD_GRAY_SCOTT
+import afield.simulation.agents.RD_BARKLEY
 import afield.simulation.agents.RD_RULES
+import afield.simulation.agents.rdGallery
 import afield.simulation.agents.ReactionDiffusionGpu
 import afield.simulation.agents.apply
 import afield.simulation.agents.grayScottSeed
@@ -70,6 +72,7 @@ object ReactionDiffusionGpuSmoke {
             var failures = 0
             failures += checkParity(renderer, window)
             failures += checkCatalogue(renderer, window)
+            failures += checkGallery(renderer, window)
             if (failures > 0) {
                 println("reaction diffusion gpu tests FAILED ($failures)")
                 exitProcess(1)
@@ -162,5 +165,19 @@ object ReactionDiffusionGpuSmoke {
             }
         }
         return if (failures > 0) 1 else 0
+    }
+
+    /** rdGallery tiles two engines into the window, each following the pointer; both must step. */
+    private fun checkGallery(renderer: Renderer, window: Window): Int {
+        println("--- gallery")
+        val engines = rdGallery([RD_GRAY_SCOTT, RD_BARKLEY], width = 64, height = 64, columns = 2, substeps = 4, renderer = renderer)
+        run(renderer, window, 30)
+        val steps = engines.map { it.stepsTaken() }
+        engines.forEach { it.removeFrom() }
+        println("  steps per tile: $steps; tiles ${engines.map { it.tile.toList() }}")
+        if (steps.any { it < 40 }) { println("  FAIL: a gallery tile did not step"); return 1 }
+        if (engines[1].tile[0] != 0.5) { println("  FAIL: the second tile is not on the right half"); return 1 }
+        println("  ok")
+        return 0
     }
 }
