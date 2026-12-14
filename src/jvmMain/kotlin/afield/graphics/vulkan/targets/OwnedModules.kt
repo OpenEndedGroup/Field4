@@ -1,5 +1,7 @@
 package afield.graphics.vulkan.targets
 
+import afield.graphics.vulkan.Renderer
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.runtime.lifecycle.LedgerSlot
 import afield.runtime.lifecycle.LifecycleKinds
 import afield.runtime.lifecycle.LifecycleLedger
@@ -83,4 +85,65 @@ private object OwnedModulesByRenderer {
     fun take(renderer: Any): List<Ownership> = synchronized(this) { byRenderer.remove(renderer).orEmpty() }
 
     fun live(renderer: Any): Int = synchronized(this) { byRenderer[renderer]?.count { it.isLive } ?: 0 }
+}
+
+/**
+ * Keyed ownership for the GPU memory a simulation allocates — its buffers, images, views and
+ * samplers — so that re-running the box that builds it gives the old allocation back.
+ *
+ * The modules such a simulation registers are keyed by name, so a re-run replaces them; the buffers
+ * and images they drew from were left to the garbage collector, which does not see GPU memory and so
+ * may not run for many re-runs. A million-agent physarum held 17.7 MB more VMA memory (3 buffers,
+ * 18 Vulkan objects) after every re-run until something else forced a collection.
+ *
+ * Start a collection before the first allocation and hand it here once construction is done:
+ * ```
+ * private val gpu = AutoDisposer.beginCollecting()   // first property, so it sees every allocation
+ * init { …; ownGpuResources(renderer, "physarum:${settings.name}", gpu) }
+ * ```
+ * Building another simulation under the same [key] on the same [renderer] releases the previous
+ * one's resources through the renderer's retirement queue — after the new one has registered its
+ * modules under the same names, so nothing still drawing binds them. The claim is
+ * [afield.runtime.lifecycle.ReleasePolicy.KEYED] in the executing box's run scope: a stop leaves the
+ * simulation running, deleting the box releases it, and so does disposing the renderer.
+ *
+ * Only per-object kinds are taken: buffers, images, views, samplers, fences, and the pipelines and
+ * descriptor-set layouts of the modules the build made (which the re-run's same-named modules have
+ * replaced). Process-wide pools such as the shared timestamp pool are never taken. A kind is safe
+ * here when the first build and every later one add the same count of it — a cached object would
+ * appear only in the first.
+ * Returns the ownership; closing it releases the resources at once.
+ */
+fun ownGpuResources(renderer: Renderer, key: String, collection: AutoDisposer.Collection): Ownership {
+    val tokens = collection.finish().filter { token ->
+        val name = AutoDisposer.nameOf(token)
+        PER_OBJECT_PREFIXES.any { name.startsWith(it) }
+    }
+    val slot = LedgerSlot(renderer, "gpu:$key")
+    // Close the previous holder first: once the new claim takes the slot, its close would skip the release.
+    synchronized(GpuResourceHolders) { GpuResourceHolders.map.remove(slot) }?.close()
+    val ownership = LifecycleLedger.claim(
+        LifecycleKinds.GPU_RESOURCES,
+        key,
+        slot = slot,
+        release = {
+            // The release runs only while this claim still holds the slot, so the entry is this one's.
+            synchronized(GpuResourceHolders) { GpuResourceHolders.map.remove(slot) }
+            AutoDisposer.release(tokens) { r ->
+                if (renderer.isClosed) r.run() else renderer.cleanup.add(r)
+            }
+        },
+    )
+    synchronized(GpuResourceHolders) { GpuResourceHolders.map[slot] = ownership }
+    OwnedModulesByRenderer.file(renderer, ownership)
+    return ownership
+}
+
+private val PER_OBJECT_PREFIXES = listOf(
+    "VulkanBuffer(", "Image(", "ImageView(", "TextureSampler(", "Fence",
+    "ModulePipeline(", "ComputePipeline(", "MeshPipeline(", "DescriptorSetLayout",
+)
+
+private object GpuResourceHolders {
+    val map = HashMap<LedgerSlot, Ownership>()
 }

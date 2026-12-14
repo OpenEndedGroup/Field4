@@ -5,6 +5,8 @@ package afield.simulation.agents
 
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.document.graph.Box
 import afield.graphics.render.Mesh
 import afield.graphics.render.Module
@@ -174,6 +176,9 @@ class ShaderPhysarumSystem(
     /** The settings after `configure`; change them while it runs. */
     val settings = ShaderPhysarumSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** The trail the agents write and read. Its own settings (half-life, diffusion, wind) are live too. */
     val trail: TrailField
 
@@ -202,6 +207,7 @@ class ShaderPhysarumSystem(
     private var frameStamp = 0
 
     init {
+        if (settings.agentCount <= 0 || settings.speciesCount !in 1..4) gpuCollection.finish()
         require(settings.agentCount > 0) { "agentCount must be positive" }
         require(settings.speciesCount in 1..4) { "speciesCount must be 1..4" }
         trail = TrailField(renderer) {
@@ -276,6 +282,7 @@ class ShaderPhysarumSystem(
             val own = box.getPropertyRaw("vertex", null) as? String
             if (own.isNullOrBlank() || "struct Agent" in own) box.attachShader(agentModule)
         }
+        ownGpuResources(renderer, "physarum:${settings.name}", gpuCollection)
     }
 
     /** Write [ShaderPhysarumSettings.food] into [foodBuffer] when it has changed since the last write. */

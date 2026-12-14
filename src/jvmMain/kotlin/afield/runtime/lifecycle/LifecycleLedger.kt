@@ -196,6 +196,8 @@ object LifecycleKinds {
     const val RUNLOOP_PRE_RUN = "runloop-preRun"
     const val RUNLOOP_POST_RUN = "runloop-postRun"
     const val RENDER_MODULE = "render-module"
+    /** The buffers and images a GPU simulation built, released when a re-run builds its replacement under the same key. */
+    const val GPU_RESOURCES = "gpu-resources"
     const val STREAM_PROCESS = "stream-process"
 }
 
@@ -302,7 +304,7 @@ fun lifecycleCensus(boxes: Collection<Box>, includeUnattributed: Boolean = true)
             listOf(
                 LifecycleKinds.AUDIO_PATCH, LifecycleKinds.PATSYNTH_FEEDER, LifecycleKinds.STREAM_PROCESS,
                 LifecycleKinds.CONTROL_CALLBACK, LifecycleKinds.RUNLOOP_PRE_RUN, LifecycleKinds.RUNLOOP_POST_RUN,
-                LifecycleKinds.RENDER_MODULE,
+                LifecycleKinds.RENDER_MODULE, LifecycleKinds.GPU_RESOURCES,
             ).forEach { kinds[it] = ReleasePolicy.forKind(it) }
             // A claim may override its kind's policy; report what the live ones actually carry.
             entries.forEach { kinds[it.kind] = it.policy }
