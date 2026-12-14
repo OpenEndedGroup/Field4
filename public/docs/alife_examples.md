@@ -671,7 +671,7 @@ Every rule at once, one tile each, from `rdGallery()`: Gray–Scott worms, Bruss
 Barkley's spirals and Schnakenberg's spots across the top; Gierer–Meinhardt, FitzHugh–Nagumo,
 Ginzburg–Landau and Gray–Scott's spots preset along the bottom.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gallery_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gallery.yaml" screenshot="assets/alife_examples/gpu-rd-gallery.png" wait="15" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gallery" alt="eight square tiles in a 4 by 2 grid: an orange Gray-Scott labyrinth, a dense hexagonal lattice of Brusselator spots, four blue and white Barkley spirals turning around each other, yellow Schnakenberg spots; then soft Gierer-Meinhardt spots, yellow FitzHugh-Nagumo blobs and worms, a rainbow field of Ginzburg-Landau spiral vortices, and a few Gray-Scott spots"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gallery_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gallery.yaml" screenshot="assets/alife_examples/gpu-rd-gallery.png" max-width="1100" wait="15" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gallery" alt="eight square tiles in a 4 by 2 grid: an orange Gray-Scott labyrinth, a dense hexagonal lattice of Brusselator spots, four blue and white Barkley spirals turning around each other, yellow Schnakenberg spots; then soft Gierer-Meinhardt spots, yellow FitzHugh-Nagumo blobs and worms, a rainbow field of Ginzburg-Landau spiral vortices, and a few Gray-Scott spots"}
 // The transcript builds a renderer on a 1280 x 640 window and a box that calls rdGallery().
 ```
 
@@ -709,7 +709,7 @@ Barkley's model is an excitable medium: a fast variable that fires and a slow on
 Started from an excited half-plane beside a refractory one, the broken front curls up into spirals
 that keep turning:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_barkley_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_barkley.yaml" screenshot="assets/alife_examples/gpu-rd-barkley.png" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-barkley" alt="Barkley spiral waves: bright cream wave fronts with blue refractory tails curling into several spirals on a dark field"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_barkley_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_barkley.yaml" screenshot="assets/alife_examples/gpu-rd-barkley.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-barkley" alt="Barkley spiral waves: bright cream wave fronts with blue refractory tails curling into several spirals on a dark field"}
 // The transcript runs RD_BARKLEY at 384 x 256, 64 steps a frame.
 ```
 
@@ -723,7 +723,7 @@ spots its default makes:
 Gray–Scott's `maze` preset, the same equations as the CPU figures above, filling the window in a few
 seconds:
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gray_scott_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gray_scott.yaml" screenshot="assets/alife_examples/gpu-rd-gray-scott.png" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gray-scott" alt="a Gray-Scott labyrinth of orange corridors on a dark field, filling a 3 by 2 window"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gray_scott_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gray_scott.yaml" screenshot="assets/alife_examples/gpu-rd-gray-scott.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gray-scott" alt="a Gray-Scott labyrinth of orange corridors on a dark field, filling a 3 by 2 window"}
 // The transcript runs RD_GRAY_SCOTT's maze preset at 384 x 256, 96 steps a frame.
 ```
 
@@ -732,7 +732,7 @@ are vortices: points the phase winds once around. Drawn as phase for hue and mag
 brightness, random noise organises into spirals, each with a dark core where the magnitude goes to
 zero. A stamp in this rule writes a new vortex.
 
-```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_ginzburg_landau_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_ginzburg_landau.yaml" screenshot="assets/alife_examples/gpu-rd-ginzburg-landau.png" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-ginzburg-landau" alt="the complex Ginzburg-Landau field drawn as rainbow phase: dozens of small spiral arms, each wound around a dark vortex core"}
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_ginzburg_landau_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_ginzburg_landau.yaml" screenshot="assets/alife_examples/gpu-rd-ginzburg-landau.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-ginzburg-landau" alt="the complex Ginzburg-Landau field drawn as rainbow phase: dozens of small spiral arms, each wound around a dark vortex core"}
 // The transcript runs RD_GINZBURG_LANDAU at 384 x 256, 32 steps a frame.
 ```
 
