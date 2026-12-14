@@ -141,7 +141,7 @@ fun ownGpuResources(renderer: Renderer, key: String, collection: AutoDisposer.Co
 
 private val PER_OBJECT_PREFIXES = listOf(
     "VulkanBuffer(", "Image(", "ImageView(", "TextureSampler(", "Fence",
-    "ModulePipeline(", "ComputePipeline(", "MeshPipeline(", "DescriptorSetLayout",
+    "ModulePipeline(", "ComputePipeline(", "MeshPipeline(", "DescriptorSetLayout", "GpuPassProbe",
 )
 
 private object GpuResourceHolders {

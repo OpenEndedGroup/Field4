@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
 import afield.document.graph.Box
@@ -254,6 +256,9 @@ class ShaderSmokeSystem(
     /** The settings this system was built with, after `configure` ran, and the handle for changing it live. */
     val settings = ShaderSmokeSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** The velocity after advection and forces, before the projection: red `u` on the left face, green `v` on the bottom face. */
     val advected = pingPong(transferSource = true)
 
@@ -344,6 +349,7 @@ class ShaderSmokeSystem(
     private val pendingFlows = java.util.concurrent.ConcurrentLinkedQueue<Pair<Boolean, CompletableFuture<SmokeFlow>>>()
 
     init {
+        try {
         require(settings.width > 2 && settings.height > 2) { "the grid must be at least 3 x 3" }
 
         velocityStepModule = pass(advected, "velocity-step", VELOCITY_STEP_FRAGMENT) { tex ->
@@ -446,6 +452,8 @@ class ShaderSmokeSystem(
         scalars += "update" to scalarModule
 
         Box.context.get()?.attachShader(velocityStepModule)
+        ownGpuResources(renderer, "smoke:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /** The density and temperature, so the smoke can be sampled by another module the way a loaded image would be. */

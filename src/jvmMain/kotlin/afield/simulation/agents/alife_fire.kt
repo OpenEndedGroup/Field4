@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
 import afield.document.graph.Box
@@ -174,6 +176,9 @@ class ShaderForestFireSystem(
     /** The settings this system was built with, after `configure` ran, and the handle for changing it live. */
     val settings = ShaderForestFireSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** Where ignition is drawn, one kind of fire per channel. Add modules to it with [addFireInput]. */
     val fireInput = pingPong()
 
@@ -205,6 +210,7 @@ class ShaderForestFireSystem(
     private var frame = 0L
 
     init {
+        try {
         require(settings.width > 0) { "width must be positive" }
         require(settings.height > 0) { "height must be positive" }
         require(settings.treeScalePx > 0f) { "treeScalePx must be positive" }
@@ -269,6 +275,8 @@ class ShaderForestFireSystem(
         ink += "propagate" to inkPropagateModule
 
         Box.context.get()?.attachShader(stateUpdateModule)
+        ownGpuResources(renderer, "forest-fire:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /** The fire levels, so a system can be sampled by another module the way a loaded image would be. */

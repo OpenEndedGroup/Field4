@@ -1,5 +1,7 @@
 package afield.simulation.physics
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.graphics.vulkan.Renderer
 import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.FrameBufferGroup
@@ -245,6 +247,9 @@ class ShaderBoids(
      */
     val settings = BoidSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** 8 floats: position, velocity, accel, and the velocity this step integrated from. */
     val strideFloats = STRIDE_FLOATS
 
@@ -286,10 +291,13 @@ class ShaderBoids(
     val computeSource: String = shader()
 
     init {
+        try {
         require(count in 1..grid.capacity) { "count $count is outside the grid's 1..${grid.capacity}" }
         require(learned == null || equivariant == null) {
             "give ShaderBoids one learned rule or the other, not both"
         }
+        ownGpuResources(renderer, "boids:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /**
