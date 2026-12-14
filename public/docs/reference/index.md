@@ -692,6 +692,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 - *petri* — [Audio](audio.md#petrimusic-kt) · [Simulation](simulation.md#petrieditorextension-kt) · [Visualization](visualization.md#petrianalysis-kt)
 - [physics](simulation.md#csvreader-kt)
     - [pressure](simulation.md#fastmechanics-kt)
+- [vehicles](simulation.md#car-kt)
 
 </div>
 
@@ -740,7 +741,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46656 public symbols across 2065 source files**, 28362 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46769 public symbols across 2068 source files**, 28475 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -757,7 +758,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
 | [Polytopes](polytopes.md) | 17 | 596 | 440 (73%) | Polyhedra as topology first and coordinates second. |
 | [Solvers](solvers.md) | 7 | 787 | 530 (67%) | Nonlinear least squares, aimed at geometry. |
-| [Simulation](simulation.md) | 71 | 2311 | 1462 (63%) | Making a shape behave. |
+| [Simulation](simulation.md) | 74 | 2424 | 1575 (64%) | Making a shape behave. |
 | [Imaging](imaging.md) | 56 | 976 | 532 (54%) | Rasters and computer vision: convolution and the filter family, gradients and edges, corners, blobs and morphology, multiscale pyramids, warps and optical flow. |
 | [ALife](alife.md) | 25 | 1461 | 1331 (91%) | Spatial artificial life: grid cellular automata (life-like, cyclic and Wolfram's elementary rules), continuous systems (reaction-diffusion, Turing patterns, Lenia), agent populations (boids, Physarum, diffusion-limited aggregation) and structural growth (L-systems, space colonization), plus the measurement layer every one of them makes its claims through. |
 | [Function](function.md) | 16 | 632 | 424 (67%) | The function algebra — Field's first-class, evolvable, graph-rewritable notion of a function. |
@@ -989,6 +990,8 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [canvasFlightRecording.kt](workspace.md#canvasflightrecording-kt) | Workspace · internal | 3 | 3 | Filming a canvas flight to MP4, one frame at a time. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>scene/<wbr></small> [CappedTwistFixture.kt](graphics.md#cappedtwistfixture-kt) | Graphics | 14 | 14 | A closed, rigged tube: the fixture for measuring what a twist costs a limb in volume. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr></small> [CaptureOrientation.kt](graphics.md#captureorientation-kt) | Graphics | 0 | 0 | The row order a pixel source hands to an encoder, and the paths that are held to it. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>vehicles/<wbr></small> [Car.kt](simulation.md#car-kt) | Simulation | 76 | 76 |  | [Driving a car: engine, gearbox and tyre forces](../vehicle_dynamics.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>vehicles/<wbr></small> [CarDrawing.kt](simulation.md#cardrawing-kt) | Simulation | 13 | 13 |  | [Driving a car: engine, gearbox and tyre forces](../vehicle_dynamics.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [CaSoundDocs.kt](patterns.md#casounddocs-kt) | Patterns | 14 | 12 | A cellular automaton as a rhythm, by way of the pattern language's own inverse parser. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [CaveDemo.kt](examples.md#cavedemo-kt) | Examples | 1 | 0 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ai/<wbr>planning/<wbr></small> [cem.kt](machine-learning.md#cem-kt) | Machine learning | 39 | 24 |  | [Push-T: Planning with a Learned World Model](../pusht_planning.md) |
@@ -1987,6 +1990,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [OutputRequests.kt](workspace.md#outputrequests-kt) | Workspace | 7 | 5 | JSON request bindings that let a box's output iframe, or Kotlin code, call a handler on that box over Field's WebSocket. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>output/<wbr></small> [outputs.kt](visualization.md#outputs-kt) | Visualization | 155 | 65 | Output areas and controls for box code: `HasOutput` and the `display` channels, progress bars and `withProgress`, `streamProcess` for running external commands into a panel, the `tree`, `column` and `logs` embeds, and the controls DSL — `slider`, `checkbox`, `stringInput`, `colorPicker`, `button`, `controlGroup` and `syncToProperty`. | [Visualizers, Displays, and Little Instruments](../visualizers.md), [Stereo video in a room](../stereo_video.md), [Box Output: print, display and channels](../box_output.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [OwnedModules.kt](graphics.md#ownedmodules-kt) | Graphics | 0 | 0 | Ownership for the modules a box puts into a renderer's target maps, which is what `renderer += "name" to module` records so that something can take the module out again. |  |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>simulation/<wbr>vehicles/<wbr></small> [Pacejka.kt](simulation.md#pacejka-kt) | Simulation | 24 | 24 |  | [Driving a car: engine, gearbox and tyre forces](../vehicle_dynamics.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>examples/<wbr>steamaudio/<wbr></small> [PackagingVerifier.kt](examples.md#packagingverifier-kt) | Examples | 1 | 1 |  |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>graphics/<wbr>vulkan/<wbr>targets/<wbr></small> [PackedPixels.kt](graphics.md#packedpixels-kt) | Graphics | 3 | 3 | A render-to-texture's image as a plain buffer of pixels: what a `afield.cuda.GpuLink` can carry from one GPU to another (it copies buffers, not images), and what a shader on the other side reads by index. | [Multi-GPU](../multi_gpu.md) |
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [pageFilm.kt](workspace.md#pagefilm-kt) | Workspace · internal | 2 | 2 | Filming any web page frame by frame: the page filmer behind `film-page` on the backdoor. |  |

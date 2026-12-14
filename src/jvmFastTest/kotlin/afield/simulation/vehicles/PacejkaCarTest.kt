@@ -110,6 +110,8 @@ class PacejkaCarTest {
         // Below the limit no tyre is past its peak.
         val peak = car.params.rearTire.lateral.peakSlip()
         assertTrue(car.wheels.all { abs(it.slipAngle) < peak }, "slip angles under the peak")
+        // A left-hand bend loads the right-hand (outside) wheels.
+        assertTrue(car.yawRate > 0 && car.wheels[1].load > car.wheels[0].load && car.wheels[3].load > car.wheels[2].load, "outside wheels loaded")
     }
 
     /**

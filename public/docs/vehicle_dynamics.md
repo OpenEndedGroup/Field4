@@ -47,7 +47,8 @@ var e = 0.3
 fun draw() {
     val mf = MagicFormula(b, c, d, e)
     val slip = (0..200).map { it * 0.6 / 200 }
-    val chart = Chart(title = "y = D sin(C atan(Bx - E(Bx - atan Bx)))", xLabel = "slip angle (rad)", yLabel = "force / load")
+    val chart =
+        Chart(title = "y = D sin(C atan(Bx - E(Bx - atan Bx)))", xLabel = "slip angle (rad)", yLabel = "force / load")
     chart.width = 720.0
     chart.height = 380.0
     chart.line("Magic Formula", slip, slip.map { mf(it) })
@@ -58,10 +59,22 @@ fun draw() {
 
 draw()
 controlGroup {
-    slider("B  stiffness", 2.0, 30.0, step = 0.1, initialValue = b) { b = it; draw() }
-    slider("C  shape", 1.0, 2.5, step = 0.01, initialValue = c) { c = it; draw() }
-    slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) { d = it; draw() }
-    slider("E  curvature", -1.0, 1.0, step = 0.01, initialValue = e) { e = it; draw() }
+    slider("B  stiffness", 2.0, 30.0, step = 0.1, initialValue = b) {
+        b = it
+        draw()
+    }
+    slider("C  shape", 1.0, 2.5, step = 0.01, initialValue = c) {
+        c = it
+        draw()
+    }
+    slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) {
+        d = it
+        draw()
+    }
+    slider("E  curvature", -1.0, 1.0, step = 0.01, initialValue = e) {
+        e = it
+        draw()
+    }
 }
 ```
 
@@ -97,7 +110,10 @@ fun draw() {
 
 draw()
 controlGroup {
-    slider("load sensitivity", 0.0, 0.4, step = 0.01, initialValue = sensitivity) { sensitivity = it; draw() }
+    slider("load sensitivity", 0.0, 0.4, step = 0.01, initialValue = sensitivity) {
+        sensitivity = it
+        draw()
+    }
 }
 ```
 
@@ -125,7 +141,12 @@ val chart = Chart(title = "combined slip at 4000 N", xLabel = "lateral force (N)
 chart.width = 560.0
 chart.height = 520.0
 val around = (0..96).map { it * 2 * PI / 96 }
-chart.line("friction ellipse", around.map { tire.maxFy(load) * cos(it) }, around.map { tire.maxFx(load) * sin(it) }, thickness = 1.0)
+chart.line(
+    "friction ellipse",
+    around.map { tire.maxFy(load) * cos(it) },
+    around.map { tire.maxFx(load) * sin(it) },
+    thickness = 1.0,
+)
 for (alpha in [0.02, 0.05, 0.1, 0.2]) {
     val kappas = (0..160).map { -0.5 + it / 160.0 }
     val forces = kappas.map { tire.force(it, alpha, load) }
@@ -167,7 +188,10 @@ fun draw() {
 draw()
 controlGroup {
     for (i in rpms.indices) {
-        slider("torque at " + rpms[i].f0 + " rpm", 50.0, 600.0, step = 5.0, initialValue = torques[i]) { torques[i] = it; draw() }
+        slider("torque at " + rpms[i].f0 + " rpm", 50.0, 600.0, step = 5.0, initialValue = torques[i]) {
+            torques[i] = it
+            draw()
+        }
     }
 }
 ```
@@ -268,7 +292,15 @@ chart.line("drift angle", time, drift, thickness = 1.0)
 chart.rule(peak, "peak of the slip-angle curve, " + peak.f1 + "°")
 display("trace", chart)
 val held = time.indices.filter { time[it] > 7.0 }
-println("from 7 s to 12 s: rear slip angle " + held.minOf { rear[it] }.f1 + "° to " + held.maxOf { rear[it] }.f1 + "°, drift angle " + held.map { drift[it] }.average().f1 + "° on average")
+println(
+    "from 7 s to 12 s: rear slip angle " +
+        held.minOf { rear[it] }.f1 +
+        "° to " +
+        held.maxOf { rear[it] }.f1 +
+        "°, drift angle " +
+        held.map { drift[it] }.average().f1 +
+        "° on average",
+)
 ```
 
 Until five seconds every slip angle is under the 8.4° peak of the curve: the car grips. Once the
@@ -349,13 +381,28 @@ fun restart() {
 fun draw() {
     lines(view.lines(), channel = "car")
     lines(car.frictionCircleLines(), channel = "tyres", framing = LinesFraming.fixed(-170.0, -200.0, 340.0, 400.0))
-    display("readout", car.speed.f1 + " m/s, gear " + car.gear + ", " + car.rpm.f0 + " rpm, drift " + (car.sideslip * 180 / PI).f1 + "°, rear slip " + (car.rearSlipAngle * 180 / PI).f1 + "°")
+    display(
+        "readout",
+        car.speed.f1 +
+            " m/s, gear " +
+            car.gear +
+            ", " +
+            car.rpm.f0 +
+            " rpm, drift " +
+            (car.sideslip * 180 / PI).f1 +
+            "°, rear slip " +
+            (car.rearSlipAngle * 180 / PI).f1 +
+            "°",
+    )
 }
 
 restart()
 draw()
 controlGroup {
-    checkbox("scripted", initialValue = true) { scripted = it; restart() }
+    checkbox("scripted", initialValue = true) {
+        scripted = it
+        restart()
+    }
     keys("left", "gas", "brake", "right", "handbrake") { key, down ->
         when (key) {
             0 -> steer = if (down) 0.25 else 0.0
@@ -373,7 +420,8 @@ loop {
     val now = AnimationClock.nowSeconds()
     val elapsed = (now - clock).coerceIn(0.0, 0.05)
     clock = now
-    if (scripted) script(car.time) else {
+    if (scripted) script(car.time)
+    else {
         car.inputs.steer += (steer - car.inputs.steer) * 0.15
         car.inputs.throttle = if (gas) 1.0 else 0.0
         car.inputs.brake = if (braking) 1.0 else 0.0
