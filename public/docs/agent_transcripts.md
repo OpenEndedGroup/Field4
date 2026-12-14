@@ -4697,6 +4697,20 @@ Walkthrough: [A RectSL scene as a code key](keyframer_examples.md#a-rectsl-scene
 
 [Open ↗](offline.html?file=assets/agent_transcripts/keyframe_rectsl_scene/metadata.edn)
 
+### gpu_reaction_diffusion
+
+**The GPU reaction–diffusion catalogue to play with.** [Many rules on the GPU](alife_examples.md#many-rules-on-the-gpu)
+as five boxes. The renderer box opens the window. The rule box runs one rule from the catalogue
+(Gray–Scott unless you change its first line) as many steps a frame as the GPU allows, with a slider
+for every parameter, a button for every preset, and a brush under the left mouse button. The
+measure box reads the state back and prints its `morphology()`. The search box tries a dozen random
+parameter pairs, scores each from `morphology()` and leaves the rule on the best. The gallery box
+tiles every rule into the window at once.
+
+![Eight reaction-diffusion tiles from the GPU catalogue in one window: a Gray–Scott labyrinth and hex spots, Barkley spiral waves, spot lattices, blobs, and a colour-coded Ginzburg–Landau phase field with spiral cores](assets/alife_examples/gpu-rd-gallery.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/gpu_reaction_diffusion/metadata.edn)
+
 ### bonded_organisms
 
 [Bonded-particle organisms](alife_examples.md#13-bonded-particle-organisms) after

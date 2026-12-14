@@ -1172,6 +1172,10 @@ object DemoTranscriptExecSmokeTest {
         // A million-agent ShaderPhysarumSystem on its own Window + Renderer; its pixels are the
         // `alife-physarum-gpu` docs capture and alife.physarum-gpu.smoke measures it.
         "gpu_physarum",
+        // The GPU reaction-diffusion catalogue on its own Window + Renderer: one rule with sliders,
+        // a readback, a parameter search and a gallery. alife.reaction-diffusion-gpu.smoke checks
+        // its Gray-Scott against the CPU stepper and runs every rule.
+        "gpu_reaction_diffusion",
         // Two-species ShaderPhysarumSystem with an attraction matrix plus TrailFollowers on a native
         // Window + Renderer; alife.physarum-gpu.smoke measures its territories and followers, and
         // its pixels are the `alife-stigmergy-species` docs capture.

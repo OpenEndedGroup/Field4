@@ -44,6 +44,9 @@ labelling, colour mapping or marching cubes:
   emits [`FLine`](fline_examples.md)s, and space-colonization branching.
 - **`alife_tree_growth.kt`** — [trees that compete for light](#trees-that-compete-for-light): buds
   in a shadow grid, light summed toward the root and growth resource split back up by Borchert–Honda.
+- **`alife_reaction_diffusion_gpu.kt`** — [reaction–diffusion on the GPU](#many-rules-on-the-gpu):
+  a rule declared as fields and rate expressions becomes a compute shader, with a catalogue of seven
+  rules, readback for `morphology()`, a parameter search and a live gallery.
 - **`alife_field.kt`** — the [inline `ToHTML` views](#evaluating-one-of-these-in-a-box-the-inline-views),
   kept in their own file so the five above name nothing from Field's visualizer.
 
@@ -73,7 +76,8 @@ Limits:
   shaders you can edit: [diffusion-limited aggregation](afield_four_graphics.md#diffusion-limited-aggregation),
   [Biham–Middleton–Levine traffic](afield_four_graphics.md#bml-traffic), a
   [lattice Boltzmann fluid](afield_four_graphics.md#lattice-boltzmann) and a
-  [forest fire](afield_four_graphics.md#forest-fire).
+  [forest fire](afield_four_graphics.md#forest-fire). Reaction–diffusion has its own
+  [GPU engine and catalogue of rules](#many-rules-on-the-gpu) on this page.
 - **One named Lenia lifeform.** [Orbium](#5-lenia) ships with its published cells; the rest of Chan's
   catalogue loads from his `animals.json` if you supply it.
 - **`O(N²)` neighbour search in the agent models.** A spatial hash is right for 50 000 agents and is a
@@ -643,6 +647,136 @@ animateEvolution(
     panels = { s, n -> view(s, n) },
 )
 ```
+
+### Many rules on the GPU
+
+Gray–Scott is one reaction–diffusion rule of many. [`ReactionDiffusionGpu`](reference/alife.md#alife-reaction-diffusion-gpu-kt-reactiondiffusiongpu)
+runs any of them on the GPU, an even number of steps every frame, and draws the result into the
+renderer's window. It comes with a catalogue: Gray–Scott, the Brusselator, Barkley's spiral waves,
+Schnakenberg, Gierer–Meinhardt, FitzHugh–Nagumo and the complex Ginzburg–Landau equation, each with
+its parameters, their ranges and a few presets. In a box beneath a renderer:
+
+```diffstatic {data-lang=kotlin}
+// RD_GRAY_SCOTT, RD_BRUSSELATOR, RD_BARKLEY, RD_SCHNAKENBERG, RD_GIERER_MEINHARDT,
+// RD_FITZHUGH_NAGUMO or RD_GINZBURG_LANDAU
+val rd = ReactionDiffusionGpu(RD_GRAY_SCOTT, width = 384, height = 256)
+rd.preset("maze")
+rd.autoSubsteps = true // as many steps a frame as keep the frame rate up
+rd.installInto()
+rd.followPointer() // hold the left button over the window to stamp
+rdControls(rd) // a slider per parameter, a button per preset
+```
+
+Every rule at once, one tile each, from `rdGallery()`: Gray–Scott worms, Brusselator spots,
+Barkley's spirals and Schnakenberg's spots across the top; Gierer–Meinhardt, FitzHugh–Nagumo,
+Ginzburg–Landau and Gray–Scott's spots preset along the bottom.
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gallery_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gallery.yaml" screenshot="assets/alife_examples/gpu-rd-gallery.png" max-width="1100" wait="15" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gallery" alt="eight square tiles in a 4 by 2 grid: an orange Gray-Scott labyrinth, a dense hexagonal lattice of Brusselator spots, four blue and white Barkley spirals turning around each other, yellow Schnakenberg spots; then soft Gierer-Meinhardt spots, yellow FitzHugh-Nagumo blobs and worms, a rainbow field of Ginzburg-Landau spiral vortices, and a few Gray-Scott spots"}
+// The transcript builds a renderer on a 1280 x 640 window and a box that calls rdGallery().
+```
+
+A rule is a declaration, [`RdRule`](reference/alife.md#alife-reaction-diffusion-gpu-kt-rdrule):
+its fields, one rate per field written as a GLSL expression over the fields, their Laplacians
+(`lap_u` for a field `u`) and the parameters, then the starting state, what a stamp paints and how
+to colour the result. The engine turns that into a compute shader. Here is the Brusselator, a
+little shortened:
+
+```diffstatic {data-lang=kotlin}
+val brusselator = RdRule(
+    name = "Brusselator",
+    fields = ["u", "v"],
+    rates = ["Du * lap_u + a - (b + 1.0) * u + u * u * v", "Dv * lap_v + b * u - u * u * v"],
+    params = [
+        RdParam("a", 3.0, 1.0, 5.0),
+        RdParam("b", 9.0, 3.0, 14.0),
+        RdParam("Du", 5.0, 1.0, 10.0),
+        RdParam("Dv", 40.0, 10.0, 48.0),
+    ],
+    dt = 0.005, // explicit Euler: D * dt must stay under 0.25
+    presets = mapOf("stripes" to mapOf("b" to 4.6)),
+    background = [3.0, 3.0],
+    stamp = [4.0, 2.0],
+    color = "return ramp((u - 0.5) / 7.0);",
+)
+```
+
+The timestep is the one number to get right. The five-point Laplacian goes unstable once a diffusion
+coefficient times `dt` passes 0.25, and the stiffest reaction term sets a second limit, so each rule
+in the catalogue carries its own. A rule that breaks the limit does not crash. Its field saturates
+at its clamp, and the smoke test fails any rule whose field sits there.
+
+Barkley's model is an excitable medium: a fast variable that fires and a slow one that recovers.
+Started from an excited half-plane beside a refractory one, the broken front curls up into spirals
+that keep turning:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_barkley_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_barkley.yaml" screenshot="assets/alife_examples/gpu-rd-barkley.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-barkley" alt="Barkley spiral waves: bright cream wave fronts with blue refractory tails curling into several spirals on a dark field"}
+// The transcript runs RD_BARKLEY at 384 x 256, 64 steps a frame.
+```
+
+The Brusselator's `stripes` preset sits just past its Turing threshold, where stripes win over the
+spots its default makes:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_brusselator_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_brusselator.yaml" screenshot="assets/alife_examples/gpu-rd-brusselator.png" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-brusselator" alt="Brusselator stripes: parallel orange stripes on a dark purple field, bending in domains, with a few spots where domains meet"}
+// The transcript runs RD_BRUSSELATOR's stripes preset at 384 x 256, 256 steps a frame.
+```
+
+Gray–Scott's `maze` preset, the same equations as the CPU figures above, filling the window in a few
+seconds:
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_gray_scott_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_gray_scott.yaml" screenshot="assets/alife_examples/gpu-rd-gray-scott.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-gray-scott" alt="a Gray-Scott labyrinth of orange corridors on a dark field, filling a 3 by 2 window"}
+// The transcript runs RD_GRAY_SCOTT's maze preset at 384 x 256, 96 steps a frame.
+```
+
+The complex Ginzburg–Landau equation has one complex field, stored as two real ones, and its defects
+are vortices: points the phase winds once around. Drawn as phase for hue and magnitude for
+brightness, random noise organises into spirals, each with a dark core where the magnitude goes to
+zero. A stamp in this rule writes a new vortex.
+
+```diffstatic_runner {data-lang=kotlin capture="native-window" capture-box="gpu_rd_ginzburg_landau_renderer" transcript="dev_docs/agents/transcripts/docs_capture/gpu_rd_ginzburg_landau.yaml" screenshot="assets/alife_examples/gpu-rd-ginzburg-landau.png" max-width="1100" wait="12" timeout="240" native-wait-frames="4" trim-native=true embed=true hidden=true name="alife-gpu-rd-ginzburg-landau" alt="the complex Ginzburg-Landau field drawn as rainbow phase: dozens of small spiral arms, each wound around a dark vortex core"}
+// The transcript runs RD_GINZBURG_LANDAU at 384 x 256, 32 steps a frame.
+```
+
+**Reading it back.** `rd.requestSnapshot()` pauses the stepping for a few frames, until the GPU has
+finished with both buffers, then reads the state. Wait for it inside `frames { }`, so the renderer
+keeps running while you do, and the snapshot hands each field over as an
+[`Img`](imaging_examples.md), so `morphology()` works on it as it does on the CPU fields:
+
+```diffstatic {data-lang=kotlin}
+frames {
+    val s = snapshot(rd)
+    println(s.toString() + ": " + s.morphology())
+    showImg(s.field("v").colormap("magma").upscaleNearest(2))
+}
+```
+
+The engine counts its own steps on the GPU, so the snapshot knows exactly how far the run went. The
+smoke test `alife.reaction-diffusion-gpu.smoke` uses that count to check the GPU Gray–Scott against
+`GrayScottState.step`. It seeds a 128 × 128 field with `grayScottSeed`, lets the GPU take 488
+steps, steps the CPU 488 times from the same seed, and compares every cell. The largest difference
+in `u` or `v` was **2.5e-6**, while `v` had changed by up to 0.45 from the seed, and `morphology()`
+read the same seven features from both. The two use the same nine-point Laplacian, coefficients,
+clamp and step, so all that is left between them is the order the floats are added in.
+
+**Searching.** `rdSearch` draws parameters at random from their ranges, restarts the rule, lets it
+run, reads it back and scores the result from `morphology()`. A blank field, a field all in one
+phase or a field that has blown up scores zero, so what stays at the top of the list is pattern.
+It leaves the engine on the best one it found:
+
+```diffstatic {data-lang=kotlin}
+frames {
+    val results = rdSearch(rd, samples = 12, steps = 3000, vary = ["F", "k"])
+    for (r in results.take(3)) println(r)
+}
+```
+
+The formulas are the textbook ones. The choice of scenes, and the idea of a catalogue you can step
+through, come from [rdui](https://rdui.app), a WebGPU sandbox that ports scenes from
+[Ready](https://github.com/GollyGang/ready), the GollyGang reaction–diffusion program. Ready is
+GPL-3.0; Field is AGPL-3.0-or-later.
+
+The [`gpu_reaction_diffusion`](agent_transcripts.md#gpu_reaction_diffusion) document has all of
+this in five boxes: a renderer, one rule with its sliders and brush, a readback, the search and the
+gallery.
 
 ## 5. Lenia
 
