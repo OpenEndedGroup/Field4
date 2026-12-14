@@ -3,10 +3,10 @@
 Smooth-min two rounded rectangles together and you get a shape with a soft waist where they meet.
 The outline is exactly where you want it. The numbers either side of it, the ones that are meant
 to say how far each point is from that outline, are not: inside the overlap and outside the waist
-they come out closer to zero than the true distance. This page follows one such shape through four steps, from drawn
-[squircles](fline_examples.md#squircles-squirclefrom-and-squirclerectfrom) to a signed distance
-field, through the [repair](mesh_examples.md#repairing-a-field-that-is-only-a-bound) that makes the
-distances honest again, and on to the offsets and toolpaths that read them.
+they come out closer to zero than the true distance. We'll turn two drawn
+[squircles](fline_examples.md#squircles-squirclefrom-and-squirclerectfrom) into a signed distance
+field, [repair](mesh_examples.md#repairing-a-field-that-is-only-a-bound) its distances, and use
+them to draw offsets and toolpaths.
 
 ## Two squircles as distance fields
 
@@ -87,11 +87,11 @@ markdown("readout", table)
 
 ![The blend's error, sample by sample](assets/chain_squircle_offsets/error.png)
 
-Two places are wrong, and the table under the figure says by how much. Inside the overlap each sample only
-knows how far it is from the nearer squircle's own edge, which is now buried inside the shape, so
-the value is closer to zero than it should be. Outside the waist the smooth min pulls values down to make the fillet, and
-that reaches outwards in the two columns above and below it. `consistency()` finds both without
-being told the truth: it checks each sample's circle against the zero crossings of the grid, and
+Two places are wrong, and the table under the figure says by how much. Inside the overlap each sample
+only knows how far it is from the nearer squircle's own edge, now buried inside the shape, so its
+value is closer to zero than it should be. Outside the waist the smooth min pulls values down to
+make the fillet; its effect reaches outwards in the two columns above and below. `consistency()`
+finds both without being told the truth: it checks each sample's circle against the zero crossings of the grid, and
 the blend's circles fall short. After `repaired()` none do, and the error against the traced
 outline drops to the size of a grid cell's interpolation error.
 
@@ -99,10 +99,9 @@ outline drops to the size of a grid cell's interpolation error.
 
 An offset contour is the set of points at a given distance from the outline: draw the field's level
 set at `d` instead of at zero. That is the first thing that goes wrong with a field whose values are
-only bounds, because a value closer to zero than the true distance puts the contour further from the outline
-than it should be. The box draws the
-offsets at −0.2, −0.1, 0.1, 0.2 and 0.3 from both grids: red from the blend, blue from the repaired
-grid, over the outline in orange. The table measures each contour against the true distance.
+only bounds: a value closer to zero than the true distance puts the contour further from the outline
+than it should be. The box draws the offsets at −0.2, −0.1, 0.1, 0.2 and 0.3 from both grids:
+red from the blend, blue from the repaired grid, over the outline in orange. The table measures each contour against the true distance.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_squircle_offsets/offsets.png" wait="2.0" capture="box" open-outputs="true" padding="20" alt="Five pairs of nested offset contours around the orange blended outline. Red and blue agree along the straight sides and corners; around the waist the red contours part from the blue ones, most visibly on the innermost inset, where the red line reaches further into the larger shape"}
 :::static

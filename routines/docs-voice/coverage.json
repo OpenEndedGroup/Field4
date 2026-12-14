@@ -137,6 +137,11 @@
       "reviewed": "2026-12-13",
       "edited": false
     },
+    "public/docs/chain_creature_footfalls.md": {
+      "blob": "a11f7e8cd51af6331d4736e24b05fa80f2a6ddd8",
+      "reviewed": "2026-12-14",
+      "edited": true
+    },
     "public/docs/chain_drawn_morph.md": {
       "blob": "b60b78ec2e659510d5b00a45792080b020241ad6",
       "reviewed": "2026-12-13",
@@ -187,10 +192,20 @@
       "reviewed": "2026-12-13",
       "edited": false
     },
+    "public/docs/chain_rhino_render.md": {
+      "blob": "fd279da51948acfae33e3ff1116434b70aa3c290",
+      "reviewed": "2026-12-14",
+      "edited": true
+    },
     "public/docs/chain_skinned_volume.md": {
       "blob": "2667dd264a308e2d29d1d98de015d5d655eb9e5c",
       "reviewed": "2026-12-13",
       "edited": false
+    },
+    "public/docs/chain_squircle_offsets.md": {
+      "blob": "27e8f0da5e67e73efbd24240936c1c5419efeecf",
+      "reviewed": "2026-12-14",
+      "edited": true
     },
     "public/docs/docs_map.md": {
       "blob": "3e8003a915cb25170a7549058c3b3b31d3371924",

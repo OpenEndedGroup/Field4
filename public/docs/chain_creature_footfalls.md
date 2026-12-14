@@ -61,7 +61,7 @@ loop {
 The clip plays the gait at the creature's own clock, and its soundtrack is the drum part built
 further down the page: each touch-down is a hit.
 
-Three parts of Field that were not written with each other in mind meet here. The
+Three parts of Field meet here. The
 [marathon](reference/simulation.md#creaturemarathon-kt) stores genomes and replays them; `FLine`
 draws the footprints; and [`patCondense`](pattern_language.md) spells each foot's rhythm in
 mini-notation, which the [pinned Dirt samples](sound_paths.md) play.
@@ -73,10 +73,9 @@ overnight marathon run finished on 28 November.
 ## From the file back to a creature
 
 `CreatureMarathon.load` reads a marathon folder, and `MarathonCreature.simulate` replays a creature
-in its plan's world. A replay should earn exactly the score the marathon saved; the table checks
-that for all five before drawing anything. The drawing is the five-point overnight champion's last
-frame with its whole trail, and under it one dot per touch-down at the place that foot held, from
-`footprintLines`.
+in its plan's world. A replay should earn exactly the score the marathon saved; the table compares
+the saved and replayed scores for all five creatures. The drawing shows the five-point overnight
+champion's last frame and its whole trail. Under it, `footprintLines` puts a dot at each touch-down.
 
 The many-footed bug scores about a seventh of what that champion does: a bigger body is harder to
 evolve, and one short run is not an overnight marathon. Its long score is close to its short one,
@@ -125,9 +124,9 @@ ${rows(state)}
 
 The two long-run columns matter as much as the first two. The marathon judges a creature over
 twelve cycles but also watches it for 24, and stores that longer score scaled back to twelve cycles
-so the two compare directly (`MarathonCreature.simulate` returns it unscaled). It watches because a
-gait that is fast for twelve cycles can still tear itself apart later; a creature whose long score is close to its short one has
-settled into a steady loop.
+so the two compare directly (`MarathonCreature.simulate` returns it unscaled). A gait that is fast
+for twelve cycles can still tear itself apart later; a creature whose long score is close to its
+short one has settled into a steady loop.
 
 ## The gait as a rhythm
 
@@ -244,10 +243,11 @@ different slot when the run is recorded every fourth step. The other four creatu
 slot. Replaying with `recordEvery = 1` costs nothing that matters for a figure, so do it whenever
 the rhythm is the point.
 
-The rhythm also forgets the place. The footprints carry where each foot held and the pattern only
-carries when, so two creatures with the same gait clock and different bodies sound the same. And
-the agreement between measured and programmed masks is a property of the water world: there a foot
-grips whenever its program says so. On the floor world a foot grips only when it is also on the
+The rhythm also leaves out place. The footprints show where each foot held; the pattern records
+when. Two creatures with the same gait clock and different bodies therefore sound the same.
+
+The agreement between measured and programmed masks belongs to the water world: there a foot
+grips whenever its program says so. In the floor world a foot grips only when it is also on the
 floor, and the measured mask is the one to trust.
 
 ## Where to go next
