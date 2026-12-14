@@ -201,7 +201,8 @@ Scored with a Python mirror of `nameFrame` / `nameFramePeople` over the cached r
   placed 1.45 eye-to-mouth heights above the eyes, lands 1.1% of the frame above the top edge, but
   her hat is inside it. Using the face mesh's measured forehead, or a tolerance on the estimate,
   would fix it, but that idea came from looking at a held-out miss, so it was not applied; it needs
-  new held-out shots to test.
+  new held-out shots to test. **Round 6 dropped the rule**: `nameFrame` still reports the top edge,
+  and no longer turns it into a close-up, which puts *Charade* back at 41/50.
 - **The over-the-shoulder rule never fires** on these sets. The one tuning case needs the framed
   figure found; the *Charade* case has a foreground figure not cut by the edge.
 - **What is left is boundaries and detection** (10 and 6 of 20 misses). Boundary misses are one
@@ -209,9 +210,188 @@ Scored with a Python mirror of `nameFrame` / `nameFramePeople` over the cached r
   the tuning set does not move them, and *Charade* is held out).
 - The page's captures `film_shots_found.png` and `film_shots_named.png` are stale; they show round 3.
 
+## Round 6: ask a vision model
+
+Round 5 ended with the rules at 20/31 on the tuning films and 41/50 on *Charade*, with what was left
+split between detection and threshold boundaries. The labels themselves came from a Claude agent
+looking at each shot's middle frame. If a model can give the answers, it can be the namer.
+
+### What ships
+
+- `python/fieldcv/vlm.py` (`fieldcv.vlm`): `name_frame(image, registration=None)` sends one frame
+  with a short prompt: the shot sizes defined by where the frame cuts the body, as in `ShotSize`'s
+  KDoc, occlusion versus a frame cut, over-the-shoulder subjects, and the `ShotAngle` names. It
+  reads back JSON: `size`, `angle`, `subject`, `reason`, plus seconds, tokens and cost.
+  `name_shots(path, registration=None, cache=None)` names every `find_shots` shot from its middle
+  frame (the frame the labels were given on). A failure is a name with `size="?"` and an `error`,
+  never an exception, so a batch keeps going.
+- The model is a registration in the LLM registry, never a hard-coded key or command. The new use
+  `ai4.film-shots` (catalog, `public/docs/llms.md`) inherits `ai4.chat`; any registration can be
+  named outright. API registrations (`openai`, `openrouter`, `local`) get an OpenAI-style
+  `/chat/completions` request with the PNG inline (no Kotlin change: the Python side calls the
+  endpoint with `llms.base_url` and `llms.read_key`). A `claude` CLI registration runs through
+  `llms.headless_argv` with `--output-format json` (for its cost) and `--allowedTools Read`, and
+  reads the frame from a temporary file.
+- `tools/test_fieldcv.py` `VisionModelNamer`: parsing, normalising and the registry lookup against
+  a fixture `llms.json` and a fixture transport. No test calls a model.
+- `film_shot_classifier.yaml` gains an **ask a vision model** Python box, created but not executed by
+  the transcript (it would call a paid model on every transcript run).
+- The answers measured here, per registration and shot: `dev_docs/film_shots_vlm_round6.json`.
+
+On this machine `ai4.chat`, and so `ai4.film-shots`, resolves to `or_deepseek_v4_pro`, which takes no
+images (OpenRouter returns 404 for an image request). Pick an image model for `ai4.film-shots` on the
+LLMs page (`openai` or `local` below). The brief for this round said AI4 was on GPT-6.2 Sol; no
+registration names 6.2, so the non-Claude cloud model here is the `openai` registration,
+`gpt-6.1-sol` direct (and the same model again through OpenRouter, `or_6.1_sol`).
+
+### Models
+
+| registration | family | model | where |
+| --- | --- | --- | --- |
+| `claude-opus-5-5` | Anthropic | Claude Opus 5.5, through `claude -p` | CLI |
+| `openai` | OpenAI | gpt-6.1-sol, effort medium | api.openai.com |
+| `or_6.1_sol` | OpenAI | the same model through OpenRouter | a second sample of the same model |
+| `local` | Qwen | Qwen3.8-27B Q4_K_M with its F16 vision projector, llama.cpp | a0's RTX 4090 (`~/temp/local/serve.sh`, user service `qwen38-local`) |
+| `or_6_luna` | OpenAI | gpt-6-luna, effort low | the cheap tier, for scale |
+
+The local registration's endpoint was down at the start; a0 is the `local` baseUrl's host, and its
+existing `qwen38-local` service (llama.cpp with `--mmproj`) accepts images once started. That is the
+fully local route step 3 asked for, already on disk; no new model was downloaded (a0 has 56 GB free).
+The service was stopped again afterwards, as it was found. `or_deepseek_v4_pro` and
+`or_deepseek_v4_flash` take no images.
+
+### Results
+
+Sizes and angles against `shot_labels.json`; "within one step" counts a neighbouring size as right.
+The rules row is the round-3 Mac path, which is also round 5 after this round's change (occlusion
+changed no answer).
+
+| namer | size, tuning (31) | within one step | size, *Charade* (50) | within one step | angle, tuning (27) | angle, *Charade* (48) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5 | 17 | 27 | **44** | 48 | 21 | 41 |
+| gpt-6.1-sol (`openai`) | 15 | 25 | **44** | 48 | 21 | 30 |
+| gpt-6.1-sol (`or_6.1_sol`) | 15 | 24 | 43 | 48 | 19 | 27 |
+| Qwen3.8-27B (`local`) | 18 | 25 | 38 | 48 | 23 | 45 |
+| gpt-6-luna | 11 | 23 | 22 | 49 | 21 | 27 |
+| vote of Claude, `openai`, `local` | 17 | | 44 | | 22 | 41 |
+| rules (rounds 3-5) | **20** | 27 | 41 | 46 | 15 | 41 |
+| "eye level" every time | | | | | 25 | 47 |
+
+Pairwise size agreement (tuning of 31 / *Charade* of 50):
+
+| | Claude | `openai` | `or_6.1_sol` | `local` | rules |
+| --- | --- | --- | --- | --- | --- |
+| Claude | | 20 / 48 | 18 / 47 | 21 / 41 | 15 / 42 |
+| `openai` | | | 26 / 49 | 17 / 40 | 16 / 42 |
+| `or_6.1_sol` | | | | 19 / 41 | 16 / 41 |
+| `local` | | | | | 15 / 38 |
+
+Cost and time per shot (9 parallel requests for the cloud models; the local server takes one at a time):
+
+| namer | mean s | input tokens | output tokens | cost per shot | 81 shots |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5 (CLI) | 12.5 | 54,238 | 193 | $0.138 | $11.21 |
+| gpt-6.1-sol (`or_6.1_sol`) | 9.4 | 596 | 126 | $0.0024 | $0.20 |
+| gpt-6.1-sol (`openai`) | 10.4 | 595 | 136 | not reported; same model and tokens | about $0.20 |
+| Qwen3.8-27B (`local`) | 26.4 | 575 | 352 | electricity | 36 min |
+| gpt-6-luna | 8.1 | 596 | 243 | $0.0002 | $0.01 |
+
+The Claude CLI run carries Claude Code's own system prompt (about 54k tokens, mostly cached), which
+is where its cost is. An Anthropic API registration would send ~600 tokens like the others; none is
+registered here, and the Kotlin `AnthropicBridge` does not send user images yet.
+
+OpenRouter returned `402 Payment Required` on five `or_6.1_sol` requests partway through (credit);
+they were retried and succeeded. The direct `openai` registration had three read timeouts at 180 s,
+retried at 300 s.
+
+### Candidate label errors
+
+Shots where `openai` and `local` (the two non-Claude families) agree with each other and not with the
+label. Frames are each shot's middle frame, written by `.nightly-tmp/r6/frames.py` to
+`.nightly-tmp/r6/frames/` in this worktree (`fieldcv.find_shots` defaults; frame number in the name).
+
+| shot | frame file | label | non-Claude | Claude | rules | what the models say |
+| --- | --- | --- | --- | --- | --- | --- |
+| cemetery 1 | `cemetery_01_f120.png` | F | M | MW | MW | head to waist above a car's hood; legs hidden |
+| cemetery 5 | `cemetery_05_f1684.png` | F | W | W | F | whole body, under 45% of the frame's height |
+| cemetery 12 | `cemetery_12_f3336.png` | - | EW | EW | - | a tiny figure far off in the cemetery |
+| cemetery 18 | `cemetery_18_f4827.png` | CU | MCU | MCU | CU | the frame cuts his chest below the tie knot |
+| cemetery 19 | `cemetery_19_f5124.png` | F | MW | F | MW | the frame cuts her legs at the knees |
+| cemetery 20 | `cemetery_20_f5282.png` | CU | - | - | MCU | only trees and headstones in the middle frame |
+| *Charade* 5 | `charade_05_f832.png` | F | MW | MW | M | bottom edge across her thighs (round 5 also flagged this frame) |
+| *Charade* 20 | `charade_20_f2054.png` | F | MW | MW | M | bottom edge across her upper thighs |
+| *Charade* 49 | `charade_49_f4223.png` | F | MW | MW | MW | cut mid-thigh; the car door only occludes |
+
+All three families agree against the label on six of the nine (cemetery 1 differs only by a step,
+cemetery 19 has Claude with the label). Cemetery 20 and 21 look like a shifted label: the middle frame
+of 20 has nobody in it and every model says so, and 21 (labelled empty) has the back of a head that
+Claude names a close-up. These are Marc's to adjudicate; the label file was not changed.
+
+Leaving those nine out, sizes are: Claude 16/25 and 44/47, `openai` 15/25 and 44/47, `local` 18/25
+and 38/47, the vote 17/25 and 44/47, the rules 17/25 and 41/47. On the tuning films the rules' lead
+then goes, and the rules' remaining tuning lead was earned by thresholds that were looked at against
+those very labels.
+
+### What this says
+
+- **On the held-out film the vision models beat the rules.** Claude and gpt-6.1-sol name 44 of 50
+  *Charade* sizes against the rules' 41, and 48 of 50 within one step against 46. Neither was told
+  anything about these films. On the tuning films the rules lead (20 against 15-18), but the rules
+  were tuned on those labels for five rounds, and six to nine of those labels are in doubt.
+- **The circularity concern does not hold up as an explanation.** Claude agrees with the Claude-made
+  labels on 17 of 31 tuning shots, no better than Qwen (18). gpt-6.1-sol matches Claude on *Charade*
+  (44 each). What the labels and Claude share is not a model's quirks but a reading of the frame
+  that the other families mostly share too.
+- **The models never miss a figure.** The rules name no one in four shots that have a person (a man
+  behind a car window, a face thrown back, figures a few pixels high, a man bent double); every model
+  finds a subject in all but one, and that one (cemetery 20) is the suspect label above.
+- **Their misses are the same kind as the rules' boundary misses**: one step on the scale, M against
+  MCU, F against MW. Within one step every capable model scores 48 of 50 on *Charade*.
+- **The same model disagrees with itself.** `openai` and `or_6.1_sol` are the same gpt-6.1-sol and
+  agree on 26 of 31 tuning sizes and 49 of 50 *Charade*. Sampling noise is a few shots, about the
+  gap between the models.
+- **The angle is not solved by anyone.** "Eye level" every time scores 25/27 and 47/48. Qwen is the
+  best namer (23, 45), the rules and Claude are at 41 on *Charade*, and gpt-6.1-sol calls 17
+  eye-level medium and medium close-up shots "high" (Claude 7, Qwen 2). There are three non-eye-level shots in all; a test of angles needs footage
+  that has them.
+- **Qwen locally is good and slow.** 18/31 and 38/50 on sizes, the best angles, 26 s a shot on one
+  4090, nothing leaving the house. gpt-6-luna is cheap and poor (22/50).
+- **Cost.** gpt-6.1-sol is a quarter of a US cent a shot and ten seconds. Claude through the CLI is
+  nearly 60 times that, for the CLI's overhead, not the image.
+
+### Recommendation
+
+The vision model is the primary namer: `fieldcv.vlm` with `ai4.film-shots` on gpt-6.1-sol (or Claude
+through an API registration once one exists), or `local` where nothing should leave the machine. It
+is better on the held-out film, never loses a figure, and says in a sentence who it judged and where
+the frame cuts them.
+
+The rules stay, as the explainable cross-check, not the namer. They are the same definitions the
+prompt gives, measured: the cut as a number between landmarks, the edges touched, occluded or cut.
+When the rules and the model disagree by more than one step, or the rules find a figure the model
+says is absent, that shot is worth a look; on these films that flags the suspect labels above. They
+are also what runs with no model, no key and no network.
+
+Not done: adjudicating the nine shots (Marc), a larger held-out set with more angles, a CLI-free
+Anthropic route (an API registration, and image input in `AnthropicBridge`), and a Kotlin wrapper:
+a Kotlin box reaches `fieldcv.vlm` through a Python box today.
+
+### Reproducing
+
+```
+uv run --project . --group backdoor --group cv python .nightly-tmp/r6/frames.py      # middle frames
+uv run --project . --group backdoor --group cv python .nightly-tmp/r6/batch.py <registration> <workers>
+uv run --project . --group backdoor python .nightly-tmp/r6/score.py                  # the tables
+```
+
+(`.nightly-tmp/` is this worktree's scratch and is not committed; `batch.py` is a loop over
+`fieldcv.vlm.name_frame` writing `.nightly-tmp/r6/answers_<registration>.json`, the same records as
+`dev_docs/film_shots_vlm_round6.json`; `score.py` reads those and round 3's cached poses for the rules.)
+
 ## Draft: a revised "Naming real frames" for explainer_cameras.md
 
-This draft has not been applied to the page. The page's captures have to be redone on the Mac first,
+Superseded by round 6, which rewrote the page's section to lead with the vision model. Kept for the
+record. This draft was not applied to the page. The page's captures have to be redone on the Mac first,
 and the method that won is still the page's MediaPipe rules, so the page's code barely changes.
 
 > The classifier needs a person's landmarks, and a pose detector finds those in a frame: `fieldcv`

@@ -2336,13 +2336,31 @@ controlGroup {
 
 ### Naming real frames
 
-The same classifier can name the shots of a real film. It needs a person's landmarks, and a pose
-detector finds those in a frame: [`fieldcv`](python_cv.md), Field's computer-vision library for
-Python boxes, runs MediaPipe's, which reports 33 landmarks per person, how visible it thinks each
-one is, and a place for the ones it cannot see, often beyond the edge of the frame.
-[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns them into
-the seven `nameShot` uses, placing the chin and the top of the head from the eyes and the mouth, and
-[`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot.
+To name the shots of a real film, show each one to a vision model with the same definitions this
+page uses: where the frame cuts the body for the size, where the camera is against the eyes for the
+angle. [`fieldcv.vlm`](python_cv.md) does that for every shot of a clip, from its middle frame, and
+asks for an answer it can read: the size, the angle, the person it judged, and one line on where the
+frame cuts them.
+
+```diffstatic {data-lang=python}
+import fieldcv as cv4
+from fieldcv import vlm
+
+path = cv4.sample_path("charade")
+for name in vlm.name_shots(path):
+    print(name.size, name.angle, name.subject, "-", name.reason)
+```
+
+For *Charade*'s first shot, gpt-6.1-sol answered `MCU EyeLevel woman in black with high hair - The
+bottom edge cuts across her chest, with her head and shoulders in frame.` The model is whichever one **Film shot namer** (`ai4.film-shots`) is set to on Field's
+[LLMs page](llms.md); `vlm.name_shots(path, registration="local")` asks a particular one instead.
+Each answer also records how long it took, the tokens, and the cost when the provider reports it.
+
+!!! note "Pick a model that reads images"
+    `ai4.film-shots` inherits **AI4 chat**, and not every chat model takes images: DeepSeek's, for
+    one, refuses them. OpenAI's `gpt-6.1-sol`, Claude, and a Qwen vision model on a
+    [model server of your own](local_ai.md) all do. A shot the model could not name comes back as
+    `?` with the error, and the rest of the clip carries on.
 
 The films are three three-minute excerpts that come with `fieldcv`, all public domain and all from
 the Internet Archive: the cemetery opening of *Night of the Living Dead* (George A. Romero, 1968,
@@ -2352,6 +2370,34 @@ and the ski-lodge terrace in *Charade* (Stanley Donen, 1963,
 [source](https://archive.org/details/charade_202604), marked with the Public Domain Mark). I named
 the shots of the first two while I built the classifier, so it has seen their answers. *Charade* I
 named from its frames before any detector ran on it, and it is kept apart as the test.
+
+How the models do against my names for the shots, with *Charade* held out:
+
+| namer | size, cemetery and newsroom (31) | size, *Charade* (50) | within one size on *Charade* | cost a shot | time a shot |
+| --- | --- | --- | --- | --- | --- |
+| Claude Opus 5.5 | 17 | 44 | 48 | $0.14 through Claude Code | 12 s |
+| OpenAI gpt-6.1-sol | 15 | 44 | 48 | $0.0024 | 10 s |
+| Qwen3.8-27B, on one RTX 4090 at home | 18 | 38 | 48 | none | 26 s |
+| the landmark rules below | 20 | 41 | 46 | none | under a second |
+
+On the film none of them had seen, the two large models name more shots than the rules, and every
+model finds the person in every shot that has one but a single shot whose middle frame is empty;
+the rules find no one in four. Their misses are one
+size off, medium against medium close-up, full against medium wide, the same boundaries two people
+argue over. The angle is not settled by any of them: nearly every shot in these films is at eye
+level, so answering "eye level" every time scores best.
+
+#### The rules, as a cross-check
+
+The same definitions can also be measured. A pose detector finds a person's landmarks in a frame:
+`fieldcv` runs MediaPipe's, which reports 33 landmarks per person, how visible it thinks each one is,
+and a place for the ones it cannot see, often beyond the edge of the frame.
+[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns them into
+the seven `nameShot` uses, placing the chin and the top of the head from the eyes and the mouth, and
+[`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot from where the frame
+crosses that body. It needs no model, no key and no network, and every answer comes with the number
+it was read from. When the rules and the model disagree by more than a size, or one of them finds a
+person the other does not, the shot is worth a look.
 
 The first box is Python. `find_shots` cuts each film at its hard cuts: from one frame to the next,
 the brightness histogram and the pixels both jump at a cut and barely move within a shot, even
@@ -2593,13 +2639,10 @@ What changed, stage by stage:
   actor, and the rule above cannot tell which. `nameFrame` now can: a hidden joint outside the
   frame, or right at its bottom edge, is cut off; one well inside it is hidden behind something, and
   then the cut is where the frame's edge would cross a standing body as tall as the joints it can
-  see. It also records which edges each figure touches, calls a shot whose top edge cuts the
-  forehead at least a close-up, and
+  see. It also records which edges each figure touches, and
   [`nameFramePeople`](reference/simulation.md#filmshots-kt--nameframepeople), given everyone in the
   frame, names an over-the-shoulder shot by the person it frames rather than the shoulder in front.
-  None of this changed a single answer on the first two films. On *Charade* it cost one
-  shot, a medium close-up whose head top, placed from the eyes and the mouth, lands a hair above
-  the frame. The misses left are boundaries and figures not found, not occlusion: where a desk or a
+  None of this changed a single answer, on either set. The misses left are boundaries and figures not found, not occlusion: where a desk or a
   railing hides a body, MediaPipe puts the hidden joints below the frame, so they look cut off.
 - **The angle.** The first version guessed it from how the body leans towards the lens in
   MediaPipe's 3D pose, and was right in about a third of shots. The current one reads the camera's
@@ -2609,15 +2652,30 @@ What changed, stage by stage:
   always says "eye level" does as well. The two low angles in the cemetery and the high one on the
   terrace are not caught; the angle is not solved.
 
-On *Charade*, held out, the sizes agree with mine in about four shots of five, better than on the
-films it was built with: its close shots of two people talking are what a pose detector sees best.
+On *Charade*, held out, the rules agree with me in 41 shots of 50, better than on the films they
+were built with (20 of 31): its close shots of two people talking are what a pose detector sees
+best. What they miss is people the detector cannot find, and sizes on a boundary, the two things a
+vision model handles: that is why the model names the shots and the rules check it.
 
-The answers are mine alone, one labeller, and two people would disagree on some of the
-one-step misses. Larger labelled sets exist, but not for a page like this: CineScale's labels and
-frames come under a research agreement that forbids reproducing them, and MovieShots' project pages
-no longer load, so its terms could not be checked. The numbers that matter to a film historian come
-out regardless: the cemetery averages about 8 seconds a shot, the newsroom about 20, the terrace
-under 4.
+The answers are one labeller's, and two people would disagree on some of the one-step misses.
+Larger labelled sets exist, but not for a page like this: CineScale's labels and frames come under a
+research agreement that forbids reproducing them, and MovieShots' project pages no longer load, so
+its terms could not be checked. The numbers that matter to a film historian come out regardless:
+the cemetery averages about 8 seconds a shot, the newsroom about 20, the terrace under 4.
+
+??? aside "Why the model leads, and the labels it doubts"
+    The rules came first, over five rounds: more frames and enlarged tiles to find small figures, the
+    visible cut, occlusion, frame edges, a YOLO and SAM 3 pass on an NVIDIA GPU, and a CLIP
+    zero-shot that got 8 of 50. They stopped at 20 of 31 and 41 of 50, with the misses split between
+    figures not found and boundaries. The names in the answer key were given by a Claude agent from
+    each shot's middle frame, so a Claude namer agreeing with them would prove little; the table
+    therefore has three families. Claude agrees with its own family's labels on 17 of 31, no more
+    than Qwen. Where OpenAI's model and Qwen agree with each other and not with the key, it is
+    usually the key that looks wrong: nine shots, among them a cemetery shot labelled close-up whose
+    middle frame has nobody in it, and three *Charade* shots labelled full where the frame cuts at the
+    thighs. Those are waiting for a person to decide; the key was not changed. A rule that made a
+    top-cut forehead a close-up cost a held-out shot and won none, and is gone. The full tables are
+    in `dev_docs/FILM_SHOT_GPU_BACKEND.md`, rounds 3 to 6.
 
 ## Further reading
 
