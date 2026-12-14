@@ -23,7 +23,11 @@ import afield.graphics.vulkan.device.CommandBuffer
 import afield.graphics.vulkan.targets.RenderTarget
 import afield.graphics.vulkan.util.WindowPointer
 import afield.math.linalg.Rectanglef
+import afield.media.image.BufferCanvas
 import afield.media.image.Img
+import afield.media.image.bufferCanvas
+import afield.runtime.lifecycle.ReleasePolicy
+import afield.runtime.lifecycle.RunScope
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK10
 import org.lwjgl.vulkan.VK13.VK_ACCESS_2_MEMORY_READ_BIT
@@ -453,7 +457,7 @@ class ReactionDiffusionGpu(
     var randomSeed: Long = 1L,
     /** A prefix for buffer and module names, so two engines can share a renderer. */
     val name: String = "rd-" + rule.name.lowercase().replace(Regex("[^a-z0-9]+"), "-"),
-) : Target {
+) : Target, AutoCloseable {
 
     init {
         require(width >= 4 && height >= 4) { "a reaction-diffusion grid is at least 4x4, got ${width}x$height" }
@@ -518,6 +522,7 @@ class ReactionDiffusionGpu(
     private sealed interface HostOp
     private class Upload(val data: FloatArray) : HostOp
     private class Read(val result: CompletableFuture<RdSnapshot>) : HostOp
+    private class Edit(val op: BufferCanvas.() -> Unit) : HostOp
 
     private val hostOps = ConcurrentLinkedQueue<HostOp>()
     private var idleFrames = 0
@@ -539,6 +544,7 @@ class ReactionDiffusionGpu(
         stateB.mapAndWrite { put(0, start, 0, start.size) }
         counter.mapAndWrite_ints { put(0, 0) }
         stepModule.current.meshes["$name-steps"] = computeTask { inside, cmd, push -> record(inside, cmd, push) }
+        RunScope.current()?.own(this, ReleasePolicy.ACCUMULATING)
     }
 
     /** The index of parameter [param], failing with the list of names if there is none. */
@@ -607,6 +613,17 @@ class ReactionDiffusionGpu(
     fun reset(seed: Long = randomSeed) {
         randomSeed = seed
         hostOps += Upload(startingState())
+    }
+
+    /**
+     * Edits the live state with a [BufferCanvas] over the engine's own buffer: four floats per cell,
+     * field `i` in channel `i`, wrapping like the grid. The edit is queued; the next frame pauses
+     * stepping until the GPU is done with both buffers, runs [op] on a canvas over the mapped
+     * memory the shader reads, copies the result into the other half, and steps on from it. Brush
+     * values are per field, as in `edit { paint(x, y, radius = 5.0, value = floatArrayOf(0.5f, 0.25f)) }`.
+     */
+    fun edit(op: BufferCanvas.() -> Unit) {
+        hostOps += Edit(op)
     }
 
     /** Writes [data], four floats per cell, as the state, pausing for the GPU to finish first. */
@@ -682,6 +699,7 @@ class ReactionDiffusionGpu(
             require(tile.size == 4) { "a tile is x, y, w, h" }
             this.tile = tile
         }
+        check(!closed) { "$name was closed (its box ran again); make a new engine" }
         renderer.computeList.others["$name-simulation"] = this
         if (!withDraw) return null
         val draw = Module(
@@ -705,16 +723,53 @@ class ReactionDiffusionGpu(
             push.bind("tileH") { this@ReactionDiffusionGpu.tile[3].toFloat() }
         }
         renderTarget += "$name-draw" to draw
+        draws += renderTarget to draw
         return draw
     }
 
-    /** Takes the stepping (and the draw, if it was installed into [renderTarget]) back out. */
+    private val draws = ArrayList<Pair<RenderTarget, ModulePointer>>()
+
+    /**
+     * Takes the stepping (and the draw, if it was installed into [renderTarget]) back out. Only this
+     * engine's own registrations: a newer engine installed under the same name stays.
+     */
     fun removeFrom(renderTarget: RenderTarget = renderer.renderList) {
-        renderer.computeList.others.remove("$name-simulation")
-        renderTarget.modules.remove("$name-draw")
+        renderer.computeList.others.remove("$name-simulation", this)
+        draws.filter { it.first === renderTarget }.forEach { (t, d) -> t.modules.remove("$name-draw", d) }
+    }
+
+    @Volatile
+    private var closed = false
+
+    /** True once [close] has released this engine's GPU resources. */
+    val isClosed: Boolean get() = closed
+
+    /**
+     * Takes this engine out of the renderer and releases its buffers and pipelines, through the
+     * renderer's retirement queue, so a frame still in flight finds them valid.
+     *
+     * An engine made while a box runs is owned by that run ([ReleasePolicy.ACCUMULATING]): the
+     * box's next run closes it once that run has executed, and deleting the box closes it too, so
+     * re-running a box does not leave two state buffers behind each time. Make it inside
+     * `once.x { }` to keep one across runs. Removal checks identity, so a newer engine registered
+     * under the same [name] by the run that replaced this one is left alone.
+     */
+    override fun close() {
+        if (closed) return
+        closed = true
+        hostOps.clear()
+        removeFrom()
+        for ((t, d) in draws) {
+            t.modules.remove("$name-draw", d)
+            d.current.cleanup()
+        }
+        draws.clear()
+        stepModule.current.cleanup()
+        for (g in [stateA, stateB, counter]) g.buffers.forEach { it.cleanup() }
     }
 
     override fun render(command: CommandBuffer, index: Int) {
+        if (closed) return
         stepModule.render(command, Rectanglef(0f, 0f, 0f, 0f))
     }
 
@@ -735,6 +790,14 @@ class ReactionDiffusionGpu(
                         stateB.mapAndWrite { put(0, op.data, 0, op.data.size) }
                     }
                     is Read -> op.result.complete(readUnsynchronized())
+                    is Edit -> {
+                        val copy = FloatArray(width * height * 4)
+                        stateA.mapAndWrite {
+                            bufferCanvas(this, width = width, channels = 4, height = height, wrapX = true, wrapY = true).(op.op)()
+                            get(0, copy, 0, copy.size)
+                        }
+                        stateB.mapAndWrite { put(0, copy, 0, copy.size) }
+                    }
                 }
             }
         }
@@ -1205,4 +1268,277 @@ suspend fun Frames.rdSearch(
 fun rdClear(renderer: Renderer = fromContext()) {
     renderer.computeList.others.keys.filter { it.startsWith("rd-") }.forEach { renderer.computeList.others.remove(it) }
     renderer.renderList.modules.keys.filter { it.startsWith("rd-") }.forEach { renderer.renderList.modules.remove(it) }
+}
+
+/**
+ * The CPU reference for any [RdRule]: the same explicit-Euler step the GPU engine takes, cell for
+ * cell, in single precision, from the same declaration.
+ *
+ * The rule's rate expressions are GLSL, and this reads them: [compileRdExpression] parses the
+ * subset the catalogue uses (numbers, `+ - * /`, unary minus, parentheses, field names, `lap_`
+ * names, parameter names, and the functions `min max abs sqrt exp log pow tanh sin cos atan clamp
+ * mix`) into a tree evaluated in `Float`. The Laplacian ([RdStencil]), the torus, the clamps, the
+ * stamp and the zeroing of a blown-up cell follow the generated shader line by line, so a rule
+ * added to the catalogue is checked against the CPU with no second implementation to write. A
+ * rate using GLSL beyond that subset fails here by name, at construction.
+ *
+ * The state has the engine's layout, four floats per cell, so [ReactionDiffusionGpu.upload] and
+ * [ReactionDiffusionGpu.readUnsynchronized] exchange it directly. For Gray–Scott this agrees with
+ * `GrayScottState.step` to rounding (the smoke test checks both).
+ */
+class RdCpuStepper(
+    /** The rule to run. */
+    val rule: RdRule,
+    /** Grid width in cells. */
+    val width: Int,
+    /** Grid height in cells. */
+    val height: Int,
+) {
+    init {
+        require(width >= 4 && height >= 4) { "a reaction-diffusion grid is at least 4x4, got ${width}x$height" }
+    }
+
+    /** The live parameter values, in [RdRule.params] order. */
+    val params: DoubleArray = rule.defaults()
+
+    /** The timestep, the rule's own unless changed. */
+    var dt: Double = rule.dt
+
+    /** The state, four floats per cell, row-major from the top-left. */
+    var state: FloatArray = FloatArray(width * height * 4)
+        private set
+
+    private var next = FloatArray(width * height * 4)
+
+    /** Steps taken since construction or the last [load]. */
+    var steps: Long = 0L
+        private set
+
+    private val names: List<String> = rule.fields + rule.fields.map { "lap_$it" } + rule.params.map { it.name }
+    private val rates: List<RdExpression> = rule.rates.mapIndexed { i, r ->
+        try {
+            compileRdExpression(r, names)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("${rule.name}, rate of ${rule.fields[i]}: ${e.message}", e)
+        }
+    }
+
+    /** Sets parameter [param]. */
+    operator fun set(param: String, value: Double) {
+        val i = rule.params.indexOfFirst { it.name == param }
+        require(i >= 0) { "${rule.name} has no parameter '$param'; it has ${rule.params.map { it.name }}" }
+        params[i] = value
+    }
+
+    /** Replaces the state with [data], four floats per cell, and zeroes [steps]. */
+    fun load(data: FloatArray): RdCpuStepper {
+        require(data.size == width * height * 4) { "load needs ${width * height * 4} floats, got ${data.size}" }
+        state = data.copyOf()
+        steps = 0L
+        return this
+    }
+
+    /** The field [index] as a one-channel [Img], as [RdSnapshot.field] reads the GPU's. */
+    fun field(index: Int = rule.primaryField): Img = snapshot().field(index)
+
+    /** The state as an [RdSnapshot], for `morphology()` and the like. */
+    fun snapshot(): RdSnapshot = RdSnapshot(rule, width, height, state.copyOf(), steps)
+
+    /**
+     * Takes [n] steps. A stamp given here is applied after the first, as the engine applies a queued
+     * stamp after the first substep of a frame.
+     */
+    fun step(n: Int = 1, stampX: Double? = null, stampY: Double? = null, stampRadius: Double = 6.0): RdCpuStepper {
+        require(n >= 0) { "steps must be >= 0, got $n" }
+        val vars = FloatArray(names.size)
+        val nf = rule.fields.size
+        val p = FloatArray(params.size) { params[it].toFloat() }
+        val dtf = dt.toFloat()
+        val c = FloatArray(4)
+        val lap = FloatArray(4)
+        val out = FloatArray(4)
+        for (s in 0 until n) {
+            val src = state
+            val dst = next
+            for (y in 0 until height) for (x in 0 until width) {
+                val i = (y * width + x) * 4
+                laplacian(src, x, y, c, lap)
+                for (f in 0 until nf) {
+                    vars[f] = c[f]
+                    vars[nf + f] = lap[f]
+                }
+                for (k in p.indices) vars[2 * nf + k] = p[k]
+                for (f in 0 until 4) out[f] = c[f]
+                for (f in 0 until nf) out[f] = c[f] + dtf * rates[f].eval(vars)
+                for (f in 0 until nf) {
+                    val r = rule.clamp[f] ?: continue
+                    out[f] = out[f].coerceIn(r.start.toFloat(), r.endInclusive.toFloat())
+                }
+                if (s == 0 && stampX != null && stampY != null) applyStamp(x, y, stampX.toFloat(), stampY.toFloat(), stampRadius.toFloat(), out)
+                if (out.any { it.isNaN() || it.isInfinite() }) out.fill(0f)
+                for (f in 0 until 4) dst[i + f] = out[f]
+            }
+            next = src
+            state = dst
+            steps++
+        }
+        return this
+    }
+
+    private fun at(src: FloatArray, x: Int, y: Int, f: Int): Float =
+        src[(Math.floorMod(y, height) * width + Math.floorMod(x, width)) * 4 + f]
+
+    private fun laplacian(src: FloatArray, x: Int, y: Int, c: FloatArray, lap: FloatArray) {
+        for (f in 0 until 4) {
+            val cc = at(src, x, y, f)
+            c[f] = cc
+            val edges = at(src, x + 1, y, f) + at(src, x - 1, y, f) + at(src, x, y + 1, f) + at(src, x, y - 1, f)
+            lap[f] = when (rule.stencil) {
+                RdStencil.FIVE_POINT -> edges - 4f * cc
+                RdStencil.FIELD -> {
+                    val corners = at(src, x + 1, y + 1, f) + at(src, x - 1, y + 1, f) + at(src, x + 1, y - 1, f) + at(src, x - 1, y - 1, f)
+                    0.2f * edges + 0.05f * corners - cc
+                }
+            }
+        }
+    }
+
+    private fun applyStamp(x: Int, y: Int, sx: Float, sy: Float, radius: Float, n: FloatArray) {
+        var dx = x + 0.5f - sx
+        var dy = y + 0.5f - sy
+        dx -= width * Math.round(dx / width).toFloat()
+        dy -= height * Math.round(dy / height).toFloat()
+        val r2 = dx * dx + dy * dy
+        val R = maxOf(radius, 0.5f)
+        val rr = sqrt(r2)
+        if (rule.stampKind == RdStampKind.DISC && r2 < R * R) {
+            val s = 1f - smooth(0.6f * R, R, rr)
+            for (f in 0 until 4) n[f] = n[f] + (rule.stamp.getOrElse(f) { 0.0 }.toFloat() - n[f]) * s
+        } else if (rule.stampKind == RdStampKind.VORTEX && r2 < 9f * R * R) {
+            val m = tanh(rr / R)
+            val th = atan2(dy, dx)
+            val s = 1f - smooth(2f * R, 3f * R, rr)
+            n[0] = n[0] + (m * cos(th) - n[0]) * s
+            n[1] = n[1] + (m * sin(th) - n[1]) * s
+        }
+    }
+
+    private fun smooth(e0: Float, e1: Float, v: Float): Float {
+        val t = ((v - e0) / (e1 - e0)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}
+
+/** A compiled rate expression: evaluated against variable values in the order its names were given. */
+fun interface RdExpression {
+    /** The value, with [vars] in the order of the names [compileRdExpression] was given. */
+    fun eval(vars: FloatArray): Float
+}
+
+/**
+ * Parses [source], a GLSL scalar expression in the subset [RdCpuStepper] documents, into an
+ * [RdExpression] over [names]. Fails with the position and what it found on anything outside it.
+ */
+fun compileRdExpression(source: String, names: List<String>): RdExpression = RdExpressionParser(source, names).parse()
+
+private class RdExpressionParser(val src: String, val names: List<String>) {
+    var pos = 0
+
+    fun parse(): RdExpression {
+        val e = sum()
+        skip()
+        require(pos == src.length) { "unexpected '${src.substring(pos)}' at $pos in \"$src\"" }
+        return e
+    }
+
+    fun skip() { while (pos < src.length && src[pos].isWhitespace()) pos++ }
+
+    fun eat(c: Char): Boolean {
+        skip()
+        if (pos < src.length && src[pos] == c) { pos++; return true }
+        return false
+    }
+
+    fun sum(): RdExpression {
+        var e = product()
+        while (true) {
+            val l = e
+            e = when {
+                eat('+') -> product().let { r -> RdExpression { v -> l.eval(v) + r.eval(v) } }
+                eat('-') -> product().let { r -> RdExpression { v -> l.eval(v) - r.eval(v) } }
+                else -> return e
+            }
+        }
+    }
+
+    fun product(): RdExpression {
+        var e = unary()
+        while (true) {
+            val l = e
+            e = when {
+                eat('*') -> unary().let { r -> RdExpression { v -> l.eval(v) * r.eval(v) } }
+                eat('/') -> unary().let { r -> RdExpression { v -> l.eval(v) / r.eval(v) } }
+                else -> return e
+            }
+        }
+    }
+
+    fun unary(): RdExpression {
+        if (eat('-')) { val e = unary(); return RdExpression { v -> -e.eval(v) } }
+        if (eat('+')) return unary()
+        return primary()
+    }
+
+    fun primary(): RdExpression {
+        skip()
+        require(pos < src.length) { "expression ends early in \"$src\"" }
+        if (eat('(')) {
+            val e = sum()
+            require(eat(')')) { "missing ')' at $pos in \"$src\"" }
+            return e
+        }
+        val ch = src[pos]
+        if (ch.isDigit() || ch == '.') {
+            val m = Regex("""\d*\.?\d*([eE][-+]?\d+)?""").find(src, pos)!!
+            pos += m.value.length
+            val k = m.value.toFloat()
+            return RdExpression { k }
+        }
+        require(ch.isLetter() || ch == '_') { "unexpected '$ch' at $pos in \"$src\"" }
+        val start = pos
+        while (pos < src.length && (src[pos].isLetterOrDigit() || src[pos] == '_')) pos++
+        val id = src.substring(start, pos)
+        if (eat('(')) {
+            val args = ArrayList<RdExpression>()
+            if (!eat(')')) {
+                do args += sum() while (eat(','))
+                require(eat(')')) { "missing ')' after the arguments of $id at $pos in \"$src\"" }
+            }
+            return function(id, args)
+        }
+        val slot = names.indexOf(id)
+        require(slot >= 0) { "unknown name '$id' in \"$src\"; known: $names" }
+        return RdExpression { v -> v[slot] }
+    }
+
+    fun function(id: String, a: List<RdExpression>): RdExpression {
+        fun arity(n: Int) = require(a.size == n) { "$id takes $n arguments, got ${a.size} in \"$src\"" }
+        return when (id) {
+            "min" -> { arity(2); RdExpression { v -> min(a[0].eval(v), a[1].eval(v)) } }
+            "max" -> { arity(2); RdExpression { v -> maxOf(a[0].eval(v), a[1].eval(v)) } }
+            "abs" -> { arity(1); RdExpression { v -> kotlin.math.abs(a[0].eval(v)) } }
+            "sqrt" -> { arity(1); RdExpression { v -> sqrt(a[0].eval(v)) } }
+            "exp" -> { arity(1); RdExpression { v -> kotlin.math.exp(a[0].eval(v)) } }
+            "log" -> { arity(1); RdExpression { v -> kotlin.math.ln(a[0].eval(v)) } }
+            "pow" -> { arity(2); RdExpression { v -> Math.pow(a[0].eval(v).toDouble(), a[1].eval(v).toDouble()).toFloat() } }
+            "tanh" -> { arity(1); RdExpression { v -> tanh(a[0].eval(v)) } }
+            "sin" -> { arity(1); RdExpression { v -> sin(a[0].eval(v)) } }
+            "cos" -> { arity(1); RdExpression { v -> cos(a[0].eval(v)) } }
+            "atan" -> if (a.size == 2) RdExpression { v -> atan2(a[0].eval(v), a[1].eval(v)) }
+                else { arity(1); RdExpression { v -> kotlin.math.atan(a[0].eval(v)) } }
+            "clamp" -> { arity(3); RdExpression { v -> a[0].eval(v).coerceIn(a[1].eval(v), a[2].eval(v)) } }
+            "mix" -> { arity(3); RdExpression { v -> val x = a[0].eval(v); x + (a[1].eval(v) - x) * a[2].eval(v) } }
+            else -> throw IllegalArgumentException("function '$id' is outside the subset RdCpuStepper reads, in \"$src\"")
+        }
+    }
 }
