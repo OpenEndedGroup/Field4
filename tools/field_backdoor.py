@@ -2521,11 +2521,27 @@ class FieldBackdoor:
                 payload = dict(payload)
                 payload["operationSuccess"] = bool(payload.get("success"))
                 payload["executionErrors"] = problems
-                payload["errors"] = list(dict.fromkeys([*(payload.get("errors") or []), *problems]))
+                server_errors = [str(e) for e in payload.get("errors") or []]
+                # The server's verdict line quotes the box's diagnostic ("uid/code:1 [rev]: text");
+                # the same failure echoed as an output line is one error, not two.
+                fresh = [p for p in problems if not any(p in e for e in server_errors)]
+                payload["errors"] = list(dict.fromkeys([*server_errors, *fresh]))
                 payload["error"] = "\n".join(problems)
                 if fail_on_error:
                     payload["success"] = False
-                    payload["message"] = f"{payload.get('message', '')} Execution failed: {problems[0]}".strip()
+                    # The server's summary counted only operation failures; reviewers read its
+                    # `errors=N`, so it must agree with the `errors` list it sits beside.
+                    summary = re.sub(
+                        r"\berrors=\d+", f"errors={len(payload['errors'])}", str(payload.get("message", "")), count=1
+                    )
+                    first_uid = next(
+                        (str(line.get("uid")) for line in output
+                         if isinstance(line, dict) and line.get("uid") and str(line.get("html", "")).strip()
+                         and line.get("kind") in ("error", "err")),
+                        "",
+                    )
+                    where = f" in box {first_uid}" if first_uid and first_uid not in problems[0] else ""
+                    payload["message"] = f"{summary} Execution failed{where}: {problems[0]}".strip()
                 else:
                     payload["executionErrorsIgnored"] = True
         return payload
