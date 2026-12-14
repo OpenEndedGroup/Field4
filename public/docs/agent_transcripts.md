@@ -307,6 +307,15 @@ residual and energy gap against wall-clock time. See
 
 [Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_solvers/metadata.edn)
 
+### implicit_cloth_drape
+
+**An implicit-Euler `Cloth` you can pick up.** A 20 × 20 sheet, stepped by implicit Euler through
+`cloth.useImplicit(ball, floor)`, drops onto a sphere and a floor whose contact and friction are
+terms of the minimised energy. Drag the drawing to pick up the nearest node. See
+[Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
+
+[Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_drape/metadata.edn)
+
 ### physical_piano
 
 A physically modelled grand piano, ported from [coopiano](https://github.com/peterc/coopiano).
