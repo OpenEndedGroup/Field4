@@ -4,7 +4,7 @@ import kotlinx.serialization.json.*
 
 // The shots the Python box found, read back from where it left them.
 val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
-val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
+val films = Json.parseToJsonElement(file.readText()).jsonObject["films"]!!.jsonArray.map { it.jsonObject }
 fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
 fun JsonElement.values() = jsonArray.map { it.jsonPrimitive.double }
 fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.doubleOrNull

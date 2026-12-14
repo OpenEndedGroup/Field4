@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 3 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 4 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole" "mainLanguage"]}
 ```
 
 ## 1. python
@@ -19,7 +19,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="fsc_name" index="1" -->
 
 ```edn [field-box id="fsc_name" role="properties"]
-{"id" "fsc_name" "index" 1 "name" "name shots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "name shots" "_tombstone" false "frame" #afield/rect [300.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_name_code_.kt" "lines" 260 "characters" 8829 "sha256" "0d88630987ca3bf0b6c7204ac18c1f44515e29f8697a79ed2efee216f59dc6f6"}]}
+{"id" "fsc_name" "index" 1 "name" "name shots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "name shots" "_tombstone" false "frame" #afield/rect [300.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_name_code_.kt" "lines" 260 "characters" 8851 "sha256" "ce8d4d9ddca137bb403ec9b142511bead21a1581737bc3f834394fd6ffc5d3b9"}]}
 ```
 
 ```kotlin [field-property box="fsc_name" name="code" path="fsc_name_code_.kt"]
@@ -29,7 +29,7 @@ import kotlinx.serialization.json.*
 
 // The shots the Python box found, read back from where it left them.
 val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
-val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
+val films = Json.parseToJsonElement(file.readText()).jsonObject["films"]!!.jsonArray.map { it.jsonObject }
 fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
 fun JsonElement.values() = jsonArray.map { it.jsonPrimitive.double }
 fun JsonObject.number(key: String) = this[key]?.jsonPrimitive?.doubleOrNull
@@ -285,12 +285,107 @@ markdown(
 )
 ```
 
-## 3. find shots
+## 3. label shots
 
-<!-- field-box id="fsc_find" index="2" -->
+<!-- field-box id="fsc_label" index="2" -->
+
+```edn [field-box id="fsc_label" role="properties"]
+{"id" "fsc_label" "index" 2 "name" "label shots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "label shots" "_tombstone" false "frame" #afield/rect [560.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_label_code_.kt" "lines" 84 "characters" 3110 "sha256" "a36d90e8a9aa63dbe21e454206d577cd9bbbea2c0d832ebaac0600bec94618b8"}]}
+```
+
+```kotlin [field-property box="fsc_label" name="code" path="fsc_label_code_.kt"]
+import java.io.File
+import kotlinx.serialization.json.*
+
+/*
+Name the shots yourself: each shot's frame, a button per size and per angle. Every click is saved
+to shot_labels_mine.json beside the films, in the same shape as shot_labels.json, so your names can
+stand in for mine as the answer key.
+*/
+val found =
+    Json.parseToJsonElement(File(System.getProperty("java.io.tmpdir"), "field_film_shots.json").readText()).jsonObject
+val films = found["films"]!!.jsonArray.map { it.jsonObject }
+val saved = File(found["labels"]!!.jsonPrimitive.content)
+val shots = films.flatMap { f -> f["shots"]!!.jsonArray.indices.map { f["name"]!!.jsonPrimitive.content to it } }
+val sizes = listOf("EW", "W", "F", "MW", "M", "MCU", "CU", "ECU", "-")
+val angles = listOf("High", "EyeLevel", "Low", "-")
+
+// What is already saved: film -> size list and angle list, "?" where a shot is not named yet.
+val mine = films.associate { f ->
+    val name = f["name"]!!.jsonPrimitive.content
+    val n = f["shots"]!!.jsonArray.size
+    val old =
+        if (saved.exists())
+            Json.parseToJsonElement(saved.readText()).jsonObject["films"]?.jsonObject?.get(name)?.jsonObject
+        else null
+    fun column(key: String) =
+        MutableList(n) { k -> old?.get(key)?.jsonArray?.getOrNull(k)?.jsonPrimitive?.content ?: "?" }
+    name to mapOf("size" to column("size"), "angle" to column("angle"))
+}
+var at = shots.indexOfFirst { (f, k) -> mine.getValue(f).getValue("size")[k] == "?" }.coerceAtLeast(0)
+
+fun save() {
+    val films = mine.mapValues { (_, c) -> JsonObject(c.mapValues { (_, v) -> JsonArray(v.map(::JsonPrimitive)) }) }
+    saved.writeText(
+        JsonObject(mapOf("labeller" to JsonPrimitive("named in Field's label shots box"), "films" to JsonObject(films)))
+            .toString(),
+    )
+}
+
+fun show() {
+    val (film, k) = shots[at]
+    val shot = films.first { it["name"]!!.jsonPrimitive.content == film }["shots"]!!.jsonArray[k].jsonObject
+    val c = mine.getValue(film)
+    val done = shots.count { (f, i) -> mine.getValue(f).getValue("size")[i] != "?" }
+    display(
+        "shot",
+        "<img src='data:image/jpeg;base64,${shot["frame"]!!.jsonPrimitive.content}' style='width:480px'>" +
+            "<div>$film shot ${k + 1}: size <b>${c.getValue("size")[k]}</b>, angle <b>${c.getValue("angle")[k]}</b>" +
+            " ($done of ${shots.size} named)</div>",
+    )
+}
+
+controlGroup(columns = 4) {
+    for (s in sizes) button(s) { down ->
+        if (down) {
+            val (f, k) = shots[at]
+            mine.getValue(f).getValue("size")[k] = s
+            save()
+            show()
+        }
+    }
+}
+controlGroup(columns = 4) {
+    for (a in angles) button(a) { down ->
+        if (down) {
+            val (f, k) = shots[at]
+            mine.getValue(f).getValue("angle")[k] = a
+            save()
+            show()
+        }
+    }
+    button("back") { down ->
+        if (down) {
+            at = (at - 1 + shots.size) % shots.size
+            show()
+        }
+    }
+    button("next") { down ->
+        if (down) {
+            at = (at + 1) % shots.size
+            show()
+        }
+    }
+}
+show()
+```
+
+## 4. find shots
+
+<!-- field-box id="fsc_find" index="3" -->
 
 ```edn [field-box id="fsc_find" role="properties"]
-{"id" "fsc_find" "index" 2 "name" "find shots" "parents" ["root" "fsc_python"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "fsc_python"} "name" "find shots" "_tombstone" false "frame" #afield/rect [40.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_find_code_.kt" "lines" 44 "characters" 2120 "sha256" "1f71214cf5929059ac41e201f14548736850ec5b7ec2642ac08be471264a42f9"}]}
+{"id" "fsc_find" "index" 3 "name" "find shots" "parents" ["root" "fsc_python"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root" #afield/box "fsc_python"} "name" "find shots" "_tombstone" false "frame" #afield/rect [40.0 300.0 220.0 60.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "fsc_find_code_.kt" "lines" 52 "characters" 2884 "sha256" "c550894c40b1267099f5937223e0c64da25ca64132ea7b959de7426856d21307"}]}
 ```
 
 ```kotlin [field-property box="fsc_find" name="code" path="fsc_find_code_.kt"]
@@ -318,13 +413,18 @@ for name, title in films:
     path = cv4.sample_path(name)
     shots = cv4.find_shots(path)                                         # split at hard cuts
     first = cv4.shot_people(path, shots, samples=5, fallbacks=False)    # the first version
-    found = cv4.shot_people(path, shots)                                 # more frames, tiles, face, lines
+    if cv4.gpu.available():  # an NVIDIA GPU and the cv-gpu group: YOLO looks again where mediapipe finds no one
+        found = cv4.gpu.shot_people(path, shots)
+    else:
+        found = cv4.shot_people(path, shots)                             # more frames, tiles, face, lines
     rows = []
     for f, before in zip(found, first):
         thumb = cv2.resize(f.image, (160, 120), interpolation=cv2.INTER_AREA)
         jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 75])[1]).decode()
+        still = cv2.resize(f.image, (480, round(480 * f.image.shape[0] / f.image.shape[1])), interpolation=cv2.INTER_AREA)
+        frame = base64.b64encode(cv2.imencode(".jpg", still, [cv2.IMWRITE_JPEG_QUALITY, 85])[1]).decode()
         rows.append(dict(
-            start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg,
+            start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg, frame=frame,
             before=people(before), people=people(f), tiled=f.tiled,
             # Angle cues: the camera's tilt only when six or more upright lines agreed on it.
             camera=f.camera_pitch if f.pitch_lines >= 6 else None,
@@ -333,10 +433,13 @@ for name, title in films:
     out.append(dict(name=name, title=title, shots=rows))
     summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}"
                    f" (first version {sum(1 for r in rows if r['before'])})")
+summary.append("people found with " + ("mediapipe, and YOLO on the GPU where it finds no one" if cv4.gpu.available() else "mediapipe"))
 
 # The Kotlin box beside this one reads the shots from here.
+# The labelling box saves your names for the shots beside the films, in shot_labels_mine.json.
+labels = os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels_mine.json")
 with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as file:
-    json.dump(out, file)
+    json.dump(dict(films=out, labels=labels), file)
 print("\n".join(summary))
 ```
 
