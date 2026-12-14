@@ -1100,6 +1100,9 @@ object DemoTranscriptExecSmokeTest {
         // fieldcv click-to-track: the Python cells need JEP plus the optional cv and track groups
         // (torch, transformers) and model weights; the Kotlin graphics boxes are compiled.
         "fieldcv_segment_tracking",
+        // Film shot classifier: the Python cell needs JEP plus the optional cv group; the Kotlin box reads
+        // what the cell wrote, so it is compiled. Both boxes were run through the backdoor on 2026-12-14.
+        "film_shot_classifier",
         // Pure Data: the Kotlin boxes need libpd built to run, which the build does not own, so their
         // Kotlin is compiled; the three Pd boxes are a guest language and skipped, as Python's are.
         "pure_data_demo",

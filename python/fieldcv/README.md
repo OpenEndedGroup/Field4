@@ -54,7 +54,7 @@ the pipeline instead of starting a second one.
 | `Lines()` | `segments` (N, 2, 2) |
 | `Circles()` | `circles` (N, 3): cx, cy, r |
 | `Face()` | `faces` (F, 478, 3) |
-| `Pose(model="heavy" or "lite")` | `poses` (P, 33, 3), `visibility` (P, 33) |
+| `Pose(model="heavy" or "lite")` | `poses` (P, 33, 3), `visibility` (P, 33), `world_poses` (P, 33, 3) in metres |
 | `Hands(max_hands=2)` | `hands` (H, 21, 3), `handedness` |
 | `Segment()` + `seg.add(point=(x, y))` | `ids`, `masks` (N, H, W), `contours`, `outlines`, `bboxes` (N, 4), `areas` |
 

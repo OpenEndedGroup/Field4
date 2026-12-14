@@ -15,6 +15,7 @@ from .detectors import (Background, Circles, Detector, Face, Flow, Hands, Lines,
                         contours_of, edges)
 from .pipeline import Pipeline
 from .segment import Segment
+from .shots import Shot, ShotPeople, find_shots, shot_people
 from .samples import SAMPLES, sample, sample_path
 from .sources import Arrays, Camera, Frame, Images, Source, Video, open_source
 from .util import jsonable
@@ -22,5 +23,5 @@ from .util import jsonable
 __all__ = [
     "Arrays", "Background", "Camera", "Circles", "Detector", "Face", "Flow", "Frame", "Hands", "Images",
     "Lines", "LumaKey", "Pipeline", "Pose", "Segment", "Source", "Tracks", "Video", "contours_of", "edges", "jsonable",
-    "open_source", "SAMPLES", "sample", "sample_path",
+    "open_source", "SAMPLES", "sample", "sample_path", "Shot", "ShotPeople", "find_shots", "shot_people",
 ]

@@ -135,6 +135,26 @@ class Shapes(unittest.TestCase):
 
 
 @unittest.skipIf(MISSING, MISSING or "")
+class Shots(unittest.TestCase):
+    def test_cuts_are_found_and_a_pan_is_not_one(self):
+        """Three shots of 30 frames: a pan across stripes, then a jump to a dark frame, then a bright one."""
+        rng = np.random.default_rng(1)
+        stripes = np.tile((np.arange(4 * W) // 32 % 2 * 200 + 20).astype(np.uint8), (H, 1))
+        frames = [cv2.cvtColor(stripes[:, 2 * i:2 * i + W], cv2.COLOR_GRAY2BGR) for i in range(30)]
+        frames += [np.full((H, W, 3), 40, np.uint8) + rng.integers(0, 6, (H, W, 3), dtype=np.uint8) for _ in range(30)]
+        frames += [np.full((H, W, 3), 210, np.uint8) + rng.integers(0, 6, (H, W, 3), dtype=np.uint8) for _ in range(30)]
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/three.avi"
+            writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 24, (W, H))
+            for f in frames:
+                writer.write(f)
+            writer.release()
+            shots = cv4.find_shots(path)
+        self.assertEqual([s.start for s in shots], [0, 30, 60])
+        self.assertAlmostEqual(shots[1].seconds, 30 / 24, places=3)
+
+
+@unittest.skipIf(MISSING, MISSING or "")
 class Sources(unittest.TestCase):
     def test_images_are_sorted_and_timed_by_fps(self):
         with tempfile.TemporaryDirectory() as d:

@@ -129,4 +129,24 @@ class FilmShotsTest {
         val muybridge = poseLandmarkHeights(pose(0.22, 0.21, 0.23, 0.27, 0.47, 0.64, 0.81, 0.84))
         assertEquals(ShotSize.Full, shotSizeInFrame(muybridge))
     }
+
+    @Test
+    fun aStillsAngleComesFromHowTheBodyLeans() {
+        // An upright body: shoulders 0.5 m above the hips. Leaning its top 0.2 m towards the camera reads as a camera above.
+        fun world(lean: Double) = List(33) { i ->
+            when (i) {
+                11, 12 -> doubleArrayOf(0.0, -0.5, -lean)
+                else -> doubleArrayOf(0.0, 0.0, 0.0)
+            }
+        }
+        val pose = List(33) { i ->
+            val y = when (i) { in 1..6 -> 0.2; 9, 10 -> 0.25; 11, 12 -> 0.35; 23, 24 -> 0.7; 25, 26 -> 0.85; else -> if (i >= 27) 1.3 else 0.22 }
+            doubleArrayOf(0.5, y)
+        }
+        assertEquals(ShotAngle.EyeLevel, nameFrame(pose, world(0.0))!!.angle)
+        assertEquals(ShotAngle.High, nameFrame(pose, world(0.2))!!.angle)
+        assertEquals(ShotAngle.Low, nameFrame(pose, world(-0.2))!!.angle)
+        assertNull(nameFrame(pose)!!.angle)
+        assertEquals(ShotSize.MediumWide, nameFrame(pose)!!.size)
+    }
 }

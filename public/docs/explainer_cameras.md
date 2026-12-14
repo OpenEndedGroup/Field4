@@ -2074,6 +2074,10 @@ one at the end of this part.
 
 ### The dolly zoom
 
+<figure class="field-margin-figure" markdown>
+![The slide “The dolly zoom” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/dolly-zoom.png)
+</figure>
+
 Walk the camera back and zoom in at the same rate and the actor stays the same size while the room
 behind them stretches away. Hitchcock used it for the vertigo in *Vertigo*; it has been called a
 dolly zoom, or a trombone shot, since.
@@ -2092,17 +2096,22 @@ import afield.simulation.optics.*
 
 // A figure between two rows of pillars that run away from the camera.
 val figure = ShotFigure.standing()
-val pillars = [2.0, 5.0, 8.0, 11.0].flatMap { z ->
-    [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
-}
+val pillars =
+    [2.0, 5.0, 8.0, 11.0].flatMap { z ->
+        [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
+    }
 val scene = figure.scene(pillars)
 val chest = 1.3
 
 // The coupling: the lens grows with the distance, so the figure stays the same size in the frame.
 val lensPerMetre = 0.55
 fun camera(distance: Double) = SensorCamera(
-    y = chest, z = -distance, lookY = chest, lookZ = 0.0,
-    sensorDistance = lensPerMetre * distance, apertureDiameter = 0.005,
+    y = chest,
+    z = -distance,
+    lookY = chest,
+    lookZ = 0.0,
+    sensorDistance = lensPerMetre * distance,
+    apertureDiameter = 0.005,
 )
 
 fun label(c: SensorCamera, distance: Double) =
@@ -2110,23 +2119,36 @@ fun label(c: SensorCamera, distance: Double) =
 
 fun draw(distance: Double) {
     val c = camera(distance)
-    display("dolly zoom", c.render(scene, 360, 240, samples = 6).html(width = 540) +
-        "<p style='font:14px sans-serif;margin:6px 0'>" + label(c, distance) + "</p>")
+    display(
+        "dolly zoom",
+        c.render(scene, 330, 220, samples = 6).html(width = 480) +
+            "<p style='font-size:14px;margin:6px 0'>" +
+            label(c, distance) +
+            "</p>",
+    )
 }
 
 draw(3.0)
 slider("camera distance", 1.5, 14.0, step = 0.25, initialValue = 3.0) { draw(it) }
 
 // Four stops along the move, side by side.
-val stops = [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
-    val c = camera(d)
-    "<figure style='margin:0'>" + c.render(scene, 180, 120, samples = 6).html(width = 256) +
-        "<figcaption style='font:12px sans-serif'>" + label(c, d) + "</figcaption></figure>"
-}
+val stops =
+    [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
+        val c = camera(d)
+        "<figure style='margin:0'>" +
+            c.render(scene, 180, 120, samples = 6).html(width = 256) +
+            "<figcaption style='font-size:12px'>" +
+            label(c, d) +
+            "</figcaption></figure>"
+    }
 display("four stops", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>$stops</div>")
 ```
 
 ### Shot sizes
+
+<figure class="field-margin-figure" markdown>
+![The slide “Shot sizes” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/shot-sizes.png)
+</figure>
 
 A shot's size is named by where the bottom of the frame cuts the body. With the feet in, it is a
 wide shot or a full shot, depending on how much of the frame the person fills. Then the cut moves
@@ -2153,11 +2175,18 @@ val eyes = 1.75 * BodyLandmark.Eyes.heightFraction
 // caption is what nameShot calls the picture.
 fun shot(distance: Double, mm: Double, height: Double = eyes): String {
     val camera = SensorCamera(
-        y = height, z = -distance, lookY = height, lookZ = 0.0,
-        sensorDistance = mm / 24, apertureDiameter = 0.005,
+        y = height,
+        z = -distance,
+        lookY = height,
+        lookZ = 0.0,
+        sensorDistance = mm / 24,
+        apertureDiameter = 0.005,
     )
-    return "<figure style='margin:0'>" + camera.render(scene, 210, 140, samples = 8).html(width = 256) +
-        "<figcaption style='font:12px sans-serif'>" + nameShot(camera, figure)?.size?.label + "</figcaption></figure>"
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        nameShot(camera, figure)?.size?.label +
+        "</figcaption></figure>"
 }
 
 val strip = [
@@ -2170,10 +2199,17 @@ val strip = [
     shot(2.0, 150.0),
     shot(1.0, 150.0),
 ]
-display("shot sizes", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>")
+display(
+    "shot sizes",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
 ```
 
 ### Camera angles
+
+<figure class="field-margin-figure" markdown>
+![The slide “Camera angles” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/camera-angles.png)
+</figure>
 
 The angle is where the camera stands relative to the subject's eyes. Within about ten degrees of
 them is *eye level*, the neutral choice. Above, looking down, is a *high angle*, which tends to make
@@ -2200,20 +2236,36 @@ fun shot(elevation: Double, roll: Double = 0.0): String {
     val e = elevation * PI / 180
     val r = if (e < 0) min(3.0, (eyes[1] - 0.05) / -sin(e)) else 3.0
     val camera = SensorCamera(
-        y = eyes[1] + r * sin(e), z = -r * cos(e) - 0.001, lookY = 1.25, lookZ = 0.0,
-        sensorDistance = 1.0, apertureDiameter = 0.005, rollDegrees = roll,
+        y = eyes[1] + r * sin(e),
+        z = -r * cos(e) - 0.001,
+        lookY = 1.25,
+        lookZ = 0.0,
+        sensorDistance = 1.0,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
     )
     val name = nameShot(camera, figure)!!
-    return "<figure style='margin:0'>" + camera.render(scene, 210, 140, samples = 8).html(width = 256) +
-        "<figcaption style='font:12px sans-serif'>" + name.angle.label + (if (name.dutch) ", Dutch" else "") +
-        " (%+.0f°)".format(name.elevation) + "</figcaption></figure>"
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        name.angle.label +
+        (if (name.dutch) ", Dutch" else "") +
+        " (%+.0f°)".format(name.elevation) +
+        "</figcaption></figure>"
 }
 
 val strip = [shot(0.0), shot(30.0), shot(80.0), shot(-30.0), shot(-65.0), shot(0.0, roll = 20.0)]
-display("angles", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>")
+display(
+    "angles",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
 ```
 
 ### Name my shot
+
+<figure class="field-margin-figure" markdown>
+![The slide “Name my shot” in the audience window: its prose on the left and the live figure on the right.](assets/explainer_cameras/slides/name-my-shot.png)
+</figure>
 
 Here the camera is yours. Move it, change the lens, roll it, walk it round the figure, and the name
 underneath changes with it. Aim it away and there is nothing to name.
@@ -2236,13 +2288,21 @@ var aim = 1.3
 fun draw() {
     val a = orbit * PI / 180
     val camera = SensorCamera(
-        x = -distance * sin(a), y = height, z = -distance * cos(a),
-        lookY = aim, lookZ = 0.0,
-        sensorDistance = lens / 24, apertureDiameter = 0.005, rollDegrees = roll,
+        x = -distance * sin(a),
+        y = height,
+        z = -distance * cos(a),
+        lookY = aim,
+        lookZ = 0.0,
+        sensorDistance = lens / 24,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
     )
     val name = nameShot(camera, figure)?.toString() ?: "no subject in frame"
-    display("shot", camera.render(scene, 300, 200, samples = 6).html(width = 540) +
-        "<p style='font:20px sans-serif;margin:8px 0'>$name</p>")
+    display(
+        "shot",
+        camera.render(scene, 300, 200, samples = 6).html(width = 540) +
+            "<p style='font-size:20px;margin:8px 0'>$name</p>",
+    )
 }
 
 draw()
@@ -2276,18 +2336,193 @@ controlGroup {
 
 ### Naming real frames
 
-`nameShot` reads the shot from a handful of landmarks, and only needs their heights in the frame.
-[`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe) takes exactly that: a height for each landmark, 0 at
-the bottom of the frame and 1 at the top, with landmarks off the frame outside that range. A pose
-detector that finds a person's joints in a film still, such as the one in
-[`fieldcv`](agent_transcripts.md#fieldcv_webcam), which reports landmarks
-beyond the frame's edge as well as inside it, supplies those heights directly:
-[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns its 33
-landmarks into the seven `nameShot` uses, placing the chin and the top of the head, which MediaPipe
-does not report, from the eyes and mouth. On the films that come with `fieldcv`, a frame of
-Muybridge's woman dancing comes out a full shot and a frame of the swing in *Ballet mécanique* a
-medium shot. The angle is harder: a still has no camera position, and has to be judged from how the
-body is foreshortened.
+The same classifier can name the shots of a real film. It needs a person's landmarks, and a pose
+detector finds those in a frame: [`fieldcv`](python_cv.md), Field's computer-vision library for
+Python boxes, runs MediaPipe's, which reports 33 landmarks per person, including ones it places
+beyond the edge of the frame. [`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights)
+turns them into the seven `nameShot` uses, placing the chin and the top of the head from the eyes
+and the mouth, and [`nameFrame`](reference/simulation.md#filmshots-kt--nameframe) names the shot.
+
+The films are two three-minute excerpts that come with `fieldcv`, both public domain: the cemetery
+opening of *Night of the Living Dead* (George A. Romero, 1968), from
+[the Internet Archive](https://archive.org/details/night_of_the_living_dead_dvd), and Hildy's return
+to the newsroom in *His Girl Friday* (Howard Hawks, 1940), also from
+[the Internet Archive](https://archive.org/details/his_girl_friday_ipod).
+
+The first box is Python. `find_shots` cuts each film at its hard cuts: from one frame to the next,
+the brightness histogram and the pixels both jump at a cut and barely move within a shot, even
+while the camera pans. `shot_people` then runs the pose detector on five frames from the middle of
+each shot and keeps the one where it found the tallest person, with everyone in it, largest first.
+The box writes what it found to a file for the next box.
+
+```diffstatic_runner {data-lang=python screenshot="assets/explainer_cameras/film_shots_found.png" capture="editor" outputs="inline" wait="4" padding="10" w="900" h="560" timeout="600" requires="jep,python:cv2,python:mediapipe" embed=true name="film-shots-find" alt="A Python box that cuts two public-domain film excerpts into shots and runs a pose detector on each, printing that Night of the Living Dead has 22 shots with a person found in 13, and His Girl Friday 9 shots with a person in all 9."}
+:::static
+import base64, json, os, tempfile
+import cv2
+import fieldcv as cv4
+
+# Two three-minute public-domain excerpts that come with fieldcv: a horror film cut into many
+# shots, and a comedy staged in long takes.
+films = [
+    ("cemetery", "Night of the Living Dead (George A. Romero, 1968), 3:20 to 6:20"),
+    ("newsroom", "His Girl Friday (Howard Hawks, 1940), 4:00 to 7:00"),
+]
+
+out = []
+summary = []
+for name, title in films:
+    path = cv4.sample_path(name)
+    shots = cv4.find_shots(path)              # split at hard cuts
+    found = cv4.shot_people(path, shots)      # pose landmarks for everyone, largest first
+    rows = []
+    for f in found:
+        thumb = cv2.resize(f.image, (240, 180), interpolation=cv2.INTER_AREA)
+        jpeg = base64.b64encode(cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 80])[1]).decode()
+        rows.append(dict(
+            start=f.shot.start_seconds, seconds=f.shot.seconds, thumb=jpeg,
+            people=[dict(pose=p[:, :2].tolist(), world=w.tolist()) for p, w in zip(f.poses, f.world_poses)],
+        ))
+    out.append(dict(name=name, title=title, shots=rows))
+    summary.append(f"{title}: {len(shots)} shots, a person found in {sum(1 for r in rows if r['people'])}")
+
+# The Kotlin box beside this one reads the shots from here.
+with open(os.path.join(tempfile.gettempdir(), "field_film_shots.json"), "w") as file:
+    json.dump(out, file)
+print("\n".join(summary))
+```
+
+The second box is Kotlin. It names the largest figure in each shot with `nameFrame`, and sets the
+names against my own, made by looking at the same frames. The contact sheet shows every shot's
+frame, its length, the name in green where we agree and in red where we do not, with mine
+underneath. The strips are the two films laid out in time, coloured by shot size, and the table
+gives each film's shot count, average shot length and mix of sizes.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/film_shots_named.png" scale="1.5" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="film-shots-name" alt="A contact sheet of 31 film frames, black and white, each captioned with the shot's length and its predicted size and angle, green where it matches a hand label and red with the hand label beneath where it does not; under it two coloured strips, one per film, a block per shot coloured by size; and a table of shots, average shot length and predicted sizes for each film, followed by the agreement counts and the list of disagreements."}
+:::fold imports
+import afield.simulation.optics.*
+import kotlinx.serialization.json.*
+import java.io.File
+:::endfold
+
+// The shots the Python box found, read back from where it left them.
+val file = File(System.getProperty("java.io.tmpdir"), "field_film_shots.json")
+val films = Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }
+fun JsonElement.numbers() = jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray() }
+
+// One shot: when it starts and how long it lasts, its frame, and the name of its largest figure.
+class Named(val film: String, val index: Int, val start: Double, val seconds: Double, val thumb: String, val name: FrameName?, val people: Int)
+
+val named = films.flatMap { film ->
+    film["shots"]!!.jsonArray.mapIndexed { k, s ->
+        val shot = s.jsonObject
+        val people = shot["people"]!!.jsonArray.map { it.jsonObject }
+        // The largest figure, if there is one; nameFrame is null when its eyes are out of frame.
+        val name = people.firstOrNull()?.let { nameFrame(it["pose"]!!.numbers(), it["world"]!!.numbers()) }
+        Named(
+            film["name"]!!.jsonPrimitive.content, k, shot["start"]!!.jsonPrimitive.double,
+            shot["seconds"]!!.jsonPrimitive.double, shot["thumb"]!!.jsonPrimitive.content, name, people.size,
+        )
+    }
+}
+
+// What I call each shot, looking at the same frame: the size of the largest figure, and the angle.
+// "-" is a shot with no one in it.
+val labels = mapOf(
+    "cemetery" to ["MCU", "F", "M", "-", "EW", "F", "M", "M", "M", "W", "M", "CU", "-", "M", "-", "M", "MW", "M", "CU", "F", "CU", "-"],
+    "newsroom" to ["MW", "M", "MW", "M", "MW", "MCU", "MW", "M", "MW"],
+)
+val lowAngle = setOf("cemetery" to 10, "cemetery" to 11)
+val short = mapOf(
+    ShotSize.ExtremeWide to "EW", ShotSize.Wide to "W", ShotSize.Full to "F", ShotSize.MediumWide to "MW",
+    ShotSize.Medium to "M", ShotSize.MediumCloseUp to "MCU", ShotSize.CloseUp to "CU", ShotSize.ExtremeCloseUp to "ECU",
+)
+fun predicted(n: Named) = n.name?.let { short[it.size] } ?: "-"
+fun label(n: Named) = labels.getValue(n.film)[n.index]
+
+// The contact sheet: every shot's frame, what nameShot says, and what I said.
+val sheet = named.joinToString("") { n ->
+    val ok = predicted(n) == label(n)
+    val colour = if (ok) "#7fd18b" else "#ff8a7a"
+    "<figure style='margin:0'><img src='data:image/jpeg;base64,${n.thumb}' width='160' height='120' style='display:block'>" +
+        "<figcaption style='font-size:11px;line-height:1.3'>${n.film} ${n.index + 1} · %.1f s<br>".format(n.seconds) +
+        "<span style='color:$colour'>${n.name ?: "no figure"}</span>" +
+        (if (ok) "" else "<br>mine: ${label(n)}") + "</figcaption></figure>"
+}
+display("contact sheet", "<div style='display:grid;grid-template-columns:repeat(4,160px);gap:10px 8px'>$sheet</div>")
+
+// Each film as a strip, one block per shot, as long as the shot and coloured by its predicted size.
+val sizes = ["EW", "W", "F", "MW", "M", "MCU", "CU", "ECU", "-"]
+val colours = [
+    vec(0.10, 0.20, 0.45, 1.0), vec(0.15, 0.35, 0.70, 1.0), vec(0.20, 0.55, 0.85, 1.0), vec(0.30, 0.70, 0.65, 1.0),
+    vec(0.55, 0.80, 0.35, 1.0), vec(0.90, 0.80, 0.25, 1.0), vec(0.95, 0.55, 0.20, 1.0), vec(0.85, 0.25, 0.20, 1.0),
+    vec(0.35, 0.35, 0.38, 1.0),
+]
+val strips = named.map { n ->
+    val row = if (n.film == "cemetery") 0.0 else 50.0
+    val x0 = 3.4 * n.start
+    val x1 = x0 + 3.4 * n.seconds - 1.0
+    fline {
+        moveTo(x0, row)
+        lineTo(x1, row)
+        lineTo(x1, row + 36.0)
+        lineTo(x0, row + 36.0)
+        close()
+        filled = true
+        stroked = false
+        color = colours[sizes.indexOf(predicted(n))]
+    }
+}
+showPlane(strips, channel = "timeline", width = 640, height = 100, padding = 4.0, window = Rect(0.0, 0.0, 612.0, 86.0), interactive = false)
+
+// The numbers a film historian asks for first.
+fun stats(film: String): String {
+    val shots = named.filter { it.film == film }
+    val counts = sizes.map { s -> s to shots.count { predicted(it) == s } }.filter { it.second > 0 }
+    return "| $film | ${shots.size} | %.1f s | ".format(shots.sumOf { it.seconds } / shots.size) +
+        counts.joinToString(", ") { "${it.first} ${it.second}" } + " |"
+}
+val right = named.count { predicted(it) == label(it) }
+val withFigure = named.filter { label(it) != "-" }
+val found = withFigure.count { it.name != null }
+val confusions = named.filter { predicted(it) != label(it) }
+    .groupingBy { "mine ${label(it)} → named ${predicted(it)}" }.eachCount()
+    .entries.sortedByDescending { it.value }
+val angles = named.filter { it.name?.angle != null }
+val angleRight = angles.count { n ->
+    val mine = if ((n.film to n.index) in lowAngle) ShotAngle.Low else ShotAngle.EyeLevel
+    n.name!!.angle == mine
+}
+
+markdown(
+    "numbers",
+    """
+    Top strip the cemetery, bottom the newsroom, each three minutes long, one block per shot. Colours, widest to closest: dark blue EW, W, F, teal MW, green M, yellow MCU, orange CU, red ECU; grey, no figure.
+
+    | film | shots | average shot length | predicted sizes |
+    | --- | --- | --- | --- |
+    ${stats("cemetery")}
+    ${stats("newsroom")}
+
+    **Shot size:** $right of ${named.size} shots agree with my labels. A figure was found in $found of the ${withFigure.size} shots that have one.
+    Disagreements: ${confusions.joinToString("; ") { "${it.key} (${it.value})" }}.
+
+    **Angle:** $angleRight of ${angles.size} figures given an angle agree with mine (two low angles, the rest eye level).
+    """.trimIndent(),
+)
+```
+
+On these two films the sizes agree with mine in about two shots of three, and the misses are
+instructive. Most are shots where the detector found no one: a man bent double over a grave, a
+two-shot of people standing close, a face thrown back, figures too small to find in a wide shot. MediaPipe looks for one clear
+body, and film is full of bodies that are cut, crowded, turned away or tiny. The rest are a step
+apart on the scale, at a boundary I could argue either way. The numbers that matter to a film
+historian come out at once: the cemetery averages about 8 seconds a shot, the newsroom about 20,
+Hawks's long takes against Romero's cutting.
+
+The angle does worse, about half right. A still has no camera position, so `nameFrame` guesses it
+from how the body leans towards the lens in MediaPipe's 3D pose, and the depth it reports is the
+weakest part of its answer: it calls most of these level shots high. Naming the angle well needs
+more than one person's pose, such as the horizon, the floor, or where several people's eyes fall.
 
 ## Further reading
 

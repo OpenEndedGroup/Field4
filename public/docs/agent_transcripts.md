@@ -4015,6 +4015,18 @@ Kotlin boxes and skips the Python.
 
 [Open →](offline.html?file=assets/agent_transcripts/fieldcv_segment_tracking/metadata.edn)
 
+### film_shot_classifier
+
+**Naming the shots of real films.** Three boxes: a Python root, a cell that cuts two public-domain
+excerpts that come with `fieldcv` (*Night of the Living Dead*, 1968, and *His Girl Friday*, 1940)
+into shots and runs MediaPipe's pose detector on each, and a Kotlin box that names every shot's
+largest figure with `nameFrame` and shows a contact sheet against hand labels, a strip of each film
+coloured by shot size, and shot counts and average shot lengths. The page is
+[Naming real frames](explainer_cameras.md#naming-real-frames); the Python cell needs the optional
+`cv` dependency group.
+
+[Open →](offline.html?file=assets/agent_transcripts/film_shot_classifier/metadata.edn)
+
 ### pure_data_demo
 
 **Pure Data inside Field.** Eight boxes: a Kotlin root whose `mainLanguage` makes three Pd boxes

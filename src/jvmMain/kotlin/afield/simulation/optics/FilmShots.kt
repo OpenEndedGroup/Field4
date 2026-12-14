@@ -291,3 +291,43 @@ fun poseLandmarkHeights(pose: List<DoubleArray>): Map<BodyLandmark, Double> {
         BodyLandmark.Feet to [29, 30, 31, 32].minOf { 1.0 - pose[it][1] },
     )
 }
+
+/**
+ * What [nameFrame] calls one person in a film still: the shot [size], where the frame [cut]s the body,
+ * and an estimate of the camera's [elevation] above the eyes with the [angle] it names, or `null`s when
+ * there is no 3D pose to estimate it from.
+ */
+data class FrameName(
+    val size: ShotSize,
+    val cut: Double,
+    val elevation: Double?,
+    val angle: ShotAngle?,
+) {
+    /** For example `medium shot, eye level`, or just the size when there is no angle. */
+    override fun toString(): String = size.label + (angle?.let { ", " + it.label } ?: "")
+}
+
+/**
+ * Names the shot a film still makes of one person, from that person's MediaPipe pose: [pose] the 33
+ * image landmarks (`y` from `0` at the top to `1` at the bottom, as `fieldcv.Pose` reports them) and,
+ * when given, [world] the same 33 in metres about the hips (`world_poses`).
+ *
+ * The size is [shotSizeInFrame] of [poseLandmarkHeights], and needs nothing else. A still has no
+ * camera position, so the angle is a guess from how the body leans towards the camera: the line from
+ * the hips to the shoulders, in [world], tilted with its top towards the lens reads as a camera above
+ * the person, tilted away as one below. It is right only for someone standing or sitting upright, and
+ * MediaPipe's depth is the least reliable part of its answer. Returns `null` when the eyes are outside
+ * the frame.
+ */
+fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null): FrameName? {
+    val heights = poseLandmarkHeights(pose)
+    val size = shotSizeInFrame(heights) ?: return null
+    val cut = frameCut(heights) ?: return null
+    val elevation = world?.takeIf { it.size >= 33 }?.let { w ->
+        fun mid(a: Int, b: Int, c: Int) = (w[a][c] + w[b][c]) / 2
+        val upY = mid(11, 12, 1) - mid(23, 24, 1)
+        val upZ = mid(11, 12, 2) - mid(23, 24, 2)
+        atan2(-upZ, -upY) * 180 / PI
+    }
+    return FrameName(size, cut, elevation, elevation?.let { shotAngle(it) })
+}

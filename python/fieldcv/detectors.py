@@ -423,7 +423,8 @@ class Face(_Landmarker):
 
 
 class Pose(_Landmarker):
-    """Body pose: ``poses`` is ``(P, 33, 3)``, ``visibility`` is ``(P, 33)``.
+    """Body pose: ``poses`` is ``(P, 33, 3)``, ``visibility`` is ``(P, 33)``, and ``world_poses``
+    ``(P, 33, 3)`` the same landmarks in metres about the hips (x right, y down, z away from the camera).
 
     ``model`` is ``"heavy"`` (what pythonhead used) or ``"lite"`` (several times faster).
     """
@@ -447,9 +448,11 @@ class Pose(_Landmarker):
             running_mode=v.RunningMode.VIDEO, num_poses=self.max_poses))
 
     def __call__(self, frame: Frame) -> dict:
-        found = self._detect(frame).pose_landmarks
+        result = self._detect(frame)
+        found = result.pose_landmarks
         visibility = np.array([[p.visibility or 0.0 for p in g] for g in found], np.float32).reshape(len(found), 33)
-        return dict(poses=_landmarks(found, 33), visibility=visibility)
+        return dict(poses=_landmarks(found, 33), visibility=visibility,
+                    world_poses=_landmarks(result.pose_world_landmarks, 33))
 
 
 class Hands(_Landmarker):
