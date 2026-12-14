@@ -1517,7 +1517,10 @@ fun grabAt(px: Double, py: Double) {
     for (r in 0 until n) for (c in 0 until n) {
         val p = cloth.position(c, r)
         val d = Math.hypot(sx(p.x.toDouble(), p.z.toDouble()) - px, sy(p.y.toDouble(), p.z.toDouble()) - py)
-        if (d < bestD) { bestD = d; best = c to r }
+        if (d < bestD) {
+            bestD = d
+            best = c to r
+        }
     }
     if (best.first < 0) return
     val p = cloth.position(best.first, best.second)
