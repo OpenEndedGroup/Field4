@@ -3107,6 +3107,29 @@
         "public/docs/assets/agent_transcripts/imaging_vector_kernels/metadata.edn": "d229f93ede4c16537c352a6fd1e842b800f58e3a2f60aee109118a51ec310e80"
       }
     },
+    "assets/agent_transcripts/implicit_cloth_drape/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-14T10:39:41.179Z",
+      "channels": 3,
+      "file": "assets/web_publications/implicit_cloth_drape/document/metadata.edn",
+      "files": {
+        "assets/web_publications/implicit_cloth_drape/document/metadata.edn": "15b65b16353a0cb33dd5045e6614568020d208b1a9f9601d19ea6f345beebbd3",
+        "assets/web_publications/implicit_cloth_drape/document/outputs.json": "887e20aa431b76136bd99d3e268724d622b241fcff83022a86eb7d77721f0438",
+        "assets/web_publications/implicit_cloth_drape/outputs/0.html": "c88cbdb9ea0aa87d9ab1a507582149e105756f2b7f75ba6223581302007f9986",
+        "assets/web_publications/implicit_cloth_drape/outputs/1.html": "1231126249a8d37806c52b790ebb17eb513aa3b9fa1565d499c3df41dbc70e7c",
+        "assets/web_publications/implicit_cloth_drape/outputs/2.html": "1a53859f1a6a56a719b7234b9a2213e615667e9b319d88d27c967b7143e89735"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/implicit_cloth_drape/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/implicit_cloth_drape.yaml": "07d47a402093311f379e11a4e605bc8c2b433fabd11eaeec8f378477cd4fb4ce",
+        "public/docs/assets/agent_transcripts/implicit_cloth_drape/cloth_implicit_drape_code_.kt": "359bd9d2e812b0d106c29318ee6375ba4f02772f6107b19bedc42eedf7a25fef",
+        "public/docs/assets/agent_transcripts/implicit_cloth_drape/guides/physics.md": "62009a2fccc2e9ca13527cae8e390d6259ef6892a011f61869717b93dc27d094",
+        "public/docs/assets/agent_transcripts/implicit_cloth_drape/metadata.edn": "daab216730834140774c0c317211f474fc0ac73379fd4303972f3eb1d276c6b8"
+      }
+    },
     "assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-12T15:34:45.098Z",

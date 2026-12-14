@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-14T10:39:41.179Z",
+  "documentName": "implicit_cloth_drape",
+  "outputs": [
+    {
+      "uid": "cloth_implicit_drape",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "cloth_implicit_drape",
+      "channel": "drape",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "cloth_implicit_drape",
+      "channel": "stats",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 445,
+      "height": 40,
+      "path": "outputs/2.html"
+    }
+  ]
+}
