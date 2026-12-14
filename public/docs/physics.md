@@ -1407,12 +1407,7 @@ loop {
         stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
     }
     lines(picture, channel = "drape", w = 560.0, h = 420.0)
-    display(
-        "stats",
-        "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
-            stats.joinToString(" &nbsp; ") +
-            "</div>",
-    )
+    markdown("stats", "$budget iterations per step · " + stats.joinToString(" · "))
 }
 ```
 
@@ -1603,10 +1598,10 @@ loop {
         },
     )
     val held = if (cloth.grabbedIndex >= 0) "holding a node" else "drag the sheet to pick it up"
-    display(
+    markdown(
         "stats",
-        "<div style='font:13px monospace'>implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms &nbsp; " +
-            "contact energy ${cloth.implicit!!.contactEnergy.f2} &nbsp; $held</div>",
+        "implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms · " +
+            "contact energy ${cloth.implicit!!.contactEnergy.f2} · $held",
     )
 }
 ```
