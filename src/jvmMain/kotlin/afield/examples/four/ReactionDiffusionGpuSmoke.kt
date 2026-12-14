@@ -171,7 +171,10 @@ object ReactionDiffusionGpuSmoke {
     private fun checkGallery(renderer: Renderer, window: Window): Int {
         println("--- gallery")
         val engines = rdGallery([RD_GRAY_SCOTT, RD_BARKLEY], width = 64, height = 64, columns = 2, substeps = 4, renderer = renderer)
+        // the pointer brush registers on the window's poll; with no button held it must not stamp or stall
+        val pointer = engines[0].followPointer()
         run(renderer, window, 30)
+        println("  pointer polled: ${pointer.polled}")
         val steps = engines.map { it.stepsTaken() }
         engines.forEach { it.removeFrom() }
         println("  steps per tile: $steps; tiles ${engines.map { it.tile.toList() }}")

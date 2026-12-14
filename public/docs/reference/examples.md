@@ -2255,13 +2255,13 @@ Real transfers through every slot of ordinary and cadenced, two-attachment, two-
 
 ### ReactionDiffusionGpuSmoke { #reactiondiffusiongpusmoke-kt-reactiondiffusiongpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">ReactionDiffusionGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L60)
+[<code class="highlight"><span class="k">object</span> <span class="nc">ReactionDiffusionGpuSmoke</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L62)
 
 That the GPU reaction–diffusion engine computes the same Gray–Scott as the CPU stepper, cell for cell, and that every rule in the catalogue runs without blowing up.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="reactiondiffusiongpusmoke-kt--reactiondiffusiongpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L65) |  |
+| <a id="reactiondiffusiongpusmoke-kt--reactiondiffusiongpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/ReactionDiffusionGpuSmoke/#L67) |  |
 
 ## ReadingFillSmoke.kt { #readingfillsmoke-kt }
 
