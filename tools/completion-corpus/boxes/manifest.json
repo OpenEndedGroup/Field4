@@ -680,6 +680,7 @@
   {"doc": "imaging_visualizers_demo", "box": "viz_signed", "codeSha256": "e190547b2c971b3d", "codeLines": 8, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "imgui_vr_panel", "box": "imgui_vr_panel", "codeSha256": "4a4c78c28624e7f0", "codeLines": 174, "receivers": ["afield.document.graph.Box"], "preamble": "imgui_vr_panel__imgui_vr_panel.preamble.kt"},
   {"doc": "imgui_vr_panel", "box": "imgui_vr_renderer", "codeSha256": "19a6c75fba5b7957", "codeLines": 14, "receivers": ["afield.document.graph.Box"], "preamble": "imgui_vr_panel__imgui_vr_renderer.preamble.kt"},
+  {"doc": "implicit_cloth_drape", "box": "cloth_implicit_drape", "codeSha256": "a936b578ed54a06c", "codeLines": 133, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "implicit_cloth_solvers", "box": "cloth_drape", "codeSha256": "36d4dac4a80e08e6", "codeLines": 55, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "implicit_cloth_solvers", "box": "cloth_race", "codeSha256": "57c56f1d5a8e5ba9", "codeLines": 18, "receivers": ["afield.document.graph.Box"], "preamble": ""},
   {"doc": "inertial_movement", "box": "inertial_hello", "codeSha256": "1ae735627b141bd4", "codeLines": 22, "receivers": ["afield.document.graph.Box"], "preamble": ""},
