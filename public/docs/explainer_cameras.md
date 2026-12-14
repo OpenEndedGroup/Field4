@@ -2061,6 +2061,234 @@ Phones that go further fold the light more than once. A *tetraprism* bounces it 
 block of glass, so the light travels several times the block's length before it reaches the lens; each
 bounce is another `Fold` in the prescription, and the same tracing applies.
 
+## Film language
+
+Everything so far is about how a camera makes a picture. A film crew also needs words for *which*
+picture: how much of the actor the frame holds, where the camera stands, what the lens does as the
+camera moves. This part names those choices, using the same ray-traced camera, now pointed at a
+person.
+
+The vocabulary is common to film schools and shot lists. The order here follows the catalogue of
+techniques at [Scene](https://scene.p10node.org/en), whose "name my shot" lab is the model for the
+one at the end of this part.
+
+### The dolly zoom
+
+Walk the camera back and zoom in at the same rate and the actor stays the same size while the room
+behind them stretches away. Hitchcock used it for the vertigo in *Vertigo*; it has been called a
+dolly zoom, or a trombone shot, since.
+
+It works because an object's size in the picture is its size times the focal length over its
+distance. Hold the ratio of focal length to distance fixed and everything at the actor's distance
+keeps its size; everything nearer or further does not. Below, the lens is tied to the slider:
+`sensorDistance = lensPerMetre * distance`. Drag it, and the pillars behind the figure close in as
+the lens lengthens, while the figure holds still. The four stops underneath are the same move at
+1.5, 3, 6 and 12 metres.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/dolly_zoom.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-dolly_zoom" alt="A ray-traced figure in a blue shirt standing between two rows of sandy pillars on a checkerboard, with a camera distance slider, and below it four smaller frames of the same figure at the same size from 1.5 m with a 20 mm lens to 12 m with a 158 mm lens, the pillars behind growing larger and closer from frame to frame"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+// A figure between two rows of pillars that run away from the camera.
+val figure = ShotFigure.standing()
+val pillars = [2.0, 5.0, 8.0, 11.0].flatMap { z ->
+    [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
+}
+val scene = figure.scene(pillars)
+val chest = 1.3
+
+// The coupling: the lens grows with the distance, so the figure stays the same size in the frame.
+val lensPerMetre = 0.55
+fun camera(distance: Double) = SensorCamera(
+    y = chest, z = -distance, lookY = chest, lookZ = 0.0,
+    sensorDistance = lensPerMetre * distance, apertureDiameter = 0.005,
+)
+
+fun label(c: SensorCamera, distance: Double) =
+    "%.1f m, %.0f mm: %s".format(distance, c.equivalentFocalLength, nameShot(c, figure)?.size?.label)
+
+fun draw(distance: Double) {
+    val c = camera(distance)
+    display("dolly zoom", c.render(scene, 360, 240, samples = 6).html(width = 540) +
+        "<p style='font:14px sans-serif;margin:6px 0'>" + label(c, distance) + "</p>")
+}
+
+draw(3.0)
+slider("camera distance", 1.5, 14.0, step = 0.25, initialValue = 3.0) { draw(it) }
+
+// Four stops along the move, side by side.
+val stops = [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
+    val c = camera(d)
+    "<figure style='margin:0'>" + c.render(scene, 180, 120, samples = 6).html(width = 256) +
+        "<figcaption style='font:12px sans-serif'>" + label(c, d) + "</figcaption></figure>"
+}
+display("four stops", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>$stops</div>")
+```
+
+### Shot sizes
+
+A shot's size is named by where the bottom of the frame cuts the body. With the feet in, it is a
+wide shot or a full shot, depending on how much of the frame the person fills. Then the cut moves
+up: across the legs is a *medium wide* shot (an American shot, in older books), at the waist a
+*medium* shot, across the chest a *medium close-up*, at the shoulders a *close-up*, and above the
+chin, where only part of the face is left, an *extreme close-up*.
+
+`nameShot(camera, figure)` does the naming. It projects the figure's landmarks (top of head, eyes,
+chin, shoulders, waist, knees, feet) through the camera, finds where the frame's bottom edge falls
+between them, and reads off the size. Each caption below is its answer for the picture above it;
+the cameras are level at eye height (raised to 1 m for the three widest) and only the distance and
+lens change.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/shot_sizes.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-shot_sizes" alt="Eight ray-traced frames of the same figure, each captioned with its shot size: a tiny figure on a vast checkerboard (extreme wide shot), a small whole figure (wide shot), the whole figure filling the frame (full shot), the figure cut at the thighs (medium wide shot), at the waist (medium shot), across the chest (medium close-up), head and shoulders (close-up), and the face filling the frame (extreme close-up)"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = 1.75 * BodyLandmark.Eyes.heightFraction
+
+// A camera [distance] in front of the figure at [height], aimed level, with a lens of [mm]. Its
+// caption is what nameShot calls the picture.
+fun shot(distance: Double, mm: Double, height: Double = eyes): String {
+    val camera = SensorCamera(
+        y = height, z = -distance, lookY = height, lookZ = 0.0,
+        sensorDistance = mm / 24, apertureDiameter = 0.005,
+    )
+    return "<figure style='margin:0'>" + camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font:12px sans-serif'>" + nameShot(camera, figure)?.size?.label + "</figcaption></figure>"
+}
+
+val strip = [
+    shot(30.0, 50.0, height = 1.0),
+    shot(12.0, 50.0, height = 1.0),
+    shot(6.0, 50.0, height = 1.0),
+    shot(8.5, 100.0),
+    shot(5.0, 100.0),
+    shot(2.6, 100.0),
+    shot(2.0, 150.0),
+    shot(1.0, 150.0),
+]
+display("shot sizes", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>")
+```
+
+### Camera angles
+
+The angle is where the camera stands relative to the subject's eyes. Within about ten degrees of
+them is *eye level*, the neutral choice. Above, looking down, is a *high angle*, which tends to make
+a person look smaller; straight down from overhead is a *bird's-eye view*. Below, looking up, is a
+*low angle*, which tends to make them loom; from the ground it becomes a *worm's-eye view*. Rolling
+the camera so the horizon tilts gives a *Dutch angle*, a sign that something is off.
+
+`nameShot` measures the angle as the camera's elevation seen from the eyes, and counts a roll of
+five degrees or more as Dutch. Each frame below is 3 m from the eyes (closer for the worm's eye, which sits on the floor), aimed at the chest; the
+caption gives the elevation it measured.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/camera_angles.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-camera_angles" alt="Six ray-traced frames of the figure, captioned eye level (+0°), high angle (+30°), bird's-eye view (+80°) looking straight down on the head and shoulders, low angle (-30°), worm's-eye view (-65°) looking steeply up, and eye level, Dutch, with the horizon tilted"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = figure.landmarks.getValue(BodyLandmark.Eyes)
+
+// A camera 3 m from the figure's eyes, [elevation] degrees above them (negative: below), aimed at
+// the chest, turned by [roll]. Steeply below, it comes closer so as to stay above the floor.
+fun shot(elevation: Double, roll: Double = 0.0): String {
+    val e = elevation * PI / 180
+    val r = if (e < 0) min(3.0, (eyes[1] - 0.05) / -sin(e)) else 3.0
+    val camera = SensorCamera(
+        y = eyes[1] + r * sin(e), z = -r * cos(e) - 0.001, lookY = 1.25, lookZ = 0.0,
+        sensorDistance = 1.0, apertureDiameter = 0.005, rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)!!
+    return "<figure style='margin:0'>" + camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font:12px sans-serif'>" + name.angle.label + (if (name.dutch) ", Dutch" else "") +
+        " (%+.0f°)".format(name.elevation) + "</figcaption></figure>"
+}
+
+val strip = [shot(0.0), shot(30.0), shot(80.0), shot(-30.0), shot(-65.0), shot(0.0, roll = 20.0)]
+display("angles", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>")
+```
+
+### Name my shot
+
+Here the camera is yours. Move it, change the lens, roll it, walk it round the figure, and the name
+underneath changes with it. Aim it away and there is nothing to name.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/explainer_cameras/name_my_shot.png" execution="launch" wait-output=true wait="2" timeout="240" embed=true name="explainer-cameras-name_my_shot" alt="A ray-traced frame of the figure from a camera at eye height, with the name of the shot written underneath it, and sliders for distance, camera height, aim, lens, roll and orbit"}
+:::fold imports
+import afield.simulation.optics.*
+:::endfold
+
+// Name my shot: move the camera, and nameShot says what the picture is called.
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+var distance = 3.0
+var height = 1.6
+var lens = 50.0
+var roll = 0.0
+var orbit = 0.0
+var aim = 1.3
+
+fun draw() {
+    val a = orbit * PI / 180
+    val camera = SensorCamera(
+        x = -distance * sin(a), y = height, z = -distance * cos(a),
+        lookY = aim, lookZ = 0.0,
+        sensorDistance = lens / 24, apertureDiameter = 0.005, rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)?.toString() ?: "no subject in frame"
+    display("shot", camera.render(scene, 300, 200, samples = 6).html(width = 540) +
+        "<p style='font:20px sans-serif;margin:8px 0'>$name</p>")
+}
+
+draw()
+controlGroup {
+    slider("distance (m)", 0.5, 30.0, step = 0.1, initialValue = 3.0) {
+        distance = it
+        draw()
+    }
+    slider("camera height (m)", 0.1, 8.0, step = 0.05, initialValue = 1.6) {
+        height = it
+        draw()
+    }
+    slider("aim at height (m)", 0.0, 2.0, step = 0.05, initialValue = 1.3) {
+        aim = it
+        draw()
+    }
+    slider("lens (mm)", 18.0, 300.0, step = 1.0, initialValue = 50.0) {
+        lens = it
+        draw()
+    }
+    slider("roll (°)", -30.0, 30.0, step = 1.0, initialValue = 0.0) {
+        roll = it
+        draw()
+    }
+    slider("orbit (°)", -90.0, 90.0, step = 1.0, initialValue = 0.0) {
+        orbit = it
+        draw()
+    }
+}
+```
+
+### Naming real frames
+
+`nameShot` reads the shot from a handful of landmarks, and only needs their heights in the frame.
+[`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe) takes exactly that: a height for each landmark, 0 at
+the bottom of the frame and 1 at the top, with landmarks off the frame outside that range. A pose
+detector that finds a person's joints in a film still, such as the one in
+[`fieldcv`](agent_transcripts.md#fieldcv_webcam), which reports landmarks
+beyond the frame's edge as well as inside it, supplies those heights directly:
+[`poseLandmarkHeights`](reference/simulation.md#filmshots-kt--poselandmarkheights) turns its 33
+landmarks into the seven `nameShot` uses, placing the chin and the top of the head, which MediaPipe
+does not report, from the eyes and mouth. On the films that come with `fieldcv`, a frame of
+Muybridge's woman dancing comes out a full shot and a frame of the swing in *Ballet mécanique* a
+medium shot. The angle is harder: a still has no camera position, and has to be judged from how the
+body is foreshortened.
+
 ## Further reading
 
 <figure class="field-margin-figure" markdown>
@@ -2088,4 +2316,5 @@ prescription from a patent: the tables give every number it needs.
 Implementation and parameter details for the helpers used above:
 
 - [`SensorCamera`](reference/simulation.md#cameraoptics-kt-sensorcamera)
+- [`nameShot`](reference/simulation.md#filmshots-kt--nameshot), [`ShotFigure`](reference/simulation.md#filmshots-kt-shotfigure) and [`shotSizeInFrame`](reference/simulation.md#filmshots-kt--shotsizeinframe)
 - [`LensPrescription`](reference/simulation.md#sequentiallens-kt-lensprescription) and [`LensSurface`](reference/simulation.md#sequentiallens-kt-lenssurface)

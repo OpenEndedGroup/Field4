@@ -129,7 +129,7 @@ class ShotFigure(
         /**
          * A figure [height] tall standing at ([x], [z]) on the floor, facing [facing] degrees from `-z`
          * (towards a camera on the `-z` side, where every [SensorCamera] starts), built from spheres
-         * strung along its bones: a pale head with dark eyes, a blue shirt, grey trousers.
+         * strung along its bones: a pale face with dark eyes and hair, a blue shirt, grey trousers.
          */
         fun standing(x: Double = 0.0, z: Double = 0.0, height: Double = 1.75, facing: Double = 0.0): ShotFigure {
             val turn = facing * PI / 180
@@ -167,8 +167,10 @@ class ShotFigure(
             bone(at(-0.08, 0.79), at(0.08, 0.79), 0.04, shirt)
             bone(at(0.0, 0.8), at(0.0, 0.86), 0.03, skin)
             ball(at(0.0, 0.935), 0.065, skin)
+            // Hair: a dark ball set back and up, so the face shows in front of it.
+            ball(at(0.0, 0.95, -0.02), 0.062, doubleArrayOf(0.22, 0.14, 0.08))
             for (side in [-1.0, 1.0]) ball(at(side * 0.022, 0.945, 0.058), 0.011, doubleArrayOf(0.05, 0.05, 0.08))
-            // The landmarks lie on the body's centre line, at its front surface.
+            // The landmarks lie on the body's centre line.
             val landmarks = BodyLandmark.entries.associateWith { at(0.0, it.heightFraction, 0.0) }
             return ShotFigure(landmarks, spheres)
         }
@@ -262,4 +264,30 @@ fun nameShot(camera: SensorCamera, figure: ShotFigure, dutchRoll: Double = 5.0):
     val eyes = figure.landmarks[BodyLandmark.Eyes] ?: return null
     val elevation = atan2(camera.y - eyes[1], hypot(camera.x - eyes[0], camera.z - eyes[2])) * 180 / PI
     return ShotName(size, shotAngle(elevation), abs(camera.rollDegrees) >= dutchRoll, elevation, camera.rollDegrees, frameCut(heights)!!)
+}
+
+/**
+ * The [BodyLandmark] heights [shotSizeInFrame] needs, from one person's 33 MediaPipe pose landmarks
+ * (as `fieldcv.Pose` reports them), each `[x, y, ...]` with `y` running from `0` at the top of the image
+ * to `1` at the bottom, and beyond either edge for a joint outside the frame.
+ *
+ * MediaPipe has no chin or top of the head, so they are placed from the eyes and the mouth by the
+ * standing proportions of [BodyLandmark.heightFraction]. The waist is the hips, and the feet the lowest
+ * of the heels and toes.
+ */
+fun poseLandmarkHeights(pose: List<DoubleArray>): Map<BodyLandmark, Double> {
+    require(pose.size >= 33) { "MediaPipe pose has 33 landmarks, got ${pose.size}" }
+    fun up(vararg i: Int) = 1.0 - i.sumOf { pose[it][1] } / i.size
+    val eyes = up(2, 5)
+    val mouth = up(9, 10)
+    val face = eyes - mouth
+    return mapOf(
+        BodyLandmark.HeadTop to eyes + 1.45 * face,
+        BodyLandmark.Eyes to eyes,
+        BodyLandmark.Chin to mouth - 0.45 * face,
+        BodyLandmark.Shoulders to up(11, 12),
+        BodyLandmark.Waist to up(23, 24),
+        BodyLandmark.Knees to up(25, 26),
+        BodyLandmark.Feet to [29, 30, 31, 32].minOf { 1.0 - pose[it][1] },
+    )
 }

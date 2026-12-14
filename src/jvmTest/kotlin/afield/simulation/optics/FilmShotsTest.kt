@@ -107,4 +107,26 @@ class FilmShotsTest {
         assertEquals(ShotSize.MediumCloseUp, size)
         assertTrue(ShotSize.entries.size == 8)
     }
+
+    /**
+     * Two frames from the films bundled with fieldcv, with the landmark heights MediaPipe's heavy pose
+     * model gave for them (nose, eye, mouth, shoulder, hip, knee, ankle, toe; image y, 0 at the top).
+     */
+    @Test
+    fun mediaPipeLandmarksFromFilmStills() {
+        fun pose(nose: Double, eye: Double, mouth: Double, shoulder: Double, hip: Double, knee: Double, ankle: Double, toe: Double) =
+            List(33) { i ->
+                val y = when (i) {
+                    in 1..6 -> eye; 9, 10 -> mouth; 11, 12 -> shoulder; 23, 24 -> hip; 25, 26 -> knee
+                    27, 28 -> ankle; in 29..32 -> toe; else -> nose
+                }
+                doubleArrayOf(0.5, y)
+            }
+        // Ballet mécanique, the swing: the frame cuts just below the hips.
+        val swing = poseLandmarkHeights(pose(0.43, 0.42, 0.47, 0.58, 0.92, 1.18, 1.4, 1.51))
+        assertEquals(ShotSize.Medium, shotSizeInFrame(swing))
+        // Muybridge, woman dancing: the whole figure, most of the frame high.
+        val muybridge = poseLandmarkHeights(pose(0.22, 0.21, 0.23, 0.27, 0.47, 0.64, 0.81, 0.84))
+        assertEquals(ShotSize.Full, shotSizeInFrame(muybridge))
+    }
 }
