@@ -1836,12 +1836,12 @@ each arm's best-so-far curve and the trails of its median seed. Box 2 repeats th
 ### vehicle_dynamics
 
 **A car to drive, on Pacejka tyres.** Every figure of [Driving a car: engine, gearbox and tyre forces](vehicle_dynamics.md)
-as six boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
+as seven boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
 lateral force at four loads, the friction ellipse under combined slip, and the engine's torque and
-power with a slider per point. Box 5 plots the slip angles through a scripted run that grips, then
-drifts, with the rear slip angle held near 30° past an 8.4° peak by countersteer. Box 6 is the car
+power with a slider per point; box 7 draws the slip-ratio curve. Box 5 plots the slip angles
+through a scripted run that grips, then drifts, with the rear slip angle held near 30° past an 8.2° peak by countersteer. Box 6 is the car
 itself, seen from above with a friction ellipse per tyre, played by the script or driven with hold
-buttons. All six run on the CPU.
+buttons. All seven run on the CPU.
 
 ![Front slip angle, rear slip angle and drift angle over twelve seconds; the rear slip angle climbs through the peak at five seconds and stays near 30 degrees](assets/vehicle_dynamics/slip_trace.png)
 

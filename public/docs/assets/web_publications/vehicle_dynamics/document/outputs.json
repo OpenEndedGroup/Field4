@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-14T07:51:00.597Z",
+  "capturedAt": "2026-12-14T09:35:05.785Z",
   "documentName": "vehicle_dynamics",
   "outputs": [
     {
@@ -134,6 +134,30 @@
       "path": "outputs/10.html"
     },
     {
+      "uid": "slip_ratio",
+      "channel": "slip ratio",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/11.html"
+    },
+    {
+      "uid": "slip_ratio",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 104,
+      "path": "outputs/12.html"
+    },
+    {
       "uid": "friction_ellipse",
       "channel": "ellipse",
       "open": true,
@@ -143,7 +167,7 @@
       ],
       "width": 480,
       "height": 150,
-      "path": "outputs/11.html"
+      "path": "outputs/13.html"
     }
   ]
 }

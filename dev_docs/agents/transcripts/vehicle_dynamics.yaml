@@ -1,16 +1,16 @@
 name: vehicle_dynamics
 description: >
-  A drivable four-wheeled car on Pacejka Magic Formula tyres, built up in six CPU boxes from
+  A drivable four-wheeled car on Pacejka Magic Formula tyres, built up in seven CPU boxes from
   afield.simulation.vehicles: the Magic Formula with a slider for each of B, C, D and E beside its
   plot; lateral force at four loads with a load-sensitivity slider; combined slip inside the
   friction ellipse; the engine torque and power curve with a slider per point; the slip angles
-  through a scripted grip-then-drift run (rear slip angle past the 8.4 degree peak, held near
+  through a scripted grip-then-drift run (rear slip angle past the 8.2 degree peak, held near
   30 degrees by a DriftDriver steering along the front axle's velocity); and a live top-down car, following camera, skid marks and a
   friction ellipse per tyre, played by the same script or driven with hold buttons. Method after
   Wassim Alhajomar, Programming vehicles in games
   (https://wassimulator.com/blog/programming-vehicles-in-games).
 
-  Replayed end to end in CI: five boxes executed, the drive box launched for 90 frames and stopped.
+  Replayed end to end in CI: six boxes executed, the drive box launched for 90 frames and stopped.
 docs:
   - page: vehicle_dynamics.md
     why: "Every figure on the page, as one document."
@@ -321,6 +321,40 @@ operations:
               view.record()
               draw()
           }
+  - create:
+      box: slip_ratio
+      name: "slip ratio: the longitudinal curve"
+      frame: { x: 60.0, y: 460.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          var b = 16.0
+          var d = 1.0
+
+          fun draw() {
+              val mf = MagicFormula(b, 1.65, d, 0.3)
+              val slip = (0..200).map { -1.0 + it / 100.0 }
+              val chart = Chart(title = "force along the wheel", xLabel = "slip ratio κ", yLabel = "force / load")
+              chart.width = 720.0
+              chart.height = 380.0
+              chart.line("Magic Formula", slip, slip.map { mf(it) })
+              chart.vrule(mf.peakSlip(), "peak at κ = " + mf.peakSlip().f2)
+              chart.vrule(-mf.peakSlip())
+              display("slip ratio", chart)
+          }
+
+          draw()
+          controlGroup {
+              slider("B  stiffness", 4.0, 40.0, step = 0.5, initialValue = b) {
+                  b = it
+                  draw()
+              }
+              slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) {
+                  d = it
+                  draw()
+              }
+          }
   - execute:
       box: magic_formula
       property: code
@@ -339,6 +373,10 @@ operations:
       type: fragment
   - execute:
       box: slip_trace
+      property: code
+      type: fragment
+  - execute:
+      box: slip_ratio
       property: code
       type: fragment
   - launch: { box: drive, property: code }

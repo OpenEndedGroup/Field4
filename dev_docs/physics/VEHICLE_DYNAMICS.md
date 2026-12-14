@@ -9,7 +9,7 @@ Method: textbook Pacejka, as presented in Wassim Alhajomar's "Programming vehicl
 ## Numbers (default `CarParams`, dt = 1 ms)
 
 - Magic Formula peak: matches `tan(π/2C)/B` to 1e-12 with E = 0; with E ≠ 0 the bisected peak
-  satisfies the peak condition to 1e-9. Default lateral peak 0.146 rad (8.4°).
+  satisfies the peak condition to 1e-9. Default lateral peak 0.143 rad (8.2°).
 - Steady cornering, 15 m/s, steer 0.05 rad, speed held by a P throttle: fitted path radius
   52.55 m (Kåsa circle fit over 8 s), mean ay 4.3425 m/s², v²/R 4.3425 m/s². All slip angles under
   the peak; front slip > rear (understeer).

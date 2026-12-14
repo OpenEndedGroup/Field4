@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 6 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 7 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. grip, then drift: slip angles
@@ -311,12 +311,51 @@ controlGroup {
 }
 ```
 
-## 6. combined slip: the friction ellipse
+## 6. slip ratio: the longitudinal curve
 
-<!-- field-box id="friction_ellipse" index="5" -->
+<!-- field-box id="slip_ratio" index="5" -->
+
+```edn [field-box id="slip_ratio" role="properties"]
+{"id" "slip_ratio" "index" 5 "name" "slip ratio: the longitudinal curve" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "slip ratio: the longitudinal curve" "_tombstone" false "frame" #afield/rect [60.0 460.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "slip_ratio_code_.kt" "lines" 28 "characters" 747 "sha256" "31a9df0edc37bfb8964a09811720352be6d494713c374234be428608f514f825"}]}
+```
+
+```kotlin [field-property box="slip_ratio" name="code" path="slip_ratio_code_.kt"]
+import afield.simulation.vehicles.*
+
+var b = 16.0
+var d = 1.0
+
+fun draw() {
+    val mf = MagicFormula(b, 1.65, d, 0.3)
+    val slip = (0..200).map { -1.0 + it / 100.0 }
+    val chart = Chart(title = "force along the wheel", xLabel = "slip ratio κ", yLabel = "force / load")
+    chart.width = 720.0
+    chart.height = 380.0
+    chart.line("Magic Formula", slip, slip.map { mf(it) })
+    chart.vrule(mf.peakSlip(), "peak at κ = " + mf.peakSlip().f2)
+    chart.vrule(-mf.peakSlip())
+    display("slip ratio", chart)
+}
+
+draw()
+controlGroup {
+    slider("B  stiffness", 4.0, 40.0, step = 0.5, initialValue = b) {
+        b = it
+        draw()
+    }
+    slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) {
+        d = it
+        draw()
+    }
+}
+```
+
+## 7. combined slip: the friction ellipse
+
+<!-- field-box id="friction_ellipse" index="6" -->
 
 ```edn [field-box id="friction_ellipse" role="properties"]
-{"id" "friction_ellipse" "index" 5 "name" "combined slip: the friction ellipse" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "combined slip: the friction ellipse" "_tombstone" false "frame" #afield/rect [1060.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "friction_ellipse_code_.kt" "lines" 20 "characters" 703 "sha256" "d62fa18019bc2ed422aae96056ea5b34ff0e2ca572901c0afdadebbb92b9767f"}]}
+{"id" "friction_ellipse" "index" 6 "name" "combined slip: the friction ellipse" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "combined slip: the friction ellipse" "_tombstone" false "frame" #afield/rect [1060.0 60.0 420.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "friction_ellipse_code_.kt" "lines" 20 "characters" 703 "sha256" "d62fa18019bc2ed422aae96056ea5b34ff0e2ca572901c0afdadebbb92b9767f"}]}
 ```
 
 ```kotlin [field-property box="friction_ellipse" name="code" path="friction_ellipse_code_.kt"]
