@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-14T10:39:41.179Z",
+  "capturedAt": "2026-12-14T15:23:31.925Z",
   "documentName": "implicit_cloth_drape",
   "outputs": [
     {
@@ -33,8 +33,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 445,
-      "height": 40,
+      "width": 479,
+      "height": 45,
       "path": "outputs/2.html"
     }
   ]

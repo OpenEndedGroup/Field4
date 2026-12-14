@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "capturedAt": "2026-12-12T15:34:45.098Z",
+  "capturedAt": "2026-12-14T15:23:29.113Z",
   "documentName": "implicit_cloth_solvers",
   "outputs": [
     {
@@ -57,8 +57,8 @@
       "open": true,
       "warnings": [],
       "kinds": [],
-      "width": 438,
-      "height": 40,
+      "width": 468,
+      "height": 45,
       "path": "outputs/4.html"
     }
   ]
