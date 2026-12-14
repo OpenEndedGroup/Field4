@@ -1448,9 +1448,173 @@ part of it is gone. Smooth, sheet-wide sag is the slow part for a local method. 
 use when you need an approximate step at a fixed, small cost per frame. Use Newton when the step
 has to be right.
 
-There is no collision or penetration handling in `ImplicitCloth`, and it is not wired into
-`SimdVerlet`'s colliders. [implicit_cloth_solvers](agent_transcripts.md#implicit_cloth_solvers)
-has both boxes.
+[implicit_cloth_solvers](agent_transcripts.md#implicit_cloth_solvers) has both boxes.
+
+### A `Cloth` stepped by implicit Euler
+
+`cloth.useImplicit(...)` makes an ordinary [`Cloth`](#cloth) take its steps this way. `step` and
+`frames` keep their arguments (`iterations` now counts VBD sweeps, or Newton steps with
+`newton = true`), and `pin`, `grabNearest`, `moveGrabbed` and `lines()` work as before. Only the
+cloth's own particles move; the rest of the `SimdVerlet` stands still while the cloth is stepped
+this way. `cloth.implicit = null` goes back to the constraint solve.
+
+The colliders passed to `useImplicit` become terms of E. A vertex a collider finds penetrating by
+`d` adds `½ κ d²`, so the step pushes it out as part of the same minimisation instead of
+projecting it afterwards. Each contact found at the start of a step also adds Coulomb friction,
+with the collider's own `friction`, on how far the vertex slides during the step. Without friction
+a draped sheet slides off the ball and keeps going across the floor. `restitution` does nothing
+here. A grab is a spring from the node to the hand, another term of E.
+
+```diffstatic {data-lang=kotlin}
+val cloth = sim.addCloth(width = 20, height = 20, spacing = 0.1f, pinned = { _, _ -> false })
+cloth.useImplicit(SphereCollider(0f, 0.7f, 0f, radius = 0.5f), PlaneCollider(0f, 1f, 0f, offset = 0f))
+cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
+```
+
+Here a sheet drops onto a ball and a floor and settles. Later in the loop (150 frames in) a
+scripted hand lifts one corner and lets go, and the sheet drops again every 420 frames. In Field, drag the drawing to
+pick up the nearest node yourself:
+
+```diffstatic_runner {data-lang=kotlin capture="box" execution="launch" video="assets/physics/implicit_cloth_collide.mp4" video-width="640" video-crf="32" duration="9" fps="10" open-outputs="true" wait-output="true" wait-output-kind="display" wait-output-channel="stats" wait="0.2" timeout="300" w="760" h="600" embed=true name="physics-implicit-cloth-collide" alt="A blue wireframe sheet in an oblique view falls onto an orange ball above a grey floor, wraps it, and its skirt settles in folds onto the floor without sliding off. A line underneath gives the solve time per step and the contact energy."}
+import afield.simulation.physics.*
+
+// A 20 x 20 sheet held flat above a ball, stepped by implicit Euler. The ball and the floor are
+// ordinary SimdVerlet colliders; in the implicit solve they are energy terms the step minimises.
+val n = 20
+val s = 0.1f
+val ball = SphereCollider(0f, 0.7f, 0f, radius = 0.5f).also { it.margin = 0.03f }
+val floor = PlaneCollider(0f, 1f, 0f, offset = 0f).also { it.margin = 0.01f }
+
+fun drop(): Cloth {
+    val sim = SimdVerlet(SimdVerlet.State3.empty())
+    val c = sim.addCloth(
+        width = n,
+        height = n,
+        spacing = s,
+        position = { col, row -> vec(col * s - 0.95f, 1.6f, row * s - 0.95f) },
+        pinned = { _, _ -> false },
+    )
+    c.useImplicit(ball, floor)
+    return c
+}
+
+var cloth = drop()
+var sweeps = 12
+var frame = 0
+// set by a hand's drag; the scripted lift below runs only until somebody drags
+var handled = false
+var handZ = 0f
+
+slider("VBD sweeps per step", min = 1.0, max = 40.0, step = 1.0, initialValue = 12.0) { sweeps = it.toInt() }
+
+// an oblique view: x to the right, y up, z receding up and to the right
+fun sx(x: Double, z: Double) = x + 0.5 * z
+fun sy(y: Double, z: Double) = -(y + 0.3 * z)
+
+fun grabAt(px: Double, py: Double) {
+    var best = -1 to -1
+    var bestD = 0.15
+    for (r in 0 until n) for (c in 0 until n) {
+        val p = cloth.position(c, r)
+        val d = Math.hypot(sx(p.x.toDouble(), p.z.toDouble()) - px, sy(p.y.toDouble(), p.z.toDouble()) - py)
+        if (d < bestD) {
+            bestD = d
+            best = c to r
+        }
+    }
+    if (best.first < 0) return
+    val p = cloth.position(best.first, best.second)
+    cloth.grabNearest(p.x, p.y, p.z)
+    handZ = p.z
+}
+
+loop {
+    // scripted: lift one corner up and away, let go, drop the sheet again
+    if (!handled) {
+        val t = frame % 420
+        if (t == 0 && frame > 0) cloth = drop()
+        if (t == 150) {
+            val p = cloth.position(0, 0)
+            cloth.grabNearest(p.x, p.y, p.z)
+            handZ = p.z
+        }
+        if (t in 151 until 340) {
+            val u = minOf(1.0, (t - 150) / 150.0)
+            cloth.moveGrabbed((-0.95 - 0.2 * u).toFloat(), (0.3 + 1.9 * u).toFloat(), handZ)
+        }
+        if (t == 340) cloth.releaseGrabbed()
+    }
+    frame++
+    val t0 = System.nanoTime()
+    cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = sweeps)
+    val ms = (System.nanoTime() - t0) * 1e-6
+
+    val picture = ArrayList<FLine>()
+    val ground = FLine()
+    for ((k, xz) in [-1.6 to -1.6, 1.6 to -1.6, 1.6 to 1.6, -1.6 to 1.6, -1.6 to -1.6].withIndex()) {
+        if (k == 0) ground.moveTo(sx(xz.first, xz.second), sy(0.0, xz.second))
+        else ground.lineTo(sx(xz.first, xz.second), sy(0.0, xz.second))
+    }
+    ground.color = vec(0.55, 0.55, 0.6, 1.0)
+    picture += ground
+    val disc = FLine()
+    for (k in 0..64) {
+        val a = 2 * PI * k / 64
+        val x = sx(0.0, 0.0) + 0.5 * cos(a)
+        val y = sy(0.7, 0.0) + 0.5 * sin(a)
+        if (k == 0) disc.moveTo(x, y) else disc.lineTo(x, y)
+    }
+    disc.color = vec(1.0, 0.72, 0.28, 1.0)
+    disc.thickness = 2.0
+    picture += disc
+    val sheet = FLine()
+    for (r in 0 until n) for (c in 0 until n) {
+        val p = cloth.position(c, r)
+        val x = sx(p.x.toDouble(), p.z.toDouble())
+        val y = sy(p.y.toDouble(), p.z.toDouble())
+        if (c + 1 < n) {
+            val q = cloth.position(c + 1, r)
+            sheet.moveTo(x, y)
+            sheet.lineTo(sx(q.x.toDouble(), q.z.toDouble()), sy(q.y.toDouble(), q.z.toDouble()))
+        }
+        if (r + 1 < n) {
+            val q = cloth.position(c, r + 1)
+            sheet.moveTo(x, y)
+            sheet.lineTo(sx(q.x.toDouble(), q.z.toDouble()), sy(q.y.toDouble(), q.z.toDouble()))
+        }
+    }
+    sheet.color = vec(0.35, 0.75, 1.0, 1.0)
+    picture += sheet
+
+    lines(
+        picture,
+        channel = "drape",
+        w = 600.0,
+        h = 372.0,
+        framing = LinesFraming.Fixed(-2.5, -2.5, 5.0, 3.1),
+        onDrag = { e ->
+            handled = true
+            when (e.phase) {
+                LinesDragEvent.Phase.START -> grabAt(e.x, e.y)
+                LinesDragEvent.Phase.MOVE ->
+                    cloth.moveGrabbed((e.x - 0.5 * handZ).toFloat(), (-e.y - 0.3 * handZ).toFloat(), handZ)
+                else -> cloth.releaseGrabbed()
+            }
+        },
+    )
+    val held = if (cloth.grabbedIndex >= 0) "holding a node" else "drag the sheet to pick it up"
+    display(
+        "stats",
+        "<div style='font:13px monospace'>implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms &nbsp; " +
+            "contact energy ${cloth.implicit!!.contactEnergy.f2} &nbsp; $held</div>",
+    )
+}
+```
+
+The penalty lets a vertex sink about `m g / κ` into a surface before it holds. Raise
+`contactStiffness` for less, at the cost of more iterations. `ColliderPenalty` is the term itself,
+and goes into a bare `ImplicitCloth` through `cloth.potentials`.
+[implicit_cloth_drape](agent_transcripts.md#implicit_cloth_drape) is this box.
 
 ## Also in the box
 

@@ -234,6 +234,9 @@ object DemoTranscriptExecSmokeTest {
         // what advances them) and stops it. Safe here because the whole scene is CPU physics plus
         // showPlane — Skia SVG -> display — so there is no Window and no Renderer to spin up.
         "cloth_simdverlet_start",
+        // An implicit-Euler Cloth on a ball and a floor: one launched loop { }, CPU physics plus
+        // lines(...) into display, no Window and no Renderer; 90 frames, then stopped.
+        "implicit_cloth_drape",
         // The world cloth_simdverlet_start hangs in: colliders, tearing, wind and a rope. Also a
         // launcher rather than an executor, and for the same reason — four frame loops. All four
         // boxes are launched together, which is the part worth holding down: four independent
