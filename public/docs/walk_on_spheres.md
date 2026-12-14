@@ -258,6 +258,14 @@ float walk(vec2 x, inout uint seed) {
 }
 ```
 
+The smoke test `four.walk-on-spheres.gpu` checks this shader against the CPU `WalkOnSpheres`. It
+runs the same estimator on both at a set of probe points and compares the two means against their
+combined standard error, each measured from the walks themselves. A point fails when they are
+further apart than the z for a family-wise false-alarm rate of 10⁻³ over all probes, so there is no
+hand-picked tolerance. It covers harmonic data on a circle, also checked against the exact value,
+this page's square with its two disks, and the bare walls. A negative control holds the top wall at
+1.1, and the test fails unless that case disagrees with the CPU.
+
 ## Edit the boundary
 
 The boundary is not written into the shader. `wos solve` builds it from FLines: the square's four
