@@ -55,6 +55,19 @@ Idea credit: citrons, "Paint in the memory of other programs" (2026-04-13).
 - Not done: no docs runner capture of the GPU path (the docs section has no figure); not run on
   Linux/NVIDIA.
 
+### 2026-12-15: the transcript runs on the reaction-diffusion engine
+
+The hand-written Gray-Scott compute and draw shaders are gone from `buffer_paint_gpu.yaml`; it now
+runs `ReactionDiffusionGpu(RD_GRAY_SCOTT)` and edits through `rd.edit { BufferCanvas.() -> Unit }`,
+which runs the same protocol (pause stepping, wait `numImages + 2` frames, edit A, copy into B) in
+the engine's existing host-op queue. The canvas is four floats a cell (one per rule field). The
+1 cell = 1 pixel sRGB draw notes above describe the old draw box; the engine's draw letterboxes
+and colours through the rule's `color`. visualizers.md keeps the raw-buffer recipe as prose and a
+static snippet, because the section's point is editing any storage buffer. Each engine is owned
+ACCUMULATING by the run that made it, so re-running the box releases the previous engine's
+buffers (checked live: three re-runs, each prior engine `isClosed`, all buffers `isReleased`, one
+`rd-buffer-paint-simulation` key).
+
 ## Outline fields on the GPU (2026-11-20)
 
 A drawn or coded closed outline becomes a field a GPU simulation reads, on the same buffer path:
