@@ -251,15 +251,19 @@ def detector_people(path: str, shots: list[Shot], samples: int = 5, masks: bool 
             _, index, image, boxes, scores, kp = best
             order = np.argsort(-(boxes[:, 3] - boxes[:, 1]))[:max_people] if len(boxes) else []
             ms = person_masks(image) if masks and len(order) else None
-            poses, worlds, vis = [], [], []
+            poses, worlds, vis, person_boxes, person_masks_ = [], [], [], [], []
             for k in order:
                 got = crop_pose(landmarker, image, boxes[k]) if landmarker is not None else None
                 if got is None:
                     p, v = to_mediapipe(boxes[k], kp[k], mask_for(boxes[k], ms) if ms is not None else None)
                     got = (p, np.zeros((33, 3), np.float32), v)
                 poses.append(got[0]); worlds.append(got[1]); vis.append(got[2])
+                person_boxes.append(boxes[k])
+                person_masks_.append(mask_for(boxes[k], ms) if ms is not None else None)
             found = ShotPeople(shot, index, image, np.array(poses, np.float32).reshape(-1, 33, 3),
-                               np.array(worlds, np.float32).reshape(-1, 33, 3), np.array(vis, np.float32).reshape(-1, 33))
+                               np.array(worlds, np.float32).reshape(-1, 33, 3), np.array(vis, np.float32).reshape(-1, 33),
+                               boxes=np.array(person_boxes, np.float32).reshape(-1, 4),
+                               masks=person_masks_ if ms is not None else None)
             found.camera_pitch, found.pitch_lines = camera_pitch(image)
             if faces is not None:
                 found.face = _face(faces, image)

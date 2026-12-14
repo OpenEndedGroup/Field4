@@ -175,4 +175,78 @@ class FilmShotsTest {
         assertNull(shotAngleFromCues(cameraPitch = -30.0, headPitch = -8.0))
         assertNull(shotAngleFromCues(cameraPitch = null, headPitch = null))
     }
+
+    /** A pose with the eyes, mouth, shoulders, hips, knees and feet at these image rows (`0` the top), centred at [x]. */
+    private fun rows(eye: Double, mouth: Double, shoulder: Double, hip: Double, knee: Double, foot: Double, x: Double = 0.5) =
+        List(33) { i ->
+            val y = when (i) {
+                in 1..6 -> eye; 9, 10 -> mouth; 11, 12 -> shoulder; 23, 24 -> hip; 25, 26 -> knee
+                in 27..32 -> foot; else -> eye + 0.01
+            }
+            doubleArrayOf(x, y)
+        }
+
+    /** Head and shoulders seen, everything from the hips down hidden (MediaPipe's visibility under one half). */
+    private val upperSeen = List(33) { i -> if (i <= 12) 0.95 else 0.05 }
+
+    /**
+     * Seated behind a table: the head and shoulders are seen, and MediaPipe puts the hidden hips, knees
+     * and feet inside the frame, behind the table. Read as they are, the feet are in the frame and it
+     * is a full shot; the joints are occluded, not cut by the frame, so the cut is extrapolated from the
+     * eyes and shoulders with the standing proportions, where the frame's edge would cross a standing body.
+     */
+    @Test
+    fun aSeatedFigureBehindATableIsOccludedNotCut() {
+        val pose = rows(eye = 0.15, mouth = 0.22, shoulder = 0.35, hip = 0.7, knee = 0.85, foot = 0.95)
+        assertEquals(ShotSize.Full, nameFrame(pose)!!.size)
+        val named = nameFrame(pose, visibility = upperSeen)!!
+        assertTrue(named.occluded)
+        // Eyes at 0.85 and shoulders at 0.65 of the frame: 0.115 of the body is 0.2 of the frame, so the
+        // bottom edge is 0.65 · 0.575 below the shoulders' 0.82.
+        assertEquals(0.82 - 0.65 * (0.935 - 0.82) / 0.2, named.cut, 1e-9)
+        assertEquals(ShotSize.Medium, named.size)
+        assertEquals(emptySet(), named.edges)
+    }
+
+    /** The same figure with the hidden joints below the frame: cut by the frame, read where they are. */
+    @Test
+    fun aBodyCutByTheFrameEdgeIsNotOccluded() {
+        val pose = rows(eye = 0.15, mouth = 0.22, shoulder = 0.35, hip = 1.1, knee = 1.5, foot = 1.9)
+        val named = nameFrame(pose, visibility = upperSeen)!!
+        assertEquals(false, named.occluded)
+        assertEquals(frameCut(poseLandmarkHeights(pose)), named.cut)
+        assertEquals(ShotSize.Medium, named.size)
+        assertTrue(FrameEdge.Bottom in named.edges)
+        // A hidden hip just inside the bottom edge, within the margin, is cut there too.
+        val atEdge = nameFrame(rows(0.15, 0.22, 0.35, 0.97, 1.3, 1.7), visibility = upperSeen)!!
+        assertEquals(false, atEdge.occluded)
+    }
+
+    @Test
+    fun edgesTheFigureTouches() {
+        val pose = rows(eye = 0.15, mouth = 0.22, shoulder = 0.35, hip = 1.1, knee = 1.5, foot = 1.9, x = 0.9).toMutableList()
+        pose[12] = doubleArrayOf(1.08, 0.35)
+        assertEquals(setOf(FrameEdge.Right, FrameEdge.Bottom), frameEdges(pose, upperSeen))
+        assertEquals(setOf(FrameEdge.Right, FrameEdge.Bottom, FrameEdge.Left), frameEdges(pose, upperSeen, doubleArrayOf(0.01, 0.1, 1.0, 1.0)))
+        // Eyes high in the frame put the top of the head above it: the forehead is cut, at least a close-up.
+        val forehead = rows(eye = 0.06, mouth = 0.14, shoulder = 0.55, hip = 1.4, knee = 1.8, foot = 2.2)
+        val named = nameFrame(forehead, visibility = upperSeen)!!
+        assertTrue(FrameEdge.Top in named.edges)
+        assertEquals(ShotSize.CloseUp, named.size)
+    }
+
+    /** A large shoulder cut by the left edge in the foreground, and the person the shot is of, framed. */
+    @Test
+    fun overTheShoulderIsNamedByTheFramedFigure() {
+        val near = rows(eye = 0.1, mouth = 0.2, shoulder = 0.5, hip = 1.4, knee = 1.9, foot = 2.4, x = 0.1).toMutableList()
+        near[11] = doubleArrayOf(-0.15, 0.5)
+        val far = rows(eye = 0.3, mouth = 0.34, shoulder = 0.45, hip = 1.05, knee = 1.4, foot = 1.8, x = 0.65)
+        val seen = List(33) { 0.95 }
+        val alone = nameFramePeople([near])!!
+        assertEquals(false, alone.overShoulder)
+        val shot = nameFramePeople([near, far], [seen, seen])!!
+        assertTrue(shot.overShoulder)
+        assertEquals(nameFrame(far, visibility = seen)!!.size, shot.size)
+        assertEquals(ShotSize.Medium, shot.size)
+    }
 }

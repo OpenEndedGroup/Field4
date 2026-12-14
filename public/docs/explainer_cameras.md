@@ -2589,6 +2589,18 @@ What changed, stage by stage:
   to the first two films leaves them where they were, so they were not moved; on *Charade* most
   misses are medium close-ups called medium, which a boundary a little lower would catch, but
   moving it there would be fitting the test.
+- **Hidden or cut off.** A body can end at the frame's edge or behind a desk, a car or another
+  actor, and the rule above cannot tell which. `nameFrame` now can: a hidden joint outside the
+  frame, or right at its bottom edge, is cut off; one well inside it is hidden behind something, and
+  then the cut is where the frame's edge would cross a standing body as tall as the joints it can
+  see. It also records which edges each figure touches, calls a shot whose top edge cuts the
+  forehead at least a close-up, and
+  [`nameFramePeople`](reference/simulation.md#filmshots-kt--nameframepeople), given everyone in the
+  frame, names an over-the-shoulder shot by the person it frames rather than the shoulder in front.
+  None of this changed a single answer on the first two films. On *Charade* it cost one
+  shot, a medium close-up whose head top, placed from the eyes and the mouth, lands a hair above
+  the frame. The misses left are boundaries and figures not found, not occlusion: where a desk or a
+  railing hides a body, MediaPipe puts the hidden joints below the frame, so they look cut off.
 - **The angle.** The first version guessed it from how the body leans towards the lens in
   MediaPipe's 3D pose, and was right in about a third of shots. The current one reads the camera's
   tilt from converging upright lines and the face's pitch from the face mesh, names an angle only

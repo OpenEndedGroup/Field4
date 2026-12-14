@@ -125,6 +125,90 @@ On a0: `uv sync --inexact --group cv --group cv-gpu`, then from `~/Field4`,
 Field's JEP on a0 needs `LD_LIBRARY_PATH=~/.local/share/uv/python/cpython-3.13-linux-x86_64-gnu/lib`
 (`libpython3.13.so.1.0` is not found without it); that is a0's setup, not this branch.
 
+## Round 5: occlusion, edge exits, and what the misses are
+
+The size rule read only where the bottom edge cuts the body. Round 5 added, in `FilmShots.kt`
+(all additive):
+
+- `occludedHeights`: a hidden joint (visibility under 0.5) outside the frame or within 0.05 of its
+  bottom edge is cut by the frame; one well inside is occluded. When the joint under the lowest
+  visible one is occluded, the joints below are put on a straight line fitted to the visible feet,
+  knees, hips, shoulders and eyes against `BodyLandmark.heightFraction`, and the cut is read from
+  that. `nameFrame` uses it whenever it has visibility; `FrameName.occluded` says when it did.
+- `frameEdges` / `FrameEdge`: the edges a figure touches or runs past, from the landmarks (a visible
+  one within 0.02 of an edge, any one beyond it, the estimated head top above the frame) and a
+  detector box when given. `FrameName.edges`; in Python `fieldcv.frame_edges` and
+  `ShotPeople.edges`, which also use the YOLO box and SAM mask that `gpu.detector_people` now keeps
+  (`ShotPeople.boxes`, `.masks`).
+- A forehead cut by the top edge makes the shot at least a close-up.
+- `nameFramePeople`: when the largest named figure is cut by a side edge and a smaller one is cut by
+  neither, the shot is named by the smaller one (`FrameName.overShoulder`).
+
+The thresholds (0.05, 0.02) were set from the definitions, not fitted; nothing was fitted to *Charade*.
+
+### The misses before the change, by cause
+
+Classified from each shot's pose frame with the landmarks drawn on it (green visible, red hidden),
+before any rule changed. The baseline is the round-3 Mac path (MediaPipe, `samples=9`, fallbacks,
+visibility cut), 20/31 and 41/50; the YOLO fill-in that the a0 winner adds does not run on the Mac.
+
+| shot | label | named | cause | what the frame shows |
+| --- | --- | --- | --- | --- |
+| cemetery 0 | MCU | - | detection | man behind a car window; no pose |
+| cemetery 1 | F | MW | boundary | feet just under the bottom edge (visible, 7% of the frame below) |
+| cemetery 4 | EW | - | detection | figures a few pixels tall |
+| cemetery 6 | M | - | detection | man bent double |
+| cemetery 8 | M | MW | boundary | bent-over man; standing proportions do not hold, knees marked visible in frame |
+| cemetery 9 | W | F | occlusion | figure behind a gravestone; MediaPipe marks the hidden feet *visible* (0.59), so no visibility rule sees the stone |
+| cemetery 11 | CU | - | detection | face thrown back |
+| cemetery 16 | MW | M | boundary | frame cuts at the hips (0.60); an undetected dark shoulder at the left |
+| cemetery 19 | F | MW | side exit | the only figure found is a foreground man cut by the right edge; the framed woman behind is not found, so the over-the-shoulder rule has no one to switch to |
+| cemetery 20 | CU | MCU | boundary | cut 0.75 against the close-up line at 0.80 |
+| newsroom 5 | MCU | M | boundary | cut 0.64; touches the left edge but is the subject |
+| charade 5 | F | M | boundary | the chosen frame shows her at medium size; the label was given on the middle frame |
+| charade 20 | F | M | occlusion | legs behind a child and the railing; MediaPipe puts the hidden knees *below* the frame (-0.25), so they read as cut off |
+| charade 23 | - | MCU | detection | labelled empty, a hooded child is in the pose frame (label or frame choice) |
+| charade 26 | MW | M | side exit | over-the-shoulder: the largest figure is a seated woman, back to camera, in the foreground; the framed man is the second figure. She is not cut by a side edge (x ≤ 0.80) and her eyes are marked visible, so no edge rule fires |
+| charade 33, 35, 47 | MCU | M | boundary | cut 0.71, on the M/MCU line |
+| charade 48 | - | EW | detection | a false figure at the edge of a parked car |
+| charade 49 | F | MW | boundary | feet under the bottom edge; also cut by the right edge |
+
+| cause | tuning (11 misses) | *Charade* (9 misses) |
+| --- | --- | --- |
+| boundary judgement | 5 | 5 |
+| detection (none found, or a false figure) | 4 | 2 |
+| occlusion | 1 | 1 |
+| side/top exit | 1 | 1 |
+
+### Before and after
+
+Scored with a Python mirror of `nameFrame` / `nameFramePeople` over the cached round-3 poses
+(`.nightly-tmp/r3_measure.json`), so detection is identical in every row.
+
+| rules | size, tuning | size, *Charade* (held out) |
+| --- | --- | --- |
+| round 3 (before) | 20/31 | 41/50 |
+| + occlusion (step 1) | 20/31 | 41/50 |
+| + edges: top-cut close-up, over-the-shoulder (step 2) | 20/31 | 40/50 |
+| both | 20/31 | 40/50 |
+
+- **Occlusion changes no answer.** It fires on two named figures (cemetery 5, newsroom 0, both
+  already right) and on second figures that are not the ones named. The two occlusion misses are
+  beyond it for the reason in the table: MediaPipe either calls the hidden joint visible or puts it
+  outside the frame. A visibility-and-position rule cannot see a desk that MediaPipe hides by
+  extrapolating the legs off the bottom. A mask (SAM) that stops at the occluder would; not tried.
+- **Edges cost one held-out shot.** *Charade* 6, a medium close-up, became a close-up: the head top,
+  placed 1.45 eye-to-mouth heights above the eyes, lands 1.1% of the frame above the top edge, but
+  her hat is inside it. Using the face mesh's measured forehead, or a tolerance on the estimate,
+  would fix it, but that idea came from looking at a held-out miss, so it was not applied; it needs
+  new held-out shots to test.
+- **The over-the-shoulder rule never fires** on these sets. The one tuning case needs the framed
+  figure found; the *Charade* case has a foreground figure not cut by the edge.
+- **What is left is boundaries and detection** (10 and 6 of 20 misses). Boundary misses are one
+  step apart and include cuts sitting on a threshold; moving thresholds was not done (round 3 found
+  the tuning set does not move them, and *Charade* is held out).
+- The page's captures `film_shots_found.png` and `film_shots_named.png` are stale; they show round 3.
+
 ## Draft: a revised "Naming real frames" for explainer_cameras.md
 
 This draft has not been applied to the page. The page's captures have to be redone on the Mac first,

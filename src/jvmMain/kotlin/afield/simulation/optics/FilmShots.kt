@@ -302,6 +302,12 @@ data class FrameName(
     val cut: Double,
     val elevation: Double?,
     val angle: ShotAngle?,
+    /** The edges of the frame the person touches or runs past ([frameEdges]). */
+    val edges: Set<FrameEdge> = emptySet(),
+    /** True when the [cut] was extrapolated past an occluder ([occludedHeights]) rather than read at the frame's edge. */
+    val occluded: Boolean = false,
+    /** True when [nameFramePeople] passed over a larger figure cut by a side edge to name this one. */
+    val overShoulder: Boolean = false,
 ) {
     /** For example `medium shot, eye level`, or just the size when there is no angle. */
     override fun toString(): String = size.label + (angle?.let { ", " + it.label } ?: "")
@@ -324,12 +330,28 @@ data class FrameName(
  * places the landmarks it cannot see, often well off the frame, and the interpolation would otherwise
  * trust them. A figure whose eyes are less than half visible is not named.
  *
+ * With [visibility], a hidden joint is told apart from one the frame cuts off by where it is: one
+ * outside the frame, or within a small margin of its bottom edge, is cut by the frame; one well
+ * inside it is occluded, by a desk, a car, another actor. When the joints below the lowest visible
+ * one are occluded, the cut is where the frame's bottom edge would cross a standing body of the
+ * visible joints' scale ([occludedHeights]), not the occluder's top.
+ *
+ * The [edges] the person touches or runs past ([frameEdges], using [box], a detector's
+ * `[x0, y0, x1, y1]` box as fractions of the frame, when there is one) are reported, and a forehead
+ * the top edge cuts makes the shot at least a close-up: the frame is tighter than the head.
+ *
  * Returns `null` when the eyes are outside the frame.
  */
-fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null, visibility: List<Double>? = null): FrameName? {
+fun nameFrame(
+    pose: List<DoubleArray>,
+    world: List<DoubleArray>? = null,
+    visibility: List<Double>? = null,
+    box: DoubleArray? = null,
+): FrameName? {
     val heights = poseLandmarkHeights(pose)
-    val size: ShotSize
+    var size: ShotSize
     val cut: Double
+    var occluded = false
     if (visibility == null) {
         size = shotSizeInFrame(heights) ?: return null
         cut = frameCut(heights) ?: return null
@@ -338,17 +360,128 @@ fun nameFrame(pose: List<DoubleArray>, world: List<DoubleArray>? = null, visibil
         if (maxOf(visibility[2], visibility[5]) < 0.5) return null
         val eyes = heights.getValue(BodyLandmark.Eyes)
         if (eyes < 0.0 || eyes > 1.0) return null
-        val raw = frameCut(heights) ?: return null
-        cut = if (raw < 0.0) raw else visibleCut(raw, heights, poseLandmarkVisibility(visibility))
-        size = sizeForCut(cut, heights) ?: return null
+        val seen = poseLandmarkVisibility(visibility)
+        val hidden = occludedHeights(heights, seen)
+        if (hidden != null) {
+            occluded = true
+            cut = frameCut(hidden) ?: return null
+            size = sizeForCut(cut, hidden) ?: return null
+        } else {
+            val raw = frameCut(heights) ?: return null
+            cut = if (raw < 0.0) raw else visibleCut(raw, heights, seen)
+            size = sizeForCut(cut, heights) ?: return null
+        }
     }
+    val edges = frameEdges(pose, visibility, box)
+    if (FrameEdge.Top in edges && size < ShotSize.CloseUp) size = ShotSize.CloseUp
     val elevation = world?.takeIf { it.size >= 33 }?.let { w ->
         fun mid(a: Int, b: Int, c: Int) = (w[a][c] + w[b][c]) / 2
         val upY = mid(11, 12, 1) - mid(23, 24, 1)
         val upZ = mid(11, 12, 2) - mid(23, 24, 2)
         atan2(-upZ, -upY) * 180 / PI
     }
-    return FrameName(size, cut, elevation, elevation?.let { shotAngle(it) })
+    return FrameName(size, cut, elevation, elevation?.let { shotAngle(it) }, edges, occluded)
+}
+
+/** An edge of the frame. */
+enum class FrameEdge { Left, Right, Top, Bottom }
+
+/**
+ * The edges of the frame one person touches or runs past, from their 33 MediaPipe [pose] landmarks
+ * (`x` and `y` as fractions of the frame, `y` from the top) and, when given, a detector's [box]
+ * `[x0, y0, x1, y1]` in the same units.
+ *
+ * A landmark beyond an edge is cut by it; with [visibility], a visible landmark within [margin] of an
+ * edge touches it (a hidden one that close is as likely occluded). The top of the head is placed above
+ * the eyes as [poseLandmarkHeights] does, so a forehead the frame cuts counts as [FrameEdge.Top]. A
+ * box within [margin] of an edge touches it.
+ */
+fun frameEdges(
+    pose: List<DoubleArray>,
+    visibility: List<Double>? = null,
+    box: DoubleArray? = null,
+    margin: Double = 0.02,
+): Set<FrameEdge> {
+    require(pose.size >= 33) { "MediaPipe pose has 33 landmarks, got ${pose.size}" }
+    val edges = HashSet<FrameEdge>()
+    for ((i, p) in pose.withIndex()) {
+        val near = if (visibility != null && visibility[i] >= 0.5) margin else 0.0
+        if (p[0] < near) edges += FrameEdge.Left
+        if (p[0] > 1 - near) edges += FrameEdge.Right
+        if (p[1] < near) edges += FrameEdge.Top
+        if (p[1] > 1 - near) edges += FrameEdge.Bottom
+    }
+    if (poseLandmarkHeights(pose).getValue(BodyLandmark.HeadTop) > 1.0) edges += FrameEdge.Top
+    if (box != null && box.size >= 4) {
+        if (box[0] <= margin) edges += FrameEdge.Left
+        if (box[1] <= margin) edges += FrameEdge.Top
+        if (box[2] >= 1 - margin) edges += FrameEdge.Right
+        if (box[3] >= 1 - margin) edges += FrameEdge.Bottom
+    }
+    return edges
+}
+
+/**
+ * [heights] with the joints hidden behind something in the frame put back where a standing body would
+ * have them, or `null` when nothing is: the case [nameFrame] reads a cut from.
+ *
+ * The lowest landmark that is [visibility] one half or more and inside the frame is found. If it sits
+ * more than [margin] above the bottom edge and the landmark under it is hidden but inside the frame
+ * (above [margin] too), the body is occluded there, not cut by the frame. The visible feet, knees,
+ * waist, shoulders and eyes inside the frame are then fitted with a straight line from
+ * [BodyLandmark.heightFraction] to height in the frame, the standing proportions, and every landmark
+ * below the lowest visible one is placed on that line. [frameCut] of the result is where the frame's
+ * bottom edge would cross the body (below `0`: the feet would be in the frame). `null` too when fewer
+ * than two visible landmarks, a tenth of the body apart, are there to fit.
+ */
+fun occludedHeights(
+    heights: Map<BodyLandmark, Double>,
+    visibility: Map<BodyLandmark, Double>,
+    margin: Double = 0.05,
+): Map<BodyLandmark, Double>? {
+    val order = BodyLandmark.entries
+    fun seen(m: BodyLandmark) = (visibility[m] ?: 0.0) >= 0.5 && (heights[m] ?: -1.0) in 0.0..1.0
+    val low = order.indexOfFirst { seen(it) }
+    if (low <= 0) return null
+    val lowHeight = heights.getValue(order[low])
+    val under = heights[order[low - 1]] ?: return null
+    if (lowHeight <= margin || under <= margin || (visibility[order[low - 1]] ?: 0.0) >= 0.5) return null
+    val fit = listOf(BodyLandmark.Feet, BodyLandmark.Knees, BodyLandmark.Waist, BodyLandmark.Shoulders, BodyLandmark.Eyes)
+        .filter { seen(it) }
+    if (fit.size < 2) return null
+    val fs = fit.map { it.heightFraction }
+    if (fs.max() - fs.min() < 0.1) return null
+    val hs = fit.map { heights.getValue(it) }
+    val mf = fs.average()
+    val mh = hs.average()
+    val slope = fs.indices.sumOf { (fs[it] - mf) * (hs[it] - mh) } / fs.sumOf { (it - mf) * (it - mf) }
+    if (slope <= 0.0) return null
+    return heights + (0 until low).associate { order[it] to mh + slope * (order[it].heightFraction - mf) }
+}
+
+/**
+ * Names the shot a film still makes of the people in it, one [nameFrame] per person, largest first:
+ * [poses] and [visibility] as `fieldcv.ShotPeople` reports them, with [boxes] a detector's box for each
+ * when there is one.
+ *
+ * The largest person names the shot, unless the frame's left or right edge cuts them and a smaller
+ * person cut by neither is in the frame: that is an over-the-shoulder shot, the near figure a shoulder
+ * in the foreground, and the shot is named by the figure it frames ([FrameName.overShoulder]).
+ * Returns `null` when no one can be named.
+ */
+fun nameFramePeople(
+    poses: List<List<DoubleArray>>,
+    visibility: List<List<Double>>? = null,
+    boxes: List<DoubleArray?>? = null,
+): FrameName? {
+    val sides = setOf(FrameEdge.Left, FrameEdge.Right)
+    val named = poses.indices.mapNotNull { k ->
+        nameFrame(poses[k], visibility = visibility?.get(k), box = boxes?.getOrNull(k))
+    }
+    val first = named.firstOrNull() ?: return null
+    if (first.edges.none { it in sides }) return first
+    val framed = named.drop(1).firstOrNull { n -> n.edges.none { it in sides } } ?: return first
+    return framed.copy(overShoulder = true)
 }
 
 /** The size [shotSizeInFrame] gives a [cut], with [heights] for the span when the feet are in frame. */

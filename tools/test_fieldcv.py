@@ -168,6 +168,28 @@ class Gpu(unittest.TestCase):
         self.assertEqual(float(vis[25]), 0.0)
         self.assertLess(float(pose[11, 1]), float(pose[23, 1]))      # shoulders above hips
 
+    def test_frame_edges_from_landmarks_box_and_mask(self):
+        """A head-and-shoulders figure off the right edge: right and bottom, and a box or mask adds the rest."""
+        pose = np.full((33, 3), 0.5)
+        pose[:, 0] = 0.8
+        pose[[2, 5], 1] = 0.30
+        pose[[9, 10], 1] = 0.38
+        pose[[11, 12], 1] = 0.6
+        pose[12, 0] = 1.1                       # one shoulder past the right edge
+        pose[23:, 1] = 1.3                      # hips and below under the frame
+        vis = np.ones(33)
+        self.assertEqual(cv4.frame_edges(pose, vis), {"right", "bottom"})
+        pose[[2, 5], 1] = 0.08                  # eyes high: the head's top is cut
+        pose[[9, 10], 1] = 0.16
+        self.assertIn("top", cv4.frame_edges(pose, vis))
+        self.assertIn("left", cv4.frame_edges(pose, vis, box=np.array([0.0, 0.2, 0.9, 1.0])))
+        mask = np.zeros((10, 10), bool)
+        mask[4, 0] = True
+        self.assertIn("left", cv4.frame_edges(pose, vis, mask=mask))
+        people = cv4.ShotPeople(cv4.Shot(0, 0, 1, 24.0), 0, np.zeros((4, 4, 3), np.uint8),
+                                pose[None].astype(np.float32), np.zeros((1, 33, 3), np.float32), vis[None])
+        self.assertEqual(people.edges, [cv4.frame_edges(pose, vis)])
+
     def test_the_answer_key_matches_the_shot_counts(self):
         import json, os
         key = json.load(open(os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels.json")))

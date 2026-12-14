@@ -105,6 +105,10 @@ class ShotPeople:
     the head's pitch in degrees (positive: the face is seen from above). ``camera_pitch`` is the
     camera's tilt in degrees (positive: looking down) read from how the frame's near-vertical lines
     converge, with ``pitch_lines`` the number of lines that agreed; ``None`` when too few did.
+
+    ``boxes`` is a detector's ``(P, 4)`` person box ``[x0, y0, x1, y1]`` as fractions of the frame, and
+    ``masks`` its person masks, when the poses came from one (:mod:`fieldcv.gpu`); empty otherwise.
+    :attr:`edges` lists, for each person, the frame edges they touch or run past (:func:`frame_edges`).
     """
 
     shot: Shot
@@ -117,6 +121,63 @@ class ShotPeople:
     face: tuple[float, float, float] | None = None
     camera_pitch: float | None = None
     pitch_lines: int = 0
+    boxes: np.ndarray = field(default_factory=lambda: np.zeros((0, 4), np.float32))
+    masks: list | None = None
+
+    @property
+    def edges(self) -> list[set[str]]:
+        """For each person, the frame edges they touch or are cut by: ``left``, ``right``, ``top``, ``bottom``."""
+        out = []
+        for k, pose in enumerate(self.poses):
+            vis = self.visibility[k] if k < len(self.visibility) else None
+            box = self.boxes[k] if k < len(self.boxes) else None
+            mask = self.masks[k] if self.masks is not None and k < len(self.masks) else None
+            out.append(frame_edges(pose, vis, box, mask))
+        return out
+
+
+def frame_edges(pose: np.ndarray, visibility: np.ndarray | None = None, box: np.ndarray | None = None,
+                mask: np.ndarray | None = None, margin: float = 0.02) -> set[str]:
+    """The frame edges one person touches or runs past, as ``FilmShots.kt``'s ``frameEdges`` reads them.
+
+    ``pose`` is mediapipe's ``(33, 2+)`` landmarks, ``x`` and ``y`` as fractions of the frame, ``y`` from
+    the top. A landmark beyond an edge is cut by it; a visible one (``visibility`` 0.5 or more) within
+    ``margin`` of an edge touches it. The top of the head is placed 1.45 eye-to-mouth heights above the
+    eyes, so a forehead the frame cuts counts as ``top``. A detector ``box`` within ``margin`` of an edge,
+    or a ``mask`` with pixels in the frame's outermost row or column, touches that edge.
+    """
+    pose = np.asarray(pose, np.float64)
+    edges = set()
+    for i, (x, y) in enumerate(pose[:, :2]):
+        near = margin if visibility is not None and visibility[i] >= 0.5 else 0.0
+        if x < near:
+            edges.add("left")
+        if x > 1 - near:
+            edges.add("right")
+        if y < near:
+            edges.add("top")
+        if y > 1 - near:
+            edges.add("bottom")
+    eyes = (pose[2, 1] + pose[5, 1]) / 2
+    mouth = (pose[9, 1] + pose[10, 1]) / 2
+    if eyes - 1.45 * (mouth - eyes) < 0:
+        edges.add("top")
+    if box is not None and len(box) >= 4:
+        x0, y0, x1, y1 = box[:4]
+        if x0 <= margin:
+            edges.add("left")
+        if y0 <= margin:
+            edges.add("top")
+        if x1 >= 1 - margin:
+            edges.add("right")
+        if y1 >= 1 - margin:
+            edges.add("bottom")
+    if mask is not None and np.asarray(mask).any():
+        m = np.asarray(mask, bool)
+        for name, strip in (("left", m[:, 0]), ("right", m[:, -1]), ("top", m[0]), ("bottom", m[-1])):
+            if strip.any():
+                edges.add(name)
+    return edges
 
 
 def _extent(pose: np.ndarray) -> float:
