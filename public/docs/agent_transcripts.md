@@ -4696,6 +4696,8 @@ measure box reads the state back and prints its `morphology()`. The search box t
 parameter pairs, scores each from `morphology()` and leaves the rule on the best. The gallery box
 tiles every rule into the window at once.
 
+![Eight reaction-diffusion tiles from the GPU catalogue in one window: a Gray–Scott labyrinth and hex spots, Barkley spiral waves, spot lattices, blobs, and a colour-coded Ginzburg–Landau phase field with spiral cores](assets/alife_examples/gpu-rd-gallery.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/gpu_reaction_diffusion/metadata.edn)
 
 ### bonded_organisms
