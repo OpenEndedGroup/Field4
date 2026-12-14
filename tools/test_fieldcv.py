@@ -197,6 +197,64 @@ class Gpu(unittest.TestCase):
 
 
 @unittest.skipIf(MISSING, MISSING or "")
+class VisionModelNamer(unittest.TestCase):
+    """fieldcv.vlm without a live model: the transport is a fixture."""
+
+    def setUp(self):
+        import os
+        self.folder = tempfile.TemporaryDirectory()
+        path = Path(self.folder.name) / "llms.json"
+        path.write_text(json.dumps({"version": 1, "registrations": {
+            "fixture": {"provider": "local", "model": "fixture-vl", "baseUrl": "http://127.0.0.1:9/v1"}},
+            "uses": {"ai4.film-shots": "fixture"}}))
+        self.old = os.environ.get("AFIELD_LLMS_FILE")
+        os.environ["AFIELD_LLMS_FILE"] = str(path)
+
+    def tearDown(self):
+        import os
+        if self.old is None:
+            os.environ.pop("AFIELD_LLMS_FILE", None)
+        else:
+            os.environ["AFIELD_LLMS_FILE"] = self.old
+        self.folder.cleanup()
+
+    def test_parse_answer_reads_fenced_json_and_normalises_names(self):
+        from fieldcv import vlm
+        got = vlm.parse_answer('Here:\n```json\n{"size": "ms", "angle": "eye level", "subject": "a man", "reason": "waist"}\n```')
+        self.assertEqual((got["size"], got["angle"]), ("M", "EyeLevel"))
+        self.assertEqual(vlm.parse_answer('{"size": "-", "angle": "Low"}')["angle"], "-")
+        with self.assertRaises(ValueError):
+            vlm.parse_answer('{"size": "huge"}')
+        with self.assertRaises(ValueError):
+            vlm.parse_answer("no idea")
+
+    def test_name_frame_resolves_the_use_and_sends_one_png(self):
+        from fieldcv import vlm
+        seen = {}
+
+        def ask(name, reg, png, timeout):
+            seen.update(name=name, model=reg["model"], png=png[:8])
+            return vlm.VlmShotName("", "", registration=name, raw='{"size": "MCU", "angle": "High", "subject": "her", "reason": "chest"}')
+
+        got = vlm.name_frame(blank(), ask=ask)
+        self.assertEqual((got.size, got.angle, got.registration), ("MCU", "High", "fixture"))
+        self.assertEqual(seen["png"], b"\x89PNG\r\n\x1a\n")
+
+    def test_a_failed_or_unreadable_answer_is_a_question_mark_not_an_exception(self):
+        from fieldcv import vlm
+
+        def broken(*_):
+            raise OSError("refused")
+
+        self.assertEqual(vlm.name_frame(blank(), ask=broken).size, "?")
+        self.assertIn("refused", vlm.name_frame(blank(), ask=broken).error)
+        prose = vlm.name_frame(blank(), ask=lambda n, *_: vlm.VlmShotName("", "", registration=n, raw="a medium shot"))
+        self.assertEqual((prose.size, prose.raw), ("?", "a medium shot"))
+        with self.assertRaises(KeyError):
+            vlm.name_frame(blank(), registration="nobody")
+
+
+@unittest.skipIf(MISSING, MISSING or "")
 class Sources(unittest.TestCase):
     def test_images_are_sorted_and_timed_by_fps(self):
         with tempfile.TemporaryDirectory() as d:

@@ -399,6 +399,7 @@ AI4, and the tools that talk to an endpoint:
 | `ai4.autocomplete` | Kotlin, GLSL and chat completion in the editor | `ai4.fast` |
 | `ai4.knob-names` | naming a study card's knobs | `ai4.fast` |
 | `ai4.watchmaker` | StackSL variations | `ai4.fast` |
+| `ai4.film-shots` | naming a film still's shot size and angle (`fieldcv.vlm`); needs a model that reads images | `ai4.chat` |
 | `tools.cold-reader` | `tools/cold_reader_naked.py` | `ai4.chat` |
 
 A use can run on a different provider from the one it inherits from. Box naming can run on a

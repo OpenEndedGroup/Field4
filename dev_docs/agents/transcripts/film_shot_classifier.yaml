@@ -3,8 +3,9 @@ description: 'Naming the shots of real films: a Python box cuts three public-dom
   (Night of the Living Dead, 1968, His Girl Friday, 1940, and Charade, 1963, held out) into shots and runs MediaPipe''s
   pose and face landmarkers on each, twice, the first version and the current one; a Kotlin box names every shot''s
   largest figure with nameFrame and shotAngleFromCues, shows the shots still named wrongly, a strip of each film
-  coloured by shot size, and before-and-after agreement with hand labels stage by stage. Needs JEP and the optional
-  cv group.'
+  coloured by shot size, and before-and-after agreement with hand labels stage by stage. A third Python box, left
+  unrun because it asks a vision model, names every shot again with fieldcv.vlm and scores that against the labels
+  and the rules. Needs JEP and the optional cv group.'
 docs:
 - page: explainer_cameras.md
   why: 'Naming real frames: the end of the Film language part.'
@@ -459,3 +460,39 @@ operations:
 - execute:
     box: fsc_label
     property: code
+- create:
+    box: fsc_vlm
+    name: ask a vision model
+    frame:
+      x: 40.0
+      y: 400.0
+      w: 220.0
+      h: 60.0
+    properties:
+      code: |
+        import json
+        import os
+        import tempfile
+        import fieldcv as cv4
+        from fieldcv import vlm
+
+        # Each shot's middle frame goes to a vision model with the definitions the rules use. The model is
+        # the registration the "Film shot namer" use resolves to on Field's LLMs page; name one to compare,
+        # for instance registration="local". Answers are cached, so a second run asks again only for failures.
+        registration = None
+        key = json.load(open(os.path.join(os.path.dirname(cv4.sample_path("charade")), "shot_labels.json")))["films"]
+        cache = os.path.join(tempfile.gettempdir(), "field_film_shots_vlm.json")
+
+        rows = []
+        for film in ("cemetery", "newsroom", "charade"):
+            names = vlm.name_shots(cv4.sample_path(film), registration=registration, cache=cache)
+            right = sum(n.size == label for n, label in zip(names, key[film]["size"]))
+            rows.append(f"{film}: {right} of {len(names)} sizes match the labels")
+            for i, (n, label) in enumerate(zip(names, key[film]["size"])):
+                if n.size != label:
+                    rows.append(f"  shot {i}: model {n.size}, label {label}: {n.subject}; {n.reason}{n.error}")
+        print(f"asked {names[0].registration} ({names[0].model})")
+        print("\n".join(rows))
+- connect:
+    parent: fsc_python
+    child: fsc_vlm
