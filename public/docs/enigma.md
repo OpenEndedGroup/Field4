@@ -221,5 +221,8 @@ part is not modelled here.
   drawing with a key-press slider, the rotor and the crib search in one document.
 * Raemond's [German Enigma Machine Walkthrough](https://raemond.com/enigma/) builds the machine
   up from a bulb with interactive diagrams.
-* [The Manchester Baby](manchester_baby.md) for another historical machine rebuilt in
-  `afield.lang.emu`.
+* [The Manchester Baby](manchester_baby.md) for the other machines in `afield.lang.emu`: the
+  Baby, an [8080 in an Altair](manchester_baby.md#an-8080-and-the-altair-terminal) and the
+  [8087's logarithm](manchester_baby.md#the-8087-takes-a-logarithm). They keep a record the way
+  `press` does: the Baby and the 8080 log every memory write in `writes`, and `Briggs8087.trace`
+  keeps every stage, so their figures are drawn from what the machine did.

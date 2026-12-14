@@ -15,7 +15,7 @@ import afield.math.linalg.vec
 import java.awt.Font
 
 /**
- * The Wehrmacht Enigma I, from the published wiring of rotors I, II and III and reflector B, with
+ * The Wehrmacht Enigma I, from the published wiring of rotors I to V and reflector B, with
  * a trace of every contact a key press passes through so a figure can draw the current path.
  *
  * A key press first steps the rotors (the right one always; the middle one when the right one's
