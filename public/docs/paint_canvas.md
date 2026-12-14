@@ -1162,7 +1162,7 @@ fun paintOn(ground: PaintGround): PaintCanvas {
 
 fun cell(label: String, png: ByteArray) =
     "<figure style='margin:0'><img width='300' src='data:image/png;base64,${java.util.Base64.getEncoder().encodeToString(png)}'/>" +
-        "<figcaption style='font:12px monospace;color:#ccc'>$label</figcaption></figure>"
+        "<figcaption style='font-size:12px;color:#ccc'>$label</figcaption></figure>"
 fun grid(cells: List<String>) =
     "<div style='display:grid;grid-template-columns:repeat(3,300px);gap:10px'>${cells.joinToString("")}</div>"
 
