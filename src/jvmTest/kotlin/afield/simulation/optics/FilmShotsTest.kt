@@ -228,11 +228,11 @@ class FilmShotsTest {
         pose[12] = doubleArrayOf(1.08, 0.35)
         assertEquals(setOf(FrameEdge.Right, FrameEdge.Bottom), frameEdges(pose, upperSeen))
         assertEquals(setOf(FrameEdge.Right, FrameEdge.Bottom, FrameEdge.Left), frameEdges(pose, upperSeen, doubleArrayOf(0.01, 0.1, 1.0, 1.0)))
-        // Eyes high in the frame put the top of the head above it: the forehead is cut, at least a close-up.
+        // Eyes high in the frame put the top of the head above it: the top edge is reported, the size is the cut's.
         val forehead = rows(eye = 0.06, mouth = 0.14, shoulder = 0.55, hip = 1.4, knee = 1.8, foot = 2.2)
         val named = nameFrame(forehead, visibility = upperSeen)!!
         assertTrue(FrameEdge.Top in named.edges)
-        assertEquals(ShotSize.CloseUp, named.size)
+        assertTrue(named.size < ShotSize.CloseUp, "${named.size}")
     }
 
     /** A large shoulder cut by the left edge in the foreground, and the person the shot is of, framed. */

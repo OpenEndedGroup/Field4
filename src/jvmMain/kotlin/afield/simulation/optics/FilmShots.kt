@@ -337,8 +337,8 @@ data class FrameName(
  * visible joints' scale ([occludedHeights]), not the occluder's top.
  *
  * The [edges] the person touches or runs past ([frameEdges], using [box], a detector's
- * `[x0, y0, x1, y1]` box as fractions of the frame, when there is one) are reported, and a forehead
- * the top edge cuts makes the shot at least a close-up: the frame is tighter than the head.
+ * `[x0, y0, x1, y1]` box as fractions of the frame, when there is one) are reported. They do not
+ * change the size: a rule that made a top-cut forehead a close-up cost a held-out shot and won none.
  *
  * Returns `null` when the eyes are outside the frame.
  */
@@ -349,7 +349,7 @@ fun nameFrame(
     box: DoubleArray? = null,
 ): FrameName? {
     val heights = poseLandmarkHeights(pose)
-    var size: ShotSize
+    val size: ShotSize
     val cut: Double
     var occluded = false
     if (visibility == null) {
@@ -373,7 +373,6 @@ fun nameFrame(
         }
     }
     val edges = frameEdges(pose, visibility, box)
-    if (FrameEdge.Top in edges && size < ShotSize.CloseUp) size = ShotSize.CloseUp
     val elevation = world?.takeIf { it.size >= 33 }?.let { w ->
         fun mid(a: Int, b: Int, c: Int) = (w[a][c] + w[b][c]) / 2
         val upY = mid(11, 12, 1) - mid(23, 24, 1)
