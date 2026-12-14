@@ -305,6 +305,8 @@ Vertex Block Descent and one by Newton-CG, with the iterations per step on a sli
 residual and energy gap against wall-clock time. See
 [Implicit cloth](physics.md#implicit-cloth-one-step-as-a-minimisation).
 
+![Two log-log charts against wall-clock seconds for one implicit cloth step: VBD's residual falls by less than a decade in 20 milliseconds, Newton-CG's reaches 1e-9 by 7 milliseconds](assets/physics/implicit_cloth_race.png)
+
 [Open →](offline.html?file=assets/agent_transcripts/implicit_cloth_solvers/metadata.edn)
 
 ### implicit_cloth_drape
