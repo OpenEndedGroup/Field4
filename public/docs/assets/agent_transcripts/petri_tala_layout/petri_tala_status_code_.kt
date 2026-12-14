@@ -52,7 +52,7 @@ fun best(layout: PetriLayout): Long {
 
 // Eight solves of a dense net is many seconds of work, too long to hold the canvas still for:
 // it runs on a worker, and the table appears when it is done.
-display("main", "<div style=\"font:13px ui-monospace,monospace;color:#8a8a8a\">timing FORCE and TALA…</div>")
+display("main", "<div style=\"font-size:13px;color:#8a8a8a\">timing FORCE and TALA…</div>")
 go {
     val (forceMs, talaMs, differ) = withContext(Dispatchers.Default) {
         val forceMs = best(PetriLayout.FORCE)

@@ -42,7 +42,7 @@ row, column and box. The clues are fixed. The image shows, for every pair of cel
 costs them to hold the same digit: rows, columns and boxes are the bright structure.
 
 ```edn [field-box id="sudoku_rules" role="properties"]
-{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 43 "characters" 2084 "sha256" "0893b76628748b1fe4f68ba030214773fe5680f8dcb5060aa7953795961f4419"}]}
+{"id" "sudoku_rules" "index" 1 "name" "Sudoku, stated" "parents" ["root" "energy_renderer"] "children" ["sudoku_gpu" "sudoku_learned"] "properties" {"children" #{#afield/box "sudoku_gpu" #afield/box "sudoku_learned"} "parents" #{#afield/box "root" #afield/box "energy_renderer"} "name" "Sudoku, stated" "_tombstone" false "frame" #afield/rect [360.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "sudoku_rules_code_.kt" "lines" 43 "characters" 2074 "sha256" "e37f27599feda5d4113a88a8e20a1fd2049adb0a9e0eae708cf66efd8dd3e44a"}]}
 ```
 
 ```kotlin [field-property box="sudoku_rules" name="code" path="sudoku_rules_code_.kt"]
@@ -75,9 +75,9 @@ val board = { s: EnergyState, caption: String ->
                 "color:${if (clue) "#fff" else "#7fd4ff"};opacity:${if (clue) 1.0 else 0.25 + 0.75 * a};" +
                 "font-weight:${if (clue) 700 else 400}'>${d + 1}</div>"
         }
-    "<div style='font:14px monospace;color:#ccc'>$caption</div>" +
+    "<div style='font-size:14px;color:#ccc'>$caption</div>" +
         "<div style='display:grid;grid-template-columns:repeat(9,24px);grid-auto-rows:24px;" +
-        "font:16px monospace;border:2px solid #888;width:max-content'>$cells</div>"
+        "font-size:16px;border:2px solid #888;width:max-content'>$cells</div>"
 }
 prop<(EnergyState, String) -> String>(sudokuBoard) = board
 
@@ -103,7 +103,7 @@ N-queens: one variable per row, its value the column of that row's queen. Column
 and two rows a apart may not have queens a columns apart. Annealed Gibbs, one sweep per frame.
 
 ```edn [field-box id="queens_box" role="properties"]
-{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 33 "characters" 1333 "sha256" "f88ec57318a7d07d0e2af884da849c55d9afe176b5f2cdba948d8e42b1fab27d"}]}
+{"id" "queens_box" "index" 2 "name" "N-queens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "N-queens" "_tombstone" false "frame" #afield/rect [40.0 1000.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "queens_box_code_.kt" "lines" 33 "characters" 1323 "sha256" "42c1ac60b2f1ef245d9425ee280732be343d7631b32fb8992bca4108c58be965"}]}
 ```
 
 ```kotlin [field-property box="queens_box" name="code" path="queens_box_code_.kt"]
@@ -121,12 +121,12 @@ for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
 val s = EnergyState(queens).reset(kotlin.random.Random(4))
 val gibbs = GibbsAnnealing(queens, sweeps = 200, startTemperature = 1.0, endTemperature = 0.05, seed = 4)
 fun board() =
-    "<div style='font:14px monospace;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
+    "<div style='font-size:14px;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
         "<div style='display:grid;grid-template-columns:repeat($n,20px);grid-auto-rows:20px;width:max-content'>" +
         (0 until n * n).joinToString("") { i ->
             val r = i / n
             val c = i % n
-            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font:15px monospace'>" +
+            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font-size:15px'>" +
                 (if (s.assignment[r] == c) "♛" else "") +
                 "</div>"
         } +

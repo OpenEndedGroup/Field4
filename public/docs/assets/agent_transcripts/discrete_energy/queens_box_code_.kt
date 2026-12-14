@@ -12,12 +12,12 @@ for (a in 0 until n) for (b in a + 1 until n) queens.pairCost(a, b) { x, y ->
 val s = EnergyState(queens).reset(kotlin.random.Random(4))
 val gibbs = GibbsAnnealing(queens, sweeps = 200, startTemperature = 1.0, endTemperature = 0.05, seed = 4)
 fun board() =
-    "<div style='font:14px monospace;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
+    "<div style='font-size:14px;color:#ccc'>sweep ${gibbs.sweep}, ${s.energy.toInt()} attacks</div>" +
         "<div style='display:grid;grid-template-columns:repeat($n,20px);grid-auto-rows:20px;width:max-content'>" +
         (0 until n * n).joinToString("") { i ->
             val r = i / n
             val c = i % n
-            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font:15px monospace'>" +
+            "<div style='background:${if ((r + c) % 2 == 0) "#333" else "#222"};color:#ffcf6b;text-align:center;font-size:15px'>" +
                 (if (s.assignment[r] == c) "♛" else "") +
                 "</div>"
         } +

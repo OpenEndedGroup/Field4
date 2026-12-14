@@ -17,4 +17,4 @@ val legend =
         val rgb = "rgb(${(c.x * 255).toInt()},${(c.y * 255).toInt()},${(c.z * 255).toInt()})"
         "<span style='display:inline-block;width:10px;height:10px;background:$rgb;margin:0 4px 0 12px'></span>$site"
     }
-display("legend", "<div style='font:12px monospace'>$legend</div>")
+display("legend", "<div style='font-size:12px'>$legend</div>")

@@ -46,10 +46,5 @@ loop {
         stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
     }
     lines(picture, channel = "drape", w = 560.0, h = 420.0)
-    display(
-        "stats",
-        "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
-            stats.joinToString(" &nbsp; ") +
-            "</div>",
-    )
+    markdown("stats", "$budget iterations per step · " + stats.joinToString(" · "))
 }

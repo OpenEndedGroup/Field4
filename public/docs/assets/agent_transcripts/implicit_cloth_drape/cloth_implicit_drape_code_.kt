@@ -125,9 +125,9 @@ loop {
         },
     )
     val held = if (cloth.grabbedIndex >= 0) "holding a node" else "drag the sheet to pick it up"
-    display(
+    markdown(
         "stats",
-        "<div style='font:13px monospace'>implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms &nbsp; " +
-            "contact energy ${cloth.implicit!!.contactEnergy.f2} &nbsp; $held</div>",
+        "implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms · " +
+            "contact energy ${cloth.implicit!!.contactEnergy.f2} · $held",
     )
 }

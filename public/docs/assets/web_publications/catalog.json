@@ -3109,15 +3109,15 @@
     },
     "assets/agent_transcripts/implicit_cloth_drape/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-14T15:23:31.925Z",
+      "capturedAt": "2026-12-14T16:07:40.644Z",
       "channels": 3,
       "file": "assets/web_publications/implicit_cloth_drape/document/metadata.edn",
       "files": {
         "assets/web_publications/implicit_cloth_drape/document/metadata.edn": "516d2066ae8556bc12ba828840adf968cb6a25b9038e3a14005090a764e13baa",
-        "assets/web_publications/implicit_cloth_drape/document/outputs.json": "fb9a975974a6df5d4e66efa36bf8b498bce33cb38ababe77d44c1df5d1997914",
-        "assets/web_publications/implicit_cloth_drape/outputs/0.html": "026db866117c4791c5ff3ea86446bd86b44f6c489c5d22e77a28d66e34c4c43e",
-        "assets/web_publications/implicit_cloth_drape/outputs/1.html": "1a342a26e49f5d2c890cbde868543f89f384aa069030c8b3c383c2afa5dc3f0e",
-        "assets/web_publications/implicit_cloth_drape/outputs/2.html": "80cee24f325c645be5d29d60207b54ba510d4c7ed48975a18b90c8c2651006d4"
+        "assets/web_publications/implicit_cloth_drape/document/outputs.json": "65d3ba5ce75a7c75c9db64f8250345ece6ad558bef6c6573a90aa3eea3843ebe",
+        "assets/web_publications/implicit_cloth_drape/outputs/0.html": "ea2e282ead983a1be75229d816ef53dfff488f7096e34c459023304ec867747c",
+        "assets/web_publications/implicit_cloth_drape/outputs/1.html": "1231126249a8d37806c52b790ebb17eb513aa3b9fa1565d499c3df41dbc70e7c",
+        "assets/web_publications/implicit_cloth_drape/outputs/2.html": "ab8e5ea646ca942b93c90fd3cfee09270ac57e0ee99f1aa7121f56012594a172"
       },
       "kinds": [
         "svg"
@@ -3125,24 +3125,24 @@
       "outputs": "assets/web_publications/implicit_cloth_drape/document/outputs.json",
       "sources": {
         "dev_docs/agents/transcripts/implicit_cloth_drape.yaml": "04451b8b1fe6bdd4a801718449435f43483ab2889c680d46826d9d1d88fe4caf",
-        "public/docs/assets/agent_transcripts/implicit_cloth_drape/cloth_implicit_drape_code_.kt": "359bd9d2e812b0d106c29318ee6375ba4f02772f6107b19bedc42eedf7a25fef",
+        "public/docs/assets/agent_transcripts/implicit_cloth_drape/cloth_implicit_drape_code_.kt": "dd23218909126cd820a460bf79d2448e3286dfc9354066e70bf8fcaff0ca66d0",
         "public/docs/assets/agent_transcripts/implicit_cloth_drape/guides/physics.md": "62009a2fccc2e9ca13527cae8e390d6259ef6892a011f61869717b93dc27d094",
-        "public/docs/assets/agent_transcripts/implicit_cloth_drape/metadata.edn": "daab216730834140774c0c317211f474fc0ac73379fd4303972f3eb1d276c6b8"
+        "public/docs/assets/agent_transcripts/implicit_cloth_drape/metadata.edn": "82b7006d961e177c64f3f045afdb11d991409c73e8009af863809f0c9343e6b3"
       }
     },
     "assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-14T15:23:29.113Z",
+      "capturedAt": "2026-12-14T16:07:36.914Z",
       "channels": 5,
       "file": "assets/web_publications/implicit_cloth_solvers/document/metadata.edn",
       "files": {
         "assets/web_publications/implicit_cloth_solvers/document/metadata.edn": "29b586055eef7d0936d1e1a5bed3468b78afdb5c84b33a9deda3a5291c432ad9",
-        "assets/web_publications/implicit_cloth_solvers/document/outputs.json": "10daf4beeba87068f8f7529efb227154af57580a190667d252db960a7eaa3a83",
-        "assets/web_publications/implicit_cloth_solvers/outputs/0.html": "fd4306d228065d9a007e04908faeb5b71692d5bc4c3f2a2fad0b838d7b08d495",
-        "assets/web_publications/implicit_cloth_solvers/outputs/1.html": "a6de4bb8044dde255142fa80f0fb27b13b1745243aeb9bc245d73f92be296f3f",
-        "assets/web_publications/implicit_cloth_solvers/outputs/2.html": "02acd05214686efa0022c00a646de7628d55173df79cda433396b5836c9a7631",
-        "assets/web_publications/implicit_cloth_solvers/outputs/3.html": "f78de56e66f43182a056b12daa3f6e0e03344bab1f554958e722ee6ba335e2b7",
-        "assets/web_publications/implicit_cloth_solvers/outputs/4.html": "66b7767e55c11938683aad850c382c5073ddc87e076320f0d201f0a70ee87d0c"
+        "assets/web_publications/implicit_cloth_solvers/document/outputs.json": "331a37c4f6e76c0a595317522bd64b2823b3d53f7a1098c72067e8b02ccf5183",
+        "assets/web_publications/implicit_cloth_solvers/outputs/0.html": "3d9e7133eacbbefb167b68175aac138e3d1f90f4383ef367e305d0cb749f9999",
+        "assets/web_publications/implicit_cloth_solvers/outputs/1.html": "79187c71ee4b828e666fefabee853dca228d958b6d2a46cd1b73a8f3fccf1441",
+        "assets/web_publications/implicit_cloth_solvers/outputs/2.html": "dd4073e371aecdc21ffa48072142e5f0d8b84406c931e76f88931aba0a77ff50",
+        "assets/web_publications/implicit_cloth_solvers/outputs/3.html": "a64e6abccc8d65eb4aa45631e9bc5012feb4570434bb6f347b2ecb60f75e576d",
+        "assets/web_publications/implicit_cloth_solvers/outputs/4.html": "f3757abe8a8823a32371b75028cb80f4760877441d90e5b9da383091e339a742"
       },
       "kinds": [
         "svg"
@@ -3150,10 +3150,10 @@
       "outputs": "assets/web_publications/implicit_cloth_solvers/document/outputs.json",
       "sources": {
         "dev_docs/agents/transcripts/implicit_cloth_solvers.yaml": "9ef7606edae8099dff2ef76ebe8ebdde951fdd36cff01df58ae07554d3811ef8",
-        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/cloth_drape_code_.kt": "c65cd913a3bdd2b2d30d74bd5d7684cfa2b5e7982548f093d14091f1d4764c9a",
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/cloth_drape_code_.kt": "0b3bb78325f335fedf0ef858d44e32f60500a3811feba8ef365ce4104e651d43",
         "public/docs/assets/agent_transcripts/implicit_cloth_solvers/cloth_race_code_.kt": "0ce08d1c2125af8bede08681c180741bb720830b886f4d0762d2414f978aee45",
         "public/docs/assets/agent_transcripts/implicit_cloth_solvers/guides/physics.md": "168f2bc719e4c82bff5d1837ee26c4bd91b2fedeba6ea1ba3c444ee3e56147c1",
-        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": "7593a68ba197527cfc4d94989366aba33f73aa007d778789c1c39fd45cc5d0d7"
+        "public/docs/assets/agent_transcripts/implicit_cloth_solvers/metadata.edn": "a3959271ded639812b8ac9a575147d5699cfa25b5e95e564d9522b74657dcb66"
       }
     },
     "assets/agent_transcripts/inertial_movement/metadata.edn": {
@@ -3241,14 +3241,14 @@
     },
     "assets/agent_transcripts/keyframe_code_blend/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-14T15:23:35.473Z",
+      "capturedAt": "2026-12-14T16:07:45.707Z",
       "channels": 5,
       "file": "assets/web_publications/keyframe_code_blend/document/metadata.edn",
       "files": {
         "assets/web_publications/keyframe_code_blend/document/metadata.edn": "fe89f91eaf01984dcc7289e27435bd6e549af7c320196c36bcd85cee5c13d0be",
-        "assets/web_publications/keyframe_code_blend/document/outputs.json": "f9aa20a8d29b42bc0820ee84f928cc43352cb4cee0d74f3d01838d5b33c78c54",
+        "assets/web_publications/keyframe_code_blend/document/outputs.json": "4c94d240e31be158dba9d9e8a95865aebc3bcb6f6ac341f1ead9bee452ad69a6",
         "assets/web_publications/keyframe_code_blend/outputs/0.html": "1569508b163d0c03abb6bbb1b2a4930d0f56591f5a11606892f259f312837517",
-        "assets/web_publications/keyframe_code_blend/outputs/1.html": "dd8ecde4ed420857eca9086477c042f07740fdfd8c22187bdce2b080ac66882c",
+        "assets/web_publications/keyframe_code_blend/outputs/1.html": "730c6b3bc345bfe4e2359bf7004130caecdfe14a7402ba063630ec7af272e615",
         "assets/web_publications/keyframe_code_blend/outputs/2.html": "350fce0aa1a5f4053802b42f3cd1edb0defe9ddf1f0dd01b2ecdb8f3c70086f5",
         "assets/web_publications/keyframe_code_blend/outputs/3.html": "8d0d2028ca8c3865e568415111d0a9a018e435bd7d91d9d0f26d1cb6d59204b2",
         "assets/web_publications/keyframe_code_blend/outputs/4.html": "768b5cc9a9588a5563882decea294f797c72852389446cc7f4e4f3a7cade1c51"
@@ -3261,9 +3261,9 @@
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_breakdown_code_.kt": "586b5e48139f108b35f465711c0714ef80708011a9183d66f81f8993719824de",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_kotlin_code_.kt": "db738d9e27c4faf4f03802e28dc1072145eb380088ebc2678021d9a5f46f53dd",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_kotlin_run_code_.kt": "87789dc4fdf68d30f3e2f6fbf7e1adcee909f44523b6376f89f80b81d8eaec80",
-        "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_runtime_code_.kt": "28437345fda4e077e1f9e070e29fcb27955ac74afabb8bf07e40c9351d9e5be6",
+        "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_runtime_code_.kt": "84e86134911a7298d43594bc4041348d0f0d3646eefa7baad4aaff545bd67e02",
         "public/docs/assets/agent_transcripts/keyframe_code_blend/kfb_static_code_.kt": "9cbdf2c69aab6c9aaec87624a7e1e9b568f1b61bfc68b846f32b26bd4beeec8a",
-        "public/docs/assets/agent_transcripts/keyframe_code_blend/metadata.edn": "5e36e0f905a5672a6ec2f94d80338d3b7647f8a08d2f4efaf3eeecedee89f043"
+        "public/docs/assets/agent_transcripts/keyframe_code_blend/metadata.edn": "ff3ae08ef37b185a10531f3a7c9498ada8866ac78d2f3d8c2f8ecf972905d488"
       }
     },
     "assets/agent_transcripts/keyframe_editor/metadata.edn": {
@@ -5436,12 +5436,12 @@
     },
     "assets/agent_transcripts/petri_tala_layout/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
-      "capturedAt": "2026-12-14T15:24:07.956Z",
+      "capturedAt": "2026-12-14T16:08:15.200Z",
       "channels": 5,
       "file": "assets/web_publications/petri_tala_layout/document/metadata.edn",
       "files": {
         "assets/web_publications/petri_tala_layout/document/metadata.edn": "1ba233acbb6315ba0f793d1aa16e045cbd620b6e56f6f4c0466acf91fd8c09de",
-        "assets/web_publications/petri_tala_layout/document/outputs.json": "c2c24846783f0b5c96ca3bbd08d0746e462239dab5c2a3468cdadad59d17d737",
+        "assets/web_publications/petri_tala_layout/document/outputs.json": "d6069da359a778e6fa1324ad60056a66e504939a8dc7cdd116778bd7ad14017f",
         "assets/web_publications/petri_tala_layout/outputs/0.html": "42044f2e06c60fd9fa56af6cf634f96ad6632a3a643b125589620d2d747c315c",
         "assets/web_publications/petri_tala_layout/outputs/1.html": "83affb50a1d774d377448492662e6fe7015e5595baa402534c848450666e16ff",
         "assets/web_publications/petri_tala_layout/outputs/2.html": "42044f2e06c60fd9fa56af6cf634f96ad6632a3a643b125589620d2d747c315c",
@@ -5455,9 +5455,9 @@
       "sources": {
         "dev_docs/agents/transcripts/petri_tala_layout.yaml": "fd54aadbc48ba7e4549d22a454f05cd50ed36c410bf4d45eeeed434e3ae27185",
         "public/docs/assets/agent_transcripts/petri_tala_layout/guides/petri_nets-drawing-a-net.md": "65700f2cea3f4119f0d876587b617b53eeb090a8c634a4a944b2e2aa58058e8c",
-        "public/docs/assets/agent_transcripts/petri_tala_layout/metadata.edn": "f902531632598970f2d80e8a0d22c6364871b833c4fc6f0dbdf9bf8d1ba5e342",
+        "public/docs/assets/agent_transcripts/petri_tala_layout/metadata.edn": "96b3b87db5618cabd12d4f2d52c5aabac09d6489e4648d861e9b025c74404090",
         "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_force_code_.kt": "abba907ee7bac65e16804eb6ca73fbb30d1ac5524249b631a45d02620e4a3400",
-        "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_status_code_.kt": "3c3193892c085116b8c3775b848cbaab1b4dba4cac8d7f2ad9ff887339b645a7",
+        "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_status_code_.kt": "b19e3d6d7bcc73c5db4acaa902dc352cc17abfb866c20c9b1823a39f59901307",
         "public/docs/assets/agent_transcripts/petri_tala_layout/petri_tala_tala_code_.kt": "8bfb5305ba1e24bb163b30b13656f22a08e75c71f023cf15afb264e02dd7adf7"
       }
     },

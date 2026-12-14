@@ -11,7 +11,7 @@ This is a machine-readable narrative mirror of `metadata.edn`. The canonical sto
 <!-- field-box id="cloth_implicit_drape" index="0" -->
 
 ```edn [field-box id="cloth_implicit_drape" role="properties"]
-{"id" "cloth_implicit_drape" "index" 0 "name" "implicit drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "implicit drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_implicit_drape_code_.kt" "lines" 133 "characters" 4683 "sha256" "359bd9d2e812b0d106c29318ee6375ba4f02772f6107b19bedc42eedf7a25fef"}]}
+{"id" "cloth_implicit_drape" "index" 0 "name" "implicit drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "implicit drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_implicit_drape_code_.kt" "lines" 133 "characters" 4635 "sha256" "dd23218909126cd820a460bf79d2448e3286dfc9354066e70bf8fcaff0ca66d0"}]}
 ```
 
 ```kotlin [field-property box="cloth_implicit_drape" name="code" path="cloth_implicit_drape_code_.kt"]
@@ -142,10 +142,10 @@ loop {
         },
     )
     val held = if (cloth.grabbedIndex >= 0) "holding a node" else "drag the sheet to pick it up"
-    display(
+    markdown(
         "stats",
-        "<div style='font:13px monospace'>implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms &nbsp; " +
-            "contact energy ${cloth.implicit!!.contactEnergy.f2} &nbsp; $held</div>",
+        "implicit Euler, $sweeps VBD sweeps per step, ${ms.f1} ms · " +
+            "contact energy ${cloth.implicit!!.contactEnergy.f2} · $held",
     )
 }
 ```

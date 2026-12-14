@@ -40,7 +40,7 @@ display("gap", gap)
 <!-- field-box id="cloth_drape" index="1" -->
 
 ```edn [field-box id="cloth_drape" role="properties"]
-{"id" "cloth_drape" "index" 1 "name" "drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_drape_code_.kt" "lines" 55 "characters" 2096 "sha256" "c65cd913a3bdd2b2d30d74bd5d7684cfa2b5e7982548f093d14091f1d4764c9a"}]}
+{"id" "cloth_drape" "index" 1 "name" "drape" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "drape" "_tombstone" false "frame" #afield/rect [20.0 40.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "cloth_drape_code_.kt" "lines" 50 "characters" 1996 "sha256" "0b3bb78325f335fedf0ef858d44e32f60500a3811feba8ef365ce4104e651d43"}]}
 ```
 
 ```kotlin [field-property box="cloth_drape" name="code" path="cloth_drape_code_.kt"]
@@ -92,12 +92,7 @@ loop {
         stats += "${names[k]}: |grad E| ${"%.1e".format(residual)}, ${ms.f1} ms"
     }
     lines(picture, channel = "drape", w = 560.0, h = 420.0)
-    display(
-        "stats",
-        "<div style='font:13px monospace'>$budget iterations per step &nbsp; " +
-            stats.joinToString(" &nbsp; ") +
-            "</div>",
-    )
+    markdown("stats", "$budget iterations per step · " + stats.joinToString(" · "))
 }
 ```
 
