@@ -1609,7 +1609,7 @@ val tiles =
             uniforms = mapOf("pc.keyframeBlend" to GlslValue.vec4(v.x, v.y, v.z, v.w)),
         )
         val png = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
-        "<div style='text-align:center;font:11px monospace;color:#999'>" +
+        "<div style='text-align:center;font-size:11px;color:#999'>" +
             "<img src='data:image/png;base64,$png' width='128' height='128' style='display:block'/>t = $t</div>"
     }
 display("blend", "<div style='display:flex;gap:10px'>${tiles.joinToString("")}</div>")

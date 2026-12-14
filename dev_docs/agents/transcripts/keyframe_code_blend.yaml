@@ -167,7 +167,7 @@ operations:
               )
               rasters[t] = raster.rgba
               val b64 = java.util.Base64.getEncoder().encodeToString(raster.toPngBytes())
-              strip.append("<div style='font:10px ui-monospace,monospace;color:#999;text-align:center'>")
+              strip.append("<div style='font-size:10px;color:#999;text-align:center'>")
               strip.append("<img src='data:image/png;base64,")
               strip.append(b64)
               strip.append("' width='")

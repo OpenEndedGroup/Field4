@@ -50,7 +50,7 @@ val endpoint =
 display(
     "editor",
     """
-    <div style="font-family: monospace; color: #ccc; padding: 8px">
+    <div style="color: #ccc; padding: 8px">
       <div>asked: {"operation": "inspect"}</div>
       <pre id="reply-${endpoint.id}" style="color: #8f8">waiting…</pre>
     </div>
