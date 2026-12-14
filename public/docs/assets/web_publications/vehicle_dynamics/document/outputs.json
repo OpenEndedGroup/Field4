@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-14T07:51:00.597Z",
+  "documentName": "vehicle_dynamics",
+  "outputs": [
+    {
+      "uid": "slip_trace",
+      "channel": "trace",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "load_sensitivity",
+      "channel": "load",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "load_sensitivity",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 54,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "magic_formula",
+      "channel": "curve",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/3.html"
+    },
+    {
+      "uid": "magic_formula",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 204,
+      "path": "outputs/4.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "car",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/5.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "tyres",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/6.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "readout",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 255,
+      "height": 40,
+      "path": "outputs/7.html"
+    },
+    {
+      "uid": "drive",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 270,
+      "path": "outputs/8.html"
+    },
+    {
+      "uid": "torque_curve",
+      "channel": "engine",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/9.html"
+    },
+    {
+      "uid": "torque_curve",
+      "channel": "controls",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 536,
+      "height": 354,
+      "path": "outputs/10.html"
+    },
+    {
+      "uid": "friction_ellipse",
+      "channel": "ellipse",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 480,
+      "height": 150,
+      "path": "outputs/11.html"
+    }
+  ]
+}

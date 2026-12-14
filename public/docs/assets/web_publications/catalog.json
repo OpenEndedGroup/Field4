@@ -7764,6 +7764,43 @@
         "public/docs/assets/agent_transcripts/vector_scenes/vs_turn_code_.kt": "81493557ca881f561d98a9eb2a693ac672a4f4803f38eb45240e44412a94d795"
       }
     },
+    "assets/agent_transcripts/vehicle_dynamics/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-14T07:51:00.597Z",
+      "channels": 12,
+      "file": "assets/web_publications/vehicle_dynamics/document/metadata.edn",
+      "files": {
+        "assets/web_publications/vehicle_dynamics/document/metadata.edn": "8adfec91437ebef8d0059768873b21d043eb22fc0306461517f23e7927a0d23b",
+        "assets/web_publications/vehicle_dynamics/document/outputs.json": "1fe424a7c76fa7346905e370c400d003b40020ca1f07549ff31bad10aa857a51",
+        "assets/web_publications/vehicle_dynamics/outputs/0.html": "5e7a1fd42717627890b71f02f6f8b5b51d0f775fc5bf0d76d63926e1c706bb3b",
+        "assets/web_publications/vehicle_dynamics/outputs/1.html": "95553932069c5ab7facfef05b49e5e88eeb3f07cedfec9daff7ed751f60965e4",
+        "assets/web_publications/vehicle_dynamics/outputs/10.html": "2107e0d4b81d76b2bc7b586e070c74ad15e3bc5c560268216c9f237fd9e7272f",
+        "assets/web_publications/vehicle_dynamics/outputs/11.html": "237af4b05038463ea43cb4f36fd9906e4f3ecd281e2a46a12a439d36a96758b0",
+        "assets/web_publications/vehicle_dynamics/outputs/2.html": "2fb018824c5f06ba2128f5428d201b62a3b25d8fad7a51f40d6447d482d7ed14",
+        "assets/web_publications/vehicle_dynamics/outputs/3.html": "ec29a27b30c20889a48ef02072c2e32a746c539d936bd2f8cac2df87407e2411",
+        "assets/web_publications/vehicle_dynamics/outputs/4.html": "c1ed4db0c67642616584e595b180485ce6e72a9e7c3af32a6802d14eae918a71",
+        "assets/web_publications/vehicle_dynamics/outputs/5.html": "f26be0f4312bf90344652a3d565e8855bae1ba0d9721c00058f9e515c600d22a",
+        "assets/web_publications/vehicle_dynamics/outputs/6.html": "17560cfc45ff902046ea49dd37052f2b72590937c09909c0acf98b206ddd1fd9",
+        "assets/web_publications/vehicle_dynamics/outputs/7.html": "4dd1cba44d0628f68919d1378fc0f25700e425e5a54b4e85b07002ab5fcceb28",
+        "assets/web_publications/vehicle_dynamics/outputs/8.html": "710bd68ea46a72f6c409342cd7f7d095fb471b316d4aa6d6596a39fb23f69e8d",
+        "assets/web_publications/vehicle_dynamics/outputs/9.html": "e448ec3921adda106703ce8a64f8ea927f30c3df1898aaa9079ca924aef6de0f"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/vehicle_dynamics/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/vehicle_dynamics.yaml": "5a479d5633160c3503fa8601211e697d1272edd5e52eb38308697367a8f07115",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/drive_code_.kt": "b3c7a9111501312bad6d27d7b164bffd77907c9c17ec81d84c24fabe7b647587",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/friction_ellipse_code_.kt": "d62fa18019bc2ed422aae96056ea5b34ff0e2ca572901c0afdadebbb92b9767f",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/guides/vehicle_dynamics.md": "901ca8d702a31d743ae9a9a1ed0cf58b30599b85df31851398a3ae16d1d3073a",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/load_sensitivity_code_.kt": "35b02fe259fd4f1a389497b53f79417a8cad25fd2802b8d16a4bb18abc3b4520",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/magic_formula_code_.kt": "45da4eca17fa50ee57c87626a20ce111fe35df8825bb9af812fa047773397090",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/metadata.edn": "ef8e9677abf69f2db9a3656d98a221132cc2b23132f4cc4c857e4aefff6565e1",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/slip_trace_code_.kt": "82a68f5169aba1495018de20d0c195bb4feabb4dd254fee4c04c39b0f83160e3",
+        "public/docs/assets/agent_transcripts/vehicle_dynamics/torque_curve_code_.kt": "333a1b7ca21d705f20fad3307b027ff708e6ff0a1eb085173c27f2332ab49c1c"
+      }
+    },
     "assets/agent_transcripts/vision_geometry_desk_preview/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T23:35:47.146Z",
