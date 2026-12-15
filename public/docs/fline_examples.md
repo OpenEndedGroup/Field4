@@ -5270,6 +5270,10 @@ Next on the Tour, [Drawing and Notation](drawing_and_notation.md) draws by hand 
   (`clothoidSplineFrom`, `hobbySplineFrom`, `curvatureComb`, `curvaturePlot`, `eulerSpiralBetween3D`) and its test,
   [`ClothoidSplineTest.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmTest/kotlin/afield/geometry/path/ClothoidSplineTest.kt).
 
+- [Content-aware resizing](imaging_examples.md#steering-a-cut-by-hand) on the imaging page takes an
+  `FLine` as the medial axis of a strip to cut out of a photo, and hands back each automatic cut's
+  axis as an `FLine` you can draw over the picture and edit.
+
 - [String art](#string-art-stringart) above winds one string over pins to trace any `FLine`.
   Source: [`StringArt.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/StringArt.kt)
   and its test, [`StringArtTest.kt`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmTest/kotlin/afield/geometry/path/StringArtTest.kt).
