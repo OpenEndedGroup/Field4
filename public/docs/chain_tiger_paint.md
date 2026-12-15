@@ -7,11 +7,10 @@ and its stroke width. [`PaintCanvas`](paint_canvas.md) takes any FLine as a regi
 path to drag a brush along. Put the two together and a vector drawing becomes an oil painting, one
 path at a time, in the order the SVG paints them.
 
-The SVG fixes what goes where; everything else is the painter's choice. The same few hundred
-shapes come out as a heavy wet-into-wet oil sketch, slabs of knifed paint, a field of dots, a
-nervous line drawing, a watercolour whose colours run into each other, or a painting blown apart
-with a straw. Staying close to the original is one more choice among these, with its own costs, and
-the page measures it near the end.
+The SVG fixes what goes where. The same few hundred shapes can turn into a heavy wet-into-wet
+oil sketch, slabs of knifed paint, a field of dots, a nervous line drawing, a watercolour whose
+colours run into each other, or a painting blown apart with a straw. Further down you can see
+what it takes to keep the painting close to the original.
 
 ## The tiger as FLines
 
@@ -59,12 +58,13 @@ markdown(
 ```
 
 Most fills are small: half of them are under about 17 × 17 view-box units, while the largest, the
-head itself, covers a third of the picture. That spread is what the first painting gets wrong.
+head itself, covers a third of the picture. Watch what happens to the tiny shapes when the first painting uses the same broad brush for the
+whole picture.
 
-A paint region is read even-odd: a point is inside when it is inside an odd number of the FLine's
-rings. The SVG's fills are non-zero. For this tiger the two agree on every fill, as the last row
-counts, so nothing is lost by handing its FLines to the canvas unchanged. For another drawing, run
-the same count first.
+The canvas uses the even–odd fill rule. A point is inside when an odd number of the FLine's rings
+contain it. The tiger SVG uses the non-zero winding rule, which also takes the direction of the
+rings into account. The last row of the table shows that the rules agree on every fill in this
+drawing, so you can hand its FLines straight to the canvas. Run the same count with another SVG.
 
 ## Six ways to interpret it
 
@@ -127,7 +127,8 @@ go {
 }
 ```
 
-The next three leave oil paint behind or attack it afterwards:
+For the next three canvases, trace the edges, flood the paper with watercolour, or move the
+wet oil with air.
 
 - **Searching outlines.** No fills at all: `outline` draws each shape's edge in its own colour the
   way a hand would, lifting, overlapping and restarting, with a thin rigger.
@@ -236,9 +237,10 @@ loop {
 
 ## Staying close to the original
 
-To paint the tiger as drawn, with every shape in its place and its own colour, takes two choices
-the gallery mostly ignores: a brush sized to each shape, and dry paint under each layer. Here they
-are one at a time, with the kernels' picture above as the yardstick. Every FLine is painted in document order. A fill goes to `work(region, color, handling)`, which
+To keep each shape in its place and its own colour, size the brush to the shape and dry the
+paint between layers. The three canvases below show what each choice does, using the Gezira
+render as a reference. Paint the FLines in document order. A fill goes to
+`work(region, color, handling)`, which
 plans and paints strokes that cover the region the way a painter blocks in an area. A stroke gets a
 round brush as wide as its `thickness`, converted from view-box units to the canvas's 1000-unit
 width, and is dragged along the line with `stroke`.
@@ -253,8 +255,8 @@ Compare the three canvases:
 - **Sized, and dried after each FLine.** The same, with `dry()` after every path, so each layer
   goes on over dry paint instead of into wet paint.
 
-As in the gallery, the painting runs off the main loop. The table compares each painting with the kernels' picture above, as the
-mean difference per colour channel:
+As in the gallery, the painting runs off the main loop. The table gives the mean difference per
+colour channel between each painting and the Gezira render.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/chain_tiger_paint/strategies.png" scale="1.5" wait="5" capture="box" open-outputs="true" padding="18" timeout="420" wait-output="true" wait-output-channel="table" wait-output-contains="strategy" requires="paint" name="chain-tiger-paint-strategies" embed=true alt="Three oil paintings of the tiger side by side on white. Left: the head is a mess of broad horizontal brushstrokes, the black stripes smeared into wide dark patches, the white fur turned grey, and the eyes and mouth blurred, while the thin whiskers are crisp. Middle: the shapes are now in the right places, the stripes, eyes, fangs and mouth recognisable, but the black stripes on the lower face are streaked grey where the white fur paint was worked into them. Right: a clean painting with solid black stripes, white fur, green eyes, cream fangs and a pink mouth, close to the vector original, with brush texture inside each shape. Below, a table of the three strategies with the seconds each took and its mean difference from the kernels' picture, which falls from left to right."}
 :::static
@@ -334,9 +336,8 @@ The middle painting shows the other half of the problem. Oil paint stays wet, an
 whatever wet paint the brush meets, which is what makes the meadow on
 [Drawn Strokes Become Paint](chain_drawn_paint.md) look painted. Here the SVG paints white fur over
 black stripes and black over orange, and wet into wet those mix to grey and brown. Drying after
-each FLine gives each layer a dry surface, as an SVG renderer's compositing does, and costs some
-more time again. The table is one measurement among the styles above: the closest copy is also the
-least like paint.
+each FLine keeps those colours separate and adds time to the render. The table favours the
+closest copy. Look back at the wet-into-wet sketch to see what that copy gives up.
 
 ## In pencil
 

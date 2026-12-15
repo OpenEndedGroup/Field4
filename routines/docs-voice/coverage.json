@@ -43,8 +43,8 @@
       "edited": true
     },
     "public/docs/alife_examples.md": {
-      "blob": "6431cbbb7092d62495cdcd910d1ca9ce5fc7023a",
-      "reviewed": "2026-12-11",
+      "blob": "ee1ecd2e8ce81a559af4a204dbaec8a6216a1bcc",
+      "reviewed": "2026-12-15",
       "edited": true
     },
     "public/docs/animation_time_model.md": {
@@ -122,10 +122,20 @@
       "reviewed": "2026-12-10",
       "edited": false
     },
+    "public/docs/braitenberg_vehicles.md": {
+      "blob": "d3bf60855fc2d6ff03d4bd1733ebc7164d1343f0",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
     "public/docs/building_and_testing.md": {
       "blob": "aa88059a37c020b9f260a3b4627a5677477bc820",
       "reviewed": "2026-12-12",
       "edited": false
+    },
+    "public/docs/busy_beaver.md": {
+      "blob": "bb094705f12ed440cac4ae8fd08c65f4e533f623",
+      "reviewed": "2026-12-15",
+      "edited": true
     },
     "public/docs/capture_limits.md": {
       "blob": "896c5864585bcf33f84bc7ca9ee133a621c261cc",
@@ -151,6 +161,11 @@
       "blob": "45313c1571920b10c093cd476a217ef29d12c654",
       "reviewed": "2026-12-13",
       "edited": false
+    },
+    "public/docs/chain_drawn_score.md": {
+      "blob": "2a21f8c2d6c5cef963fe98c2b3dae523995ba265",
+      "reviewed": "2026-12-15",
+      "edited": true
     },
     "public/docs/chain_kirigami_solid.md": {
       "blob": "0b839767241bfc7f762b33238f472d8177dd26e3",
@@ -207,9 +222,64 @@
       "reviewed": "2026-12-14",
       "edited": true
     },
+    "public/docs/chain_tiger_paint.md": {
+      "blob": "63cfd3291bc4d13f128ffce69492e2c8f98c69d1",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/chains.md": {
+      "blob": "3a96fdda5bb57c7370e6bc2c37eef90f685d3525",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/clojure.md": {
+      "blob": "8f6c95a9a3c41f14192a833cf26000f4963cc972",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/completion_ranking.md": {
+      "blob": "e615d2ca3fcafb4979b013f364067449d59efec0",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/computed_ray_geometry.md": {
+      "blob": "e7e758a4868c5d169d12aa1fa34937184df5e3a3",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/contour_trees.md": {
+      "blob": "c7b3adf062b19a685ebf9bca859a014d0dcfd2e1",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/csound.md": {
+      "blob": "d115146d16127b92fa34fcef6bab6f02d44e8e25",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
+    "public/docs/davinci_resolve.md": {
+      "blob": "5118a2a18163be5bb0da02227778b865987391c7",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/distributions.md": {
+      "blob": "c3875524f070a16eac9d4a1bf8ef6a0e1ff97132",
+      "reviewed": "2026-12-15",
+      "edited": true
+    },
     "public/docs/docs_map.md": {
       "blob": "3e8003a915cb25170a7549058c3b3b31d3371924",
       "reviewed": "2026-12-12",
+      "edited": true
+    },
+    "public/docs/document_history.md": {
+      "blob": "928c9689422d0891ff3b5279313b5d3a62454159",
+      "reviewed": "2026-12-15",
+      "edited": false
+    },
+    "public/docs/document_on_disk.md": {
+      "blob": "6c668e7b257200ac2ab7baf42368ed12d56f10b5",
+      "reviewed": "2026-12-15",
       "edited": true
     },
     "public/docs/drawing_from_data.md": {

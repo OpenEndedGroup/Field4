@@ -4,8 +4,9 @@ A Turing machine with two symbols and a few states is about the smallest compute
 tape of 0s and 1s, a head that reads one cell, and a table that says, for each state and each
 symbol read, what to write, which way to move and which state to enter next. Start it on a blank
 tape and it either halts or runs forever. The busy beaver question asks, among all the n-state
-machines that do halt, how long the longest one runs. The answers are known for up to five states,
-and they grow faster than any function a computer can compute: 6, 21, 107, then 47,176,870 steps.
+machines that do halt, how long the longest one runs. With two, three, four and five states,
+the champions take 6, 21, 107 and 47,176,870 steps. As you add states, the busy beaver function
+eventually outgrows every computable function.
 
 This page runs those champions in Field and draws them as **space-time diagrams**, the tape across
 and time downward, the same picture as [Wolfram's elementary rules](alife_examples.md#2-wolframs-elementary-rules).
@@ -18,10 +19,11 @@ read on why the problem matters; the machines themselves are public, catalogued 
 
 Machines are written in bbchallenge's text notation: one group per state (A, B, C, ...), separated
 by underscores, each group the transition on reading 0 followed by the one on reading 1. A
-transition is the symbol to write, `L` or `R`, and the next state, with `Z` meaning halt. So
-`1RB1LB_1LA1RZ` says: in state A reading 0, write 1, move right, go to B; in A reading 1, write 1,
-move left, go to B; and so on. [`turingMachine`](reference/simulation.md#turing-kt--turingmachine) parses it, and
-[`runTuring`](reference/simulation.md#turing-kt--runturing) runs it to a halt:
+transition gives the symbol to write, `L` or `R` for the direction to move, and the next state
+(`Z` halts the machine). In `1RB1LB_1LA1RZ`, the `1RB` says to write 1, move right and go to B
+when A reads 0. The `1LB` says to write 1, move left and go to B when A reads 1.
+[`turingMachine`](reference/simulation.md#turing-kt--turingmachine) reads this notation.
+The box uses [`runTuring`](reference/simulation.md#turing-kt--runturing) to run the three champions.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/champions.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="Three space-time diagrams side by side, labelled BB(2), BB(3) and BB(4), time downward. Dark cells are 0s, pale cells 1s, and the head is a coloured square whose colour is its state. BB(2) is a seven-row staircase of 1s, BB(3) a taller column that widens to five cells, and BB(4) a tall, narrow diagram whose head zigzags back and forth across a block of 1s that shifts left as it grows"}
 :::static
@@ -59,12 +61,13 @@ one row per step would be a picture 47 million rows tall. [`spaceTimeHistory`](r
 draws the whole run anyway, by sampling it: each row is the tape at an evenly spaced moment, and
 each pixel's brightness is the fraction of 1s among the cells it covers.
 
-The second picture is the same run in **macro time**. [`runTuringAccelerated`](reference/simulation.md#turing-kt--runturingaccelerated)
-cuts the tape into blocks of three cells and stores it as runs, "37 copies of block 110, then 1 of
-block 000, ...". Entering a block, it runs the machine until the head leaves the block, and
-remembers the answer for that state and block. When the head leaves from the far side in the state
-it came in with, every block in the run would do the same, so it crosses the whole run in one move
-and counts its steps by multiplication. The champion's history then takes about 26,500 moves
+The second picture is the same run in **macro time**, which counts the moves of the accelerated
+machine. [`runTuringAccelerated`](reference/simulation.md#turing-kt--runturingaccelerated) groups
+the tape into runs of identical blocks, like 37 copies of `110` followed by one `000`. With a
+block size of three, it runs the machine inside those three cells until the head leaves, then
+remembers the result for that block and starting state. If the head exits the far side in
+the state it entered with, it can cross the entire run in one move and multiply to recover the
+original step count. The champion's history then takes about 26,500 moves
 instead of 47 million steps, and each row of the macro-time picture is an equal share of those
 moves. Each long sweep across the tape becomes one row, so the arches of the step-time picture
 turn into straight-edged triangles, and the run shows itself as the same pattern repeated at
@@ -103,10 +106,10 @@ because the champion spends most of its time sweeping through long runs of ident
 
 ## Edit the table
 
-A machine is twelve characters per state, so it is easy to change one and see what happens. This
-box puts one text field per state; edit a transition and the diagram redraws. Most edits make a
-machine that halts at once or runs forever in a simple pattern, which is the point of the busy
-beaver question: the champions are rare.
+Each state fits in six characters, three for the transition on 0 and three for the transition on
+1. Change a character in one of the text fields and the diagram redraws. How much of the
+four-state champion's pattern survives your edit? The box follows the edited machine for up to
+2000 steps.
 
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/busy_beaver/edit.png" capture="box" open-outputs="true" wait="4.0" padding="20" alt="A controls panel with four text fields labelled A to D holding the four-state champion's transitions, 1RB1LB, 1LA0LC, 1RZ1LD and 1RD0RA, and below it the champion's space-time diagram with a line saying it halts after 107 steps with 13 ones"}
 :::static
@@ -143,10 +146,9 @@ draw()
 
 With six states the problem runs into mathematics nobody knows how to do. Antihydra,
 `1RB1RA_0LC1LE_1LD1LC_1LA0LB_1LF1RE_---0RA`, has an undefined transition for state F reading 0,
-so it halts if it ever gets there. Whether it does turns out to be a question about iterating
-`n → ⌊3n/2⌋ + 2`: it halts only if, counting along that sequence, the odd values ever come
-to outnumber twice the even ones. That is a cousin of the Collatz problem, and like it, the numbers
-look random and nobody can prove which way it goes.
+so it halts if it ever gets there. There is a [Collatz-like way to ask the same question](https://wiki.bbchallenge.org/wiki/Antihydra).
+Start at 4 and repeat `n → ⌊3n/2⌋ + 2`. Count even and odd terms as you go. The machine halts
+exactly if the odd count ever exceeds twice the even count. Whether that happens is open.
 
 Close up, the run has a clear rhythm. Here are its first 1500 steps at one block per cell, cut
 into five strips of 300 steps that read left to right. Inside a pale block of 1s the head zigzags,
@@ -186,12 +188,11 @@ showImg(history.img)
 
 ![Antihydra's first ten million steps, time downward: a pale block of 1s anchored at the left that widens to the right in a series of scalloped arches, each arch larger than the last, crossed by faint diagonal lines and a scatter of coloured head positions](assets/busy_beaver/antihydra.png)
 
-Between the two scales the picture changes character, and it is worth watching the change
-happen. This clip starts on the first hundred steps, where every cell is a block of pixels and the
-head's zigzags are coloured strokes, and zooms out until the frame holds all ten million. Time and
-tape scale separately: the run gets longer far faster than it gets wider, so the cells start square
-and the steps are squeezed harder than the cells from there on. The head stays a three-pixel dot in
-its state's colour at every scale:
+Watch the zigzags turn into hatching and then into arches. The clip starts with about a hundred
+steps, where every cell is a square and the head's path looks like coloured strokes. It zooms out
+until the frame holds ten million steps. The run grows much faster in time than across the tape,
+so the zoom compresses the rows faster than it compresses the columns. At every scale, the
+head stays a three-pixel dot in its state's colour.
 
 ```diffstatic_runner {data-lang=kotlin video="assets/busy_beaver/antihydra_zoom.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="14" fps="10" timeout="600" w="1040" embed=true name="antihydra-zoom" alt="A zoom out of Antihydra, time downward. It opens on its first hundred or so steps as a narrow pale column of cells in the middle of a dark frame, the head a chain of red, green and purple strokes zigzagging inside it. As the count in the corner climbs into the thousands the zigzags fill the column as fine diagonal hatching under a growing staircase edge; by tens of thousands the column has become a row of scalloped arches leaning right, full of scattered red and green head dots; the last frames hold the first ten million steps, a few huge arches filling the frame"}
 :::static

@@ -35,9 +35,8 @@ These chains end in the GPU path tracer, and each starts somewhere a renderer wo
 
 -   ![A path-traced Rhino file: a blue sphere, cylinder and holed plate, two orange boxes and two green SubD cubes on a pale floor](assets/chain_rhino_render/trace.png)
 
-    **[A Rhino File, Path Traced](chain_rhino_render.md).** A `.3dm` saved without render meshes
-    is tessellated from its NURBS surfaces and traced object by object, each in the colour Rhino
-    shows it in.
+    **[A Rhino File, Path Traced](chain_rhino_render.md).** Open a `.3dm` saved without render meshes,
+    tessellate its NURBS surfaces and trace each object in the colour Rhino shows it in.
 
 -   ![Dozens of small blue faceted lumps floating over a pale floor, one larger lump in gold](assets/chain_life3d_render/clusters.png)
 
@@ -106,11 +105,11 @@ These chains end in something you can listen to, or start from it.
     **[A Drawn Morph, Heard](chain_drawn_morph.md).** Pair the points of two strokes and play
     the morph between them as pitch.
 
--   ![An evolved water bug at the end of its trail, with coloured dots where each foot held the water](assets/chain_creature_footfalls/replayed.png)
+-   ![An evolved five-point water bug at the end of its trail, with coloured dots where each foot held the water](assets/chain_creature_footfalls/replayed.png)
 
-    **[A Creature's Footfalls, Heard](chain_creature_footfalls.md).** A twelve-point water bug read
-    back from an evolution's file is replayed, its footprints drawn, and its four landing feet
-    played as a drum part at the creature's own tempo, one sample per foot.
+    **[A Creature's Footfalls, Heard](chain_creature_footfalls.md).** Replay a twelve-point water bug from a
+    saved evolution. See where its feet land and hear each one play a different drum sample at
+    the creature's own tempo.
 
 -   ![A function beside the pitch and onsets recovered from its recording](assets/chain_fn_sound_roundtrip/roundtrip.png)
 
@@ -150,8 +149,9 @@ These chains end in something you could print, mount, hang or light.
 
 -   ![The Ghostscript tiger three ways: smeared wet-into-wet oil, slabs of knifed paint, and a field of coloured dots](assets/chain_tiger_paint/gallery_oil.png)
 
-    **[An SVG Tiger, Painted](chain_tiger_paint.md).** The tiger's few hundred SVG paths, read
-    into FLines and handed to brushes, knives, stipple, outlines, watercolour and a straw.
+    **[An SVG Tiger, Painted](chain_tiger_paint.md).** Read the tiger's few hundred SVG paths
+    into FLines. Try them with a brush or a knife, in stipple or watercolour, or blow the wet
+    paint with a straw.
 
 -   ![A bridged rotating-squares sheet at four opening angles, each genus 49](assets/chain_kirigami_solid/deployed.png)
 
@@ -161,9 +161,9 @@ These chains end in something you could print, mount, hang or light.
 
 -   ![Nested offset contours, red and blue, around a rounded shape with a soft waist](assets/chain_squircle_offsets/offsets.png)
 
-    **[A Drawn Outline, Repaired and Offset](chain_squircle_offsets.md).** Two squircles joined
-    by a smooth min keep their outline and lose their distances. Repair the field, then see the
-    difference in the insets a cutter would follow: the blend's split in two at the waist.
+    **[A Drawn Outline, Repaired and Offset](chain_squircle_offsets.md).** Join two squircles with a smooth minimum,
+    then compare the cutter's insets before and after recovering distances from the joined outline.
+    Without the repair, the deeper insets split in two at the waist.
 
 </div>
 
@@ -254,8 +254,8 @@ every box in the document does.
     **[charGrid](agent_transcripts.md#madp_chargrid).** A picture as a 40 × 25 grid of glyph
     numbers, rewritten once a tick. Reading the last tick is all Conway's Life needs, and a glyph
     can also be a note, so an arpeggio draws and plays at once.
-    [Shape-aware ASCII](ascii_shape.md#live-in-a-char-grid) fills one each tick from anything
-    drawn into an `Img`.
+    [Shape-aware ASCII](ascii_shape.md#live-in-a-char-grid) takes whatever you draw into an `Img`
+    and fills the character grid from it each tick.
 
 -   ![A three-by-three grid of colour tiles: two rainbow parents, stripes and spokes, above seven mutated children, each with its program written under it](assets/agent_transcripts_gallery/madp_ga_lead.png)
 
@@ -273,11 +273,11 @@ every box in the document does.
 
 ## Explainers
 
-Three talks inspired by Bartosz Ciechanowski's
+The first three talks draw on Bartosz Ciechanowski's
 [Sound](https://ciechanow.ski/sound/), [Cameras and Lenses](https://ciechanow.ski/cameras-and-lenses/)
-and [Lights and Shadows](https://ciechanow.ski/lights-and-shadows/), rebuilt in our own words and
-figures as Field presentations, and a fourth on Teichmüller maps and comparing shapes, after the work
-of Gary P. T. Choi and his co-authors. Open one to explore the figures, or use the
+and [Lights and Shadows](https://ciechanow.ski/lights-and-shadows/), with new prose and figures you
+can run in Field. The fourth takes up Teichmüller maps and the comparison of shapes, following the
+work of Gary P. T. Choi and his co-authors. Open a talk to explore its figures, or use the
 [presentation engine](presentation_studio.md#live-figures-beside-prose) to give the talk yourself.
 The slides can move a figure's controls, and the sound examples are ready to play.
 
