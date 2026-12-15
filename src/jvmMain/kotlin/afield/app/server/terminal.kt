@@ -83,6 +83,10 @@ data class TerminalInfo(
     val exitCode: Int? = null,
     /** The handoff batch a `handoff-batch` terminal works on, so the page can show it there. */
     val batch: String = "",
+    /** Pages attached to it now; 0 for one whose page was closed and which runs on detached. */
+    val viewers: Int = 0,
+    /** When it last printed anything, 0 before any: how long a detached agent has been waiting. */
+    val lastOutputAtEpochMs: Long = 0,
 )
 
 /** What a launch runs, and where. */
@@ -253,7 +257,9 @@ private class TerminalSession(val info: TerminalInfo, val process: PtyProcess) {
         subscribers.clear()
     }
 
-    fun snapshot() = info.copy(running = exitCode == null, exitCode = exitCode)
+    fun snapshot() = synchronized(lock) {
+        info.copy(running = exitCode == null, exitCode = exitCode, viewers = subscribers.size, lastOutputAtEpochMs = lastOutputAtMs)
+    }
 
     companion object { const val SCROLLBACK_LIMIT = 2 * 1024 * 1024 }
 }
@@ -276,7 +282,8 @@ private object TerminalSessions {
         val directory = plan.directory
         synchronized(this) {
             if (sessions.values.count { it.exitCode == null } >= MAX_RUNNING) {
-                return Result.failure(IllegalStateException("$MAX_RUNNING terminals are already running; close one first"))
+                // Closing a terminal's page only detaches it, so "close one" would not help: it has to be ended.
+                return Result.failure(IllegalStateException("$MAX_RUNNING terminals are already running; end one on /terminals.html first"))
             }
         }
         val process = try {
