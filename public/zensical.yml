@@ -390,7 +390,6 @@ nav:
     - Particle Lenia: particle_lenia.md
     - Braitenberg Vehicles with Memory: braitenberg_vehicles.md
     - "Push-T: Planning with a Learned World Model": pusht_planning.md
-    - "Planning car paths in flat space": flat_planning.md
     - Evolving Creatures: evolving_creatures.md
     - Neighbors & Graphs Examples: graph_connectivity_examples.md
     - Graphs That Change While You Watch: dynamic_graph_systems_examples.md
@@ -510,7 +509,7 @@ nav:
       - Ray Tracing Examples: ray_tracing_examples.md
       - Streaming Diffusion: streaming_diffusion.md
       - Particles, Cloth & Constraints: physics.md
-      - "Driving a Car: Engine, Gearbox & Tyres": vehicle_dynamics.md
+      - "Driving a Car: Tyres & Route Planning": vehicle_dynamics.md
       - Pressure Membranes: pressure_membranes.md
       # Directly after the hand-written particle systems, because it is the same compute-then-draw
       # shape with the rule replaced by a trained network — a velocity field in tier one, a Deep

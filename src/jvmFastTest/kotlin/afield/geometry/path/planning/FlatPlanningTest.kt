@@ -67,7 +67,7 @@ class FlatPlanningTest {
         assertEquals(b.curvature, s.curvature(s.duration), 1e-9)
         val f = s.toFLine(20)
         assertEquals(21, f.nodes.size)
-        assertEquals(s.duration, f.nodes.last().travelTime!!, 1e-12)
+        assertEquals(s.duration, f.nodes.last().flatTravelTime!!, 1e-12)
     }
 
     @Test fun headingIsLostAtRest() {

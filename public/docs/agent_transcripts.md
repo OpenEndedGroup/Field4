@@ -1808,18 +1808,6 @@ random-sampling control at the same budget. All five run on the CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/braitenberg_where_next/metadata.edn)
 
-### flat_planning
-
-Sections 1, 3 and 5 of [Planning car paths in flat space](flat_planning.md) as three boxes. Box 1 joins
-two car states with [`FlatPlanning.steer`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt)
-at four durations and plots the cost against duration. Box 2 runs a seeded `planFlat` RRT through
-three walls drawn as FLines. Box 3 replans as you move its r and ρ sliders, taking its walls from the
-drawing layer when you have drawn any. All three run on the CPU.
-
-![A square room with three grey walls making a zigzag, a faint blue tree of steerings filling the free space and a bright blue path with orange car outlines weaving from the bottom left to the top right](assets/flat_planning/plan.png)
-
-[Open →](offline.html?file=assets/agent_transcripts/flat_planning/metadata.edn)
-
 ### braitenberg_weight_cube
 
 The three weight-cube figures of section 4 of [Braitenberg vehicles with memory](braitenberg_vehicles.md#4-learning-the-wiring),
@@ -1847,13 +1835,17 @@ each arm's best-so-far curve and the trails of its median seed. Box 2 repeats th
 
 ### vehicle_dynamics
 
-**A car to drive, on Pacejka tyres.** Every figure of [Driving a car: engine, gearbox and tyre forces](vehicle_dynamics.md)
-as seven boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
+**A car to drive, on Pacejka tyres, and a route for it.** The figures of [Driving a car: tyre forces and planning a route](vehicle_dynamics.md)
+as eleven boxes. The first four draw the Magic Formula with a slider for each of B, C, D and E, the
 lateral force at four loads, the friction ellipse under combined slip, and the engine's torque and
 power with a slider per point; box 7 draws the slip-ratio curve. Box 5 plots the slip angles
 through a scripted run that grips, then drifts, with the rear slip angle held near 30° past an 8.2° peak by countersteer. Box 6 is the car
 itself, seen from above with a friction ellipse per tyre, played by the script or driven with hold
-buttons. All seven run on the CPU.
+buttons. Boxes 8 to 10 plan in flat output space with [`planFlat`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt):
+one steering at four durations beside its cost, a plan through three walls, and a replanning box with
+r and ρ sliders. Box 11 is launched: the car follows a plan with
+[`PathFollower`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/simulation/vehicles/PathFollower.kt)
+and reports how far it strays. All eleven run on the CPU.
 
 ![Front slip angle, rear slip angle and drift angle over twelve seconds; the rear slip angle climbs through the peak at five seconds and stays near 30 degrees](assets/vehicle_dynamics/slip_trace.png)
 

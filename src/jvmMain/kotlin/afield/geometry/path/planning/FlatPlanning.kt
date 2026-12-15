@@ -20,21 +20,21 @@ import kotlin.random.Random
  * `∫ |y⁽ʳ⁾|² dt + ρ T`; the derivative of that cost, multiplied by `T²ʳ`, is a polynomial of
  * degree `2r` whose positive real roots [FlatPlanning.durationPolynomial] and
  * [FlatPlanning.polynomialRoots] find. [planFlat] runs a seeded RRT over those steerings around
- * obstacle FLines and returns a [FlatPlan] whose FLines carry [heading], [speed], [curvature] and
- * [travelTime] on every node. `FlatPlanningTest` covers endpoint matching, the minimum and a maze.
+ * obstacle FLines and returns a [FlatPlan] whose FLines carry [flatHeading], [flatSpeed], [flatCurvature] and
+ * [flatTravelTime] on every node. `FlatPlanningTest` covers endpoint matching, the minimum and a maze.
  */
 
 /** Heading in radians recovered from the flat output's velocity at this node. */
-var FLine.Node.heading by Delegation<Double?>(null)
+var FLine.Node.flatHeading by Delegation<Double?>(null)
 
 /** Speed `|y'|` at this node, in the caller's length units per unit time. */
-var FLine.Node.speed by Delegation<Double?>(null)
+var FLine.Node.flatSpeed by Delegation<Double?>(null)
 
 /** Signed curvature `(y' × y'') / |y'|³` at this node; positive turns left. */
-var FLine.Node.curvature by Delegation<Double?>(null)
+var FLine.Node.flatCurvature by Delegation<Double?>(null)
 
 /** Time since the start of the steering or plan this node was sampled from. */
-var FLine.Node.travelTime by Delegation<Double?>(null)
+var FLine.Node.flatTravelTime by Delegation<Double?>(null)
 
 /**
  * The full state of a kinematic car at one instant. [heading] is in radians, [speed] in length per
@@ -150,8 +150,8 @@ class FlatSteering internal constructor(
     }
 
     /**
-     * This steering as a polyline of [samples] + 1 nodes, each carrying [heading], [speed],
-     * [curvature] and [travelTime] (offset by [timeOffset]). Appends to [into] when given.
+     * This steering as a polyline of [samples] + 1 nodes, each carrying [flatHeading], [flatSpeed],
+     * [flatCurvature] and [flatTravelTime] (offset by [timeOffset]). Appends to [into] when given.
      */
     fun toFLine(samples: Int = 48, into: FLine? = null, timeOffset: Double = 0.0): FLine {
         val f = into ?: FLine()
@@ -160,10 +160,10 @@ class FlatSteering internal constructor(
             val p = position(t)
             if (i == 0 && f.nodes.isEmpty()) f.moveTo(p[0], p[1]) else if (i == 0) continue else f.lineTo(p[0], p[1])
             val n = f.nodes.last()
-            n.heading = heading(t)
-            n.speed = speed(t)
-            n.curvature = curvature(t)
-            n.travelTime = timeOffset + t
+            n.flatHeading = heading(t)
+            n.flatSpeed = speed(t)
+            n.flatCurvature = curvature(t)
+            n.flatTravelTime = timeOffset + t
         }
         return f
     }
@@ -399,16 +399,29 @@ class FlatWorld(
     }
 
     /**
-     * Whether [s] stays free, checking positions at most [step] apart along it, and its speed stays
-     * at or below [speedLimit].
+     * Whether [s] stays free, checking positions at most [step] apart along it, its speed stays at or
+     * below [speedLimit], the magnitude of its curvature at or below [curvatureLimit] (a car's
+     * tightest turn is `1 / curvatureLimit`) and its sideways acceleration `speed² × curvature` at or
+     * below [lateralAccelerationLimit] (what the tyres can hold).
      */
-    fun free(s: FlatSteering, step: Double = max(clearance, 1e-3) * 0.5, speedLimit: Double = Double.POSITIVE_INFINITY): Boolean {
+    fun free(
+        s: FlatSteering,
+        step: Double = max(clearance, 1e-3) * 0.5,
+        speedLimit: Double = Double.POSITIVE_INFINITY,
+        curvatureLimit: Double = Double.POSITIVE_INFINITY,
+        lateralAccelerationLimit: Double = Double.POSITIVE_INFINITY,
+    ): Boolean {
         val n = max(8, ceil(s.length(32) / step).toInt())
         for (i in 0..n) {
             val t = s.duration * i / n
             val p = s.position(t)
             if (!free(p[0], p[1])) return false
             if (speedLimit.isFinite() && s.speed(t) > speedLimit) return false
+            if (curvatureLimit.isFinite() && abs(s.curvature(t)) > curvatureLimit) return false
+            if (lateralAccelerationLimit.isFinite()) {
+                val v = s.speed(t)
+                if (v * v * abs(s.curvature(t)) > lateralAccelerationLimit) return false
+            }
         }
         return true
     }
@@ -461,7 +474,7 @@ class FlatPlan(val found: Boolean, val path: List<FlatSteering>, val tree: List<
     /** Total duration of [path]. */
     val duration: Double get() = path.sumOf { it.duration }
 
-    /** The path as one FLine with per-node [heading], [speed], [curvature] and [travelTime]. */
+    /** The path as one FLine with per-node [flatHeading], [flatSpeed], [flatCurvature] and [flatTravelTime]. */
     fun toFLine(samplesPerEdge: Int = 48): FLine {
         val f = FLine()
         var t = 0.0
@@ -499,11 +512,17 @@ class FlatPlan(val found: Boolean, val path: List<FlatSteering>, val tree: List<
  * A seeded RRT over [FlatSteering]s from [start] to [goal] in [world].
  *
  * Each iteration samples a state (the goal with probability [goalBias]; otherwise a free position,
- * a random heading and a speed in [minSpeed]..[maxSpeed]), pulls it within [maxEdge] of its nearest
+ * a heading within [headingSpread] of the direction away from its nearest tree node, and a speed in
+ * [minSpeed]..[maxSpeed]), pulls it within [maxEdge] of its nearest
  * tree node, and joins it to whichever of the [neighbours] nearest nodes reaches it most cheaply
  * along a collision-free steering. Every new node also tries to steer straight to the goal when it
  * is within [maxEdge]. With [stopAtFirst] the search ends at the first path; otherwise it keeps the
- * cheapest path found in [iterations].
+ * cheapest path found in [iterations]. Every edge also respects [speedLimit], [curvatureLimit] and [lateralAccelerationLimit].
+ *
+ * With [shortcut] on, the found path is then shortened: from each waypoint, the planner tries to
+ * steer straight to the furthest later waypoint it can reach collision-free at lower cost than the
+ * legs it replaces, and skips the ones in between. This removes the detours and small loops an RRT
+ * leaves where it joined two poorly matched samples.
  */
 fun planFlat(
     start: CarState,
@@ -517,9 +536,13 @@ fun planFlat(
     minSpeed: Double = 0.5,
     maxSpeed: Double = 2.0,
     speedLimit: Double = Double.POSITIVE_INFINITY,
+    curvatureLimit: Double = Double.POSITIVE_INFINITY,
+    lateralAccelerationLimit: Double = Double.POSITIVE_INFINITY,
     neighbours: Int = 8,
     goalBias: Double = 0.1,
+    headingSpread: Double = PI / 3,
     stopAtFirst: Boolean = false,
+    shortcut: Boolean = true,
 ): FlatPlan {
     val random = Random(seed)
     val states = mutableListOf(start)
@@ -530,7 +553,7 @@ fun planFlat(
     var bestCost = Double.POSITIVE_INFINITY
 
     fun steerOrNull(a: CarState, b: CarState): FlatSteering? = try {
-        FlatPlanning.steer(a, b, r, rho).takeIf { world.free(it, speedLimit = speedLimit) }
+        FlatPlanning.steer(a, b, r, rho).takeIf { world.free(it, speedLimit = speedLimit, curvatureLimit = curvatureLimit, lateralAccelerationLimit = lateralAccelerationLimit) }
     } catch (_: IllegalArgumentException) { null }
 
     fun tryGoal(i: Int) {
@@ -547,10 +570,15 @@ fun planFlat(
         var sample = if (random.nextDouble() < goalBias) goal else CarState(
             world.minX + random.nextDouble() * (world.maxX - world.minX),
             world.minY + random.nextDouble() * (world.maxY - world.minY),
-            random.nextDouble() * 2 * PI - PI,
+            0.0,
             minSpeed + random.nextDouble() * (maxSpeed - minSpeed),
         )
         val nearest = states.indices.minBy { states[it].distanceTo(sample) }
+        if (sample !== goal) {
+            // Face roughly away from the tree, so most new edges are drivable without a U-turn.
+            val away = atan2(sample.y - states[nearest].y, sample.x - states[nearest].x)
+            sample = sample.copy(heading = away + (random.nextDouble() * 2 - 1) * headingSpread)
+        }
         val d = states[nearest].distanceTo(sample)
         if (d > maxEdge) {
             val f = maxEdge / d
@@ -575,5 +603,32 @@ fun planFlat(
     val path = mutableListOf(g.second)
     var i = g.first
     while (parent[i] >= 0) { path += edges[i]!!; i = parent[i] }
-    return FlatPlan(true, path.reversed(), tree, it)
+    path.reverse()
+    return FlatPlan(true, if (shortcut) shortcutPath(path, ::steerOrNull) else path, tree, it)
+}
+
+/**
+ * Greedy shortcutting of a steering chain: from each waypoint, join the furthest later waypoint that
+ * [steer] reaches (non-null) more cheaply than the legs in between, and continue from there.
+ */
+internal fun shortcutPath(path: List<FlatSteering>, steer: (CarState, CarState) -> FlatSteering?): List<FlatSteering> {
+    if (path.size < 2) return path
+    val states = listOf(path.first().start) + path.map { it.end }
+    val out = mutableListOf<FlatSteering>()
+    var i = 0
+    while (i < path.size) {
+        var chosen = path[i]
+        var next = i + 1
+        for (j in states.size - 1 downTo i + 2) {
+            val direct = steer(states[i], states[j]) ?: continue
+            if (direct.cost < (i until j).sumOf { path[it].cost }) {
+                chosen = direct
+                next = j
+                break
+            }
+        }
+        out += chosen
+        i = next
+    }
+    return out
 }
