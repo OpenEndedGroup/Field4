@@ -284,6 +284,28 @@ fun restoreOutputAreaState(state: Map<String, Map<String, Boolean>>, closeUnreco
 @OptIn(ExperimentalJsExport::class)
 @JsExport
 fun resetViewAndCloseOutputs() {
+    val closed = closeOpenOutputPanels()
+    resetCanvasZoom()
+    notify(if (closed == 0) "Zoom reset" else "Zoom reset, ${panelCount(closed)} closed", "bookmarks")
+    refreshBookmarksPanel(force = true)
+}
+
+/**
+ * Closes every open output panel on every box and leaves the canvas view alone. The `nested`
+ * channel holds child boxes, not output, so it stays as it is.
+ */
+@OptIn(ExperimentalJsExport::class)
+@JsExport
+fun closeAllOutputAreas() {
+    val closed = closeOpenOutputPanels()
+    notify(if (closed == 0) "No output panels open" else "${panelCount(closed)} closed", "bookmarks")
+    refreshBookmarksPanel(force = true)
+}
+
+private fun panelCount(n: Int) = "$n output panel${if (n == 1) "" else "s"}"
+
+/** Closes every open output channel on every box except `nested`, and returns how many it closed. */
+private fun closeOpenOutputPanels(): Int {
     var closed = 0
     (document.body?.getElementsByClassName("box")?.asList() ?: emptyList()).forEach { raw ->
         val box = raw as? HTMLElement ?: return@forEach
@@ -295,9 +317,7 @@ fun resetViewAndCloseOutputs() {
             }
         }
     }
-    resetCanvasZoom()
-    notify(if (closed == 0) "Zoom reset" else "Zoom reset, $closed output panel${if (closed == 1) "" else "s"} closed", "bookmarks")
-    refreshBookmarksPanel(force = true)
+    return closed
 }
 
 /**
@@ -680,6 +700,13 @@ fun registerBookmarkActions() {
     resetAction.keys = "alt+h"
     resetAction.run = { resetViewAndCloseOutputs() }
     bookmarkActions.push(resetAction)
+
+    val closeOutputsAction = js("{}")
+    closeOutputsAction.id = "close-all-output-areas"
+    closeOutputsAction.label = "Close All Output Areas"
+    closeOutputsAction.detail = "Close every open output panel on every box, leaving the view where it is"
+    closeOutputsAction.run = { closeAllOutputAreas() }
+    bookmarkActions.push(closeOutputsAction)
 
     val panelAction = js("{}")
     panelAction.id = "show-bookmarks"
