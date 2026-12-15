@@ -161,6 +161,8 @@ data class Parameters(
     var depthCompareOp: Int = VK_COMPARE_OP_LESS_OR_EQUAL,
     var viewport: Rect? = null,
     var viewportCount: Int = 1,
+    /** Optional clip coordinate maps, one per viewport, for a mesh pipeline. */
+    var viewportSwizzles: List<ViewportSwizzle> = emptyList(),
     var viewMask: Int = 0,
     var fillMode: Int = VK_POLYGON_MODE_FILL,
     var imageFormat: Int = renderer.swapChain.surfaceFormat.imageFormat,

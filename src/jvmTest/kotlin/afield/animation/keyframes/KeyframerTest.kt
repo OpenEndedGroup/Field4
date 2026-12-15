@@ -467,6 +467,32 @@ class KeyframerTest {
     }
 
     @Test
+    fun displayOnlyControlUpdatesDoNotReplaceTheRememberedValue() {
+        val box = Box("display-only-control-${System.nanoTime()}")
+        box.output.displayProxy = { _, _ -> }
+        var callbackCalls = 0
+        lateinit var scrub: afield.ui.output.ControlValueHandle<Double>
+        box.controlGroup("transport") {
+            scrub = slider("Scrub", 0.0, 1.0, 0.01, 0.2) { callbackCalls++ }
+        }
+        fun visibleValue() = controllerControlsForBox(box.id).single { it.label == "Scrub" }.value
+        fun rememberedValue(): Any? {
+            @Suppress("UNCHECKED_CAST")
+            val cached = box.properties["_controlGroupValues"] as Map<String, Map<String, Any?>>
+            return cached.values.single { it["label"] == "Scrub" }["value"]
+        }
+
+        assertEquals(0.2, rememberedValue())
+        assertTrue(scrub.show(0.75))
+        assertEquals(0.75, visibleValue())
+        assertEquals(0.2, rememberedValue())
+        assertFalse(scrub.show(0.75))
+        assertTrue(scrub.set(0.75), "remembering a displayed value must still update the cache")
+        assertEquals(0.75, rememberedValue())
+        assertEquals(0, callbackCalls)
+    }
+
+    @Test
     fun applyingAKeySkipsNamesWithNoTarget() {
         // What makes an older key file safe to apply to a scope that has been rearranged.
         val scope = KeyframeScope()
