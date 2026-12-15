@@ -17,6 +17,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import afield.math.linalg.Vector2f
@@ -33,8 +34,11 @@ import afield.math.linalg.Vector4f
  * owns the scope:
  *
  * ```kotlin
- * registerLookTools(keyframeScope, "%document/files".path)
+ * registerLookTools(keyframeScope, "%document".path)
  * ```
+ *
+ * `"%document".path` is already the document's `files/` folder, where [KeyframeScope.saveKey] keeps
+ * looks by default; `"%document/files"` would be a `files/` folder inside it.
  *
  * They then appear in the document's in-app AI4 chat, in Field's MCP bridge, and in the backdoor's
  * `tools` / `tool` commands for harnesses without MCP. Everything a document keeps outside its
@@ -77,13 +81,23 @@ class LookTools(
         val warning: String?,
     )
 
-    /** The saved looks, sorted by name. */
-    fun list(): List<LookSummary> = scope.savedKeyNames(directory)
+    /**
+     * The saved looks, sorted by name. Throws when [directory] does not exist, so a wrong path at
+     * registration reads as an error rather than as a document with no looks.
+     */
+    fun list(): List<LookSummary> = checkDirectory().let { scope.savedKeyNames(directory) }
         .filter { it.endsWith(".json") }
         .map { file ->
             val versions = runCatching { scope.keyVersions(directory.resolve(file)) }.getOrDefault(emptyList())
             LookSummary(file.removeSuffix(".json"), file, versions.size, versions.lastOrNull()?.timestamp, versions.lastOrNull()?.note)
         }
+
+    private fun checkDirectory() {
+        require(directory.isDirectory()) {
+            "No looks folder at $directory. \"%document\".path is the document's files/ folder; " +
+                "register the tools with the folder the looks are saved in."
+        }
+    }
 
     /**
      * The live sketch's lanes whose name contains [filter] (case-insensitive; empty matches all),
