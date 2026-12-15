@@ -66,6 +66,9 @@ import kotlin.math.sqrt
  * [addTendon] routes a cable through eyelets at an offset in every cross-section. A cable only
  * pulls: when its routed length exceeds [Tendon.targetLength] it adds `½ k_t (ℓ − target)²`, and
  * shortening the target bends the rod toward the cable's side — a continuum arm driven by length.
+ *
+ * @param basePosition where the base sits.
+ * @param baseDirection the direction the straight rod leaves its base in.
  */
 class CosseratRod(
     /** Rest length of the rod. */
@@ -86,9 +89,7 @@ class CosseratRod(
     val segments: Int = 24,
     /** `true` holds the base frame still (a cantilever); `false` gives the base six free DOF. */
     val clamped: Boolean = true,
-    /** Base position. */
     basePosition: Vector3fc = vec(0, 0, 0),
-    /** Direction the straight rod leaves its base in. */
     baseDirection: Vector3fc = vec(1, 0, 0),
 ) {
     /** A component of the strain twist `ξ = (κ, ε)`, by its index in `ξ`. */

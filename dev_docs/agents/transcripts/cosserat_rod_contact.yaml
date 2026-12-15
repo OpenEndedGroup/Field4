@@ -26,8 +26,14 @@ operations:
           var height = 0.45
 
           fun drop() = CosseratRod(
-              length = 0.6, radius = 0.01, youngsModulus = stiffness, segments = 24, degree = 4, clamped = false,
-              basePosition = vec(-0.25, height, 0), baseDirection = vec(1, -0.25, 0),
+              length = 0.6,
+              radius = 0.01,
+              youngsModulus = stiffness,
+              segments = 24,
+              degree = 4,
+              clamped = false,
+              basePosition = vec(-0.25, height, 0),
+              baseDirection = vec(1, -0.25, 0),
           ).also {
               it.obstacles += CosseratRod.Obstacle.ground()
               it.obstacles += CosseratRod.Obstacle.ball(0.1, 0.12, 0, 0.12)
@@ -71,7 +77,8 @@ operations:
                   height = 375,
                   yUp = true,
                   title = "a rod dropped onto a ball",
-                  caption = "kinetic energy ${(rod.kineticEnergy() * 1000).f2} mJ · deepest sphere ${(rod.penetration() * 1000).f2} mm",
+                  caption =
+                      "kinetic energy ${(rod.kineticEnergy() * 1000).f2} mJ · deepest sphere ${(rod.penetration() * 1000).f2} mm",
               )
           }
   - launch: { box: dropped_rod, property: code }
@@ -87,7 +94,14 @@ operations:
           import afield.simulation.physics.*
 
           // A rod clamped upright, a cable threaded 8 mm to each side of its centreline.
-          val arm = CosseratRod(length = 0.4, radius = 0.01, youngsModulus = 1e7, segments = 20, degree = 4, baseDirection = vec(0, 1, 0))
+          val arm = CosseratRod(
+              length = 0.4,
+              radius = 0.01,
+              youngsModulus = 1e7,
+              segments = 20,
+              degree = 4,
+              baseDirection = vec(0, 1, 0),
+          )
           val left = arm.addTendon(offsetY = 0.008)
           val right = arm.addTendon(offsetY = -0.008)
           arm.tendonStiffness = 1e6
@@ -120,7 +134,8 @@ operations:
                   height = 412,
                   yUp = true,
                   title = "an arm driven by two cables",
-                  caption = "left ${(left.length() * 100).f2} of ${(left.targetLength * 100).f2} cm · right ${(right.length() * 100).f2} of ${(right.targetLength * 100).f2} cm",
+                  caption =
+                      "left ${(left.length() * 100).f2} of ${(left.targetLength * 100).f2} cm · right ${(right.length() * 100).f2} of ${(right.targetLength * 100).f2} cm",
               )
           }
   - launch: { box: tendon_arm, property: code }
