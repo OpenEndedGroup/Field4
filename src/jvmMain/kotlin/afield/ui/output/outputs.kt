@@ -1387,6 +1387,9 @@ internal fun buildSliderHtml(
     ariaLabel: String = label,
     hoverText: String? = null,
     unit: String? = null,
+    // Let a typed or keyed value past either end through, widening the track to it, instead of
+    // clamping; drags still stay on the track, and a value that is not finite is refused.
+    overshoot: Boolean = false,
 ): String {
     val stepDecimals = calculateDecimalPlaces(step)
     val clampedValue = value.coerceIn(minOf(min, max), maxOf(min, max))
@@ -1416,7 +1419,7 @@ internal fun buildSliderHtml(
         "<line x1=\"$zx\" y1=\"${centerY - 8}\" x2=\"$zx\" y2=\"${centerY + 8}\" data-f=\"$zf\" class=\"slider-zero\"></line>"
     } else ""
     val defaultNotch = "<path d=\"M 0 ${centerY + 7} l -3 5 l 6 0 z\" transform=\"translate(${"%.2f".format(java.util.Locale.ROOT, defaultX)} 0)\" data-f=\"$defaultF\" class=\"slider-default\"></path>"
-    val ownAttributes = (if (send) "" else " data-send=\"false\"") + (if (extraAttributes.isBlank()) "" else " $extraAttributes")
+    val ownAttributes = (if (send) "" else " data-send=\"false\"") + (if (overshoot) " data-overshoot=\"true\"" else "") + (if (extraAttributes.isBlank()) "" else " $extraAttributes")
     val safeUnit = unit?.replace("&", "&amp;")?.replace("\"", "&quot;")?.replace("<", "&lt;")?.replace(">", "&gt;")
     return """
         <div class="field-control field-slider"

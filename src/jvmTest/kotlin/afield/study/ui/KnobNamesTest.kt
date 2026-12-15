@@ -83,4 +83,14 @@ class KnobNamesTest {
         assertEquals(mapOf(0 to "wave count", 1 to "drift"), KnobNames.names("StackSL", "", "uv 9 * 0.1 +\n", knobs, directory, ask = false) {})
         assertFalse(KnobNames.shouldAsk(Box("knob-names-test")), "a box in no open document never asks")
     }
+
+    // psw_five, 2026-12-15: an agent harness had touched the document, so it stayed agent-managed and
+    // no slider was ever named, though a person had it open all day. Who is looking decides now.
+    @Test
+    fun aPersonLookingGetsNamesEvenOnADocumentAnAgentTouched() {
+        assertTrue(KnobNames.shouldAsk(agentManaged = false, watchedByPerson = true, flag = null))
+        assertTrue(KnobNames.shouldAsk(agentManaged = true, watchedByPerson = true, flag = null), "a person is looking")
+        assertFalse(KnobNames.shouldAsk(agentManaged = true, watchedByPerson = false, flag = null), "agent-only and headless runs never ask")
+        assertTrue(KnobNames.shouldAsk(agentManaged = true, watchedByPerson = false, flag = "1"), "unless forced on")
+    }
 }

@@ -374,7 +374,7 @@ function dragTo(element, fraction) {
     });
 }
 
-const observed = { laws: [], buttons: [], keys: [], meters: [], decimals: [] };
+const observed = { laws: [], buttons: [], keys: [], meters: [], decimals: [], overshoots: [] };
 const failures = [];
 
 function check(condition, message) {
@@ -618,6 +618,47 @@ for (const testCase of CASES.meters || []) {
     document.body.children = [];
 }
 
+// ---------------------------------------------------------------- 5. overshoot sliders (StackSL numbers)
+
+// A slider marked data-overshoot takes a finite value past its track by widening the track, refuses
+// NaN, and its shift-drag jogs multiplicatively with no end. An ordinary slider still clamps.
+for (const testCase of CASES.overshoots || []) {
+    mount(testCase.html);
+    const container = document.querySelector(`.field-slider[data-slider-id="${testCase.id}"]`);
+    if (!container) { failures.push(`${testCase.name}: the emitted HTML has no .field-slider`); continue; }
+    const svg = container.querySelector('.field-slider-visual');
+    const overshoot = container.dataset.overshoot === 'true';
+    const steps = [];
+    const value = () => parseFloat(container.dataset.value);
+
+    posted.length = 0;
+    window.updateFieldSlider(container, 2500.25, { send: true });
+    await flush();
+    const sent = posted.filter((m) => m.type === 'slider-update').pop();
+    steps.push({ step: 'typed 2500.25', value: value(), sent: sent ? sent.payload.value : null });
+
+    window.updateFieldSlider(container, NaN, { send: true });
+    steps.push({ step: 'typed NaN', value: value() });
+
+    if (overshoot) {
+        window.updateFieldSlider(container, 0.5, { send: true });
+        const from = value();
+        const rect = svg.getBoundingClientRect();
+        const x0 = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        svg.dispatchEvent({ type: 'pointerdown', target: svg, clientX: x0, clientY: y, pointerId: 1, shiftKey: true, button: 0,
+            preventDefault() {}, stopPropagation() {} });
+        const pixels = window.FieldSliderJog.pixelsPerDoubling;
+        window.dispatch('pointermove', { clientX: x0 + pixels, clientY: y, pointerId: 1, shiftKey: true });
+        steps.push({ step: 'jog one doubling right', value: value(), from });
+        // Far past the track's end: the value keeps going, never stopping at the max.
+        for (let i = 1; i <= 12; i++) window.dispatch('pointermove', { clientX: x0 + pixels * (1 + i), clientY: y, pointerId: 1, shiftKey: true });
+        steps.push({ step: 'jog twelve more doublings right', value: value(), max: parseFloat(container.dataset.max) });
+        window.dispatch('pointerup', { clientX: x0, clientY: y, pointerId: 1 });
+    }
+    observed.overshoots.push({ name: testCase.name, overshoot, steps });
+    document.body.children = [];
+}
+
 // ---------------------------------------------------------------- report
 
 fs.writeFileSync(OUT, JSON.stringify(observed, null, 2));
@@ -633,6 +674,9 @@ observed.keys.forEach((k) => {
 });
 observed.meters.forEach((m) => {
     console.log(`probe: ${m.name} ` + m.readings.map((r) => `${r.value}→${r.width}px "${r.shown}"`).join(' '));
+});
+observed.overshoots.forEach((o) => {
+    console.log(`probe: ${o.name} ` + o.steps.map((st) => `${st.step}→${st.value}`).join(' · '));
 });
 
 if (failures.length) {

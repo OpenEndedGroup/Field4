@@ -1085,7 +1085,15 @@ draws exactly what it drew before.
 The box shows its slots' numbers on a card of their own, **stack.auto numbers**.
 Each slider is labelled with what the compiler took its number as (`smoothstep
 low`, `multiplies`), or with a name the fast model gives it once the document is
-one a person opened. Dragging a slider writes the block, so the window redraws
+one a person opened. A number stored under a name says that name first
+(`glow · multiplies` for `uv 3 * >glow`, `probe.x` for a component of a vector
+literal stored in `>probe`, or the `: name … ;` definition it is written in).
+The track runs −1..2 for a number between 0 and 1, about sixty-four times further
+for a whole number such as a pixel count, and eight times further for any other.
+It never clamps: click the value, type any finite number past either end, and the
+track widens to it; NaN and infinity are refused. ++shift++-drag a slider to push
+its number by a factor instead: each 200 pixels to the right about doubles it,
+left halves it, it crosses zero, and it has no end. Dragging a slider writes the block, so the window redraws
 with your whole shader, the host's own part included. Clicking a label selects
 the number where it sits inside the Kotlin string. **Keep these numbers** writes
 what you see back into that string, and **Reset** puts the literals back. Keys

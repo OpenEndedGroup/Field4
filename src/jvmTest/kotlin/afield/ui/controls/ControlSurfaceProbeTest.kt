@@ -134,7 +134,8 @@ class ControlSurfaceProbeTest {
         val decimals: List<DecimalCase>,
         val buttons: List<ControlCase> = emptyList(),
         val meters: List<ControlCase> = emptyList(),
-        val keys: List<KeysCase> = emptyList()
+        val keys: List<KeysCase> = emptyList(),
+        val overshoots: List<ControlCase> = emptyList()
     )
 
     @Serializable
@@ -175,11 +176,24 @@ class ControlSurfaceProbeTest {
     private data class ObservedMeter(val name: String, val readings: List<ObservedReading>)
 
     @Serializable
+    private data class OvershootStep(
+        val step: String,
+        val value: Double? = null,
+        val sent: Double? = null,
+        val from: Double? = null,
+        val max: Double? = null
+    )
+
+    @Serializable
+    private data class ObservedOvershoot(val name: String, val overshoot: Boolean, val steps: List<OvershootStep>)
+
+    @Serializable
     private data class Observed(
         val laws: List<ObservedLaw> = emptyList(),
         val buttons: List<ObservedButton> = emptyList(),
         val keys: List<ObservedKeys> = emptyList(),
-        val meters: List<ObservedMeter> = emptyList()
+        val meters: List<ObservedMeter> = emptyList(),
+        val overshoots: List<ObservedOvershoot> = emptyList()
     )
 
     private val json = Json { prettyPrint = false; ignoreUnknownKeys = true }
@@ -505,6 +519,30 @@ class ControlSurfaceProbeTest {
         )
         assertEquals(0.0, widths.first(), 1e-9, "an empty meter is not empty")
         assertEquals(trackLength, widths.last(), 1e-9, "a full meter does not fill its track")
+    }
+
+    // psw_five, 2026-12-15: "don't clamp me bro". The StackSL number sliders are marked overshoot: a
+    // typed value past the track passes through exactly and widens it, NaN is refused, and a shift-drag
+    // jogs by a factor with no end. Every other slider still clamps, as it always has.
+    @Test
+    fun `an overshoot slider passes values past its track and jogs without an end`() {
+        val overshooting = buildSliderHtml("over", "k0", -1.0, 2.0, 0.01, 0.5, overshoot = true)
+        val ordinary = buildSliderHtml("plain", "k0", -1.0, 2.0, 0.01, 0.5)
+        val observed = run(
+            Cases("controlLaws.js", "sliders.js", emptyList(), emptyList(),
+                overshoots = listOf(ControlCase("overshoot", "over", overshooting), ControlCase("ordinary", "plain", ordinary)))
+        ) ?: return
+        val over = observed.overshoots.single { it.name == "overshoot" }.steps.associateBy { it.step }
+        assertEquals(2500.25, over.getValue("typed 2500.25").value, "a typed value past the track was clamped or snapped")
+        assertEquals(2500.25, over.getValue("typed 2500.25").sent, "the value sent back was not the one typed")
+        assertEquals(2500.25, over.getValue("typed NaN").value, "NaN was taken")
+        val first = over.getValue("jog one doubling right")
+        // 0.5 with a floor of 0.1 (a tenth of the default's size, at least 0.1): v + (v + floor) = 1.1.
+        assertEquals(1.1, first.value!!, 1e-9, "one doubling of jog from ${first.from}")
+        val far = over.getValue("jog twelve more doublings right")
+        assertTrue(far.value!! > 1000.0 && far.value == far.max, "the jog stopped at an end instead of widening the track: $far")
+        val plain = observed.overshoots.single { it.name == "ordinary" }.steps.associateBy { it.step }
+        assertEquals(2.0, plain.getValue("typed 2500.25").value, "an ordinary slider stopped clamping")
     }
 
     // ------------------------------------------------------------------ running the probe

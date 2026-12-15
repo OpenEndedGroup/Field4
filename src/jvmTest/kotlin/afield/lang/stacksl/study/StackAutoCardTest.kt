@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class StackAutoCardTest {
     private val program = "\n# soft bands\n0.35 0.9 uv 4.0 * fbm smoothstep\npalette saturate\n"
 
-    private fun box(): Box {
+    private fun box(program: String = this.program): Box {
         val box = Box("stack_auto_card_test")
         box.code = "module.program = \"\"\"$program\"\"\"\n"
         box.stackAutoShaderSources["program"] = program
@@ -28,6 +28,29 @@ class StackAutoCardTest {
         assertTrue("k0 <span class='purpose'>smoothstep low</span>" in html && "k2 <span class='purpose'>multiplies</span>" in html, html)
         assertTrue("data-act='keep'" in html, "the program is written out in the code, so Keep is offered")
         assertTrue("data-act='alone'" in html)
+    }
+
+    // From the rig, 2026-12-15: a mix weight is an amount GLSL extrapolates, and a value turned past the
+    // track must widen it rather than be pulled back. Every number now gets the overshooting range.
+    @Test
+    fun slidersOvershootTheirTrackAndKeepValuesPastIt() {
+        val box = box("#stacksl\ninput 4.0 * input 0.68 >blend\n<blend mix\n")
+        fun slider(knob: Int): String = Regex("""<div class="field-control field-slider"[^>]*data-knob='$knob'[^>]*>""")
+            .find(StackAutoCard.html(box))!!.value
+
+        val gain = slider(0)
+        assertTrue("data-min=\"-5.0\"" in gain && "data-max=\"50.0\"" in gain && "data-overshoot=\"true\"" in gain, gain)
+        val blend = slider(1)
+        assertTrue("data-min=\"-1.0\"" in blend && "data-max=\"2.0\"" in blend, blend)
+        // The stored weight is named by its mark and by what reads it, not as "mark blend".
+        assertTrue("<span class='purpose'>blend · mix amount</span>" in StackAutoCard.html(box), StackAutoCard.html(box))
+
+        StackAutoNumbers.set(box, "program", 1, -1.5)
+        val extrapolated = slider(1)
+        assertTrue("data-min=\"-1.5\"" in extrapolated && "data-value=\"-1.5\"" in extrapolated, extrapolated)
+        // Not finite is refused: the number keeps what it had.
+        StackAutoNumbers.set(box, "program", 1, Double.NaN)
+        assertEquals(-1.5, StackAutoNumbers.value(box, "program", 1))
     }
 
     @Test
