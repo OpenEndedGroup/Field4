@@ -5,6 +5,8 @@ package afield.simulation.agents
 
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.graphics.render.Mesh
 import afield.graphics.render.Module
 import afield.graphics.render.ModulePointer
@@ -169,6 +171,9 @@ class TrailField(
     /** The settings, read every frame, so changing one takes effect on the next frame. */
     val settings = TrailFieldSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** The ping-pong target holding the trail. The evolve pass and every deposit module render into it. */
     val target = PingPongRenderToTexture(renderer) {
         width = settings.width
@@ -210,6 +215,7 @@ class TrailField(
             push.bind("clearing") { if (clearFrames > 0) 1f else 0f }
         }
         target += "evolve" to evolveModule
+        ownGpuResources(renderer, "trail:${settings.name}", gpuCollection)
     }
 
     /** Per-channel multiplicative decay per frame, from [TrailFieldSettings.halfLifeFrames]. */

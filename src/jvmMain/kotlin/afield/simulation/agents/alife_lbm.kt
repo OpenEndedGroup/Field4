@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.app.protocol.Rect
 import afield.document.context.fromContext
 import afield.document.graph.Box
@@ -213,6 +215,9 @@ class ShaderLatticeBoltzmannSystem(
     /** The settings this system was built with, after `configure` ran, and the handle for changing it live. */
     val settings = ShaderLatticeBoltzmannSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /**
      * The control field: red obstacle, green and blue steering velocity, alpha dye source. Draw into
      * it with modules from [controlsParameters], registered with [addControls].
@@ -246,6 +251,7 @@ class ShaderLatticeBoltzmannSystem(
     private var clearDyeRequested = true
 
     init {
+        try {
         require(settings.width > 0) { "width must be positive" }
         require(settings.height > 0) { "height must be positive" }
         require(settings.relaxation > 0f && settings.relaxation < 2f) { "relaxation must be in (0, 2)" }
@@ -312,6 +318,8 @@ class ShaderLatticeBoltzmannSystem(
         dye += "update" to dyeUpdateModule
 
         Box.context.get()?.attachShader(fluidModule)
+        ownGpuResources(renderer, "lbm:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /** The dye, so a system can be sampled by another module the way a loaded image would be. */

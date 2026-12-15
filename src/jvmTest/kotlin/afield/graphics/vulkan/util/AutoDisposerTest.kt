@@ -63,4 +63,29 @@ class AutoDisposerTest {
         AutoDisposer.releaseOwner(owner) { it.run() }
         assertEquals(listOf("new"), ran)
     }
+
+    /** A rebuild's release (ownGpuResources) frees what the first build collected, newest first, once. */
+    @Test
+    fun collectedTokensReleaseNewestFirstAndOnlyOnce() {
+        val owner = Any()
+        val ran = mutableListOf<String>()
+        val before = AutoDisposer.register(Any(), "outside", owner) { ran += "outside" }
+        val outer = AutoDisposer.beginCollecting()
+        val image = AutoDisposer.register(Any(), "Image(a)", owner) { ran += "image" }
+        val inner = AutoDisposer.beginCollecting()
+        AutoDisposer.register(Any(), "ImageView(a)", owner) { ran += "view" }
+        assertEquals(1, inner.finish().size)
+        val tokens = outer.finish()
+        AutoDisposer.register(Any(), "after", owner) { ran += "after" }
+        assertEquals(listOf("Image(a)", "ImageView(a)"), tokens.map(AutoDisposer::nameOf))
+
+        assertTrue(image.disable(), "an explicit cleanup first")
+        assertEquals(1, AutoDisposer.release(tokens) { it.run() })
+        assertEquals(listOf("view"), ran)
+        assertEquals(0, AutoDisposer.release(tokens) { it.run() })
+        assertEquals(listOf("view"), ran)
+        assertEquals(2, AutoDisposer.ownedCount(owner), "tokens outside the collection stay")
+        assertTrue(before.disable())
+        AutoDisposer.releaseOwner(owner) { it.run() }
+    }
 }

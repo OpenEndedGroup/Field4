@@ -3,6 +3,8 @@
 
 package afield.simulation.agents
 
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.data.collections.invoke
 import afield.data.collections.r
 import afield.data.collections.s
@@ -271,6 +273,9 @@ class ShaderDlaSystem(
      */
     val settings = ShaderDlaSettings().apply(configure)
 
+    // Before the first allocation, so a re-run under the same name can give all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /**
      * The walkers: position, RNG state and a stuck flag, 16 bytes each, host-visible and addressable
      * so the vertex shader can reach them through a push-constant pointer. It is one allocation
@@ -316,6 +321,7 @@ class ShaderDlaSystem(
     private var lastRandomSeed = settings.randomSeed
 
     init {
+        try {
         require(settings.width > 0) { "width must be positive" }
         require(settings.height > 0) { "height must be positive" }
         require(settings.particleCount > 0) { "particleCount must be positive" }
@@ -385,6 +391,8 @@ class ShaderDlaSystem(
 
         resetParticles(settings.randomSeed)
         Box.context.get()?.attachShader(particleModule)
+        ownGpuResources(renderer, "dla:${settings.name}", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /**

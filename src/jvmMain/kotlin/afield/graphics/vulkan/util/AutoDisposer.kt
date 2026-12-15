@@ -74,8 +74,55 @@ object AutoDisposer {
         val ref = PhantomReference(target, queue)
         return Token(ref, name, site, owner, nextOrder.incrementAndGet()).also {
             it.updateCleanup(cleanup)
+            collectors.get()?.forEach { c -> c.add(it) }
         }
     }
+
+    private val collectors = ThreadLocal<ArrayList<Collection>?>()
+
+    /**
+     * The tokens registered on this thread between [beginCollecting] and [Collection.finish]: what a
+     * constructor allocated, so that something other than the garbage collector can release it.
+     * Collections nest; an inner one's tokens are also an outer one's.
+     */
+    class Collection internal constructor() {
+        private val tokens = ArrayList<Token>()
+        internal fun add(token: Token) { synchronized(tokens) { tokens.add(token) } }
+
+        /** Stop collecting and return what was registered, oldest first. Idempotent. */
+        fun finish(): List<Token> {
+            collectors.get()?.let { stack ->
+                stack.remove(this)
+                if (stack.isEmpty()) collectors.remove()
+            }
+            return synchronized(tokens) { tokens.toList() }
+        }
+    }
+
+    /** Start collecting the tokens this thread registers; call [Collection.finish] (in a `finally`) to stop. */
+    fun beginCollecting(): Collection {
+        val stack = collectors.get() ?: ArrayList<Collection>().also { collectors.set(it) }
+        return Collection().also { stack.add(it) }
+    }
+
+    /**
+     * Release [tokens] now rather than at collection, newest first, through [enqueue] (a renderer's
+     * retirement queue, so frames still in flight keep their handles). A token whose resource was
+     * already released, explicitly or by the collector, does nothing. Returns how many were still live.
+     */
+    fun release(tokens: List<Token>, enqueue: (Runnable) -> Unit): Int {
+        var live = 0
+        tokens.sortedByDescending { it.order }.forEach { token ->
+            if (entries[token.ref] === token) {
+                live++
+                enqueue(Runnable { token.runCleanup() })
+            }
+        }
+        return live
+    }
+
+    /** The name a token was registered under (`"VulkanBuffer(size=…)"`, `"Image(…)"`, …). */
+    fun nameOf(token: Token): String = token.name
 
     /** Poll collected objects, keeping other owners' releases for their own render thread. */
     fun drain(owner: Any? = null, enqueue: (Runnable) -> Unit) {
@@ -98,4 +145,8 @@ object AutoDisposer {
     }
 
     internal fun ownedCount(owner: Any): Int = entries.values.count { it.owner === owner }
+
+    /** [ownedCount] split by kind: each token's name up to its first `(`, so `"Image"`, `"ModulePipeline"`, … */
+    internal fun ownedKinds(owner: Any): Map<String, Int> =
+        entries.values.filter { it.owner === owner }.groupingBy { it.name.substringBefore('(') }.eachCount().toSortedMap()
 }
