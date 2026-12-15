@@ -86,8 +86,9 @@ registration may continue to show its original tool list.
 
 ## The visible Electron app
 
-Start with `field_electron_tabs` to identify the selected window and tab, and
-check its URL and document before acting. In split view two tabs are visible: each
+At the start of a conversation, use `field_electron_tabs` to identify the selected window
+and tab, and check its URL and document. Repeat it only after a restart or a
+switch the user mentions, not before every request. In split view two tabs are visible: each
 reports `visible: true` and its `pane` (`"left"` or `"right"`), and `active` marks
 the focused one, which is what the tools pick when no `tab` is given. `field_electron_inspect` reads a compact
 summary with headings and control/link counts. Pass `query` to find labelled elements,

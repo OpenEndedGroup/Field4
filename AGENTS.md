@@ -200,11 +200,18 @@ one for a run.
 
 ## 4. Backdoor essentials
 
-For work the user expects to see in Field's Electron app, begin with the MCP `field_status` and
-`field_electron_tabs` tools and check `serverWorkspace`, the selected tab and its URL before any
-document or box operation; then `field_electron_inspect`, `field_electron_screenshot`,
-`field_electron_act` and `field_electron_console`. Label an independent browser capture as a
-separate browser view.
+**Orient once per conversation, not once per request.** When the user expects to see the work in
+Field's Electron app, check once which Field, workspace and document you are driving: the MCP
+`field_status` and `field_electron_tabs`, or, in a harness without MCP, one
+`field_backdoor.py --attach-existing --document <name> --command status`. Read `serverWorkspace`,
+the selected tab and its URL. Field is rarely restarted, and when it is, the restart happens
+through your own session, so check again only after a restart, when the user says they switched
+document or tab, or when a result suggests you are attached to the wrong thing. You don't need to
+check on every request: an `--attach-existing` call already refuses a mismatched workspace and
+warns when `--document` creates a new empty document. From a shell the backdoor is the interface;
+never import `tools/field_mcp.py` in a heredoc to reach its tools. Use `field_electron_inspect`,
+`field_electron_screenshot`, `field_electron_act` and `field_electron_console` when you need to
+see or act on the UI. Label an independent browser capture as a separate browser view.
 
 Prefer `tools/field_backdoor.py` to driving a browser by hand. Full reference:
 [`dev_docs/agents/FIELD_BACKDOOR.md`](dev_docs/agents/FIELD_BACKDOOR.md); cheat sheet:
@@ -227,8 +234,8 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
 - **A real document in the user's Field.** Begin with
   `--attach-existing --document <name> --command status` and check `serverWorkspace`,
   `documentName`, `sessionKey` and a plausible `boxCount` — never `requestedWorkspace`, which
-  echoes your argument. Never point a mutating session at a document the user is working in;
-  copy it.
+  echoes your argument. Unless the user asked you to work in a document they have open, never
+  point a mutating session at it; copy it.
 - **Verdicts.** Use `--json` (`ok`, `data`, `events`, `timedOut`). `ok` for `run`, `launch`,
   `continue`, `launch-batch` is the box's own verdict (diagnostics in `data.errors`);
   `--no-fail-on-error` waives it. `open <name>` refuses an unknown name; `--create` makes one.
