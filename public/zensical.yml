@@ -510,6 +510,7 @@ nav:
       - Ray Tracing Examples: ray_tracing_examples.md
       - Streaming Diffusion: streaming_diffusion.md
       - Particles, Cloth & Constraints: physics.md
+      - "Driving a Car: Engine, Gearbox & Tyres": vehicle_dynamics.md
       - Pressure Membranes: pressure_membranes.md
       # Directly after the hand-written particle systems, because it is the same compute-then-draw
       # shape with the rule replaced by a trained network — a velocity field in tier one, a Deep

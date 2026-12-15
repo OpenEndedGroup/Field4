@@ -1158,8 +1158,13 @@ class Chart(
             color = Vec4(mark.color)
             thickness = mark.thickness
         }
-        if (mark.label.isNotEmpty()) f.label = mark.label
-        return listOf(f)
+        if (mark.label.isEmpty()) return listOf(f)
+        f.label = mark.label
+        // The label is drawn too, in the rule's colour: `FLine.label` alone is hover metadata, so a
+        // rule given a label used to show none in a still figure.
+        val text = if (horizontal) labelLines(mark.label, plot.x + plot.w - 4.0, p - 5.0, Anchor.RIGHT, colour = Vec4(mark.color))
+        else labelLines(mark.label, p + 5.0, plot.y + plot.h - 6.0, Anchor.LEFT, colour = Vec4(mark.color))
+        return listOf(f) + text
     }
 
     /**
@@ -1454,6 +1459,18 @@ private const val TITLE_SIZE = 18.0
 private enum class Anchor { LEFT, CENTRE, RIGHT }
 
 /**
+ * The family chart text is set in: Iosevka, the face the rest of Field's output uses, when it is
+ * installed, else the JVM's logical monospaced font. Asking AWT for a family it does not have
+ * silently gives Dialog, a Helvetica look-alike, so the check is against the installed list.
+ */
+private val CHART_FONT: String by lazy {
+    runCatching {
+        val families = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames.toSet()
+        listOf("Iosevka", "Iosevka Fixed", "Iosevka Term").firstOrNull { it in families }
+    }.getOrNull() ?: Font.MONOSPACED
+}
+
+/**
  * How many lines a wrapped [Chart.note] may occupy before the rest is elided.
  *
  * Four lines of [LABEL_SIZE] is 56 px, 13% of the default 420 px figure. Past that the footnote has
@@ -1474,7 +1491,7 @@ private const val MAX_TITLE_LINES = 2
  * exactly as [labelLines] does, so it never throws in the middle of a figure.
  */
 internal fun chartLabelWidth(text: String, size: Double = LABEL_SIZE): Double =
-    runCatching { textWidth(text, typeface(Font.MONOSPACED, size)) }
+    runCatching { textWidth(text, typeface(CHART_FONT, size)) }
         .getOrElse { text.length * size * 0.6 }
 
 /**
@@ -1647,7 +1664,7 @@ private fun labelLines(
 ): List<FLine> {
     if (text.isBlank()) return emptyList()
     return runCatching {
-        val face = typeface(Font.MONOSPACED, size)
+        val face = typeface(CHART_FONT, size)
         val layout = layoutText(text, face)
         val dx = when (anchor) {
             Anchor.LEFT -> x

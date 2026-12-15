@@ -473,6 +473,10 @@ object DemoTranscriptExecSmokeTest {
         "flat_planning",
         // Two pure-CPU section 10 boxes (equal-budget search comparison), about 11-13 s each.
         "braitenberg_brain_search",
+        // Six pure-CPU vehicle-dynamics boxes: five charts and lines executed (the slip trace steps
+        // 12 000 car steps, well under a second), and the drive box's `loop { }` launched for 90
+        // frames and stopped. Charts and lines are SVG -> display, so no Window and no Renderer.
+        "vehicle_dynamics",
         // Three pure-CPU weight-cube boxes (braitenberg_vehicles.md section 4), the rewards box ~15 s.
         "braitenberg_weight_cube",
         // Three pure-CPU alife_examples.md "Does search beat random?" boxes (compareSearch), under 20 s each.

@@ -1,0 +1,385 @@
+name: vehicle_dynamics
+description: >
+  A drivable four-wheeled car on Pacejka Magic Formula tyres, built up in seven CPU boxes from
+  afield.simulation.vehicles: the Magic Formula with a slider for each of B, C, D and E beside its
+  plot; lateral force at four loads with a load-sensitivity slider; combined slip inside the
+  friction ellipse; the engine torque and power curve with a slider per point; the slip angles
+  through a scripted grip-then-drift run (rear slip angle past the 8.2 degree peak, held near
+  30 degrees by a DriftDriver steering along the front axle's velocity); and a live top-down car, following camera, skid marks and a
+  friction ellipse per tyre, played by the same script or driven with hold buttons. Method after
+  Wassim Alhajomar, Programming vehicles in games
+  (https://wassimulator.com/blog/programming-vehicles-in-games).
+
+  Replayed end to end in CI: six boxes executed, the drive box launched for 90 frames and stopped.
+docs:
+  - page: vehicle_dynamics.md
+    why: "Every figure on the page, as one document."
+operations:
+  - create:
+      box: magic_formula
+      name: "the Magic Formula, B C D E sliders"
+      frame: { x: 60.0, y: 60.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          var b = 14.0
+          var c = 1.5
+          var d = 1.0
+          var e = 0.3
+
+          fun draw() {
+              val mf = MagicFormula(b, c, d, e)
+              val slip = (0..200).map { it * 0.6 / 200 }
+              val chart =
+                  Chart(title = "y = D sin(C atan(Bx - E(Bx - atan Bx)))", xLabel = "slip angle (rad)", yLabel = "force / load")
+              chart.width = 720.0
+              chart.height = 380.0
+              chart.line("Magic Formula", slip, slip.map { mf(it) })
+              chart.line("initial slope B C D", x = [0.0, d / mf.stiffness], y = [0.0, d], thickness = 1.0)
+              chart.vrule(mf.peakSlip(), "peak at " + mf.peakSlip().f3 + " rad")
+              display("curve", chart)
+          }
+
+          draw()
+          controlGroup {
+              slider("B  stiffness", 2.0, 30.0, step = 0.1, initialValue = b) {
+                  b = it
+                  draw()
+              }
+              slider("C  shape", 1.0, 2.5, step = 0.01, initialValue = c) {
+                  c = it
+                  draw()
+              }
+              slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) {
+                  d = it
+                  draw()
+              }
+              slider("E  curvature", -1.0, 1.0, step = 0.01, initialValue = e) {
+                  e = it
+                  draw()
+              }
+          }
+  - create:
+      box: load_sensitivity
+      name: "grip falls with load"
+      frame: { x: 560.0, y: 60.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          var sensitivity = 0.15
+
+          fun draw() {
+              val tire = Tire(loadSensitivity = sensitivity)
+              val slip = (0..160).map { it * 0.4 / 160 }
+              val chart = Chart(title = "lateral force at four loads", xLabel = "slip angle (rad)", yLabel = "lateral force (N)")
+              chart.width = 720.0
+              chart.height = 380.0
+              for (load in [2000.0, 4000.0, 6000.0, 8000.0]) {
+                  chart.line(load.f0 + " N", slip, slip.map { tire.fy(it, load) })
+              }
+              chart.rule(8000.0, "8000 N with no load sensitivity")
+              display("load", chart)
+              println("peak at 8000 N is " + (tire.maxFy(8000.0) / (2 * tire.maxFy(4000.0))).f2 + " of twice the peak at 4000 N")
+          }
+
+          draw()
+          controlGroup {
+              slider("load sensitivity", 0.0, 0.4, step = 0.01, initialValue = sensitivity) {
+                  sensitivity = it
+                  draw()
+              }
+          }
+  - create:
+      box: friction_ellipse
+      name: "combined slip: the friction ellipse"
+      frame: { x: 1060.0, y: 60.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          val tire = Tire()
+          val load = 4000.0
+          val chart = Chart(title = "combined slip at 4000 N", xLabel = "lateral force (N)", yLabel = "longitudinal force (N)")
+          chart.width = 560.0
+          chart.height = 520.0
+          val around = (0..96).map { it * 2 * PI / 96 }
+          chart.line(
+              "friction ellipse",
+              around.map { tire.maxFy(load) * cos(it) },
+              around.map { tire.maxFx(load) * sin(it) },
+              thickness = 1.0,
+          )
+          for (alpha in [0.02, 0.05, 0.1, 0.2]) {
+              val kappas = (0..160).map { -0.5 + it / 160.0 }
+              val forces = kappas.map { tire.force(it, alpha, load) }
+              chart.line("slip angle " + alpha.f2, forces.map { it.second }, forces.map { it.first })
+          }
+          display("ellipse", chart)
+  - create:
+      box: torque_curve
+      name: "engine torque and power"
+      frame: { x: 60.0, y: 260.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          val rpms = [1000.0, 2000.0, 3000.0, 4500.0, 5500.0, 6500.0, 7000.0]
+          val torques = [180.0, 260.0, 320.0, 360.0, 350.0, 300.0, 260.0].toMutableList()
+
+          fun draw() {
+              val engine = TorqueCurve(rpms.zip(torques))
+              val sweep = (0..120).map { 1000.0 + it * 6000.0 / 120 }
+              val chart = Chart(title = "full throttle", xLabel = "engine speed (rpm)", yLabel = "torque (N·m), power (kW)")
+              chart.width = 720.0
+              chart.height = 380.0
+              chart.line("torque, N·m", sweep, sweep.map { engine.torque(it) })
+              chart.line("power, kW", sweep, sweep.map { engine.power(it) / 1000 })
+              chart.points("curve points", rpms, torques, size = 4.0)
+              chart.vrule(engine.peakPowerRpm(), "peak power " + (engine.power(engine.peakPowerRpm()) / 1000).f0 + " kW")
+              display("engine", chart)
+          }
+
+          draw()
+          controlGroup {
+              for (i in rpms.indices) {
+                  slider("torque at " + rpms[i].f0 + " rpm", 50.0, 600.0, step = 5.0, initialValue = torques[i]) {
+                      torques[i] = it
+                      draw()
+                  }
+              }
+          }
+  - create:
+      box: slip_trace
+      name: "grip, then drift: slip angles"
+      frame: { x: 560.0, y: 260.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          val car = Car()
+          car.place(speed = 8.0)
+          car.gear = 2
+          car.autoShift = false
+          val driver = DriftDriver()
+          val time = ArrayList<Double>()
+          val front = ArrayList<Double>()
+          val rear = ArrayList<Double>()
+          val drift = ArrayList<Double>()
+
+          // The same script as the drive below, stepped at the car's own 1 ms and sampled every 20 ms.
+          while (car.time < 12.0) {
+              val t = car.time
+              if (t < 2.0) {
+                  car.inputs.steer = 0.0
+                  car.inputs.throttle = 0.5
+              } else if (t < 5.0) {
+                  car.inputs.steer = 0.08
+                  car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
+              } else if (!driver.drifting) {
+                  car.inputs.steer = 0.15
+                  car.inputs.throttle = 1.0
+              }
+              driver.drive(car, car.dt)
+              car.step()
+              if (time.isEmpty() || car.time - time.last() >= 0.02) {
+                  time += car.time
+                  front += abs(car.frontSlipAngle) * 180 / PI
+                  rear += abs(car.rearSlipAngle) * 180 / PI
+                  drift += abs(car.sideslip) * 180 / PI
+              }
+          }
+
+          val peak = car.params.rearTire.lateral.peakSlip() * 180 / PI
+          val chart = Chart(title = "slip angles through the script", xLabel = "time (s)", yLabel = "degrees")
+          chart.width = 760.0
+          chart.height = 380.0
+          chart.line("front slip angle", time, front)
+          chart.line("rear slip angle", time, rear)
+          chart.line("drift angle", time, drift, thickness = 1.0)
+          chart.rule(peak, "peak of the slip-angle curve, " + peak.f1 + "°")
+          display("trace", chart)
+          val held = time.indices.filter { time[it] > 7.0 }
+          println(
+              "from 7 s to 12 s: rear slip angle " +
+                  held.minOf { rear[it] }.f1 +
+                  "° to " +
+                  held.maxOf { rear[it] }.f1 +
+                  "°, front " +
+                  held.minOf { front[it] }.f1 +
+                  "° to " +
+                  held.maxOf { front[it] }.f1 +
+                  "°, drift angle " +
+                  held.map { drift[it] }.average().f1 +
+                  "° on average",
+          )
+  - create:
+      box: drive
+      name: "drive the car"
+      frame: { x: 1060.0, y: 260.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          val car = Car()
+          val view = CarView(car, scale = 16.0)
+          var scripted = true
+          var steer = 0.0
+          var gas = false
+          var braking = false
+          var handbrake = false
+
+          val driver = DriftDriver()
+
+          /*
+          The script: two seconds of acceleration in a straight line, three seconds round a gentle bend
+          at 14 m/s, then full throttle and more lock until the tail steps out. From there a DriftDriver
+          holds the slide: front wheels along the front axle's direction of travel (opposite lock) and the
+          throttle feathered to keep the car at about 30 degrees to its path.
+          */
+          fun script(t: Double, dt: Double) {
+              if (t < 2.0) {
+                  car.inputs.steer = 0.0
+                  car.inputs.throttle = 0.5
+              } else if (t < 5.0) {
+                  car.inputs.steer = 0.08
+                  car.inputs.throttle = ((14.0 - car.speed) * 0.5 + 0.15).coerceIn(0.0, 1.0)
+              } else if (!driver.drifting) {
+                  car.inputs.steer = 0.15
+                  car.inputs.throttle = 1.0
+              }
+              driver.drive(car, dt)
+              car.inputs.brake = 0.0
+          }
+
+          fun restart() {
+              car.place(speed = 8.0)
+              car.gear = 2
+              car.autoShift = !scripted
+              driver.reset()
+              view.clear()
+          }
+
+          fun draw() {
+              lines(view.lines(), channel = "car")
+              lines(car.frictionCircleLines(), channel = "tyres", framing = LinesFraming.fixed(-170.0, -200.0, 340.0, 400.0))
+              display(
+                  "readout",
+                  car.speed.f1 +
+                      " m/s, gear " +
+                      car.gear +
+                      ", " +
+                      car.rpm.f0 +
+                      " rpm, drift " +
+                      (car.sideslip * 180 / PI).f1 +
+                      "°, rear slip " +
+                      (car.rearSlipAngle * 180 / PI).f1 +
+                      "°",
+              )
+          }
+
+          restart()
+          draw()
+          controlGroup {
+              checkbox("scripted", initialValue = true) {
+                  scripted = it
+                  restart()
+              }
+              keys("left", "gas", "brake", "right", "handbrake") { key, down ->
+                  when (key) {
+                      0 -> steer = if (down) 0.25 else 0.0
+                      1 -> gas = down
+                      2 -> braking = down
+                      3 -> steer = if (down) -0.25 else 0.0
+                      4 -> handbrake = down
+                  }
+              }
+              button("restart") { if (it) restart() }
+          }
+
+          var clock = AnimationClock.nowSeconds()
+          loop {
+              val now = AnimationClock.nowSeconds()
+              val elapsed = (now - clock).coerceIn(0.0, 0.05)
+              clock = now
+              if (scripted) {
+                  var left = elapsed
+                  while (left > 1e-9) {
+                      script(car.time, car.dt)
+                      car.step()
+                      left -= car.dt
+                  }
+              } else {
+                  car.inputs.steer += (steer - car.inputs.steer) * 0.15
+                  car.inputs.throttle = if (gas) 1.0 else 0.0
+                  car.inputs.brake = if (braking) 1.0 else 0.0
+                  car.inputs.handbrake = if (handbrake) 1.0 else 0.0
+                  car.advance(elapsed)
+              }
+              if (scripted && car.time > 13.0) restart()
+              view.record()
+              draw()
+          }
+  - create:
+      box: slip_ratio
+      name: "slip ratio: the longitudinal curve"
+      frame: { x: 60.0, y: 460.0, w: 420.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.vehicles.*
+
+          var b = 16.0
+          var d = 1.0
+
+          fun draw() {
+              val mf = MagicFormula(b, 1.65, d, 0.3)
+              val slip = (0..200).map { -1.0 + it / 100.0 }
+              val chart = Chart(title = "force along the wheel", xLabel = "slip ratio κ", yLabel = "force / load")
+              chart.width = 720.0
+              chart.height = 380.0
+              chart.line("Magic Formula", slip, slip.map { mf(it) })
+              chart.vrule(mf.peakSlip(), "peak at κ = " + mf.peakSlip().f2)
+              chart.vrule(-mf.peakSlip())
+              display("slip ratio", chart)
+          }
+
+          draw()
+          controlGroup {
+              slider("B  stiffness", 4.0, 40.0, step = 0.5, initialValue = b) {
+                  b = it
+                  draw()
+              }
+              slider("D  peak", 0.2, 1.6, step = 0.01, initialValue = d) {
+                  d = it
+                  draw()
+              }
+          }
+  - execute:
+      box: magic_formula
+      property: code
+      type: fragment
+  - execute:
+      box: load_sensitivity
+      property: code
+      type: fragment
+  - execute:
+      box: friction_ellipse
+      property: code
+      type: fragment
+  - execute:
+      box: torque_curve
+      property: code
+      type: fragment
+  - execute:
+      box: slip_trace
+      property: code
+      type: fragment
+  - execute:
+      box: slip_ratio
+      property: code
+      type: fragment
+  - launch: { box: drive, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 90 }
+  - stop: { box: drive }
