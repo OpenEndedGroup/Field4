@@ -232,6 +232,7 @@ class HeatWalks(
     val epsilon: Double = 5e-3,
     val maxSteps: Int = 4000,
     val stepFraction: Double = 0.2,
+    val detach: Double = 0.25,
     val boundaryValue: (Double, Double, Double) -> Double,
     val initial: (Double, Double) -> Double = { _, _ -> 0.0 },
 ) {
@@ -300,9 +301,23 @@ class HeatWalks(
                     out[i] = initial(x[i], y[i])
                     alive[i] = false
                     remaining--
-                } else dMin = min(dMin, q[0])
+                }
             }
             if (remaining == 0) break
+            // The shared step is sized for the walker nearest the boundary. One much nearer than the
+            // rest would hold them all to its crawl, so it leaves the cluster and finishes alone.
+            var dMax = 0.0
+            for (i in 0 until n) if (alive[i]) dMax = maxOf(dMax, d[i])
+            for (i in 0 until n) {
+                if (!alive[i]) continue
+                if (remaining > 1 && d[i] < dMax * detach) {
+                    val one = DoubleArray(1)
+                    steps += walkCluster(doubleArrayOf(x[i]), doubleArrayOf(y[i]), tau, random, one).first
+                    out[i] = one[0]
+                    alive[i] = false
+                    remaining--
+                } else dMin = min(dMin, d[i])
+            }
             // one shared step: σ = √(2κ dt) ≤ stepFraction·d for the closest walker, and no further back than t = 0
             val dt = min(tau, (dMin * stepFraction).let { it * it } / (2 * kappa))
             val sigma = sqrt(2 * kappa * dt)
