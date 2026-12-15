@@ -500,6 +500,57 @@ presentation(title = "Cameras and lenses") {
             )
         }
     }
+    section("Film language") {
+        step("The dolly zoom", id = "dolly-zoom") {
+            audience {
+                figureBeside("dolly_zoom") {
+                    +"""
+                    ## The dolly zoom
+
+                    Walk back and zoom in together: the actor holds still while the
+                    world behind them stretches away.""".md
+                }
+            }
+            control("dolly_zoom", "camera distance", 3.0)
+            markdownNote(
+                "Drag the camera distance slider: the figure holds its size while the pillars close in. [[back]] [[next]]",
+            )
+        }
+        step("Shot sizes", id = "shot-sizes") {
+            audience {
+                figureBeside("shot_sizes") {
+                    +"""
+                    ## Shot sizes
+
+                    A shot is named by where the bottom of the frame cuts the body.""".md
+                }
+            }
+            markdownNote("Each caption is nameShot's own answer for the picture above it. [[back]] [[next]]")
+        }
+        step("Camera angles", id = "camera-angles") {
+            audience {
+                figureBeside("camera_angles") {
+                    +"""
+                    ## Camera angles
+
+                    Where the camera stands against the subject's eyes: level, above,
+                    below, and tilted.""".md
+                }
+            }
+            markdownNote("Eye level, high, bird's eye, low, worm's eye, Dutch. [[back]] [[next]]")
+        }
+        step("Name my shot", id = "name-my-shot") {
+            audience {
+                figureBeside("name_my_shot") {
+                    +"""
+                    ## Name my shot
+
+                    Move the camera; the name follows.""".md
+                }
+            }
+            markdownNote("Invite someone to find a low-angle close-up. [[back]] [[next]]")
+        }
+    }
     section("Further reading") {
         step("Further reading", id = "further-reading") {
             audience {

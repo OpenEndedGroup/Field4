@@ -19,6 +19,7 @@
     {"use": "ai4.autocomplete", "kind": "api", "parent": "ai4.fast", "title": "Autocomplete", "summary": "Kotlin, GLSL and chat completion in the editor."},
     {"use": "ai4.knob-names", "kind": "api", "parent": "ai4.fast", "title": "Knob names", "summary": "Names a study card's knobs."},
     {"use": "ai4.watchmaker", "kind": "api", "parent": "ai4.fast", "title": "StackSL watchmaker", "summary": "Proposes StackSL variations."},
+    {"use": "ai4.film-shots", "kind": "api", "parent": "ai4.chat", "title": "Film shot namer", "summary": "fieldcv.vlm: names a film still's shot size and angle from the image. Needs a model that reads images."},
     {"use": "tools.cold-reader", "kind": "api", "parent": "ai4.chat", "title": "Cold reader", "summary": "tools/cold_reader_naked.py: reads a docs page with no Field context."}
   ],
   "clis": {

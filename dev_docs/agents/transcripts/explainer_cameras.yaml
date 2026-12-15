@@ -1732,6 +1732,212 @@ operations:
               }
           }
   - create:
+      box: ec_dolly_zoom
+      name: dolly_zoom
+      frame: { x: 300.0, y: 640.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          // A figure between two rows of pillars that run away from the camera.
+          val figure = ShotFigure.standing()
+          val pillars =
+              [2.0, 5.0, 8.0, 11.0].flatMap { z ->
+                  [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
+              }
+          val scene = figure.scene(pillars)
+          val chest = 1.3
+
+          // The coupling: the lens grows with the distance, so the figure stays the same size in the frame.
+          val lensPerMetre = 0.55
+          fun camera(distance: Double) = SensorCamera(
+              y = chest,
+              z = -distance,
+              lookY = chest,
+              lookZ = 0.0,
+              sensorDistance = lensPerMetre * distance,
+              apertureDiameter = 0.005,
+          )
+
+          fun label(c: SensorCamera, distance: Double) =
+              "%.1f m, %.0f mm: %s".format(distance, c.equivalentFocalLength, nameShot(c, figure)?.size?.label)
+
+          fun draw(distance: Double) {
+              val c = camera(distance)
+              display(
+                  "dolly zoom",
+                  c.render(scene, 330, 220, samples = 6).html(width = 480) +
+                      "<p style='font-size:14px;margin:6px 0'>" +
+                      label(c, distance) +
+                      "</p>",
+              )
+          }
+
+          draw(3.0)
+          slider("camera distance", 1.5, 14.0, step = 0.25, initialValue = 3.0) { draw(it) }
+
+          // Four stops along the move, side by side.
+          val stops =
+              [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
+                  val c = camera(d)
+                  "<figure style='margin:0'>" +
+                      c.render(scene, 180, 120, samples = 6).html(width = 256) +
+                      "<figcaption style='font-size:12px'>" +
+                      label(c, d) +
+                      "</figcaption></figure>"
+              }
+          display("four stops", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>$stops</div>")
+  - create:
+      box: ec_shot_sizes
+      name: shot_sizes
+      frame: { x: 490.0, y: 640.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          val figure = ShotFigure.standing()
+          val scene = figure.scene()
+          val eyes = 1.75 * BodyLandmark.Eyes.heightFraction
+
+          // A camera [distance] in front of the figure at [height], aimed level, with a lens of [mm]. Its
+          // caption is what nameShot calls the picture.
+          fun shot(distance: Double, mm: Double, height: Double = eyes): String {
+              val camera = SensorCamera(
+                  y = height,
+                  z = -distance,
+                  lookY = height,
+                  lookZ = 0.0,
+                  sensorDistance = mm / 24,
+                  apertureDiameter = 0.005,
+              )
+              return "<figure style='margin:0'>" +
+                  camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+                  "<figcaption style='font-size:12px'>" +
+                  nameShot(camera, figure)?.size?.label +
+                  "</figcaption></figure>"
+          }
+
+          val strip = [
+              shot(30.0, 50.0, height = 1.0),
+              shot(12.0, 50.0, height = 1.0),
+              shot(6.0, 50.0, height = 1.0),
+              shot(8.5, 100.0),
+              shot(5.0, 100.0),
+              shot(2.6, 100.0),
+              shot(2.0, 150.0),
+              shot(1.0, 150.0),
+          ]
+          display(
+              "shot sizes",
+              "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+          )
+  - create:
+      box: ec_camera_angles
+      name: camera_angles
+      frame: { x: 680.0, y: 640.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          val figure = ShotFigure.standing()
+          val scene = figure.scene()
+          val eyes = figure.landmarks.getValue(BodyLandmark.Eyes)
+
+          // A camera 3 m from the figure's eyes, [elevation] degrees above them (negative: below), aimed at
+          // the chest, turned by [roll]. Steeply below, it comes closer so as to stay above the floor.
+          fun shot(elevation: Double, roll: Double = 0.0): String {
+              val e = elevation * PI / 180
+              val r = if (e < 0) min(3.0, (eyes[1] - 0.05) / -sin(e)) else 3.0
+              val camera = SensorCamera(
+                  y = eyes[1] + r * sin(e),
+                  z = -r * cos(e) - 0.001,
+                  lookY = 1.25,
+                  lookZ = 0.0,
+                  sensorDistance = 1.0,
+                  apertureDiameter = 0.005,
+                  rollDegrees = roll,
+              )
+              val name = nameShot(camera, figure)!!
+              return "<figure style='margin:0'>" +
+                  camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+                  "<figcaption style='font-size:12px'>" +
+                  name.angle.label +
+                  (if (name.dutch) ", Dutch" else "") +
+                  " (%+.0f°)".format(name.elevation) +
+                  "</figcaption></figure>"
+          }
+
+          val strip = [shot(0.0), shot(30.0), shot(80.0), shot(-30.0), shot(-65.0), shot(0.0, roll = 20.0)]
+          display(
+              "angles",
+              "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+          )
+  - create:
+      box: ec_name_my_shot
+      name: name_my_shot
+      frame: { x: 870.0, y: 640.0, w: 170.0, h: 50.0 }
+      properties:
+        code: |
+          import afield.simulation.optics.*
+
+          // Name my shot: move the camera, and nameShot says what the picture is called.
+          val figure = ShotFigure.standing()
+          val scene = figure.scene()
+          var distance = 3.0
+          var height = 1.6
+          var lens = 50.0
+          var roll = 0.0
+          var orbit = 0.0
+          var aim = 1.3
+
+          fun draw() {
+              val a = orbit * PI / 180
+              val camera = SensorCamera(
+                  x = -distance * sin(a),
+                  y = height,
+                  z = -distance * cos(a),
+                  lookY = aim,
+                  lookZ = 0.0,
+                  sensorDistance = lens / 24,
+                  apertureDiameter = 0.005,
+                  rollDegrees = roll,
+              )
+              val name = nameShot(camera, figure)?.toString() ?: "no subject in frame"
+              display(
+                  "shot",
+                  camera.render(scene, 300, 200, samples = 6).html(width = 540) +
+                      "<p style='font-size:20px;margin:8px 0'>$name</p>",
+              )
+          }
+
+          draw()
+          controlGroup {
+              slider("distance (m)", 0.5, 30.0, step = 0.1, initialValue = 3.0) {
+                  distance = it
+                  draw()
+              }
+              slider("camera height (m)", 0.1, 8.0, step = 0.05, initialValue = 1.6) {
+                  height = it
+                  draw()
+              }
+              slider("aim at height (m)", 0.0, 2.0, step = 0.05, initialValue = 1.3) {
+                  aim = it
+                  draw()
+              }
+              slider("lens (mm)", 18.0, 300.0, step = 1.0, initialValue = 50.0) {
+                  lens = it
+                  draw()
+              }
+              slider("roll (°)", -30.0, 30.0, step = 1.0, initialValue = 0.0) {
+                  roll = it
+                  draw()
+              }
+              slider("orbit (°)", -90.0, 90.0, step = 1.0, initialValue = 0.0) {
+                  orbit = it
+                  draw()
+              }
+          }
+  - create:
       box: ec_deck
       name: deck
       frame: { x: 60.0, y: 140.0, w: 150.0, h: 50.0 }
@@ -2237,6 +2443,57 @@ operations:
                       markdownNote(
                           "The periscope: a right-angled prism in front of the triplet. Rays that leak through the long face end in red. [[back]] [[next]]",
                       )
+                  }
+              }
+              section("Film language") {
+                  step("The dolly zoom", id = "dolly-zoom") {
+                      audience {
+                          figureBeside("dolly_zoom") {
+                              +"""
+                              ## The dolly zoom
+
+                              Walk back and zoom in together: the actor holds still while the
+                              world behind them stretches away.""".md
+                          }
+                      }
+                      control("dolly_zoom", "camera distance", 3.0)
+                      markdownNote(
+                          "Drag the camera distance slider: the figure holds its size while the pillars close in. [[back]] [[next]]",
+                      )
+                  }
+                  step("Shot sizes", id = "shot-sizes") {
+                      audience {
+                          figureBeside("shot_sizes") {
+                              +"""
+                              ## Shot sizes
+
+                              A shot is named by where the bottom of the frame cuts the body.""".md
+                          }
+                      }
+                      markdownNote("Each caption is nameShot's own answer for the picture above it. [[back]] [[next]]")
+                  }
+                  step("Camera angles", id = "camera-angles") {
+                      audience {
+                          figureBeside("camera_angles") {
+                              +"""
+                              ## Camera angles
+
+                              Where the camera stands against the subject's eyes: level, above,
+                              below, and tilted.""".md
+                          }
+                      }
+                      markdownNote("Eye level, high, bird's eye, low, worm's eye, Dutch. [[back]] [[next]]")
+                  }
+                  step("Name my shot", id = "name-my-shot") {
+                      audience {
+                          figureBeside("name_my_shot") {
+                              +"""
+                              ## Name my shot
+
+                              Move the camera; the name follows.""".md
+                          }
+                      }
+                      markdownNote("Invite someone to find a low-angle close-up. [[back]] [[next]]")
                   }
               }
               section("Further reading") {

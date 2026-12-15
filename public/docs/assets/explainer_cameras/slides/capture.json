@@ -1,7 +1,7 @@
 {
  "tool": "tools/presentation/capture-deck.mjs (macOS screencapture -l of this checkout's Electron audience window)",
  "transcript": "dev_docs/agents/transcripts/explainer_cameras.yaml",
- "transcriptSha256": "6654f62cb166aaa33febd3539f69c5aa9da912ee84d20657c740426bc78a5605",
+ "transcriptSha256": "202e484afccbc2b23092cbe7000c7583da1c580e089619b1c51857bacb0bbe5d",
  "resized": "sips -Z 960 (the window capture scaled to 960 px wide)",
  "slides": [
   {
@@ -203,6 +203,38 @@
    "inFront": false,
    "captureSha256": "cbf6e08a741d83bc9c980fc83a70369c4a6a3f58efa636fedfc9703728b8b310",
    "sha256": "bdaeb417366820aec9531938b5a400fcdb1c775a27f457c5f72444a09f12e950"
+  },
+  {
+   "file": "dolly-zoom.png",
+   "view": "33 / 37 \u00b7 The dolly zoom \u00b7 cue 0 / 1",
+   "figures": 1,
+   "inFront": true,
+   "captureSha256": "19ce91cb0f582b8885d79d3a81f9d5abb68cd08336b8876cb94763c6d0aed606",
+   "sha256": "b4cbbe67baedce760a81c7f0fe1d27675632301f3ac29b416996894d60426522"
+  },
+  {
+   "file": "shot-sizes.png",
+   "view": "34 / 37 \u00b7 Shot sizes",
+   "figures": 1,
+   "inFront": true,
+   "captureSha256": "5e0902116509e38c18a606724bc2d64335d53227950a123753bfad49c410f086",
+   "sha256": "8b5a7b71d23d41d257f3ec4a229e6997e2bfbcf6b232784cf41bffa6c47f687d"
+  },
+  {
+   "file": "camera-angles.png",
+   "view": "35 / 37 \u00b7 Camera angles",
+   "figures": 1,
+   "inFront": true,
+   "captureSha256": "9d4419e10aa43aa3ae07902dbaf745913eae18d1dc986cdc2f5dbf1d6c3f9201",
+   "sha256": "c207af46c1a5d9459cca9b2537b9ff5c0eebe861c2956ed109c9580bc915373e"
+  },
+  {
+   "file": "name-my-shot.png",
+   "view": "36 / 37 \u00b7 Name my shot",
+   "figures": 1,
+   "inFront": true,
+   "captureSha256": "9ab68e62e18b2a8f9fc156fbe48367bfc2d04f0c4612272a340bfb2b87f526ae",
+   "sha256": "237e77e4c9ca6b2e59a8caf05c56d5c4d011a9cece88156ce06617aa139f4b17"
   },
   {
    "file": "further-reading.png",

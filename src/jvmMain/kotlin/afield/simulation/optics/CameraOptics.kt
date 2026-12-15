@@ -226,6 +226,8 @@ class OpticsScene(
  * [ThinLens.objectDistance] of the sensor distance comes back sharp.
  *
  * @param apertureDiameter the hole's (or lens opening's) diameter.
+ * @param rollDegrees turns the camera about its line of sight, counter-clockwise as the photographer sees
+ * it: the tilted horizon of a Dutch angle. `0` keeps the horizon level.
  * @param blades `0` for a round opening; `3` or more for a regular polygon, the shape iris blades make,
  * turned by [bladeRotation] radians. Out-of-focus points take this shape.
  */
@@ -239,10 +241,28 @@ class SensorCamera(
     val focalLength: Double = Double.POSITIVE_INFINITY,
     val blades: Int = 0,
     val bladeRotation: Double = 0.0,
+    val rollDegrees: Double = 0.0,
 ) {
     private val forward = normalize(lookX - x, lookY - y, lookZ - z)
-    private val right = normalize(cross(forward, doubleArrayOf(0.0, 1.0, 0.0)))
+    // Looking straight up or down there is no horizon to level against: the top of the picture then
+    // points along +z (looking down) or -z (looking up), as if the camera had tipped forward from level.
+    private val level = if (abs(forward[1]) > 0.9999) {
+        normalize(cross(forward, doubleArrayOf(0.0, 0.0, if (forward[1] < 0) 1.0 else -1.0)))
+    } else normalize(cross(forward, doubleArrayOf(0.0, 1.0, 0.0)))
+    private val levelUp = cross(level, forward)
+    private val rollRadians = rollDegrees * PI / 180
+    private val right = DoubleArray(3) { level[it] * cos(rollRadians) + levelUp[it] * sin(rollRadians) }
     private val up = cross(right, forward)
+
+    /**
+     * The full-frame equivalent focal length in millimetres: the focal length that gives the same
+     * vertical field of view on a 24 mm tall sensor, the convention film and photography name lenses by.
+     * Read for a pinhole, the "focal length" is [sensorDistance].
+     */
+    val equivalentFocalLength: Double get() = 24.0 * (if (focalLength.isFinite()) focalLength else sensorDistance) / sensorHeight
+
+    /** The vertical field of view in degrees. */
+    val verticalFieldOfView: Double get() = 2 * kotlin.math.atan(sensorHeight / 2 / sensorDistance) * 180 / PI
 
     /** The irradiance, relative to [SensorImage.toArgb]'s `exposure = 1`, of an even sky of radiance 1 on the axis. */
     val reference: Double get() = apertureArea / (sensorDistance * sensorDistance)

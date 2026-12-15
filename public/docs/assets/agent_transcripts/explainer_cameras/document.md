@@ -3,7 +3,7 @@
 This is a machine-readable narrative mirror of `metadata.edn`. The canonical storage format is still EDN; this file is written beside it for code and AI tools.
 
 ```edn [field-document version="1" source="metadata.edn"]
-{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 28 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
+{"format" "field-document-md" "version" 1 "source" "metadata.edn" "boxes" 32 "persistentProperties" ["contents" "nest_view" "frame" "name" "code" "code_language" "box_kind" "textFrame" "textRunAnchor" "textRunSources" "textFrameReview" "contents_language" "default_property" "file_proxy_mode" "file_proxy_path" "file_proxy_original_path" "file_proxy_mime" "filename" "preamble" "introduction" "attic" "notes" "geometryReviews" "geometryAppearance" "fragment" "stackSL" "rectSL" "msl" "vertex" "vertex_fragment" "task" "mesh" "raygen" "miss" "closesthit" "anyhit" "intersection" "callable" "fragment_s" "vertex_s" "task_s" "mesh_s" "raygen_s" "miss_s" "closesthit_s" "anyhit_s" "intersection_s" "callable_s" "children" "parents" "compute" "compute_s" "customization" "source_id" "templateId" "parentHint" "_tombstone" "isRemoteJSRoot" "isPythonRoot" ".*_editorState" "metadata" "nested" "nestedIn" "playlist" "pauseList" "bookmarks" "drawing" "panes" "slideShow" "autorun" "watchdog" "layers" "layerFrames" "_controlGroupValues" "_controlMidi" "keyframeData" "keyframeInterpolants" "ai4_auto_name" "ai4_auto_name_signature" "ai4_chat_history" "ai4_chat_panel" "ai4_continuation" "ai4_chat_running" "ai4_chat_suspension" "ai4_session" "ai4_garden" "fileManagerAccessHistory" "kitRole"]}
 ```
 
 ## 1. kilopixel
@@ -264,12 +264,82 @@ controlGroup {
 }
 ```
 
-## 5. test_scene
+## 5. name_my_shot
 
-<!-- field-box id="ec_test_scene" index="4" -->
+<!-- field-box id="ec_name_my_shot" index="4" -->
+
+```edn [field-box id="ec_name_my_shot" role="properties"]
+{"id" "ec_name_my_shot" "index" 4 "name" "name_my_shot" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "name_my_shot" "_tombstone" false "frame" #afield/rect [870.0 640.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_name_my_shot_code_.kt" "lines" 59 "characters" 1532 "sha256" "71e9406ad052f129df4708e2583b4a6d267210edb79405215cbf7befd0e2caba"}]}
+```
+
+```kotlin [field-property box="ec_name_my_shot" name="code" path="ec_name_my_shot_code_.kt"]
+import afield.simulation.optics.*
+
+// Name my shot: move the camera, and nameShot says what the picture is called.
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+var distance = 3.0
+var height = 1.6
+var lens = 50.0
+var roll = 0.0
+var orbit = 0.0
+var aim = 1.3
+
+fun draw() {
+    val a = orbit * PI / 180
+    val camera = SensorCamera(
+        x = -distance * sin(a),
+        y = height,
+        z = -distance * cos(a),
+        lookY = aim,
+        lookZ = 0.0,
+        sensorDistance = lens / 24,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)?.toString() ?: "no subject in frame"
+    display(
+        "shot",
+        camera.render(scene, 300, 200, samples = 6).html(width = 540) +
+            "<p style='font-size:20px;margin:8px 0'>$name</p>",
+    )
+}
+
+draw()
+controlGroup {
+    slider("distance (m)", 0.5, 30.0, step = 0.1, initialValue = 3.0) {
+        distance = it
+        draw()
+    }
+    slider("camera height (m)", 0.1, 8.0, step = 0.05, initialValue = 1.6) {
+        height = it
+        draw()
+    }
+    slider("aim at height (m)", 0.0, 2.0, step = 0.05, initialValue = 1.3) {
+        aim = it
+        draw()
+    }
+    slider("lens (mm)", 18.0, 300.0, step = 1.0, initialValue = 50.0) {
+        lens = it
+        draw()
+    }
+    slider("roll (°)", -30.0, 30.0, step = 1.0, initialValue = 0.0) {
+        roll = it
+        draw()
+    }
+    slider("orbit (°)", -90.0, 90.0, step = 1.0, initialValue = 0.0) {
+        orbit = it
+        draw()
+    }
+}
+```
+
+## 6. test_scene
+
+<!-- field-box id="ec_test_scene" index="5" -->
 
 ```edn [field-box id="ec_test_scene" role="properties"]
-{"id" "ec_test_scene" "index" 4 "name" "test_scene" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "test_scene" "_tombstone" false "frame" #afield/rect [680.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_test_scene_code_.kt" "lines" 7 "characters" 252 "sha256" "fecb4ce1aeb96ee732c838f6ea9fa831d908f58030101cb65e9c2beebce5cbda"}]}
+{"id" "ec_test_scene" "index" 5 "name" "test_scene" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "test_scene" "_tombstone" false "frame" #afield/rect [680.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_test_scene_code_.kt" "lines" 7 "characters" 252 "sha256" "fecb4ce1aeb96ee732c838f6ea9fa831d908f58030101cb65e9c2beebce5cbda"}]}
 ```
 
 ```kotlin [field-property box="ec_test_scene" name="code" path="ec_test_scene_code_.kt"]
@@ -282,12 +352,12 @@ three(channel = "scene", height = 400, width = 640) {
 }
 ```
 
-## 6. asphere_singlet
+## 7. asphere_singlet
 
-<!-- field-box id="ec_asphere_singlet" index="5" -->
+<!-- field-box id="ec_asphere_singlet" index="6" -->
 
 ```edn [field-box id="ec_asphere_singlet" role="properties"]
-{"id" "ec_asphere_singlet" "index" 5 "name" "asphere_singlet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "asphere_singlet" "_tombstone" false "frame" #afield/rect [490.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_asphere_singlet_code_.kt" "lines" 36 "characters" 1062 "sha256" "8d176cc4337cd242ef2ee9845fe98ceeefba4720031027c9fe2ac7b886575f73"}]}
+{"id" "ec_asphere_singlet" "index" 6 "name" "asphere_singlet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "asphere_singlet" "_tombstone" false "frame" #afield/rect [490.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_asphere_singlet_code_.kt" "lines" 36 "characters" 1062 "sha256" "8d176cc4337cd242ef2ee9845fe98ceeefba4720031027c9fe2ac7b886575f73"}]}
 ```
 
 ```kotlin [field-property box="ec_asphere_singlet" name="code" path="ec_asphere_singlet_code_.kt"]
@@ -329,12 +399,12 @@ controlGroup {
 }
 ```
 
-## 7. depth_of_field
+## 8. depth_of_field
 
-<!-- field-box id="ec_depth_of_field" index="6" -->
+<!-- field-box id="ec_depth_of_field" index="7" -->
 
 ```edn [field-box id="ec_depth_of_field" role="properties"]
-{"id" "ec_depth_of_field" "index" 6 "name" "depth_of_field" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "depth_of_field" "_tombstone" false "frame" #afield/rect [680.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_depth_of_field_code_.kt" "lines" 91 "characters" 2921 "sha256" "3a771f94eea094d24ebd0b264bb59979e484bcd154c693d7b18718383cb8c43f"}]}
+{"id" "ec_depth_of_field" "index" 7 "name" "depth_of_field" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "depth_of_field" "_tombstone" false "frame" #afield/rect [680.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_depth_of_field_code_.kt" "lines" 91 "characters" 2921 "sha256" "3a771f94eea094d24ebd0b264bb59979e484bcd154c693d7b18718383cb8c43f"}]}
 ```
 
 ```kotlin [field-property box="ec_depth_of_field" name="code" path="ec_depth_of_field_code_.kt"]
@@ -431,12 +501,12 @@ controlGroup {
 }
 ```
 
-## 8. relative_illumination
+## 9. relative_illumination
 
-<!-- field-box id="ec_relative_illumination" index="7" -->
+<!-- field-box id="ec_relative_illumination" index="8" -->
 
 ```edn [field-box id="ec_relative_illumination" role="properties"]
-{"id" "ec_relative_illumination" "index" 7 "name" "relative_illumination" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "relative_illumination" "_tombstone" false "frame" #afield/rect [1630.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_relative_illumination_code_.kt" "lines" 71 "characters" 2155 "sha256" "194acef03fdc119343b05350f98d9b7e4f8cd7a37790029e9a5473e63c2c29e0"}]}
+{"id" "ec_relative_illumination" "index" 8 "name" "relative_illumination" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "relative_illumination" "_tombstone" false "frame" #afield/rect [1630.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_relative_illumination_code_.kt" "lines" 71 "characters" 2155 "sha256" "194acef03fdc119343b05350f98d9b7e4f8cd7a37790029e9a5473e63c2c29e0"}]}
 ```
 
 ```kotlin [field-property box="ec_relative_illumination" name="code" path="ec_relative_illumination_code_.kt"]
@@ -513,12 +583,12 @@ markdown(
 )
 ```
 
-## 9. deck
+## 10. deck
 
-<!-- field-box id="ec_deck" index="8" -->
+<!-- field-box id="ec_deck" index="9" -->
 
 ```edn [field-box id="ec_deck" role="properties"]
-{"id" "ec_deck" "index" 8 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 524 "characters" 22809 "sha256" "1f9f3f49b808670da8a51d331701973601c93dbab3542c714d0e0d79770c3c56"}]}
+{"id" "ec_deck" "index" 9 "name" "deck" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "deck" "_tombstone" false "frame" #afield/rect [60.0 140.0 150.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_deck_code_.kt" "lines" 575 "characters" 24694 "sha256" "acf2ed2b77b8aeb8ca2e6e3adaea578eb4df3aa7df6ed8a3db56d2e4a4497113"}]}
 ```
 
 ```kotlin [field-property box="ec_deck" name="code" path="ec_deck_code_.kt"]
@@ -1024,6 +1094,57 @@ presentation(title = "Cameras and lenses") {
             )
         }
     }
+    section("Film language") {
+        step("The dolly zoom", id = "dolly-zoom") {
+            audience {
+                figureBeside("dolly_zoom") {
+                    +"""
+                    ## The dolly zoom
+
+                    Walk back and zoom in together: the actor holds still while the
+                    world behind them stretches away.""".md
+                }
+            }
+            control("dolly_zoom", "camera distance", 3.0)
+            markdownNote(
+                "Drag the camera distance slider: the figure holds its size while the pillars close in. [[back]] [[next]]",
+            )
+        }
+        step("Shot sizes", id = "shot-sizes") {
+            audience {
+                figureBeside("shot_sizes") {
+                    +"""
+                    ## Shot sizes
+
+                    A shot is named by where the bottom of the frame cuts the body.""".md
+                }
+            }
+            markdownNote("Each caption is nameShot's own answer for the picture above it. [[back]] [[next]]")
+        }
+        step("Camera angles", id = "camera-angles") {
+            audience {
+                figureBeside("camera_angles") {
+                    +"""
+                    ## Camera angles
+
+                    Where the camera stands against the subject's eyes: level, above,
+                    below, and tilted.""".md
+                }
+            }
+            markdownNote("Eye level, high, bird's eye, low, worm's eye, Dutch. [[back]] [[next]]")
+        }
+        step("Name my shot", id = "name-my-shot") {
+            audience {
+                figureBeside("name_my_shot") {
+                    +"""
+                    ## Name my shot
+
+                    Move the camera; the name follows.""".md
+                }
+            }
+            markdownNote("Invite someone to find a low-angle close-up. [[back]] [[next]]")
+        }
+    }
     section("Further reading") {
         step("Further reading", id = "further-reading") {
             audience {
@@ -1048,12 +1169,12 @@ presentation(title = "Cameras and lenses") {
 }.arrangeBoxes().present()
 ```
 
-## 10. lens_rims
+## 11. lens_rims
 
-<!-- field-box id="ec_lens_rims" index="9" -->
+<!-- field-box id="ec_lens_rims" index="10" -->
 
 ```edn [field-box id="ec_lens_rims" role="properties"]
-{"id" "ec_lens_rims" "index" 9 "name" "lens_rims" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_rims" "_tombstone" false "frame" #afield/rect [1440.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_rims_code_.kt" "lines" 48 "characters" 1352 "sha256" "117173b379358a43465fcc31242b458488caf9077384e31e4101b447a77eb769"}]}
+{"id" "ec_lens_rims" "index" 10 "name" "lens_rims" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_rims" "_tombstone" false "frame" #afield/rect [1440.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_rims_code_.kt" "lines" 48 "characters" 1352 "sha256" "117173b379358a43465fcc31242b458488caf9077384e31e4101b447a77eb769"}]}
 ```
 
 ```kotlin [field-property box="ec_lens_rims" name="code" path="ec_lens_rims_code_.kt"]
@@ -1107,12 +1228,73 @@ controlGroup {
 }
 ```
 
-## 11. snell
+## 12. dolly_zoom
 
-<!-- field-box id="ec_snell" index="10" -->
+<!-- field-box id="ec_dolly_zoom" index="11" -->
+
+```edn [field-box id="ec_dolly_zoom" role="properties"]
+{"id" "ec_dolly_zoom" "index" 11 "name" "dolly_zoom" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dolly_zoom" "_tombstone" false "frame" #afield/rect [300.0 640.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dolly_zoom_code_.kt" "lines" 50 "characters" 1684 "sha256" "bf3ce92abd53d5c64b08fb10e090a5e7c1ff4cf529ee505b21d615b7761036be"}]}
+```
+
+```kotlin [field-property box="ec_dolly_zoom" name="code" path="ec_dolly_zoom_code_.kt"]
+import afield.simulation.optics.*
+
+// A figure between two rows of pillars that run away from the camera.
+val figure = ShotFigure.standing()
+val pillars =
+    [2.0, 5.0, 8.0, 11.0].flatMap { z ->
+        [-1.4, 1.4].flatMap { x -> (0 until 8).map { k -> OpticsSphere(x, 0.25 + 0.3 * k, z, 0.25, 0.85, 0.7, 0.45) } }
+    }
+val scene = figure.scene(pillars)
+val chest = 1.3
+
+// The coupling: the lens grows with the distance, so the figure stays the same size in the frame.
+val lensPerMetre = 0.55
+fun camera(distance: Double) = SensorCamera(
+    y = chest,
+    z = -distance,
+    lookY = chest,
+    lookZ = 0.0,
+    sensorDistance = lensPerMetre * distance,
+    apertureDiameter = 0.005,
+)
+
+fun label(c: SensorCamera, distance: Double) =
+    "%.1f m, %.0f mm: %s".format(distance, c.equivalentFocalLength, nameShot(c, figure)?.size?.label)
+
+fun draw(distance: Double) {
+    val c = camera(distance)
+    display(
+        "dolly zoom",
+        c.render(scene, 330, 220, samples = 6).html(width = 480) +
+            "<p style='font-size:14px;margin:6px 0'>" +
+            label(c, distance) +
+            "</p>",
+    )
+}
+
+draw(3.0)
+slider("camera distance", 1.5, 14.0, step = 0.25, initialValue = 3.0) { draw(it) }
+
+// Four stops along the move, side by side.
+val stops =
+    [1.5, 3.0, 6.0, 12.0].joinToString("") { d ->
+        val c = camera(d)
+        "<figure style='margin:0'>" +
+            c.render(scene, 180, 120, samples = 6).html(width = 256) +
+            "<figcaption style='font-size:12px'>" +
+            label(c, d) +
+            "</figcaption></figure>"
+    }
+display("four stops", "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>$stops</div>")
+```
+
+## 13. snell
+
+<!-- field-box id="ec_snell" index="12" -->
 
 ```edn [field-box id="ec_snell" role="properties"]
-{"id" "ec_snell" "index" 10 "name" "snell" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "snell" "_tombstone" false "frame" #afield/rect [490.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_snell_code_.kt" "lines" 70 "characters" 2200 "sha256" "5c306826af6856d6ea5bdafd82458541eeb9cb2c87e823436bf702871e018f2d"}]}
+{"id" "ec_snell" "index" 12 "name" "snell" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "snell" "_tombstone" false "frame" #afield/rect [490.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_snell_code_.kt" "lines" 70 "characters" 2200 "sha256" "5c306826af6856d6ea5bdafd82458541eeb9cb2c87e823436bf702871e018f2d"}]}
 ```
 
 ```kotlin [field-property box="ec_snell" name="code" path="ec_snell_code_.kt"]
@@ -1188,12 +1370,12 @@ controlGroup {
 }
 ```
 
-## 12. spherical_aberration
+## 14. spherical_aberration
 
-<!-- field-box id="ec_spherical_aberration" index="11" -->
+<!-- field-box id="ec_spherical_aberration" index="13" -->
 
 ```edn [field-box id="ec_spherical_aberration" role="properties"]
-{"id" "ec_spherical_aberration" "index" 11 "name" "spherical_aberration" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "spherical_aberration" "_tombstone" false "frame" #afield/rect [300.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_spherical_aberration_code_.kt" "lines" 76 "characters" 2228 "sha256" "7fde7580f4fee08b1b93d14f4623fc52f067b8b7cf92bf45ca4e555fcbe64288"}]}
+{"id" "ec_spherical_aberration" "index" 13 "name" "spherical_aberration" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "spherical_aberration" "_tombstone" false "frame" #afield/rect [300.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_spherical_aberration_code_.kt" "lines" 76 "characters" 2228 "sha256" "7fde7580f4fee08b1b93d14f4623fc52f067b8b7cf92bf45ca4e555fcbe64288"}]}
 ```
 
 ```kotlin [field-property box="ec_spherical_aberration" name="code" path="ec_spherical_aberration_code_.kt"]
@@ -1275,12 +1457,12 @@ controlGroup {
 }
 ```
 
-## 13. smartphone_lens
+## 15. smartphone_lens
 
-<!-- field-box id="ec_smartphone_lens" index="12" -->
+<!-- field-box id="ec_smartphone_lens" index="14" -->
 
 ```edn [field-box id="ec_smartphone_lens" role="properties"]
-{"id" "ec_smartphone_lens" "index" 12 "name" "smartphone_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_lens" "_tombstone" false "frame" #afield/rect [680.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_lens_code_.kt" "lines" 21 "characters" 680 "sha256" "4fdc5fe20a17a6e3822c011244b72522648d15e3fecedec651cc3f44d7fa5f6c"}]}
+{"id" "ec_smartphone_lens" "index" 14 "name" "smartphone_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_lens" "_tombstone" false "frame" #afield/rect [680.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_lens_code_.kt" "lines" 21 "characters" 680 "sha256" "4fdc5fe20a17a6e3822c011244b72522648d15e3fecedec651cc3f44d7fa5f6c"}]}
 ```
 
 ```kotlin [field-property box="ec_smartphone_lens" name="code" path="ec_smartphone_lens_code_.kt"]
@@ -1307,9 +1489,9 @@ markdown(
 )
 ```
 
-## 14. f_stops
+## 16. f_stops
 
-<!-- field-box id="ec_f_stops" index="13" -->
+<!-- field-box id="ec_f_stops" index="15" -->
 
 ### Narrative
 
@@ -1319,7 +1501,7 @@ The opening at each full f-stop for one lens, drawn to scale. Each is √2 narro
 last, so it has half the area and lets in half the light.
 
 ```edn [field-box id="ec_f_stops" role="properties"]
-{"id" "ec_f_stops" "index" 13 "name" "f_stops" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "f_stops" "_tombstone" false "frame" #afield/rect [870.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_f_stops_code_.kt" "lines" 46 "characters" 1490 "sha256" "5335f8d7f9b4eb97400a133a440f8472a88381950df9d5c901125a78f46fd9bb"}]}
+{"id" "ec_f_stops" "index" 15 "name" "f_stops" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "f_stops" "_tombstone" false "frame" #afield/rect [870.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_f_stops_code_.kt" "lines" 46 "characters" 1490 "sha256" "5335f8d7f9b4eb97400a133a440f8472a88381950df9d5c901125a78f46fd9bb"}]}
 ```
 
 ```kotlin [field-property box="ec_f_stops" name="code" path="ec_f_stops_code_.kt"]
@@ -1371,12 +1553,12 @@ controlGroup {
 }
 ```
 
-## 15. bokeh
+## 17. bokeh
 
-<!-- field-box id="ec_bokeh" index="14" -->
+<!-- field-box id="ec_bokeh" index="16" -->
 
 ```edn [field-box id="ec_bokeh" role="properties"]
-{"id" "ec_bokeh" "index" 14 "name" "bokeh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bokeh" "_tombstone" false "frame" #afield/rect [490.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bokeh_code_.kt" "lines" 53 "characters" 1474 "sha256" "e35315be4d0b5475447c8cb4fbf1e53757707c47c036e3b62b7758fe7c0efa58"}]}
+{"id" "ec_bokeh" "index" 16 "name" "bokeh" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bokeh" "_tombstone" false "frame" #afield/rect [490.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bokeh_code_.kt" "lines" 53 "characters" 1474 "sha256" "e35315be4d0b5475447c8cb4fbf1e53757707c47c036e3b62b7758fe7c0efa58"}]}
 ```
 
 ```kotlin [field-property box="ec_bokeh" name="code" path="ec_bokeh_code_.kt"]
@@ -1435,12 +1617,12 @@ controlGroup {
 }
 ```
 
-## 16. thin_lens
+## 18. thin_lens
 
-<!-- field-box id="ec_thin_lens" index="15" -->
+<!-- field-box id="ec_thin_lens" index="17" -->
 
 ```edn [field-box id="ec_thin_lens" role="properties"]
-{"id" "ec_thin_lens" "index" 15 "name" "thin_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "thin_lens" "_tombstone" false "frame" #afield/rect [870.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_thin_lens_code_.kt" "lines" 84 "characters" 2527 "sha256" "44a6484928c8edbe56a4420d00990f7514e429946f3e151c4b9e7d37a1e70582"}]}
+{"id" "ec_thin_lens" "index" 17 "name" "thin_lens" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "thin_lens" "_tombstone" false "frame" #afield/rect [870.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_thin_lens_code_.kt" "lines" 84 "characters" 2527 "sha256" "44a6484928c8edbe56a4420d00990f7514e429946f3e151c4b9e7d37a1e70582"}]}
 ```
 
 ```kotlin [field-property box="ec_thin_lens" name="code" path="ec_thin_lens_code_.kt"]
@@ -1530,12 +1712,12 @@ controlGroup {
 }
 ```
 
-## 17. triplet_trace
+## 19. triplet_trace
 
-<!-- field-box id="ec_triplet_trace" index="16" -->
+<!-- field-box id="ec_triplet_trace" index="18" -->
 
 ```edn [field-box id="ec_triplet_trace" role="properties"]
-{"id" "ec_triplet_trace" "index" 16 "name" "triplet_trace" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_trace" "_tombstone" false "frame" #afield/rect [300.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_trace_code_.kt" "lines" 42 "characters" 1125 "sha256" "53ff4a3945c2592cb401b04e028cb0158f3ec6a4223104c10da24e9fa880cc1c"}]}
+{"id" "ec_triplet_trace" "index" 18 "name" "triplet_trace" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_trace" "_tombstone" false "frame" #afield/rect [300.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_trace_code_.kt" "lines" 42 "characters" 1125 "sha256" "53ff4a3945c2592cb401b04e028cb0158f3ec6a4223104c10da24e9fa880cc1c"}]}
 ```
 
 ```kotlin [field-property box="ec_triplet_trace" name="code" path="ec_triplet_trace_code_.kt"]
@@ -1583,12 +1765,12 @@ controlGroup {
 }
 ```
 
-## 18. lens_camera
+## 20. lens_camera
 
-<!-- field-box id="ec_lens_camera" index="17" -->
+<!-- field-box id="ec_lens_camera" index="19" -->
 
 ```edn [field-box id="ec_lens_camera" role="properties"]
-{"id" "ec_lens_camera" "index" 17 "name" "lens_camera" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_camera" "_tombstone" false "frame" #afield/rect [300.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_camera_code_.kt" "lines" 36 "characters" 1186 "sha256" "addb11a818e8fb2c3e119b8793887f56e54bef8170a551fb664f87ae4de9e75e"}]}
+{"id" "ec_lens_camera" "index" 19 "name" "lens_camera" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "lens_camera" "_tombstone" false "frame" #afield/rect [300.0 380.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_lens_camera_code_.kt" "lines" 36 "characters" 1186 "sha256" "addb11a818e8fb2c3e119b8793887f56e54bef8170a551fb664f87ae4de9e75e"}]}
 ```
 
 ```kotlin [field-property box="ec_lens_camera" name="code" path="ec_lens_camera_code_.kt"]
@@ -1630,12 +1812,12 @@ controlGroup {
 }
 ```
 
-## 19. off_axis
+## 21. off_axis
 
-<!-- field-box id="ec_off_axis" index="18" -->
+<!-- field-box id="ec_off_axis" index="20" -->
 
 ```edn [field-box id="ec_off_axis" role="properties"]
-{"id" "ec_off_axis" "index" 18 "name" "off_axis" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "off_axis" "_tombstone" false "frame" #afield/rect [680.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_off_axis_code_.kt" "lines" 68 "characters" 2060 "sha256" "faec865c049052c77f22abf941d65009ccb51b68d52573f48595d629adc5b556"}]}
+{"id" "ec_off_axis" "index" 20 "name" "off_axis" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "off_axis" "_tombstone" false "frame" #afield/rect [680.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_off_axis_code_.kt" "lines" 68 "characters" 2060 "sha256" "faec865c049052c77f22abf941d65009ccb51b68d52573f48595d629adc5b556"}]}
 ```
 
 ```kotlin [field-property box="ec_off_axis" name="code" path="ec_off_axis_code_.kt"]
@@ -1709,12 +1891,61 @@ controlGroup {
 }
 ```
 
-## 20. photon_grid
+## 22. shot_sizes
 
-<!-- field-box id="ec_photon_grid" index="19" -->
+<!-- field-box id="ec_shot_sizes" index="21" -->
+
+```edn [field-box id="ec_shot_sizes" role="properties"]
+{"id" "ec_shot_sizes" "index" 21 "name" "shot_sizes" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "shot_sizes" "_tombstone" false "frame" #afield/rect [490.0 640.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_shot_sizes_code_.kt" "lines" 38 "characters" 1181 "sha256" "8d39e404d3a37e351999c2e3c4eb308a824ee1a3a6c7183a5c96641cee0740ef"}]}
+```
+
+```kotlin [field-property box="ec_shot_sizes" name="code" path="ec_shot_sizes_code_.kt"]
+import afield.simulation.optics.*
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = 1.75 * BodyLandmark.Eyes.heightFraction
+
+// A camera [distance] in front of the figure at [height], aimed level, with a lens of [mm]. Its
+// caption is what nameShot calls the picture.
+fun shot(distance: Double, mm: Double, height: Double = eyes): String {
+    val camera = SensorCamera(
+        y = height,
+        z = -distance,
+        lookY = height,
+        lookZ = 0.0,
+        sensorDistance = mm / 24,
+        apertureDiameter = 0.005,
+    )
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        nameShot(camera, figure)?.size?.label +
+        "</figcaption></figure>"
+}
+
+val strip = [
+    shot(30.0, 50.0, height = 1.0),
+    shot(12.0, 50.0, height = 1.0),
+    shot(6.0, 50.0, height = 1.0),
+    shot(8.5, 100.0),
+    shot(5.0, 100.0),
+    shot(2.6, 100.0),
+    shot(2.0, 150.0),
+    shot(1.0, 150.0),
+]
+display(
+    "shot sizes",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
+```
+
+## 23. photon_grid
+
+<!-- field-box id="ec_photon_grid" index="22" -->
 
 ```edn [field-box id="ec_photon_grid" role="properties"]
-{"id" "ec_photon_grid" "index" 19 "name" "photon_grid" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "photon_grid" "_tombstone" false "frame" #afield/rect [300.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_photon_grid_code_.kt" "lines" 25 "characters" 1051 "sha256" "33c4c468681b1b873623f8aa5ed33bc134cec8fd4f8ba2434de1765fdb6a2ae0"}]}
+{"id" "ec_photon_grid" "index" 22 "name" "photon_grid" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "photon_grid" "_tombstone" false "frame" #afield/rect [300.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_photon_grid_code_.kt" "lines" 25 "characters" 1051 "sha256" "33c4c468681b1b873623f8aa5ed33bc134cec8fd4f8ba2434de1765fdb6a2ae0"}]}
 ```
 
 ```kotlin [field-property box="ec_photon_grid" name="code" path="ec_photon_grid_code_.kt"]
@@ -1745,12 +1976,58 @@ controlGroup {
 }
 ```
 
-## 21. prism_segments
+## 24. camera_angles
 
-<!-- field-box id="ec_prism_segments" index="20" -->
+<!-- field-box id="ec_camera_angles" index="23" -->
+
+```edn [field-box id="ec_camera_angles" role="properties"]
+{"id" "ec_camera_angles" "index" 23 "name" "camera_angles" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "camera_angles" "_tombstone" false "frame" #afield/rect [680.0 640.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_camera_angles_code_.kt" "lines" 35 "characters" 1342 "sha256" "8ed5f482ce77be6b7c4b62b39d364ad31021faae7c000270e7f1a7afdfd84566"}]}
+```
+
+```kotlin [field-property box="ec_camera_angles" name="code" path="ec_camera_angles_code_.kt"]
+import afield.simulation.optics.*
+
+val figure = ShotFigure.standing()
+val scene = figure.scene()
+val eyes = figure.landmarks.getValue(BodyLandmark.Eyes)
+
+// A camera 3 m from the figure's eyes, [elevation] degrees above them (negative: below), aimed at
+// the chest, turned by [roll]. Steeply below, it comes closer so as to stay above the floor.
+fun shot(elevation: Double, roll: Double = 0.0): String {
+    val e = elevation * PI / 180
+    val r = if (e < 0) min(3.0, (eyes[1] - 0.05) / -sin(e)) else 3.0
+    val camera = SensorCamera(
+        y = eyes[1] + r * sin(e),
+        z = -r * cos(e) - 0.001,
+        lookY = 1.25,
+        lookZ = 0.0,
+        sensorDistance = 1.0,
+        apertureDiameter = 0.005,
+        rollDegrees = roll,
+    )
+    val name = nameShot(camera, figure)!!
+    return "<figure style='margin:0'>" +
+        camera.render(scene, 210, 140, samples = 8).html(width = 256) +
+        "<figcaption style='font-size:12px'>" +
+        name.angle.label +
+        (if (name.dutch) ", Dutch" else "") +
+        " (%+.0f°)".format(name.elevation) +
+        "</figcaption></figure>"
+}
+
+val strip = [shot(0.0), shot(30.0), shot(80.0), shot(-30.0), shot(-65.0), shot(0.0, roll = 20.0)]
+display(
+    "angles",
+    "<div style='display:grid;grid-template-columns:repeat(2,256px);gap:8px'>" + strip.joinToString("") + "</div>",
+)
+```
+
+## 25. prism_segments
+
+<!-- field-box id="ec_prism_segments" index="24" -->
 
 ```edn [field-box id="ec_prism_segments" role="properties"]
-{"id" "ec_prism_segments" "index" 20 "name" "prism_segments" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prism_segments" "_tombstone" false "frame" #afield/rect [680.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_prism_segments_code_.kt" "lines" 77 "characters" 2476 "sha256" "0853e1496c4dda97411d29cf1575bbbf4c65977aae66936293c297f41f08d25e"}]}
+{"id" "ec_prism_segments" "index" 24 "name" "prism_segments" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "prism_segments" "_tombstone" false "frame" #afield/rect [680.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_prism_segments_code_.kt" "lines" 77 "characters" 2476 "sha256" "0853e1496c4dda97411d29cf1575bbbf4c65977aae66936293c297f41f08d25e"}]}
 ```
 
 ```kotlin [field-property box="ec_prism_segments" name="code" path="ec_prism_segments_code_.kt"]
@@ -1833,12 +2110,12 @@ controlGroup {
 }
 ```
 
-## 22. smartphone_spots
+## 26. smartphone_spots
 
-<!-- field-box id="ec_smartphone_spots" index="21" -->
+<!-- field-box id="ec_smartphone_spots" index="25" -->
 
 ```edn [field-box id="ec_smartphone_spots" role="properties"]
-{"id" "ec_smartphone_spots" "index" 21 "name" "smartphone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_spots" "_tombstone" false "frame" #afield/rect [870.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_spots_code_.kt" "lines" 62 "characters" 1980 "sha256" "60ffc86b5030f298dca70e30afebc947d3889e3fa120d72c9bbbf3d5f5527a14"}]}
+{"id" "ec_smartphone_spots" "index" 25 "name" "smartphone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "smartphone_spots" "_tombstone" false "frame" #afield/rect [870.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_smartphone_spots_code_.kt" "lines" 62 "characters" 1980 "sha256" "60ffc86b5030f298dca70e30afebc947d3889e3fa120d72c9bbbf3d5f5527a14"}]}
 ```
 
 ```kotlin [field-property box="ec_smartphone_spots" name="code" path="ec_smartphone_spots_code_.kt"]
@@ -1906,12 +2183,12 @@ controlGroup {
 }
 ```
 
-## 23. field_curvature
+## 27. field_curvature
 
-<!-- field-box id="ec_field_curvature" index="22" -->
+<!-- field-box id="ec_field_curvature" index="26" -->
 
 ```edn [field-box id="ec_field_curvature" role="properties"]
-{"id" "ec_field_curvature" "index" 22 "name" "field_curvature" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_curvature" "_tombstone" false "frame" #afield/rect [1250.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_curvature_code_.kt" "lines" 61 "characters" 1920 "sha256" "a43f5a1d69416a303da5b1213c6f031e50a6b5b0d2dbeadd386fa385f9b12f4f"}]}
+{"id" "ec_field_curvature" "index" 26 "name" "field_curvature" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_curvature" "_tombstone" false "frame" #afield/rect [1250.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_curvature_code_.kt" "lines" 61 "characters" 1920 "sha256" "a43f5a1d69416a303da5b1213c6f031e50a6b5b0d2dbeadd386fa385f9b12f4f"}]}
 ```
 
 ```kotlin [field-property box="ec_field_curvature" name="code" path="ec_field_curvature_code_.kt"]
@@ -1978,12 +2255,12 @@ markdown(
 )
 ```
 
-## 24. field_of_view
+## 28. field_of_view
 
-<!-- field-box id="ec_field_of_view" index="23" -->
+<!-- field-box id="ec_field_of_view" index="27" -->
 
 ```edn [field-box id="ec_field_of_view" role="properties"]
-{"id" "ec_field_of_view" "index" 23 "name" "field_of_view" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_of_view" "_tombstone" false "frame" #afield/rect [490.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_of_view_code_.kt" "lines" 75 "characters" 2597 "sha256" "7eb49ae946eea89a173f6f7ee2b3bc83d6c76e9ec2ad79c248d3d9ffaea55cf5"}]}
+{"id" "ec_field_of_view" "index" 27 "name" "field_of_view" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "field_of_view" "_tombstone" false "frame" #afield/rect [490.0 220.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_field_of_view_code_.kt" "lines" 75 "characters" 2597 "sha256" "7eb49ae946eea89a173f6f7ee2b3bc83d6c76e9ec2ad79c248d3d9ffaea55cf5"}]}
 ```
 
 ```kotlin [field-property box="ec_field_of_view" name="code" path="ec_field_of_view_code_.kt"]
@@ -2064,12 +2341,12 @@ controlGroup {
 }
 ```
 
-## 25. into_glass
+## 29. into_glass
 
-<!-- field-box id="ec_into_glass" index="24" -->
+<!-- field-box id="ec_into_glass" index="28" -->
 
 ```edn [field-box id="ec_into_glass" role="properties"]
-{"id" "ec_into_glass" "index" 24 "name" "into_glass" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "into_glass" "_tombstone" false "frame" #afield/rect [300.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_into_glass_code_.kt" "lines" 77 "characters" 2284 "sha256" "607aa88077d5187bbcff7a14b9b728b08e2d0ff94b1e73342c394a0247daf8cc"}]}
+{"id" "ec_into_glass" "index" 28 "name" "into_glass" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "into_glass" "_tombstone" false "frame" #afield/rect [300.0 300.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_into_glass_code_.kt" "lines" 77 "characters" 2284 "sha256" "607aa88077d5187bbcff7a14b9b728b08e2d0ff94b1e73342c394a0247daf8cc"}]}
 ```
 
 ```kotlin [field-property box="ec_into_glass" name="code" path="ec_into_glass_code_.kt"]
@@ -2152,12 +2429,12 @@ loop {
 }
 ```
 
-## 26. dispersion
+## 30. dispersion
 
-<!-- field-box id="ec_dispersion" index="25" -->
+<!-- field-box id="ec_dispersion" index="29" -->
 
 ```edn [field-box id="ec_dispersion" role="properties"]
-{"id" "ec_dispersion" "index" 25 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "e94e848a153e706f3f62f61394842e1490d43c5519e494bd63b5ac8c5ba35701"}]}
+{"id" "ec_dispersion" "index" 29 "name" "dispersion" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "dispersion" "_tombstone" false "frame" #afield/rect [490.0 460.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_dispersion_code_.kt" "lines" 135 "characters" 4122 "sha256" "e94e848a153e706f3f62f61394842e1490d43c5519e494bd63b5ac8c5ba35701"}]}
 ```
 
 ```kotlin [field-property box="ec_dispersion" name="code" path="ec_dispersion_code_.kt"]
@@ -2298,12 +2575,12 @@ controlGroup {
 }
 ```
 
-## 27. triplet_vs_phone_spots
+## 31. triplet_vs_phone_spots
 
-<!-- field-box id="ec_triplet_vs_phone_spots" index="26" -->
+<!-- field-box id="ec_triplet_vs_phone_spots" index="30" -->
 
 ```edn [field-box id="ec_triplet_vs_phone_spots" role="properties"]
-{"id" "ec_triplet_vs_phone_spots" "index" 26 "name" "triplet_vs_phone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_vs_phone_spots" "_tombstone" false "frame" #afield/rect [1060.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_vs_phone_spots_code_.kt" "lines" 57 "characters" 2000 "sha256" "9878e90e11aa858663222dfcaca14cc072d10dc590a70aa9f99af77a52c059a5"}]}
+{"id" "ec_triplet_vs_phone_spots" "index" 30 "name" "triplet_vs_phone_spots" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "triplet_vs_phone_spots" "_tombstone" false "frame" #afield/rect [1060.0 540.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_triplet_vs_phone_spots_code_.kt" "lines" 57 "characters" 2000 "sha256" "9878e90e11aa858663222dfcaca14cc072d10dc590a70aa9f99af77a52c059a5"}]}
 ```
 
 ```kotlin [field-property box="ec_triplet_vs_phone_spots" name="code" path="ec_triplet_vs_phone_spots_code_.kt"]
@@ -2366,12 +2643,12 @@ showPlane(
 markdown("readout", "rms spot radius. " + rows.joinToString("; "))
 ```
 
-## 28. bare_sensor
+## 32. bare_sensor
 
-<!-- field-box id="ec_bare_sensor" index="27" -->
+<!-- field-box id="ec_bare_sensor" index="31" -->
 
 ```edn [field-box id="ec_bare_sensor" role="properties"]
-{"id" "ec_bare_sensor" "index" 27 "name" "bare_sensor" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bare_sensor" "_tombstone" false "frame" #afield/rect [870.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bare_sensor_code_.kt" "lines" 25 "characters" 1049 "sha256" "4582cae58a295c75a11e3e6c727c7bc9229eb3350b89c0ba81516efea6ea5c9e"}]}
+{"id" "ec_bare_sensor" "index" 31 "name" "bare_sensor" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "bare_sensor" "_tombstone" false "frame" #afield/rect [870.0 140.0 170.0 50.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "ec_bare_sensor_code_.kt" "lines" 25 "characters" 1049 "sha256" "4582cae58a295c75a11e3e6c727c7bc9229eb3350b89c0ba81516efea6ea5c9e"}]}
 ```
 
 ```kotlin [field-property box="ec_bare_sensor" name="code" path="ec_bare_sensor_code_.kt"]
