@@ -135,9 +135,18 @@ hand-merging generated files.
 
 ## 4. Backdoor essentials
 
-For work the user expects to see in Field's Electron app, begin with the MCP
-`field_status` and `field_electron_tabs` tools. Check `serverWorkspace`, the
-selected tab and its URL before using document or box operations. Inspect and
+For work the user expects to see in Field's Electron app, orient once per
+conversation: the MCP `field_status` and `field_electron_tabs` tools, or in a
+harness without MCP (pi, a plain shell) one
+`field_backdoor.py --attach-existing --document <name> --command status`. Check
+`serverWorkspace`, the selected tab and its URL. Field is rarely restarted, and when
+it is, the restart goes through your own session, so don't repeat the check before
+every request. Check again after a restart, when the user says they switched document
+or tab, or when a result suggests you are attached to the wrong thing. Attaching already
+refuses a mismatched workspace and warns when `--document` creates an empty document.
+A transcript from 2026-12-15 shows why: a model without MCP imported
+`tools/field_mcp.py` in a Python heredoc 92 times in one day to re-run this check,
+which added about 140 KB of identical status output to its context. Inspect and
 capture the existing tab with `field_electron_inspect` and
 `field_electron_screenshot`; use `field_electron_act` for labelled controls and
 `field_electron_console` for its recent warnings and errors. Use an independent
