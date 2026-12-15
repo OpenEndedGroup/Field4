@@ -1943,6 +1943,19 @@ section of [Imaging and computer vision](imaging_examples.md) for the measured c
 
 [Open →](offline.html?file=assets/agent_transcripts/imaging_vector_kernels/metadata.edn)
 
+### content_aware_resize
+
+**Seam carving beside calligraphic cutting, on a real photo.** Three boxes. The first has a
+target-width slider: each move narrows the bicycle photo by seam carving and by calligraphic
+cutting and shows both, with the removed seams and cut axes drawn over the original. The second
+steers a cut with a hand-placed `FLine` medial axis; edit a point and re-run to move the strip.
+The third measures a slanted line after both methods and prints how far each result is from
+straight. See the
+[content-aware resizing](imaging_examples.md#content-aware-resizing-seam-carving-and-calligraphic-cutting)
+section of [Imaging and computer vision](imaging_examples.md).
+
+[Open →](offline.html?file=assets/agent_transcripts/content_aware_resize/metadata.edn)
+
 ### imaging_visualizers_demo
 
 Ten boxes with no `showImg`, no `display()` and no `println` in any of

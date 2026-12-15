@@ -85,7 +85,7 @@ fun Img.drawFLines(
 }
 
 /** The subpaths of this line as point lists, with cubics flattened into 12 segments each. */
-private fun FLine.polylines(): List<List<Vec3>> {
+internal fun FLine.polylines(): List<List<Vec3>> {
     val out = mutableListOf<MutableList<Vec3>>()
     nodes.forEach { n ->
         when (n) {
