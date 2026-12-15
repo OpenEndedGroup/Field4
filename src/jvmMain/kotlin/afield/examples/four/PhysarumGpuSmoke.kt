@@ -98,7 +98,7 @@ object PhysarumGpuSmoke {
             }
             Box.withBoxContextNow(hostBox("particle-lenia-rebuild")) {
                 check("particle lenia rebuild releases") {
-                    val grid = GpuNeighbourGrid(2000, 32, vec(-80.0, -80.0), 160f, renderer, name = "plRebuildGrid")
+                    val grid = GpuNeighbourGrid(2000, 16, vec(-80.0, -80.0), 160f, renderer, name = "plRebuildGrid")
                     rebuildFlat(renderer, window, "particle-lenia") {
                         ShaderParticleLenia(grid, 2000, renderer, name = "plRebuild").also {
                             it.reset()
