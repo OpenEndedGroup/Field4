@@ -671,6 +671,13 @@ class SessionInformation(
     @Volatile
     var agentManaged: Boolean = false
 
+    /**
+     * Whether a person is looking at this document now: some attached client is neither an agent
+     * backdoor socket nor the headless capture browser ([automationSockets]). Unlike [agentManaged],
+     * which stays set once an agent has touched the document, this follows who is attached.
+     */
+    val watchedByPerson: Boolean get() = sessions.any { it !in automationSockets }
+
     // Track sidecar-bearing properties that need to be written to disk on next save.
     val pendingSidecarSaves = ConcurrentHashMap.newKeySet<Pair<String, String>>()
 
@@ -5815,6 +5822,8 @@ class Server {
                             if (refuseCrossSiteFieldWebSocket("/ws")) return@webSocket
                             val ts = this
                             thisSession.set(ts)
+                            // The headless capture browser is automation, not a person watching.
+                            if ("HeadlessChrome" in call.request.headers[HttpHeaders.UserAgent].orEmpty()) automationSockets.add(ts)
                             // Preserve slider/button arrival order without blocking socket reception.
                             val orderedControls = kotlinx.coroutines.channels.Channel<suspend CoroutineScope.() -> Unit>(
                                 kotlinx.coroutines.channels.Channel.UNLIMITED)

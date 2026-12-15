@@ -1968,13 +1968,36 @@ function sliderValueFromPointer(container, event) {
     return lawValueAt(sliderLaw(container), t);
 }
 
+/**
+ * A slider marked `data-overshoot="true"` (the StackSL number cards) takes a finite value past
+ * either end of its track by moving that end out to it, so the value arrives unclamped and the
+ * thumb still sits where the value is. NaN and infinity are not values here: they are refused
+ * before the track moves. Returns true when it moved an end, and the value is then taken exactly as
+ * given rather than snapped to a step.
+ */
+function widenSliderForOvershoot(container, value) {
+    if (container.dataset.overshoot !== 'true') return false;
+    const v = Number(value);
+    if (!Number.isFinite(v)) return false;
+    const min = parseFloat(container.dataset.min);
+    const max = parseFloat(container.dataset.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return false;
+    const lo = Math.min(min, max), hi = Math.max(min, max);
+    if (v < lo) { container.dataset[min <= max ? 'min' : 'max'] = String(v); container.setAttribute('aria-valuemin', String(v)); return true; }
+    if (v > hi) { container.dataset[min <= max ? 'max' : 'min'] = String(v); container.setAttribute('aria-valuemax', String(v)); return true; }
+    return false;
+}
+
 function updateSlider(container, value, { send = false, announce = send } = {}) {
+    if (container.dataset.overshoot === 'true' && !Number.isFinite(Number(value))) return;
+    const widened = widenSliderForOvershoot(container, value);
     const spec = sliderLaw(container);
     const sliderId = container.dataset.sliderId;
 
     // Snap first, clamp second: snapping a maximum onto a step can land just outside the declared
-    // range, and that number is the one the callback would receive.
-    const v = lawQuantize(spec, value);
+    // range, and that number is the one the callback would receive. A value an overshoot slider
+    // widened its track to is kept exactly as given.
+    const v = widened ? Number(value) : lawQuantize(spec, value);
     container.dataset.value = v;
 
     const cx = trackX(container, spec, v);
@@ -2039,7 +2062,8 @@ function setSliderT(container, t) {
 
 /**
  * A plain press jumps the thumb to the pointer and follows it, as it always has. With shift held the
- * press does not jump: the drag becomes relative and ten times finer, so a value can be walked into
+ * press does not jump: the drag becomes relative and ten times finer (on an overshoot slider, a
+ * multiplicative jog with no end: see [overshootRelativeMove]), so a value can be walked into
  * place from wherever it already is. Pressing or releasing shift mid-drag switches between the two
  * without the thumb leaping; a drag that has once gone relative stays relative. Mouse drags request
  * pointer lock for unbounded movement; unsupported/denied capture keeps the ordinary pointer path.
@@ -2061,6 +2085,7 @@ function startSliderDrag(container, event) {
     sliderState.relative = relative;
     sliderState.lastX = event.clientX;
     sliderState.t = sliderCurrentT(container);
+    beginOvershootDrag(container);
     container.classList.toggle('fine', relative);
     window.addEventListener('pointermove', dragSliderMove);
     window.addEventListener('pointerup', endSliderDrag);
@@ -2083,9 +2108,10 @@ function dragSliderMove(event) {
     sliderState.lastX = event.clientX;
     if (event.shiftKey || sliderState.relative) {
         sliderState.relative = true;
+        container.classList.toggle('fine', !!event.shiftKey);
+        if (overshootRelativeMove(container, dx, !!event.shiftKey)) return;
         const gain = event.shiftKey ? SLIDER_FINE : 1;
         sliderState.t = clamp(sliderState.t + gain * dx / sliderTrackPixels(container), 0, 1);
-        container.classList.toggle('fine', !!event.shiftKey);
         setSliderT(container, sliderState.t);
         return;
     }
@@ -2093,7 +2119,56 @@ function dragSliderMove(event) {
     if (v !== null) {
         updateSlider(container, v, { send: true });
         sliderState.t = sliderCurrentT(container);
+        beginOvershootDrag(container);
     }
+}
+
+/** Pixels of an overshoot slider's shift-drag that double the distance from zero (plus its floor). */
+const SLIDER_JOG_PIXELS_PER_DOUBLING = 200;
+
+/**
+ * One step of an overshoot slider's jog: [v] moved by [dx] pixels, multiplicatively. Every
+ * [SLIDER_JOG_PIXELS_PER_DOUBLING] pixels right roughly doubles `v + floor` (left halves it), so a
+ * value is pushed by a factor rather than a fixed amount and there is no end to push against.
+ * [floor] lets a value at zero start moving and cross zero; a negative value is the mirror image,
+ * so right always means larger. Exported on `window.FieldSliderJog` for tests.
+ */
+function sliderJogValue(v, dx, floor) {
+    if (v < 0) return -sliderJogValue(-v, -dx, floor);
+    return v + (v + floor) * (Math.pow(2, dx / SLIDER_JOG_PIXELS_PER_DOUBLING) - 1);
+}
+window.FieldSliderJog = { value: sliderJogValue, pixelsPerDoubling: SLIDER_JOG_PIXELS_PER_DOUBLING };
+
+/**
+ * Note where an overshoot slider's relative drag starts: the value it moves (kept unsnapped, so
+ * many small moves add up rather than each snapping back to the step) and the track's span, which
+ * sets the plain drag's rate even after the track has widened.
+ */
+function beginOvershootDrag(container) {
+    if (container.dataset.overshoot !== 'true') return;
+    sliderState.raw = parseFloat(container.dataset.value);
+    sliderState.span = Math.abs(parseFloat(container.dataset.max) - parseFloat(container.dataset.min)) || 1;
+}
+
+/**
+ * A relative move of an overshoot slider (`data-overshoot="true"`), which has no ends. With shift,
+ * the multiplicative jog ([sliderJogValue]), floored at a tenth of the default's size (at least
+ * 0.1). Without — a pointer-locked plain drag — the track's own rate, carrying on past either end
+ * and widening the track. A step that would not be finite is not taken. Returns false for any
+ * other slider, which moves as it always has.
+ */
+function overshootRelativeMove(container, dx, jog) {
+    if (container.dataset.overshoot !== 'true') return false;
+    if (!Number.isFinite(sliderState.raw)) beginOvershootDrag(container);
+    const from = Number.isFinite(sliderState.raw) ? sliderState.raw : 0;
+    const d = parseFloat(container.dataset.default);
+    const floor = 0.1 * Math.max(1, Math.abs(Number.isFinite(d) ? d : 0));
+    const next = jog ? sliderJogValue(from, dx, floor) : from + dx / sliderTrackPixels(container) * (sliderState.span || 1);
+    if (!Number.isFinite(next)) return true;
+    sliderState.raw = next;
+    updateSlider(container, next, { send: true });
+    sliderState.t = sliderCurrentT(container);
+    return true;
 }
 
 function dragSliderLockedMove(event) {
@@ -2103,10 +2178,12 @@ function dragSliderLockedMove(event) {
     if (!(event.buttons & 1) || !event.movementX) return;
     const container = sliderState.active = liveSlider(sliderState.active);
     sliderState.relative = true;
-    const gain = event.shiftKey ? SLIDER_FINE : 1;
-    sliderState.t = clamp(sliderState.t + gain * event.movementX / sliderTrackPixels(container), 0, 1);
     container.classList.toggle('fine', !!event.shiftKey);
-    setSliderT(container, sliderState.t);
+    if (!overshootRelativeMove(container, event.movementX, !!event.shiftKey)) {
+        const gain = event.shiftKey ? SLIDER_FINE : 1;
+        sliderState.t = clamp(sliderState.t + gain * event.movementX / sliderTrackPixels(container), 0, 1);
+        setSliderT(container, sliderState.t);
+    }
     event.preventDefault();
 }
 
@@ -2118,6 +2195,8 @@ function endSliderDrag() {
     if (sliderState.active) liveSlider(sliderState.active).classList.remove('fine');
     sliderState.active = null;
     sliderState.relative = false;
+    sliderState.raw = undefined;
+    sliderState.span = undefined;
     window.removeEventListener('pointermove', dragSliderMove);
     window.removeEventListener('pointerup', endSliderDrag);
     window.removeEventListener('mousemove', dragSliderLockedMove);
@@ -2227,7 +2306,9 @@ function numbersIn(text) {
 
 /**
  * Type a slider's value. The number is quantized and clamped like any other move, so typing 1e9 on
- * a 0..1 slider lands on 1; text that is not a number leaves the value where it was.
+ * a 0..1 slider lands on 1 — unless the slider is marked `data-overshoot="true"`, when any finite
+ * number passes through and the track widens to it ([widenSliderForOvershoot]). Text that is not a
+ * number leaves the value where it was.
  */
 function beginSliderValueEdit(container) {
     const readout = container.querySelector(':scope > .field-value');

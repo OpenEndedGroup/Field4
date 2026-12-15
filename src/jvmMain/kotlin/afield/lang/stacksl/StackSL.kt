@@ -642,7 +642,14 @@ private class DanglingWireAllocator(
     /** Record that the value [expression] was taken as [role], for each wire in it that has not been taken before. */
     fun consumed(expression: String, role: String) {
         if (!enabled) return
-        wireReference.findAll(expression).forEach { consumers.putIfAbsent(it.groupValues[1].toInt(), role) }
+        wireReference.findAll(expression).forEach {
+            val index = it.groupValues[1].toInt()
+            val previous = consumers[index]
+            // A mark is a name, not the eventual operand. Keep it as a fallback for
+            // unused marks, but let the first operation that reads it supply the role.
+            if (previous == null || (previous.startsWith("mark ") && !role.startsWith("mark ")))
+                consumers[index] = role
+        }
     }
 
     /** The operand wire [index] was first taken as; see [StackSLDanglingWire.consumedAs]. */

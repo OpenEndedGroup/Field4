@@ -33,8 +33,11 @@ import java.util.concurrent.Executors
  * uniform block ([StackAutoNumbers]) and nothing is recompiled.
  *
  * It is the StackSL study card's knobs, for StackSL that lives inside someone else's shader. Each slot
- * with numbers gets a section: sliders grouped under the line they are on, labelled by the fast model
- * from what the compiler took each number as ([KnobNames]); a label click selects the number inside the
+ * with numbers gets a section: sliders grouped under the line they are on, each labelled by the name
+ * its number is stored into in the program and what it does there ([StackSLStudyViewer.knobLabel]:
+ * `probe.x`, `glow · multiplies`, named by the fast model from what the compiler took each number as
+ * once [KnobNames] has an answer), over a range that overshoots and never clamps
+ * ([StackSLStudyViewer.knobRange]: −1..2 for a 0..1 number, much further for a pixel count); a label click selects the number inside the
  * Kotlin string in the editor; keys ([StudyKeys]) capture and blend every number of the slot; **Keep
  * these numbers** writes them into the StackSL where it sits in the box's `code`, when it sits there
  * verbatim; **Reset** puts the literals back.
@@ -134,19 +137,19 @@ object StackAutoCard {
                         ?: lines.getOrNull(line - 1)?.substringBefore('#')?.trim().orEmpty()
                     append("<div class='kline locate' data-slot='${slot.name}' data-line='$line'>line $line · ${esc(heading.take(80))}</div>")
                     onLine.forEach { k ->
-                        val operand = StackSLStudyViewer.purpose(k, lines.getOrElse(k.line - 1) { "" })
+                        val sourceLine = lines.getOrElse(k.line - 1) { "" }
+                        val operand = StackSLStudyViewer.purpose(k, sourceLine)
+                        val shown = StackSLStudyViewer.knobLabel(slot.source, k, names[k.knob])
                         val v = current(box, slot, k)
-                        val lo = if (k.value > 0) 0.0 else if (k.value < 0) k.value * 4 else -1.0
-                        val hi = if (k.value > 0) maxOf(1.0, k.value * 4) else if (k.value < 0) -k.value * 4 else 1.0
-                        val raw = (hi - lo) / 400
-                        val magnitude = Math.pow(10.0, Math.floor(Math.log10(raw)))
-                        val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= raw * 0.999 }
+                        // Never a clamp: the track is a suggestion, and a typed or keyed number past it passes through.
+                        val (lo, hi, step) = StackSLStudyViewer.knobRange(k, sourceLine)
                         val sliderId = "$id-${slot.name}-k${k.knob}"
                         registerUnownedSliderCallback(sliderId) { value -> StackAutoNumbers.set(box, slot.name, k.wire, value) }
                         registered += sliderId
                         val label = "<span class='locate' data-slot='${slot.name}' data-locate='${k.knob}' title='${esc(operand)} · ${esc(k.context)} — click to select ${esc(k.token)} in the editor'>" +
-                            "k${k.knob} <span class='purpose'>${esc(names[k.knob] ?: operand)}</span></span>"
-                        append(buildSliderHtml(sliderId, label, minOf(lo, v), maxOf(hi, v), step, v, extraAttributes = "data-knob='${k.knob}' data-slot='${slot.name}'", ariaLabel = "k${k.knob} ${names[k.knob] ?: operand}"))
+                            "k${k.knob} <span class='purpose'>${esc(shown)}</span></span>"
+                        val (from, to) = if (v.isFinite()) minOf(lo, v) to maxOf(hi, v) else lo to hi
+                        append(buildSliderHtml(sliderId, label, from, to, step, v, overshoot = true, extraAttributes = "data-knob='${k.knob}' data-slot='${slot.name}'", ariaLabel = "k${k.knob} $shown"))
                     }
                 }
                 if (inCode || knobs.isNotEmpty()) {

@@ -232,10 +232,18 @@ private fun cleanupDetachedSession(info: SessionInformation) {
     }
 }
 
+/**
+ * The websockets that are not a person: agent-backdoor clients (marked when they attach with
+ * `agentManaged`) and the headless capture browser (marked by its user agent when it connects).
+ * [SessionInformation.watchedByPerson] is any other client. A socket leaves it when it detaches.
+ */
+internal val automationSockets: MutableSet<WebSocketSession> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
 internal fun detachDocumentSession(
     session: WebSocketSession,
     info: SessionInformation? = sessions.remove(session)
 ): SessionInformation? {
+    automationSockets.remove(session)
     val target = info ?: return null
     detachSpreadsheetClient(session)
     target.sessions.remove(session)
@@ -429,6 +437,7 @@ internal fun attachDocumentSession(
 ): SessionInformation {
     val target = resolveDocumentTarget(documentName, scratch, sessionKey, readOnly)
     File(home).mkdirs()
+    if (agentManaged) automationSockets.add(session)
 
     if (!target.scratch && !isFieldAppRouteDocumentName(target.documentName)) {
         lastFn = target.documentName

@@ -9,6 +9,10 @@ import afield.lang.stacksl.cpu.StackSLCpu
 import afield.study.source.SourceStudy
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import java.util.Base64
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -182,19 +186,6 @@ class StackSLStudyViewer(
             "animated" to r.value.animated,
             "keys" to afield.study.source.StudyKeys.config(study.directory, study.knobShape(r.source, knobs))
         ))
-        fun range(k: StackSLKnob): Triple<Double, Double, Double> {
-            val v = k.value
-            val (lo, hi) = when {
-                v > 0 -> 0.0 to maxOf(1.0, v * 4)
-                v < 0 -> v * 4 to -v * 4
-                else -> -1.0 to 1.0
-            }
-            // A step of 1, 2 or 5 times a power of ten, so a kept value is a number a person would type.
-            val raw = (hi - lo) / 400
-            val magnitude = Math.pow(10.0, Math.floor(Math.log10(raw)))
-            val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= raw * 0.999 }
-            return Triple(lo, hi, step)
-        }
         val sourceLines = r.source.lines()
         // What each number does, named by the fast model once per program shape; until then (and in the tooltip), the compiler's operand.
         val names = study.knobNames(r.source, knobs, ask = afield.study.ui.KnobNames.shouldAsk(owner)) { refreshLater() }
@@ -262,11 +253,13 @@ class StackSLStudyViewer(
                         append("<div class='field-control kcolour'><span class='field-label locate' data-locate='${k.knob}' title='${esc(k.context)} — click to select it in the editor'>colour <span class='purpose'>${esc(k.token)}</span></span>")
                         append("<input type='color' data-knobs='${c.knobs.joinToString(",")}' value='${c.hex}'><span class='field-value'>${c.hex}</span></div>")
                     }
-                    val (lo, hi, step) = range(k)
-                    val operand = purpose(k, sourceLines.getOrElse(k.line - 1) { "" })
+                    val sourceLine = sourceLines.getOrElse(k.line - 1) { "" }
+                    val (lo, hi, step) = knobRange(k, sourceLine)
+                    val operand = purpose(k, sourceLine)
+                    val shown = knobLabel(r.source, k, names[k.knob])
                     val label = "<span class='locate' data-locate='${k.knob}' title='${esc(operand)} · ${esc(k.context)} — click to select ${esc(k.token)} in the editor'>" +
-                        "k${k.knob} <span class='purpose'>${esc(names[k.knob] ?: operand)}</span></span>"
-                    append(afield.ui.output.buildSliderHtml("$id-k${k.knob}", label, lo, hi, step, k.value, send = false, extraAttributes = "data-knob='${k.knob}'", ariaLabel = "k${k.knob} ${names[k.knob] ?: operand}"))
+                        "k${k.knob} <span class='purpose'>${esc(shown)}</span></span>"
+                    append(afield.ui.output.buildSliderHtml("$id-k${k.knob}", label, lo, hi, step, k.value, send = false, overshoot = true, extraAttributes = "data-knob='${k.knob}'", ariaLabel = "k${k.knob} $shown"))
                     shownCount++
                 }
             }
@@ -373,13 +366,105 @@ class StackSLStudyViewer(
             if (k.role != "number" && k.role != "vec literal") return k.role
             val taken = k.takenAs?.let { VERBS[it] ?: it.takeIf { ' ' in it } ?: "into $it" }
             if (!k.token.startsWith("[")) return taken ?: "left on the stack"
-            // Which components: where the knob's digits sit in the literal, on its line.
+            return "${components(k, line) ?: "part"} of ${k.takenAs ?: k.token}"
+        }
+
+        /**
+         * The slider range for [k], whose digits sit on [line]: wide enough to overshoot, and never a
+         * clamp — a typed or keyed value past either end passes through ([afield.ui.output.buildSliderHtml]'s
+         * `overshoot`), and the range only says where the track runs.
+         *
+         * - A number between −1 and 1 (most amounts, mixes and colours) gets **−1..2**, mirrored to
+         *   −2..1 for a negative one: the same overshoot either side of the 0..1 a person expects.
+         * - A whole number past 1, typed without a decimal point, is most often a count or a distance
+         *   in pixels, so its track reaches about sixty-four times further (`16` runs −16..2000, `128`
+         *   −128..10000).
+         * - Any other number past 1 reaches eight times itself, and as far below zero as it is above.
+         * - A number that is not finite gets −1..2, so the track always has somewhere to be.
+         *
+         * Each end is rounded out to 1, 2 or 5 times a power of ten, and the step is 1, 2 or 5 times a
+         * power of ten near a four-hundredth of the travel, so a kept value is one a person would type.
+         */
+        internal fun knobRange(k: StackSLKnob, line: String): Triple<Double, Double, Double> =
+            knobRange(k.value, wholeNumber = typedDigits(k, line)?.let { '.' !in it && 'e' !in it.lowercase() } ?: false)
+
+        /** [knobRange] for a number [v]; [wholeNumber] says it was typed without a decimal point. */
+        internal fun knobRange(v: Double, wholeNumber: Boolean): Triple<Double, Double, Double> {
+            val a = abs(v)
+            val (lo, hi) = when {
+                !v.isFinite() -> -1.0 to 2.0
+                a <= 1.0 -> if (v < 0) -2.0 to 1.0 else -1.0 to 2.0
+                wholeNumber -> if (v < 0) -niceUp(64 * a) to a else -a to niceUp(64 * a)
+                else -> if (v < 0) -niceUp(8 * a) to niceUp(a) else -niceUp(a) to niceUp(8 * a)
+            }
+            val raw = (hi - lo) / 400
+            val magnitude = 10.0.pow(floor(log10(raw)))
+            val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= raw * 0.999 }
+            return Triple(lo, hi, step)
+        }
+
+        /** The smallest of 1, 2 or 5 times a power of ten that is at least [x] (positive). */
+        private fun niceUp(x: Double): Double {
+            val magnitude = 10.0.pow(floor(log10(x)))
+            return listOf(1.0, 2.0, 5.0, 10.0).map { it * magnitude }.first { it >= x * (1 - 1e-12) }
+        }
+
+        /** The digits of [k] as typed on [line], or null when its span is not on it. */
+        private fun typedDigits(k: StackSLKnob, line: String): String? =
+            k.spans.firstOrNull()?.let { s -> line.substring((s.column - 1).coerceAtLeast(0)).take(s.length).takeIf { it.length == s.length } }
+
+        /**
+         * What a slider for [k] says, in the program's own terms: the name its number ends up in, then
+         * what the number does there.
+         *
+         * The name is [programName] — the `>name` / `=name` a number on that line is stored into, or the
+         * `: name … ;` definition it sits in — with the components of a vector literal after a dot
+         * (`pheromoneProbe.x`). What it does is [modelName] when the fast model has named it, else
+         * [purpose]'s operand (`multiplies`, `smoothstep low`). A number with neither name nor
+         * definition is labelled by its operand alone, as before. Only the label changes: the knob's
+         * index, and so every saved key and keyframe lane (`program.k3`), stays what it was.
+         */
+        internal fun knobLabel(source: String, k: StackSLKnob, modelName: String? = null): String {
+            val line = source.lines().getOrElse(k.line - 1) { "" }
+            val owner = programName(source, k) ?: return modelName ?: purpose(k, line)
+            val parts = components(k, line)
+            val what = modelName ?: if (parts != null) k.takenAs?.let { VERBS[it] ?: it } else purpose(k, line)
+            val name = if (parts != null) "$owner.$parts" else owner
+            // "mark glow" beside `glow` says the name twice: a number stored straight into its name is that name.
+            return listOfNotNull(name, what?.takeIf { it.isNotBlank() && it != "left on the stack" && !it.startsWith("mark ") }).joinToString(" · ")
+        }
+
+        /**
+         * The name [k]'s number belongs to in [source]: the definition (`: name … ;`) it is written in,
+         * else the first `>name` or `=name` after it on its own line. Null when it has neither, or the
+         * program does not parse.
+         */
+        internal fun programName(source: String, k: StackSLKnob): String? {
+            val outline = runCatching { StackSLCompiler.outline(source) }.getOrNull() ?: return null
+            val lines = source.lines()
+            if (k.line - 1 !in lines.indices) return null
+            val at = lines.take(k.line - 1).sumOf { it.length + 1 } + k.column - 1
+            outline.definitions.firstOrNull { d ->
+                val end = d.body.lastOrNull()?.range?.last ?: d.location.index
+                at in d.location.index..end
+            }?.let { return it.name }
+            return outline.root.firstOrNull { w -> w.location.line == k.line && w.location.index > at && STORE.matches(w.text) && w.text !in RESERVED_STORES }
+                ?.let { STORE.matchEntire(it.text)!!.groupValues[1] }
+        }
+
+        /** A word that stores the top of the stack under a name: `>name` moves it, `=name` copies it. */
+        private val STORE = Regex("""^[>=]([A-Za-z_][A-Za-z0-9_-]*)$""")
+        /** `>x`, `>y`, `>z`, `>w` are swizzle writes, not marks. */
+        private val RESERVED_STORES = setOf(">x", ">y", ">z", ">w")
+
+        /** Which components of a vector literal [k] is (`xy`), or null for a plain number. */
+        private fun components(k: StackSLKnob, line: String): String? {
+            if (!k.token.startsWith("[")) return null
             val start = generateSequence(line.indexOf(k.token).takeIf { it >= 0 }) { line.indexOf(k.token, it + 1).takeIf { i -> i >= 0 } }
-                .firstOrNull { k.column - 1 in it until it + k.token.length }
+                .firstOrNull { k.column - 1 in it until it + k.token.length } ?: return null
             val numbers = NUMBER.findAll(k.token).map { it.range.first }.toList()
-            val components = start?.let { s -> k.spans.map { span -> numbers.indexOf(span.column - 1 - s) } }
-                ?.takeIf { it.all { i -> i in 0..3 } }?.joinToString("") { "xyzw"[it].toString() }
-            return "${components ?: "part"} of ${k.takenAs ?: k.token}"
+            return k.spans.map { span -> numbers.indexOf(span.column - 1 - start) }
+                .takeIf { it.all { i -> i in 0..3 } }?.joinToString("") { "xyzw"[it].toString() }
         }
 
         /** The card's browser half: WebGL2 preview, sliders, and actions posted back through `handleStringInput`. */
