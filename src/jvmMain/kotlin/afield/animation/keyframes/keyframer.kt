@@ -574,6 +574,10 @@ class KeyframeScope(val schemaVersion: Int = 0) {
         names.forEach { name -> laneDocumentation[name] = LaneDocumentation(section, notes[name].orEmpty()) }
     }
 
+    /** The lanes [documentLanes] has documented so far, as name to (section, note). */
+    internal fun laneDocs(): Map<String, Pair<String, String>> =
+        laneDocumentation.mapValues { (_, doc) -> doc.section to doc.note }
+
 
     private data class BatchTarget(val names: Set<String>, val prepare: (Map<String, Any?>) -> (() -> Unit))
     private val batchTargets = linkedMapOf<String, BatchTarget>()
@@ -2472,7 +2476,7 @@ private fun keyframeValueHtml(v: Any?): String = when (v) {
     else -> v.h
 }
 
-private fun keyframeValueText(v: Any?): String = when (v) {
+internal fun keyframeValueText(v: Any?): String = when (v) {
     null -> "null"
     is StackSLString -> v.value
     is GlslString -> v.value

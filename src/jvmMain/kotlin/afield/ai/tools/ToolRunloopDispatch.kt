@@ -23,10 +23,36 @@ internal suspend fun checkToolRunloopDispatch() {
     // Choosing Dispatchers.IO for runBlocking moves its body, not the blocked caller.
     // The owner is already inside runBlocking before that body's first dispatch.
     val owner = Runloop.mainThread
-    check(owner == null || owner === Thread.currentThread() || owner.stackTrace.none {
-        it.className.startsWith("kotlinx.coroutines.BuildersKt") && it.methodName.startsWith("runBlocking")
-    }) {
+    if (owner == null || owner === Thread.currentThread()) return
+    // A blocked caller stays blocked; a runBlocking that returns by itself does not. So look a few
+    // times, and refuse only when every look finds the owner inside a runBlocking that waits on us.
+    var blocked = stackBlocksOwner(owner.stackTrace)
+    repeat(OWNER_SAMPLES - 1) {
+        if (!blocked) return@repeat
+        kotlinx.coroutines.delay(OWNER_SAMPLE_GAP_MS)
+        blocked = stackBlocksOwner(owner.stackTrace)
+    }
+    check(!blocked) {
         "Calling an aiTool while Field's UI thread is in runBlocking would deadlock, even with Dispatchers.IO. " +
             "Call the registered tool directly from AI4, or invoke it inside start { ... } in box code."
     }
+}
+
+private const val OWNER_SAMPLES = 4
+private const val OWNER_SAMPLE_GAP_MS = 15L
+
+/**
+ * Whether a main-thread [stack] is inside a `runBlocking` that could be waiting on a tool call.
+ *
+ * Not every `runBlocking` there is one. The renderer records each frame's command buffers on worker
+ * threads inside a short `runBlocking` (`withWorkerParallelism`), many times a second, so a single
+ * look at a rendering Field finds the main thread there about half the time. Before this was
+ * excluded, every box tool in a document with a live renderer refused at random (seen 2026-12-16 on
+ * `RecallLook`).
+ */
+internal fun stackBlocksOwner(stack: Array<StackTraceElement>): Boolean {
+    val at = stack.indexOfFirst { it.className.startsWith("kotlinx.coroutines.BuildersKt") && it.methodName.startsWith("runBlocking") }
+    if (at < 0) return false
+    val caller = stack.asList().subList(at + 1, stack.size).firstOrNull { !it.className.startsWith("kotlinx.coroutines.") }
+    return caller == null || !caller.className.startsWith("afield.graphics.vulkan.")
 }
