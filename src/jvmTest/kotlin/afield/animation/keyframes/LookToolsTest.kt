@@ -80,6 +80,10 @@ class LookToolsTest {
         s.looks.save("smooth MST")
         val error = assertFailsWith<IllegalArgumentException> { s.looks.recall("smooth") }
         assertContains(error.message!!, "smooth-mst")
+        s.looks.save("dead channel")
+        val typo = assertFailsWith<IllegalArgumentException> { s.looks.recall("dead chanel") }
+        assertContains(typo.message!!, "dead-channel", message = "a transcriber's near miss gets a suggestion")
+        assertEquals(emptyList(), LookTools.nearest("graffiti", listOf("dead-channel", "smooth-mst")))
     }
 
     @Test

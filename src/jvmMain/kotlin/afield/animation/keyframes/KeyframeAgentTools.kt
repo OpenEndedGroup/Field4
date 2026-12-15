@@ -214,11 +214,33 @@ class LookTools(
         private fun clip(text: String, max: Int): String =
             if (max <= 0 || text.length <= max) text else text.take(max) + "… (${text.length} chars)"
 
-        private fun nearest(name: String, among: Collection<String>): List<String> {
+        /**
+         * Names close to [name]: containing it, contained in it, or a few edits away once both are
+         * slugged. Spoken names reach an agent through a transcriber ("dead chanel", "Willer Surge"),
+         * so a near miss is the common case.
+         */
+        internal fun nearest(name: String, among: Collection<String>): List<String> {
             val needle = name.lowercase()
+            val target = slug(name)
             return among.filter { it.lowercase().contains(needle) || needle.contains(it.lowercase()) }
-                .ifEmpty { among.filter { slug(it) == slug(name) } }
+                .ifEmpty {
+                    among.map { it to editDistance(slug(it), target) }
+                        .filter { (candidate, d) -> d <= maxOf(2, minOf(slug(candidate).length, target.length) / 4) }
+                        .sortedBy { it.second }.map { it.first }
+                }
                 .take(5)
+        }
+
+        private fun editDistance(a: String, b: String): Int {
+            var previous = IntArray(b.length + 1) { it }
+            for (i in 1..a.length) {
+                val current = IntArray(b.length + 1).also { it[0] = i }
+                for (j in 1..b.length) {
+                    current[j] = minOf(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+                }
+                previous = current
+            }
+            return previous[b.length]
         }
 
         internal fun kindOf(value: Any?): String = when (value) {
