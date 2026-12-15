@@ -1925,6 +1925,17 @@ disagrees with the planted one over a 16-point probe grid, the real number for t
 
 [Open →](offline.html?file=assets/agent_transcripts/imaging_cv_examples/metadata.edn)
 
+### imaging_cuttex
+
+**A picture as 128 kernels, with and without cut lines.** The
+[CutTex section](imaging_examples.md#sharp-pictures-from-a-few-hundred-kernels-cuttex) of the imaging page as two boxes. *Cut vs no
+cut* fits the same 128 elliptical kernels to a hard-edged 64×64 card with and without learned cut
+lines, renders both at four times the size, draws the cut kernels as `FLine`s and plots both loss
+curves; it prints the edge-band PSNR, 20.4 dB without cuts and 33.4 dB with. *Watch it converge*
+redraws one fit every 25 Adam steps, so you can see the cut lines settle onto the barcode's bars.
+
+[Open →](offline.html?file=assets/agent_transcripts/imaging_cuttex/metadata.edn)
+
 ### imaging_vector_kernels
 
 Three boxes that each time one imaging primitive against a *second,

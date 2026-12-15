@@ -466,9 +466,9 @@ val cut = card.fitCutTex(opts)
 
 showImgGrid(
     "the reference" to cutTexTestCard(256, 256),
-    "128 kernels, no cuts: ${plain.render().psnr(card).f1} dB" to plain.render(4.0),
-    "128 kernels with cuts: ${cut.render().psnr(card).f1} dB" to cut.render(4.0),
-    "their ellipses and cut lines" to cut.render().drawFLines(cut.kernelFLines(), scale = 4.0, thickness = 1.0),
+    "no cuts ${plain.render().psnr(card).f1} dB" to plain.render(4.0),
+    "cuts ${cut.render().psnr(card).f1} dB" to cut.render(4.0),
+    "kernels and cuts" to cut.render().drawFLines(cut.kernelFLines(), scale = 4.0, thickness = 1.0),
     columns = 2,
     cellSide = 300,
 )
