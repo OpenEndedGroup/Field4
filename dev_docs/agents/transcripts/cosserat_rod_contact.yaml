@@ -45,7 +45,7 @@ operations:
                   friction = it
                   rod = drop()
               }
-              slider("drop height (m)", min = 0.3, max = 1.0, step = 0.05, initialValue = height) {
+              slider("drop height (m)", min = 0.3, max = 0.65, step = 0.05, initialValue = height) {
                   height = it
                   rod = drop()
               }
@@ -66,9 +66,9 @@ operations:
               simulated = maxOf(simulated, now - 0.1)
               showPlane(
                   listOf(ground, ball) + rod.lines().onEach { it.thickness = 4.0 },
-                  window = Rect(-0.6, -0.05, 1.2, 1.1),
+                  window = Rect(-0.6, -0.05, 1.2, 0.75),
                   width = 600,
-                  height = 550,
+                  height = 375,
                   yUp = true,
                   title = "a rod dropped onto a ball",
                   caption = "kinetic energy ${(rod.kineticEnergy() * 1000).f2} mJ · deepest sphere ${(rod.penetration() * 1000).f2} mm",

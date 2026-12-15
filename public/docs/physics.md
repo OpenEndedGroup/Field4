@@ -919,7 +919,7 @@ The two rods below run in real time at `h = 1/240`. On the left a soft rubber ro
 ends, falls onto a ball and the ground. On the right a stiffer rod is clamped upright with a cable
 down each side, and the two cables are shortened in turn:
 
-```diffstatic_runner {data-lang=kotlin video="assets/physics/cosserat_rod.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="24" timeout="300" w="1140" h="470" embed=true name="physics-cosserat-rod" alt="Left: a rubber rod falls tilted onto a ball, bends over it, slides off one side and comes to rest lying on the ground. Right: an upright rod with a cable on each side curls left and then right as the cables are shortened in turn."}
+```diffstatic_runner {data-lang=kotlin video="assets/physics/cosserat_rod.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="24" timeout="300" w="1140" h="470" embed=true name="physics-cosserat-rod" alt="Left: a rubber rod falls tilted onto a ball, bends over it and comes to rest draped across it, one end on the ground. Right: an upright rod with a cable on each side curls left and then right as the cables are shortened in turn."}
 :::static
 import afield.simulation.physics.*
 
@@ -972,8 +972,8 @@ loop {
 }
 ```
 
-The rod reaches the ball tip first, bends over it, slides down its side under friction and settles
-on the ground with its spheres sitting a fraction of a millimetre deep. The arm curls toward
+The rod lands across the ball, bends over it, and settles draped across it with one end on the
+ground, held by friction, its spheres sitting a tenth of a millimetre deep. The arm curls toward
 whichever cable is short, because a cable only pulls: the slack one has nothing to do.
 
 ### Building a rod
