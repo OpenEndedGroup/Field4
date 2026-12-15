@@ -1808,6 +1808,18 @@ random-sampling control at the same budget. All five run on the CPU.
 
 [Open →](offline.html?file=assets/agent_transcripts/braitenberg_where_next/metadata.edn)
 
+### flat_planning
+
+Sections 1, 3 and 5 of [Planning car paths in flat space](flat_planning.md) as three boxes. Box 1 joins
+two car states with [`FlatPlanning.steer`](https://github.com/OpenEndedGroup/Field4/blob/main/src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt)
+at four durations and plots the cost against duration. Box 2 runs a seeded `planFlat` RRT through
+three walls drawn as FLines. Box 3 replans as you move its r and ρ sliders, taking its walls from the
+drawing layer when you have drawn any. All three run on the CPU.
+
+![A square room with three grey walls making a zigzag, a faint blue tree of steerings filling the free space and a bright blue path with orange car outlines weaving from the bottom left to the top right](assets/flat_planning/plan.png)
+
+[Open →](offline.html?file=assets/agent_transcripts/flat_planning/metadata.edn)
+
 ### braitenberg_weight_cube
 
 The three weight-cube figures of section 4 of [Braitenberg vehicles with memory](braitenberg_vehicles.md#4-learning-the-wiring),

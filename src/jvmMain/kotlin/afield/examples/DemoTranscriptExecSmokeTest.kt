@@ -469,6 +469,8 @@ object DemoTranscriptExecSmokeTest {
         // Five pure-CPU Braitenberg-vehicle boxes (braitenberg_vehicles.md sections 5-9); the
         // moving-lights box is an animateEvolution clip and is launched. No Window, no Renderer.
         "braitenberg_where_next",
+        // Three pure-CPU flat-planning boxes (flat_planning.md); the third mounts two sliders.
+        "flat_planning",
         // Two pure-CPU section 10 boxes (equal-budget search comparison), about 11-13 s each.
         "braitenberg_brain_search",
         // Three pure-CPU weight-cube boxes (braitenberg_vehicles.md section 4), the rewards box ~15 s.

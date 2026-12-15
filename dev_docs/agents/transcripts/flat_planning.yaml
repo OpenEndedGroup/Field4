@@ -1,0 +1,194 @@
+name: flat_planning
+description: >
+  Three pure-CPU boxes from public/docs/flat_planning.md: FlatPlanning.steer between two car states at
+  four durations beside the cost J(T), a seeded planFlat RRT through three walls drawn as FLines, and
+  a replanning box with r and rho sliders that takes its walls from the drawing layer when there are
+  any. No Window, no Renderer.
+docs:
+  - page: flat_planning.md
+    why: "Sections 1, 3 and 5 of the page, one box each."
+operations:
+  - create:
+      box: steer
+      name: "1 — one edge at four durations"
+      frame:
+        x: 60.0
+        y: 60.0
+        w: 420.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.geometry.path.planning.*
+
+          // Two car states: leaving east at speed 1, arriving heading north at speed 1.
+          val start = CarState(0.0, 0.0, 0.0, 1.0)
+          val goal = CarState(4.0, 3.0, PI / 2, 1.0)
+          val r = 3
+          val rho = 1.0
+
+          val best = FlatPlanning.optimalDuration(start, goal, r, rho)
+          val bestCost = FlatPlanning.cost(start, goal, r, rho, best)
+          val colors = [vec(0.4, 0.7, 1.0, 1.0), vec(1.0, 0.85, 0.3, 1.0), vec(1.0, 0.5, 0.3, 1.0), vec(0.8, 0.4, 1.0, 1.0)]
+          val factors = [0.6, 1.0, 2.0, 4.0]
+
+          // planning units -> drawing units, with y up
+          fun view(f: FLine) = f * vec(60.0, -60.0, 1.0)
+
+          val curves = factors.mapIndexed { i, f ->
+              val s = FlatPlanning.steer(start, goal, best * f, r, rho)
+              val peak = (0..40).maxOf { s.speed(s.duration * it / 40) }
+              println("T = " + s.duration.f2 + "   cost " + s.cost.f2 + "   peak speed " + peak.f2)
+              view(s.toFLine(80)).apply {
+                  color = colors[i]
+                  thickness = if (f == 1.0) 3.0 else 1.5
+              }
+          }
+
+          // J(T) = effort + rho T beside the curves, clipped at three times the minimum
+          val plotLeft = 360.0
+          val tMax = best * 4.4
+          fun plotPoint(t: Double) = vec(plotLeft + t / tMax * 300.0, -FlatPlanning.cost(start, goal, r, rho, t).coerceAtMost(3 * bestCost) / (3 * bestCost) * 200.0, 0.0)
+          val cost = fline {
+              for (i in 0..300) {
+                  val t = best * 0.45 + i / 300.0 * (tMax - best * 0.45)
+                  if (i == 0) moveTo(plotPoint(t)) else lineTo(plotPoint(t))
+              }
+              color = vec(0.85, 0.85, 0.85, 1.0)
+              thickness = 1.5
+          }
+          val marks = factors.mapIndexed { i, f ->
+              fline {
+                  moveTo(plotPoint(best * f))
+                  pointed = true
+                  pointSize = 2.5
+                  stroked = false
+                  color = colors[i]
+              }
+          }
+          val axes = fline {
+              moveTo(plotLeft, -210.0)
+              lineTo(plotLeft, 0.0)
+              lineTo(plotLeft + 310.0, 0.0)
+              color = vec(0.5, 0.5, 0.5, 1.0)
+          }
+
+          lines(*(curves + marks + cost + axes).toTypedArray(), w = 900.0, h = 300.0, fitToSize = true)
+  - create:
+      box: plan
+      name: "3 — an RRT plan around walls"
+      frame:
+        x: 520.0
+        y: 60.0
+        w: 420.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.geometry.path.planning.*
+
+          // A 10 x 10 room with three walls; the car is 0.3 wide, so walls are grown by that.
+          fun wall(x0: Double, y0: Double, x1: Double, y1: Double) = fline {
+              moveTo(x0, y0)
+              lineTo(x1, y0)
+              lineTo(x1, y1)
+              lineTo(x0, y1)
+              close()
+          }
+          val walls = [wall(2.5, 0.0, 3.1, 6.5), wall(5.2, 3.5, 5.8, 10.0), wall(7.6, 0.0, 8.2, 6.0)]
+          val world = FlatWorld(walls, 0.0, 0.0, 10.0, 10.0, clearance = 0.3)
+
+          val start = CarState(1.0, 1.0, PI / 2, 0.5)
+          val goal = CarState(9.2, 9.0, PI / 2, 0.5)
+          val plan = planFlat(start, goal, world, r = 3, rho = 1.0, seed = 3L, iterations = 2500, maxEdge = 2.5)
+          println("found " + plan.found + " after " + plan.iterations + " samples, " + plan.tree.size + " tree edges, " + plan.path.size + " legs, " + plan.duration.f1 + " s, cost " + plan.cost.f1)
+
+          // planning units -> drawing units, with y up
+          fun view(f: FLine) = f * vec(50.0, -50.0, 1.0)
+
+          fun car(s: CarState) = fline {
+              val corners = [[-0.24, -0.12], [0.24, -0.12], [0.34, 0.0], [0.24, 0.12], [-0.24, 0.12]]
+              corners.forEachIndexed { i, (u, v) ->
+                  val px = s.x + u * cos(s.heading) - v * sin(s.heading)
+                  val py = s.y + u * sin(s.heading) + v * cos(s.heading)
+                  if (i == 0) moveTo(px, py) else lineTo(px, py)
+              }
+              close()
+              color = vec(1.0, 0.75, 0.3, 1.0)
+              thickness = 1.5
+          }
+
+          val room = view(wall(0.0, 0.0, 10.0, 10.0)).apply { color = vec(0.5, 0.5, 0.5, 1.0) }
+          val solid = walls.map { view(it).apply { filled = true; stroked = false; color = vec(0.55, 0.55, 0.6, 0.8) } }
+          val tree = view(plan.treeFLine()).apply { color = vec(0.5, 0.7, 1.0, 0.4); thickness = 0.75 }
+          val path = view(plan.toFLine()).apply { color = vec(0.45, 0.85, 1.0, 1.0); thickness = 2.5 }
+          val cars = (0..24).map { view(car(plan.stateAt(plan.duration * it / 24))) }
+
+          lines(room, *solid.toTypedArray(), tree, path, *cars.toTypedArray(), w = 560.0, h = 560.0, fitToSize = true)
+  - create:
+      box: demo
+      name: "5 — replan with r and rho sliders"
+      frame:
+        x: 980.0
+        y: 60.0
+        w: 420.0
+        h: 100.0
+      properties:
+        code: |
+          import afield.geometry.path.planning.*
+
+          // Walls come from rectangles and ellipses on the drawing layer (Alt+D) inside the 500 px square
+          // below this box's top-left corner, at 50 px per planning unit; with none drawn, these two.
+          fun wall(x0: Double, y0: Double, x1: Double, y1: Double) = fline {
+              moveTo(x0, y0)
+              lineTo(x1, y0)
+              lineTo(x1, y1)
+              lineTo(x0, y1)
+              close()
+          }
+          val drawn = notation.shapes.map { mark ->
+              (mark.toFLine() - vec(frame.x, frame.y, 0.0)) * vec(1.0 / 50, -1.0 / 50, 1.0) + vec(0.0, 10.0, 0.0)
+          }.filter { f -> f.nodes.all { n -> n.toOrNull == null || (n.to.x in 0f..10f && n.to.y in 0f..10f) } }
+          val walls = drawn.ifEmpty { [wall(3.0, 0.0, 3.6, 6.5), wall(6.4, 3.5, 7.0, 10.0)] }
+          val world = FlatWorld(walls, 0.0, 0.0, 10.0, 10.0, clearance = 0.3)
+          val start = CarState(1.0, 1.0, PI / 2, 0.5)
+          val goal = CarState(9.0, 9.0, PI / 2, 0.5)
+
+          // planning units -> drawing units, with y up
+          fun view(f: FLine) = f * vec(50.0, -50.0, 1.0)
+
+          var order = 3
+          var rho = 1.0
+
+          fun replan() {
+              val plan = planFlat(start, goal, world, r = order, rho = rho, seed = 3L, iterations = 1500, maxEdge = 2.5)
+              val solid = walls.map { view(it).apply { filled = true; stroked = false; color = vec(0.55, 0.55, 0.6, 0.8) } }
+              val tree = view(plan.treeFLine()).apply { color = vec(0.5, 0.7, 1.0, 0.35); thickness = 0.75 }
+              val path = view(plan.toFLine()).apply { color = vec(0.45, 0.85, 1.0, 1.0); thickness = 2.5 }
+              val room = view(wall(0.0, 0.0, 10.0, 10.0)).apply { color = vec(0.5, 0.5, 0.5, 1.0) }
+              lines(room, *solid.toTypedArray(), tree, path, w = 500.0, h = 500.0, fitToSize = true)
+              val top = plan.path.flatMap { s -> (0..20).map { s.speed(s.duration * it / 20) } }.maxOrNull() ?: 0.0
+              markdown("plan", "**r = $order, rho = ${rho.f2}**: " + (if (plan.found) "${plan.path.size} legs, ${plan.duration.f1} s, top speed ${top.f2}" else "no path in ${plan.iterations} samples"))
+          }
+
+          slider("r (derivatives matched + 1)", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
+              order = it.toInt()
+              replan()
+          }
+          slider("rho (price of time)", min = 0.05, max = 10.0, step = 0.05, initialValue = 1.0, channel = "rho") {
+              rho = it
+              replan()
+          }
+          replan()
+  - execute:
+      box: steer
+      property: code
+      type: fragment
+  - execute:
+      box: plan
+      property: code
+      type: fragment
+  - execute:
+      box: demo
+      property: code
+      type: fragment
+  - await:
+      wait: pending
