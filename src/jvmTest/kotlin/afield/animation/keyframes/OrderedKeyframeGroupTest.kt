@@ -104,4 +104,20 @@ class OrderedKeyframeGroupTest {
         assertFailsWith<IllegalArgumentException> { box.macro_sourceBlock(listOf("{ a: Int, b: Int -> a + b }")) }
         assertFailsWith<IllegalArgumentException> { box.macro_sourceBlock(listOf("{ a -> a }")) }
     }
+
+    @Test fun foreignSourceBlockPreservesTheOwnerAndKeepsTheBodyLazy() {
+        val box = Box("source-block-caller")
+        val block = box.macro_sourceBlock(listOf("(inBox = owner.id)", "{ ownerOnlyValue }"))
+        assertEquals(
+            "afield.study.source.SourceBackedBlock<Any?>(boxId = owner.id, source = \"ownerOnlyValue\")",
+            block.here
+        )
+        val function = box.macro_sourceBlock(listOf("(inBox = owner.id)", "{ index: Int -> ownerOnlyValue(index) }"))
+        assertEquals(
+            "afield.study.source.SourceBackedFunction<Any?, Any?>(boxId = owner.id, source = \"{ index: Int -> ownerOnlyValue(index) }\")",
+            function.here
+        )
+        assertFailsWith<IllegalArgumentException> { box.macro_sourceBlock(listOf("(owner.id) { ownerOnlyValue }")) }
+        assertFailsWith<IllegalArgumentException> { box.macro_sourceBlock(listOf("(inBox = owner.id) { index -> index }")) }
+    }
 }

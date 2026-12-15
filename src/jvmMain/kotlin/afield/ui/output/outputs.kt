@@ -2420,28 +2420,40 @@ private fun controllerControlForId(controlId: String): ControllerControl? =
     controllerControlGroups.values.asSequence().flatten().firstOrNull { it.id == controlId }
 
 /**
- * A writable view of one cached [controlGroup] value.
- *
- * [set] updates the desktop control, the remote controller surface and the box's live rerun cache.
- * It deliberately does not invoke the control's callback: the caller is changing the authoritative
- * Kotlin value and uses this handle to keep its UI mirror in step. This makes it safe for a keyframe
- * to drive a control every animation frame without feeding the change back through itself or adding
- * one operation-log entry per frame.
+ * A writable view of a [controlGroup] value on the desktop and remote controller surfaces.
+ * Use [show] for runtime values such as a playback cursor and [set] for a value to remember across
+ * reruns and saves. Both mirror the caller's authoritative Kotlin value without invoking the
+ * control's callback.
  */
 class ControlValueHandle<T> internal constructor(
     /** Stable id derived from box, channel, control type, label and occurrence. */
     val controlId: String,
-    private val targetDocument: String?,
+    private val owner: Box,
     private val read: (ControllerControl) -> T?,
     private val write: (ControllerControl, T) -> ControllerControl,
     private val copy: (T) -> T = { it }
 ) {
-    /** Show [value] everywhere this control appears. Returns false when it was already current. */
-    fun set(value: T): Boolean {
+    private val targetDocument = owner.takeIf { it.isInsideInitialized() }?.inside?.filename
+
+    /** Shows and remembers [value]. Returns false if both the live and remembered value match. */
+    fun set(value: T): Boolean = publish(value, remember = true)
+
+    /** Shows [value] for this run without changing the remembered value or triggering autosave. */
+    fun show(value: T): Boolean = publish(value, remember = false)
+
+    private fun publish(value: T, remember: Boolean): Boolean {
         val safeValue = copy(value)
         val current = controllerControlForId(controlId) ?: return false
-        if (read(current) == safeValue) return false
-        val updated = updateControllerControlValueProgrammatically(controlId) { write(it, safeValue) }
+        if (read(current) == safeValue) {
+            if (!remember) return false
+            val saved = owner.existingControlGroupCache()?.values?.firstOrNull { it.id == controlId }
+            if (saved != null && read(saved) == safeValue) return false
+        }
+        val updated = if (remember) {
+            updateControllerControlValueProgrammatically(controlId) { write(it, safeValue) }
+        } else {
+            updateControllerControlValueInMemory(controlId) { write(it, safeValue) }
+        }
         if (updated.isEmpty()) return false
         targetDocument?.let { broadcastControllerControlUpdates(updated, it) }
         return true
@@ -2561,7 +2573,7 @@ class ControlGroupBuilder(private val box: Box, private val channel: String, pri
         copy: (T) -> T = { it }
     ) = ControlValueHandle(
         id,
-        box.takeIf { it.isInsideInitialized() }?.inside?.filename,
+        box,
         read,
         write,
         copy

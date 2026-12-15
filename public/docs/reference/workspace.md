@@ -9367,7 +9367,7 @@ Two inheritable declarations of one extension property (`Box._x`, `Once.speed`) 
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="source-block-macro-kt--macro-sourceblock"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">macro&#95;sourceBlock</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">Insert</span></code>](source/jvmMain/afield/runtime/macros/source_block_macro/#L8) |  |
+| <a id="source-block-macro-kt--macro-sourceblock"></a>[<code class="highlight"><span class="k">fun</span> <span class="nc">Box</span><span class="p">.</span><span class="nf">macro&#95;sourceBlock</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">List</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span><span class="p">:</span> <span class="nc">Insert</span></code>](source/jvmMain/afield/runtime/macros/source_block_macro/#L9) |  |
 
 ## BoxStudyBuilds.kt { #boxstudybuilds-kt }
 
