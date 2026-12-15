@@ -338,6 +338,7 @@ object DemoTranscriptExecSmokeTest {
         "spectral_examples",
         "waveform_morph_studies", // Audio is rendered offline in every box at its default settings.
         "imaging_cv_examples",
+        "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
         // so no Window and no Renderer.

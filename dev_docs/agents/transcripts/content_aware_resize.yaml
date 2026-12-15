@@ -1,0 +1,108 @@
+name: content_aware_resize
+description: >
+  Content-aware resizing (afield/media/image/imaging_retarget.kt): seam carving beside calligraphic
+  cutting (Wang and Akleman, arXiv:2612.11431, CC BY 4.0), on a real photo from the docs assets.
+  Three pure-compute boxes, no Window and no Renderer:
+    1. retarget_width  — a target-width slider; each move re-runs seam carving and calligraphic
+                         cutting at that width and shows original / seam carved / calligraphic, with
+                         the removed seams and cut axes drawn over the original.
+    2. retarget_steer  — a hand-placed FLine medial axis; calligraphicCutAlong removes a strip of
+                         that width along it. Edit the curve's points and re-run to steer the cut.
+    3. retarget_line   — the measurement behind the docs claim: a synthetic slanted line, narrowed
+                         both ways, with each result's RMS distance from a straight fit printed.
+  Replay this file into a fresh Field (field_run_transcript), then drag the slider or edit the
+  axis. Each `execute` op omits inline code, so it runs the box's stored `code`. Executed
+  end-to-end by examples.demo-transcript.exec.
+docs:
+  - page: imaging_examples.md#content-aware-resizing-seam-carving-and-calligraphic-cutting
+    why: "Explains the two methods these boxes compare."
+operations:
+  - create:
+      box: retarget_width
+      name: 1 — target width, seam carving vs calligraphic cutting
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val photo = imgFromFile("public/docs/assets/madp_tetra/bicycle.jpg", 3).scaleBy(0.5)
+
+          fun narrowTo(targetWidth: Int) {
+              val carved = photo.seamCarve(targetWidth)
+              val cut = photo.calligraphicCut(targetWidth)
+              showImgGrid(
+                  "original ${photo.width} px" to photo,
+                  "seam carved to $targetWidth" to carved.image,
+                  "calligraphic cut to $targetWidth" to cut.image,
+                  "seams" to photo.drawFLines(carved.seams, thickness = 0.8),
+                  "cut axes" to photo.drawFLines(cut.seams, thickness = 0.8),
+                  columns = 3,
+                  cellSide = 260,
+              )
+          }
+
+          slider("target width", 120.0, photo.width.toDouble(), 4.0, 196.0, channel = "width") {
+              narrowTo(it.toInt())
+          }
+          narrowTo(196)
+  - create:
+      box: retarget_steer
+      name: 2 — steer a cut with a hand-drawn FLine
+      frame: { x: 80.0, y: 220.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val photo = imgFromFile("public/docs/assets/madp_tetra/bicycle.jpg", 3).scaleBy(0.5)
+
+          // the medial axis, in the photo's pixels, y down, top to bottom: edit and re-run
+          val axis = fline {
+              moveTo(125, 0)
+              cubicTo(117, 50, 146, 92, 138, 125)
+              lineTo(167, photo.height)
+          }
+          axis.color = Vec4(1f, 0.3f, 0.1f, 1f)
+
+          val cut = photo.calligraphicCutAlong(axis, removeWidth = 32.0)
+          showImgGrid(
+              "axis" to photo.drawFLines([axis], thickness = 2.0),
+              "32 px removed along it" to cut.image,
+              columns = 2,
+              cellSide = 300,
+          )
+  - create:
+      box: retarget_line
+      name: 3 — a slanted line, measured
+      frame: { x: 80.0, y: 360.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          // a dark line 1.6 px sideways per row: steeper than any seam can follow
+          val w = 160
+          val h = 100
+          val line =
+              Img.generate(w, h) { x, y ->
+                  val centre = 6.0 + 148.0 * y / (h - 1)
+                  val ink = 1.0 - (abs(x - centre) - 1.0).coerceIn(0.0, 1.0)
+                  (0.85 - 0.7 * ink).toFloat()
+              }
+
+          // per row, the darkness-weighted centre of the line, then RMS from the best straight fit
+          fun straightness(img: Img): Double {
+              val centres = (0 until img.height).map { y ->
+                  val dark = (0 until img.width).map { x -> (0.6 - img.at(x, y)).coerceAtLeast(0.0) }
+                  dark.indices.sumOf { (it + 0.5) * dark[it] } / dark.sum()
+              }
+              val ys = centres.indices.map { it.toDouble() }
+              val my = ys.average()
+              val mc = centres.average()
+              val slope = ys.indices.sumOf { (ys[it] - my) * (centres[it] - mc) } / ys.sumOf { (it - my) * (it - my) }
+              return sqrt(ys.indices.sumOf { val e = centres[it] - mc - slope * (ys[it] - my); e * e } / ys.size)
+          }
+
+          val carved = line.seamCarve(120).image
+          val cut = line.calligraphicCut(120).image
+          showImgGrid("original" to line, "seam carved" to carved, "calligraphic" to cut, columns = 3, cellSide = 220)
+          println("RMS px from straight: seam carved ${straightness(carved).f3}, calligraphic ${straightness(cut).f3}")
+  - execute: { box: retarget_width, property: code }
+  - execute: { box: retarget_steer, property: code }
+  - execute: { box: retarget_line, property: code }
+  - await:
+      wait: pending
+  - wait:
+      millis: 500

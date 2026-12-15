@@ -351,6 +351,95 @@ on pixel-scale coordinates is bad enough to visibly distort the fit.
 
 The rectified checkerboard matches the original to a mean absolute error of 0.0036 over the interior.
 
+## Content-aware resizing — seam carving and calligraphic cutting
+
+Making a photo narrower by squeezing it squashes everything in it. Content-aware resizing takes the
+width out of the parts nobody will miss instead. Two methods share one energy,
+`retargetEnergy()`, the Sobel gradient of the luma. Where that energy is low, the picture is flat
+and can lose width without anyone noticing.
+
+- `seamCarve(targetWidth)` is classic seam carving (Avidan and Shamir, 2007). It removes one
+  pixel-wide, top-to-bottom seam at a time, each the cheapest 8-connected path through the energy,
+  found by dynamic programming. Every row loses exactly one whole pixel per seam, wherever the seam
+  happens to be in that row. A seam can move at most one column per row, so a slanted line it
+  crosses comes out stepped.
+- `calligraphicCut(targetWidth)` is *calligraphic cutting*, after
+  [Wang and Akleman, "Calligraphic Cutting: Discrete Image Resizing with Cuts in Continuous Domain"](https://arxiv.org/abs/2612.11431)
+  (CC BY 4.0). Each cut removes a strip one pixel wide, swept like a broad pen along a medial axis
+  that is a free curve in the continuous image domain, and the two sides are resampled back
+  together by area. The axis can lean as far as it likes between rows, so it can run along a
+  slanted edge instead of across it, and an edge it does cross is shortened, not stepped. The
+  axis is found the way the paper describes: nodes ride the image's contours from row to row,
+  runs of flat or horizontal-edge pixels become sideways chains, and the cheapest path wins, tried
+  top-down and bottom-up. The paper reports that richer energies did not improve the cuts, so the
+  plain gradient is the only one here.
+
+Both return a `RetargetResult`: the narrowed `image`, and `seams`, the removed geometry as
+`FLine`s in the *original* picture's coordinates, so `drawFLines` can show where the width came from:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/retarget.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val photo = imgFromFile("public/docs/assets/madp_tetra/bicycle.jpg", 3).scaleBy(0.6)
+val remove = 80 // pixels of width to take out
+
+val carved = photo.seamCarve(photo.width - remove)
+val cut = photo.calligraphicCut(photo.width - remove)
+val squeezed = photo.resize(photo.width - remove, photo.height)
+
+showImgGrid(
+    "original ${photo.width}x${photo.height}" to photo,
+    "plain resize to ${squeezed.width}" to squeezed,
+    "seam carved" to carved.image,
+    "calligraphic cut" to cut.image,
+    "the ${carved.seams.size} seams" to photo.drawFLines(carved.seams, thickness = 0.8),
+    "the ${cut.seams.size} cut axes" to photo.drawFLines(cut.seams, thickness = 0.8),
+    columns = 2,
+    cellSide = 300,
+)
+println("energy removed: seams ${carved.cost.f3}, cuts ${cut.cost.f3}")
+```
+
+![](assets/imaging_examples/retarget.png)
+
+On a synthetic line too slanted for a seam to follow (1.6 pixels sideways per row), taking 40 of 160
+columns out leaves the line's centre 1.17 px RMS from a straight fit after seam carving and 0.18 px
+after calligraphic cutting. `ImagingRetargetTest` measures it.
+
+### Steering a cut by hand
+
+Because the medial axis is an `FLine`, you can draw it yourself. `calligraphicCutAlong(axis,
+removeWidth)` removes one strip of any width, fractional included, centred on your curve. The curve
+is in the picture's pixel coordinates, y down, and runs top to bottom. Draw it over the picture
+with `drawFLines`, change a point, re-run, and the picture narrows along the new curve:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/retarget_steered.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val photo = imgFromFile("public/docs/assets/madp_tetra/bicycle.jpg", 3).scaleBy(0.6)
+
+// a hand-placed axis: down behind the seat post, through the crank, out across the kerb
+val axis = fline {
+    moveTo(150, 0)
+    cubicTo(140, 60, 175, 110, 165, 150)
+    lineTo(200, photo.height)
+}
+axis.color = Vec4(1f, 0.3f, 0.1f, 1f)
+
+val cut = photo.calligraphicCutAlong(axis, removeWidth = 40.0)
+
+showImgGrid(
+    "axis over the original" to photo.drawFLines([axis], thickness = 2.0),
+    "40 px removed along it" to cut.image,
+    columns = 2,
+    cellSide = 320,
+)
+```
+
+![](assets/imaging_examples/retarget_steered.png)
+
+Any `Img` can be cut this way, including a video frame or a render read back from the GPU. A
+medial axis from an automatic cut can be fed back in too: `cut.seams[0]` is an `FLine` like any
+other, ready to edit.
+
 ## Motion
 
 `opticalFlowLK(a, b, points)` is pyramidal Lucas–Kanade. Seed it with `goodFeaturesToTrack(...)`,
