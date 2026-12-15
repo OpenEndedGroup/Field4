@@ -84,15 +84,21 @@ operations:
 
           // per row, the darkness-weighted centre of the line, then RMS from the best straight fit
           fun straightness(img: Img): Double {
-              val centres = (0 until img.height).map { y ->
-                  val dark = (0 until img.width).map { x -> (0.6 - img.at(x, y)).coerceAtLeast(0.0) }
-                  dark.indices.sumOf { (it + 0.5) * dark[it] } / dark.sum()
-              }
+              val centres =
+                  (0 until img.height).map { y ->
+                      val dark = (0 until img.width).map { x -> (0.6 - img.at(x, y)).coerceAtLeast(0.0) }
+                      dark.indices.sumOf { (it + 0.5) * dark[it] } / dark.sum()
+                  }
               val ys = centres.indices.map { it.toDouble() }
               val my = ys.average()
               val mc = centres.average()
               val slope = ys.indices.sumOf { (ys[it] - my) * (centres[it] - mc) } / ys.sumOf { (it - my) * (it - my) }
-              return sqrt(ys.indices.sumOf { val e = centres[it] - mc - slope * (ys[it] - my); e * e } / ys.size)
+              return sqrt(
+                  ys.indices.sumOf {
+                      val e = centres[it] - mc - slope * (ys[it] - my)
+                      e * e
+                  } / ys.size,
+              )
           }
 
           val carved = line.seamCarve(120).image

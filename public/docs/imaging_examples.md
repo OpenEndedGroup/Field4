@@ -377,7 +377,7 @@ and can lose width without anyone noticing.
 Both return a `RetargetResult`: the narrowed `image`, and `seams`, the removed geometry as
 `FLine`s in the *original* picture's coordinates, so `drawFLines` can show where the width came from:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/retarget.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/retarget.png" scale="1.25" wait="2.0" capture="box" open-outputs="true" padding="20"}
 :::static
 val photo = imgFromFile("public/docs/assets/madp_tetra/bicycle.jpg", 3).scaleBy(0.6)
 val remove = 80 // pixels of width to take out
