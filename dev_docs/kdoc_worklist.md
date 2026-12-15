@@ -2,7 +2,7 @@
 <!-- Regenerate: ./gradlew generateCodebaseReference -->
 # KDoc worklist
 
-The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28400 of 46710 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
+The other half of the coverage column on [the codebase reference](../public/docs/reference/index.md): 28546 of 46856 public symbols in all JVM Kotlin packages in `src/jvmMain/kotlin` carry a KDoc summary, and this is what is missing, most valuable first.
 
 **2115 undocumented entry points** (types, top-level functions and values) and 15397 undocumented members. Overload families count once — documenting `pulseTrain` closes one gap, not six — and the members Kotlin generates for a `data class` are not counted at all.
 
@@ -195,7 +195,7 @@ Ranking is by payoff, from signals the generator already has: files that a worke
 | [pusht.kt](../src/jvmMain/kotlin/afield/ai/planning/pusht.kt) | Machine learning | pusht_planning | 0 | 16 | 41% |
 | [WaveformSurface.kt](../src/jvmMain/kotlin/afield/audio/analysis/waveform/WaveformSurface.kt) | Audio | waveform_morph | 0 | 16 | 36% |
 | [UncrossedLeapers.kt](../src/jvmMain/kotlin/afield/geometry/leaper/UncrossedLeapers.kt) | Graphics | knight_tour_workshop | 0 | 16 | 60% |
-| [FlatPlanning.kt](../src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt) | Math | flat_planning, agent_transcripts, ai4_tools | 0 | 16 | 70% |
+| [FlatPlanning.kt](../src/jvmMain/kotlin/afield/geometry/path/planning/FlatPlanning.kt) | Math | vehicle_dynamics | 0 | 16 | 70% |
 | [Engraving.kt](../src/jvmMain/kotlin/afield/geometry/terrain/Engraving.kt) | Graphics | engraved_atlas, holder_dither, watercolor | 0 | 16 | 67% |
 | [RtpMidiBox.kt](../src/jvmMain/kotlin/afield/io/midi/rtp/RtpMidiBox.kt) | Networking | rtp_midi | 0 | 16 | 45% |
 | [OscQueryServer.kt](../src/jvmMain/kotlin/afield/io/osc/query/OscQueryServer.kt) | Networking | oscquery | 0 | 16 | 44% |

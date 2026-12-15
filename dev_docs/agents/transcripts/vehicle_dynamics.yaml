@@ -649,9 +649,18 @@ operations:
               val rms = if (samples > 0) sqrt(sumSq / samples) else 0.0
               display(
                   "readout",
-                  car.speed.f1 + " m/s, " + follower.distanceAlong.f0 + " of " + follower.length.f0 +
-                      " m; off the plan by " + follower.distanceTo(car.x, car.y).f2 + " m, worst " + worst.f2 +
-                      " m, rms " + rms.f2 + " m",
+                  car.speed.f1 +
+                      " m/s, " +
+                      follower.distanceAlong.f0 +
+                      " of " +
+                      follower.length.f0 +
+                      " m; off the plan by " +
+                      follower.distanceTo(car.x, car.y).f2 +
+                      " m, worst " +
+                      worst.f2 +
+                      " m, rms " +
+                      rms.f2 +
+                      " m",
               )
           }
 
@@ -675,7 +684,15 @@ operations:
               }
               if (follower.finished && doneAt < 0) {
                   doneAt = now
-                  println("driven in " + car.time.f1 + " s; off the plan by at most " + worst.f2 + " m, rms " + sqrt(sumSq / samples).f2 + " m")
+                  println(
+                      "driven in " +
+                          car.time.f1 +
+                          " s; off the plan by at most " +
+                          worst.f2 +
+                          " m, rms " +
+                          sqrt(sumSq / samples).f2 +
+                          " m",
+                  )
               }
               if (doneAt > 0 && now - doneAt > 3.0) restart()
               view.record()

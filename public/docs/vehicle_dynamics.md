@@ -817,7 +817,9 @@ fun car(x: Double, y: Double, heading: Double) = fline {
     thickness = 1.5
 }
 val cars =
-    path.nodes.filterIndexed { i, _ -> i % 18 == 0 }.map { car(it.to.x.toDouble(), it.to.y.toDouble(), it.flatHeading!!) }
+    path.nodes
+        .filterIndexed { i, _ -> i % 18 == 0 }
+        .map { car(it.to.x.toDouble(), it.to.y.toDouble(), it.flatHeading!!) }
 
 squiggle.apply {
     color = vec(1.0, 1.0, 1.0, 0.25)
@@ -842,7 +844,7 @@ position with a random heading and speed, steers to it from whichever of the eig
 reaches it most cheaply without hitting anything, and tries to steer from every new node to the goal.
 With a fixed `seed` it gives the same plan every time.
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/vehicle_dynamics/flat_plan.png" wait="3.0" capture="box" open-outputs="true" padding="20" timeout="300" name="vehicle-dynamics-flat-plan" embed=true trim="true" alt="A square room with three grey walls making a zigzag. A faint blue scribble of tree edges fills the free space; a bright blue path starts at the bottom left heading up, swings right over the first wall, down and under the middle wall, up past the third wall and ends at the top right heading up, with orange car outlines along it."}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/vehicle_dynamics/flat_plan.png" wait="3.0" capture="box" open-outputs="true" padding="20" timeout="300" name="vehicle-dynamics-flat-plan" embed=true alt="A square room with three grey walls making a zigzag. A faint blue scribble of tree edges fills the free space; a bright blue path starts at the bottom left heading up, swings right over the first wall, down and under the middle wall, up past the third wall and ends at the top right heading up, with orange car outlines along it."}
 import afield.geometry.path.planning.*
 
 // A 10 x 10 room with three walls; the car is 0.3 wide, so walls are grown by that.
@@ -910,9 +912,12 @@ val cars = (0..24).map { view(car(plan.stateAt(plan.duration * it / 24))) }
 lines(room, *solid.toTypedArray(), tree, path, *cars.toTypedArray(), w = 560.0, h = 560.0, fitToSize = true)
 ```
 
-It finds a path of 7 legs and 34.9 s. The faint tangle is every steering the tree kept. Each leg ends
-in a state the RRT sampled, with a matching heading, speed and curvature on both sides, so the
-path is smooth all the way and the cars point along it without being told how.
+It finds a path of 5 legs and 24.8 s. The faint tangle is every steering the tree kept. Once the
+RRT reaches the goal, `planFlat` shortcuts the path: from each waypoint it steers straight to the
+furthest later waypoint it can reach without a collision, if that is cheaper than the legs in
+between. That removes the detours and small loops a tree leaves where it joined two poorly matched
+samples. Each remaining leg ends in a state with a matching heading, speed and curvature on both
+sides, so the path is smooth all the way and the cars point along it without being told how.
 
 ### 4. Where it breaks: at rest
 
@@ -1149,9 +1154,18 @@ fun draw() {
     val rms = if (samples > 0) sqrt(sumSq / samples) else 0.0
     display(
         "readout",
-        car.speed.f1 + " m/s, " + follower.distanceAlong.f0 + " of " + follower.length.f0 +
-            " m; off the plan by " + follower.distanceTo(car.x, car.y).f2 + " m, worst " + worst.f2 +
-            " m, rms " + rms.f2 + " m",
+        car.speed.f1 +
+            " m/s, " +
+            follower.distanceAlong.f0 +
+            " of " +
+            follower.length.f0 +
+            " m; off the plan by " +
+            follower.distanceTo(car.x, car.y).f2 +
+            " m, worst " +
+            worst.f2 +
+            " m, rms " +
+            rms.f2 +
+            " m",
     )
 }
 
@@ -1175,7 +1189,15 @@ loop {
     }
     if (follower.finished && doneAt < 0) {
         doneAt = now
-        println("driven in " + car.time.f1 + " s; off the plan by at most " + worst.f2 + " m, rms " + sqrt(sumSq / samples).f2 + " m")
+        println(
+            "driven in " +
+                car.time.f1 +
+                " s; off the plan by at most " +
+                worst.f2 +
+                " m, rms " +
+                sqrt(sumSq / samples).f2 +
+                " m",
+        )
     }
     if (doneAt > 0 && now - doneAt > 3.0) restart()
     view.record()
