@@ -242,6 +242,11 @@ uv run --project . --group backdoor python tools/field_backdoor.py --json --port
 - **Captures.** Use `--with-playwright` *before* the run that creates output DOM, and
   `editor-open <box> --property code` before a run whose inline visualizers you will capture;
   check `captureWarnings`. Inspect the actual PNG/MP4 (`clip` is in CSS pixels).
+- **A document's own tools.** `tools` lists the AI tools a document's boxes registered (`aiTool`,
+  `registerLookTools`, `registerStudyTools`), and `tool <Name> --args '<json>'` calls one. MCP
+  serves the same tools as `field_*`. Check for one before writing a macro that runs Kotlin.
+- **Native windows.** `native-screenshot --window "<title part>"` captures the next presented frame
+  of a renderer window; `--crop x,y,w,h` gives a 1:1 region of a large one. Prefer it to an X11 grab.
 - **JVM entrypoints.** Use `run-jvm-main <entrypoint>` (or `run_field_tests.py --id`), never a
   hand-built `java` line; `AgentJvmMainLauncher` refuses to start without `requiredAgentJvmArgs()`.
 - **External browsers** use the HTTP mirror: `http://localhost:19477/index.html?file=<doc>` for 9477.

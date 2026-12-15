@@ -76,4 +76,29 @@ class NativeCaptureTargetTest {
             ), "child")
         }
     }
+
+    @Test
+    fun aMissFromABoxThatOnlyFindsTheWindowByNameSaysWhichBoxHoldsIt() {
+        // psw_five: the wall window lives on `window`; `psw-five-wall` reaches it with root.named(...),
+        // so it is neither the holder nor its child, and --uid psw-five-wall found nothing.
+        val boxes = mapOf(
+            "psw-five-wall" to NativeCaptureBox(emptyList(), emptyList<String>(), "PSW Five wall"),
+            "d69d" to NativeCaptureBox(emptyList(), listOf("PSW Five · wall"), "window"),
+        )
+        val error = assertFailsWith<IllegalStateException> { resolveNativeCaptureTarget(boxes, "psw-five-wall") }
+        assertTrue(error.message!!.contains("window [d69d]: \"PSW Five · wall\""), error.message)
+        assertTrue(error.message!!.contains("--window"), error.message)
+    }
+
+    @Test
+    fun aWindowCanBeNamedByPartOfItsTitle() {
+        val boxes = mapOf(
+            "window" to NativeCaptureBox(emptyList(), listOf("PSW Five · wall", "PSW Five · wall")),
+            "debug" to NativeCaptureBox(emptyList(), listOf("Debug")),
+        )
+        assertEquals("PSW Five · wall", resolveNativeCaptureByTitle(boxes, "five · WALL") { it })
+        val none = assertFailsWith<NativeCaptureTargetException> { resolveNativeCaptureByTitle(boxes, "left eye") { it } }
+        assertTrue(none.message!!.contains("\"Debug\""), "a miss lists the open windows: ${none.message}")
+        assertFailsWith<IllegalArgumentException> { resolveNativeCaptureByTitle(boxes, "") { it } }
+    }
 }
