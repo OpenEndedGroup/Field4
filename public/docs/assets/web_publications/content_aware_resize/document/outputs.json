@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-15T17:40:30.279Z",
+  "documentName": "content_aware_resize",
+  "outputs": [
+    {
+      "uid": "retarget_line",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 532,
+      "height": 150,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "retarget_width",
+      "channel": "width",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "svg"
+      ],
+      "width": 473,
+      "height": 54,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "retarget_width",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 820,
+      "height": 466,
+      "path": "outputs/2.html"
+    },
+    {
+      "uid": "retarget_steer",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 554,
+      "height": 242,
+      "path": "outputs/3.html"
+    }
+  ]
+}

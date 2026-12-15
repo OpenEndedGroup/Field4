@@ -1277,6 +1277,32 @@
         "public/docs/assets/agent_transcripts/confluence_grid/metadata.edn": "99fa2769b4de4dfac915a5f0b8fcd433752066dfe09cf1dd38f6187bf8ff5c66"
       }
     },
+    "assets/agent_transcripts/content_aware_resize/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-15T17:40:30.279Z",
+      "channels": 4,
+      "file": "assets/web_publications/content_aware_resize/document/metadata.edn",
+      "files": {
+        "assets/web_publications/content_aware_resize/document/metadata.edn": "f1ed8c35a91fbf033c7fe5ecef98cfd9edb8895719a8a7c63103ca3537e54e45",
+        "assets/web_publications/content_aware_resize/document/outputs.json": "8ba235d2d05f673fe6ea5a0857bf3efb21727a4e600728bceddc19a71fd50303",
+        "assets/web_publications/content_aware_resize/outputs/0.html": "30ad267675236152fd8fddf6f4492e54b66a09753d0b15d5eb36fc0939df38ca",
+        "assets/web_publications/content_aware_resize/outputs/1.html": "ab40f92861d3b586a9558b41baf18908f36bc7791bdef8cf2f5de602fcc17fea",
+        "assets/web_publications/content_aware_resize/outputs/2.html": "8a2958a7f509e2367ace2d0a04affc1c529e608c02b22e5d8ceb4a2663cb5b52",
+        "assets/web_publications/content_aware_resize/outputs/3.html": "e4189e0ef54a579557763227bb9998c716788aae5021f79d3c60106d5d478166"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/content_aware_resize/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/content_aware_resize.yaml": "5db92aa4acd530d0d463665427a4a2c1c4cf0f136ee56e5098d41675ab6f472e",
+        "public/docs/assets/agent_transcripts/content_aware_resize/guides/imaging_examples-content-aware-resizing-seam-carving-and-calligraphic-cutting.md": "ab2f3ca6ecb47ee5575073b27563e068bcc042c1e9d9f73cb244b528839f218f",
+        "public/docs/assets/agent_transcripts/content_aware_resize/metadata.edn": "33806b0c29e8b91f3e4c645e9f384ce268b29ab313c98751f9e5fbf836314cb6",
+        "public/docs/assets/agent_transcripts/content_aware_resize/retarget_line_code_.kt": "cde96d1c4499af4ddc98497d72bf38d4a398c6903dc3f576d50defb7f102b056",
+        "public/docs/assets/agent_transcripts/content_aware_resize/retarget_steer_code_.kt": "f2a03c24da281628697c9bff54e02c13e017a36af6bb918a5e8fe9d44bd2b95a",
+        "public/docs/assets/agent_transcripts/content_aware_resize/retarget_width_code_.kt": "2d6da06a30df8d00b8740b4bfc8b5f0e3c7829e427020c720e7e8648388d07ea"
+      }
+    },
     "assets/agent_transcripts/contour_trees_explorer/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-11-29T22:49:19.513Z",
@@ -1400,6 +1426,31 @@
         "public/docs/assets/agent_transcripts/controls_surface/metadata.edn": "31ceb7c9ae928c5afdb1207786bcad060e03977af6d366203bf1dc583d4c8672",
         "public/docs/assets/agent_transcripts/controls_surface/rerender_code_.kt": "a6e124793ea68ed4fe2b8140698612aa29c368ac2b5fdf209a839e9bd555bd38",
         "public/docs/assets/agent_transcripts/controls_surface/surface_code_.kt": "b55f4649fa717d2f33e9f2f881f4eb33df4ae18f58ffeb6f87160ea3d6145ef5"
+      }
+    },
+    "assets/agent_transcripts/cosserat_rod_contact/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-15T17:40:19.342Z",
+      "channels": 4,
+      "file": "assets/web_publications/cosserat_rod_contact/document/metadata.edn",
+      "files": {
+        "assets/web_publications/cosserat_rod_contact/document/metadata.edn": "bdca583c648425834700d0808b9a1b1046d582dbd9ca2bd18b429460d44def0b",
+        "assets/web_publications/cosserat_rod_contact/document/outputs.json": "566ee0748691f142cbe6645b4b8b0660f60bd270e9a9e284aadf91cd0ebd4102",
+        "assets/web_publications/cosserat_rod_contact/outputs/0.html": "507ff2037dcb0316d6ac65056061f96d685e2a5ae5d82a044c262d96e6346e97",
+        "assets/web_publications/cosserat_rod_contact/outputs/1.html": "43398340c9458d13ed7444dbbd8c1e95a1e7ad7448b134906947c8f20da5d92f",
+        "assets/web_publications/cosserat_rod_contact/outputs/2.html": "02c906e2fda852fda7b0589970b38bbab14ebe52a3bd07ebffce45dc697431db",
+        "assets/web_publications/cosserat_rod_contact/outputs/3.html": "a14279db0188d147b623e06d4226205026632c4217915397c24fb3e1d110d891"
+      },
+      "kinds": [
+        "svg"
+      ],
+      "outputs": "assets/web_publications/cosserat_rod_contact/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/cosserat_rod_contact.yaml": "1d169f43c705935e936feed24defd322a7138ea3f4a3ff06b09e0b1838d91e88",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/dropped_rod_code_.kt": "4f6317184b9f0b560daad288f611eefbe625bf8d3a0cad8ce30b77bf982d32e7",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/guides/physics.md": "94936ec0c55aca97d7388ae565cf45918ed17b63dcd4812eec02f3639b5294a2",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/metadata.edn": "93be0a19ad46c512a9779f2c7ac2e59c85a6d22b3d3b1381d56dd3d648f1c91d",
+        "public/docs/assets/agent_transcripts/cosserat_rod_contact/tendon_arm_code_.kt": "3dfaaf7aff24e953c411cbd5154ab819c89b8100ce87597bcdd7f8768f9cab05"
       }
     },
     "assets/agent_transcripts/cuda_particles/metadata.edn": {
