@@ -592,6 +592,17 @@ other particles**, wires the four slots, pins what `pinned` selects, registers t
 hands back a handle that speaks grid coordinates: `cloth[col, row]` is a particle index, `position`,
 `pin`, `teleport`, `grabNearest` and `lines()` all address the grid rather than the flat arrays.
 
+A cloth can take its steps two ways. By default `step` uses the Verlet constraint solve described
+here: constraints are projected back to length `iterations` times per step, it shares the
+simulation with any other particles, and colliders push the sheet out after the solve. It is the
+cheap choice. `cloth.useImplicit(colliders...)` switches the same cloth to implicit Euler, where
+each step minimises one energy holding the springs, the colliders and friction, and how far the
+step is from converged can be read off as a number. Choose it when a sheet must drape on a
+surface and stay there without sliding off. It costs more per step and moves only the cloth's own
+particles while it is on.
+[A `Cloth` stepped by implicit Euler](#a-cloth-stepped-by-implicit-euler) shows the switch, after
+[Implicit cloth](#implicit-cloth-one-step-as-a-minimisation) explains the energy and its solvers.
+
 Three rules follow from that shape.
 
 **One constraint set per simulation, not per cloth.** The solver walks `0 until state.size` and
