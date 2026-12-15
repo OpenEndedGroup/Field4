@@ -502,6 +502,7 @@ class MeshModule(val parameters: Parameters) : Renderable {
                     .sType(VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO)
                     .viewportCount(dynamicViewportCount)
                     .scissorCount(dynamicViewportCount)
+                vp.attachSwizzles(parameters, stack)
 
                 val rs = VkPipelineRasterizationStateCreateInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO)
