@@ -165,7 +165,7 @@ lines(squiggle, path, *cars.toTypedArray(), w = 900.0, h = 330.0, fitToSize = tr
 ```
 
 The coordinates are in pixels, so the price of time is in pixels too, hence `rho = 20000.0`. The
-13 legs take 11.7 s and the speed stays between 46 and 60 px/s.
+14 legs take 12.5 s and the speed stays between 46 and 60 px/s.
 
 ## 3. A plan around walls
 
@@ -221,7 +221,9 @@ lines(room, *solid.toTypedArray(), tree, path, *cars.toTypedArray(), w = 560.0, 
 
 It finds a path of 7 legs and 34.9 s. The faint tangle is every steering the tree kept. Each leg ends
 in a state the RRT sampled, with a matching heading, speed and curvature on both sides, so the
-path is smooth all the way and the cars point along it without being told how.
+path is smooth all the way and the cars point along it without being told how. The small loop above
+the first wall is where the tree joined two sampled states whose speeds and headings were a poor
+match; the plan keeps it because the RRT never revisits an edge once it is in the tree.
 
 ## 4. Where it breaks: at rest
 
@@ -318,11 +320,11 @@ fun replan() {
     markdown("plan", "**r = $order, rho = ${rho.f2}**: " + (if (plan.found) "${plan.path.size} legs, ${plan.duration.f1} s, top speed ${top.f2}" else "no path in ${plan.iterations} samples"))
 }
 
-slider("r (derivatives matched + 1)", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
+slider("r", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
     order = it.toInt()
     replan()
 }
-slider("rho (price of time)", min = 0.05, max = 10.0, step = 0.05, initialValue = 1.0, channel = "rho") {
+slider("rho", min = 0.05, max = 10.0, step = 0.05, initialValue = 1.0, channel = "rho") {
     rho = it
     replan()
 }

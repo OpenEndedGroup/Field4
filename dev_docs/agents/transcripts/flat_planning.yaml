@@ -169,11 +169,11 @@ operations:
               markdown("plan", "**r = $order, rho = ${rho.f2}**: " + (if (plan.found) "${plan.path.size} legs, ${plan.duration.f1} s, top speed ${top.f2}" else "no path in ${plan.iterations} samples"))
           }
 
-          slider("r (derivatives matched + 1)", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
+          slider("r", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
               order = it.toInt()
               replan()
           }
-          slider("rho (price of time)", min = 0.05, max = 10.0, step = 0.05, initialValue = 1.0, channel = "rho") {
+          slider("rho", min = 0.05, max = 10.0, step = 0.05, initialValue = 1.0, channel = "rho") {
               rho = it
               replan()
           }
