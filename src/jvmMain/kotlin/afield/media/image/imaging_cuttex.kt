@@ -61,10 +61,12 @@ const val CUTTEX_STRIDE = 11
  * @property iterations Adam steps.
  * @property cuts `false` drops the cut lines (the HKTex-like baseline).
  * @property heights `true` also learns the virtual heights. Off by default: on the hard-edged
- *   test card they cost PSNR rather than gaining it (see `CutTexTest` and `dev_docs/CUTTEX.md`).
+ *   test card they cost 3.8 dB of PSNR for 0.5 dB in the edge band (see `CutTexTest` and `dev_docs/CUTTEX.md`).
  * @property tauStart cut softness in pixels at the first step.
  * @property tauEnd cut softness at the last step, and the one [CutTexFit.render] uses.
- * @property learningRate a global multiplier on the per-parameter step sizes.
+ * @property learningRate a global multiplier on the per-parameter step sizes. 0.25 was the best of
+ *   1, 0.5, 0.25 and 0.1 for both the cut and the no-cut fit on the test card; at 1 the no-cut fit
+ *   diverges after about 200 steps.
  * @property seed jitter seed; the fit is deterministic given it.
  */
 data class CutTexOptions(
@@ -74,7 +76,7 @@ data class CutTexOptions(
     val heights: Boolean = false,
     val tauStart: Double = 1.5,
     val tauEnd: Double = 0.25,
-    val learningRate: Double = 1.0,
+    val learningRate: Double = 0.25,
     val seed: Int = 1,
 )
 
@@ -109,14 +111,15 @@ class CutTexFit(
     }
 
     /**
-     * Every kernel as FLines in reference pixel coordinates: its one-sigma ellipse in the kernel's
+     * Every kernel as FLines in the coordinates [Img.drawFLines] expects (pixel centres on
+     * integers, so half a pixel left and up of the fit's own pixel-corner coordinates): its one-sigma ellipse in the kernel's
      * colour and, when cuts are on, the part of its cut line inside two sigma, in white.
      */
     fun kernelFLines(): List<FLine> {
         val out = ArrayList<FLine>()
         for (k in 0 until kernelCount) {
             val b = k * CUTTEX_STRIDE
-            val cx = params[b]; val cy = params[b + 1]
+            val cx = params[b] - 0.5; val cy = params[b + 1] - 0.5
             val sx = exp(params[b + 2]); val sy = exp(params[b + 3]); val th = params[b + 4]
             val ct = cos(th); val st = sin(th)
             val pts = (0..32).map { i ->
