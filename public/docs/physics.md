@@ -899,6 +899,138 @@ stability ceiling: at 3600 the 64-node rope no longer settles. For a long rope t
 length, use fewer, longer segments. For a given rope length the stretch falls with the square of
 the spacing.
 
+## `CosseratRod`
+
+A `Strand` is a chain of particles, so it can stretch, swing and fold, but it has no twist and no
+material: its stiffness is a solver setting, not a Young's modulus. `CosseratRod` is the elastic
+rod. You give it a length, a radius and a material, and it bends, twists and stretches the way a
+rod of that rubber or steel would, and it falls onto things, slides with friction, and can be
+pulled into a curve by a cable.
+
+A rod is described by its **strain** rather than by points. Along its length it has a curvature
+about each of two axes, a twist, and a stretch (and, if you ask for them, two shears), and each of
+these is a smooth polynomial along the rod. A rod with four strains at `degree = 4` has 16 numbers
+in all, and the shape is integrated exactly from them, so a bend of a whole turn costs no more
+than a bend of a degree. This is the Geometric Variable Strain model, and the contact follows
+*Contact Mechanics of Highly Deformable and Dynamic Robots via Strain-Based Modeling*
+([arXiv:2612.15202](https://arxiv.org/abs/2612.15202), CC BY 4.0).
+
+The two rods below run in real time at `h = 1/240`. On the left a soft rubber rod, free at both
+ends, falls onto a ball and the ground. On the right a stiffer rod is clamped upright with a cable
+down each side, and the two cables are shortened in turn:
+
+```diffstatic_runner {data-lang=kotlin video="assets/physics/cosserat_rod.mp4" capture="box" open-outputs="true" wait-output="true" wait-output-kind="display" execution="launch" duration="10" fps="24" timeout="300" w="1140" h="470" embed=true name="physics-cosserat-rod" alt="Left: a rubber rod falls tilted onto a ball, bends over it, slides off one side and comes to rest lying on the ground. Right: an upright rod with a cable on each side curls left and then right as the cables are shortened in turn."}
+:::static
+import afield.simulation.physics.*
+
+// A soft rod, free at both ends, dropped onto a ball and the ground.
+val dropped = CosseratRod(
+    length = 0.6, radius = 0.01, youngsModulus = 2e6, segments = 24, degree = 4, clamped = false,
+    basePosition = vec(-0.25, 0.45, 0), baseDirection = vec(1, -0.25, 0),
+)
+dropped.obstacles += CosseratRod.Obstacle.ground()
+dropped.obstacles += CosseratRod.Obstacle.ball(0.1, 0.12, 0, 0.12)
+dropped.damping = 0.002
+
+// An arm clamped upright, with a cable down each side.
+val arm = CosseratRod(length = 0.4, radius = 0.01, youngsModulus = 1e7, segments = 20, degree = 4, baseDirection = vec(0, 1, 0))
+val left = arm.addTendon(offsetY = 0.008)
+val right = arm.addTendon(offsetY = -0.008)
+arm.tendonStiffness = 1e6
+arm.damping = 0.01
+
+val ground = FLine().moveTo(-0.6, 0.0).lineTo(0.6, 0.0)
+val ball = FLine().circle(0.1, 0.12, 0.12).also { it.color = vec(0.74, 0.82, 0.94, 0.8) }
+val clock = AnimationClock.nowSeconds()
+var simulated = 0.0
+loop {
+    val now = AnimationClock.nowSeconds() - clock
+    var catchUp = 0
+    while (simulated < now && catchUp++ < 8) {
+        // Each cable is shortened in turn by up to 2 cm, half a cycle each.
+        val s = sin(simulated * 1.6)
+        left.targetLength = arm.length - 0.02 * maxOf(0.0, s)
+        right.targetLength = arm.length - 0.02 * maxOf(0.0, -s)
+        dropped.step()
+        arm.step()
+        simulated += dropped.h
+    }
+    simulated = maxOf(simulated, now - 0.1)
+
+    val cables = listOf(left.line(), right.line()).onEach { it.color = vec(1.0, 0.55, 0.2, 1.0) }
+    showPlaneGrid(
+        "dropped onto a ball\nt = ${simulated.f2} s · kinetic energy ${(dropped.kineticEnergy() * 1000).f2} mJ" to
+            listOf(ground, ball) + dropped.lines().onEach { it.thickness = 4.0 },
+        "driven by two cables\nleft cable ${(left.length() * 100).f2} cm of ${(left.targetLength * 100).f2} cm" to
+            listOf(ground) + arm.lines().onEach { it.thickness = 4.0 } + cables,
+        columns = 2,
+        cellWidth = 540,
+        cellHeight = 360,
+        window = Rect(-0.6, -0.05, 1.2, 0.8),
+        yUp = true,
+    )
+}
+```
+
+The rod reaches the ball tip first, bends over it, slides down its side under friction and settles
+on the ground with its spheres sitting a fraction of a millimetre deep. The arm curls toward
+whichever cable is short, because a cable only pulls: the slack one has nothing to do.
+
+### Building a rod
+
+The constructor takes the geometry, the material and the modes:
+
+- `length`, `radius` (metres), `youngsModulus` (pascals), `poissonRatio` and `density` (kg/m³)
+  set the section stiffnesses: bending `EI`, twist `GJ`, stretch `EA`.
+- `modes` lists the strains that are free to change, from `Mode.TWIST`, `BEND_Y`, `BEND_Z`,
+  `STRETCH`, `SHEAR_Y` and `SHEAR_Z`. The default is the first four. `degree` is the number of
+  polynomials per mode: `1` is constant strain along the rod, and a hanging cantilever, whose
+  curvature is quadratic, is exact from `3`.
+- `segments` is how finely the shape is integrated and how many contact spheres the rod has
+  (`segments + 1`, one at each node). It does not add unknowns.
+- `clamped = true` holds the base still at `basePosition`, pointing along `baseDirection`; with
+  `clamped = false` the base is free and the whole rod can fly.
+
+`rod.step()` advances by `rod.h` seconds (default `1/240`) and `rod.advance(seconds)` by many steps.
+`rod.solveStatic()` jumps a clamped rod straight to rest. `lines()` draws the centreline, and
+`sectionTicks()` draws a short tick across each section so that twist shows. `tip()`,
+`kineticEnergy()`, `potentialEnergy()` and `penetration()` are the readouts.
+
+### Contact, friction and cables
+
+`rod.obstacles` takes `Obstacle.ground(height)`, `Obstacle.ball(x, y, z, radius)` and
+`Obstacle.Plane(point, normal)`. Each node is a sphere of the rod's radius, and a sphere that
+enters an obstacle is pushed out by a spring of `contactStiffness`. The default sinks a resting
+node by `radius / 2000`. Raising it sinks less and costs nothing in stability, since every step is
+solved implicitly. `friction` is a Coulomb coefficient; below a slip of `frictionSmoothing × h`
+metres a step the rod creeps rather than sticks outright. `selfContact` (on by default) keeps
+nodes further apart along the rod than their own size out of each other, so a curled rod does not
+pass through itself.
+
+`rod.addTendon(offsetY, offsetZ)` threads a cable through every cross-section at that offset from
+the centreline. Set its `targetLength` below `length()` and the rod bends until the cable is that
+long; `tendonStiffness` is how stiff the cable is.
+
+### How well it matches a real rod
+
+The unit tests check the rod against beam theory. A steel-stiff cantilever of 0.5 m sags under its
+own weight to within 0.03% of the Euler–Bernoulli `wL⁴ / 8EI`. Halving `segments` multiplies the
+shape error by 16, which is what fourth-order integration should do. A rod swinging freely never
+gains energy in a step. It loses a little each step, at a rate proportional to `h`: 6% over half a
+second at `h = 1/400` for a rod swinging seven times a second, 3% at `1/800`. Use `damping` for the
+damping of the material and a smaller `h` when the swing has to last. A rod dropped on the ground
+comes to rest with every sphere less than a thousandth of the radius deep.
+
+??? aside "How a step is solved"
+    A step is backward Euler written as a minimisation over the strain amplitudes, as
+    [implicit cloth](#implicit-cloth-one-step-as-a-minimisation) does for particles: inertia of
+    four mass points per section (placed so that they carry the disc's rotational inertia too),
+    elastic energy `½ qᵀKq`, gravity, contact and friction penalties, and cable overrun. Gauss–Newton
+    with a central-difference Jacobian and a backtracking line search solves it. Friction uses the
+    normal forces of the previous solve and re-solves once with the new ones. The shape is
+    integrated with a fourth-order Magnus step through the SE(3) exponential on each segment.
+    Method from arXiv:2612.15202; no SoRoSim code is used.
+
 ---
 
 ## The debug view draws what the solver holds

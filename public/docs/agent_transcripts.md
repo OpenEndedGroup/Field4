@@ -874,6 +874,16 @@ fast as it rises.
 
 [Open →](offline.html?file=assets/agent_transcripts/slinky_escalator/metadata.edn)
 
+### cosserat_rod_contact
+
+**Elastic rods with contact and cables.** Two [`CosseratRod`](physics.md#cosseratrod) boxes. In the
+first a rubber rod, free at both ends, falls onto a ball and the ground and slides off with
+friction; sliders set its Young's modulus, the friction and the drop height, and a button drops it
+again. In the second a rod clamped upright curls left and right as a cable down each side is
+shortened in turn, with a slider for how far the cables pull.
+
+[Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
+
 ### simdverlet_world
 
 The world the cloth above hangs in: colliders, tearing and wind, plus a rope
