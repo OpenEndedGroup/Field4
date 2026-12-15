@@ -20,9 +20,10 @@ import kotlin.math.*
  * The car looks for its place on the path only a short way ahead of where it last was, so a path
  * that crosses itself is followed in order. [finished] is set, and the car braked to a stop, once it
  * passes the end.
+ *
+ * @param path the path to follow, in the car's world metres.
  */
 class PathFollower(
-    /** The path to follow, in the car's world metres. */
     path: FLine,
     /** Look-ahead distance at rest, m. */
     var lookahead: Double = 2.5,
