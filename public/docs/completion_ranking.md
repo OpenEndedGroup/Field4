@@ -2,8 +2,7 @@
 
 What makes one completion appear above another? If you're writing a class and want its useful
 members to show up early, or you're changing Field's completion code, this page explains how the
-ordering works and how a class can influence it. The documentation card beside the list, and the
-links you can follow from it, are covered in [Browsing code from the completion panel](completion_doc_browser.md).
+ordering works and how a class can influence it.
 
 The server gathers candidates, and the browser ranks them. The server sends up to 1200 candidates;
 its ordering is a last-resort tie-break (see [the authority order](#the-authority-order)). The
@@ -131,9 +130,9 @@ to first.
 
 ### Completing inside a string
 
-Inside a Kotlin string, completion uses paths or choices supplied for that parameter. For
-example, complete the argument to `Rhino3dm.load("…")` to see `.3dm` files. Selecting a
-folder opens its contents. See [Completing a path as you type](files_and_paths.md#completing-a-path-as-you-type).
+Try completion between the quotes in `Rhino3dm.load("…")`. A string parameter can supply its
+own choices, so here you'll see `.3dm` files. Choose a folder to see what's inside.
+See [Completing a path as you type](files_and_paths.md#completing-a-path-as-you-type).
 
 ## Seeing it
 
@@ -417,4 +416,5 @@ In rough order of how often each turns out to be the answer:
 
 ## See also
 
-See [Browsing code from the completion panel](completion_doc_browser.md) to inspect a suggestion in the editor.
+The card beside a suggestion lets you read its documentation and follow links to related code.
+See [Browsing code from the completion panel](completion_doc_browser.md).
