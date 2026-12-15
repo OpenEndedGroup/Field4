@@ -2199,13 +2199,13 @@ That a [`ParticleSketch`](simulation.md#particlesketch-kt-particlesketch) step o
 
 ### PhysarumGpuSmoke { #physarumgpusmoke-kt-physarumgpusmoke }
 
-[<code class="highlight"><span class="k">object</span> <span class="nc">PhysarumGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L45)
+[<code class="highlight"><span class="k">object</span> <span class="nc">PhysarumGpuSmoke</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L50)
 
 Runs [`ShaderPhysarumSystem`](alife.md#alife-physarum-gpu-kt-shaderphysarumsystem) (a million agents on a 1024x1024 [`TrailField`](alife.md#alife-trail-kt-trailfield)) on a real renderer and reads its trail back as floats, so the GPU network is measured the way `alife_examples.md` §7 measures the CPU one: `topShare(0.05)` of the sensing population against the same population turning at random. Also checks [`TrailField`](alife.md#alife-trail-kt-trailfield) on its own: a held channel keeps a deposit, a decaying one halves in its half-life, and `clear()` empties it.
 
 | Declaration | Summary |
 | --- | --- |
-| <a id="physarumgpusmoke-kt--physarumgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L50) |  |
+| <a id="physarumgpusmoke-kt--physarumgpusmoke--main"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">main</span><span class="p">(</span><span class="n">args</span><span class="p">:</span> <span class="nc">Array</span><span class="p">&lt;</span><span class="nc">String</span><span class="p">&gt;</span><span class="p">)</span></code>](source/jvmMain/afield/examples/four/PhysarumGpuSmoke/#L55) |  |
 
 ## PhysarumNetworkGpuSmoke.kt { #physarumnetworkgpusmoke-kt }
 

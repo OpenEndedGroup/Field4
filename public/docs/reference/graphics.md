@@ -4,7 +4,7 @@
 
 Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side.
 
-506 source file(s), 12253 public symbol(s), 7949 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
+506 source file(s), 12254 public symbol(s), 7950 of them carrying KDoc. Everything below is the documentation that lives beside the code — the same text the [completion documentation panel](../completion_doc_browser.md) shows in the editor. A blank summary means the declaration has no KDoc yet, not that this page dropped it.
 
 <div class="codebase-reference" markdown>
 
@@ -25697,6 +25697,7 @@ device has gone.
 | Declaration | Summary |
 | --- | --- |
 | <a id="ownedmodules-kt--owngpuresources"></a>[<code class="highlight"><span class="k">fun</span> <span class="nf">ownGpuResources</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">collection</span><span class="p">:</span> <span class="nc">AutoDisposer</span><span class="p">.</span><span class="nc">Collection</span><span class="p">)</span><span class="p">:</span> <span class="nc">Ownership</span></code>](source/jvmMain/afield/graphics/vulkan/targets/OwnedModules/#L117) | Keyed ownership for the GPU memory a simulation allocates — its buffers, images, views and samplers — so that re-running the box that builds it gives the old allocation back. |
+| [<code class="highlight"><span class="k">fun</span> <span class="nf">ownGpuResources</span><span class="p">(</span><span class="n">renderer</span><span class="p">:</span> <span class="nc">Renderer</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nc">String</span><span class="p">,</span> <span class="n">resources</span><span class="p">:</span> <span class="nc">AutoCloseable</span><span class="p">)</span><span class="p">:</span> <span class="nc">Ownership</span></code>](source/jvmMain/afield/graphics/vulkan/targets/OwnedModules/#L149) | The same keyed ownership for a simulation that already knows how to release itself: `resources` is closed when another build claims `key` on `renderer`, when the box that built it is deleted, or when the renderer is disposed — and not when the box merely runs again or stops, so one kept with `once { }` survives re-runs. `resources` must defer whatever the GPU may still be using (through [`Renderer.cleanup`](graphics.md#renderer-kt--renderer--cleanup)) itself. Returns the ownership; closing it closes `resources` at once. |
 
 ## PackedPixels.kt { #packedpixels-kt }
 

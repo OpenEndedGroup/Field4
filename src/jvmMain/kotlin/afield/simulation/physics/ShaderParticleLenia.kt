@@ -14,6 +14,8 @@ import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.FrameBufferGroup
 import afield.graphics.vulkan.buffers.buffer
 import afield.graphics.vulkan.device.CommandBuffer
+import afield.graphics.vulkan.targets.ownGpuResources
+import afield.graphics.vulkan.util.AutoDisposer
 import afield.graphics.vulkan.util.GpuNeighbourGrid
 import afield.math.linalg.Rectanglef
 import afield.math.linalg.Vector2f
@@ -82,18 +84,27 @@ class ShaderParticleLenia(
     /** World point at the window's centre, for the draw pass; a lambda, so it can follow something. */
     var viewCenter: () -> Vector2f = { Vector2f(0f, 0f) }
 
+    // Before the first allocation, so building it again under the same name gives all of it back.
+    private val gpuCollection = AutoDisposer.beginCollecting()
+
     /** Per particle: position (2), velocity (2), U, E, and two spare floats. */
     val particles: FrameBufferGroup = buffer(name = "${name}Particles") {
         size = count.toLong() * STRIDE_FLOATS * 4L
         storage(); addressable(); hosted(); dest()
     }.toBuffer(renderer)
 
-    private var forceModule: ComputeModulePointer? = null
-    private var integrateModule: ComputeModulePointer? = null
+    // Built here rather than at install, so the collection sees them and a rebuild releases them.
+    private val forceModule: ComputeModulePointer =
+        ComputeModule(parameters(renderer) { name = "${this@ShaderParticleLenia.name}-force"; compute = FORCE_SHADER(grid) }).pointer()
+    private val integrateModule: ComputeModulePointer =
+        ComputeModule(parameters(renderer) { name = "${this@ShaderParticleLenia.name}-integrate"; compute = INTEGRATE_SHADER }).pointer()
     private var drawModule: afield.graphics.render.ModulePointer? = null
 
     init {
-        require(count in 1..grid.capacity) { "count $count is outside the grid's 1..${grid.capacity}" }
+        try {
+            require(count in 1..grid.capacity) { "count $count is outside the grid's 1..${grid.capacity}" }
+            ownGpuResources(renderer, "particle-lenia:$name", gpuCollection)
+        } catch (t: Throwable) { gpuCollection.finish(); throw t }
     }
 
     /**
@@ -140,10 +151,8 @@ class ShaderParticleLenia(
             "a cutoff of $cutoff does not fit a cell of ${grid.cellSize}; the 3x3 query would miss neighbours"
         }
         grid.install(into, particles, count, strideFloats = STRIDE_FLOATS, offsetFloats = 0)
-        val force = forceModule ?: ComputeModule(parameters(renderer) { name = "$name-force"; compute = FORCE_SHADER(grid) })
-            .pointer().also { forceModule = it }
-        val integrate = integrateModule ?: ComputeModule(parameters(renderer) { name = "$name-integrate"; compute = INTEGRATE_SHADER })
-            .pointer().also { integrateModule = it }
+        val force = forceModule
+        val integrate = integrateModule
         val groups = ceil(count / LOCAL_SIZE.toDouble()).toInt().coerceAtLeast(1)
         ComputeMesh(renderer, force).apply {
             x = groups; y = 1; z = 1

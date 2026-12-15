@@ -352,17 +352,25 @@ descriptor-set layouts, pass probes). A kind is safe when the first build adds t
 every later one; a cached object would show only in the first.
 
 Adopted by physarum, `TrailField`, `TrailFollowers`, BML, DLA, forest fire, LBM, smoke and
-`ShaderBoids`. **Not yet:** `alife_reaction_diffusion_gpu.kt` (another branch owned it that
-night): add `private val gpuCollection = AutoDisposer.beginCollecting()` after `settings`, wrap
-`init` in `try { ...; ownGpuResources(renderer, "rd:${settings.name}", gpuCollection) } catch (t:
-Throwable) { gpuCollection.finish(); throw t }`. Also not yet: `ShaderParticleLenia`, the particle
-sketches, Flow Lenia.
+`ShaderBoids`, `ShaderParticleLenia` (key `particle-lenia:<name>`; its force and integrate modules
+are now built in the constructor, inside the collection, rather than at `install`).
+
+A simulation that already releases itself in `close()` uses the overload
+`ownGpuResources(renderer, key, closeable)`, which files the same `KEYED` claim in the same slot
+and calls `close()` as its release. `ReactionDiffusionGpu` moved onto it (key `rd:<name>`) from
+`RunScope.own(this, ACCUMULATING)`. That was the `once {}` trap: an engine kept in `once.x { }`
+was still closed by the box's next run. Now only a same-named rebuild, box delete or renderer
+dispose closes it. Flow Lenia is CPU-only and has nothing to own. Still not on it: the particle
+sketches (`ParticleSketch`, `BoidSketch`, `IteratedSystem`, `neuralparticles_system`) and the grid
+passed into `ShaderParticleLenia` (`GpuNeighbourGrid`), which the caller owns.
 
 Residual: about one `ModulePipeline` and one `DescriptorSetLayout` a run still wait for GC. They are
 built after construction, when a module adopted into the box's shader tab rebuilds behind its
 `ModulePointer`. They hold no memory to speak of. Pinned by `alife.physarum-gpu.smoke` ("rebuild
 releases": ten same-named builds, all kept reachable, must hold no more VMA memory or images than
-one) and `AutoDisposerTest.collectedTokensReleaseNewestFirstAndOnlyOnce`.
+one), its "reaction-diffusion rebuild releases" and "particle lenia rebuild releases" checks
+(eleven same-named builds kept reachable: VMA allocations, bytes and pipeline+layout handles no
+more than after one), and `AutoDisposerTest.collectedTokensReleaseNewestFirstAndOnlyOnce`.
 
 ## Verification
 
