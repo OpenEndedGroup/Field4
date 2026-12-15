@@ -1229,7 +1229,6 @@ fun SimdVerlet.addColliders(
     return set
 }
 
-/** A 64-segment circle in the XY plane at `z`, for the collider outlines. */
 /** Shared by sphere and capsule: `d` from the nearest core point, core radius `r`, extra clearance `m`. */
 private fun roundPenetration(dx: Double, dy: Double, dz: Double, r: Double, inside: Boolean, m: Double, normal: DoubleArray): Double {
     val dist = sqrt(dx * dx + dy * dy + dz * dz)
@@ -1243,6 +1242,7 @@ private fun roundPenetration(dx: Double, dy: Double, dz: Double, r: Double, insi
 /** How far `v` lies outside `[lo, hi]`, signed toward the inside: `+` below `lo`, `−` above `hi`, `0` within. */
 private fun wallPush(v: Double, lo: Double, hi: Double): Double = if (v < lo) lo - v else if (v > hi) hi - v else 0.0
 
+/** A 64-segment circle in the XY plane at `z`, for the collider outlines. */
 private fun circleXY(cx: Float, cy: Float, cz: Float, radius: Float, color: Vec4, thickness: Double): FLine {
     val line = FLine()
     val steps = 64
