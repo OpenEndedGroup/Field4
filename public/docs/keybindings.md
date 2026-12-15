@@ -355,6 +355,7 @@ exactly what a fresh `keybindings.yaml` says.
 | `auto-display-editor` | *(none)* | both | Auto-display Editor |
 | `clean-up-layout` | *(none)* | both | Clean Up Layout |
 | `clear-dependency-record` | *(none)* | both | Clear Dependency Record |
+| `close-all-output-areas` | *(none)* | both | Close All Output Areas |
 | `connect` | `g` | canvas | Connect boxes |
 | `consolidate-ai4-memory` | *(none)* | both | Consolidate AI4 Memory |
 | `copy-box-guide-link` | *(none)* | both | Copy Markdown Link to Box or Line |
