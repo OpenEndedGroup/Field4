@@ -88,7 +88,7 @@ operations:
   - create:
       box: tendon_arm
       name: an arm driven by two cables
-      frame: { x: 480.0, y: 80.0, w: 360.0, h: 100.0 }
+      frame: { x: 800.0, y: 80.0, w: 360.0, h: 100.0 }
       properties:
         code: |
           import afield.simulation.physics.*
