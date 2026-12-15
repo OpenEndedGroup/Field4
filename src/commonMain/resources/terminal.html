@@ -16,6 +16,7 @@
         header .title .head { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
         header .title .tail { flex: 0 0 auto; }
         header .state { color: #48c9ff; } header .state.exited { color: #e5a00d; } header .state.lost { color: #ff5a5a; }
+        header a { color: #48c9ff; text-decoration: none; }
         header button { font: inherit; color: #ddd; background: #111; border: 1px solid #333; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
         #terminal { flex: 1; min-height: 0; padding: 4px 0 0 6px; }
     </style>
@@ -24,6 +25,7 @@
 <header>
     <span class="title" id="title"><span class="head">terminal</span><span class="tail"></span></span>
     <span class="state" id="state">connecting</span>
+    <a id="all" href="/terminals.html" target="_blank" rel="noopener" title="every terminal Field holds, detached ones too">All terminals</a>
     <button id="kill" type="button" title="end the process; closing this page only detaches">Kill</button>
 </header>
 <div id="terminal"></div>
@@ -177,7 +179,8 @@ $("kill").addEventListener("click", async () => {
     await fetch(`/api/terminal/${encodeURIComponent(id)}/kill`, { method: "POST" });
 });
 
-if (id) connect(); else setState("no terminal id in the URL", "lost");
+// Without an id there is nothing to attach to: show the list of terminals instead.
+if (id) connect(); else location.replace("/terminals.html");
 </script>
 </body>
 </html>
