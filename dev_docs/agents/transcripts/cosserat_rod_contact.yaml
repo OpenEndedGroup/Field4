@@ -1,17 +1,19 @@
 name: cosserat_rod_contact
 description: >
-  Two CosseratRod boxes: elastic rods described by a few strain modes (two bends, twist, stretch on
+  Three CosseratRod boxes: elastic rods described by a few strain modes (two bends, twist, stretch on
   a Legendre basis) and integrated exactly, after the Geometric Variable Strain model and
   arXiv:2612.15202 (CC BY 4.0). The first drops a free rubber rod onto a ball and the ground, with
   friction, and has sliders for the rod's stiffness, the friction coefficient and the drop height,
   plus a button to drop it again. The second clamps a rod upright with a cable down each side and
-  shortens the cables in turn, with a slider for how far. Both are `loop { }` boxes drawn with
-  showPlane, so they run headless and in a live Field the same way.
+  shortens the cables in turn, with a slider for how far. The third drops a rod and an implicit
+  cloth onto one list of shared Colliders (a capsule rail, a box crate and the floor): the rod
+  drapes over the rail and lies on the crate, the cloth hangs over the rail. All three are `loop { }` boxes drawn
+  with showPlane, so they run headless and in a live Field the same way.
 
   Replayed end to end in CI: launch each, run 90 real runloop frames, stop.
 docs:
   - page: physics.md
-    why: "The CosseratRod section shows the same two rods, explains the strain modes, contact and cables, and gives the accuracy against beam theory."
+    why: "The CosseratRod section shows the same rods, explains the strain modes, contact and cables, and gives the accuracy against beam theory."
 operations:
   - create:
       box: dropped_rod
@@ -142,3 +144,115 @@ operations:
   - await: { wait: pending }
   - wait: { frames: 90 }
   - stop: { box: tendon_arm }
+  - create:
+      box: shared_colliders
+      name: a rod and a cloth on one collider list
+      frame: { x: 80.0, y: 260.0, w: 360.0, h: 100.0 }
+      properties:
+        code: |
+          import afield.simulation.physics.*
+
+          // One list of colliders: a rail, a crate and the floor. The rod is kept out of them by the same
+          // read-only penetration query the implicit cloth's contact energy uses.
+          val rail = CapsuleCollider(-0.45f, 0.4f, -0.9f, -0.45f, 0.4f, 0.9f, radius = 0.08f)
+          val crate = BoxCollider(0.1f, 0f, -0.9f, 0.7f, 0.3f, 0.9f, inside = false)
+          val floor = PlaneCollider(0f, 1f, 0f, offset = 0f)
+          val world = listOf(rail, crate, floor)
+
+          fun dropRod() = CosseratRod(
+              length = 1.6, radius = 0.015, youngsModulus = 3e6, segments = 40, degree = 6, clamped = false,
+              basePosition = vec(-1.0, 0.75, -0.5), baseDirection = vec(1, -0.12, 0),
+          ).also {
+              it.obstacles += world
+              it.damping = 0.003
+          }
+
+          fun dropCloth(): Cloth {
+              val sim = SimdVerlet(SimdVerlet.State3.empty())
+              val c = sim.addCloth(
+                  width = 14, height = 14, spacing = 0.08f,
+                  position = { col, row -> vec(col * 0.08f - 1.0f, 0.9f, row * 0.08f - 0.05f) },
+                  pinned = { _, _ -> false },
+              )
+              c.useImplicit(*world.toTypedArray())
+              return c
+          }
+
+          var rod = dropRod()
+          var cloth = dropCloth()
+          button("drop again") { down -> if (down) { rod = dropRod(); cloth = dropCloth() } }
+
+          // an oblique view: x to the right, y up, z receding up and to the right
+          fun sx(x: Double, z: Double) = x + 0.5 * z
+          fun sy(y: Double, z: Double) = y + 0.3 * z
+          fun seg(a: DoubleArray, b: DoubleArray, line: FLine) {
+              line.moveTo(sx(a[0], a[2]), sy(a[1], a[2]))
+              line.lineTo(sx(b[0], b[2]), sy(b[1], b[2]))
+          }
+
+          val scenery = FLine().also { g ->
+              for ((a, b) in listOf(-1.4 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.4 to 1.0, -1.4 to -1.0).zipWithNext())
+                  seg(doubleArrayOf(a.first, 0.0, a.second), doubleArrayOf(b.first, 0.0, b.second), g)
+              g.color = vec(0.55, 0.55, 0.6, 1.0)
+          }
+          val solids = FLine().also { g ->
+              // the rail: its top and bottom lines and its two end circles
+              for (dy in listOf(-0.08, 0.08)) seg(doubleArrayOf(-0.45, 0.4 + dy, -0.9), doubleArrayOf(-0.45, 0.4 + dy, 0.9), g)
+              for (z in listOf(-0.9, 0.9)) for (k in 0 until 32) {
+                  val a0 = 2 * PI * k / 32; val a1 = 2 * PI * (k + 1) / 32
+                  seg(doubleArrayOf(-0.45 + 0.08 * cos(a0), 0.4 + 0.08 * sin(a0), z), doubleArrayOf(-0.45 + 0.08 * cos(a1), 0.4 + 0.08 * sin(a1), z), g)
+              }
+              // the crate's twelve edges
+              val xs = listOf(0.1, 0.7); val ys = listOf(0.0, 0.3); val zs = listOf(-0.9, 0.9)
+              for (y in ys) for (z in zs) seg(doubleArrayOf(0.1, y, z), doubleArrayOf(0.7, y, z), g)
+              for (x in xs) for (z in zs) seg(doubleArrayOf(x, 0.0, z), doubleArrayOf(x, 0.3, z), g)
+              for (x in xs) for (y in ys) seg(doubleArrayOf(x, y, -0.9), doubleArrayOf(x, y, 0.9), g)
+              g.color = vec(1.0, 0.72, 0.28, 1.0)
+              g.thickness = 1.5
+          }
+
+          val clock = AnimationClock.nowSeconds()
+          var simulated = 0.0
+          var clothTime = 0.0
+          loop {
+              val now = AnimationClock.nowSeconds() - clock
+              var catchUp = 0
+              while (simulated < now && catchUp++ < 8) {
+                  rod.step()
+                  simulated += rod.h
+              }
+              simulated = maxOf(simulated, now - 0.1)
+              while (clothTime < simulated) {
+                  cloth.step(dt = 1f / 60f, damping = 1f, gravity = -9.8f, iterations = 12)
+                  clothTime += 1.0 / 60
+              }
+
+              val sheet = FLine()
+              for (r in 0 until 14) for (c in 0 until 14) {
+                  val p = cloth.position(c, r)
+                  val a = doubleArrayOf(p.x.toDouble(), p.y.toDouble(), p.z.toDouble())
+                  if (c + 1 < 14) cloth.position(c + 1, r).let { q -> seg(a, doubleArrayOf(q.x.toDouble(), q.y.toDouble(), q.z.toDouble()), sheet) }
+                  if (r + 1 < 14) cloth.position(c, r + 1).let { q -> seg(a, doubleArrayOf(q.x.toDouble(), q.y.toDouble(), q.z.toDouble()), sheet) }
+              }
+              sheet.color = vec(0.35, 0.75, 1.0, 1.0)
+              val strand = FLine()
+              rod.centreline().zipWithNext().forEach { (a, b) ->
+                  seg(doubleArrayOf(a.x.toDouble(), a.y.toDouble(), a.z.toDouble()), doubleArrayOf(b.x.toDouble(), b.y.toDouble(), b.z.toDouble()), strand)
+              }
+              strand.color = vec(0.9, 0.3, 0.35, 1.0)
+              strand.thickness = 4.0
+
+              showPlane(
+                  listOf(scenery, solids, sheet, strand),
+                  window = Rect(-1.55, -0.45, 2.85, 1.55),
+                  width = 720,
+                  height = 450,
+                  yUp = true,
+                  title = "a rod and a cloth on one collider list",
+                  caption = "t = ${simulated.f2} s · rod ${(rod.penetration() * 1000).f2} mm deep · cloth contact energy ${cloth.implicit!!.contactEnergy.f2}",
+              )
+          }
+  - launch: { box: shared_colliders, property: code }
+  - await: { wait: pending }
+  - wait: { frames: 90 }
+  - stop: { box: shared_colliders }

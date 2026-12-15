@@ -887,11 +887,12 @@ fast as it rises.
 
 ### cosserat_rod_contact
 
-**Elastic rods with contact and cables.** Two [`CosseratRod`](physics.md#cosseratrod) boxes. In the
+**Elastic rods with contact and cables.** Three [`CosseratRod`](physics.md#cosseratrod) boxes. In the
 first a rubber rod, free at both ends, falls onto a ball and the ground and settles over it,
 held by friction; sliders set its Young's modulus, the friction and the drop height, and a button drops it
 again. In the second a rod clamped upright curls left and right as a cable down each side is
-shortened in turn, with a slider for how far the cables pull.
+shortened in turn, with a slider for how far the cables pull. In the third a rod and an implicit
+cloth fall onto one shared list of colliders, a capsule rail, a box crate and the floor.
 
 [Open →](offline.html?file=assets/agent_transcripts/cosserat_rod_contact/metadata.edn)
 

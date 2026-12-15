@@ -53,7 +53,7 @@ import kotlin.math.sqrt
  *
  * #### Contact
  *
- * Each node is a sphere of [radius]. Penetration of a sphere into an [Obstacle] or, for nodes
+ * Each node is a sphere of [radius]. Penetration of a sphere into one of the [obstacles] or, for nodes
  * further apart along the rod than their own size, into another node's sphere ([selfContact]) is
  * a compliant penalty of stiffness [contactStiffness]: the step stays one smooth, strongly convex
  * problem near the solution, and a resting rod sits a predictable `m·g/k_c` deep. Friction is
