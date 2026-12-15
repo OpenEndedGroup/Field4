@@ -7,6 +7,7 @@ import afield.simulation.agents.GRAY_SCOTT_WORMS
 import afield.simulation.agents.RD_GRAY_SCOTT
 import afield.simulation.agents.RD_BARKLEY
 import afield.simulation.agents.RD_RULES
+import afield.simulation.agents.RdCpuStepper
 import afield.simulation.agents.rdGallery
 import afield.simulation.agents.ReactionDiffusionGpu
 import afield.simulation.agents.apply
@@ -53,6 +54,21 @@ expect:
  * Every rule in `RD_RULES` runs a few hundred frames from its own seed, and must stay finite and
  * keep some spatial variation: the cheapest test that a rate expression or a timestep is wrong.
  *
+ * ### Every rule against the CPU
+ *
+ * `RdCpuStepper` reads each rule's own rate expressions on the CPU. Each catalogue rule starts
+ * from its starting state on both, the GPU takes 32 steps (with a stamp in the first), the CPU
+ * takes as many with the same stamp, and the worst cell difference, relative to the field's range,
+ * must stay under 1e-3. Few steps, because Barkley and Ginzburg–Landau amplify rounding
+ * differences: what is checked is the rule, not the chaos. The CPU stepper's Gray–Scott must
+ * also match `GrayScottState.step`.
+ *
+ * ### Edits and release
+ *
+ * `edit { }` paints into the engine's buffers through its host-op pause; `close()` takes the
+ * engine out of the renderer, leaves a newer engine of the same name in place, and releases its
+ * buffers.
+ *
  * ### Running it
  *
  * ```
@@ -71,7 +87,10 @@ object ReactionDiffusionGpuSmoke {
         try {
             var failures = 0
             failures += checkParity(renderer, window)
+            failures += checkCpuGrayScott()
             failures += checkCatalogue(renderer, window)
+            failures += checkCatalogueParity(renderer, window)
+            failures += checkEditAndClose(renderer, window)
             failures += checkGallery(renderer, window)
             if (failures > 0) {
                 println("reaction diffusion gpu tests FAILED ($failures)")
@@ -164,6 +183,99 @@ object ReactionDiffusionGpuSmoke {
                 if (pinned > 0.5) { println("  FAIL: ${"%.0f".format(pinned * 100)} % of cells sit at the clamp $top"); failures++ }
             }
         }
+        return if (failures > 0) 1 else 0
+    }
+
+    /** The interpreted Gray-Scott against the hand-written GrayScottState.step, 200 steps. */
+    private fun checkCpuGrayScott(): Int {
+        println("--- RdCpuStepper Gray-Scott against GrayScottState.step")
+        val seed = grayScottSeed(64, 64, patches = 4, patchSize = 10, seed = 3L)
+        val cpu = RdCpuStepper(RD_GRAY_SCOTT, 64, 64)
+        listOf("F" to GRAY_SCOTT_WORMS.feed, "k" to GRAY_SCOTT_WORMS.kill, "Du" to GRAY_SCOTT_WORMS.du, "Dv" to GRAY_SCOTT_WORMS.dv)
+            .forEach { (k, v) -> cpu[k] = v }
+        cpu.load(seed.toRdState()).step(200)
+        val ref = seed.stepTimes(GRAY_SCOTT_WORMS, 200)
+        var worst = 0.0
+        for (i in 0 until 64 * 64) {
+            worst = maxOf(worst, abs(cpu.state[i * 4] - ref.u.data[i]).toDouble(), abs(cpu.state[i * 4 + 1] - ref.v.data[i]).toDouble())
+        }
+        println("  worst |interpreted - GrayScottState| after 200 steps: ${"%.3g".format(worst)}")
+        if (worst > 1e-4) { println("  FAIL"); return 1 }
+        println("  ok")
+        return 0
+    }
+
+    /** Every catalogue rule, GPU against RdCpuStepper, from the same start with the same stamp. */
+    private fun checkCatalogueParity(renderer: Renderer, window: Window): Int {
+        println("--- every rule, GPU against RdCpuStepper")
+        val side = 96
+        var failures = 0
+        for ((name, rule) in RD_RULES) {
+            val rd = ReactionDiffusionGpu(rule, side, side, renderer, name = "rd-par-${rule.fields.size}-${name.length}")
+            val start = rd.startingState()
+            rd.upload(start)
+            rd.substeps = 32
+            rd.stamp(side / 2.0, side / 2.0, 5.0)
+            rd.installInto(withDraw = false)
+            // the upload waits a few idle frames; then exactly one frame of 32 steps, then pause
+            var frames = 0
+            while (rd.framesStepped < 1 && frames < 200) { run(renderer, window, 1); frames++ }
+            rd.running = false
+            run(renderer, window, renderer.numImages + 2)
+            val gpu = rd.readUnsynchronized()
+            rd.removeFrom()
+            rd.close()
+            val steps = (gpu.steps).toInt()
+            val cpu = RdCpuStepper(rule, side, side).load(start).step(steps, side / 2.0, side / 2.0, 5.0)
+            var worst = 0.0
+            var lo = Double.MAX_VALUE
+            var hi = -Double.MAX_VALUE
+            var moved = 0.0
+            for (i in 0 until side * side) for (f in rule.fields.indices) {
+                val c = cpu.state[i * 4 + f].toDouble()
+                worst = maxOf(worst, abs(gpu.data[i * 4 + f] - c))
+                moved = maxOf(moved, abs(c - start[i * 4 + f]))
+                lo = minOf(lo, c); hi = maxOf(hi, c)
+            }
+            val range = maxOf(hi - lo, 1e-6)
+            val rel = worst / range
+            println("  $name: $steps steps, worst |GPU - CPU| ${"%.3g".format(worst)} over a range of ${"%.3g".format(range)} " +
+                "(relative ${"%.3g".format(rel)}); largest change from the start ${"%.3g".format(moved)}")
+            if (steps != 32) { println("  FAIL: $steps steps, expected 32"); failures++ }
+            if (rel > 1e-3) { println("  FAIL: GPU and CPU disagree"); failures++ }
+            if (moved < 1e-3) { println("  FAIL: nothing moved, agreement proves little"); failures++ }
+        }
+        if (failures == 0) println("  ok")
+        return if (failures > 0) 1 else 0
+    }
+
+    /** edit {} reaches the GPU state; close() removes only its own registration and frees the buffers. */
+    private fun checkEditAndClose(renderer: Renderer, window: Window): Int {
+        println("--- edit and close")
+        var failures = 0
+        val rd = ReactionDiffusionGpu(RD_GRAY_SCOTT, 64, 64, renderer, name = "rd-edit")
+        rd.running = false
+        rd.installInto(withDraw = true)
+        rd.edit { fill(afield.media.image.CellRect(10, 10, 8, 8), floatArrayOf(0.25f, 0.75f)) }
+        run(renderer, window, renderer.numImages + 6)
+        val s = rd.readUnsynchronized()
+        val v = s.data[(12 * 64 + 12) * 4 + 1]
+        println("  v inside the edited square: $v")
+        if (abs(v - 0.75f) > 1e-6) { println("  FAIL: the edit did not reach the GPU buffer"); failures++ }
+        val newer = ReactionDiffusionGpu(RD_GRAY_SCOTT, 64, 64, renderer, name = "rd-edit")
+        newer.installInto(withDraw = true)
+        rd.close()
+        val kept = renderer.computeList.others["rd-edit-simulation"] === newer && renderer.renderList.modules.containsKey("rd-edit-draw")
+        val released = rd.stateA.buffers.all { it.isReleased } && rd.stateB.buffers.all { it.isReleased } && rd.counter.buffers.all { it.isReleased }
+        println("  newer engine kept: $kept; closed engine's buffers released: $released")
+        if (!kept) { println("  FAIL: closing the old engine removed the newer one"); failures++ }
+        if (!released) { println("  FAIL: buffers not released"); failures++ }
+        run(renderer, window, 10)
+        val steps = newer.stepsTaken()
+        newer.close()
+        println("  newer engine stepped $steps after the old one closed")
+        if (steps < 40) { println("  FAIL: the newer engine stopped"); failures++ }
+        if (failures == 0) println("  ok")
         return if (failures > 0) 1 else 0
     }
 
