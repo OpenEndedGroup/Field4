@@ -169,7 +169,16 @@ class LookTools(
     /** Compare saved look [left] with [right], where either may be `live` for the running sketch. */
     fun diff(left: String, right: String = LIVE): DiffResult {
         val diff = keyFor(left).diff(keyFor(right), left, right)
-        val lines = if (diff.entries.isEmpty()) emptyList() else diff.toString().lines()
+        // One line per lane: a multi-line value (a StackSL program) keeps its line breaks as " ⏎ "
+        // instead of spilling across entries that no longer say which lane they belong to.
+        fun text(value: Any?) = keyframeValueText(value).replace("\n", " ⏎ ")
+        val lines = diff.entries.map { entry ->
+            when (entry.kind) {
+                KeyDiffKind.ADDED -> "+ ${entry.name}: ${text(entry.right)}"
+                KeyDiffKind.REMOVED -> "- ${entry.name}: ${text(entry.left)}"
+                KeyDiffKind.CHANGED -> "~ ${entry.name}: ${text(entry.left)} -> ${text(entry.right)}"
+            }
+        }
         return DiffResult(left, right, diff.entries.size, lines)
     }
 

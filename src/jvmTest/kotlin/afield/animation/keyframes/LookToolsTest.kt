@@ -31,6 +31,17 @@ class LookToolsTest {
     }
 
     @Test
+    fun aDiffOfAMultiLineProgramStaysOneLinePerLane() {
+        val s = Sketch()
+        s.looks.save("before")
+        s.program = StackSLString("#stacksl\n2\n3")
+        val diff = s.looks.diff("before")
+        assertEquals(1, diff.lines.size, diff.lines.toString())
+        assertContains(diff.lines.single(), "look.program")
+        assertContains(diff.lines.single(), "⏎")
+    }
+
+    @Test
     fun listingAFolderThatDoesNotExistIsAnErrorNamingThePathNotAnEmptyList() {
         val s = Sketch()
         val wrong = LookTools(s.scope, s.dir.resolve("files"))
