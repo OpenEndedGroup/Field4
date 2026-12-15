@@ -740,7 +740,7 @@ To see it all at once, open the [map of the docs](../docs_map.md): every page, a
 
 ## Reference pages
 
-**46656 public symbols across 2065 source files**, 28362 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
+**46710 public symbols across 2066 source files**, 28400 of them (60%) carrying a KDoc summary. Pages are grouped by the source's `@file:CompletionCategory` where present, with package-based categories for unannotated files. Public visibility describes Kotlin access; it does not necessarily mean an API intended for box code.
 
 The "documented" column counts declarations carrying a KDoc summary. Where a summary column below is blank, the declaration has none yet.
 
@@ -751,7 +751,7 @@ The "documented" column counts declarations carrying a KDoc summary. Where a sum
 | [Lighting](lighting.md) | 8 | 216 | 208 (96%) | Light sources, fixtures and control protocols for working with physical and rendered lighting. |
 | [Networking](networking.md) | 22 | 539 | 323 (59%) | OSC messages, discovery and query interfaces for connecting Field to other applications and devices. |
 | [Video](video.md) | 14 | 195 | 194 (99%) | Video sources, shared GPU frames and live diffusion sessions, with controls for motion and temporal output. |
-| [Math](math.md) | 67 | 2813 | 2166 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
+| [Math](math.md) | 68 | 2867 | 2204 (76%) | Numerics: signal processing in both domains, estimation and fitting, interpolation, statistics, randomness and units. |
 | [Data](data.md) | 30 | 1441 | 702 (48%) | Structures and processes over data rather than over pixels: clustering and nearest-neighbour search, generative and constraint systems, graph dynamics, and the I/O helpers (files, JSON, subprocesses, OSC-adjacent devices) that get data into a box. |
 | [Graphics](graphics.md) | 505 | 12234 | 7935 (64%) | Everything that ends up as an `FLine`, a colour or a shader: drawing helpers, contouring, geometry, colour spaces, keyframing and the small shading languages' host side. |
 | [Renderers](renderers.md) | 49 | 930 | 534 (57%) | Turning a scene into pixels on a Vulkan device. |
@@ -1365,6 +1365,7 @@ Every Kotlin file under `src/jvmMain/kotlin` is listed, including files without 
 | <small class="reference-file-path reference-internal">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>tools/<wbr>docs/<wbr></small> [filmTimeline.kt](workspace.md#filmtimeline-kt) | Workspace · internal | 30 | 11 | A film's timeline: keys at film time, read from a JSON file, that `film-page --timeline` plays frame by frame. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>audio/<wbr>synth/<wbr></small> [Filters.kt](synthesis.md#filters-kt) | Synthesis | 102 | 32 | The filters, and the one saturator that keeps them company. | [Signal examples: time and frequency](../spectral_examples.md), [Agent transcript gallery](../agent_transcripts.md), [Subharmonic Synthesis: an Octave Below](../subharmonic_sound.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>topology/<wbr>flag/<wbr></small> [FlagComplex.kt](graphics.md#flagcomplex-kt) | Graphics | 40 | 32 |  | [Flag complexes and graph reductions](../flag_complexes.md) |
+| <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr>planning/<wbr></small> [FlatPlanning.kt](math.md#flatplanning-kt) | Math | 54 | 38 | Kinodynamic planning for a car in flat output space, after Clayton Ramsey's "Kinodynamic planning shouldn't scare you" (https://claytonwramsey.com/blog/flat-planning/, arXiv 2603.16059). | [Planning car paths in flat space](../flat_planning.md), [Agent transcript gallery](../agent_transcripts.md), [AI4's built-in tools](../ai4_tools.md) |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>geometry/<wbr>path/<wbr></small> [FLine.kt](graphics.md#fline-kt) | Graphics | 107 | 78 | `FLine` is Field's drawn path: a list of move, line and cubic segments with per-node and per-line properties, built with `moveTo` / `lineTo` / `cubicTo` and drawn by `Box.lines(...)`. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>data/<wbr>graph/<wbr></small> [fline_graph_connectivity.kt](graphics.md#fline-graph-connectivity-kt) | Graphics | 13 | 5 | Bridge from drawn geometry to the graph algorithms: turns one or more `FLine`s into a welded point graph. |  |
 | <small class="reference-file-path">src/<wbr>jvmMain/<wbr>kotlin/<wbr>afield/<wbr>ui/<wbr>visualization/<wbr></small> [FLineEditableSvg.kt](visualization.md#flineeditablesvg-kt) | Visualization | 0 | 0 |  |  |

@@ -1032,7 +1032,7 @@ A point in the weight cube: the uncrossed weight, the crossed weight and the mot
 
 [<code class="highlight"><span class="k">data</span> <span class="k">class</span> <span class="nf">CubeTrial</span><span class="p">(</span><span class="k">val</span> <span class="n">light</span><span class="p">:</span> <span class="nc">Double</span><span class="p">,</span> <span class="k">val</span> <span class="n">speed</span><span class="p">:</span> <span class="nc">Double</span><span class="p">)</span></code>](source/jvmMain/afield/simulation/agents/alife_weight_cube/#L52)
 
-One trial's averages: `light` at the vehicles' bodies and their forward [`speed`](patterns.md#patalgebra-kt--speed).
+One trial's averages: `light` at the vehicles' bodies and their forward `speed`.
 
 | Declaration | Summary |
 | --- | --- |

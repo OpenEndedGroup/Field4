@@ -69,7 +69,11 @@ val curves = factors.mapIndexed { i, f ->
 // J(T) = effort + rho T beside the curves, clipped at three times the minimum
 val plotLeft = 360.0
 val tMax = best * 4.4
-fun plotPoint(t: Double) = vec(plotLeft + t / tMax * 300.0, -FlatPlanning.cost(start, goal, r, rho, t).coerceAtMost(3 * bestCost) / (3 * bestCost) * 200.0, 0.0)
+fun plotPoint(t: Double) = vec(
+    plotLeft + t / tMax * 300.0,
+    -FlatPlanning.cost(start, goal, r, rho, t).coerceAtMost(3 * bestCost) / (3 * bestCost) * 200.0,
+    0.0,
+)
 val cost = fline {
     for (i in 0..300) {
         val t = best * 0.45 + i / 300.0 * (tMax - best * 0.45)
@@ -143,7 +147,16 @@ for (leg in legs) {
     leg.toFLine(24, path, clock)
     clock += leg.duration
 }
-println(legs.size.toString() + " legs, " + clock.f1 + " s, speed " + path.nodes.minOf { it.speed!! }.f1 + " to " + path.nodes.maxOf { it.speed!! }.f1 + " px/s")
+println(
+    legs.size.toString() +
+        " legs, " +
+        clock.f1 +
+        " s, speed " +
+        path.nodes.minOf { it.speed!! }.f1 +
+        " to " +
+        path.nodes.maxOf { it.speed!! }.f1 +
+        " px/s",
+)
 
 // A car outline turned to a node's heading: a 24 x 12 box with a pointed front.
 fun car(x: Double, y: Double, heading: Double) = fline {
@@ -157,10 +170,17 @@ fun car(x: Double, y: Double, heading: Double) = fline {
     color = vec(1.0, 0.75, 0.3, 1.0)
     thickness = 1.5
 }
-val cars = path.nodes.filterIndexed { i, _ -> i % 18 == 0 }.map { car(it.to.x.toDouble(), it.to.y.toDouble(), it.heading!!) }
+val cars =
+    path.nodes.filterIndexed { i, _ -> i % 18 == 0 }.map { car(it.to.x.toDouble(), it.to.y.toDouble(), it.heading!!) }
 
-squiggle.apply { color = vec(1.0, 1.0, 1.0, 0.25); thickness = 6.0 }
-path.apply { color = vec(0.45, 0.8, 1.0, 1.0); thickness = 1.5 }
+squiggle.apply {
+    color = vec(1.0, 1.0, 1.0, 0.25)
+    thickness = 6.0
+}
+path.apply {
+    color = vec(0.45, 0.8, 1.0, 1.0)
+    thickness = 1.5
+}
 lines(squiggle, path, *cars.toTypedArray(), w = 900.0, h = 330.0, fitToSize = true)
 ```
 
@@ -193,7 +213,20 @@ val world = FlatWorld(walls, 0.0, 0.0, 10.0, 10.0, clearance = 0.3)
 val start = CarState(1.0, 1.0, PI / 2, 0.5)
 val goal = CarState(9.2, 9.0, PI / 2, 0.5)
 val plan = planFlat(start, goal, world, r = 3, rho = 1.0, seed = 3L, iterations = 2500, maxEdge = 2.5)
-println("found " + plan.found + " after " + plan.iterations + " samples, " + plan.tree.size + " tree edges, " + plan.path.size + " legs, " + plan.duration.f1 + " s, cost " + plan.cost.f1)
+println(
+    "found " +
+        plan.found +
+        " after " +
+        plan.iterations +
+        " samples, " +
+        plan.tree.size +
+        " tree edges, " +
+        plan.path.size +
+        " legs, " +
+        plan.duration.f1 +
+        " s, cost " +
+        plan.cost.f1,
+)
 
 // planning units -> drawing units, with y up
 fun view(f: FLine) = f * vec(50.0, -50.0, 1.0)
@@ -211,9 +244,21 @@ fun car(s: CarState) = fline {
 }
 
 val room = view(wall(0.0, 0.0, 10.0, 10.0)).apply { color = vec(0.5, 0.5, 0.5, 1.0) }
-val solid = walls.map { view(it).apply { filled = true; stroked = false; color = vec(0.55, 0.55, 0.6, 0.8) } }
-val tree = view(plan.treeFLine()).apply { color = vec(0.5, 0.7, 1.0, 0.4); thickness = 0.75 }
-val path = view(plan.toFLine()).apply { color = vec(0.45, 0.85, 1.0, 1.0); thickness = 2.5 }
+val solid = walls.map {
+    view(it).apply {
+        filled = true
+        stroked = false
+        color = vec(0.55, 0.55, 0.6, 0.8)
+    }
+}
+val tree = view(plan.treeFLine()).apply {
+    color = vec(0.5, 0.7, 1.0, 0.4)
+    thickness = 0.75
+}
+val path = view(plan.toFLine()).apply {
+    color = vec(0.45, 0.85, 1.0, 1.0)
+    thickness = 2.5
+}
 val cars = (0..24).map { view(car(plan.stateAt(plan.duration * it / 24))) }
 
 lines(room, *solid.toTypedArray(), tree, path, *cars.toTypedArray(), w = 560.0, h = 560.0, fitToSize = true)
@@ -259,13 +304,29 @@ fun car(s: CarState, c: Vec4) = fline {
     thickness = 1.5
 }
 
-val drawn = starts.mapIndexed { i, (name, s) ->
-    val leg = FlatPlanning.steer(s, goal, r = 3, rho = 1.0)
-    println(name + ": leaves at heading " + Math.toDegrees(leg.heading(0.0)).f0 + " degrees, T = " + leg.duration.f2)
-    // offset each row so the three can be compared side by side
-    val dx = i * 4.6
-    [view(leg.toFLine(80)).apply { color = colors[i]; thickness = 2.0 }, view(car(s, colors[i])), view(car(goal, vec(0.7, 0.7, 0.7, 1.0)))].map { it + vec(dx * 80.0, 0.0, 0.0) }
-}.flatten()
+val drawn =
+    starts
+        .mapIndexed { i, (name, s) ->
+            val leg = FlatPlanning.steer(s, goal, r = 3, rho = 1.0)
+            println(
+                name +
+                    ": leaves at heading " +
+                    Math.toDegrees(leg.heading(0.0)).f0 +
+                    " degrees, T = " +
+                    leg.duration.f2,
+            )
+            // offset each row so the three can be compared side by side
+            val dx = i * 4.6
+            [
+                view(leg.toFLine(80)).apply {
+                    color = colors[i]
+                    thickness = 2.0
+                },
+                view(car(s, colors[i])),
+                view(car(goal, vec(0.7, 0.7, 0.7, 1.0))),
+            ].map { it + vec(dx * 80.0, 0.0, 0.0) }
+        }
+        .flatten()
 
 lines(*drawn.toTypedArray(), w = 900.0, h = 260.0, fitToSize = true)
 ```
@@ -295,9 +356,12 @@ fun wall(x0: Double, y0: Double, x1: Double, y1: Double) = fline {
     lineTo(x0, y1)
     close()
 }
-val drawn = notation.shapes.map { mark ->
-    (mark.toFLine() - vec(frame.x, frame.y, 0.0)) * vec(1.0 / 50, -1.0 / 50, 1.0) + vec(0.0, 10.0, 0.0)
-}.filter { f -> f.nodes.all { n -> n.toOrNull == null || (n.to.x in 0f..10f && n.to.y in 0f..10f) } }
+val drawn =
+    notation.shapes
+        .map { mark ->
+            (mark.toFLine() - vec(frame.x, frame.y, 0.0)) * vec(1.0 / 50, -1.0 / 50, 1.0) + vec(0.0, 10.0, 0.0)
+        }
+        .filter { f -> f.nodes.all { n -> n.toOrNull == null || (n.to.x in 0f..10f && n.to.y in 0f..10f) } }
 val walls = drawn.ifEmpty { [wall(3.0, 0.0, 3.6, 6.5), wall(6.4, 3.5, 7.0, 10.0)] }
 val world = FlatWorld(walls, 0.0, 0.0, 10.0, 10.0, clearance = 0.3)
 val start = CarState(1.0, 1.0, PI / 2, 0.5)
@@ -311,13 +375,30 @@ var rho = 1.0
 
 fun replan() {
     val plan = planFlat(start, goal, world, r = order, rho = rho, seed = 3L, iterations = 1500, maxEdge = 2.5)
-    val solid = walls.map { view(it).apply { filled = true; stroked = false; color = vec(0.55, 0.55, 0.6, 0.8) } }
-    val tree = view(plan.treeFLine()).apply { color = vec(0.5, 0.7, 1.0, 0.35); thickness = 0.75 }
-    val path = view(plan.toFLine()).apply { color = vec(0.45, 0.85, 1.0, 1.0); thickness = 2.5 }
+    val solid = walls.map {
+        view(it).apply {
+            filled = true
+            stroked = false
+            color = vec(0.55, 0.55, 0.6, 0.8)
+        }
+    }
+    val tree = view(plan.treeFLine()).apply {
+        color = vec(0.5, 0.7, 1.0, 0.35)
+        thickness = 0.75
+    }
+    val path = view(plan.toFLine()).apply {
+        color = vec(0.45, 0.85, 1.0, 1.0)
+        thickness = 2.5
+    }
     val room = view(wall(0.0, 0.0, 10.0, 10.0)).apply { color = vec(0.5, 0.5, 0.5, 1.0) }
     lines(room, *solid.toTypedArray(), tree, path, w = 500.0, h = 500.0, fitToSize = true)
     val top = plan.path.flatMap { s -> (0..20).map { s.speed(s.duration * it / 20) } }.maxOrNull() ?: 0.0
-    markdown("plan", "**r = $order, rho = ${rho.f2}**: " + (if (plan.found) "${plan.path.size} legs, ${plan.duration.f1} s, top speed ${top.f2}" else "no path in ${plan.iterations} samples"))
+    markdown(
+        "plan",
+        "**r = $order, rho = ${rho.f2}**: " +
+            (if (plan.found) "${plan.path.size} legs, ${plan.duration.f1} s, top speed ${top.f2}"
+            else "no path in ${plan.iterations} samples"),
+    )
 }
 
 slider("r", min = 1.0, max = 4.0, step = 1.0, initialValue = 3.0, channel = "order") {
