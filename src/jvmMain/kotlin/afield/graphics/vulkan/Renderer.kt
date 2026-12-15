@@ -1745,7 +1745,7 @@ class Renderer @JvmOverloads constructor(
                         val viewport = mp.current.parameters.viewport ?: Rect(
                             0.0, 0.0, width.toDouble(), height.toDouble()
                         )
-                        setViewportAndScissor(cb.vkCommandBuffer, viewport, stack)
+                        setViewportAndScissor(cb.vkCommandBuffer, viewport, stack, mp.current.parameters.viewportCount)
                     }
                     mp.render(cb, Rectanglef(0f, 0f, width.toFloat(), height.toFloat()))
                 }
@@ -2180,23 +2180,22 @@ class Renderer @JvmOverloads constructor(
         }
     }
 
-    private fun setViewportAndScissor(cmd: VkCommandBuffer, rect: Rect, stack: MemoryStack) {
-        val viewport = VkViewport.calloc(1, stack)
-            .x(rect.x.toFloat())
-            .y((rect.y + rect.h).toFloat()) // flip Y
-            .height((-rect.h).toFloat())
-            .width(rect.w.toFloat())
-            .minDepth(0f).maxDepth(1f)
-        VK10.vkCmdSetViewport(cmd, 0, viewport)
-
-        val scissor = VkRect2D.calloc(1, stack)
-            .extent(
-                VkExtent2D.calloc(stack)
-                    .width(rect.w.toInt())
-                    .height(rect.h.toInt())
-            )
-            .offset(VkOffset2D.calloc(stack).x(rect.x.toInt()).y(rect.y.toInt()))
-        VK10.vkCmdSetScissor(cmd, 0, scissor)
+    private fun setViewportAndScissor(cmd: VkCommandBuffer, rect: Rect, stack: MemoryStack, count: Int = 1) {
+        val viewports = VkViewport.calloc(count, stack)
+        val scissors = VkRect2D.calloc(count, stack)
+        for (index in 0 until count) {
+            viewports[index]
+                .x(rect.x.toFloat())
+                .y((rect.y + rect.h).toFloat()) // flip Y
+                .height((-rect.h).toFloat())
+                .width(rect.w.toFloat())
+                .minDepth(0f).maxDepth(1f)
+            scissors[index]
+                .extent { it.width(rect.w.toInt()).height(rect.h.toInt()) }
+                .offset { it.x(rect.x.toInt()).y(rect.y.toInt()) }
+        }
+        VK10.vkCmdSetViewport(cmd, 0, viewports)
+        VK10.vkCmdSetScissor(cmd, 0, scissors)
     }
 
     @ThreadOwned(ThreadOwner.RUNLOOP)

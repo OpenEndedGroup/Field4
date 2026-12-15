@@ -68,6 +68,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
     val pipelineStatisticsQueryEnabled: Boolean
     /** Secondary fragment outputs can independently drive blend factors. */
     val dualSourceBlendEnabled: Boolean
+    /** NVIDIA clip coordinate swizzling and per-primitive viewport masks are enabled. */
+    val supportsViewportSwizzle: Boolean
     /** Task/mesh invocation statistics, enabled only when the mesh feature probe permits them. */
     val meshShaderQueriesEnabled: Boolean
 
@@ -333,6 +335,10 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
             val enablePipelineStatisticsQuery = supportedCoreFeatures.features().pipelineStatisticsQuery()
             pipelineStatisticsQueryEnabled = enablePipelineStatisticsQuery
             dualSourceBlendEnabled = supportedCoreFeatures.features().dualSrcBlend()
+            supportsViewportSwizzle = supportedCoreFeatures.features().multiViewport() &&
+                supportedCoreFeatures.features().geometryShader() &&
+                hasExt(NVViewportSwizzle.VK_NV_VIEWPORT_SWIZZLE_EXTENSION_NAME) &&
+                hasExt(NVViewportArray2.VK_NV_VIEWPORT_ARRAY2_EXTENSION_NAME)
             performanceQueryEnabled = profilingEnabled && hasPerfQuery
             if (profilingEnabled && !enablePipelineStatisticsQuery) {
                 lprint(
@@ -475,6 +481,10 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 addIfSupported(KHRCreateRenderpass2.VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME)
                 addIfSupported(KHRSeparateDepthStencilLayouts.VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME)
                 addIfSupported(KHRPushDescriptor.VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME)
+                if (supportsViewportSwizzle) {
+                    add(NVViewportSwizzle.VK_NV_VIEWPORT_SWIZZLE_EXTENSION_NAME)
+                    add(NVViewportArray2.VK_NV_VIEWPORT_ARRAY2_EXTENSION_NAME)
+                }
                 if (supportsMaintenance7) add(KHRMaintenance7.VK_KHR_MAINTENANCE_7_EXTENSION_NAME)
                 if (supportsMaintenance11) add(KHRMaintenance11.VK_KHR_MAINTENANCE_11_EXTENSION_NAME)
                 if (supportsDynamicRenderingUnusedAttachments) {
@@ -608,7 +618,8 @@ class Device(val physicalDevice: PhysicalDevice, private val instance: Instance)
                 features().shaderInt64(core.shaderInt64())
                 features().shaderInt16(supportedCoreFeatures.features().shaderInt16())
                 // Guard: geometryShader is unsupported on Apple Silicon / MoltenVK.
-                features().geometryShader(physicalDevice.vkPhysicalDeviceFeatures.geometryShader())
+                features().geometryShader(core.geometryShader())
+                features().multiViewport(core.multiViewport())
                 features().robustBufferAccess(Options.robustness)
                 features().pipelineStatisticsQuery(enablePipelineStatisticsQuery)
                 features().dualSrcBlend(dualSourceBlendEnabled)
