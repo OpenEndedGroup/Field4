@@ -60,7 +60,8 @@ const val CUTTEX_STRIDE = 11
  * @property kernels how many kernels; they start on a jittered grid.
  * @property iterations Adam steps.
  * @property cuts `false` drops the cut lines (the HKTex-like baseline).
- * @property heights `false` freezes every virtual height at zero.
+ * @property heights `true` also learns the virtual heights. Off by default: on the hard-edged
+ *   test card they cost PSNR rather than gaining it (see `CutTexTest` and `dev_docs/CUTTEX.md`).
  * @property tauStart cut softness in pixels at the first step.
  * @property tauEnd cut softness at the last step, and the one [CutTexFit.render] uses.
  * @property learningRate a global multiplier on the per-parameter step sizes.
@@ -70,7 +71,7 @@ data class CutTexOptions(
     val kernels: Int = 256,
     val iterations: Int = 800,
     val cuts: Boolean = true,
-    val heights: Boolean = true,
+    val heights: Boolean = false,
     val tauStart: Double = 1.5,
     val tauEnd: Double = 0.25,
     val learningRate: Double = 1.0,
@@ -165,7 +166,7 @@ fun Img.fitCutTex(options: CutTexOptions = CutTexOptions(), onStep: ((Int, CutTe
     val p = cutTexInit(this, ref, n, options)
     // per-parameter step sizes: px, px, log, log, rad, colour x3, height, rad, px
     val spacing = sqrt(w * h / n.toDouble())
-    val base = doubleArrayOf(0.02 * spacing, 0.02 * spacing, 0.02, 0.02, 0.03, 0.01, 0.01, 0.01, 0.03, 0.04, 0.02 * spacing)
+    val base = doubleArrayOf(0.02 * spacing, 0.02 * spacing, 0.02, 0.02, 0.03, 0.01, 0.01, 0.01, 0.005, 0.04, 0.02 * spacing)
     val m1 = DoubleArray(p.size); val m2 = DoubleArray(p.size)
     val grad = DoubleArray(p.size)
     val losses = ArrayList<Double>(options.iterations)

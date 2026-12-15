@@ -39,15 +39,18 @@ class CutTexTest {
     fun cutsBeatPlainKernelsAtEqualCount() {
         val card = cutTexTestCard(64, 64)
         val opts = CutTexOptions(kernels = 128, iterations = 600)
-        val plain = card.fitCutTex(opts.copy(cuts = false, heights = false))
+        val plain = card.fitCutTex(opts.copy(cuts = false))
         val cut = card.fitCutTex(opts)
         val pr = plain.render(); val cr = cut.render()
         val pP = pr.psnr(card); val pC = cr.psnr(card)
         val sP = pr.edgePsnr(card); val sC = cr.edgePsnr(card)
         println("cuttex N=128 64x64: no-cut PSNR ${"%.2f".format(pP)} dB edge PSNR ${"%.2f".format(sP)} dB; " +
             "cut PSNR ${"%.2f".format(pC)} dB edge PSNR ${"%.2f".format(sC)} dB; active cuts ${cut.activeCuts}")
-        val flat = card.fitCutTex(opts.copy(heights = false)).render()
-        println("cuttex N=128 64x64: cuts without heights PSNR ${"%.2f".format(flat.psnr(card))} dB edge PSNR ${"%.2f".format(flat.edgePsnr(card))} dB")
+        // ablations, printed for dev_docs/CUTTEX.md: learned heights, and a no-cut fit run 3x as long
+        val tall = card.fitCutTex(opts.copy(heights = true)).render()
+        println("cuttex N=128 64x64: cuts + heights PSNR ${"%.2f".format(tall.psnr(card))} dB edge PSNR ${"%.2f".format(tall.edgePsnr(card))} dB")
+        val long = card.fitCutTex(opts.copy(cuts = false, iterations = 1800)).render()
+        println("cuttex N=128 64x64: no-cut x3 steps PSNR ${"%.2f".format(long.psnr(card))} dB edge PSNR ${"%.2f".format(long.edgePsnr(card))} dB")
         assertTrue(plain.losses.last() < plain.losses.first(), "no-cut fit did not descend")
         assertTrue(cut.losses.last() < cut.losses.first(), "cut fit did not descend")
         assertTrue(pC > pP + 1.0, "cuts should gain at least 1 dB: $pC vs $pP")
