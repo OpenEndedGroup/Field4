@@ -746,10 +746,9 @@ fun SimdVerlet.addCloth(
  * Colliders as terms of an implicit step's energy.
  *
  * **Contact.** `½ κ d²` for a vertex that [colliders] find penetrating by `d`, with gradient
- * `−κ d n` and Gauss–Newton block `κ n nᵀ`, `n` the push-out direction. No collider exposes a
- * signed distance, so the penalty asks each one the question it already answers: where would
- * [Collider.projectRange] put a still particle at this point? The push-out is `d n`. Friction,
- * damping and restitution are switched off for the question, so the answer is purely geometric.
+ * `−κ d n` and Gauss–Newton block `κ n nᵀ`, `n` the push-out direction, both from
+ * [Collider.penetration], the read-only query that leaves the collider and its
+ * [Collider.contacts] untouched.
  *
  * **Friction.** After [lagContacts] has recorded, at the start of a step, which vertices touch
  * which collider, with what normal and what normal force `λ = κ d`, each such contact adds
@@ -762,10 +761,6 @@ fun SimdVerlet.addCloth(
  *   solver.potentials += ColliderPenalty(listOf(SphereCollider(0.5f, -0.8f, 0f, radius = 0.3f)), 4e4)
  */
 class ColliderPenalty(val colliders: List<Collider>, var stiffness: Double) : ImplicitCloth.VertexPotential {
-    private val probe = SimdVerlet.State3(
-        FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1), FloatArray(1),
-        FloatArray(1), FloatArray(1), FloatArray(1)
-    )
     private val push = DoubleArray(3)
 
     /** Tangential slip, in distance per step, below which friction is a stiff spring rather than Coulomb. */
@@ -776,21 +771,7 @@ class ColliderPenalty(val colliders: List<Collider>, var stiffness: Double) : Im
     private var lagged = DoubleArray(0)
 
     /** Penetration of ([x], [y], [z]) into [c], with the push-out direction left in [push]; 0 when clear. */
-    private fun depth(c: Collider, x: Double, y: Double, z: Double): Double {
-        val f = c.friction; val td = c.tangentialDamping; val rs = c.restitution
-        c.friction = 0f; c.tangentialDamping = 0f; c.restitution = 0f
-        probe.x[0] = x.toFloat(); probe.y[0] = y.toFloat(); probe.z[0] = z.toFloat()
-        probe.px[0] = probe.x[0]; probe.py[0] = probe.y[0]; probe.pz[0] = probe.z[0]
-        val hit = try { c.projectRange(probe, 0, 1) } finally {
-            c.friction = f; c.tangentialDamping = td; c.restitution = rs
-        }
-        if (hit == 0) return 0.0
-        val dx = probe.x[0] - x; val dy = probe.y[0] - y; val dz = probe.z[0] - z
-        val d = sqrt(dx * dx + dy * dy + dz * dz)
-        if (d < 1e-9) return 0.0
-        push[0] = dx / d; push[1] = dy / d; push[2] = dz / d
-        return d
-    }
+    private fun depth(c: Collider, x: Double, y: Double, z: Double): Double = c.penetration(x, y, z, push).coerceAtLeast(0.0)
 
     /**
      * Records, from the positions [x] at the start of a step (three per vertex), each vertex's

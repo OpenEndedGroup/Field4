@@ -203,6 +203,23 @@ sealed class Collider {
     fun project(state: SimdVerlet.State3): Int = projectRange(state, 0, state.size)
 
     /**
+     * How deep a ball of radius [pad] centred at `(x, y, z)` is inside this shape, without moving
+     * anything: positive when it penetrates, `≤ 0` when it is clear. On a hit, [normal] (three
+     * doubles) receives the unit push-out direction, so `depth * normal` is the displacement
+     * [projectRange] would give a still particle there, friction and restitution aside.
+     *
+     * [margin] counts, and [pad] adds to it: a rod's node spheres pass their radius, a cloth
+     * vertex passes `0.0`. A clear point's negative value is its clearance for the plane, sphere,
+     * capsule, an outside box and an [SdfCollider] over a true distance field; for an inside box
+     * and the stairs it is the distance to the nearest face. A disabled collider answers
+     * `Double.NEGATIVE_INFINITY`. A [moving] collider is asked where it is now.
+     *
+     * Reads only the shape. It never writes [contacts] or any particle, so an implicit solver can
+     * ask as often as its line search likes; [ColliderPenalty] and [CosseratRod.obstacles] do.
+     */
+    abstract fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double = 0.0): Double
+
+    /**
      * The shape as `FLine`s, for drawing next to [SimdVerlet.debugLines]. Not a renderer and not
      * a mesh: a sphere is its silhouette circle in the XY plane, because the plane views these
      * are for (`Box.showPlane`) project x/y and throw z away, and a great circle is the one
@@ -456,6 +473,12 @@ class PlaneCollider(
         return contacts
     }
 
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        normal[0] = normalX.toDouble(); normal[1] = normalY.toDouble(); normal[2] = normalZ.toDouble()
+        return offset.toDouble() + margin + pad - (x * normal[0] + y * normal[1] + z * normal[2])
+    }
+
     /**
      * A 40-unit cross of two perpendicular in-plane directions, centred on the point of the plane
      * nearest the origin — a plane has no extent, so the outline picks one.
@@ -602,6 +625,11 @@ class SphereCollider(
         return contacts
     }
 
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        return roundPenetration(x - centerX, y - centerY, z - centerZ, radius.toDouble(), inside, margin + pad, normal)
+    }
+
     /** The great circle in the XY plane, 64 segments. */
     override fun outline(color: Vec4, thickness: Double): List<FLine> =
         listOf(circleXY(centerX, centerY, centerZ, radius, color, thickness))
@@ -669,6 +697,15 @@ class CapsuleCollider(
             i++
         }
         return contacts
+    }
+
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        val ex = (bx - ax).toDouble(); val ey = (by - ay).toDouble(); val ez = (bz - az).toDouble()
+        val eLen2 = ex * ex + ey * ey + ez * ez
+        val t = if (eLen2 < 1e-20) 0.0 else ((x - ax) * ex + (y - ay) * ey + (z - az) * ez) / eLen2
+        val tc = min(1.0, max(0.0, t))
+        return roundPenetration(x - (ax + ex * tc), y - (ay + ey * tc), z - (az + ez * tc), radius.toDouble(), inside, margin + pad, normal)
     }
 
     /** Two end circles and the two tangent lines between them, in the XY plane. */
@@ -792,6 +829,35 @@ class BoxCollider(
         return contacts
     }
 
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        val m = margin + pad
+        if (inside) {
+            // Each wall on its own, as the projection does; a corner pushes along the sum.
+            val px = wallPush(x, minX + m, maxX - m); val py = wallPush(y, minY + m, maxY - m); val pz = wallPush(z, minZ + m, maxZ - m)
+            val l = sqrt(px * px + py * py + pz * pz)
+            if (l > 0.0) { normal[0] = px / l; normal[1] = py / l; normal[2] = pz / l; return l }
+            return -minOf(x - minX - m, maxX - m - x, y - minY - m, maxY - m - y, z - minZ - m, maxZ - m - z)
+        }
+        val lox = minX - m; val loy = minY - m; val loz = minZ - m
+        val hix = maxX + m; val hiy = maxY + m; val hiz = maxZ + m
+        if (x > lox && x < hix && y > loy && y < hiy && z > loz && z < hiz) {
+            var depth = x - lox
+            normal[0] = -1.0; normal[1] = 0.0; normal[2] = 0.0
+            fun consider(d: Double, nx: Double, ny: Double, nz: Double) {
+                if (d < depth) { depth = d; normal[0] = nx; normal[1] = ny; normal[2] = nz }
+            }
+            consider(hix - x, 1.0, 0.0, 0.0)
+            consider(y - loy, 0.0, -1.0, 0.0)
+            consider(hiy - y, 0.0, 1.0, 0.0)
+            consider(z - loz, 0.0, 0.0, -1.0)
+            consider(hiz - z, 0.0, 0.0, 1.0)
+            return depth
+        }
+        val dx = max(0.0, max(lox - x, x - hix)); val dy = max(0.0, max(loy - y, y - hiy)); val dz = max(0.0, max(loz - z, z - hiz))
+        return -sqrt(dx * dx + dy * dy + dz * dz)
+    }
+
     /** The XY rectangle. */
     override fun outline(color: Vec4, thickness: Double): List<FLine> {
         val line = FLine()
@@ -880,6 +946,24 @@ class SdfCollider(
             i++
         }
         return contacts
+    }
+
+    /**
+     * One evaluation and a central-difference gradient: exact for a true distance field, and the
+     * first of [projectRange]'s [maxSteps] corrections for one that is not.
+     */
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        val ox = (x - offsetX).toFloat(); val oy = (y - offsetY).toFloat(); val oz = (z - offsetZ).toFloat()
+        val depth = margin + pad - sdf(ox, oy, oz)
+        if (depth <= 0.0) return depth
+        val e = epsilon
+        val gx = (sdf(ox + e, oy, oz) - sdf(ox - e, oy, oz)).toDouble()
+        val gy = (sdf(ox, oy + e, oz) - sdf(ox, oy - e, oz)).toDouble()
+        val gz = (sdf(ox, oy, oz + e) - sdf(ox, oy, oz - e)).toDouble()
+        val l = sqrt(gx * gx + gy * gy + gz * gz)
+        if (l < 1e-20) { normal[0] = 0.0; normal[1] = 1.0; normal[2] = 0.0 } else { normal[0] = gx / l; normal[1] = gy / l; normal[2] = gz / l }
+        return depth
     }
 
     override fun outline(color: Vec4, thickness: Double): List<FLine> =
@@ -1003,6 +1087,22 @@ class StaircaseCollider(
             i++
         }
         return contacts
+    }
+
+    override fun penetration(x: Double, y: Double, z: Double, normal: DoubleArray, pad: Double): Double {
+        if (!enabled) return Double.NEGATIVE_INFINITY
+        val m = margin + pad
+        val k = kotlin.math.floor((x - originX) / run).toInt()
+        val tread = originY + k.toDouble() * rise - m
+        val up = y - tread
+        normal[2] = 0.0
+        if (up <= 0.0) { normal[0] = 0.0; normal[1] = -1.0; return up }
+        val sideways = originX + (k + 1).toDouble() * run + m - x
+        if (sideways < up && y <= originY + (k + 1).toDouble() * rise - m) {
+            normal[0] = 1.0; normal[1] = 0.0; return sideways
+        }
+        normal[0] = 0.0; normal[1] = -1.0
+        return up
     }
 
     /** The stair profile across [drawFromX]..[drawToX]: tread, riser, tread, ... */
@@ -1130,6 +1230,19 @@ fun SimdVerlet.addColliders(
 }
 
 /** A 64-segment circle in the XY plane at `z`, for the collider outlines. */
+/** Shared by sphere and capsule: `d` from the nearest core point, core radius `r`, extra clearance `m`. */
+private fun roundPenetration(dx: Double, dy: Double, dz: Double, r: Double, inside: Boolean, m: Double, normal: DoubleArray): Double {
+    val dist = sqrt(dx * dx + dy * dy + dz * dz)
+    val sign = if (inside) -1.0 else 1.0
+    if (dist < 1e-12) { normal[0] = 0.0; normal[1] = sign; normal[2] = 0.0 } else {
+        normal[0] = sign * dx / dist; normal[1] = sign * dy / dist; normal[2] = sign * dz / dist
+    }
+    return if (inside) dist - (r - m) else r + m - dist
+}
+
+/** How far `v` lies outside `[lo, hi]`, signed toward the inside: `+` below `lo`, `−` above `hi`, `0` within. */
+private fun wallPush(v: Double, lo: Double, hi: Double): Double = if (v < lo) lo - v else if (v > hi) hi - v else 0.0
+
 private fun circleXY(cx: Float, cy: Float, cz: Float, radius: Float, color: Vec4, thickness: Double): FLine {
     val line = FLine()
     val steps = 64
