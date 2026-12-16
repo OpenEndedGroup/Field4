@@ -31,3 +31,23 @@ closes.
 - A docs section with captures from the transcript (stroke-order filmstrip, side by side with
   polyvector on the same image) once a runner slot is free.
 - Plotter export of the decoded FLines; editing the strokes after the decode.
+
+## 2026-12-17 resume
+
+- The docs section is now on `public/docs/polyvector.md` ("A learned vectorizer: Unlimited-SVG"),
+  a runner capture of the recorded logo decode replayed through `SvgStream` (stroke-order frames
+  plus the finished drawing outlined over the padded input).
+- Upstream published a new revision (`63a509cb…`) after the 12-07 run. `snapshot_download` then
+  starts a fresh 6.7 GB shard download that stalled on this machine. Pin the known-good snapshot:
+  `FIELDSVG_MODEL=~/.cache/huggingface/hub/models--baidu--Unlimited-SVG/snapshots/b639846504cd82058351bd2db65da17c4a848b6c HF_HUB_OFFLINE=1`.
+  The new revision is untested here.
+- A fresh real decode, from a clean `.venv-svg` (torch 2.6.0, transformers 4.46.3), hybrid mode, of
+  `public/docs/assets/arrows_arrow.png` (a Field screenshot of a boxes-and-arrows figure): load 37 s,
+  first token 41 s, 1187 tokens, 147 s total, a complete SVG ending in `</svg>`. It read the figure
+  as UI chrome (title bar, "lines" tab as `<text>`) plus four node rectangles and arrows as filled
+  shaft and head polygons; it used `<use>` and `<text>`, which `SvgStream` / `GeziraSvg` skip.
+  Recorded at `public/docs/assets/unlimited_svg/arrows_decode.jsonl`.
+- Comparison with the raster route (`thin()` / `toSkeletonFLines` on the consolidate branch of
+  the same night): thinning gives a centreline per stroke, pixel-faithful; the model gives closed,
+  filled, semantically grouped shapes (`<g id="right-pointer">`) that need not match the pixels.
+  They answer different questions; neither replaces the other.
