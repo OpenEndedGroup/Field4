@@ -108,12 +108,24 @@ internal object StudyKeys {
     /**
      * The HTML a card puts where its keys go; [SCRIPT] fills it. [blendSlider] is a Field slider from
      * 0 to 1 carrying `data-blend`.
+     *
+     * One row, with no heading: the keys (or "No keys yet."), and at its right end a monochrome key
+     * icon that captures the numbers as a new key, named by its tooltip. The blend row appears under it
+     * once two keys apply. Styled inline, so it reads the same in every card that hosts it.
      */
     fun section(blendSlider: String) =
-        "<h4>Keys</h4><div class='studykeys'></div>" +
+        "<div class='keysrow' style='display:flex;align-items:center;gap:8px;margin-top:8px'>" +
+            "<div class='studykeys' style='flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px'></div>" +
+            "<button data-keyact='capture' title='$CAPTURE' aria-label='$CAPTURE' style='display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;flex:none'>$KEY_ICON</button></div>" +
             "<div class='keyblend' style='display:none;margin-top:6px'><select class='keyA'></select> → <select class='keyB'></select>" +
-            "<span class='blendslider' style='display:inline-flex;width:420px;vertical-align:middle;margin-left:8px'>$blendSlider</span></div>" +
-            "<div style='margin-top:6px'><button data-keyact='capture'>Capture these numbers as a key</button></div>"
+            "<span class='blendslider' style='display:inline-flex;width:420px;vertical-align:middle;margin-left:8px'>$blendSlider</span></div>"
+
+    /** What the capture button does, as its tooltip and accessible name. */
+    const val CAPTURE = "Capture these numbers as a key"
+
+    /** A key with a small plus: capture a new key. Monochrome, in the button's own colour. */
+    private const val KEY_ICON = "<svg width='18' height='18' viewBox='0 0 20 20' fill='none' stroke='currentColor' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true' focusable='false'>" +
+        "<circle cx='6' cy='11' r='3.5'/><path d='M9.5 11H18m-3 0v3m2.5-3v2'/><path d='M15 2.5v4M13 4.5h4'/></svg>"
 
     /**
      * The card's browser half for keys. It expects `C.keys` (from [config]), `send`, `knobValues()` — every
@@ -129,7 +141,7 @@ internal object StudyKeys {
             const drawKeys=()=>{
               keyList.innerHTML='';
               if(keys.length===0){ keyList.innerHTML="<span class='muted'>No keys yet.</span>"; }
-              keys.forEach(k=>{ const b=document.createElement('button'); b.textContent=k.name; b.style.marginRight='6px';
+              keys.forEach(k=>{ const b=document.createElement('button'); b.textContent=k.name;
                 if(k.applies){ b.title='apply '+k.name; b.addEventListener('click',(ev)=>{ ev.stopPropagation(); applyValues(k.values); }); }
                 else { b.disabled=true; b.title='captured from an earlier version of the program, whose numbers were not these'; }
                 keyList.appendChild(b); });
