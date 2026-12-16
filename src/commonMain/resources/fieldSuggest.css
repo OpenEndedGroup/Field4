@@ -443,6 +443,11 @@
     grid-template-columns: minmax(260px, 0.95fr) minmax(260px, 1.05fr);
 }
 
+.afield-palette-list.is-stale {
+    opacity: 0.55;
+    transition: opacity 120ms ease-in;
+}
+
 .afield-palette-list {
     min-width: 0;
     max-height: min(610px, calc(100vh - 176px));

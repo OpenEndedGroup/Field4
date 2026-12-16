@@ -50,3 +50,43 @@ test('long text falls back to contiguous matching', () => {
     assert.ok(matches('renderer', code));
     assert.ok(!matches('rndr', code));
 });
+
+// Recency: palettePromoteRecent pulls recently picked rows into a leading "Recent" group.
+const { palettePromoteRecent: promote } = require('../src/commonMain/resources/paletteFuzzy.js');
+const DAY = 24 * 3600e3;
+const NOW = 1_800_000_000_000;
+const entry = (id, fuzzy, extra = {}) => ({ item: { id, ...extra }, fuzzy });
+const usageOf = (table) => (item) => table[item.id];
+
+test('with no query, recent picks lead, newest first', () => {
+    const entries = [entry('a', 0), entry('b', 0), entry('c', 0), entry('d', 0)];
+    const { recent, rest } = promote(entries, {
+        now: NOW, usage: usageOf({ c: { last: NOW - 60e3, count: 1 }, a: { last: NOW - 3 * DAY, count: 1 } }),
+    });
+    assert.deepEqual(recent.map((e) => e.item.id), ['c', 'a']);
+    assert.deepEqual(rest.map((e) => e.item.id), ['b', 'd']);
+});
+
+test('a recent pick must match about as well as the best match', () => {
+    const entries = [entry('best', 120), entry('close', 100), entry('scrape', 40)];
+    const { recent } = promote(entries, {
+        query: 'ren', now: NOW,
+        usage: usageOf({ close: { last: NOW - 60e3, count: 3 }, scrape: { last: NOW - 60e3, count: 9 } }),
+    });
+    assert.deepEqual(recent.map((e) => e.item.id), ['close']);
+});
+
+test('an exact match keeps old non-exact picks out of Recent', () => {
+    const entries = [entry('exact', 130, { exactMatch: true }), entry('near', 125)];
+    const { recent } = promote(entries, { query: 'x', now: NOW, usage: usageOf({ near: { last: NOW - 1e3, count: 5 } }) });
+    assert.deepEqual(recent, []);
+});
+
+test('picks older than the window and the limit are left in place', () => {
+    const entries = Array.from({ length: 8 }, (_, i) => entry(`r${i}`, 0));
+    const table = Object.fromEntries(entries.map((e, i) => [e.item.id, { last: NOW - i * 60e3, count: 1 }]));
+    table.r7 = { last: NOW - 40 * DAY, count: 50 };
+    const { recent, rest } = promote(entries, { now: NOW, usage: usageOf(table) });
+    assert.deepEqual(recent.map((e) => e.item.id), ['r0', 'r1', 'r2', 'r3', 'r4']);
+    assert.deepEqual(rest.map((e) => e.item.id), ['r5', 'r6', 'r7']);
+});

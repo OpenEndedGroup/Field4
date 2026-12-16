@@ -158,7 +158,39 @@
                 return score
         }
 
+        // Pull recently picked entries out of a ranked list so the palette can show them first, as
+        // their own "Recent" group. `entries` are `{ item, fuzzy }` in ranked order; `usage(item)`
+        // gives `{ last, count }` (ms since epoch, picks) or nothing. With a query, a recent entry
+        // must match about as well as the best match, so an old pick that only scrapes past the
+        // matcher does not push the obvious answer down; when something matches exactly, only exact
+        // matches qualify. Recency halves every two days and fades out after `maxAgeMs`.
+        // Returns `{ recent, rest }`, both in display order.
+        const palettePromoteRecent = (entries, { query = "", usage, now = Date.now(), limit = 5,
+                maxAgeMs = 30 * 24 * 3600e3, halfLifeMs = 2 * 24 * 3600e3, slack = 35 } = {}) => {
+                const list = entries || []
+                if (!list.length || !usage || limit <= 0) return { recent: [], rest: list }
+                const hasQuery = !!String(query || "").trim()
+                const topFuzzy = list.reduce((top, e) => Number.isFinite(e.fuzzy) && e.fuzzy > top ? e.fuzzy : top, -Infinity)
+                const hasExact = list.some((e) => e.item && e.item.exactMatch)
+                const candidates = []
+                list.forEach((entry) => {
+                        const u = usage(entry.item)
+                        const age = u && u.last ? now - u.last : Infinity
+                        if (!(age >= 0 && age <= maxAgeMs)) return
+                        if (hasExact && !entry.item.exactMatch) return
+                        if (hasQuery && !(entry.fuzzy >= topFuzzy - slack)) return
+                        const fresh = Math.pow(0.5, age / halfLifeMs)
+                        const key = (hasQuery ? entry.fuzzy : 0) + 40 * fresh + 5 * Math.log((u.count || 0) + 1)
+                        candidates.push({ entry, key, age })
+                })
+                candidates.sort((a, b) => b.key - a.key || a.age - b.age)
+                const recent = candidates.slice(0, limit).map((c) => c.entry)
+                const chosen = new Set(recent)
+                return { recent, rest: list.filter((e) => !chosen.has(e)) }
+        }
+
         root.paletteFuzzyMatch = paletteFuzzyMatch
         root.paletteFuzzyScore = paletteFuzzyScore
-        if (typeof module !== "undefined" && module.exports) module.exports = { paletteFuzzyMatch, paletteFuzzyScore }
+        root.palettePromoteRecent = palettePromoteRecent
+        if (typeof module !== "undefined" && module.exports) module.exports = { paletteFuzzyMatch, paletteFuzzyScore, palettePromoteRecent }
 })(typeof window !== "undefined" ? window : globalThis)
