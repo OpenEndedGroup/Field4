@@ -160,7 +160,7 @@ class PaperStrip(val a: List<Vec3>, val b: List<Vec3>, val steps: List<Boolean>)
         return out
     }
 
-    /** Constructors: strips between two rails, and the exact rails of cylinders and cones. */
+    // Constructors: strips between two rails, and the exact rails of cylinders and cones.
     companion object {
         /**
          * A strip between [railA] and [railB], each sampled at [samples] points, with the rulings that minimise
