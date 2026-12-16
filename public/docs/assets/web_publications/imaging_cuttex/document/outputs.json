@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-16T12:46:35.525Z",
+  "documentName": "imaging_cuttex",
+  "outputs": [
+    {
+      "uid": "cuttex_compare",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 554,
+      "height": 594,
+      "path": "outputs/0.html"
+    },
+    {
+      "uid": "cuttex_compare",
+      "channel": "loss",
+      "open": true,
+      "warnings": [],
+      "kinds": [
+        "plotly"
+      ],
+      "width": 612,
+      "height": 268,
+      "path": "outputs/1.html"
+    },
+    {
+      "uid": "cuttex_live",
+      "channel": "main",
+      "open": true,
+      "warnings": [],
+      "kinds": [],
+      "width": 554,
+      "height": 306,
+      "path": "outputs/2.html"
+    }
+  ]
+}

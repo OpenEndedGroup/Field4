@@ -3098,6 +3098,30 @@
         "public/docs/holder_dither.md#capture-box=holder_dither_gpu"
       ]
     },
+    "assets/agent_transcripts/imaging_cuttex/metadata.edn": {
+      "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
+      "capturedAt": "2026-12-16T12:46:35.525Z",
+      "channels": 3,
+      "file": "assets/web_publications/imaging_cuttex/document/metadata.edn",
+      "files": {
+        "assets/web_publications/imaging_cuttex/document/metadata.edn": "4d0ff99d1575233e9605abd8aca91b657f028dabe6a1978cc35cc6fe83e64dc5",
+        "assets/web_publications/imaging_cuttex/document/outputs.json": "36c0732d600e4135a31e9ea145c3eb0ec3e340eb447c6338cabbf2eb8830a029",
+        "assets/web_publications/imaging_cuttex/outputs/0.html": "b53bd1b7bd6bccd9d168e696bf1bf50c5f08c6e9c1456a7410e811623bf8cd81",
+        "assets/web_publications/imaging_cuttex/outputs/1.html": "fd6df77d98914c95232ea3581deb6e1c1682248533641521fa9a5a9e65d0e349",
+        "assets/web_publications/imaging_cuttex/outputs/2.html": "5a695dbfd6ad976c2b9df1fc1126565611c56e44bcb851a1359abdf9e37eaa8f"
+      },
+      "kinds": [
+        "plotly"
+      ],
+      "outputs": "assets/web_publications/imaging_cuttex/document/outputs.json",
+      "sources": {
+        "dev_docs/agents/transcripts/imaging_cuttex.yaml": "ca91b4527fc1957524b73d8bd065cab8f1141c0aa7493abf8b5d0d32919422c5",
+        "public/docs/assets/agent_transcripts/imaging_cuttex/cuttex_compare_code_.kt": "9d92cb828efe49d7b4da0c60e248285f57ca8148335ac06a239688a3419ff6bd",
+        "public/docs/assets/agent_transcripts/imaging_cuttex/cuttex_live_code_.kt": "6c804dad1ebbce534e593c735854e2fd9083f7f3b4df29792eccb4bbe1ee3346",
+        "public/docs/assets/agent_transcripts/imaging_cuttex/guides/imaging_examples.md": "94cf6fc7252a59a4c3ff16713c56e9dc5aee1377b8af4637699878478cdfce2b",
+        "public/docs/assets/agent_transcripts/imaging_cuttex/metadata.edn": "4e52102a760ab3d7a3394f821f44e9570a21433c3f09d7130837f54ad06b889e"
+      }
+    },
     "assets/agent_transcripts/imaging_cv_examples/metadata.edn": {
       "captureDigest": "35b234237e92d80240ca3ca672cc1d9618b6e52fd39e8a833d597daa5b5ef3fc",
       "capturedAt": "2026-12-07T14:56:53.245Z",
