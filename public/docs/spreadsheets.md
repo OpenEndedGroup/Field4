@@ -325,7 +325,7 @@ variable, and an assertion between two quantities compares them as the same kind
 error. This sheet is one piano string. Its frequency is `sqrt(T / μ) / 2L`, Mersenne's law, and the
 assertion in B7 asks for A3, so the sheet finds the tension that tunes the string:
 
-```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. Speaking length 0.62 m, mass per length 0.0071 kg/m, and the free tension, which has moved from 500 to 528.3809; as a quantity it reads 528.3809 N. Wave speed reads 272.8 m/s, frequency 220 Hz, the assertion 'tuned to A3' shows a tick, and the tension as a hanging weight reads 53.8799 kg" capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="620" padding="12"}
+```diffstatic_runner {data-lang=kotlin screenshot="assets/spreadsheets/string.png" alt="A spreadsheet tuning a piano string. The length is 0.62 m and the mass per length is 0.0071 kg/m. The tension has moved from 500 to 528.3809 N, the wave speed is 272.8 m/s, the frequency is 220 Hz, the tuning target shows a tick, and the equivalent hanging mass is 53.8799 kg." capture="box" open-outputs="true" wait-output=true wait-output-kind=display wait-output-channel="spreadsheet" wait="12" timeout="180" embed=true name="sheet-string" w="620" h="620" padding="12"}
 sheet(height = 470) {
     rows = 8
     cols = 2
@@ -343,16 +343,22 @@ sheet(height = 470) {
     formula("B5", "sqrt(B4 / B2)")
     this["A6"] = "frequency"
     formula("B6", "(B5 / (2 * B1)).to(Hz)")
-    this["A7"] = "tuned to A3"
+    this["A7"] = "tuning target"
     formula("B7", "B6 eq (220 | Hz)")
     this["A8"] = "as a hanging weight"
     formula("B8", "(B4 / (9.80665 | m / s / s)).to(kg)")
 }
 ```
 
-Change B7 to `=B6 eq (440 | Hz)` and the tension quadruples; make B1 `=0.7 | m`, a longer string,
-and it rises again. The `string sheet` box in the [physical_piano](agent_transcripts.md#physical_piano)
-starting point is this sheet, and it plays the A3 it solved for.
+Edit B7 to `=B6 eq (440 | Hz)` and the tension quadruples. Make B1 `=0.7 | m` and the longer
+string needs more tension again. Open `string sheet` in [physical_piano](agent_transcripts.md#physical_piano)
+to hear the result. After editing the sheet, rerun the box. It reads B6 with
+[`sheetCell`](reference/data.md#spreadsheet-kt--sheetcell) and uses
+[`frequencyToMidi`](reference/patterns.md#sequencing-kt--frequencytomidi) to convert that
+frequency to a MIDI note number. The box rounds to the nearest key on the
+[`Piano`](reference/synthesis.md#piano-kt-piano) and strikes it with
+[`noteOn`](reference/synthesis.md#piano-kt--piano--noteon) inside
+[`pianoRender`](reference/synthesis.md#piano-kt--pianorender).
 
 ## Editing the sheet
 

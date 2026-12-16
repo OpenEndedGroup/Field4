@@ -216,18 +216,18 @@ displayOpen("wobble spectrum")
 From `code`
 
 One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
-so it answers "how hard must this string pull to sound A3?". Change B7 to
-=B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+so it answers "how hard must this string pull to sound A3?". Edit B7 in the sheet to
+=B6 eq (440 | Hz) and the tension quadruples. Run the box again to hear the new note.
 
 ```edn [field-box id="piano_string_sheet" role="properties"]
-{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 35 "characters" 1348 "sha256" "e02fd83d79e716e26282d2177c69ab0a2d104b10e7ddc3d50f379b44ccc69707"}]}
+{"id" "piano_string_sheet" "index" 5 "name" "string sheet" "parents" ["root"] "children" [] "properties" {"children" #{} "parents" #{#afield/box "root"} "name" "string sheet" "_tombstone" false "frame" #afield/rect [760.0 3760.0 300.0 100.0]} "blockProperties" [{"name" "code" "language" "kotlin" "path" "piano_string_sheet_code_.kt" "lines" 39 "characters" 1473 "sha256" "5f37e0841b981aafd420268f2d531e215184e247955e89fb425e89bccbf4c34b"}]}
 ```
 
 ```kotlin [field-property box="piano_string_sheet" name="code" path="piano_string_sheet_code_.kt"]
 /*
 One string, in units. The tension in B3 is free: the sheet moves it until B7 holds,
-so it answers "how hard must this string pull to sound A3?". Change B7 to
-=B6 eq (440 | Hz) and the tension quadruples; make B1 =0.7 | m and it rises again.
+so it answers "how hard must this string pull to sound A3?". Edit B7 in the sheet to
+=B6 eq (440 | Hz) and the tension quadruples. Run the box again to hear the new note.
 */
 sheet(height = 470) {
     rows = 8
@@ -246,19 +246,23 @@ sheet(height = 470) {
     formula("B5", "sqrt(B4 / B2)")
     this["A6"] = "frequency"
     formula("B6", "(B5 / (2 * B1)).to(Hz)")
-    this["A7"] = "tuned to A3"
+    this["A7"] = "tuning target"
     formula("B7", "B6 eq (220 | Hz)")
     this["A8"] = "as a hanging weight"
     formula("B8", "(B4 / (9.80665 | m / s / s)).to(kg)")
 }
 
-// The box reads the solved sheet back, and plays the note it was tuned to.
-val hz = sheetCell("B6").d
-markdown("A3 needs **${sheetCell("B3").d.f1} N** of tension: the pull of ${sheetCell("B8").d.f1} kg hanging from it.")
-check(abs(hz - 220.0) < 0.01) { "the sheet should solve to 220 Hz, read $hz" }
-val r = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(57, 0.6, 0) }
-showPianoAudio(r, "a3")
-displayOpen("a3")
+val frequencyHz = sheetCell("B6").d
+val tensionNewtons = sheetCell("B3").d
+val weightKg = sheetCell("B8").d
+// The piano has fixed keys. Play the key nearest to the solved frequency.
+val midiNote = frequencyToMidi(frequencyHz).roundToInt()
+markdown(
+    "**${frequencyHz.f1} Hz** needs **${tensionNewtons.f1} N** of tension, the pull of ${weightKg.f1} kg hanging from the string.",
+)
+val recording = pianoRender(4.0, Piano(sampleRate = 44_100, room = Param(0f))) { noteOn(midiNote, 0.6, 0) }
+showPianoAudio(recording, "note")
+displayOpen("note")
 ```
 
 ## 7. live
