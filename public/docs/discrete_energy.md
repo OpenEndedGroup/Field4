@@ -1,10 +1,11 @@
 # Discrete optimisation by energy descent
 
-Some problems are choices rather than numbers. Each region of a map gets one of four colours,
-each queen one of eight columns, each Sudoku cell one of nine digits. `DiscreteEnergy` states
-such a problem as an *energy*: every variable takes one of a few values, and each choice, or pair
-of choices, has a cost. A good answer is a low-energy assignment, found by letting the energy roll
-downhill. The method follows Hoover, Blayney and Whittington,
+Give each region of a map one of four colours. If two neighbours get the same colour, charge
+them a point. Add up those points and you've made an *energy*: the lower the total, the fewer
+edges need fixing. With `DiscreteEnergy` you choose the values each variable can take and what
+each choice or pair of choices costs. A solver can then search for a low-cost assignment.
+
+The method follows Hoover, Blayney and Whittington,
 [Classical Energies Learn to Reason 1,000× Faster than Looped Models](https://arxiv.org/abs/2611.17309)
 (CC-BY). Their point, reproduced at the end of this page, is that the costs need not be written
 by hand: they can be learned from solved examples.
@@ -22,8 +23,8 @@ costs:
 | `prefer(v, x)` / `forbid(v, x)` | lowers (raises) the cost of `v` taking `x` |
 | `fix(v, x)` | clamps `v` to `x`; solvers leave it alone |
 
-Then make an `EnergyState`, the beliefs and assignment the solvers work on, and settle it. There
-are four solvers, each with a `step` you can use to draw its progress:
+Put the current beliefs and assignment in an `EnergyState` and give it to a solver. Each solver
+has a `step` you can run frame by frame to draw its progress:
 
 - `MeanFieldDescent` treats each variable as a soft belief over its values and moves all of them
   downhill together. It is the Hopfield–Tank network, and it stops by itself when the beliefs stop
@@ -290,12 +291,12 @@ On generated puzzles, with two chains of 2,000 sweeps each, `DiscreteEnergyTest`
 
 ## Sudoku, learned
 
-Now the same 81 × 9 energy with nothing stated. `PseudolikelihoodLearner` fits its costs to solved
-grids without ever running a solver. For each cell of an example, holding every other cell at the
-example, the energy implies a probability for each digit (a softmax over its local energies). Each
-update moves the costs to make the example's digit more likely. Relabelling the digits at random
-on every example teaches what the digits do, not which digit is which, and the L1 step keeps
-couplings that no example supports at zero.
+Give `PseudolikelihoodLearner` solved grids and let it fit the costs for the same 81 × 9 energy.
+During training, hold every cell but one at its solved value. The learner turns the energy cost
+of putting each digit there into a probability with a softmax, then adjusts the costs to make
+the solved digit more likely. Training needs no solver. Randomly renumbering the digits in each
+example lets the learner pick up which cells share rules independently of the digit labels.
+The L1 step keeps couplings at zero where the data gives little evidence for a nonzero cost.
 
 `sameValueImage` draws, for every pair of variables, how much more it costs them to take the same
 value than different ones. Above is the stated energy; below, the one learned from 3,000 grids
@@ -399,8 +400,8 @@ A mean-field step is one matrix–vector product, `W p`, so it suits a compute s
 invocation per variable. The [`discrete_energy` transcript](agent_transcripts.md#discrete_energy)
 runs it for any `DiscreteEnergy` beneath a renderer. It uploads `pairwise` and a `gpuState` buffer
 that holds two halves of beliefs, ping-ponged step by step, and steps the shader once per frame
-with a `BondedClock`. A check box freezes it after 40 steps and compares the result with 40 steps
-of `MeanFieldDescent`. The largest belief difference was 1.0·10⁻⁷, and both decode to the same
+with a `BondedClock`. The check box stops the shader after 40 steps and compares the result
+with 40 steps of `MeanFieldDescent`. The largest belief difference was 1.0·10⁻⁷, and both decode to the same
 board.
 
 ## Where to go next

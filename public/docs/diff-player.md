@@ -135,7 +135,10 @@ Use `screenshot="..."` to choose where the image lands, relative to the current 
 
 For both `diff` and `diff_runner`, if `:::before` is omitted, Field will inherit it from the previous block's effective result: the previous `:::after` for a diff, or the full contents of the previous `diffstatic`.
 
-A fence marked `variant=true` is a side road. It inherits its `:::before` like any other fence, but the fence after it inherits from the code before the variant. A tutorial can show what an alternative does, a different radius or a missing filter, and then carry on from the main line. [Spatial rules](spatial_rules.md#build-a-web-one-rule-at-a-time) does this.
+Mark a fence `variant=true` to try a different radius or show what happens when you leave out a
+filter. The variant inherits `:::before` as usual, and the next fence picks up where you were before
+the variant. [Spatial rules](spatial_rules.md#build-a-web-one-rule-at-a-time) uses this to build a web
+one rule at a time.
 
 ````text
 ```diffstatic_runner {data-lang=kotlin screenshot="assets/hello-runner.png" wait="1.0" capture="box"}
@@ -152,14 +155,14 @@ Runner attributes, by what they decide. Hyphenated names also answer to an under
 - `video="assets/example.mp4"` — an H.264/MP4 clip, instead of a still or alongside one.
 - `audio="assets/example.wav"` — a rendered scene; needs `audio-spec` as well.
 - `audio-spec="<scene>"` — which scene `audio` renders.
-- `video-audio-spec="<scene>"` — gives a `video` its soundtrack. After the recording the runner renders the scene through `audio-renderer` the way an `audio` fence does, and muxes it into the clip from its first frame, padded or cut to the clip's length. The recording restarts the box at frame zero and steps the animation clock one frame at a time, so a box that times its animation from `AnimationClock.nowSeconds()` stays in step with the sound. A clip with a soundtrack shows a play button instead of autoplaying muted. The docs-audio provenance guard decodes the track and checks it against a fresh render of the scene, and it fails on any docs video carrying audio that no fence declares.
+- `video-audio-spec="<scene>"` — gives a `video` its soundtrack. The runner renders the scene through `audio-renderer`, just as it does for `audio`, and adds the sound from the clip's first frame. It trims the track or pads it with silence to match the clip. Time your animation with `AnimationClock.nowSeconds()` to keep it in step with the sound: recording restarts the box at frame zero and advances the clock once per captured frame. Viewers press play to hear the clip. The docs-audio guard checks the track against a fresh render and rejects audio that no fence declares.
 - `audio-renderer="afield.audio.synth.SomeDocs"` — the object whose `renderWav(scene, path)` renders `audio-spec` or `video-audio-spec`; `DoughDspSoundDocs` when omitted.
 - `duration="5"` — video length in seconds.
 - `fps="30"` — video frame rate.
 - `embed=true` — puts the result below the code block. Without it the capture still runs, but nothing of it reaches the page.
 - `alt="..."` — alt text for the embedded image.
 - `hidden=true` — renders the figure without the fence above it.
-- `variant=true` — the next fence inherits from the code before this one, not from this one.
+- `variant=true` — the next fence picks up from the code before this fence.
 
 **What is photographed.**
 

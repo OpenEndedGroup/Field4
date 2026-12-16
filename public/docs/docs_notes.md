@@ -89,12 +89,12 @@ on it is worked like one of yours. See [AI documentation polish](ai_doc_polish.m
    merges `main` in, runs the checks once and fast-forwards `main`. The page shows when it has
    landed, or the reason it bounced. **Finish** removes the worktree once the pass has landed.
 
-A guard that fails, before landing or in the lander's bounce, goes back to the notes that made
-the edit. Every note the pass resolved whose edit changed a file the guard names is reopened,
-with the guard's output in its thread. **Revise again** then drains just those notes, and the
-output is in their agents' briefs. Each agent fixes the edit, or, when the guard itself is wrong,
-files a `code` handoff saying why. In that second case the page's change is dropped from the pass
-so that the rest can land, and its notes wait on the handoff. Commit, then check and enqueue again.
+If a check fails in precheck or on the landing queue, look for reopened notes. A note reopens
+when its edit touched a file the check named, and the check's output appears in its thread.
+Choose **Revise again** to send those notes and the output back to their agents to fix the edit.
+If the check itself needs fixing, the agent files a `code` handoff. The page drops out of the
+pass and its notes wait on the handoff, so the other pages can still land.
+Commit, then check and enqueue again.
 
 Everything on the page is also `docs_notes.py pass …` (`create`, `revise`, `revise --reopened`,
 `stop`, `diff`, `discard`, `rebuild`, `commit`, `check`, `land`, `finish`). The page accepts requests only from a browser on

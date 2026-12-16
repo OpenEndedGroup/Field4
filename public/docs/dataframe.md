@@ -76,13 +76,14 @@ Typed columns do not survive a compile boundary. Declare `val df = dataFrameOf("
     `ReturnTypeBasedReceiverInjector` that supplies the receiver at `:27`, and `probeAcrossSnippets` at
     `:147`, which is what prints the `<empty compile time schema>` result at `:161`.
 
-A `@DataSchema interface` declared in a [shared Kotlin box](tour_connecting_boxes.md#share-a-type-between-boxes) does not help either: you can cast the frame to that type, but `people.age` still does not resolve. Use `typed()` in the box that needs the columns.
+To use `people.age`, call `typed()` in the box that needs the columns. An `@DataSchema interface`
+declared in a [shared Kotlin box](tour_connecting_boxes.md#share-a-type-between-boxes) gives you a
+type to cast the frame to, but the compiler still has no `age` accessor for it.
 
 ??? aside "Why a shared `@DataSchema` gets no accessors"
     The accessors come from `TopLevelExtensionsGenerator`, which asks K2's predicate-based provider
     for everything annotated `@DataSchema`, and that provider indexes source declarations only. A
-    `@DataSchema` that reaches a box as compiled classes, which is how a shared Kotlin box's classes
-    reach every other box, is invisible to it.
+    `@DataSchema` from a shared Kotlin box arrives as a compiled class, outside that source index.
 
     Kotlin DataFrame also ships `ImportedSchemasGenerator` plus `ImportedSchemasService`, gated on
     the plugin's `schemasPath` option pointing at a directory of schema JSON from a build-time

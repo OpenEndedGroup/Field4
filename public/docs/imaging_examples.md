@@ -353,10 +353,9 @@ The rectified checkerboard matches the original to a mean absolute error of 0.00
 
 ## Content-aware resizing — seam carving and calligraphic cutting
 
-Making a photo narrower by squeezing it squashes everything in it. Content-aware resizing takes the
-width out of the parts nobody will miss instead. Two methods share one energy,
-`retargetEnergy()`, the Sobel gradient of the luma. Where that energy is low, the picture is flat
-and can lose width without anyone noticing.
+To make a photo narrower, try taking width out of the sky or a blank wall and keeping the people
+the same size. Both methods below look for places to cut using `retargetEnergy()`, the Sobel
+gradient of the luma. A flat patch has low energy, so a cut through it costs less.
 
 - `seamCarve(targetWidth)` is classic seam carving (Avidan and Shamir, 2007). It removes one
   pixel-wide, top-to-bottom seam at a time, each the cheapest 8-connected path through the energy,
@@ -366,10 +365,10 @@ and can lose width without anyone noticing.
 - `calligraphicCut(targetWidth)` is *calligraphic cutting*, after
   [Wang and Akleman, "Calligraphic Cutting: Discrete Image Resizing with Cuts in Continuous Domain"](https://arxiv.org/abs/2612.11431)
   (CC BY 4.0). Each cut removes a strip one pixel wide, swept like a broad pen along a medial axis
-  that is a free curve in the continuous image domain, and the two sides are resampled back
-  together by area. The axis can lean as far as it likes between rows, so it can run along a
-  slanted edge instead of across it, and an edge it does cross is shortened, not stepped. The
-  axis is found the way the paper describes: nodes ride the image's contours from row to row,
+  that can run between pixel centres. The two sides are joined by resampling by area.
+  The axis can move more than one column per row, so the cut can follow a line that runs
+  across the rows at a shallow angle. Where it crosses an edge, it shortens the edge without
+  introducing a step. The axis is found the way the paper describes: nodes ride the image's contours from row to row,
   runs of flat or horizontal-edge pixels become sideways chains, and the cheapest path wins, tried
   top-down and bottom-up. The paper reports that richer energies did not improve the cuts, so the
   plain gradient is the only one here.
@@ -436,9 +435,8 @@ showImgGrid(
 
 ![](assets/imaging_examples/retarget_steered.png)
 
-Any `Img` can be cut this way, including a video frame or a render read back from the GPU. A
-medial axis from an automatic cut can be fed back in too: `cut.seams[0]` is an `FLine` like any
-other, ready to edit.
+Any `Img` can be cut this way, including a video frame or a render read back from the GPU.
+You can also take `cut.seams[0]` from an automatic cut, edit that `FLine`, and use it for the next cut.
 
 ## Motion
 

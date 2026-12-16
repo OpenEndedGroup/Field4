@@ -1,10 +1,10 @@
 # Shapes from constraints: Ceres in Field
 
-Describe a shape by what has to be true of it: these four edges are the same length, this face is
-flat, these lines all meet at one point. Field hands that description to
-[Ceres Solver](https://ceres-solver.org/), which moves the points until every statement holds, or
-gets as close as it can. A solve is fast enough to repeat each time the pointer moves, so you can
-grab a corner in a [`three` viewer](three_output.md) and watch the rest of the shape follow.
+Take four points and ask for a square. Give each side length 1, make the diagonals match
+and keep the panel flat. Field hands those constraints to [Ceres Solver](https://ceres-solver.org/),
+which moves the points to satisfy them as closely as it can. In the drag examples, Field solves
+again every time the pointer moves. Grab a corner in the [`three` viewer](three_output.md) and
+watch the rest of the shape follow.
 
 !!! note "Ceres is an optional native library"
     Build it once with `./gradlew buildCeresRedistributable`. Field finds the result by itself.
@@ -429,11 +429,9 @@ fun draw() {
 draw()
 ```
 
-Two things keep this pleasant to drag. A top corner's handle is given an `axis` along its ray to
-`V`, so the marker can only slide toward or away from `V`, which is the only way that corner can
-move without breaking its upright. While a corner is held, `V` is pinned, and it is unpinned again
-on release. Without that, the solver could satisfy the drag just as well by moving `V` as by moving
-the corner, and `V` would wander off.
+Drag a top corner along its ray to `V`. The handle's `axis` keeps it on that ray, so its upright
+still points toward `V`. The box pins `V` for the duration of the drag so the solver can't move
+it to satisfy the corner's new position. Release the corner and you can drag `V` again.
 
 To keep the top square, add `line(p[a], p[b]).parallelTo(line(p[a and 5], p[b and 5]))` for each top
 edge. The top is then the bottom square shrunk toward `V`, and dragging a corner changes the height
@@ -682,9 +680,9 @@ fun draw() {
 draw()
 ```
 
-Here is the box being dragged: `V` first, then `Vz`, then the back corner `c4`, which slides along
-its ray toward `Vz` and makes the box deeper. Last, a drag across empty space turns the camera. The corners follow
-every move, and both families of edges keep meeting their points:
+Watch `V` move first, then `Vz`. The back corner `c4` slides along its ray toward `Vz`, making the
+box deeper. A final drag across empty space turns the camera. Follow either family of edges and
+you'll see it still meets its vanishing point:
 
 ```diffstatic_runner {data-lang=kotlin capture="ui" region="box" capture-box="ceres_two_vp" video="assets/ceres/two_vanishing_points_drag.mp4" fps="15" transcript="../../dev_docs/agents/transcripts/docs_capture/ceres_two_vanishing_points.yaml" hide-toasts=true padding="8" wait="0" timeout="300" embed=true hidden=true name="ceres-two-vanishing-points-drag" requires="ceres" alt="The two-point-perspective box being dragged. First V, the vanishing point above the box, is pulled to the left, and the four uprights lean to follow it while the box stays standing on its front edge. Then Vz, far to the lower left, is pulled up and to the right, and the depth edges swing round to meet it. Next the back corner c4 is slid along its ray toward Vz, and the box grows deeper. Last, a drag across empty space turns the camera around the box. The legend's two misses stay below 1e-6 throughout"}
 // The setup transcript creates and runs the box; drag with the real mouse.

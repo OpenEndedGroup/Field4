@@ -2,7 +2,11 @@
 
 FieldML's prelude covers geometry (`fline`, `vec3`, `draw`, `animate`). Everything else in Field is Kotlin, and the bridge is how a FieldML box calls it.
 
-From a FieldML box you can call a Kotlin method with any number of arguments, positionally or by name; pass a FieldML function where Kotlin wants a lambda, including a `suspend` one; and use Field's box-code macros such as `prop`, `moduleHere` and `println`. A lambda you hand to a Kotlin method gets its parameter types from that method's signature, so `.x` on a `Vec3` parameter is checked before the box runs. Where a value crosses with a condition, the section that uses it says so.
+Call a Kotlin method from a FieldML box with as many arguments as it takes, by position or by name.
+Where the method
+wants a lambda, even a `suspend` one, you can pass a FieldML function. It takes its parameter
+types from the method's signature, so FieldML can check `.x` on a `Vec3` before the box runs.
+Box macros such as `prop`, `moduleHere` and `println` are available too.
 
 ## One box, end to end
 
@@ -44,7 +48,10 @@ let img = hostNew (4, 4, 1, [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1
 img |> hostCall "index" (1, 0, 0)
 ```
 
-The arguments are a tuple, and a tuple is spread, so `(1, 0, 0)` is three arguments. A list written in place is spread the same way, `()` is no arguments at all, and anything else is one argument. That last rule is the only place to be careful: to pass a single *list* as one argument, use `hostCall1`, which never spreads. A JVM `Map` arrives in FieldML as a record, and a record spreads by name, so passing a map back as one argument needs `hostCall1` too.
+A tuple such as `(1, 0, 0)` spreads into three positional arguments. A list does the same. A
+record spreads into named arguments, and `()` passes no arguments at all. Any other value is
+one argument. Use `hostCall1` when the method takes a single list or map. A JVM `Map` arrives
+in FieldML as a record, so `hostCall1` keeps it together when you pass it back.
 
 <div class="field-reference" data-code-lang="fieldml" markdown>
 
@@ -107,7 +114,10 @@ You still need `hostAs` when the receiver is not known where the call is written
 
 A function taking no arguments (`Runnable`) is written `fun ignored -> …`.
 
-What the function returns is converted to what Kotlin wants, which is why `fun x y -> 0` satisfies a function returning `Float`. The type checker does not check it. A result that cannot be converted, such as a string from a `Comparator`, stops the call when it runs, with an error that names the function's interface, the value it returned and the type Kotlin wanted.
+Field converts the result when the callback runs. For example, `fun x y -> 0` can satisfy a
+callback that returns a Kotlin `Float`. If the conversion fails, as it would with a string
+from a `Comparator`, the error names the interface, the value returned and the type Kotlin
+expected.
 
 ## Types
 
@@ -204,7 +214,9 @@ The macros that only generate Kotlin declarations cannot be used from FieldML: `
 Two more things to know:
 
 - You do not get a macro's generated accessors. `moduleHere`'s expansion also returns typed Kotlin declarations (`val Mesh.pos by FromInput()`, an accessor per push-constant member, the `triangles` constant). In FieldML the same members are reached through `hostGet` and `hostCall`.
-- A FieldML integer is a JVM `Long`. Writing one into a slot a Kotlin box declared as `prop<Int>` would change what is *in* the slot even though the Kotlin read still works, so `setProp` keeps the width that is already there. A value too large for that width is refused, with an error naming the property and its range, rather than wrapping to a different number.
+- A FieldML integer is a JVM `Long`. Use `setProp` to write it into a Kotlin `prop<Int>` and the
+property keeps its `Int` width. If the value falls outside that width, the error names the
+property and the range it accepts.
 
 Use [a Kotlin slider to drive a FieldML rule](reactive_properties.md#run-a-rule-in-fieldml)
 to see `propDown` and `setPropDown` rerun boxes across both languages.
