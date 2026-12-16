@@ -263,6 +263,83 @@ pixels wide. On those it reproduces the authors' published results exactly. Outs
     themselves are not in Field's repository, because they are someone else's copyrighted drawings;
     the build fetches them with the source.
 
+## A learned vectorizer: Unlimited-SVG
+
+Baidu's [Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG) (MIT code and weights) is a
+different kind of vectorizer: a vision-language model that looks at a whole picture and writes SVG
+for it, one token at a time. Field can read that text while the model is still writing it.
+`SvgStream` takes SVG in chunks of any size and hands back the `FLine`s of every element whose tag
+has just closed, so the drawing builds up in the order the model wrote it.
+
+The decode below was recorded on an Apple-silicon Mac. `UnlimitedSvg.read` loads it, and the box
+feeds it through `SvgStream`, keeping three snapshots on the way. The input is the logo from the
+model card, padded to the grey square the model sees:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/unlimited_svg/logo_stroke_order.png" alt="four panels. The first three show the model's drawing of a paw-print logo appearing piece by piece on white; the fourth shows the finished drawing outlined over the original logo" wait="3" timeout="180" capture="box" open-outputs="true" padding="20" name="unlimited-svg-logo" embed=true}
+import afield.graphics.nile.*
+import java.io.File
+
+// A real decode: [seconds, "text"] pairs, as the model wrote them.
+val log = File("public/docs/assets/unlimited_svg/logo_decode.jsonl")
+val decode = UnlimitedSvg.read(log)
+val input = imgFromFile("public/docs/assets/unlimited_svg/logo_input.png", 3)
+
+// The model sees the image padded to a grey square, and writes SVG in a 1024 x 1024 view box.
+val side = 512
+val scale = side / max(input.width, input.height).toDouble()
+val ox = (side - input.width * scale) / 2
+val oy = (side - input.height * scale) / 2
+val padded =
+    Img.generateRGB(side, side) { x, y ->
+        val sx = (x - ox) / scale
+        val sy = (y - oy) / scale
+        if (sx < 0 || sy < 0 || sx >= input.width || sy >= input.height) {
+            Triple(0.5f, 0.5f, 0.5f)
+        } else {
+            val p = input.sampleBilinearAll(sx, sy)
+            Triple(p[0], p[1], p[2])
+        }
+    }
+val paper = Img.generateRGB(side, side) { _, _ -> Triple(1f, 1f, 1f) }
+
+// From the 1024 view box to the 512-pixel square.
+val toPixels = { l: FLine -> l.transform { Vec3(it.x * side / 1024, it.y * side / 1024, it.z) } }
+val s = SvgStream()
+val frames = ArrayList<Pair<String, Img>>()
+val stops = [0.4, 0.7, 0.85].map { (it * decode.size).toInt() }
+for ((i, c) in decode.withIndex()) {
+    s.feed(c.text)
+    if (i in stops) frames.add("%.0f s, %d elements".format(c.seconds, s.elements) to paper.drawFLines(s.lines.map(toPixels)))
+}
+val outlines = s.lines.map { toPixels(it).copy { filled = false } }
+frames.add("all ${s.elements}, over the input" to padded.drawFLines(outlines))
+println(UnlimitedSvg.stats(log))
+showImgGrid(*frames.toTypedArray(), columns = 4, cellSide = 300)
+```
+
+Each element is an ordinary `FLine` that keeps its SVG paint as attributes (`color`, `filled`,
+`stroked`, `thickness`), so you can offset, resample or re-colour it. `SvgStream` reads what
+`GeziraSvg` reads, and gradients are not among that, so the logo's shaded hexagon is missing above.
+
+On a line drawing the model behaves like an icon designer, not a tracer. Given the sketch from the
+top of this page, it drew each stroke as a single straight segment and redrew the panel borders as
+rectangles. It writes clean, closed shapes; polyvector follows the ink.
+
+To decode an image yourself you need the model's own Python environment. Its pinned
+`transformers` conflicts with Field's other Python groups, so it is a separate venv run as a
+subprocess, set up as `python/fieldsvg/README.md` describes. `UnlimitedSvg.decode(image) { chunk -> }`
+then streams a new decode into the same `SvgStream`. On a 64 GB M-series Mac the model takes about a
+minute to the first token and then writes 5 to 10 tokens a second, so a logo takes six or seven
+minutes.
+
+??? aside "Agents: running the model off CUDA"
+    The published inference code calls `.cuda()` and autocasts to CUDA. `python/fieldsvg` reroutes
+    both at decode time without editing the downloaded files, runs DeepEncoder on MPS and the MoE
+    decoder on the CPU, and does the image-feature `masked_scatter_` on the CPU, because on MPS in
+    torch 2.6 it writes wrong values and the decode degenerates into `M512 0 512 0 ...`. Timings and
+    failure points are in `dev_docs/UNLIMITED_SVG.md`. The decode on this page is recorded model
+    output, replayed; the transcript `unlimited_svg_strokes.yaml` has a box that runs a live one.
+
 ## See also
 
 [Chaining the geometry extensions](geometry_chains.md) uses the resulting paths in a larger drawing workflow.

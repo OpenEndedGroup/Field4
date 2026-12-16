@@ -17,6 +17,8 @@ uv pip install --python .venv-svg/bin/python torch==2.6.0 torchvision==0.21.0 tr
 ```
 
 Weights: 6.7 GB, fetched to the HF cache on first `load()`, or point `FIELDSVG_MODEL` at a snapshot.
+The workarounds below were tested against revision `b639846504cd82058351bd2db65da17c4a848b6c`; upstream
+has since published another, so pin that snapshot with `FIELDSVG_MODEL` and `HF_HUB_OFFLINE=1`.
 
 ## Running off CUDA
 
