@@ -34,7 +34,11 @@ fun curve(coupled: Boolean): Pair<List<Double>, List<Double>> {
 val (ic, ie) = curve(coupled = false)
 val (cc, ce) = curve(coupled = true)
 
-val chart = Chart(title = "Error against cost, 256 points on the unit disk", xLabel = "walk steps per point", yLabel = "RMS error")
+val chart = Chart(
+    title = "Error against cost, 256 points on the unit disk",
+    xLabel = "walk steps per point",
+    yLabel = "RMS error",
+)
 chart.xKind = ScaleKind.LOG
 chart.yKind = ScaleKind.LOG
 chart.line("independent", ic, ie)

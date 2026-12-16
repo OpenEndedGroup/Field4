@@ -42,8 +42,16 @@ walls += FLine().moveTo(at(-1.0, 1.0)).lineTo(at(1.0, 1.0)).also { it.color = ti
 walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(1.0, -1.0)).also { it.color = tint(-1.0) }
 walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(-1.0, 1.0)).also { it.color = tint(0.0) }
 walls += FLine().moveTo(at(1.0, -1.0)).lineTo(at(1.0, 1.0)).also { it.color = tint(0.0) }
-walls += ring(0.35 * s, 0.2 * s, 0.28 * s).also { it.color = tint(1.0); it.filled = true }
-walls += ring(-0.45 * s, -0.4 * s, 0.15 * s).also { it.color = tint(-1.0); it.filled = true }
+walls +=
+    ring(0.35 * s, 0.2 * s, 0.28 * s).also {
+        it.color = tint(1.0)
+        it.filled = true
+    }
+walls +=
+    ring(-0.45 * s, -0.4 * s, 0.15 * s).also {
+        it.color = tint(-1.0)
+        it.filled = true
+    }
 walls.forEach { it.thickness = 3.0 }
 
 val palette = [vec(1.0, 0.85, 0.3, 0.9), vec(0.4, 0.9, 0.6, 0.9), vec(0.9, 0.5, 1.0, 0.9), vec(0.4, 0.8, 1.0, 0.9)]

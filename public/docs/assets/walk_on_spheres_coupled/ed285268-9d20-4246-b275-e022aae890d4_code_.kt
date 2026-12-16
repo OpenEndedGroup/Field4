@@ -10,7 +10,8 @@ fun spot(p: Double, centre: Double): Double {
 }
 fun wall(x: Double, y: Double, t: Double) = spot(along(x, y), 1.2 * t) - spot(along(x, y), 4 - 0.8 * t)
 
-val square = WosBoundary.polygon(doubleArrayOf(-1.0, 1.0, 1.0, -1.0), doubleArrayOf(-1.0, -1.0, 1.0, 1.0)) { _, _ -> 0.0 }
+val square =
+    WosBoundary.polygon(doubleArrayOf(-1.0, 1.0, 1.0, -1.0), doubleArrayOf(-1.0, -1.0, 1.0, 1.0)) { _, _ -> 0.0 }
 // starts cold-neutral (0) everywhere; heat diffuses in from the walls
 val heat = HeatWalks(square, kappa = 0.15, boundaryValue = ::wall)
 
@@ -19,14 +20,15 @@ val xs = DoubleArray(n * n) { -1 + (it % n + 0.5) * 2.0 / n }
 val ys = DoubleArray(n * n) { -1 + (it / n + 0.5) * 2.0 / n }
 
 // the walls as a one-cell frame round the solved grid
-fun framed(values: DoubleArray, t: Double) = Array(n + 2) { r ->
-    DoubleArray(n + 2) { c ->
-        val x = -1 + (c - 0.5) * 2.0 / n
-        val y = -1 + (r - 0.5) * 2.0 / n
-        if (r == 0 || c == 0 || r == n + 1 || c == n + 1) wall(x.coerceIn(-1.0, 1.0), y.coerceIn(-1.0, 1.0), t)
-        else values[(r - 1) * n + (c - 1)]
+fun framed(values: DoubleArray, t: Double) =
+    Array(n + 2) { r ->
+        DoubleArray(n + 2) { c ->
+            val x = -1 + (c - 0.5) * 2.0 / n
+            val y = -1 + (r - 0.5) * 2.0 / n
+            if (r == 0 || c == 0 || r == n + 1 || c == n + 1) wall(x.coerceIn(-1.0, 1.0), y.coerceIn(-1.0, 1.0), t)
+            else values[(r - 1) * n + (c - 1)]
+        }
     }
-}
 
 // Each frame solves the whole grid afresh at time t: 8 independent walks per point beside coupled
 // walks given the same number of steps.

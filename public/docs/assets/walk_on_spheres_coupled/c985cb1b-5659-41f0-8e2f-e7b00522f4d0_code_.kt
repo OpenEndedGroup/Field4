@@ -48,17 +48,28 @@ fun speckle(a: DoubleArray): Double {
 }
 
 // side by side, with a blank column between: independent, coupled, coupled at the same cost
-fun row(vararg images: DoubleArray, gap: Double = 0.0) = Array(n) { r ->
-    images.flatMap { img -> (0 until n).map { img[r * n + it] } + List(3) { gap } }.dropLast(3).toDoubleArray()
-}
+fun row(vararg images: DoubleArray, gap: Double = 0.0) =
+    Array(n) { r ->
+        images.flatMap { img -> (0 until n).map { img[r * n + it] } + List(3) { gap } }.dropLast(3).toDoubleArray()
+    }
 showHeatmap(
     row(independent.values, coupled.values, sameCost.values),
-    colormap = "coolwarm", channel = "solution", width = 900, vmin = -1.0, vmax = 1.0, smooth = false,
+    colormap = "coolwarm",
+    channel = "solution",
+    width = 900,
+    vmin = -1.0,
+    vmax = 1.0,
+    smooth = false,
 )
 val err = { a: DoubleArray -> DoubleArray(a.size) { a[it] - reference.values[it] } }
 showHeatmap(
     row(err(independent.values), err(coupled.values), err(sameCost.values)),
-    colormap = "coolwarm", channel = "error", width = 900, vmin = -0.4, vmax = 0.4, smooth = false,
+    colormap = "coolwarm",
+    channel = "error",
+    width = 900,
+    vmin = -0.4,
+    vmax = 0.4,
+    smooth = false,
 )
 markdown(
     "numbers",
@@ -67,6 +78,5 @@ markdown(
     |---|---|---|---|---|
     | independent | 16 | ${rmse(independent.values).f3} | ${speckle(independent.values).f3} | ${independent.steps} |
     | coupled | 16 | ${rmse(coupled.values).f3} | ${speckle(coupled.values).f3} | ${coupled.steps} |
-    | coupled, same cost | $sameCostWalks | ${rmse(sameCost.values).f3} | ${speckle(sameCost.values).f3} | ${sameCost.steps} |
-    """.trimIndent(),
+    | coupled, same cost | $sameCostWalks | ${rmse(sameCost.values).f3} | ${speckle(sameCost.values).f3} | ${sameCost.steps} |""".trimIndent(),
 )

@@ -377,8 +377,16 @@ walls += FLine().moveTo(at(-1.0, 1.0)).lineTo(at(1.0, 1.0)).also { it.color = ti
 walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(1.0, -1.0)).also { it.color = tint(-1.0) }
 walls += FLine().moveTo(at(-1.0, -1.0)).lineTo(at(-1.0, 1.0)).also { it.color = tint(0.0) }
 walls += FLine().moveTo(at(1.0, -1.0)).lineTo(at(1.0, 1.0)).also { it.color = tint(0.0) }
-walls += ring(0.35 * s, 0.2 * s, 0.28 * s).also { it.color = tint(1.0); it.filled = true }
-walls += ring(-0.45 * s, -0.4 * s, 0.15 * s).also { it.color = tint(-1.0); it.filled = true }
+walls +=
+    ring(0.35 * s, 0.2 * s, 0.28 * s).also {
+        it.color = tint(1.0)
+        it.filled = true
+    }
+walls +=
+    ring(-0.45 * s, -0.4 * s, 0.15 * s).also {
+        it.color = tint(-1.0)
+        it.filled = true
+    }
 walls.forEach { it.thickness = 3.0 }
 
 val palette = [vec(1.0, 0.85, 0.3, 0.9), vec(0.4, 0.9, 0.6, 0.9), vec(0.9, 0.5, 1.0, 0.9), vec(0.4, 0.8, 1.0, 0.9)]
@@ -490,17 +498,28 @@ fun speckle(a: DoubleArray): Double {
 }
 
 // side by side, with a blank column between: independent, coupled, coupled at the same cost
-fun row(vararg images: DoubleArray, gap: Double = 0.0) = Array(n) { r ->
-    images.flatMap { img -> (0 until n).map { img[r * n + it] } + List(3) { gap } }.dropLast(3).toDoubleArray()
-}
+fun row(vararg images: DoubleArray, gap: Double = 0.0) =
+    Array(n) { r ->
+        images.flatMap { img -> (0 until n).map { img[r * n + it] } + List(3) { gap } }.dropLast(3).toDoubleArray()
+    }
 showHeatmap(
     row(independent.values, coupled.values, sameCost.values),
-    colormap = "coolwarm", channel = "solution", width = 900, vmin = -1.0, vmax = 1.0, smooth = false,
+    colormap = "coolwarm",
+    channel = "solution",
+    width = 900,
+    vmin = -1.0,
+    vmax = 1.0,
+    smooth = false,
 )
 val err = { a: DoubleArray -> DoubleArray(a.size) { a[it] - reference.values[it] } }
 showHeatmap(
     row(err(independent.values), err(coupled.values), err(sameCost.values)),
-    colormap = "coolwarm", channel = "error", width = 900, vmin = -0.4, vmax = 0.4, smooth = false,
+    colormap = "coolwarm",
+    channel = "error",
+    width = 900,
+    vmin = -0.4,
+    vmax = 0.4,
+    smooth = false,
 )
 markdown(
     "numbers",
@@ -509,8 +528,7 @@ markdown(
     |---|---|---|---|---|
     | independent | 16 | ${rmse(independent.values).f3} | ${speckle(independent.values).f3} | ${independent.steps} |
     | coupled | 16 | ${rmse(coupled.values).f3} | ${speckle(coupled.values).f3} | ${coupled.steps} |
-    | coupled, same cost | $sameCostWalks | ${rmse(sameCost.values).f3} | ${speckle(sameCost.values).f3} | ${sameCost.steps} |
-    """.trimIndent(),
+    | coupled, same cost | $sameCostWalks | ${rmse(sameCost.values).f3} | ${speckle(sameCost.values).f3} | ${sameCost.steps} |""".trimIndent(),
 )
 ```
 
@@ -575,7 +593,11 @@ fun curve(coupled: Boolean): Pair<List<Double>, List<Double>> {
 val (ic, ie) = curve(coupled = false)
 val (cc, ce) = curve(coupled = true)
 
-val chart = Chart(title = "Error against cost, 256 points on the unit disk", xLabel = "walk steps per point", yLabel = "RMS error")
+val chart = Chart(
+    title = "Error against cost, 256 points on the unit disk",
+    xLabel = "walk steps per point",
+    yLabel = "RMS error",
+)
 chart.xKind = ScaleKind.LOG
 chart.yKind = ScaleKind.LOG
 chart.line("independent", ic, ie)
@@ -614,7 +636,8 @@ fun spot(p: Double, centre: Double): Double {
 }
 fun wall(x: Double, y: Double, t: Double) = spot(along(x, y), 1.2 * t) - spot(along(x, y), 4 - 0.8 * t)
 
-val square = WosBoundary.polygon(doubleArrayOf(-1.0, 1.0, 1.0, -1.0), doubleArrayOf(-1.0, -1.0, 1.0, 1.0)) { _, _ -> 0.0 }
+val square =
+    WosBoundary.polygon(doubleArrayOf(-1.0, 1.0, 1.0, -1.0), doubleArrayOf(-1.0, -1.0, 1.0, 1.0)) { _, _ -> 0.0 }
 // starts cold-neutral (0) everywhere; heat diffuses in from the walls
 val heat = HeatWalks(square, kappa = 0.15, boundaryValue = ::wall)
 
@@ -623,14 +646,15 @@ val xs = DoubleArray(n * n) { -1 + (it % n + 0.5) * 2.0 / n }
 val ys = DoubleArray(n * n) { -1 + (it / n + 0.5) * 2.0 / n }
 
 // the walls as a one-cell frame round the solved grid
-fun framed(values: DoubleArray, t: Double) = Array(n + 2) { r ->
-    DoubleArray(n + 2) { c ->
-        val x = -1 + (c - 0.5) * 2.0 / n
-        val y = -1 + (r - 0.5) * 2.0 / n
-        if (r == 0 || c == 0 || r == n + 1 || c == n + 1) wall(x.coerceIn(-1.0, 1.0), y.coerceIn(-1.0, 1.0), t)
-        else values[(r - 1) * n + (c - 1)]
+fun framed(values: DoubleArray, t: Double) =
+    Array(n + 2) { r ->
+        DoubleArray(n + 2) { c ->
+            val x = -1 + (c - 0.5) * 2.0 / n
+            val y = -1 + (r - 0.5) * 2.0 / n
+            if (r == 0 || c == 0 || r == n + 1 || c == n + 1) wall(x.coerceIn(-1.0, 1.0), y.coerceIn(-1.0, 1.0), t)
+            else values[(r - 1) * n + (c - 1)]
+        }
     }
-}
 
 // Each frame solves the whole grid afresh at time t: 8 independent walks per point beside coupled
 // walks given the same number of steps.
