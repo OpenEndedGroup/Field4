@@ -61,6 +61,12 @@
       "edited": true,
       "note": "all 10 bodies reviewed in the 2026-12-02 bounded pass (2 revised)"
     },
+    "dev_docs/agents/transcripts/rectsl_invocation_state_trails.yaml": {
+      "blob": "1617186159a9df43e9eef1ba5fe7b5dad0ee1dd2",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed both Kotlin bodies. Compared original and revised renderer output, shortened the trail in the running box, and checked the normal shader reload."
+    },
     "public/docs/animation_time_model.md": {
       "blob": "77124973a879904fd49d7d5868cf16d6ca5a1a64",
       "reviewed": "2026-12-12",
@@ -108,6 +114,12 @@
       "reviewed": "2026-12-12",
       "edited": true,
       "note": "Matched the Scale and Plot boxes to the page; ran the 2.5 default and 4.0 edit live with one supplier run, and recaptured the Plot screenshot."
+    },
+    "public/docs/rectsl_cheatsheet.md": {
+      "blob": "502fa4c5b4d56fecfd24d077dc0f04f076212f74",
+      "reviewed": "2026-12-16",
+      "edited": true,
+      "note": "Reviewed the scene excerpt, capture driver and all three alternate memory programs. Verified age and latch in fresh scenes and the flash with two registers."
     }
   }
 }
