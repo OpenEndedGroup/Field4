@@ -718,6 +718,190 @@ fun Img.blackHat(radius: Int = 3, shape: StructuringElement = StructuringElement
     close(radius, shape) - this
 
 // ==============================================================================================
+// Thinning and skeletons
+// ==============================================================================================
+
+private val THIN_DX = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
+private val THIN_DY = intArrayOf(-1, -1, 0, 1, 1, 1, 0, -1)
+
+/**
+ * Zhang–Suen thinning of a raw `w x h` mask, in place: [mask] is peeled two sub-passes at a time
+ * until only a one-pixel-wide, 8-connected skeleton is left. The outermost row and column all round
+ * are never read as foreground neighbours or removed, so leave them empty (or use [Img.thin], which
+ * pads for you).
+ *
+ * This is the array-level entry point for code that already holds a `BooleanArray`, such as
+ * `TransportNetwork.extract`; on an [Img] use [Img.thin].
+ */
+fun zhangSuenThin(mask: BooleanArray, w: Int, h: Int) {
+    require(mask.size == w * h) { "zhangSuenThin: mask has ${mask.size} cells, expected $w x $h" }
+    val remove = ArrayList<Int>()
+    val nb = BooleanArray(8)
+    var changed = true
+    while (changed) {
+        changed = false
+        for (pass in 0..1) {
+            remove.clear()
+            for (y in 1 until h - 1) for (x in 1 until w - 1) {
+                val i = y * w + x
+                if (!mask[i]) continue
+                var count = 0
+                for (k in 0 until 8) { nb[k] = mask[(y + THIN_DY[k]) * w + x + THIN_DX[k]]; if (nb[k]) count++ }
+                if (count < 2 || count > 6) continue
+                var transitions = 0
+                for (k in 0 until 8) if (!nb[k] && nb[(k + 1) % 8]) transitions++
+                if (transitions != 1) continue
+                // nb: 0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW
+                val ok = if (pass == 0) !(nb[0] && nb[2] && nb[4]) && !(nb[2] && nb[4] && nb[6])
+                         else !(nb[0] && nb[2] && nb[6]) && !(nb[0] && nb[4] && nb[6])
+                if (ok) remove += i
+            }
+            if (remove.isNotEmpty()) { changed = true; remove.forEach { mask[it] = false } }
+        }
+    }
+}
+
+/**
+ * The one-pixel-wide skeleton of a binary mask (samples > 0.5 are foreground), by Zhang–Suen
+ * thinning. Each blob is worn down from its boundary until a centre line is left, keeping the
+ * blob's connectivity and holes: a bar becomes its midline, a ring stays a ring, a letter becomes a
+ * pen stroke. Foreground touching the image edge is thinned too.
+ *
+ * Feed the result to [traceSkeleton], or to `toSkeletonFLines` in `imaging_field.kt` to draw it.
+ *
+ * @return a 1-channel binary mask, 1 on the skeleton and 0 elsewhere
+ */
+fun Img.thin(): Img {
+    require(channels == 1) { "thin expects a 1-channel binary mask; pass img.channel(c) or img.luma()" }
+    val w = width + 2
+    val h = height + 2
+    val mask = BooleanArray(w * h)
+    for (y in 0 until height) for (x in 0 until width) mask[(y + 1) * w + x + 1] = data[y * width + x] > 0.5f
+    zhangSuenThin(mask, w, h)
+    return Img(width, height, 1, FloatArray(width * height) { i -> if (mask[(i / width + 1) * w + i % width + 1]) 1f else 0f })
+}
+
+/**
+ * Trace a one-pixel skeleton (from [Img.thin]) into polylines. Pixels with exactly two skeleton
+ * neighbours are path; any other pixel — an endpoint, or a junction where three or more strokes
+ * meet — is a node. Every run of path pixels between two nodes becomes one open polyline that starts
+ * and ends on its nodes, so branches meet at a shared point; a ring with no node becomes one
+ * polyline whose first and last points are 8-neighbours (draw it closed).
+ *
+ * @param minLength drop polylines with fewer points than this
+ * @param pruneSpurs drop a branch that ends in an endpoint and runs into a junction when it has
+ *   fewer than this many points — the short whiskers thinning grows from corners and boundary
+ *   bumps. Repeated until none is left; a stroke ending at both ends is never pruned. 0 keeps all.
+ * @return one point list per branch, in image (pixel-centre) coordinates
+ */
+fun Img.traceSkeleton(minLength: Int = 2, pruneSpurs: Int = 0): List<List<Vec2>> {
+    require(channels == 1) { "traceSkeleton expects a 1-channel skeleton mask; call thin() first" }
+    val w = width
+    val h = height
+    val on = BooleanArray(w * h) { data[it] > 0.5f }
+    fun degree(i: Int): Int {
+        val x = i % w
+        val y = i / w
+        var n = 0
+        for (k in 0 until 8) {
+            val nx = x + THIN_DX[k]
+            val ny = y + THIN_DY[k]
+            if (nx in 0 until w && ny in 0 until h && on[ny * w + nx]) n++
+        }
+        return n
+    }
+    fun neighbours(i: Int): List<Int> {
+        val x = i % w
+        val y = i / w
+        val out = ArrayList<Int>(8)
+        for (k in 0 until 8) {
+            val nx = x + THIN_DX[k]
+            val ny = y + THIN_DY[k]
+            if (nx in 0 until w && ny in 0 until h && on[ny * w + nx]) out += ny * w + nx
+        }
+        return out
+    }
+
+    class Branch(val pixels: List<Int>, val endpointAt: Boolean, val endpointEnd: Boolean)
+
+    while (true) {
+        val isNode = BooleanArray(w * h) { on[it] && degree(it) != 2 }
+        // Thinning leaves a junction as a small clump of touching pixels, each with 3+ neighbours.
+        // One clump is one junction: links inside it are not branches, and branches ending on it
+        // end on its centroid, so they meet at one shared point.
+        val cluster = IntArray(w * h) { -1 }
+        val centroids = ArrayList<Vec2>()
+        for (i in 0 until w * h) {
+            if (!isNode[i] || cluster[i] >= 0 || degree(i) < 3) continue
+            val id = centroids.size
+            val stack = arrayListOf(i)
+            cluster[i] = id
+            var sx = 0.0
+            var sy = 0.0
+            var n = 0
+            while (stack.isNotEmpty()) {
+                val c = stack.removeAt(stack.size - 1)
+                sx += c % w; sy += c / w; n++
+                for (m in neighbours(c)) if (isNode[m] && cluster[m] < 0 && degree(m) >= 3) { cluster[m] = id; stack += m }
+            }
+            centroids += Vec2((sx / n).toFloat(), (sy / n).toFloat())
+        }
+        val visited = BooleanArray(w * h)
+        val usedLink = HashSet<Long>()
+        val branches = ArrayList<Branch>()
+        fun walk(start: Int, first: Int): List<Int> {
+            val path = arrayListOf(start, first)
+            var prev = start
+            var cur = first
+            while (!isNode[cur]) {
+                visited[cur] = true
+                val next = neighbours(cur).firstOrNull {
+                    it != prev && if (it == start) path.size > 2 else isNode[it] || !visited[it]
+                } ?: break
+                path += next
+                prev = cur
+                cur = next
+                if (cur == start) break
+            }
+            return path
+        }
+        for (i in 0 until w * h) {
+            if (!isNode[i]) continue
+            for (n in neighbours(i)) {
+                if (isNode[n]) {
+                    if (cluster[i] >= 0 && cluster[i] == cluster[n]) continue
+                    val key = min(i, n).toLong() * (w * h) + max(i, n)
+                    if (usedLink.add(key)) branches += Branch(listOf(i, n), degree(i) == 1, degree(n) == 1)
+                    continue
+                }
+                if (visited[n]) continue
+                val p = walk(i, n)
+                branches += Branch(p, degree(p.first()) == 1, degree(p.last()) == 1)
+            }
+        }
+        for (i in 0 until w * h) {
+            if (!on[i] || visited[i] || isNode[i]) continue
+            val nb = neighbours(i)
+            visited[i] = true
+            val loop = walk(i, nb[0])
+            branches += Branch(if (loop.last() == i) loop.dropLast(1) else loop, false, false)
+        }
+        val spurs = if (pruneSpurs > 0) branches.filter { it.pixels.size < pruneSpurs && (it.endpointAt != it.endpointEnd) } else emptyList()
+        if (spurs.isEmpty()) {
+            fun point(p: Int, end: Boolean) = if (end && cluster[p] >= 0) centroids[cluster[p]] else Vec2((p % w).toFloat(), (p / w).toFloat())
+            return branches.filter { it.pixels.size >= minLength }.map { b ->
+                b.pixels.mapIndexed { k, p -> point(p, k == 0 || k == b.pixels.size - 1) }
+            }
+        }
+        for (s in spurs) {
+            // Remove everything but the junction end, so the junction stays for the branches that remain.
+            val keep = if (s.endpointAt) s.pixels.last() else s.pixels.first()
+            for (p in s.pixels) if (p != keep) on[p] = false
+        }
+    }
+}
+
+// ==============================================================================================
 // Connected components
 // ==============================================================================================
 

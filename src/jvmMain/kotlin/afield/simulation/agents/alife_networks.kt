@@ -10,6 +10,7 @@ import afield.math.linalg.Vec2
 import afield.math.linalg.vec
 import afield.media.image.Img
 import afield.media.image.withLabel
+import afield.media.image.zhangSuenThin
 import java.util.PriorityQueue
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -364,7 +365,8 @@ class TransportNetwork(
          *    trail below it.
          * 2. Holes in the road smaller than [minHoleArea] cells are filled, so a wide road does not
          *    read as two roads around a pinhole.
-         * 3. Zhang–Suen thinning reduces the road to a one-pixel skeleton.
+         * 3. Zhang–Suen thinning ([zhangSuenThin], the imaging library's own) reduces the road to a
+         *    one-pixel skeleton.
          * 4. Skeleton pixels with other than two neighbours become nodes, as does the skeleton pixel
          *    nearest each source, if it is within [attachRadius]. Runs of pixels between nodes become
          *    links, their length measured along the path simplified to within [simplifyTolerance].
@@ -386,7 +388,7 @@ class TransportNetwork(
             }
             growInto(road, w, h) { i -> trail.data[i] >= weakThreshold }
             fillSmallHoles(road, w, h, minHoleArea)
-            thin(road, w, h)
+            zhangSuenThin(road, w, h)
             return graphFromSkeleton(road, w, h, sources, attachRadius, simplifyTolerance, mergeLength)
         }
 
@@ -437,34 +439,6 @@ class TransportNetwork(
                     }
                 }
                 if (!touchesEdge && members.size < maxArea) members.forEach { road[it] = true }
-            }
-        }
-
-        /** Zhang–Suen thinning, in place; the border is assumed empty. */
-        private fun thin(img: BooleanArray, w: Int, h: Int) {
-            val remove = ArrayList<Int>()
-            val nb = BooleanArray(8)
-            var changed = true
-            while (changed) {
-                changed = false
-                for (pass in 0..1) {
-                    remove.clear()
-                    for (y in 1 until h - 1) for (x in 1 until w - 1) {
-                        val i = y * w + x
-                        if (!img[i]) continue
-                        var count = 0
-                        for (k in 0 until 8) { nb[k] = img[(y + DY[k]) * w + x + DX[k]]; if (nb[k]) count++ }
-                        if (count < 2 || count > 6) continue
-                        var transitions = 0
-                        for (k in 0 until 8) if (!nb[k] && nb[(k + 1) % 8]) transitions++
-                        if (transitions != 1) continue
-                        // nb: 0 N, 1 NE, 2 E, 3 SE, 4 S, 5 SW, 6 W, 7 NW
-                        val ok = if (pass == 0) !(nb[0] && nb[2] && nb[4]) && !(nb[2] && nb[4] && nb[6])
-                                 else !(nb[0] && nb[2] && nb[6]) && !(nb[0] && nb[4] && nb[6])
-                        if (ok) remove += i
-                    }
-                    if (remove.isNotEmpty()) { changed = true; remove.forEach { img[it] = false } }
-                }
             }
         }
 

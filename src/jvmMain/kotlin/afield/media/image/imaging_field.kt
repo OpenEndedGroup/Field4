@@ -144,6 +144,22 @@ fun Img.toContourFLines(minPerimeter: Int = 8, simplifyTolerance: Double = 1.0, 
 }
 
 /**
+ * Thin this binary mask to its skeleton and hand the centre lines back as [FLine]s — the stroke
+ * counterpart of [toContourFLines]: a thick bar becomes one line down its middle rather than an
+ * outline around it. Branches meet at shared junction points; a ring comes back closed.
+ *
+ * @param pruneSpurs drop end branches shorter than this many pixels (see [Img.traceSkeleton]);
+ *   a few pixels more than the stroke's half-width removes the whiskers corners grow
+ * @param simplifyTolerance if > 0, run Ramer–Douglas–Peucker at this pixel tolerance first
+ */
+fun Img.toSkeletonFLines(pruneSpurs: Int = 0, minLength: Int = 2, simplifyTolerance: Double = 1.0, z: Number = 0): List<FLine> =
+    thin().traceSkeleton(minLength, pruneSpurs).map { raw ->
+        val closed = raw.size > 2 && abs(raw.first().x - raw.last().x) <= 1f && abs(raw.first().y - raw.last().y) <= 1f
+        val pts = if (simplifyTolerance > 0.0) simplifyPolyline(raw, simplifyTolerance) else raw
+        polylineFrom(pts, z, closed)
+    }
+
+/**
  * Ramer–Douglas–Peucker polyline simplification: recursively keep the point furthest from the
  * chord until every dropped point is within [tolerance] of the retained line. Exposed on its own
  * because pixel-traced contours are unusable without it.
