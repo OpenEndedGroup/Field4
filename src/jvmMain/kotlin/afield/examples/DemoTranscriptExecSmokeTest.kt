@@ -346,6 +346,7 @@ object DemoTranscriptExecSmokeTest {
         "imaging_cv_examples",
         "content_aware_resize", // Seam carving vs calligraphic cutting on a docs photo; CPU only.
         "imaging_cuttex", // Two CPU boxes fitting 128 cut kernels to a 64x64 card; CPU only.
+        "jxl_art", // Three CPU boxes decoding JPEG XL art trees to Img (gallery, sliders, mutations).
         // Two CPU boxes: one executed stipple(), one launched `loop { }` taking a Lloyd step a frame
         // for 90 real runloop frames. Both draw through stipplesToImg -> showImg (a PNG into display),
         // so no Window and no Renderer.

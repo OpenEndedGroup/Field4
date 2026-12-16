@@ -1,0 +1,362 @@
+# JPEG XL art: pictures from decision trees
+
+Every picture below is a JPEG XL file of between 29 and 218 bytes. None of them stores a single
+pixel. Each one is a small decision tree that tells the decoder how to guess every pixel from
+the pixels it has already drawn, and every guess is exactly right, so the tree alone makes the
+picture. The pieces come from the [JPEG XL art gallery](https://jpegxl.info/art/), where artists
+write these trees by hand in the text language of libjxl's `jxl_from_tree` tool.
+
+Field reads that language. `jxlArt(text)` decodes a tree into an [`Img`](imaging_examples.md#the-value-type),
+and `JxlArtGallery` holds a dozen published pieces with their authors' names:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/gallery.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Nine pictures in a three by three grid: a tropical sunset with a large translucent X over it, a painterly sunset in blue and yellow, rainbow-coloured stepped blocks, pastel Sierpinski triangles over a dark gradient, pink and violet hearts, pink crystal cliffs, gold diagonal tubes, blue steps and a striped diagonal weave"}
+:::static
+val pieces = JxlArtGallery.pieces.take(9)
+
+showImgGrid(
+    *pieces.map { "${it.title.take(22)}, ${it.bytes} B" to it.render() }.toTypedArray(),
+    columns = 3,
+    cellSide = 300,
+)
+println(pieces.joinToString("\n"))
+```
+
+![](assets/jxl_art/gallery.png)
+
+The tropical sunset is Jon Sneyers' *Tropical Island Sunset with JXL logo overlay* (2021), two
+layers of 2048×1024 pixels in 218 bytes. The others are by Jon Sneyers and jjido. Each decodes in
+Field to exactly the samples that libjxl's own decoder produces from the real file.
+
+## A tree with one leaf
+
+A tree is a list of tokens. `- Set 128` is a leaf: "this pixel is 0 plus 128". A tree that is a
+single leaf paints every pixel of every channel 128, a flat grey. `if c > 0` is a test: the next
+subtree is used where it holds, the one after it where it does not. Here `c` is the channel
+(0 red, 1 green, 2 blue), so this tree paints a colour:
+
+```diffstatic {data-lang=kotlin}
+if c > 1
+  - Set 200
+  if c > 0
+    - Set 80
+    - Set 255
+```
+
+Flat colours are not why anyone writes these trees. The predictors are. Instead of `Set`, a leaf
+can name a neighbour: `W` is the pixel to the left, `N` the one above, `NW` and `NE` the diagonals,
+and there are averages and blends of them. The leaf's number is then added to what the neighbour
+holds, so `- W 1` means "one more than the pixel to my left", and a whole row becomes a ramp.
+
+The next figure grows one of the gallery pieces, Jon Sneyers' *Rainbow Cubicles*, one subtree at a
+time. `RCT 6` asks for the YCoCg colour space: channel 0 is brightness, 1 and 2 are an orange/blue
+and a green/purple colour difference, and `Bitdepth 10` gives each sample the range 0 to 1023.
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/cubicles_steps.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares in a row: plain white; grey stepped blocks lit from the left; the same blocks tinted orange on the left fading to blue on the right; and the finished piece with red, yellow, green, blue and violet blocks"}
+:::static
+val header = "Bitdepth 10\nRCT 6\n"
+
+// Brightness: the average of the left and upper pixels, plus 800.
+val one = "if c > 0\n  - Set 0\n  - AvgW+N +800"
+
+// One test turns the overflow into blocks: once N is past 100, average N and NW instead, minus 3.
+val two = """
+    if c > 0
+      - Set 0
+      if N > 100
+        - AvgN+NW -3
+        - AvgW+N +800
+""".trimIndent()
+
+// Colour difference 1 (orange to blue): a ramp along each row, falling until x = 700.
+val three = """
+    if c > 1
+      - Set 0
+      if c > 0
+        if x > 0
+          if x > 700
+            - W 1
+            - W -2
+          - Set 1000
+        if N > 100
+          - AvgN+NW -3
+          - AvgW+N +800
+""".trimIndent()
+
+// Colour difference 2 (green to purple), a ramp of its own: the finished piece.
+val four = JxlArtGallery.rainbowCubicles.tree
+
+showImgGrid(
+    "1 leaf" to jxlArt(header + one),
+    "+ if N > 100" to jxlArt(header + two),
+    "+ orange/blue" to jxlArt(header + three),
+    "+ green/purple" to jxlArt(four),
+    columns = 4,
+    cellSide = 240,
+)
+```
+
+![](assets/jxl_art/cubicles_steps.png)
+
+The first tree adds 800 to every average, so it overflows to white within a few pixels. The single
+test in the second tree is what makes the blocks. Wherever the pixel above is brighter than 100,
+the leaf switches to `AvgN+NW -3`, which copies the row above shifted half a pixel and darkens it a
+little, so every bright region slides down and to the right as it fades. Where that fade reaches
+100 the first leaf takes over again, and its overflow starts a new bright block. The two
+colour-difference subtrees do not look at neighbours' brightness at all: each is a ramp along `x`
+that changes slope at one column, which is why the hue sweeps across the picture from left to right.
+
+## What a leaf can look at
+
+A test can ask about more than the channel. `x` and `y` are the position. `N`, `W` and `|N|`,
+`|W|` are the neighbours and their sizes. `W-NW`, `NW-N`, `N-NE`, `N-NN`, `W-WW` and `W+N-NW` are
+differences, which make edges and slopes testable. `WGH` is the largest recent error of the
+weighted predictor, and `Prev`, `PrevErr` and their relatives read the channel decoded before
+this one. Leaves choose from fourteen predictors: `Set`, `W`, `N`, `NW`, `NE`, `WW`, `AvgW+N`,
+`AvgW+NW`, `AvgN+NW`, `AvgN+NE`, `AvgAll`, `Select`, `Gradient` and `Weighted`.
+
+Because tests can read the neighbours, a tree behaves like the rule of a cellular automaton: each
+row is computed from the row above it, and simple local rules make large structures. The clearest
+way to see that is to colour each pixel by the leaf that decided it. `renderLeaves()` does that
+with one colour per leaf, in the order the leaves appear in the text:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/leaves.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Two pairs of squares. Left pair: pastel Sierpinski triangles, then the same triangles drawn in flat green, grey and gold showing which leaf drew each pixel. Right pair: gold diagonal tubes, then flat blue with green diagonal bars and thin lines where a different leaf fired"}
+:::static
+val interference = JxlArtGallery.interference.program()
+val reticula = JxlArtGallery.reticula.program()
+
+showImgGrid(
+    "Interference" to interference.render(),
+    "its leaves" to interference.renderLeaves(),
+    "Reticula" to reticula.render(),
+    "its leaves" to reticula.renderLeaves(),
+    columns = 4,
+    cellSide = 240,
+)
+println(JxlArtGallery.interference.tree)
+```
+
+![](assets/jxl_art/leaves.png)
+
+In Jon Sneyers' *Interference* the leaves under `if N > 0` test whether `NW-N` and `N-NE` are
+positive, that is, whether the row above is rising or falling at this column, and then copy a
+neighbour, reset to 0 or jump to 700. That is the rule of the Sierpinski triangle, and the leaf map shows it
+drawn by the tree's branches before any colour is added. In jjido's *Reticula* almost every pixel
+comes from one leaf, and the thin lines of other colours are the few places where a test flips
+and the pattern is redirected.
+
+## Playing with a tree
+
+A tree is short enough to keep in a Kotlin string and put its numbers on sliders. This box puts
+four of *Rainbow Cubicles*' numbers on sliders: the brightness test, the darkening step of the
+block leaf, and the two columns where the colour ramps change slope. Drag one and the picture is
+decoded again:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/sliders.png" wait="3" capture="box" open-outputs="true" padding="20" timeout="180" alt="A box output with a 512 pixel rendering of rainbow stepped blocks and, below it, four sliders labelled edge, fade, orange turn and green turn"}
+:::static
+var edge = 100.0
+var fade = 3.0
+var orangeTurn = 700.0
+var greenTurn = 400.0
+
+fun draw() {
+    val tree = """
+        Bitdepth 10
+        RCT 6
+        Width 512
+        Height 512
+        if c > 1
+          if x > 0
+            if x > ${greenTurn.toInt()}
+              - W -2
+              - W 3
+            - Set -500
+          if c > 0
+            if x > 0
+              if x > ${orangeTurn.toInt()}
+                - W 1
+                - W -2
+              - Set 1000
+            if N > ${edge.toInt()}
+              - AvgN+NW -${fade.toInt()}
+              - AvgW+N +800
+    """.trimIndent()
+    display("main", jxlArt(tree).toPngBytes())
+}
+
+draw()
+controlGroup("Rainbow Cubicles") {
+    slider("edge", min = -200.0, max = 600.0, step = 1.0, initialValue = edge) { edge = it; draw() }
+    slider("fade", min = 0.0, max = 20.0, step = 1.0, initialValue = fade) { fade = it; draw() }
+    slider("orange turn", min = 0.0, max = 512.0, step = 1.0, initialValue = orangeTurn) { orangeTurn = it; draw() }
+    slider("green turn", min = 0.0, max = 512.0, step = 1.0, initialValue = greenTurn) { greenTurn = it; draw() }
+}
+```
+
+![](assets/jxl_art/sliders.png)
+
+A 512×512 tree decodes in a few milliseconds, so the sliders keep up with the mouse. Raising `edge`
+makes fewer, taller blocks; `fade 0` stops them fading, so each block keeps its brightness all the
+way down. Since `Width 512` is smaller than the original 1024, a turn column past 512 means the
+ramp never turns at all. You can also edit the tree text itself and run the box again: the
+parser says which token it did not expect (`Unexpected property: q`).
+
+## The weighted predictor
+
+Most predictors are fixed formulas, but `Weighted` learns. It runs four simpler predictors side
+by side, keeps track of how wrong each one has been on the neighbouring pixels, and mixes them
+with weights that favour the ones that have been right lately. It is the predictor that does most
+of the work when JPEG XL compresses a photograph losslessly. In a tree whose residuals are all
+zero it never sees a real photograph, only its own output, and that feedback is where much of the
+gallery's organic texture comes from.
+
+Greencube's *Binary trees* is three leaves and 30 bytes. This box keeps the tree and swaps the
+predictor in its last leaf:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/weighted.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="180" alt="Four squares: thin black branching horizontal lines on white like a family of binary trees; then plain diagonal hairlines on white for Gradient and for Select; then dense grey branching lines for AvgAll"}
+:::static
+val original = JxlArtGallery.binaryTrees.tree
+val predictors = ["Weighted", "Gradient", "Select", "AvgAll"]
+
+showImgGrid(
+    *predictors.map { p -> p to jxlArt(original.replace("Weighted", p)) }.toTypedArray(),
+    columns = 4,
+    cellSide = 240,
+)
+println(original)
+```
+
+![](assets/jxl_art/weighted.png)
+
+With `Gradient` or `Select` the same tree only draws diagonal hairlines. The branching comes from
+the weighted predictor reacting to its own past errors, and `AvgAll`, which also reaches two pixels
+away, gives a denser, greyer cousin of it.
+
+## Mutating a tree
+
+Jon Sneyers' *Stairs mutating* is a two-leaf tree:
+
+```diffstatic {data-lang=kotlin}
+Bitdepth 8
+RCT 13
+
+if W+N-NW > 255
+  - W -259
+  - AvgW+NW 1
+```
+
+Change any number in it and you get a relative. This box nudges two numbers at random, a leaf
+offset by 1 or 2 or a test value by about a quarter, and decodes eight children:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/mutations.png" wait="3" capture="box" open-outputs="true" padding="20" timeout="240" alt="Eight squares of blue stepped patterns: some with large staircase blocks, some with fine scale-like texture, one pale cyan and one completely black"}
+:::static
+val parent = JxlArtGallery.stairsMutating.tree
+
+fun mutate(tree: String, random: Random): String {
+    val lines = tree.lines().toMutableList()
+    // Only tests and leaves carry numbers worth changing; headers stay as they are.
+    val numbered = lines.indices.filter { i ->
+        val t = lines[i].trim()
+        (t.startsWith("if ") || t.startsWith("- ")) && t.substringAfterLast(' ').toIntOrNull() != null
+    }
+    for (i in numbered.shuffled(random).take(2)) {
+        val n = lines[i].trim().substringAfterLast(' ').toInt()
+        val nudge = if (lines[i].trim().startsWith("- ")) random.nextInt(1, 3) else abs(n) / 4 + 1
+        val sign = if (random.nextBoolean()) 1 else -1
+        lines[i] = lines[i].substringBeforeLast(' ') + " " + (n + sign * nudge)
+    }
+    return lines.joinToString("\n")
+}
+
+val children = (1..8).map { seed -> mutate(parent, Random(seed)) }
+showImgGrid(
+    *children.mapIndexed { i, tree -> "child ${i + 1}" to jxlArt(tree) }.toTypedArray(),
+    columns = 4,
+    cellSide = 220,
+)
+children.forEachIndexed { i, tree -> println("child ${i + 1}: " + tree.lines().drop(3).joinToString(" ")) }
+```
+
+![](assets/jxl_art/mutations.png)
+
+Some children die (an all-black square means a leaf now drives every sample below zero), and some
+find a texture the parent never showed. Change the seeds, or swap in another piece from
+`JxlArtGallery.pieces`, and keep the ones you like: each child is still a valid `jxl_from_tree`
+program you can paste into the online editor linked below.
+
+## Why this is compression
+
+JPEG XL's lossless mode, which it calls modular mode, never stores pixels directly. For each pixel
+it makes a prediction and stores only the *residual*, the difference between the real value and
+the guess. A good predictor leaves residuals that are mostly zero or close to it, and those cost
+very few bits. The tree is the encoder's model of the image: it picks the predictor for each
+pixel, and it also picks which statistical context the residual is coded in, so that pixels which
+behave alike share one probability table. An encoder builds the tree by searching for the splits
+that make the residuals cheapest; an artist writes the tree by hand and lets every residual be
+zero.
+
+A zero residual in a context that only ever contains zeros costs nothing at all: the entropy
+coder knows it already. So a JXL art file is a header, the tree and almost no image data. The table
+lists each gallery piece's file size against the pixels it decodes to:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/jxl_art/bytes.png" wait="2" capture="box" open-outputs="true" padding="20" timeout="240" alt="A table with columns piece, author, pixels, leaves, bytes and bits per pixel, listing twelve gallery pieces from 27 to 218 bytes, all far below a thousandth of a bit per pixel"}
+:::static
+val rows = JxlArtGallery.pieces.map { piece ->
+    val p = piece.program()
+    val pixels = p.canvasWidth.toLong() * p.canvasHeight * p.frames.size
+    val leaves = p.frames.sumOf { it.leafCount }
+    "| ${piece.title} | ${piece.author} | ${p.canvasWidth}×${p.canvasHeight} | $leaves | ${piece.bytes} | " +
+        "%.6f |".format(piece.bytes * 8.0 / pixels)
+}
+
+markdown(
+    """
+    | piece | author | pixels | leaves | bytes | bits per pixel |
+    | --- | --- | --- | --- | --- | --- |
+    ${rows.joinToString("\n")}
+    """.trimIndent(),
+)
+```
+
+![](assets/jxl_art/bytes.png)
+
+For comparison, an uncompressed 1024×1024 RGB image is 3 MiB, and a good lossless encoding of a
+photograph needs several bits per pixel. The bytes column is the size of the file the gallery
+publishes. libjxl's `jxl_from_tree` 0.12 writes files within a few bytes of those for the same
+sources (the *Tropical Island Sunset* comes out at 217 bytes).
+
+## What is supported
+
+`parseJxlArt` reads everything `jxl_from_tree` accepts. The decoder implements every property and
+predictor, including the weighted predictor with libjxl's default parameters, along with `Width`,
+`Height`, `Bitdepth`, `RCT` (all 42 reversible colour transforms), `Alpha`, `Orientation`,
+`GroupShift` (with the `g` property counting groups the way libjxl does), and several layers with
+`NotLast`, `FramePos` and `BlendMode`. The output is clamped to the bit depth and turned into an
+`Img` with samples from 0 to 1.
+
+`Spline`, `Squeeze`, `Upsample` above 1, `XYB`, `DeltaPalette`, `Noise`, `Gaborish` and `EPF`
+are parsed but not drawn, and `program.unsupported` lists the ones a tree uses, so a piece that
+relies on them is recognisable. *Rubin golden vase* and the other spline pieces fall in that group.
+For those, the [online editor](https://www.januschka.com/jxl-art/) runs the real libjxl in the
+browser.
+
+??? aside "How the decoder is checked"
+    Every piece in the jpegxl.info gallery that uses only the supported features was encoded with
+    libjxl 0.12's `jxl_from_tree`, decoded with `djxl` to a PAM file, and compared sample by sample
+    with `displaySamples()`. All of them matched exactly, including the two-layer *Tropical Island
+    Sunset*, which spans two modular groups and blends its logo layer through alpha. `JxlArtTest`
+    in `src/jvmFastTest` pins the SHA-256 of `djxl`'s samples for every `JxlArtGallery` piece, so
+    a change that moves one sample fails the test. The decoder follows libjxl's
+    `context_predict.h` and `rct.cc` (BSD-3-Clause, the JPEG XL Project Authors).
+
+## Where to go next
+
+- [JPEG XL art gallery](https://jpegxl.info/art/) and its [main gallery](https://jpegxl.info/art/big_gallery.html):
+  nearly two hundred pieces, each with a link to its source.
+- [jxl-art online editor](https://www.januschka.com/jxl-art/): write a tree and see the real
+  libjxl decode it, including splines and animation.
+- [Imaging and computer vision](imaging_examples.md): the `Img` type these pictures decode to,
+  and what you can do with one next.
+- [RectSL examples](rectsl_examples.md): another small language that paints pictures, this time
+  on the GPU.
+- `afield.media.image.parseJxlArt` and `JxlArtProgram` in the
+  [codebase reference](reference/index.md) for the full API.
