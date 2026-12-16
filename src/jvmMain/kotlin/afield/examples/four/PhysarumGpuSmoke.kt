@@ -12,6 +12,11 @@ import afield.math.linalg.vec
 import afield.media.image.Img
 import afield.simulation.agents.ShaderPhysarumSystem
 import afield.simulation.agents.TrailField
+import afield.simulation.agents.ReactionDiffusionGpu
+import afield.simulation.agents.RD_GRAY_SCOTT
+import afield.simulation.physics.ShaderParticleLenia
+import afield.graphics.vulkan.util.GpuNeighbourGrid
+import afield.graphics.vulkan.targets.ownGpuResources
 import afield.simulation.agents.topShare
 import afield.simulation.agents.stepTimes
 import afield.graphics.vulkan.buffers.gpuAllocationCensus
@@ -84,6 +89,24 @@ object PhysarumGpuSmoke {
             Box.withBoxContextNow(hostBox("trail-field")) { check("trail field") { trailField(renderer, window) } }
             Box.withBoxContextNow(hostBox("physarum-placement")) { check("placement") { placement(renderer, window) } }
             Box.withBoxContextNow(hostBox("physarum-rebuild")) { check("rebuild releases") { rebuildReleases(renderer, window) } }
+            Box.withBoxContextNow(hostBox("rd-rebuild")) {
+                check("reaction-diffusion rebuild releases") {
+                    rebuildFlat(renderer, window, "reaction-diffusion") {
+                        ReactionDiffusionGpu(RD_GRAY_SCOTT, 128, 128, renderer, name = "rd-rebuild").also { it.installInto() }
+                    }
+                }
+            }
+            Box.withBoxContextNow(hostBox("particle-lenia-rebuild")) {
+                check("particle lenia rebuild releases") {
+                    val grid = GpuNeighbourGrid(2000, 16, vec(-80.0, -80.0), 160f, renderer, name = "plRebuildGrid")
+                    rebuildFlat(renderer, window, "particle-lenia") {
+                        ShaderParticleLenia(grid, 2000, renderer, name = "plRebuild").also {
+                            it.reset()
+                            it.install(renderer.computeList.others)
+                        }
+                    }
+                }
+            }
         } catch (t: Throwable) {
             println("FAIL: ${t.message}")
             t.printStackTrace()
@@ -297,6 +320,26 @@ object PhysarumGpuSmoke {
                 "after 10 vma=${ten.vmaAllocations} (${ten.vmaBytes} B) images=${ten.handlesByKind["Image"]} (${kept.size} kept)")
         expect("ten same-named builds hold no more VMA memory than one", ten.vmaAllocations <= one.vmaAllocations && ten.vmaBytes <= one.vmaBytes)
         expect("ten same-named builds hold no more images than one", (ten.handlesByKind["Image"] ?: 0) <= (one.handlesByKind["Image"] ?: 0))
+    }
+
+    /**
+     * Builds a simulation under one name eleven times, every build kept reachable, and checks the
+     * census after the last equals the census after the first: the [ownGpuResources] key, not the
+     * garbage collector, gives each superseded build's memory back.
+     */
+    private fun rebuildFlat(renderer: Renderer, window: Window, label: String, build: () -> Any) {
+        val kept = mutableListOf(build())
+        pump(renderer, window, 8 * renderer.numImages + 4)
+        val one = gpuAllocationCensus(renderer)
+        repeat(10) { kept += build(); pump(renderer, window, 2) }
+        pump(renderer, window, 8 * renderer.numImages + 4)
+        val eleven = gpuAllocationCensus(renderer)
+        val pipes = { c: afield.graphics.vulkan.buffers.GpuAllocationCensus -> c.handlesByKind.filterKeys { "Pipeline" in it || "Layout" in it }.values.sum() }
+        println(" -- $label rebuild: after 1 build vma=${one.vmaAllocations} (${one.vmaBytes} B) pipelines+layouts=${pipes(one)}; " +
+                "after 11 vma=${eleven.vmaAllocations} (${eleven.vmaBytes} B) pipelines+layouts=${pipes(eleven)} (${kept.size} kept)")
+        expect("$label: eleven same-named builds hold no more VMA memory than one",
+            eleven.vmaAllocations <= one.vmaAllocations && eleven.vmaBytes <= one.vmaBytes)
+        expect("$label: eleven same-named builds hold no more pipelines and layouts than one", pipes(eleven) <= pipes(one))
     }
 
     /** One agent standing still at a known pixel must deposit on exactly that pixel, or sensing reads a mirrored field. */

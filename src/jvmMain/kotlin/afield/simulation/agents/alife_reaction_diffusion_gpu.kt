@@ -16,6 +16,7 @@ import afield.graphics.render.fullscreenTriangle
 import afield.graphics.render.parameters
 import afield.graphics.render.pointer
 import afield.graphics.vulkan.Renderer
+import afield.graphics.vulkan.targets.ownGpuResources
 import afield.graphics.vulkan.Target
 import afield.graphics.vulkan.buffers.FrameBufferGroup
 import afield.graphics.vulkan.buffers.defaultBuffer
@@ -26,8 +27,6 @@ import afield.math.linalg.Rectanglef
 import afield.media.image.BufferCanvas
 import afield.media.image.Img
 import afield.media.image.bufferCanvas
-import afield.runtime.lifecycle.ReleasePolicy
-import afield.runtime.lifecycle.RunScope
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.VK10
 import org.lwjgl.vulkan.VK13.VK_ACCESS_2_MEMORY_READ_BIT
@@ -544,7 +543,7 @@ class ReactionDiffusionGpu(
         stateB.mapAndWrite { put(0, start, 0, start.size) }
         counter.mapAndWrite_ints { put(0, 0) }
         stepModule.current.meshes["$name-steps"] = computeTask { inside, cmd, push -> record(inside, cmd, push) }
-        RunScope.current()?.own(this, ReleasePolicy.ACCUMULATING)
+        ownGpuResources(renderer, "rd:$name", this)
     }
 
     /** The index of parameter [param], failing with the list of names if there is none. */
@@ -748,11 +747,11 @@ class ReactionDiffusionGpu(
      * Takes this engine out of the renderer and releases its buffers and pipelines, through the
      * renderer's retirement queue, so a frame still in flight finds them valid.
      *
-     * An engine made while a box runs is owned by that run ([ReleasePolicy.ACCUMULATING]): the
-     * box's next run closes it once that run has executed, and deleting the box closes it too, so
-     * re-running a box does not leave two state buffers behind each time. Make it inside
-     * `once.x { }` to keep one across runs. Removal checks identity, so a newer engine registered
-     * under the same [name] by the run that replaced this one is left alone.
+     * Every engine is owned under the key `rd:<name>` on its renderer ([ownGpuResources]): building
+     * another engine with the same [name] closes this one, as do deleting the box that built it and
+     * disposing the renderer. A plain re-run or stop does not, so one kept in `once.x { }` survives
+     * re-runs. Removal checks identity, so a newer engine registered under the same [name] by the
+     * run that replaced this one is left alone.
      */
     override fun close() {
         if (closed) return
