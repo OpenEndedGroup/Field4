@@ -58,6 +58,27 @@ class WosBoundary(private val segments: DoubleArray, private val values: DoubleA
         out[1] = bestValue
     }
 
+    /** The point on the boundary nearest (x, y), written into out[0], out[1]. */
+    fun closestPoint(x: Double, y: Double, out: DoubleArray) {
+        var best = Double.MAX_VALUE
+        for (i in 0 until size) {
+            val ax = segments[4 * i]
+            val ay = segments[4 * i + 1]
+            val dx = segments[4 * i + 2] - ax
+            val dy = segments[4 * i + 3] - ay
+            val len2 = dx * dx + dy * dy
+            val t = if (len2 == 0.0) 0.0 else (((x - ax) * dx + (y - ay) * dy) / len2).coerceIn(0.0, 1.0)
+            val px = ax + t * dx
+            val py = ay + t * dy
+            val d2 = (px - x) * (px - x) + (py - y) * (py - y)
+            if (d2 < best) {
+                best = d2
+                out[0] = px
+                out[1] = py
+            }
+        }
+    }
+
     /** Calls [block] with each segment's ends (ax, ay, bx, by) and its end values (va, vb). */
     fun forEachSegment(block: (ax: Double, ay: Double, bx: Double, by: Double, va: Double, vb: Double) -> Unit) {
         for (i in 0 until size) {
