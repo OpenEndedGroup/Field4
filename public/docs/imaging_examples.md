@@ -445,6 +445,65 @@ boxes with a target-width slider. Building and editing an axis by hand is
 the FLine page, and the functions are listed under
 [`imaging_retarget.kt`](reference/imaging.md#imaging-retarget-kt) in the API reference.
 
+## Sharp pictures from a few hundred kernels — CutTex
+
+A picture can be stored as a list of blurry blobs instead of a grid of pixels: each blob is an
+elliptical Gaussian with a colour, and the picture is their weighted average. It is compact and
+resolution-free, but a blob has no edge, so a barcode or a letter comes out soft. CutTex, after the
+[CutTex paper](https://arxiv.org/abs/2612.07945) (arXiv:2612.07945, CC BY 4.0), gives each blob a straight
+**cut line** that clips it on one side. Two blobs cut along the same line meet in a hard edge, and the
+optimizer learns where the lines go. The paper stores colour on a mesh surface; `fitCutTex` is the
+same method on the image plane, written from the paper's description.
+
+`fitCutTex(options)` starts the kernels on a grid and runs Adam on the exact gradient of the
+squared error against your picture. `CutTexOptions(cuts = false)` drops the cut lines, which is the
+plain blob blend, so the two can be compared at the same kernel count. The `CutTexFit` it returns
+renders at any scale with `render(scale)`, draws its kernels with `kernelFLines()`, and keeps its
+loss per step in `losses`:
+
+```diffstatic_runner {data-lang=kotlin screenshot="assets/imaging_examples/cuttex.png" wait="2.0" capture="box" open-outputs="true" padding="20"}
+:::static
+val card = cutTexTestCard(64, 64) // barcode, square, disc and a diagonal, 64x64
+val opts = CutTexOptions(kernels = 128, iterations = 600)
+
+val plain = card.fitCutTex(opts.copy(cuts = false))
+val cut = card.fitCutTex(opts)
+
+showImgGrid(
+    "the reference" to cutTexTestCard(256, 256),
+    "no cuts ${plain.render().psnr(card).f1} dB" to plain.render(4.0),
+    "cuts ${cut.render().psnr(card).f1} dB" to cut.render(4.0),
+    "kernels and cuts" to cut.render().drawFLines(cut.kernelFLines(), scale = 4.0, thickness = 1.0),
+    columns = 2,
+    cellSide = 300,
+)
+showSignals(
+    "no cuts" to plain.losses, "cuts" to cut.losses,
+    channel = "loss", title = "squared error per Adam step", xTitle = "step", width = 600, height = 260,
+)
+println("edge band: no cuts ${plain.render().edgePsnr(card).f1} dB, cuts ${cut.render().edgePsnr(card).f1} dB")
+```
+
+![](assets/imaging_examples/cuttex.png)
+
+Both fits are rendered at four times the reference's resolution, which costs nothing extra because
+the kernels are continuous. `edgePsnr` counts only the pixels next to an edge of the reference, where
+a blur shows. On this card, at 128 kernels for 4,096 pixels, the cuts take the PSNR from 24.8 dB to
+37.7 dB and the edge band from 20.4 dB to 33.4 dB; `CutTexTest` measures it. The paper also gives
+each kernel a learned *virtual height*, so a higher kernel hides a lower one. Here it cost 3.8 dB overall
+for half a decibel at the edges, so it is off unless you pass `heights = true`.
+
+To watch a fit converge, pass a callback. It gets the step and the fit so far, and returning `false`
+stops early:
+
+```diffstatic {data-lang=kotlin}
+val card = cutTexTestCard(64, 64)
+card.fitCutTex(CutTexOptions(kernels = 128)) { step, fit ->
+    if (step % 50 == 0) showImgGrid("step $step" to fit.render(4.0), columns = 1)
+    true
+}
+```
+
 ## Motion
 
 `opticalFlowLK(a, b, points)` is pyramidal Lucas–Kanade. Seed it with `goodFeaturesToTrack(...)`,

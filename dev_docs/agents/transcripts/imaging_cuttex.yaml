@@ -1,0 +1,70 @@
+name: imaging_cuttex
+description: >
+  Loadable demo of CutTex on the image plane (afield.media.image, imaging_cuttex.kt): a picture
+  stored as 128 elliptical Gaussian kernels, each with a learned cut line, fitted by Adam to a
+  hard-edged 64x64 test card. Two boxes:
+    1. cut vs no cut — the same 128 kernels fitted with and without cut lines, rendered at 4x,
+       the cut kernels drawn as FLines (ellipses in their colour, cuts in white), both loss
+       curves, and PSNR / edge-band PSNR printed.
+    2. watch it converge — one fit with cuts, the output redrawn every 25 Adam steps with the
+       kernels over the render, so the cut lines can be seen finding the edges.
+  Replay into a fresh Field with the agent backdoor (field_run_transcript); change kernels,
+  iterations or the picture and re-run a box. After the CutTex paper (arXiv:2612.07945, CC BY 4.0).
+docs:
+  - page: imaging_examples.md
+    why: "The CutTex section of the imaging page explains the method and these numbers."
+operations:
+  - create:
+      box: cuttex_compare
+      name: CutTex — 128 kernels with and without cuts
+      frame: { x: 80.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val card = cutTexTestCard(64, 64) // barcode, square, disc and a diagonal, 64x64
+          val opts = CutTexOptions(kernels = 128, iterations = 600)
+
+          val plain = card.fitCutTex(opts.copy(cuts = false))
+          val cut = card.fitCutTex(opts)
+
+          showImgGrid(
+              "the reference" to cutTexTestCard(256, 256),
+              "no cuts ${plain.render().psnr(card).f1} dB" to plain.render(4.0),
+              "cuts ${cut.render().psnr(card).f1} dB" to cut.render(4.0),
+              "kernels and cuts" to cut.render().drawFLines(cut.kernelFLines(), scale = 4.0, thickness = 1.0),
+              columns = 2,
+              cellSide = 300,
+          )
+          showSignals(
+              "no cuts" to plain.losses,
+              "cuts" to cut.losses,
+              channel = "loss",
+              title = "squared error per Adam step",
+              xTitle = "step",
+              width = 600,
+              height = 260,
+          )
+          println("edge band: no cuts ${plain.render().edgePsnr(card).f1} dB, cuts ${cut.render().edgePsnr(card).f1} dB")
+  - create:
+      box: cuttex_live
+      name: CutTex — watch the cuts find the edges
+      frame: { x: 700.0, y: 80.0, w: 440.0, h: 100.0 }
+      properties:
+        code: |
+          val card = cutTexTestCard(64, 64)
+          card.fitCutTex(CutTexOptions(kernels = 128, iterations = 600)) { step, fit ->
+              if (step % 25 == 0 || step == fit.options.iterations - 1) {
+                  showImgGrid(
+                      "step $step: ${fit.render().psnr(card).f1} dB" to fit.render(4.0),
+                      "kernels" to fit.render().drawFLines(fit.kernelFLines(), scale = 4.0, thickness = 1.0),
+                      columns = 2,
+                      cellSide = 300,
+                  )
+              }
+              true
+          }
+  - execute: { box: cuttex_compare, property: code }
+  - execute: { box: cuttex_live, property: code }
+  - await:
+      wait: pending
+  - wait:
+      millis: 500
